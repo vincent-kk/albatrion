@@ -101,6 +101,28 @@ it('leaves an undefined descendant of an absent defined field only in the root l
   expect(root.find('/host')?.nestedValueErrors).toEqual([]);
 });
 
+it('assigns a Form error below a terminal value to that node’s own errors', () => {
+  const root = nodeFromJSONSchema({
+    jsonSchema: {
+      type: 'object',
+      properties: { terminal: { type: 'object', options: { terminal: true } } },
+    },
+    defaultValue: { terminal: { inner: 'value' } },
+    deferMountValidation: true,
+  });
+  const terminal = root.find('/terminal');
+  assert.isNotNull(terminal);
+  const errors = [{ dataPath: '/terminal/inner', message: 'Invalid value' }];
+
+  applyFormErrors(root, errors);
+  expect(terminal.errors).toEqual(errors);
+  expect(terminal.nestedValueErrors).toEqual([]);
+  expect(root.globalErrors).toEqual(errors);
+
+  applyFormErrors(root, [], errors);
+  expect(terminal.errors).toEqual([]);
+});
+
 it('merges external issues before validator issues and publishes only changed nested lists', async () => {
   const external = { dataPath: '/host/server', message: 'server' };
   const issue = { dataPath: '/host/local', message: 'validator' };
