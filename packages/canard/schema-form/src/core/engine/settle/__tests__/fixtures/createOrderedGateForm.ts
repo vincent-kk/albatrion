@@ -20,7 +20,16 @@ export interface OrderedGateForm {
   load: Record<string, unknown>;
   /** Whether every condition reads through a call or a dynamic access, so no decision keeps remembered input values. */
   isOpaque: boolean;
+  /**
+   * Whether a condition reads a gated field whose default fills it in the same load, because the
+   * load does not supply its value; such a form may read differently from a fresh load of its own
+   * settled value, which supplies that value (the fill class, outside the redecide piece).
+   */
+  readsFilledDefault: boolean;
 }
+
+/** Share of seeds whose load supplies the values of the gated fields with defaults. */
+export const SUPPLIED_DEFAULTS_SHARE = 0.3;
 
 /** Share of seeds whose conditions read through a call or a dynamic access. */
 export const OPAQUE_READER_SHARE = 0.4;
@@ -80,6 +89,8 @@ export const createOrderedGateForm = (seed: number): OrderedGateForm => {
   const random = createRandom(seed);
   const style = createRandom(seed * 104729);
   const isOpaque = style() < OPAQUE_READER_SHARE;
+  const isSupplied = createRandom(seed * 15485863)() < SUPPLIED_DEFAULTS_SHARE;
+  let readsFilledDefault = false;
   const shape = ORDERED_GATE_CLASSES[seed % ORDERED_GATE_CLASSES.length];
   const forced: Record<string, string> =
     shape === 'sibling'
@@ -119,6 +130,7 @@ export const createOrderedGateForm = (seed: number): OrderedGateForm => {
     const read =
       forced[slot.path] ?? readable[Math.floor(random() * readable.length)];
     const isPresence = random() < 0.5;
+    if (CREATED[read] !== undefined && !isSupplied) readsFilledDefault = true;
     const expected =
       CREATED[read] !== undefined
         ? `"${CREATED[read]}"`
@@ -193,5 +205,10 @@ export const createOrderedGateForm = (seed: number): OrderedGateForm => {
   if (random() < 0.7) load.o = { y: 'y' };
   if (random() < 0.7) load.arr = [{ m: 'y' }];
   if (random() < 0.7) load.u = 3;
-  return { shape, schema, load, isOpaque };
+  if (isSupplied) {
+    load.o = { ...Object(load.o), x: CREATED['/o/x'] };
+    load.p = { q: { z: CREATED['/p/q/z'] } };
+    load.r = { w: CREATED['/r/w'] };
+  }
+  return { shape, schema, load, isOpaque, readsFilledDefault };
 };
