@@ -1,6 +1,6 @@
 import type { SchemaFragment } from '../../../../blueprint';
 import type { FieldNodeRecord } from '../../../../record';
-import { isOffBranch } from './isOffBranch';
+import { isBelowOffBranch } from './isBelowOffBranch';
 import { readBoundFragments } from './readBoundFragments';
 import type { RouteIndex } from './routeIndex';
 
@@ -29,15 +29,7 @@ export const isBaseOff = <Self extends FieldNodeRecord<Self>>(
   );
   if (!copies.length || copies.some((copy) => isActive(copy, host)))
     return false;
-  return copies.every((copy) => {
-    for (
-      let parents = index.parents.get(copy.id);
-      parents?.length === 1;
-      parents = index.parents.get(parents[0])
-    ) {
-      const ancestor = fragments[parents[0]];
-      if (isOffBranch(ancestor, host, fragments, isActive)) return true;
-    }
-    return false;
-  });
+  return copies.every((copy) =>
+    isBelowOffBranch(copy, host, index.parents, fragments, isActive),
+  );
 };

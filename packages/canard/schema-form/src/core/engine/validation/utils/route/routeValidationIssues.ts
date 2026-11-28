@@ -62,7 +62,15 @@ export const routeValidationIssues = <Self extends FieldNodeRecord<Self>>(
     }
     if (!destination) continue;
     let { node } = destination;
-    if (isOffUnionBranchIssue(issue, node, runtime.blueprint, isActive))
+    if (
+      isOffUnionBranchIssue(
+        issue,
+        node,
+        runtime.blueprint,
+        isActive,
+        destination.kind === 'nested',
+      )
+    )
       continue;
     if (destination.kind === 'nested') {
       if (!inScope(node)) continue;

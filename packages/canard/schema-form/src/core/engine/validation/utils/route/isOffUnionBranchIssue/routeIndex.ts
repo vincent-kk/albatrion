@@ -29,6 +29,11 @@ export interface RouteIndex {
   readonly positions: RestPositions;
   /** Canonical pointers of the open roots; every object at or below one is open. Null when every object is open. */
   readonly openRoots: ReadonlySet<string> | null;
+  /** Binding sources by reference target identity; an unknown source is represented by null. */
+  readonly referenceApplications: ReadonlyMap<
+    object,
+    ReadonlySet<object | null>
+  >;
   /** Parent fragment identities of each fragment, by fragment identity. */
   readonly parents: ReadonlyMap<number, readonly number[]>;
 }

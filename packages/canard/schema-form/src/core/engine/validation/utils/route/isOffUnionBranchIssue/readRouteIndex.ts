@@ -4,6 +4,7 @@ import {
   type ReferenceOccurrence,
   collectReferenceChains,
 } from './collectReferenceChains';
+import { indexReferenceApplications } from './indexReferenceApplications';
 import { indexRestPositions } from './indexRestPositions';
 import type { ReadingBase, RouteIndex } from './routeIndex';
 
@@ -43,6 +44,9 @@ export const readRouteIndex = (blueprint: Blueprint): RouteIndex => {
     openRoots: references
       ? collectOpenRoots(references.occurrences, references.safetyRoots)
       : null,
+    referenceApplications: references
+      ? indexReferenceApplications(blueprint.fragments, references, bases)
+      : new Map(),
     parents,
   };
   indexes.set(blueprint, index);
