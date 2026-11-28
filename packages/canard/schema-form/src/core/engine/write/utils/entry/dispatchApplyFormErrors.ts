@@ -1,13 +1,13 @@
 import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
 
-import type { FieldNodeRecord } from '../../../../record';
+import type { FieldNodeRecord } from '../../../record';
 import {
   type ValidationIssue,
   type ValidationIssueDestination,
   walkValidationIssuePath,
-} from '../../../../validation';
-import { dispatchBatch } from '../dispatchBatch';
-import { dispatchSetExternalErrors } from '../dispatchSetExternalErrors';
+} from '../../../validation';
+import { dispatchBatch } from './dispatchBatch';
+import { dispatchSetExternalErrors } from './dispatchSetExternalErrors';
 import { replaceNestedExternalErrors } from './utils/replaceNestedExternalErrors';
 
 /**
