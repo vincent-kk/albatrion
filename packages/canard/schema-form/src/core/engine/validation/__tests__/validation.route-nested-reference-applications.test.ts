@@ -11,7 +11,7 @@ interface Scene {
   /** How the selected schema applies the failing constraint. */
   readonly name: string;
   /** Host schema at /h, with branch zero selected by kind. */
-  readonly host: BlueprintSchema;
+  readonly host: Exclude<BlueprintSchema, boolean>;
   /** Value of the undefined property and the issue path it yields. */
   readonly field: { readonly name: string; readonly value: unknown };
   /** Instance path of the const issue raised by the target. */
@@ -95,7 +95,9 @@ for (const { name, host, field, issuePath } of scenes) {
       );
       expect(target).toBeDefined();
       routeValidationIssues([root], issues);
-      expect(root.find('/h')?.nestedValueErrors).toContainEqual(target);
+      expect(root.__childrenByName__?.h?.nestedValueErrors).toContainEqual(
+        target,
+      );
     },
   );
 }

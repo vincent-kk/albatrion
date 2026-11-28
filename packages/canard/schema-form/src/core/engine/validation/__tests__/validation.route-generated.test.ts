@@ -34,13 +34,12 @@ const FOREIGN_INGREDIENT: Readonly<
 
 /**
  * The recorded result of the generated seeds under one configuration, beside the requirement
- * that no seed hides a truth issue. A truth issue whose instance path names no node stays in the
- * form-level issue list but no node shows it; `unplaced` lists those seeds apart, since no
- * branch decision removes them. A routing change that moves a count edits this entry and cannot
- * pass silently.
+ * that no seed hides a truth issue. `unplaced` lists seeds with truth issues whose instance
+ * paths name no node, so those issues are checked separately against the nearest node's nested
+ * list. A routing change that moves a count edits this entry and cannot pass silently.
  */
 interface PinnedGeneratedRouting {
-  /** Seeds with a truth issue whose instance path names no node, ascending. */
+  /** Seeds with a truth issue whose instance path names no node of its own, ascending. */
   readonly unplaced: readonly number[];
   /**
    * Issues shown beyond the truth, summed over the seeds: what the rule keeps visible without
@@ -226,11 +225,30 @@ it('writes the same issues for a seed under the AJV 6, 7 and 8 plugins of draft-
   expect(differences).toStrictEqual(pinnedWritten);
 }, 120_000);
 
-it('shows real issues at undefined positions on the nearest node and excludes unselected issues from every nested list', async () => {
-  const differences = new Map<string, GeneratedRouting['nestedDifferences']>();
+/** Separately compiled references can share a target-relative location without proving every reading off. */
+const pinnedExtraNested: Readonly<Record<string, number>> = {
+  ajv6: 0,
+  'ajv6-separate': 4,
+  ajv7: 0,
+  'ajv7-separate': 5,
+  ajv8: 0,
+  'ajv8-separate': 3,
+  'ajv8-2020': 0,
+  'ajv8-2020-separate': 5,
+};
+
+it('delivers every real issue at an undefined position to the nearest node and pins extra nested issues by validator configuration', async () => {
+  const extraByConfig: Record<string, number> = {};
   for (const config of routeOracleValidators) {
     const { nestedDifferences } = await observe(config);
-    if (nestedDifferences.size) differences.set(config.name, nestedDifferences);
+    expect(
+      [...nestedDifferences].filter(([, { missing }]) => missing.length),
+      config.name,
+    ).toEqual([]);
+    let extra = 0;
+    for (const placement of nestedDifferences.values())
+      extra += placement.extra.length;
+    extraByConfig[config.name] = extra;
   }
-  expect(differences).toEqual(new Map());
+  expect(extraByConfig).toStrictEqual(pinnedExtraNested);
 }, 120_000);
