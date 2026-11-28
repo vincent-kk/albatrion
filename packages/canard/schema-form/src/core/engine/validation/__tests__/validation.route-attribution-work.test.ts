@@ -164,23 +164,23 @@ const repeatedReferenceScene = (size: number): WorkScene => {
 };
 
 /**
- * A union form whose unselected branch constrains the property `x y`, which the validator
- * writes percent-encoded in `schemaPath`, beside `size` referenced definitions that hold a
- * property of the same name; every issue is off.
- * @param size - Number of referenced definitions holding the property `x y`.
+ * A union form whose unselected branch constrains the property `a/b`, which a location writes
+ * pointer-escaped, beside `size` referenced definitions that hold a property of the same name;
+ * every issue is off.
+ * @param size - Number of referenced definitions holding the property `a/b`.
  * @returns A fresh scene.
  */
 const escapedKeyScene = (size: number): WorkScene => {
   const properties: Record<string, object> = {
     kind: { type: 'string' },
-    'x y': { type: 'string' },
+    'a/b': { type: 'string' },
   };
   const $defs: Record<string, object> = {};
   for (let index = 0; index < size; index++) {
     properties[`q${index}`] = { $ref: `#/$defs/d${index}` };
     $defs[`d${index}`] = {
       type: 'object',
-      properties: { 'x y': { type: 'string', minLength: 1 } },
+      properties: { 'a/b': { type: 'string', minLength: 1 } },
     };
   }
   return {
@@ -190,17 +190,17 @@ const escapedKeyScene = (size: number): WorkScene => {
       properties,
       oneOf: [
         { properties: { kind: { const: 'x' } } },
-        { properties: { kind: { const: 'y' }, 'x y': { minLength: 3 } } },
+        { properties: { kind: { const: 'y' }, 'a/b': { minLength: 3 } } },
       ],
       $defs,
     },
-    defaultValue: { kind: 'x', 'x y': 'a' },
+    defaultValue: { kind: 'x', 'a/b': 'a' },
     issues: Array.from({ length: 100 }, () => ({
-      dataPath: '/x y',
+      dataPath: '/a~1b',
       keyword: 'minLength',
-      schemaPath: '#/oneOf/1/properties/x%20y/minLength',
+      schemaPath: '#/oneOf/1/properties/a~1b/minLength',
     })),
-    nodePath: () => ['x y'],
+    nodePath: () => ['a/b'],
   };
 };
 
@@ -304,7 +304,7 @@ it('routes 100 issues through a reference with work independent of how often the
   expectEqualIncrements(small, large);
 });
 
-it('reads an issue whose location percent-encodes a property name, with work independent of the blueprint size', () => {
+it('reads an issue under a property name the validator escapes, with work independent of the blueprint size', () => {
   const small = COUNTS.map((count) => measure(escapedKeyScene(2), count));
   const large = COUNTS.map((count) => measure(escapedKeyScene(200), count));
   expect([...small, ...large].map((result) => result.shown)).toEqual([
