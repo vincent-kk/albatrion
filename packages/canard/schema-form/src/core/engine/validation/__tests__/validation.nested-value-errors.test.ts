@@ -4,6 +4,8 @@ import { plugin as ajv8 } from '@canard/schema-form-ajv8-plugin';
 import { plugin as ajv2020 } from '@canard/schema-form-ajv8-plugin/2020';
 import { assert, expect, it } from 'vitest';
 
+import { dispatchRemove } from '@/schema-form/core/engine/write';
+
 import { readFieldNodeErrors } from '../utils/read/readFieldNodeErrors';
 import { routeValidationIssues } from '../utils/route/routeValidationIssues';
 import { runFieldNodeValidation } from '../utils/run/runFieldNodeValidation';
@@ -97,6 +99,27 @@ it.each(validators)(
     expect.soft(root.nestedValueErrors).toEqual([]);
   },
 );
+
+it('keeps a held validator issue aligned with a surviving array item', () => {
+  const root = createRoutingTree({
+    jsonSchema: {
+      type: 'array',
+      items: { type: 'object', properties: {} },
+    },
+    defaultValue: [{}, {}],
+  });
+  const survivor = root.children?.[1];
+  assert.isDefined(survivor);
+  const initial = { dataPath: '/1/extra', message: 'nested' };
+  routeValidationIssues([root], [initial]);
+  expect(survivor.nestedValueErrors).toEqual([initial]);
+  dispatchRemove(root, 0);
+  expect(root.children?.[0]).toBe(survivor);
+  expect(survivor.nestedValueErrors).toEqual([
+    { ...initial, dataPath: '/0/extra' },
+  ]);
+  expect(root.runtime.globalErrors).toEqual(survivor.nestedValueErrors);
+});
 
 it.each(validators)(
   '%s keeps missing fields from an unselected branch and an untaken then out of every nested issue list',
