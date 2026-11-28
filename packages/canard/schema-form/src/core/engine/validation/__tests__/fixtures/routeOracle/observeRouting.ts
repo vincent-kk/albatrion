@@ -39,14 +39,17 @@ const toIssueKey = (issue: ValidationIssue): string =>
  * @param value - Load value of the form.
  * @param config - Validator configuration used by both the form and the oracle.
  * @param select - Replaces the form's selection; the proof uses it to show the comparison can fail.
+ * @param truthSchema - Replaces the oracle's specialised schema for a shape the oracle refuses: the
+ *   authored schema with every unselected branch removed by hand.
  * @returns Sorted issue keys of both sides and the cell's classification.
- * @throws When the form's validator rejects or the oracle cannot specialise the schema.
+ * @throws When the form's validator rejects, or no `truthSchema` is given and the oracle cannot specialise the schema.
  */
 export const observeRouting = async (
   schema: BlueprintSchema,
   value: unknown,
   config: RouteOracleValidator,
   select?: UnionSelection,
+  truthSchema?: BlueprintSchema,
 ): Promise<RoutingObservation> => {
   const validator = config.create();
   const root = createRoutingTree({
@@ -63,12 +66,14 @@ export const observeRouting = async (
     pending.push(...(node.children ?? []));
   }
   const emitted = root.__outputValue__;
-  const specialised = specialiseSchema(
-    root.runtime.blueprint.schema,
-    emitted,
-    select ?? readUnionSelection(root),
-    config.dialect,
-  );
+  const specialised =
+    truthSchema ??
+    specialiseSchema(
+      root.runtime.blueprint.schema,
+      emitted,
+      select ?? readUnionSelection(root),
+      config.dialect,
+    );
   const truthIssues =
     (await validator.compile(createValidatorCopy(specialised))(emitted)) ?? [];
   const truth = truthIssues

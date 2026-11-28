@@ -261,6 +261,16 @@ export const routeMatrixClassification: Readonly<
     'ajv8-2020': [A, A, A, A],
     'ajv8-2020-separate': [A, A, A, A],
   },
+  'host oneOf beside oneOf under dependentSchemas': {
+    ajv6: [A, A, A, A],
+    'ajv6-separate': [A, A, A, A],
+    ajv7: [A, A, A, A],
+    'ajv7-separate': [A, A, A, A],
+    ajv8: [A, A, A, A],
+    'ajv8-separate': [A, A, A, A],
+    'ajv8-2020': [A, A, A, A],
+    'ajv8-2020-separate': [A, A, A, A],
+  },
   'if then inside a branch': {
     ajv6: [A, A, A, A],
     'ajv6-separate': [A, A, A, A],

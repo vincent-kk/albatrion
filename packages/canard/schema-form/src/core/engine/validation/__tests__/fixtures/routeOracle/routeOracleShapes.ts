@@ -498,6 +498,38 @@ export const routeOracleShapes: readonly RouteOracleShape[] = [
     value: (s) => ({ u: item('x', s, { flag: true }) }),
   },
   {
+    name: 'host oneOf beside oneOf under dependentSchemas',
+    schema: () => ({
+      type: 'object',
+      properties: {
+        u: {
+          ...union({ flag: { type: 'boolean' }, note: { type: 'string' } }),
+          dependentSchemas: {
+            flag: {
+              oneOf: [
+                {
+                  properties: {
+                    kind: { type: 'string', const: 'x' },
+                    note: { type: 'string', minLength: 3 },
+                  },
+                },
+                {
+                  properties: {
+                    kind: { type: 'string', const: 'y' },
+                    note: { type: 'string', pattern: '^y' },
+                  },
+                },
+              ],
+            },
+          },
+        },
+      },
+    }),
+    value: (s) => ({
+      u: item('y', s, { flag: true, note: TEXT.y[s] }),
+    }),
+  },
+  {
     name: 'if then inside a branch',
     schema: () => ({
       type: 'object',
