@@ -32,7 +32,7 @@ const TEXTS = ['a', 'abc', 'yz', 'yabc', ''];
 /** Ordinary property names. */
 const PLAIN_NAMES = ['a', 'b', 'c', 'd', 'v'];
 
-/** Property names equal to keywords, or holding characters that pointers and URIs escape. */
+/** Property names equal to keywords, or holding characters that pointers and URIs escape, non-ASCII letters among them. */
 const TRAP_NAMES = [
   'oneOf',
   'items',
@@ -43,6 +43,7 @@ const TRAP_NAMES = [
   't~1',
   'p%20',
   'x y',
+  '이름',
 ];
 
 /** Applicators the form binds nothing for, at object level, in draft-07 spelling. */
