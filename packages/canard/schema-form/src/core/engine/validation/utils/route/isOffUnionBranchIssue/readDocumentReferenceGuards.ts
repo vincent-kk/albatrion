@@ -59,7 +59,7 @@ export const readDocumentReferenceGuards = (
       const reference: unknown = Reflect.get(value, '$ref');
       if (typeof reference === 'string') {
         const target = resolve(reference, pointer);
-        if (target?.traversesReference) return null;
+        if (target?.hasIntermediateReference) return null;
         if (target) roots.add(target.schemaPath);
       }
     }

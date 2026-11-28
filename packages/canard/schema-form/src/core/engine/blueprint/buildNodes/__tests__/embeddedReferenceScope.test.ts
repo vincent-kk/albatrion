@@ -113,7 +113,7 @@ it.each([
   },
   {
     name: 'a pointer traversing a reference holder',
-    traversesReference: true,
+    hasIntermediateReference: true,
     reference: '#/definitions/A/definitions/T',
     holder: '#/allOf/0',
     nestedReference: '#/definitions/A/definitions/T',
@@ -161,7 +161,7 @@ it.each([
     document,
     targetPath,
     target,
-    traversesReference,
+    hasIntermediateReference,
   }) => {
     const schema = {
       $id: 'https://reference-scope.invalid/root.json',
@@ -183,7 +183,7 @@ it.each([
     ).toEqual({
       schema: target,
       schemaPath: targetPath,
-      ...(traversesReference && { traversesReference }),
+      ...(hasIntermediateReference && { hasIntermediateReference }),
     });
   },
 );
