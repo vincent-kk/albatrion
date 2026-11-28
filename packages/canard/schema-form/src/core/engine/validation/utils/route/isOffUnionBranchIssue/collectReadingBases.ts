@@ -1,3 +1,5 @@
+import { formatSegment } from '@/schema-form/helpers/jsonPointer';
+
 import type { ReadingBase, RouteIndex } from './routeIndex';
 import { toRestKey } from './toRestKey';
 
@@ -24,13 +26,11 @@ export interface ReadingCandidate {
  * the rest exists, plus, for each name step whose written key holds an escape sequence, those
  * reaching the position before it, whose walk may fail on that key.
  * @param position - Decoded position segments: the location without its failing keyword.
- * @param raw - The same segments as written in the normalized location.
  * @param index - The blueprint's routing index.
  * @returns The candidate readings, possibly repeating a base at one start.
  */
 export const collectReadingBases = (
   position: readonly string[],
-  raw: readonly string[],
   index: RouteIndex,
 ): ReadingCandidate[] => {
   const readings: ReadingCandidate[] = [];
@@ -40,7 +40,10 @@ export const collectReadingBases = (
   for (const base of index.positions.get(toRestKey(position)) ?? [])
     readings.push({ base, start: 0 });
   for (let key = 1; key < position.length; key++)
-    if (/[~%]/.test(raw[key]) && NAME_KEYWORDS.includes(position[key - 1]))
+    if (
+      /[~%]/.test(formatSegment(position[key])) &&
+      NAME_KEYWORDS.includes(position[key - 1])
+    )
       for (const base of index.positions.get(toRestKey(position, 0, key - 1)) ??
         [])
         readings.push({ base, start: 0 });

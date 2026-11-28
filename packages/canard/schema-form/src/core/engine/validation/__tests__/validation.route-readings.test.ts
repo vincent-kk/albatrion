@@ -50,7 +50,7 @@ const verdict = (
   const decoded = raw.map((token) =>
     token.replace(/~1/g, '/').replace(/~0/g, '~'),
   );
-  const walk = walkReading(from, decoded, raw, tokens, keyword);
+  const walk = walkReading(from, decoded, tokens, keyword);
   return walk.kind === 'walked' ? `walked at ${walk.hostDepth}` : walk.kind;
 };
 

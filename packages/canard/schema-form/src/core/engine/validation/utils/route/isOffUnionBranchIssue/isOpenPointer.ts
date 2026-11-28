@@ -1,3 +1,8 @@
+import {
+  JSONPointer as $,
+  resolvePointer,
+} from '@/schema-form/helpers/jsonPointer';
+
 /**
  * Report whether an authored object is open: it is an open root or lies inside one.
  * @param roots - Canonical pointers of the open roots, or null when every object is open.
@@ -10,8 +15,8 @@ export const isOpenPointer = (
 ): boolean => {
   if (roots === null) return true;
   if (!roots.size) return false;
-  for (let path = pointer; ; path = path.slice(0, path.lastIndexOf('/'))) {
+  for (let path = pointer; ; path = resolvePointer(path, $.Parent)) {
     if (roots.has(path)) return true;
-    if (path.lastIndexOf('/') < 0) return false;
+    if (path === $.Fragment || path === $.Root) return false;
   }
 };
