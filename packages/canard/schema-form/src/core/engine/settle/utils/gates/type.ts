@@ -22,6 +22,18 @@ export interface EvaluatedGateOccurrence extends GateOccurrence {
   readonly predicate: GatePredicate;
 }
 
+/** One decision of a settlement, kept until a host round end judges whether it is still current. */
+export interface GateDecision<Self> {
+  /** Registered occurrence that was decided. */
+  readonly occurrence: EvaluatedGateOccurrence;
+  /** Live node that evaluated it; a detached owner decides nothing again. */
+  readonly owner: Self;
+  /** Direct child whose own active gate was decided, when the gate is bound to an edge. */
+  readonly edgeName: string | undefined;
+  /** Result the evaluation returned, compared with a reference evaluation when no memo proves it current. */
+  readonly value: boolean;
+}
+
 /** A consumer a flipped decision reschedules. */
 export interface DecisionConsumer {
   /** Live consumer path. */

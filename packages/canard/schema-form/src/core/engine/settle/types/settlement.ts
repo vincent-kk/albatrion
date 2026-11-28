@@ -21,10 +21,7 @@ import type {
 import type { FieldNodeWriteKind } from '../../types/value';
 import type { StorageTarget } from '../../utils/paths/resolveStorageTargets';
 import type { DependencyPresenceMemo } from '../utils/dependencies/trie/DependencyIndex';
-import type {
-  EvaluatedGateOccurrence,
-  GateOccurrence,
-} from '../utils/gates/type';
+import type { GateDecision, GateOccurrence } from '../utils/gates/type';
 import type { DirtyPathSet } from '../utils/scratch/DirtyPathSet';
 import type { CandidateInput } from './candidateInput';
 import type { FixedFirstLoadPreparation } from './fixedFirstLoad';
@@ -230,7 +227,7 @@ export interface SettlementContext<Self extends FieldNodeRecord<Self>> {
   /** Latest actual dependency reads of relocated occurrences in this settlement. */
   relocatedReads?: Map<GateOccurrence, RelocatedGateReads>;
   /** Every decision of this settlement in evaluation order; a host round checks the entries it appended. */
-  decisionLog?: (readonly [EvaluatedGateOccurrence, Self])[];
+  decisionLog?: GateDecision<Self>[];
   /** Retained child projection baselines grouped by their existing host wheel. */
   projectionBaselines?: Map<Self, Map<Self, ProjectionBaseline>>;
   /** Emitted child paths whose identity or projected output value changed in this settlement. */
