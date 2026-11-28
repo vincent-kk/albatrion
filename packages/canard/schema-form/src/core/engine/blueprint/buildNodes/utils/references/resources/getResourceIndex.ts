@@ -3,7 +3,11 @@ import { isArray } from '@winglet/common-utils/filter';
 import { JSONPointer, appendSegment } from '@/schema-form/helpers/jsonPointer';
 
 import { FormErrorCode } from '../../../../../../../errors';
-import { SCHEMA_MAP_KEYWORDS } from '../../../../../constants/schemaKeywords';
+import {
+  SCHEMA_LIST_KEYWORDS,
+  SCHEMA_MAP_KEYWORDS,
+  SCHEMA_SINGLE_KEYWORDS,
+} from '../../../../../constants/schemaKeywords';
 import { readSchemaIdentifierKeyword } from '../../../../../utils/schema/readSchemaIdentifierKeyword';
 import type { ReferenceContext } from '../../../../types/analysis';
 import type {
@@ -24,6 +28,8 @@ interface DocumentEntry {
   resource: SchemaResource;
   /** Nearest dialect declaration on the way to this object. */
   dialect: string | undefined;
+  /** Schema or subschema container reached from the root through schema keywords. */
+  keywordPosition?: 'schema' | 'children';
   /** Whether this object holds author-defined names. */
   isMap?: boolean;
   /** Whether this frame ends the object's traversal for cycle detection. */
@@ -56,6 +62,7 @@ export const getResourceIndex = (
             schemaPath: root.schemaPath,
             resource: root,
             dialect: undefined,
+            keywordPosition: 'schema',
           },
         ]
       : [];
@@ -69,10 +76,12 @@ export const getResourceIndex = (
     const isSchema = !isMap && !isArray(value);
     let { dialect, resource } = entry;
     if (isSchema) {
-      const declared: unknown = Reflect.get(value, '$schema');
-      if (typeof declared === 'string') {
-        dialect = declared;
-        dialects.set(schemaPath, declared);
+      if (entry.keywordPosition === 'schema') {
+        const declared: unknown = Reflect.get(value, '$schema');
+        if (typeof declared === 'string') {
+          dialect = declared;
+          dialects.set(schemaPath, declared);
+        }
       }
       const identifier: unknown = Reflect.get(
         value,
@@ -121,14 +130,25 @@ export const getResourceIndex = (
         child !== null &&
         typeof child === 'object' &&
         (!isSchema || !isDataKeyword(key))
-      )
+      ) {
+        const isMap = isSchema && SCHEMA_MAP_KEYWORDS.includes(key);
+        let keywordPosition: DocumentEntry['keywordPosition'];
+        if (entry.keywordPosition === 'children') keywordPosition = 'schema';
+        else if (entry.keywordPosition === 'schema') {
+          if (SCHEMA_SINGLE_KEYWORDS.includes(key))
+            keywordPosition = isArray(child) ? 'children' : 'schema';
+          else if (isArray(child) ? SCHEMA_LIST_KEYWORDS.includes(key) : isMap)
+            keywordPosition = 'children';
+        }
         pending.push({
           value: child,
           schemaPath: appendSegment(schemaPath, key),
           resource,
           dialect,
-          isMap: isSchema && SCHEMA_MAP_KEYWORDS.includes(key),
+          isMap,
+          keywordPosition,
         });
+      }
   }
   if (!resources.has(root.uri)) resources.set(root.uri, root);
   return (context.resourceIndex = { root, resources, registrations, dialects });
