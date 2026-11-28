@@ -1,6 +1,6 @@
 import type { FieldNodeRecord } from '../../../record';
 import type { SettlementContext } from '../../types/settlement';
-import { scheduleStaleDecision } from './scheduleStaleDecision';
+import { scheduleStaleDecision } from './utils/scheduleStaleDecision';
 
 /**
  * Schedule the owners of the decisions made during one host round that are stale at its end.

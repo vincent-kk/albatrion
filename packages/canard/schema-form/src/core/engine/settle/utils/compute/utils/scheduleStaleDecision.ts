@@ -3,10 +3,10 @@ import {
   resolvePointer,
 } from '@/schema-form/helpers/jsonPointer';
 
-import type { FieldNodeRecord } from '../../../record';
-import type { SettlementContext } from '../../types/settlement';
-import { isGateDecisionStale } from '../gates/isGateDecisionStale';
-import type { GateDecision } from '../gates/type';
+import type { FieldNodeRecord } from '../../../../record';
+import type { SettlementContext } from '../../../types/settlement';
+import { isGateDecisionStale } from '../../gates/isGateDecisionStale';
+import type { GateDecision } from '../../gates/type';
 
 /**
  * Answer whether the host that evaluated a decision must decide again, and schedule it if so.
