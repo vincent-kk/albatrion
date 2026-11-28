@@ -2,6 +2,8 @@ import { isArray, isPlainObject } from '@winglet/common-utils/filter';
 
 import type { Dictionary } from '@aileron/declare';
 
+import { KEYWORD_DEFINITION_NAMES } from './addKeywordNamedDefinition';
+
 /** Applicators the form binds no fragment under. */
 const UNTRACKED = [
   'if',
@@ -58,6 +60,7 @@ export const ROUTE_INGREDIENTS = [
   'property named like a keyword',
   'property name with a slash, tilde, percent sign or space',
   'embedded resource with a root definition name',
+  'root definition named like a child keyword',
   'required',
   'additionalProperties false',
   'pattern',
@@ -230,6 +233,8 @@ export const readRouteIngredients = (root: unknown): Set<RouteIngredient> => {
     }
   };
   visit(root, [], false, false, false);
+  if (rootDefinitions.some((name) => KEYWORD_DEFINITION_NAMES.includes(name)))
+    found.add('root definition named like a child keyword');
   for (const count of references.values())
     if (count > 1) found.add('one target referenced at two nodes');
   return found;

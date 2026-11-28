@@ -76,8 +76,48 @@ const modeN = () => ({
 /** `q` is required by the other inner branch, which the form commits too; no node holds `q`. */
 const Q_REQUIRED = '/q required {"missingProperty":"q"}';
 
+/**
+ * Root union whose second branch, like property `a`, applies a `false` definition named like a
+ * child keyword; the AJV 6 plugin reads that name as a keyword and moves the issue to the root.
+ * @param name - The definition's name: `properties` or `items`.
+ * @param isBranchKept - Whether the second branch is present; without it the schema is the hand truth.
+ * @returns A fresh schema.
+ */
+const falseDefinitionHost = (name: string, isBranchKept: boolean) => ({
+  type: 'object',
+  controls: { discriminator: 'kind' },
+  properties: {
+    kind: { type: 'string' },
+    a: { type: 'string', allOf: [{ $ref: `#/$defs/${name}` }] },
+  },
+  oneOf: [
+    { properties: { kind: { const: 'x' } } },
+    ...(isBranchKept
+      ? [
+          {
+            properties: { kind: { const: 'y' } },
+            allOf: [{ $ref: `#/$defs/${name}` }],
+          },
+        ]
+      : []),
+  ],
+  $defs: { [name]: false },
+});
+
 /** Shapes outside the matrix where a union, a reference or an embedded resource can make the rule hide a truth issue. */
 const shapes: readonly FalseDropShape[] = [
+  {
+    name: 'property and unselected branch applying a false definition named properties',
+    schema: () => falseDefinitionHost('properties', true),
+    value: { kind: 'x', a: 'v' },
+    truth: () => falseDefinitionHost('properties', false),
+  },
+  {
+    name: 'property and unselected branch applying a false definition named items',
+    schema: () => falseDefinitionHost('items', true),
+    value: { kind: 'x', a: 'v' },
+    truth: () => falseDefinitionHost('items', false),
+  },
   {
     name: 'root union whose branch reference holds its own union and a reference',
     schema: () => ({

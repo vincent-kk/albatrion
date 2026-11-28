@@ -33,6 +33,8 @@ export interface RoutingObservation {
   readonly routing: RoutingClass;
   /** Validator issues of the form whose `schemaPath` has a `$ref` segment before its last segment. */
   readonly referenceSteps: number;
+  /** Validator issues of the form as `[dataPath, keyword, rejectedKey, schemaPath]` JSON strings, sorted. */
+  readonly written: readonly string[];
 }
 
 /**
@@ -93,6 +95,17 @@ export const observeRouting = async (
   const referenceSteps = issues.filter((issue) =>
     issue.schemaPath?.split('/').slice(0, -1).includes('$ref'),
   ).length;
+  const written = issues
+    .map(normalizeValidationIssue)
+    .map((issue) =>
+      JSON.stringify([
+        issue.dataPath,
+        issue.keyword ?? null,
+        issue.rejectedKey ?? null,
+        issue.schemaPath ?? null,
+      ]),
+    )
+    .sort();
   routeValidationIssues([root], issues);
   const shownIssues = new Set<ValidationIssue>();
   const pending = [root];
@@ -129,9 +142,16 @@ export const observeRouting = async (
   for (const key of truth) {
     const index = remaining.indexOf(key);
     if (index < 0)
-      return { truth, shown, unplaced, routing: 'false drop', referenceSteps };
+      return {
+        truth,
+        shown,
+        unplaced,
+        routing: 'false drop',
+        referenceSteps,
+        written,
+      };
     remaining.splice(index, 1);
   }
   if (remaining.length) routing = 'false keep';
-  return { truth, shown, unplaced, routing, referenceSteps };
+  return { truth, shown, unplaced, routing, referenceSteps, written };
 };

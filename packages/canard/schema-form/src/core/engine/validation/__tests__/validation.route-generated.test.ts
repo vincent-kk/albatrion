@@ -1,21 +1,27 @@
 import { expect, it } from 'vitest';
 
-import { generateRouteCase } from './fixtures/routeOracle/generateRouteCase';
-import { observeGeneratedRouting } from './fixtures/routeOracle/observeGeneratedRouting';
+import {
+  type WrittenIssueDifference,
+  compareWrittenIssues,
+} from './fixtures/routeOracle/compareWrittenIssues';
+import {
+  type GeneratedRouting,
+  observeGeneratedRouting,
+} from './fixtures/routeOracle/observeGeneratedRouting';
 import {
   ROUTE_INGREDIENTS,
   type RouteIngredient,
-  readRouteIngredients,
 } from './fixtures/routeOracle/readRouteIngredients';
 import {
   type RouteOracleDialect,
+  type RouteOracleValidator,
   routeOracleValidators,
 } from './fixtures/routeOracle/routeOracleValidators';
 
 /** Last generated seed; the range runs in every tier so the pinned seeds stay comparable. */
 const SEEDS = 600;
 
-/** Least share of seeds that must contain each ingredient. */
+/** Least number of validated seeds that must contain each ingredient. */
 const INGREDIENT_FLOOR = SEEDS / 20;
 
 /** Ingredient spelled only by the other dialect's validators. */
@@ -40,6 +46,12 @@ interface PinnedGeneratedRouting {
   readonly extra: number;
   /** Seeds whose schema the form cannot load or the validator cannot compile. */
   readonly skipped: number;
+  /**
+   * Ingredients that fewer validated seeds than the floor contain, with their exact counts: a
+   * gap where the form or the validator refuses every seed with the ingredient, so the routing
+   * of that ingredient goes unchecked under this configuration.
+   */
+  readonly rare: Readonly<Partial<Record<RouteIngredient, number>>>;
 }
 
 /** Results per configuration name. */
@@ -52,6 +64,7 @@ const pinned: Readonly<Record<string, PinnedGeneratedRouting>> = {
     ],
     extra: 341,
     skipped: 23,
+    rare: {},
   },
   'ajv6-separate': {
     unplaced: [
@@ -61,6 +74,7 @@ const pinned: Readonly<Record<string, PinnedGeneratedRouting>> = {
     ],
     extra: 484,
     skipped: 23,
+    rare: {},
   },
   ajv7: {
     unplaced: [
@@ -70,6 +84,7 @@ const pinned: Readonly<Record<string, PinnedGeneratedRouting>> = {
     ],
     extra: 365,
     skipped: 23,
+    rare: {},
   },
   'ajv7-separate': {
     unplaced: [
@@ -79,6 +94,7 @@ const pinned: Readonly<Record<string, PinnedGeneratedRouting>> = {
     ],
     extra: 525,
     skipped: 23,
+    rare: {},
   },
   ajv8: {
     unplaced: [
@@ -87,6 +103,7 @@ const pinned: Readonly<Record<string, PinnedGeneratedRouting>> = {
     ],
     extra: 238,
     skipped: 139,
+    rare: { 'reference to the root': 0 },
   },
   'ajv8-separate': {
     unplaced: [
@@ -95,6 +112,7 @@ const pinned: Readonly<Record<string, PinnedGeneratedRouting>> = {
     ],
     extra: 348,
     skipped: 139,
+    rare: { 'reference to the root': 0 },
   },
   'ajv8-2020': {
     unplaced: [
@@ -104,6 +122,7 @@ const pinned: Readonly<Record<string, PinnedGeneratedRouting>> = {
     ],
     extra: 294,
     skipped: 142,
+    rare: { 'reference to the root': 0 },
   },
   'ajv8-2020-separate': {
     unplaced: [
@@ -113,29 +132,43 @@ const pinned: Readonly<Record<string, PinnedGeneratedRouting>> = {
     ],
     extra: 407,
     skipped: 142,
+    rare: { 'reference to the root': 0 },
   },
 };
 
-it.each(['draft-07', '2020-12'] as const)(
-  'generates every ingredient in at least one seed of twenty under %s',
-  (dialect) => {
-    const counts = new Map<RouteIngredient, number>();
-    for (let seed = 1; seed <= SEEDS; seed++)
-      for (const ingredient of readRouteIngredients(
-        generateRouteCase(seed, dialect).schema,
-      ))
-        counts.set(ingredient, (counts.get(ingredient) ?? 0) + 1);
-    const rare = ROUTE_INGREDIENTS.filter(
-      (ingredient) =>
-        ingredient !== FOREIGN_INGREDIENT[dialect] &&
-        (counts.get(ingredient) ?? 0) < INGREDIENT_FLOOR,
-    );
-    expect(rare).toEqual([]);
-  },
-);
+/** Generated routing per configuration name, observed once and shared by the tests of this file. */
+const observations = new Map<string, Promise<GeneratedRouting>>();
+
+/**
+ * Observe the generated seeds under one configuration, once per configuration.
+ * @param config - Validator configuration.
+ * @returns The configuration's generated routing.
+ */
+const observe = (config: RouteOracleValidator) => {
+  let observation = observations.get(config.name);
+  if (!observation) {
+    observation = observeGeneratedRouting(config, SEEDS);
+    observations.set(config.name, observation);
+  }
+  return observation;
+};
+
+/**
+ * Seeds whose validator issues differ between two draft-07 configurations, by cause. The three
+ * plugins must write the same issue for the same validator error, so the rewrite count is 0;
+ * the validators themselves may report differently.
+ */
+const pinnedWritten: Readonly<Record<string, WrittenIssueDifference>> = {
+  'ajv6 ajv7': { rewrite: 0, validators: 0 },
+  'ajv6 ajv8': { rewrite: 0, validators: 0 },
+  'ajv7 ajv8': { rewrite: 0, validators: 0 },
+  'ajv6-separate ajv7-separate': { rewrite: 0, validators: 0 },
+  'ajv6-separate ajv8-separate': { rewrite: 0, validators: 0 },
+  'ajv7-separate ajv8-separate': { rewrite: 0, validators: 0 },
+};
 
 it.each(routeOracleValidators)(
-  'hides no truth issue of a generated seed, meets no location with a reference step inside it and gives the recorded counts under $name',
+  'hides no truth issue of a generated seed, meets no location with a reference step inside it and gives the recorded counts and ingredient gaps under $name',
   async (config) => {
     const {
       hidden,
@@ -145,7 +178,17 @@ it.each(routeOracleValidators)(
       untruthful,
       referenceSteps,
       values,
-    } = await observeGeneratedRouting(config, SEEDS);
+      ingredients,
+    } = await observe(config);
+    const rare: Partial<Record<RouteIngredient, number>> = {};
+    for (const ingredient of ROUTE_INGREDIENTS) {
+      const count = ingredients.get(ingredient) ?? 0;
+      if (
+        ingredient !== FOREIGN_INGREDIENT[config.dialect] &&
+        count < INGREDIENT_FLOOR
+      )
+        rare[ingredient] = count;
+    }
     expect(untruthful).toEqual([]);
     expect(skipped * 3).toBeLessThan(SEEDS);
     expect(
@@ -155,7 +198,25 @@ it.each(routeOracleValidators)(
     ).toEqual([]);
     expect(hidden).toEqual([]);
     expect(referenceSteps).toBe(0);
-    expect({ unplaced, extra, skipped }).toStrictEqual(pinned[config.name]);
+    expect({ unplaced, extra, skipped, rare }).toStrictEqual(
+      pinned[config.name],
+    );
   },
   60_000,
 );
+
+it('writes the same issues for a seed under the AJV 6, 7 and 8 plugins of draft-07, except where the validators differ', async () => {
+  const byName = new Map(
+    routeOracleValidators.map((config) => [config.name, config]),
+  );
+  const differences: Record<string, WrittenIssueDifference> = {};
+  for (const pair of Object.keys(pinnedWritten)) {
+    const [left, right] = pair.split(' ').map((name) => byName.get(name));
+    if (!left || !right) throw new Error(`Unknown configuration in ${pair}`);
+    differences[pair] = compareWrittenIssues(
+      await observe(left),
+      await observe(right),
+    );
+  }
+  expect(differences).toStrictEqual(pinnedWritten);
+}, 120_000);

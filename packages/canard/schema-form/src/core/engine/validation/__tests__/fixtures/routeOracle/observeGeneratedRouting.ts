@@ -1,5 +1,9 @@
 import { generateRouteCase } from './generateRouteCase';
 import { NO_TRUTH, observeRouting } from './observeRouting';
+import {
+  type RouteIngredient,
+  readRouteIngredients,
+} from './readRouteIngredients';
 import type { RouteOracleValidator } from './routeOracleValidators';
 
 /** Where the leaves the value of one seed fails sit, relative to the branch each host's `kind` names. */
@@ -25,6 +29,10 @@ export interface GeneratedRouting {
   readonly referenceSteps: number;
   /** Validated seeds per value class. */
   readonly values: Readonly<Record<GeneratedValueClass, number>>;
+  /** Validated seeds per ingredient their schema contains; an ingredient no validated seed contains is absent. */
+  readonly ingredients: ReadonlyMap<RouteIngredient, number>;
+  /** The validator issues of each validated seed, as `RoutingObservation.written`. */
+  readonly written: ReadonlyMap<number, readonly string[]>;
 }
 
 /**
@@ -47,7 +55,7 @@ const subtract = (from: readonly string[], keys: readonly string[]) => {
  * issues the form shows with the truth.
  * @param config - Validator configuration used by the form and the truth.
  * @param seeds - Last seed of the range.
- * @returns The seeds that hide a truth issue, the issues shown beyond the truth, and the counts.
+ * @returns The seeds that hide a truth issue, the issues shown beyond the truth, and the counts, ingredients of validated seeds among them.
  * @throws When observing a seed fails other than by loading, compiling or building its truth.
  */
 export const observeGeneratedRouting = async (
@@ -63,6 +71,8 @@ export const observeGeneratedRouting = async (
     both: 0,
     neither: 0,
   };
+  const ingredients = new Map<RouteIngredient, number>();
+  const written = new Map<number, readonly string[]>();
   let extra = 0;
   let referenceSteps = 0;
   let skipped = 0;
@@ -81,6 +91,9 @@ export const observeGeneratedRouting = async (
       continue;
     }
     const { truth, shown, unplaced } = observation;
+    written.set(seed, observation.written);
+    for (const ingredient of readRouteIngredients(schema))
+      ingredients.set(ingredient, (ingredients.get(ingredient) ?? 0) + 1);
     const missing = subtract(truth, shown);
     if (subtract(missing, unplaced).length) hidden.push(seed);
     if (missing.some((key) => unplaced.includes(key))) unplacedSeeds.push(seed);
@@ -104,5 +117,7 @@ export const observeGeneratedRouting = async (
     untruthful,
     referenceSteps,
     values,
+    ingredients,
+    written,
   };
 };
