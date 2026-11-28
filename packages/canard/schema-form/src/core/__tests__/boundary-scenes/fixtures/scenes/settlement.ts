@@ -218,14 +218,8 @@ export const settlementScenes: readonly BoundaryScene[] = [
     steps: [],
     probes: ['value /f'],
     modes: ['sequential', 'fresh'],
-    state: 'known',
+    state: 'expected',
     expected: { 'value /f': 'B' },
-    difference:
-      'the root gate reads sub/g2 as absent before d is derived and is not decided again, so f gets no default',
-    known: {
-      sequential: { 'value /f': undefined },
-      fresh: { 'value /f': undefined },
-    },
   },
   {
     id: 'settlement/value-rule-write-to-middle-pass-node',
@@ -478,17 +472,7 @@ export const settlementScenes: readonly BoundaryScene[] = [
     steps: [],
     probes: ['value /f', 'value /sub/x', 'status'],
     modes: ['sequential', 'fresh'],
-    state: 'known',
+    state: 'expected',
     expected: { 'value /f': 'B', 'value /sub/x': 'y', status: 'stable' },
-    difference:
-      'the root gate reads sub/x before b admits it and is not decided again, so f gets no default',
-    known: {
-      sequential: {
-        'value /f': undefined,
-        'value /sub/x': 'y',
-        status: 'stable',
-      },
-      fresh: { 'value /f': undefined, 'value /sub/x': 'y' },
-    },
   },
 ];
