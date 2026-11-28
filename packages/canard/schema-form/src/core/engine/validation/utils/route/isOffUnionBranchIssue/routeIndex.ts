@@ -10,12 +10,23 @@ export interface ReadingBase {
   readonly isRootWithoutReference: boolean;
 }
 
+/**
+ * Bases by the positions table steps reach inside them, with what the object at each position
+ * holds. Each list holds a base once, and the root read without a reference, when listed, first.
+ */
+export interface RestPositions {
+  /** Bases by the key of a rest path followed by a keyword the object at its end holds. */
+  readonly keywords: ReadonlyMap<string, readonly ReadingBase[]>;
+  /** Bases by the key of a rest path whose end is the schema `false`. */
+  readonly falseEnds: ReadonlyMap<string, readonly ReadingBase[]>;
+}
+
 /** What routing reads from one blueprint's authored document, computed once per blueprint. */
 export interface RouteIndex {
-  /** The objects a `$ref` occurrence leads to, its chain, per occurrence, indexed by the occurrence's decoded reference segments. */
-  readonly chains: ReadonlyMap<string, readonly (readonly ReadingBase[])[]>;
-  /** Bases at which a rest path exists through table steps, indexed by that rest path: the root and every chain object. */
-  readonly positions: ReadonlyMap<string, readonly ReadingBase[]>;
+  /** The objects on the chains of the `$ref` occurrences written with one reference, each once, indexed by the reference's decoded segments. */
+  readonly chains: ReadonlyMap<string, readonly ReadingBase[]>;
+  /** Positions inside the root and every chain object. */
+  readonly positions: RestPositions;
   /** Canonical pointers of the open roots; every object at or below one is open. Null when every object is open. */
   readonly openRoots: ReadonlySet<string> | null;
   /** Parent fragment identities of each fragment, by fragment identity. */
