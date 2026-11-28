@@ -1,5 +1,5 @@
 import { FormErrorCode } from '../../../../../../../errors';
-import type { AnalysisContext } from '../../../../types/analysis';
+import type { ReferenceContext } from '../../../../types/analysis';
 import { throwBlueprintError } from '../../../../utils/diagnostics/throwBlueprintError';
 
 /**
@@ -14,7 +14,7 @@ export const resolveResourceIdentifier = (
   identifier: string,
   base: string,
   schemaPath: string,
-  context: AnalysisContext,
+  context: ReferenceContext,
 ): string => {
   try {
     const uri = new URL(identifier, base);

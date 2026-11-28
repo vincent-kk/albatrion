@@ -1,4 +1,6 @@
 export { blueprint } from './blueprint';
+export { createReferenceResolver } from './buildNodes';
+export type { ReferenceTarget } from './buildNodes';
 export { StaticFirstLoadCapability } from './StaticFirstLoadCapability';
 export { HostStaticPartition } from './utils/features/HostStaticPartition';
 export { DeriveConvergenceTargets } from './utils/features/DeriveConvergenceTargets';
