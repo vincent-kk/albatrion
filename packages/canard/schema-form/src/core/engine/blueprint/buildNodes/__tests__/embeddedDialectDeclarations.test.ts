@@ -1,5 +1,7 @@
 import { expect, it } from 'vitest';
 
+import { FormErrorCode } from '@/schema-form/errors';
+
 import { blueprint } from '../../blueprint';
 
 /** Root target used when the extension cannot switch the identifier key. */
@@ -36,5 +38,47 @@ it.each([
           : [],
       ),
     ).toEqual([{ pattern, path }]);
+  },
+);
+
+it.each([
+  {
+    rootDraft: 'draft-07',
+    rootKey: '$id',
+    embeddedDraft: 'draft-04',
+    unreadKey: 'id',
+    guidance:
+      "The reference must identify a resource in the authored document. The root schema's dialect selects '$id' as the identifier key, so 'id' does not identify a resource in this document.",
+  },
+  {
+    rootDraft: 'draft-04',
+    rootKey: 'id',
+    embeddedDraft: 'draft-07',
+    unreadKey: '$id',
+    guidance:
+      "The reference must identify a resource in the authored document. The root schema's dialect selects 'id' as the identifier key, so '$id' does not identify a resource in this document.",
+  },
+])(
+  'explains why a URI reference cannot reach an embedded resource declared with $unreadKey',
+  ({ rootDraft, rootKey, embeddedDraft, unreadKey, guidance }) => {
+    const schema = {
+      $schema: `http://json-schema.org/${rootDraft}/schema#`,
+      [rootKey]: 'https://reference-scope.invalid/root.json',
+      definitions: {
+        resource: {
+          $schema: `http://json-schema.org/${embeddedDraft}/schema#`,
+          [unreadKey]: 'inner.json',
+          definitions: { T: innerTarget },
+        },
+      },
+      allOf: [{ $ref: 'inner.json#/definitions/T' }],
+    };
+
+    expect(() => blueprint(schema)).toThrow(
+      expect.objectContaining({
+        code: FormErrorCode.UnknownJsonSchema,
+        message: `UNKNOWN_JSON_SCHEMA at #/allOf/0; ${guidance}`,
+      }),
+    );
   },
 );
