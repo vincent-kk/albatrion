@@ -5,6 +5,7 @@ import {
   SCHEMA_MAP_KEYWORDS,
   SCHEMA_SINGLE_KEYWORDS,
 } from '../../../../../constants/schemaKeywords';
+import { readSchemaIdentifierKeyword } from '../../../../../utils/schema/readSchemaIdentifierKeyword';
 import type {
   ReferenceContext,
   SchemaResource,
@@ -44,13 +45,12 @@ export const getResourceIndex = (
       dialect: undefined,
     },
   ];
-  while (stack.length) {
-    const entry = stack.pop()!;
+  for (let entry = stack.pop(); entry; entry = stack.pop()) {
     const { schema, schemaPath, ancestors } = entry;
     if (typeof schema === 'boolean' || ancestors.has(schema)) continue;
     const dialect =
       typeof schema.$schema === 'string' ? schema.$schema : entry.dialect;
-    const identifier = dialect?.includes('draft-04') ? schema.id : schema.$id;
+    const identifier = schema[readSchemaIdentifierKeyword(dialect)];
     const isModern =
       dialect?.includes('2019-09') || dialect?.includes('2020-12');
     let resource = entry.resource;
