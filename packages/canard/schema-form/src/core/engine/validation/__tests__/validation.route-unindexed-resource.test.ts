@@ -44,3 +44,56 @@ it.each(routeOracleValidators)(
     expect(observation.routing).not.toBe('false drop');
   },
 );
+
+/**
+ * Produce a union with a registered resource whose reference holder has no lexical scope
+ * in the resource index because a non-keyword container precedes it.
+ * @param isFirstBranchPresent - Whether to keep the unselected decoy branch.
+ * @returns Authored schema or the hand-specialised schema.
+ */
+const unscopedHolder = (isFirstBranchPresent: boolean) => ({
+  type: 'object',
+  controls: { discriminator: 'kind' },
+  properties: { kind: { type: 'string' }, v: { type: 'string' } },
+  oneOf: [
+    ...(isFirstBranchPresent
+      ? [
+          {
+            properties: {
+              kind: { const: 'x' },
+              v: { $ref: '#/definitions/P' },
+            },
+          },
+        ]
+      : []),
+    { properties: { kind: { const: 'y' }, v: { $ref: '#/definitions/R' } } },
+  ],
+  definitions: {
+    P: { pattern: '^y' },
+    T: { const: 'abc' },
+    R: {
+      $id: 'https://route-oracle.invalid/indexed-parent',
+      allOf: [{ $ref: '#/x-holder' }],
+      'x-holder': { allOf: [{ $ref: '#/definitions/T' }] },
+      definitions: { T: { pattern: '^y' } },
+    },
+  },
+});
+
+it.each(routeOracleValidators)(
+  'shows the selected resource issue when the reference holder has no indexed scope under $name',
+  async (config) => {
+    const observation = await observeRouting(
+      unscopedHolder(true),
+      { kind: 'y', v: 'abc' },
+      config,
+      undefined,
+      unscopedHolder(false),
+    );
+    expect(observation.truth).toEqual([
+      ' oneOf {"passingSchemas":null}',
+      '/v pattern {"pattern":"^y"}',
+    ]);
+    expect(observation.shown).toContain('/v pattern {"pattern":"^y"}');
+  },
+);
