@@ -26,35 +26,38 @@ const FILLED_SEEDS: Record<string, number> = {
 };
 
 describe('generated gate forms settle independently of the declaration order of sibling properties', () => {
-  const sampler = createSeedSampler(SEEDS, ORDERED_GATE_CLASSES, 10);
   const freshSampler = createSeedSampler(SEEDS, ORDERED_GATE_CLASSES, 10);
 
-  it(`reads the same values, liveness and selected types in ${SHUFFLES} shuffled orders (${sampler.label})`, () => {
-    const differing: { seed: number; shuffle: number }[] = [];
-    let opaque = 0;
-    for (let seed = 1; sampler.has(seed); seed++) {
-      const { shape, schema, load, isOpaque } = createOrderedGateForm(seed);
-      if (!sampler.accept(shape)) continue;
-      if (isOpaque) opaque++;
-      const generated = readSettledForm(schema, load, ['/u', '/r/w']);
-      expect(generated.status, `seed ${seed}`).toBe('stable');
-      const random = createRandom(seed * 7919);
-      for (let shuffle = 1; shuffle <= SHUFFLES; shuffle++) {
-        const shuffled = reorderProperties(schema, (names) =>
-          names
-            .map((name) => ({ name, rank: random() }))
-            .sort((left, right) => left.rank - right.rank)
-            .map(({ name }) => name),
-        );
-        const readings = readSettledForm(shuffled, load, ['/u', '/r/w']);
-        if (!isDeepStrictEqual(readings, generated))
-          differing.push({ seed, shuffle });
+  it.each(ORDERED_GATE_CLASSES)(
+    `%s seeds read the same values, liveness and selected types in ${SHUFFLES} shuffled orders`,
+    (drawn) => {
+      const sampler = createSeedSampler(SEEDS, [drawn], 10);
+      const differing: { seed: number; shuffle: number }[] = [];
+      let opaque = 0;
+      for (let seed = 1; sampler.has(seed); seed++) {
+        const { shape, schema, load, isOpaque } = createOrderedGateForm(seed);
+        if (shape !== drawn || !sampler.accept(shape)) continue;
+        if (isOpaque) opaque++;
+        const generated = readSettledForm(schema, load, ['/u', '/r/w']);
+        expect(generated.status, `seed ${seed}`).toBe('stable');
+        const random = createRandom(seed * 7919);
+        for (let shuffle = 1; shuffle <= SHUFFLES; shuffle++) {
+          const shuffled = reorderProperties(schema, (names) =>
+            names
+              .map((name) => ({ name, rank: random() }))
+              .sort((left, right) => left.rank - right.rank)
+              .map(({ name }) => name),
+          );
+          const readings = readSettledForm(shuffled, load, ['/u', '/r/w']);
+          if (!isDeepStrictEqual(readings, generated))
+            differing.push({ seed, shuffle });
+        }
       }
-    }
-    expect(sampler.shortfall()).toStrictEqual([]);
-    expect(opaque).toBeGreaterThan(0);
-    expect(differing).toStrictEqual([]);
-  });
+      expect(sampler.shortfall()).toStrictEqual([]);
+      expect(opaque).toBeGreaterThan(0);
+      expect(differing).toStrictEqual([]);
+    },
+  );
 
   it(`reads as a fresh load of its own settled value outside the fill class (${freshSampler.label})`, () => {
     const filled: number[] = [];
