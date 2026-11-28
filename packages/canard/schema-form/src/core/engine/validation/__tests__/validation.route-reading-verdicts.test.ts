@@ -91,6 +91,25 @@ const patternUnion = () => ({
 it.each([
   ['hides an issue off by a union step', union(), X, UNION_ISSUE, false],
   [
+    'keeps an issue whose location names a property through an escaped key, even in an unselected branch',
+    {
+      type: 'object',
+      controls: { discriminator: 'kind' },
+      properties: { kind: { type: 'string' }, 'a/b': { type: 'string' } },
+      oneOf: [
+        { properties: { kind: { const: 'x' } } },
+        { properties: { kind: { const: 'y' }, 'a/b': { minLength: 3 } } },
+      ],
+    },
+    { kind: 'x', 'a/b': 'a' },
+    {
+      dataPath: '/a~1b',
+      keyword: 'minLength',
+      schemaPath: '#/oneOf/1/properties/a~1b/minLength',
+    },
+    true,
+  ],
+  [
     'keeps an issue of the selected branch',
     union(),
     X,
