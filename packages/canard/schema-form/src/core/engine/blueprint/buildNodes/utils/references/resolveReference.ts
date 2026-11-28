@@ -41,8 +41,8 @@ export const resolveReference = (
   let schema: unknown = context.schema;
   let resourcePath: string | undefined;
   let hasIntermediateReference = false;
+  const index = getResourceIndex(context);
   try {
-    const index = getResourceIndex(context);
     const scope = readResourceScope(index, schemaPath);
     let fragment = reference;
     if (reference[0] !== JSONPointer.Fragment) {
