@@ -149,6 +149,72 @@ const inlineDynamicAnchorHost = (isBranchKept: boolean) => ({
   ],
 });
 
+/**
+ * Root union beside `a`, which applies through `$ref` an object kept at `holder`; that object
+ * applies a definition through a dynamic reference only, which `b` applies through `$ref` and
+ * the second branch applies at `a` too.
+ * @param holder - Members of the root that hold the referenced object `A` and any object it refers to.
+ * @param target - The reference `a` holds, into `holder`.
+ * @param isBranchKept - Whether the second branch is present; without it the schema is the hand truth.
+ * @returns A fresh schema.
+ */
+const referencedDynamicReferenceHost = (
+  holder: Readonly<Record<string, object>>,
+  target: string,
+  isBranchKept: boolean,
+) => ({
+  type: 'object',
+  controls: { discriminator: 'kind' },
+  properties: {
+    kind: { type: 'string' },
+    b: { type: 'string', $ref: '#/$defs/S' },
+    a: { type: 'string', $ref: target },
+  },
+  oneOf: [
+    { properties: { kind: { const: 'x' } } },
+    ...(isBranchKept
+      ? [{ properties: { kind: { const: 'y' }, a: { $ref: '#/$defs/S' } } }]
+      : []),
+  ],
+  $defs: { S: { $dynamicAnchor: 'S', type: 'string', minLength: 3 } },
+  ...holder,
+});
+
+/**
+ * Root union beside the object `a`, which applies through `$ref` an object under a key that is
+ * not a keyword; that object applies the definition `S` to every property of `a` under
+ * `additionalProperties`, and the second branch applies `S` at `a/k` through `$ref`.
+ * @param isBranchKept - Whether the second branch is present; without it the schema is the hand truth.
+ * @returns A fresh schema.
+ */
+const untrackedInsideReferencedObjectHost = (isBranchKept: boolean) => ({
+  type: 'object',
+  controls: { discriminator: 'kind' },
+  properties: {
+    kind: { type: 'string' },
+    a: {
+      type: 'object',
+      properties: { k: { type: 'string' } },
+      $ref: '#/x-defs/A',
+    },
+  },
+  oneOf: [
+    { properties: { kind: { const: 'x' } } },
+    ...(isBranchKept
+      ? [
+          {
+            properties: {
+              kind: { const: 'y' },
+              a: { properties: { k: { $ref: '#/$defs/S' } } },
+            },
+          },
+        ]
+      : []),
+  ],
+  $defs: { S: { type: 'string', minLength: 3 } },
+  'x-defs': { A: { additionalProperties: { $ref: '#/$defs/S' } } },
+});
+
 /** Shapes outside the matrix where a union, a reference or an embedded resource can make the rule hide a truth issue. */
 const shapes: readonly FalseDropShape[] = [
   {
@@ -164,6 +230,80 @@ const shapes: readonly FalseDropShape[] = [
     schema: () => inlineDynamicAnchorHost(true),
     value: { kind: 'x', b: 'long', a: 'v' },
     truth: () => inlineDynamicAnchorHost(false),
+  },
+  {
+    name: 'property referencing a definitions entry that applies a definition through a dynamic reference that the unselected branch applies through $ref',
+    dialects: ['2020-12'],
+    schema: () =>
+      referencedDynamicReferenceHost(
+        { definitions: { A: { $dynamicRef: '#S' } } },
+        '#/definitions/A',
+        true,
+      ),
+    value: { kind: 'x', b: 'long', a: 'v' },
+    truth: () =>
+      referencedDynamicReferenceHost(
+        { definitions: { A: { $dynamicRef: '#S' } } },
+        '#/definitions/A',
+        false,
+      ),
+  },
+  {
+    name: 'property referencing an object under a key that is not a keyword that applies a definition through a dynamic reference that the unselected branch applies through $ref',
+    dialects: ['2020-12'],
+    schema: () =>
+      referencedDynamicReferenceHost(
+        { 'x-defs': { A: { $dynamicRef: '#S' } } },
+        '#/x-defs/A',
+        true,
+      ),
+    value: { kind: 'x', b: 'long', a: 'v' },
+    truth: () =>
+      referencedDynamicReferenceHost(
+        { 'x-defs': { A: { $dynamicRef: '#S' } } },
+        '#/x-defs/A',
+        false,
+      ),
+  },
+  {
+    name: 'property referencing an object under a key that is not a keyword whose reference leads to a second one that applies a definition through a dynamic reference',
+    dialects: ['2020-12'],
+    schema: () =>
+      referencedDynamicReferenceHost(
+        { 'x-defs': { A: { $ref: '#/x-defs/B' }, B: { $dynamicRef: '#S' } } },
+        '#/x-defs/A',
+        true,
+      ),
+    value: { kind: 'x', b: 'long', a: 'v' },
+    truth: () =>
+      referencedDynamicReferenceHost(
+        { 'x-defs': { A: { $ref: '#/x-defs/B' }, B: { $dynamicRef: '#S' } } },
+        '#/x-defs/A',
+        false,
+      ),
+  },
+  {
+    name: 'property referencing an example value that applies a definition through a dynamic reference that the unselected branch applies through $ref',
+    dialects: ['2020-12'],
+    schema: () =>
+      referencedDynamicReferenceHost(
+        { examples: [{ $dynamicRef: '#S' }] },
+        '#/examples/0',
+        true,
+      ),
+    value: { kind: 'x', b: 'long', a: 'v' },
+    truth: () =>
+      referencedDynamicReferenceHost(
+        { examples: [{ $dynamicRef: '#S' }] },
+        '#/examples/0',
+        false,
+      ),
+  },
+  {
+    name: 'property referencing an object under a key that is not a keyword that applies a definition under additionalProperties that the unselected branch applies through $ref',
+    schema: () => untrackedInsideReferencedObjectHost(true),
+    value: { kind: 'x', a: { k: 'v' } },
+    truth: () => untrackedInsideReferencedObjectHost(false),
   },
   {
     name: 'property and unselected branch applying a false definition named properties',
