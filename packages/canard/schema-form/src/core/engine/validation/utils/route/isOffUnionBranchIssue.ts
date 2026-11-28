@@ -9,7 +9,7 @@ import type { FieldNodeRecord } from '../../../record';
 import type { ValidationIssue } from '../../types/issue';
 import { collectReadingBases } from './isOffUnionBranchIssue/collectReadingBases';
 import { isReadingOff } from './isOffUnionBranchIssue/isReadingOff';
-import { readEvaluatedTokens } from './isOffUnionBranchIssue/readEvaluatedTokens';
+import { readEvaluatedLocations } from './isOffUnionBranchIssue/readEvaluatedLocations';
 import { readRouteIndex } from './isOffUnionBranchIssue/readRouteIndex';
 import { walkReading } from './isOffUnionBranchIssue/walkReading';
 
@@ -17,7 +17,8 @@ import { walkReading } from './isOffUnionBranchIssue/walkReading';
  * Decide whether an issue exists only because of schema the form did not select. The issue's
  * location without its failing keyword can have been written for several readings: relative to
  * the object a `$ref` occurrence leads to, or relative to the root or to any object on a `$ref`
- * chain. Each reading is impossible, off or unknown, and the issue is dropped only when it has
+ * chain, each against every instance location the keyword can have been evaluated on (two for
+ * a `false schema` issue with a rejected key). Each reading is impossible, off or unknown, and the issue is dropped only when it has
  * at least one reading that is not impossible and every such reading is off. Whatever the form
  * does not know for certain keeps the issue.
  * @param issue - Normalized issue with an absolute `dataPath`; its schema location may restart at a reference.
@@ -45,29 +46,29 @@ export const isOffUnionBranchIssue = <Self extends FieldNodeRecord<Self>>(
     (issue.keyword !== undefined && keyword !== issue.keyword)
   )
     return false;
-  const tokens = readEvaluatedTokens(issue, [...location, keyword]);
-  if (!tokens) return false;
+  const candidates = readEvaluatedLocations(issue, keyword);
+  if (!candidates) return false;
   const index = readRouteIndex(blueprint);
-  const hostAt = (depth: number) => readHostAt(node, tokens, depth);
   let isRead = false;
-  for (const { base, start } of collectReadingBases(location, index)) {
-    const walk = walkReading(base, location.slice(start), tokens, keyword);
-    if (walk.kind === 'impossible') continue;
-    if (
-      walk.kind === 'unknown' ||
-      !isReadingOff(
-        base,
-        walk.steps,
-        walk.hostDepth,
-        hostAt,
-        index,
-        blueprint.fragments,
-        isActive,
+  for (const { base, start } of collectReadingBases(location, index))
+    for (const tokens of candidates) {
+      const walk = walkReading(base, location.slice(start), tokens, keyword);
+      if (walk.kind === 'impossible') continue;
+      if (
+        walk.kind === 'unknown' ||
+        !isReadingOff(
+          base,
+          walk.steps,
+          walk.hostDepth,
+          (depth) => readHostAt(node, tokens, depth),
+          index,
+          blueprint.fragments,
+          isActive,
+        )
       )
-    )
-      return false;
-    isRead = true;
-  }
+        return false;
+      isRead = true;
+    }
   return isRead;
 };
 
