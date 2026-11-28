@@ -5,7 +5,7 @@ import type {
 } from '../../../../types/references';
 
 /**
- * Find a resource identifier shared by distinct objects.
+ * Find a resource identifier shared by objects with different content.
  * @param index - Registrations from the authored document.
  * @param resource - Resource to check. Omit it to ask whether routing must keep all issues.
  * @returns The first collision for the resource, or any collision for the document-wide query.
