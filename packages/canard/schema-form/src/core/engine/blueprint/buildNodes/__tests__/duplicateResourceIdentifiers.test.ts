@@ -61,22 +61,52 @@ it.each([
   },
 );
 
-it('names both duplicate resource locations at schema-keyword positions', () => {
-  const schema = {
-    $id: 'https://hidden.invalid/root.json',
-    definitions: {
-      a: { $id: identifier, type: 'string' },
-      b: { $id: './other.json', type: 'string', maxLength: 5 },
-    },
-    $ref: '#/definitions/a',
-  };
+it.each(['#/definitions/a', 'other.json'])(
+  'names both duplicate resource locations when the target is %s',
+  (reference) => {
+    const schema = {
+      $id: 'https://hidden.invalid/root.json',
+      definitions: {
+        a: { $id: identifier, type: 'string' },
+        b: { $id: './other.json', type: 'string', maxLength: 5 },
+      },
+      $ref: reference,
+    };
 
-  expect(() => blueprint(schema)).toThrow(
-    expect.objectContaining({
-      code: FormErrorCode.UnknownJsonSchema,
-      message: expect.stringMatching(
-        /(?=.*#\/definitions\/a)(?=.*#\/definitions\/b)/,
-      ),
-    }),
-  );
-});
+    expect(() => blueprint(schema)).toThrow(
+      expect.objectContaining({
+        code: FormErrorCode.UnknownJsonSchema,
+        message: expect.stringMatching(
+          /(?=.*#\/definitions\/a)(?=.*#\/definitions\/b)/,
+        ),
+      }),
+    );
+  },
+);
+
+it.each([
+  { path: '#/x-list/0', extension: { 'x-list': [copy] } },
+  { path: '#/x-ext/format', extension: { 'x-ext': { format: copy } } },
+])(
+  'names both duplicate resource locations when the reference holder is under $path',
+  ({ path, extension }) => {
+    const schema = {
+      $id: 'https://hidden.invalid/root.json',
+      type: 'string',
+      $ref: path + '/h',
+      definitions: {
+        o: { $id: identifier, definitions: { T: { pattern: '^selected$' } } },
+      },
+      ...extension,
+    };
+
+    expect(() => blueprint(schema)).toThrow(
+      expect.objectContaining({
+        code: FormErrorCode.UnknownJsonSchema,
+        message: expect.stringMatching(
+          new RegExp(`(?=.*${registered})(?=.*${path})`),
+        ),
+      }),
+    );
+  },
+);
