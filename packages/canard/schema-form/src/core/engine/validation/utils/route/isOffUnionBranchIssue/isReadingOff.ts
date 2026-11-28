@@ -1,12 +1,10 @@
 import type { Nullable } from '@aileron/declare';
 
-import { appendSegment } from '@/schema-form/helpers/jsonPointer';
-
 import type { SchemaFragment } from '../../../../blueprint';
 import type { FieldNodeRecord } from '../../../../record';
 import { isBaseOff } from './isBaseOff';
 import { isOpenPointer } from './isOpenPointer';
-import { readBoundFragments } from './readBoundFragments';
+import { isUnionStepOff } from './isUnionStepOff';
 import type { ReadingBase, RouteIndex } from './routeIndex';
 import type { WalkStep } from './walkReading';
 
@@ -46,34 +44,5 @@ export const isReadingOff = <Self extends FieldNodeRecord<Self>>(
     host !== null &&
     !isOpenPointer(index.openRoots, base.pointer) &&
     isBaseOff(base.pointer, host, index, fragments, isActive)
-  );
-};
-
-/**
- * Decide one union step at its host.
- * @param step - A `oneOf/<i>` or `anyOf/<i>` step of a closed object.
- * @param host - Occurrence the step applies at.
- * @param fragments - The blueprint's fragment table.
- * @param isActive - Committed branch evidence.
- * @returns True when the branch is bound and uncommitted while another branch of the union is committed.
- */
-const isUnionStepOff = <Self extends FieldNodeRecord<Self>>(
-  step: WalkStep,
-  host: Self,
-  fragments: readonly SchemaFragment[],
-  isActive: (fragment: SchemaFragment, host: Self) => boolean,
-): boolean => {
-  const union = appendSegment(step.owner, step.keyword);
-  const branch = appendSegment(union, step.argument ?? '');
-  const bound = readBoundFragments(host, fragments);
-  const copies = bound.filter((fragment) => fragment.schemaPath === branch);
-  if (!copies.length || copies.some((copy) => isActive(copy, host)))
-    return false;
-  return bound.some(
-    (fragment) =>
-      fragment.schemaPath !== branch &&
-      fragment.schemaPath.startsWith(union + '/') &&
-      /^\d+$/.test(fragment.schemaPath.slice(union.length + 1)) &&
-      isActive(fragment, host),
   );
 };

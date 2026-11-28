@@ -6,7 +6,8 @@ export interface ValidationIssue<SourceError = unknown> {
    * Location of the rejected value, with an empty string for the root. A validator plugin
    * reports a missing `required` property at that property's path, so the field that needs
    * a value shows the issue; other keywords report the instance they were evaluated on. Branch
-   * attribution undoes that move, and the `rejectedKey` move, to find the evaluated instance.
+   * attribution undoes that move; for a `false schema` issue with a `rejectedKey` it reads both
+   * this path and this path with the key as the evaluated instance.
    */
   dataPath: string;
   /** Validator keyword that rejected the input. */
@@ -16,7 +17,7 @@ export interface ValidationIssue<SourceError = unknown> {
   /**
    * Schema location of the failing keyword, using a URI fragment when available, with the
    * keyword as its last segment. A validator may write it relative to a reference it passed
-   * through: after the reference string as written, or from `#` relative to a separately
+   * through: after the reference's decoded pointer, or from `#` relative to a separately
    * compiled target. The form hides an issue of an unselected `oneOf`/`anyOf` branch only when
    * every reading this location can have, with `dataPath`, places it in schema the form did not
    * select; an issue it cannot attribute with certainty stays visible.
