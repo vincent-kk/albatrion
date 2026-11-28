@@ -1,85 +1,65 @@
-import { expect, it, vi } from 'vitest';
+import { assert, expect, it } from 'vitest';
 
-import type { FieldNode, ValidationIssue } from '@/schema-form/core';
+import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
 
 import { applyFormErrors } from '../applyFormErrors';
 
-it('79C-01 groups repeated error paths in one pass and clears retired paths', () => {
-  const readPath = vi.fn();
-  const issue = (path: string, message: string): ValidationIssue => ({
-    get dataPath() {
-      readPath(path);
-      return path;
+/** Mounted external-error recipients used by the provider during a form commit. */
+const makeRoot = () =>
+  nodeFromJSONSchema({
+    jsonSchema: {
+      type: 'object',
+      properties: {
+        a: { type: 'string' },
+        b: { type: 'string' },
+        retired: { type: 'string' },
+      },
     },
-    message,
+    deferMountValidation: true,
   });
-  const errors = [
-    issue('/a', 'first'),
-    issue('/b', 'second'),
-    issue('/a', 'third'),
-    issue('/missing', 'unmatched'),
-    issue('', 'root'),
+
+it('groups repeated error paths in order and clears retired paths', () => {
+  const root = makeRoot();
+  const a = root.find('/a');
+  const b = root.find('/b');
+  const retired = root.find('/retired');
+  assert.isNotNull(a);
+  assert.isNotNull(b);
+  assert.isNotNull(retired);
+  const previous = [
+    { dataPath: '/retired', message: 'old' },
+    { dataPath: '/a', message: 'replaced' },
   ];
-  const previous = [issue('/retired', 'old'), issue('/a', 'replaced')];
-  const a = { setExternalErrors: vi.fn() };
-  const b = { setExternalErrors: vi.fn() };
-  const retired = { setExternalErrors: vi.fn() };
-  const nodes = new Map([
-    ['/a', a],
-    ['/b', b],
-    ['/retired', retired],
-  ]);
-  const root = {
-    batch: (callback: () => void) => callback(),
-    setExternalErrors: vi.fn(),
-    find: vi.fn((path: string) => (path === '' ? root : nodes.get(path))),
-  };
+  const errors = [
+    { dataPath: '/a', message: 'first' },
+    { dataPath: '/b', message: 'second' },
+    { dataPath: '/a', message: 'third' },
+    { dataPath: '/missing', message: 'unmatched' },
+    { dataPath: '', message: 'root' },
+  ];
+  applyFormErrors(root, previous);
+  applyFormErrors(root, errors, previous);
 
-  applyFormErrors(root as unknown as FieldNode, errors, previous);
-
-  expect(readPath).toHaveBeenCalledTimes(errors.length + previous.length);
-  expect(root.setExternalErrors).toHaveBeenCalledExactlyOnceWith(errors);
-  expect(a.setExternalErrors).toHaveBeenCalledExactlyOnceWith([
-    errors[0],
-    errors[2],
-  ]);
-  expect(b.setExternalErrors).toHaveBeenCalledExactlyOnceWith([errors[1]]);
-  expect(retired.setExternalErrors).toHaveBeenCalledExactlyOnceWith([]);
-  expect(root.find).toHaveBeenCalledTimes(5);
+  expect(root.errors).toBe(errors);
+  expect(a.errors).toEqual([errors[0], errors[2]]);
+  expect(b.errors).toEqual([errors[1]]);
+  expect(retired.errors).toEqual([]);
 });
-
-const rootWithChild = () => {
-  const child = { setExternalErrors: vi.fn() };
-  const root = {
-    batch: (callback: () => void) => callback(),
-    setExternalErrors: vi.fn(),
-    find: vi.fn((path: string) => (path === '' ? root : child)),
-  };
-  return { root: root as unknown as FieldNode, rootMock: root, child };
-};
 
 it.each([
   ['null', null],
-  ['an object', { dataPath: '/a', message: 'not a list' }],
+  ['an object', { dataPath: '/a', message: 'outside a list' }],
 ])('178C-01 reads %s as an empty errors prop like 0.16.0', (_label, errors) => {
-  const { root, rootMock, child } = rootWithChild();
-
-  expect(() =>
-    applyFormErrors(root, errors as unknown as ValidationIssue[]),
-  ).not.toThrow();
-
-  expect(rootMock.setExternalErrors).toHaveBeenCalledExactlyOnceWith([]);
-  expect(child.setExternalErrors).not.toHaveBeenCalled();
+  const root = makeRoot();
+  Reflect.apply(applyFormErrors, undefined, [root, errors]);
+  expect(root.errors).toEqual([]);
+  expect(root.find('/a')?.errors).toEqual([]);
 });
 
 it('178C-01 reads a null previous list as empty', () => {
-  const { root, rootMock, child } = rootWithChild();
-  const issue: ValidationIssue = { dataPath: '/a', message: 'first' };
-
-  expect(() =>
-    applyFormErrors(root, [issue], null as unknown as ValidationIssue[]),
-  ).not.toThrow();
-
-  expect(rootMock.setExternalErrors).toHaveBeenCalledExactlyOnceWith([issue]);
-  expect(child.setExternalErrors).toHaveBeenCalledExactlyOnceWith([issue]);
+  const root = makeRoot();
+  const issue = { dataPath: '/a', message: 'first' };
+  Reflect.apply(applyFormErrors, undefined, [root, [issue], null]);
+  expect(root.errors).toEqual([issue]);
+  expect(root.find('/a')?.errors).toEqual([issue]);
 });

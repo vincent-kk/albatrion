@@ -4,8 +4,6 @@ import { plugin as ajv8 } from '@canard/schema-form-ajv8-plugin';
 import { plugin as ajv2020 } from '@canard/schema-form-ajv8-plugin/2020';
 import { assert, expect, it } from 'vitest';
 
-import { readNestedValueErrors } from '@/schema-form/__tests__/fixtures/readNestedValueErrors';
-
 import { readFieldNodeErrors } from '../utils/read/readFieldNodeErrors';
 import { routeValidationIssues } from '../utils/route/routeValidationIssues';
 import { runFieldNodeValidation } from '../utils/run/runFieldNodeValidation';
@@ -87,16 +85,16 @@ it.each(validators)(
     expect(additional.__childrenByName__?.extra).toBeUndefined();
     expect(deep.__childrenByName__?.extra).toBeUndefined();
 
-    const patternErrors = readNestedValueErrors(pattern);
+    const patternErrors = pattern.nestedValueErrors;
     expect
       .soft({
         errors: patternErrors,
-        isStable: readNestedValueErrors(pattern) === patternErrors,
+        isStable: pattern.nestedValueErrors === patternErrors,
       })
       .toEqual({ errors: [patternIssue], isStable: true });
-    expect.soft(readNestedValueErrors(additional)).toEqual([additionalIssue]);
-    expect.soft(readNestedValueErrors(deep)).toEqual([deepIssue]);
-    expect.soft(readNestedValueErrors(root)).toEqual([]);
+    expect.soft(additional.nestedValueErrors).toEqual([additionalIssue]);
+    expect.soft(deep.nestedValueErrors).toEqual([deepIssue]);
+    expect.soft(root.nestedValueErrors).toEqual([]);
   },
 );
 
@@ -167,7 +165,9 @@ it.each(validators)(
     routeValidationIssues([root], issues);
     const nodes = [root];
     for (const node of nodes) nodes.push(...(node.children ?? []));
-    expect(nodes.map(readNestedValueErrors)).toEqual(nodes.map(() => []));
+    expect(nodes.map((node) => node.nestedValueErrors)).toEqual(
+      nodes.map(() => []),
+    );
   },
 );
 
@@ -198,10 +198,100 @@ it.each(validators)(
 
     routeValidationIssues([root], issues);
     expect(readFieldNodeErrors(terminal)).toEqual(issues);
-    const empty = readNestedValueErrors(root);
+    const empty = root.nestedValueErrors;
     expect
-      .soft({ errors: empty, isStable: readNestedValueErrors(root) === empty })
+      .soft({ errors: empty, isStable: root.nestedValueErrors === empty })
       .toEqual({ errors: [], isStable: true });
-    expect.soft(readNestedValueErrors(terminal)).toEqual([]);
+    expect.soft(terminal.nestedValueErrors).toEqual([]);
+  },
+);
+
+it('uses the first missing token and checks canonical array indices', () => {
+  const root = createRoutingTree({
+    jsonSchema: {
+      type: 'object',
+      properties: {
+        a: {
+          type: 'object',
+          controls: { active: false },
+          properties: { ok: { type: 'string' } },
+        },
+        arr: { type: 'array', items: number },
+      },
+    },
+    defaultValue: { arr: [] },
+  });
+  const arr = root.__childrenByName__?.arr;
+  assert.isDefined(arr);
+  const issues = [
+    { dataPath: '/a/extra', message: 'below an absent field' },
+    { dataPath: '/arr/0', message: 'absent item' },
+    { dataPath: '/arr/foo', message: 'not an index', rejectedKey: 'foo' },
+    { dataPath: '/arr/-1', message: 'negative' },
+  ];
+  routeValidationIssues([root], issues);
+  expect(root.runtime.globalErrors).toBe(issues);
+  expect(root.nestedValueErrors).toEqual([]);
+  expect(arr.nestedValueErrors).toEqual(issues.slice(2));
+  expect(readFieldNodeErrors(arr)).toEqual([]);
+});
+
+it('changes a nested issue list only when its owner is within the validation scope', () => {
+  const root = createRoutingTree({
+    jsonSchema: {
+      type: 'object',
+      properties: { arr: { type: 'array', items: number }, sibling: number },
+    },
+    defaultValue: { arr: [], sibling: 1 },
+  });
+  const arr = root.__childrenByName__?.arr;
+  const sibling = root.__childrenByName__?.sibling;
+  assert.isDefined(arr);
+  assert.isDefined(sibling);
+  const issue = { dataPath: '/arr/unknown', message: 'nested' };
+  routeValidationIssues([arr], [issue]);
+  const delivered = arr.nestedValueErrors;
+  expect(delivered).toEqual([issue]);
+  routeValidationIssues([sibling], []);
+  expect(arr.nestedValueErrors).toBe(delivered);
+  routeValidationIssues([arr], []);
+  expect(arr.nestedValueErrors).toBe(root.nestedValueErrors);
+});
+
+it.each(validators)(
+  '%s shows the required issue under oneOf inside additionalProperties',
+  async (_, validator) => {
+    const root = createRoutingTree({
+      jsonSchema: {
+        type: 'object',
+        properties: {
+          host: {
+            type: 'object',
+            additionalProperties: {
+              oneOf: [
+                { properties: { k: { const: 'a' } }, required: ['on'] },
+                {
+                  properties: { k: { const: 'b' }, off: number },
+                  required: ['k', 'off'],
+                },
+              ],
+            },
+          },
+        },
+      },
+      defaultValue: { host: { dyn: { k: 'a' } } },
+      validator,
+    });
+    const host = root.__childrenByName__?.host;
+    assert.isDefined(host);
+    const issues = await runFieldNodeValidation(root);
+    assert.isNotNull(issues);
+    const required = issues.find(
+      (issue) =>
+        issue.dataPath === '/host/dyn/off' && issue.keyword === 'required',
+    );
+    assert.isDefined(required);
+    routeValidationIssues([root], issues);
+    expect(host.nestedValueErrors).toContain(required);
   },
 );
