@@ -12,6 +12,7 @@ import type { ReferenceContext } from '../../../types/analysis';
 import type { BlueprintSchema } from '../../../types/schema';
 import { throwBlueprintError } from '../../../utils/diagnostics/throwBlueprintError';
 import { isBlueprintSchema } from './isBlueprintSchema';
+import { findUnregisteredIdentifier } from './resources/findUnregisteredIdentifier';
 import { getResourceIndex } from './resources/getResourceIndex';
 import { readResourceScope } from './resources/readResourceScope';
 
@@ -49,6 +50,14 @@ export const resolveReference = (
       context.options,
     );
   const index = getResourceIndex(context);
+  const holderIdentifier = findUnregisteredIdentifier(index, schemaPath);
+  if (holderIdentifier !== undefined)
+    return throwUnreadIdentifier(
+      context,
+      reference,
+      schemaPath,
+      holderIdentifier,
+    );
   try {
     const scope = readResourceScope(index, schemaPath);
     let fragment = reference;
@@ -101,6 +110,18 @@ export const resolveReference = (
       context.options,
     );
   }
+  const targetIdentifier = findUnregisteredIdentifier(
+    index,
+    pointer,
+    resourcePath,
+  );
+  if (targetIdentifier !== undefined)
+    return throwUnreadIdentifier(
+      context,
+      reference,
+      schemaPath,
+      targetIdentifier,
+    );
   if (!isBlueprintSchema(schema))
     return throwBlueprintError(
       FormErrorCode.UnknownJsonSchema,
@@ -118,3 +139,28 @@ export const resolveReference = (
     ? { schema, schemaPath: pointer, hasIntermediateReference: true }
     : { schema, schemaPath: pointer };
 };
+
+/**
+ * Report why construction cannot bind a reference through an excluded identifier.
+ * @param context - Analysis options controlling diagnostic handling.
+ * @param reference - Authored reference string.
+ * @param schemaPath - Canonical pointer of the reference holder.
+ * @param unregisteredIdentifierPath - Position of the object holding the unread identifier.
+ * @returns Never; validators can apply a different schema along this reference.
+ */
+const throwUnreadIdentifier = (
+  context: ReferenceContext,
+  reference: string,
+  schemaPath: string,
+  unregisteredIdentifierPath: string,
+): never =>
+  throwBlueprintError(
+    FormErrorCode.UnknownJsonSchema,
+    schemaPath,
+    {
+      reference,
+      unregisteredIdentifierPath,
+      guidance: `The reference crosses an unread resource identifier at ${unregisteredIdentifierPath}.`,
+    },
+    context.options,
+  );

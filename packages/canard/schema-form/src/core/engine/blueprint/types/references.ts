@@ -9,7 +9,7 @@ export interface SchemaResource {
   /** Normalized absolute identifier used as the reference base. */
   readonly uri: string;
 }
-/** Sparse resource and dialect entries for one authored document. */
+/** Sparse resource and identifier entries for one authored document. */
 export interface SchemaResourceIndex {
   /** The root resource, with a synthetic URI when the root has no identifier. */
   readonly root: SchemaResource;
@@ -17,6 +17,9 @@ export interface SchemaResourceIndex {
   readonly resources: ReadonlyMap<string, SchemaResource>;
   /** Authored positions that establish a resource. */
   readonly registrations: ReadonlyMap<string, SchemaResource>;
-  /** Explicit dialect declarations recognized during resource discovery. */
-  readonly dialects: ReadonlyMap<string, string>;
+  /** Identifiers in excluded locations or read without establishing a resource. */
+  readonly unregisteredIdentifiers: ReadonlyMap<
+    string,
+    'unread' | 'non-resource'
+  >;
 }

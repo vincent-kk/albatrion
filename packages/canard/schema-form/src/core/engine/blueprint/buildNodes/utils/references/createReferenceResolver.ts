@@ -4,13 +4,14 @@ import type { ReferenceContext } from '../../../types/analysis';
 import type { SchemaResourceIndex } from '../../../types/references';
 import type { BlueprintSchema } from '../../../types/schema';
 import { type ReferenceTarget, resolveReference } from './resolveReference';
+import { findUnregisteredIdentifier } from './resources/findUnregisteredIdentifier';
 import { getResourceIndex } from './resources/getResourceIndex';
 
 /**
  * Create the routing reader of the analysis's local reference targets and resource registrations.
  * @param schema - Authored root document; it is read without mutation.
  * @param index - Resource index already built by analysis, when it needed one.
- * @returns The resolver and read-only access to resource registration and dialect information.
+ * @returns The resolver and whether unregistered identifiers prevent issue filtering.
  */
 export const createReferenceResolver = (
   schema: BlueprintSchema,
@@ -44,23 +45,10 @@ export const createReferenceResolver = (
       return null;
     }
   };
-  /**
-   * Read a dialect declaration recognized by the resource index at a specific position.
-   * @param schemaPath - Canonical pointer of the position.
-   * @returns The declared dialect, if present at this position.
-   */
-  const readDeclaredDialect = (schemaPath: string) =>
-    resourceIndex?.dialects.get(schemaPath);
-  /**
-   * Check whether the resource index registered an identifier at a specific position.
-   * @param schemaPath - Canonical pointer of the position.
-   * @returns Whether the position itself establishes a resource.
-   */
-  const isRegisteredResource = (schemaPath: string) =>
-    resourceIndex?.registrations.has(schemaPath) === true;
   return Object.assign(resolve, {
     hasResourceIndex: resourceIndex !== undefined,
-    readDeclaredDialect,
-    isRegisteredResource,
+    hasUnregisteredIdentifier:
+      resourceIndex !== undefined &&
+      findUnregisteredIdentifier(resourceIndex) !== undefined,
   });
 };
