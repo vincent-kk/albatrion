@@ -62,6 +62,22 @@ it.each([
     target: innerTarget,
   },
   {
+    name: 'nested resources with relative identifiers under extensions',
+    reference: '#/x-outer/R/x-defs/I',
+    holder: '#/x-outer/R/x-defs/I/allOf/0',
+    document: {
+      'x-outer': {
+        R: {
+          $id: 'nested/outer.json',
+          definitions: { T: outerTarget },
+          'x-defs': { I: resource },
+        },
+      },
+    },
+    targetPath: '#/x-outer/R/x-defs/I/definitions/T',
+    target: innerTarget,
+  },
+  {
     name: 'a relative URI written in a nested resource',
     nestedReference: 'outer.json#/definitions/T',
     reference: '#/definitions/R/x-defs/I',
@@ -91,6 +107,38 @@ it.each([
     nestedReference: 'inner.json#/definitions/T',
     document: {
       'x-defs': { R: { $id: 'inner.json', definitions: { T: innerTarget } } },
+    },
+    targetPath: '#/x-defs/R/definitions/T',
+    target: innerTarget,
+  },
+  {
+    name: 'a pointer traversing a reference holder',
+    reference: '#/definitions/A/definitions/T',
+    holder: '#/allOf/0',
+    nestedReference: '#/definitions/A/definitions/T',
+    document: {
+      definitions: {
+        A: {
+          $ref: '#/definitions/B',
+          definitions: { T: innerTarget },
+        },
+        B: { definitions: { T: outerTarget } },
+      },
+    },
+    targetPath: '#/definitions/A/definitions/T',
+    target: innerTarget,
+  },
+  {
+    name: 'a draft-04 URI under an extension',
+    reference: 'inner.json#/definitions/T',
+    holder: '#/allOf/0',
+    nestedReference: 'inner.json#/definitions/T',
+    document: {
+      $schema: 'http://json-schema.org/draft-04/schema#',
+      id: 'https://reference-scope.invalid/root.json',
+      'x-defs': {
+        R: { id: 'inner.json', definitions: { T: innerTarget } },
+      },
     },
     targetPath: '#/x-defs/R/definitions/T',
     target: innerTarget,
@@ -126,3 +174,55 @@ it.each([
     ).toEqual({ schema: target, schemaPath: targetPath });
   },
 );
+
+it.each([
+  {
+    name: 'a map with a member named $id',
+    pointer: '#/x-map/properties/H',
+    extension: {
+      'x-map': {
+        properties: {
+          $id: 'inner.json',
+          definitions: { T: innerTarget },
+          H: fragmentReader,
+        },
+      },
+    },
+  },
+  {
+    name: 'default data',
+    pointer: '#/definitions/Data/default/H',
+    data: { default: { ...resource, H: fragmentReader } },
+  },
+  {
+    name: 'const data',
+    pointer: '#/definitions/Data/const/H',
+    data: { const: { ...resource, H: fragmentReader } },
+  },
+  {
+    name: 'enum data',
+    pointer: '#/definitions/Data/enum/0/H',
+    data: { enum: [{ ...resource, H: fragmentReader }] },
+  },
+  {
+    name: 'examples data',
+    pointer: '#/definitions/Data/examples/0/H',
+    data: { examples: [{ ...resource, H: fragmentReader }] },
+  },
+])('binds in the root beneath $name', ({ pointer, extension, data }) => {
+  const schema = {
+    $id: 'https://reference-scope.invalid/root.json',
+    definitions: { T: rootTarget, Data: data ?? {} },
+    allOf: [{ $ref: pointer }],
+    ...extension,
+  };
+
+  const { root } = blueprint(schema);
+
+  expect(
+    root.declarations
+      .filter(({ schema }) => typeof schema === 'object' && 'pattern' in schema)
+      .map(({ schema, schemaPath }) => ({ schema, schemaPath })),
+  ).toEqual([{ schema: rootTarget, schemaPath: '#/definitions/T' }]);
+  expect(createReferenceResolver(schema)('inner.json', '#')).toBeNull();
+});

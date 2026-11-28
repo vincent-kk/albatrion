@@ -115,3 +115,15 @@ it('keeps the document closed when a reference outside the keyword walk cannot r
     }),
   ).toEqual(new Set());
 });
+
+it.each([
+  { name: 'a map member', extension: { properties: { $id: 'inner.json' } } },
+  { name: 'default data', extension: { default: { $id: 'inner.json' } } },
+  { name: 'const data', extension: { const: { $id: 'inner.json' } } },
+  { name: 'enum data', extension: { enum: [{ $id: 'inner.json' }] } },
+  { name: 'examples data', extension: { examples: [{ $id: 'inner.json' }] } },
+])('keeps all issues for an identifier in $name', ({ extension }) => {
+  expect(
+    readOpenRoots({ type: 'string', 'x-container': extension }),
+  ).toBeNull();
+});
