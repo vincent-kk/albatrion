@@ -124,7 +124,6 @@ const computeNodeBody = <Self extends FieldNodeRecord<Self>>(
   const previousChildren = node.children;
   const previousSchema = node.__schema__;
   const wasActive = node.isActive;
-  const computeStart = context.decisionLog?.length ?? 0;
   if (!context.shapeDirtyPaths.has(node.path)) {
     const recalculated = dirtyChildren(node, context);
     let registrations = context.presenceRegistrations ?? 0;
@@ -216,8 +215,7 @@ const computeNodeBody = <Self extends FieldNodeRecord<Self>>(
           }
         : undefined;
     context.gateWheelFrame = frame;
-    const decisionStart =
-      round === 0 ? computeStart : (context.decisionLog?.length ?? 0);
+    const decisionStart = context.decisionLog?.length ?? 0;
     prepareGateTableRound(node, context, round);
     const schemaChanged =
       node.__parent__ === null && selectNodeSchema(node, context);
