@@ -38,8 +38,10 @@ The form routes each validator issue to the field at its data path. When the pat
 On a rendered field, the form hides an issue of a `oneOf` or `anyOf` branch it did not select only when it is certain that the schema that raised the issue is applied at that field solely through unselected branches. What the form does not know stays visible, subject to the display policy above. This includes the following cases.
 
 - The same definition is also reached by a `$ref` under a keyword the form does not bind (`if`, `not`, `patternProperties`, `additionalProperties`, `contains`, `propertyNames`, `dependentSchemas`, `dependencies`, `unevaluatedProperties`, `unevaluatedItems`), or by a resolvable `$ref` at a location outside the form's walk through schema keywords.
-- Throughout the document, issues stay visible when the document contains a string `$dynamicRef` or `$recursiveRef` anywhere, an embedded `$id` (or draft-04 `id`) the form did not register, or an embedded resource when the form cannot tell which resource encloses a schema reference. This also applies when a reference the form encounters through schema keywords cannot be resolved or is a `#` pointer whose last token is empty.
+- Throughout the document, issues stay visible when the form finds a string `$dynamicRef` or `$recursiveRef`, or a string resource identifier it did not register. Examples of unregistered identifiers include strings inside instance data and a map member named `$id` (or `id` in draft-04). The same applies when a reference pointer crosses an object that itself holds a `$ref`, since AJV 6 can follow that intermediate reference. The form also keeps issues visible when a reference encountered through schema keywords cannot resolve or is a `#` pointer whose last token is empty.
 - The issue's schema location fits both a selected and an unselected branch.
+
+The form resolves a fragment-only `$ref` from its nearest enclosing resource, including resources nested under extension keys such as `components/schemas`. A URI reference can also address any registered resource in the same document.
 
 A keyword you register on your validator can apply another definition in the same document without the form seeing that application. If an unselected branch references that definition at the same field, an issue raised through the registered keyword can be hidden.
 
