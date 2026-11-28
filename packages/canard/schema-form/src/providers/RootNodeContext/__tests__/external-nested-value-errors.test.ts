@@ -1,7 +1,7 @@
 import { assert, expect, it } from 'vitest';
 
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
-import { FieldNodeEventType } from '@/schema-form/core';
+import { FieldNodeEventType, ValidationMode } from '@/schema-form/core';
 
 import { applyFormErrors } from '../utils/applyFormErrors';
 
@@ -99,4 +99,37 @@ it('leaves an undefined descendant of an absent defined field only in the root l
   expect(root.errors).toEqual(errors);
   expect(root.nestedValueErrors).toEqual([]);
   expect(root.find('/host')?.nestedValueErrors).toEqual([]);
+});
+
+it('merges external issues before validator issues and publishes only changed nested lists', async () => {
+  const external = { dataPath: '/host/server', message: 'server' };
+  const issue = { dataPath: '/host/local', message: 'validator' };
+  const root = nodeFromJSONSchema({
+    jsonSchema: schema,
+    defaultValue: { host: {} },
+    validationMode: ValidationMode.OnRequest,
+    validator: { compile: () => () => [{ ...issue }] },
+    deferMountValidation: true,
+  });
+  const host = root.find('/host');
+  assert.isNotNull(host);
+  const seen: (typeof host.nestedValueErrors)[] = [];
+  host.subscribe(({ type }) => {
+    if (type & FieldNodeEventType.UpdateNestedValueError)
+      seen.push(host.nestedValueErrors);
+  });
+  applyFormErrors(root, [external]);
+  const issues = await root.validate();
+  expect(issues).toEqual([issue]);
+  expect(root.globalErrors).toEqual([external, issue]);
+  const combined = host.nestedValueErrors;
+  expect(combined).toEqual([external, issue]);
+  expect(await root.validate()).toBe(issues);
+  expect(host.nestedValueErrors).toBe(combined);
+
+  applyFormErrors(root, [], [external]);
+  expect(host.nestedValueErrors).toEqual(issues);
+  expect(host.errors).toEqual([]);
+  expect(root.globalErrors).toBe(issues);
+  expect(seen).toEqual([[external], [external, issue], [issue]]);
 });
