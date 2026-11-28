@@ -62,6 +62,7 @@ const LEDGER = {
     'validation-routing/two-unions-fit-a-separately-compiled-location',
   ],
   known: [
+    'support-limits/embedded-draft-changes-identifier-key',
     'settlement/gate-reads-before-default-fill',
     'settlement/value-rule-write-to-middle-pass-node',
     'settlement/derived-write-to-middle-pass-node',
@@ -153,9 +154,7 @@ describe('boundary scene ledger', () => {
 
   it('gives every area a runner of its own', () => {
     const runners = readdirSync(new URL('./', import.meta.url))
-      .filter(
-        (name) => name.endsWith('.test.ts') && name !== 'ledger.test.ts',
-      )
+      .filter((name) => name.endsWith('.test.ts') && name !== 'ledger.test.ts')
       .sort();
     const expected = Object.keys(AREAS)
       .map((area) => `${areaFileStem(area)}.test.ts`)

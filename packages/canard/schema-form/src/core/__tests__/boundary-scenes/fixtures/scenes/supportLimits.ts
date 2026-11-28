@@ -31,10 +31,38 @@ const selfPresenceFlip = {
 } as const;
 
 /**
- * Support limits (settlement design section 5): declarations with no stable answer end in a budget error that
- * is thrown, reported to `onError` and recorded in `diagnostics`, and the form keeps the caller's sources.
+ * Support limits for settlement and for binding an embedded resource in a different dialect family.
  */
 export const supportLimitScenes: readonly BoundaryScene[] = [
+  {
+    id: 'support-limits/embedded-draft-changes-identifier-key',
+    origin:
+      'The form binds the object the validators apply inside an embedded resource.',
+    schema: {
+      $schema: 'http://json-schema.org/draft-07/schema#',
+      $id: 'https://mixed-dialect.invalid/root.json',
+      type: 'object',
+      properties: { value: { $ref: '#/definitions/legacy/allOf/0' } },
+      definitions: {
+        T: { type: 'string', pattern: '^root$' },
+        legacy: {
+          $schema: 'http://json-schema.org/draft-04/schema#',
+          id: 'inner.json',
+          definitions: { T: { type: 'string', pattern: '^inner$' } },
+          allOf: [{ $ref: '#/definitions/T' }],
+        },
+      },
+    },
+    load: { value: 'root' },
+    steps: [],
+    probes: ['schema.pattern /value'],
+    modes: ['sequential'],
+    state: 'known',
+    expected: { 'schema.pattern /value': '^root$' },
+    difference:
+      'the form reads draft-04 id at a schema-keyword position while the draft-07 validators use the document root',
+    known: { sequential: { 'schema.pattern /value': '^inner$' } },
+  },
   {
     id: 'support-limits/field-flips-its-own-presence',
     origin:
