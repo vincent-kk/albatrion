@@ -1,3 +1,5 @@
+import { FormErrorCode } from '@/schema-form/errors';
+
 import { ABSENT, type BoundaryScene } from '../types';
 
 /** Settlement intermediate state: a gate or rule that reads a value before the settlement computed it. */
@@ -474,5 +476,56 @@ export const settlementScenes: readonly BoundaryScene[] = [
     modes: ['sequential', 'fresh'],
     state: 'expected',
     expected: { 'value /f': 'B', 'value /sub/x': 'y', status: 'stable' },
+  },
+  {
+    id: 'settlement/root-gate-throws-on-a-grandchild-a-later-sibling-admits',
+    origin:
+      'gate decided-again recheck M-b: a root gate calls a context function that throws while the grandchild it reads is not yet admitted by a later sibling',
+    schema: {
+      type: 'object',
+      properties: {
+        f: { type: 'string' },
+        sub: {
+          type: 'object',
+          properties: {
+            x: { type: 'string', controls: { active: '../../b === 1' } },
+          },
+        },
+        b: { type: 'number' },
+      },
+      allOf: [
+        {
+          controls: { active: '@.t(./sub/x)' },
+          properties: { f: { default: 'B' } },
+        },
+      ],
+    },
+    context: {
+      t: (value: unknown) => {
+        if (value === undefined) throw new Error('t needs a value');
+        return value === 'y';
+      },
+    },
+    load: { sub: { x: 'y' }, b: 1 },
+    steps: [],
+    probes: ['value /f', 'value /sub/x', 'thrown', 'status'],
+    modes: ['sequential'],
+    state: 'known',
+    expected: {
+      'value /f': 'B',
+      'value /sub/x': 'y',
+      thrown: [],
+      status: 'stable',
+    },
+    difference:
+      'the root gate throws while sub/x is absent and that failure stays after the gate is decided again on y, so this declaration order throws EXPRESSION_THREW and degrades while b declared before sub settles without a failure',
+    known: {
+      sequential: {
+        'value /f': 'B',
+        'value /sub/x': 'y',
+        thrown: [`load ${FormErrorCode.ExpressionThrew}`],
+        status: 'degraded',
+      },
+    },
   },
 ];

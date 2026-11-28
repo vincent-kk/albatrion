@@ -60,6 +60,7 @@ const LEDGER = {
     'settlement/gate-reads-before-default-fill',
     'settlement/value-rule-write-to-middle-pass-node',
     'settlement/derived-write-to-middle-pass-node',
+    'settlement/root-gate-throws-on-a-grandchild-a-later-sibling-admits',
     'union-reading/direct-self-reader',
     'union-reading/self-reader-switched-off-and-on',
     'union-reading/second-presented-change-in-one-settlement',
