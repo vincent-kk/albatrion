@@ -1,4 +1,4 @@
-import type { Random } from './createRandom';
+import type { Random } from '../../fixtures/createRandom';
 
 /**
  * Generate one host value; each field except `map` and `key`, which a computed read indexes, is present three times in four, and no schema holds a default.
