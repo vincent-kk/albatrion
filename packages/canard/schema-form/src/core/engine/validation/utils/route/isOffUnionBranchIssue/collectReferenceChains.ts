@@ -6,6 +6,7 @@ import {
 } from '@/schema-form/helpers/jsonPointer';
 
 import {
+  type Blueprint,
   type BlueprintSchema,
   createReferenceResolver,
 } from '../../../../blueprint';
@@ -51,15 +52,16 @@ interface ReferenceChains {
  * container that is not a keyword, a data position), to a fixed point. A position is scanned
  * once per answer to "under an applicator the blueprint binds nothing for", judged from where
  * the walk reached it, so an occurrence inside a target is judged at its place inside the target.
- * @param root - Authored root document.
+ * @param blueprint - Authored root document and its index when analysis prepared it.
  * @returns Walked occurrences and the plain read's additional open roots, or null when
  *   an unresolved or differently read reference, a dynamic reference or an unindexed
  *   resource scope makes the entire document open.
  */
 export const collectReferenceChains = (
-  root: BlueprintSchema,
+  blueprint: Blueprint,
 ): ReferenceChains | null => {
-  const resolve = createReferenceResolver(root);
+  const { schema: root, resourceIndex } = blueprint;
+  const resolve = createReferenceResolver(root, resourceIndex);
   const occurrences: ReferenceOccurrence[] = [];
   const scanned = new Map<string, boolean>();
   const pending: ScanEntry[] = [[root, '#', false, new Set()]];
@@ -83,10 +85,10 @@ export const collectReferenceChains = (
       if (isReadDifferently(reference)) return null;
       const chain: ReadingBase[] = [];
       let target = resolve(reference, pointer);
-      while (
-        target &&
-        !chain.some((link) => link.pointer === target?.schemaPath)
-      ) {
+      while (target) {
+        const { schemaPath } = target;
+        if (target.traversesReference) return null;
+        if (chain.some((link) => link.pointer === schemaPath)) break;
         chain.push({
           schema: target.schema,
           pointer: target.schemaPath,
@@ -148,12 +150,7 @@ export const collectReferenceChains = (
           );
     }
   }
-  const safetyRoots = readDocumentReferenceGuards(
-    root,
-    scanned,
-    occurrences,
-    resolve,
-  );
+  const safetyRoots = readDocumentReferenceGuards(root, scanned, resolve);
   return safetyRoots && { occurrences, safetyRoots };
 };
 

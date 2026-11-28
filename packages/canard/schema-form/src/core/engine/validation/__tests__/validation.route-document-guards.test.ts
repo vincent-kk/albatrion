@@ -53,10 +53,10 @@ it.each([
   { container: 'definitions', shown: ['/value minLength {"limit":3}'] },
   {
     container: 'x-annotations',
-    shown: ['/value minLength {"limit":3}', '/value pattern {"pattern":"^y"}'],
+    shown: ['/value minLength {"limit":3}'],
   },
 ])(
-  'routes draft-04 branch issues with an id under $container',
+  'routes branch issues from a draft-04 root with a resource candidate under $container',
   async ({ container, shown }) => {
     const branches = [
       { properties: { kind: { enum: ['x'] }, value: { minLength: 3 } } },

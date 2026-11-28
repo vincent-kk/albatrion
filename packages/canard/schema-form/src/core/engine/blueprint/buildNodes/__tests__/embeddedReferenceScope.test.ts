@@ -113,6 +113,7 @@ it.each([
   },
   {
     name: 'a pointer traversing a reference holder',
+    traversesReference: true,
     reference: '#/definitions/A/definitions/T',
     holder: '#/allOf/0',
     nestedReference: '#/definitions/A/definitions/T',
@@ -153,7 +154,15 @@ it.each([
   },
 ])(
   'binds the authored constraint for $name',
-  ({ reference, holder, nestedReference, document, targetPath, target }) => {
+  ({
+    reference,
+    holder,
+    nestedReference,
+    document,
+    targetPath,
+    target,
+    traversesReference,
+  }) => {
     const schema = {
       $id: 'https://reference-scope.invalid/root.json',
       definitions: { T: rootTarget },
@@ -171,7 +180,11 @@ it.each([
         nestedReference ?? '#/definitions/T',
         holder,
       ),
-    ).toEqual({ schema: target, schemaPath: targetPath });
+    ).toEqual({
+      schema: target,
+      schemaPath: targetPath,
+      ...(traversesReference && { traversesReference }),
+    });
   },
 );
 

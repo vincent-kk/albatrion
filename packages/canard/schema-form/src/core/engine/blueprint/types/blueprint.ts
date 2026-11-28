@@ -8,6 +8,7 @@ import type {
 
 import type { ChildControlKey } from '../../types/controls';
 import type { BlueprintNode, SchemaFragment } from './node';
+import type { SchemaResourceIndex } from './references';
 import type { BlueprintSchema } from './schema';
 import type { FixedFirstLoadPlan } from './staticFirstLoad';
 
@@ -54,6 +55,8 @@ export interface Blueprint {
   readonly isTerminal?: BlueprintOptions['isTerminal'];
   /** Original root reference, never cloned or mutated by analysis. */
   readonly schema: BlueprintSchema;
+  /** Resource index retained when analysis needs it, for later validation routing. */
+  readonly resourceIndex?: SchemaResourceIndex;
   /** Root template. */
   readonly root: BlueprintNode;
   /** Finite templates indexed by id. */

@@ -1,109 +1,129 @@
-import { appendSegment } from '@/schema-form/helpers/jsonPointer';
+import { isArray } from '@winglet/common-utils/filter';
 
-import {
-  SCHEMA_LIST_KEYWORDS,
-  SCHEMA_MAP_KEYWORDS,
-  SCHEMA_SINGLE_KEYWORDS,
-} from '../../../../../constants/schemaKeywords';
+import { JSONPointer, appendSegment } from '@/schema-form/helpers/jsonPointer';
+
+import { SCHEMA_MAP_KEYWORDS } from '../../../../../constants/schemaKeywords';
 import { readSchemaIdentifierKeyword } from '../../../../../utils/schema/readSchemaIdentifierKeyword';
+import type { ReferenceContext } from '../../../../types/analysis';
 import type {
-  ReferenceContext,
   SchemaResource,
   SchemaResourceIndex,
-} from '../../../../types/analysis';
+} from '../../../../types/references';
 import { isBlueprintSchema } from '../isBlueprintSchema';
 import { resolveResourceIdentifier } from './resolveResourceIdentifier';
 
+/** A document object and the lexical state inherited from its enclosing object. */
+interface DocumentEntry {
+  /** Authored object or array. */
+  value: object;
+  /** Canonical authored pointer. */
+  schemaPath: string;
+  /** Nearest resource on the way to this object. */
+  resource: SchemaResource;
+  /** Nearest dialect declaration on the way to this object. */
+  dialect: string | undefined;
+  /** Whether this object holds author-defined names. */
+  isMap?: boolean;
+  /** Whether this frame ends the object's traversal for cycle detection. */
+  isExit?: true;
+}
+
 /**
- * Index authored schema resources through vocabulary-defined schema positions only.
+ * Index authored resources across document objects, ignoring data keywords and schema map envelopes.
  * @param context - Analysis owning the immutable authored document.
- * @returns Cached resource identities and lexical scopes, without external I/O.
+ * @returns Cached resource identities, registration positions and dialect declarations.
  */
 export const getResourceIndex = (
   context: ReferenceContext,
 ): SchemaResourceIndex => {
   if (context.resourceIndex) return context.resourceIndex;
-  const root: SchemaResource = {
+  let root: SchemaResource = {
     schema: context.schema,
-    schemaPath: '#',
+    schemaPath: JSONPointer.Fragment,
     uri: 'https://schema-form.invalid/',
   };
   const resources = new Map<string, SchemaResource>();
-  const scopes = new Map<string, SchemaResource>();
-  const stack: {
-    schema: typeof context.schema;
-    schemaPath: string;
-    resource: SchemaResource;
-    ancestors: Set<object>;
-    dialect: string | undefined;
-  }[] = [
-    {
-      schema: context.schema,
-      schemaPath: '#',
-      resource: root,
-      ancestors: new Set<object>(),
-      dialect: undefined,
-    },
-  ];
-  for (let entry = stack.pop(); entry; entry = stack.pop()) {
-    const { schema, schemaPath, ancestors } = entry;
-    if (typeof schema === 'boolean' || ancestors.has(schema)) continue;
-    const dialect =
-      typeof schema.$schema === 'string' ? schema.$schema : entry.dialect;
-    const identifier = schema[readSchemaIdentifierKeyword(dialect)];
-    const isModern =
-      dialect?.includes('2019-09') || dialect?.includes('2020-12');
-    let resource = entry.resource;
-    if (
-      typeof identifier === 'string' &&
-      identifier !== '' &&
-      identifier !== '#' &&
-      (isModern || identifier[0] !== '#')
-    ) {
-      resource = {
-        schema,
-        schemaPath,
-        uri: resolveResourceIdentifier(
-          identifier,
-          resource.uri,
+  const registrations = new Map<string, SchemaResource>();
+  const dialects = new Map<string, string>();
+  const ancestors = new WeakSet<object>();
+  const pending: DocumentEntry[] =
+    typeof context.schema === 'object'
+      ? [
+          {
+            value: context.schema,
+            schemaPath: root.schemaPath,
+            resource: root,
+            dialect: undefined,
+          },
+        ]
+      : [];
+  for (let entry = pending.pop(); entry; entry = pending.pop()) {
+    const { value, schemaPath, isMap, isExit } = entry;
+    if (isExit) {
+      ancestors.delete(value);
+      continue;
+    }
+    if (ancestors.has(value)) continue;
+    const isSchema = !isMap && !isArray(value);
+    let { dialect, resource } = entry;
+    if (isSchema) {
+      const declared: unknown = Reflect.get(value, '$schema');
+      if (typeof declared === 'string') {
+        dialect = declared;
+        dialects.set(schemaPath, declared);
+      }
+      const identifier: unknown = Reflect.get(
+        value,
+        readSchemaIdentifierKeyword(dialect),
+      );
+      const isModern =
+        dialect?.includes('2019-09') || dialect?.includes('2020-12');
+      if (
+        typeof identifier === 'string' &&
+        identifier !== '' &&
+        identifier !== '#' &&
+        (isModern || identifier[0] !== '#') &&
+        isBlueprintSchema(value)
+      ) {
+        resource = {
+          schema: value,
           schemaPath,
-          context,
-        ),
-      };
+          uri: resolveResourceIdentifier(
+            identifier,
+            resource.uri,
+            schemaPath,
+            context,
+          ),
+        };
+        if (schemaPath === JSONPointer.Fragment) root = resource;
+        resources.set(resource.uri, resource);
+        registrations.set(schemaPath, resource);
+      }
     }
-    resources.set(resource.uri, resource);
-    scopes.set(schemaPath, resource);
-    const lineage = new Set(ancestors).add(schema);
-    const add = (child: unknown, path: string) => {
-      if (isBlueprintSchema(child))
-        stack.push({
-          schema: child,
-          schemaPath: path,
+    ancestors.add(value);
+    pending.push({ ...entry, isExit: true });
+    for (const [key, child] of Object.entries(value))
+      if (
+        child !== null &&
+        typeof child === 'object' &&
+        (!isSchema || !isDataKeyword(key))
+      )
+        pending.push({
+          value: child,
+          schemaPath: appendSegment(schemaPath, key),
           resource,
-          ancestors: lineage,
           dialect,
+          isMap: isSchema && SCHEMA_MAP_KEYWORDS.includes(key),
         });
-    };
-    for (const keyword of SCHEMA_SINGLE_KEYWORDS) {
-      const value = schema[keyword];
-      const path = appendSegment(schemaPath, keyword);
-      if (Array.isArray(value))
-        value.forEach((child, index) => add(child, appendSegment(path, index)));
-      else add(value, path);
-    }
-    for (const keyword of SCHEMA_LIST_KEYWORDS) {
-      const value = schema[keyword];
-      if (Array.isArray(value))
-        value.forEach((child, index) =>
-          add(child, appendSegment(appendSegment(schemaPath, keyword), index)),
-        );
-    }
-    for (const keyword of SCHEMA_MAP_KEYWORDS) {
-      const value = schema[keyword];
-      if (value && typeof value === 'object' && !Array.isArray(value))
-        for (const [name, child] of Object.entries(value))
-          add(child, appendSegment(appendSegment(schemaPath, keyword), name));
-    }
   }
-  return (context.resourceIndex = { resources, scopes });
+  if (!resources.has(root.uri)) resources.set(root.uri, root);
+  return (context.resourceIndex = { root, resources, registrations, dialects });
 };
+
+/**
+ * Identify a keyword whose value contains instance data.
+ * @param key - Key on a document object at a potential schema position.
+ * @returns Whether its subtree is excluded from resource and dialect discovery.
+ */
+const isDataKeyword = (key: string) =>
+  key === 'enum' || key === 'const' || key === 'default' || key === 'examples';
