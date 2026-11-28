@@ -18,12 +18,12 @@ const indexes = new WeakMap<Blueprint, RouteIndex>();
 export const readRouteIndex = (blueprint: Blueprint): RouteIndex => {
   let index = indexes.get(blueprint);
   if (index) return index;
-  const occurrences = collectReferenceChains(blueprint.schema);
+  const references = collectReferenceChains(blueprint.schema);
   const chains = new Map<string, ReadingBase[]>();
   const bases: ReadingBase[] = [
     { schema: blueprint.schema, pointer: '#', isRootWithoutReference: true },
   ];
-  for (const occurrence of occurrences ?? []) {
+  for (const occurrence of references?.occurrences ?? []) {
     collectChainBases(occurrence, bases);
     if (occurrence.key === null) continue;
     const listed = chains.get(occurrence.key);
@@ -40,7 +40,9 @@ export const readRouteIndex = (blueprint: Blueprint): RouteIndex => {
   index = {
     chains,
     positions: indexRestPositions(bases),
-    openRoots: occurrences ? collectOpenRoots(occurrences) : null,
+    openRoots: references
+      ? collectOpenRoots(references.occurrences, references.safetyRoots)
+      : null,
     parents,
   };
   indexes.set(blueprint, index);

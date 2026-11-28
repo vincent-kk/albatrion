@@ -18,24 +18,40 @@ export interface ReferenceTarget {
  * analysis uses. The document's embedded resources are indexed first, so a reference written
  * inside an embedded `$id` resource resolves relative to that resource.
  * @param schema - Authored root document; it is read, never changed.
- * @returns A resolver taking a reference string and the canonical pointer of the object that
- *   holds it, returning its target, or null when the reference is outside the document, does
- *   not identify a schema, or the document's resource identifiers are invalid.
+ * @returns A resolver taking a reference string and the holder's canonical pointer, with
+ *   a reader for the lexical scope indexed at an exact pointer.
  */
-export const createReferenceResolver = (
-  schema: BlueprintSchema,
-): ((reference: string, schemaPath: string) => Nullable<ReferenceTarget>) => {
+export const createReferenceResolver = (schema: BlueprintSchema) => {
   const context: ReferenceContext = { schema, options: {} };
   try {
     getResourceIndex(context);
   } catch {
-    return () => null;
+    // The absent index records that the document's resource identifiers are invalid.
   }
-  return (reference, schemaPath) => {
+  const resourceIndex = context.resourceIndex;
+  /**
+   * Resolve a reference using the analysis rule, including its root-scope fallback.
+   * @param reference - Authored reference string.
+   * @param schemaPath - Canonical pointer of its holder.
+   * @returns Canonical target, or null if resolution fails.
+   */
+  const resolve = (
+    reference: string,
+    schemaPath: string,
+  ): Nullable<ReferenceTarget> => {
+    if (!resourceIndex) return null;
     try {
       return resolveReference(context, reference, schemaPath);
     } catch {
       return null;
     }
   };
+  /**
+   * Read the resource established at or inherited by an indexed schema position.
+   * @param schemaPath - Canonical pointer of the position.
+   * @returns Resource pointer, or undefined when the position has no indexed scope.
+   */
+  const readScope = (schemaPath: string) =>
+    resourceIndex?.scopes.get(schemaPath)?.schemaPath;
+  return Object.assign(resolve, { readScope });
 };
