@@ -2,6 +2,7 @@ import type { Nullable } from '@aileron/declare';
 
 import type { SchemaFragment } from '../../../../blueprint';
 import type { FieldNodeRecord } from '../../../../record';
+import { areReferenceApplicationsOff } from './areReferenceApplicationsOff';
 import { isBaseOff } from './isBaseOff';
 import { isOpenPointer } from './isOpenPointer';
 import { isUnionStepOff } from './isUnionStepOff';
@@ -21,6 +22,7 @@ import type { WalkStep } from './walkReading';
  * @param index - The blueprint's routing index.
  * @param fragments - The blueprint's fragment table, indexed by fragment id.
  * @param isActive - Committed branch evidence for a fragment at an occurrence.
+ * @param nestedHost - Delivery node for a nested issue, or null for an issue with its own host.
  * @returns True only when the reading is off.
  */
 export const isReadingOff = <Self extends FieldNodeRecord<Self>>(
@@ -31,6 +33,7 @@ export const isReadingOff = <Self extends FieldNodeRecord<Self>>(
   index: RouteIndex,
   fragments: readonly SchemaFragment[],
   isActive: (fragment: SchemaFragment, host: Self) => boolean,
+  nestedHost: Nullable<Self>,
 ): boolean => {
   for (const step of steps) {
     if (!step.rule.isTracked) break;
@@ -40,6 +43,14 @@ export const isReadingOff = <Self extends FieldNodeRecord<Self>>(
     if (host && isUnionStepOff(step, host, fragments, isActive)) return true;
   }
   const host = hostAt(hostDepth);
+  if (!host && nestedHost)
+    return areReferenceApplicationsOff(
+      base.schema,
+      nestedHost,
+      index,
+      fragments,
+      isActive,
+    );
   return (
     host !== null &&
     !isOpenPointer(index.openRoots, base.pointer) &&

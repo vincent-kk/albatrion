@@ -15,6 +15,7 @@ import {
   SCHEMA_MAP_KEYWORDS,
   SCHEMA_SINGLE_KEYWORDS,
 } from '../../../../constants/schemaKeywords';
+import type { ApplicationEdge } from './indexReferenceApplications';
 import { isSchemaValue } from './isSchemaValue';
 import { readDocumentReferenceGuards } from './readDocumentReferenceGuards';
 import type { ReadingBase } from './routeIndex';
@@ -42,6 +43,10 @@ interface ReferenceChains {
   readonly occurrences: readonly ReferenceOccurrence[];
   /** Targets reached only by references whose holders the schema walk did not visit. */
   readonly safetyRoots: ReadonlySet<string>;
+  /** Position and reference edges between schema objects visited by the walk. */
+  readonly applicationEdges: readonly ApplicationEdge[];
+  /** Visited objects by authored position, including repeated uses of the same object. */
+  readonly objectsByPointer: ReadonlyMap<string, object>;
 }
 
 /**
@@ -63,6 +68,8 @@ export const collectReferenceChains = (
   const { schema: root, resourceIndex } = blueprint;
   const resolve = createReferenceResolver(root, resourceIndex);
   const occurrences: ReferenceOccurrence[] = [];
+  const applicationEdges: ApplicationEdge[] = [];
+  const objectsByPointer = new Map<string, object>();
   const scanned = new Map<string, boolean>();
   const pending: ScanEntry[] = [[root, '#', false, new Set()]];
   const targets: ScanEntry[] = [];
@@ -80,6 +87,7 @@ export const collectReferenceChains = (
     )
       continue;
     scanned.set(pointer, isUnderUntracked);
+    objectsByPointer.set(pointer, schema);
     const reference: unknown = schema.$ref;
     if (typeof reference === 'string') {
       if (isReadDifferently(reference)) return null;
@@ -100,6 +108,13 @@ export const collectReferenceChains = (
         target = resolve(next, target.schemaPath);
       }
       if (!target) return null;
+      const first = chain[0]?.schema;
+      if (typeof first === 'object')
+        applicationEdges.push({
+          source: schema,
+          target: first,
+          inheritsBindings: false,
+        });
       for (const link of chain)
         targets.push([link.schema, link.pointer, false, new Set()]);
       occurrences.push({
@@ -111,13 +126,21 @@ export const collectReferenceChains = (
     }
     const lineage = new Set(ancestors).add(schema);
     const add = (child: unknown, path: string, keyword: string) => {
-      if (isSchemaValue(child))
-        pending.push([
-          child,
-          path,
-          isUnderUntracked || SCHEMA_STEPS.get(keyword)?.isTracked === false,
-          lineage,
-        ]);
+      if (!isSchemaValue(child)) return;
+      const step = SCHEMA_STEPS.get(keyword);
+      if (step && typeof child === 'object')
+        applicationEdges.push({
+          source: schema,
+          target: child,
+          inheritsBindings: !step.isTracked,
+        });
+
+      pending.push([
+        child,
+        path,
+        isUnderUntracked || SCHEMA_STEPS.get(keyword)?.isTracked === false,
+        lineage,
+      ]);
     };
     for (const keyword of SCHEMA_SINGLE_KEYWORDS) {
       const value: unknown = schema[keyword];
@@ -151,7 +174,14 @@ export const collectReferenceChains = (
     }
   }
   const safetyRoots = readDocumentReferenceGuards(root, scanned, resolve);
-  return safetyRoots && { occurrences, safetyRoots };
+  return (
+    safetyRoots && {
+      occurrences,
+      safetyRoots,
+      applicationEdges,
+      objectsByPointer,
+    }
+  );
 };
 
 /**
