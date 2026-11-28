@@ -1,5 +1,5 @@
 /** Keywords followed by an authored name or a tuple position. */
-const NAMING_KEYWORDS = new Set(['properties', 'patternProperties', 'definitions', '$defs', 'dependencies', 'dependentSchemas']);
+const NAMING_KEYWORDS = new Set(['properties', 'patternProperties', 'definitions', 'dependencies', '$defs', 'dependentSchemas', 'prefixItems']);
 
 /**
  * Determines whether a native false-schema path judges one child.
@@ -15,5 +15,5 @@ export const isChildSchemaPath = (path: string): boolean => {
     isName = !isName && (NAMING_KEYWORDS.has(segment) || (segment === 'items' && /^\d+$/.test(segments[index + 1])));
   }
   const keyword = segments[last - Number(isName)];
-  return keyword === 'properties' || keyword === 'patternProperties' || keyword === 'items';
+  return keyword === 'properties' || keyword === 'patternProperties' || keyword === 'items' || keyword === 'prefixItems';
 };
