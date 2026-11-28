@@ -164,6 +164,47 @@ const repeatedReferenceScene = (size: number): WorkScene => {
 };
 
 /**
+ * A union form whose unselected branch constrains the property `x y`, which the validator
+ * writes percent-encoded in `schemaPath`, beside `size` referenced definitions that hold a
+ * property of the same name; every issue is off.
+ * @param size - Number of referenced definitions holding the property `x y`.
+ * @returns A fresh scene.
+ */
+const escapedKeyScene = (size: number): WorkScene => {
+  const properties: Record<string, object> = {
+    kind: { type: 'string' },
+    'x y': { type: 'string' },
+  };
+  const $defs: Record<string, object> = {};
+  for (let index = 0; index < size; index++) {
+    properties[`q${index}`] = { $ref: `#/$defs/d${index}` };
+    $defs[`d${index}`] = {
+      type: 'object',
+      properties: { 'x y': { type: 'string', minLength: 1 } },
+    };
+  }
+  return {
+    schema: {
+      type: 'object',
+      controls: { discriminator: 'kind' },
+      properties,
+      oneOf: [
+        { properties: { kind: { const: 'x' } } },
+        { properties: { kind: { const: 'y' }, 'x y': { minLength: 3 } } },
+      ],
+      $defs,
+    },
+    defaultValue: { kind: 'x', 'x y': 'a' },
+    issues: Array.from({ length: 100 }, () => ({
+      dataPath: '/x y',
+      keyword: 'minLength',
+      schemaPath: '#/oneOf/1/properties/x%20y/minLength',
+    })),
+    nodePath: () => ['x y'],
+  };
+};
+
+/**
  * Mount a scene's form, build its routing index with one issue, then count the work of routing
  * the first `count` of its issues in one pass; the pass's own preparation is counted once.
  * @param scene - The form and its issues.
@@ -257,6 +298,15 @@ it('routes 100 issues through a reference with work independent of how often the
   const large = COUNTS.map((count) =>
     measure(repeatedReferenceScene(200), count),
   );
+  expect([...small, ...large].map((result) => result.shown)).toEqual([
+    0, 0, 0, 0, 0, 0,
+  ]);
+  expectEqualIncrements(small, large);
+});
+
+it('reads an issue whose location percent-encodes a property name, with work independent of the blueprint size', () => {
+  const small = COUNTS.map((count) => measure(escapedKeyScene(2), count));
+  const large = COUNTS.map((count) => measure(escapedKeyScene(200), count));
   expect([...small, ...large].map((result) => result.shown)).toEqual([
     0, 0, 0, 0, 0, 0,
   ]);
