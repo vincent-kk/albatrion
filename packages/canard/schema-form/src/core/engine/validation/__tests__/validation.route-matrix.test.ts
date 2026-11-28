@@ -22,11 +22,15 @@ it.each(routeOracleValidators)(
       const row = (observed[shape.name] ??= {});
       if (shape.dialects && !shape.dialects.includes(config.dialect)) continue;
       const classes: RoutingClass[] = [];
-      for (const scenario of routeOracleScenarios)
-        classes.push(
-          (await observeRouting(shape.schema(), shape.value(scenario), config))
-            .routing,
+      for (const scenario of routeOracleScenarios) {
+        const observation = await observeRouting(
+          shape.schema(),
+          shape.value(scenario),
+          config,
         );
+        expect(observation.referenceSteps).toBe(0);
+        classes.push(observation.routing);
+      }
       row[config.name] = classes;
     }
     const expected: Record<

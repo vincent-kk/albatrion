@@ -135,10 +135,17 @@ it.each(['draft-07', '2020-12'] as const)(
 );
 
 it.each(routeOracleValidators)(
-  'hides no truth issue of a generated seed and gives the recorded counts under $name',
+  'hides no truth issue of a generated seed, meets no location with a reference step inside it and gives the recorded counts under $name',
   async (config) => {
-    const { hidden, unplaced, extra, skipped, untruthful, values } =
-      await observeGeneratedRouting(config, SEEDS);
+    const {
+      hidden,
+      unplaced,
+      extra,
+      skipped,
+      untruthful,
+      referenceSteps,
+      values,
+    } = await observeGeneratedRouting(config, SEEDS);
     expect(untruthful).toEqual([]);
     expect(skipped * 3).toBeLessThan(SEEDS);
     expect(
@@ -147,6 +154,7 @@ it.each(routeOracleValidators)(
         .map(([name]) => name),
     ).toEqual([]);
     expect(hidden).toEqual([]);
+    expect(referenceSteps).toBe(0);
     expect({ unplaced, extra, skipped }).toStrictEqual(pinned[config.name]);
   },
   60_000,

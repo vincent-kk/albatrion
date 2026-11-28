@@ -49,10 +49,10 @@ describe('18C-53 reference schemaPath attribution', () => {
     ).toBe(false);
   });
 
-  it('ajv6 and ajv7 literal reference shapes preserve uncertain attribution', () => {
+  it('keeps visible a location with no reading, such as one with a reference step inside it', () => {
     const { root, runtime } = createDispatchTree(schema);
     dispatchMount(root, { kind: 'x', value: 'a' });
-    // Ajv 6 can report a definitions target; Ajv 7 can retain a oneOf wrapper.
+    // The supported validators write neither location for this schema; a location with no reading stays visible.
     const legacyShapes: readonly ValidationIssue[] = [
       {
         dataPath: '/value',
@@ -72,6 +72,6 @@ describe('18C-53 reference schemaPath attribution', () => {
     ).toContain(legacyShapes[0]);
     expect(
       readFieldNodeErrors(root.__childrenByName__?.value ?? root),
-    ).not.toContain(legacyShapes[1]);
+    ).toContain(legacyShapes[1]);
   });
 });

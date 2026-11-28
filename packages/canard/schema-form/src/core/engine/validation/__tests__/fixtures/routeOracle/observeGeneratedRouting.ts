@@ -21,6 +21,8 @@ export interface GeneratedRouting {
   readonly skipped: number;
   /** Seeds the form validated but the oracle could not build or compile a truth for, ascending. */
   readonly untruthful: readonly number[];
+  /** Validator issues, summed over the validated seeds, whose `schemaPath` has a `$ref` segment before its last segment. */
+  readonly referenceSteps: number;
   /** Validated seeds per value class. */
   readonly values: Readonly<Record<GeneratedValueClass, number>>;
 }
@@ -62,6 +64,7 @@ export const observeGeneratedRouting = async (
     neither: 0,
   };
   let extra = 0;
+  let referenceSteps = 0;
   let skipped = 0;
   for (let seed = 1; seed <= seeds; seed++) {
     const { schema, value, failsSelected, failsUnselected } = generateRouteCase(
@@ -82,6 +85,7 @@ export const observeGeneratedRouting = async (
     if (subtract(missing, unplaced).length) hidden.push(seed);
     if (missing.some((key) => unplaced.includes(key))) unplacedSeeds.push(seed);
     extra += subtract(shown, truth).length;
+    referenceSteps += observation.referenceSteps;
     values[
       failsSelected
         ? failsUnselected
@@ -98,6 +102,7 @@ export const observeGeneratedRouting = async (
     extra,
     skipped,
     untruthful,
+    referenceSteps,
     values,
   };
 };
