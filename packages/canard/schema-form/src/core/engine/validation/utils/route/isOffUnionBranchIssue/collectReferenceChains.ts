@@ -15,6 +15,7 @@ import {
   SCHEMA_SINGLE_KEYWORDS,
 } from '../../../../constants/schemaKeywords';
 import { isSchemaValue } from './isSchemaValue';
+import { readDocumentReferenceGuards } from './readDocumentReferenceGuards';
 import type { ReadingBase } from './routeIndex';
 import { SCHEMA_STEPS } from './schemaSteps';
 import { toRestKey } from './toRestKey';
@@ -34,6 +35,14 @@ export interface ReferenceOccurrence {
 /** A schema object waiting to be scanned: the object, its canonical pointer, whether it lies under an applicator the blueprint binds nothing for, and its ancestors on the way. */
 type ScanEntry = [BlueprintSchema, string, boolean, ReadonlySet<object>];
 
+/** Resolved schema-walk occurrences and the additional roots opened by the plain data read. */
+interface ReferenceChains {
+  /** Occurrences reached from the root and from the walked reference targets. */
+  readonly occurrences: readonly ReferenceOccurrence[];
+  /** Targets reached only by references whose holders the schema walk did not visit. */
+  readonly safetyRoots: ReadonlySet<string>;
+}
+
 /**
  * Scan every schema object the validator can reach for its `$ref` occurrences, each resolved in
  * the resource it is written in by the analysis resolver, following targets that hold a `$ref`
@@ -43,13 +52,13 @@ type ScanEntry = [BlueprintSchema, string, boolean, ReadonlySet<object>];
  * once per answer to "under an applicator the blueprint binds nothing for", judged from where
  * the walk reached it, so an occurrence inside a target is judged at its place inside the target.
  * @param root - Authored root document.
- * @returns The occurrences, or null when the resolver cannot resolve one of them, a scanned
- *   object holds a `$dynamicRef` or `$recursiveRef`, whose applications the blueprint never
- *   binds, or a reference is one the validators and the form read differently.
+ * @returns Walked occurrences and the plain read's additional open roots, or null when
+ *   an unresolved or differently read reference, a dynamic reference or an unindexed
+ *   resource scope makes the entire document open.
  */
 export const collectReferenceChains = (
   root: BlueprintSchema,
-): ReferenceOccurrence[] | null => {
+): ReferenceChains | null => {
   const resolve = createReferenceResolver(root);
   const occurrences: ReferenceOccurrence[] = [];
   const scanned = new Map<string, boolean>();
@@ -69,11 +78,6 @@ export const collectReferenceChains = (
     )
       continue;
     scanned.set(pointer, isUnderUntracked);
-    if (
-      typeof schema.$dynamicRef === 'string' ||
-      typeof schema.$recursiveRef === 'string'
-    )
-      return null;
     const reference: unknown = schema.$ref;
     if (typeof reference === 'string') {
       if (isReadDifferently(reference)) return null;
@@ -144,7 +148,13 @@ export const collectReferenceChains = (
           );
     }
   }
-  return occurrences;
+  const safetyRoots = readDocumentReferenceGuards(
+    root,
+    scanned,
+    occurrences,
+    resolve,
+  );
+  return safetyRoots && { occurrences, safetyRoots };
 };
 
 /**
