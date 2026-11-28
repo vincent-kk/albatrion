@@ -8,6 +8,7 @@ import {
 } from '@/schema-form/helpers/jsonPointer';
 
 import { FormErrorCode } from '../../../../../../errors';
+import { readSchemaIdentifierKeyword } from '../../../../utils/schema/readSchemaIdentifierKeyword';
 import type { ReferenceContext } from '../../../types/analysis';
 import type { BlueprintSchema } from '../../../types/schema';
 import { throwBlueprintError } from '../../../utils/diagnostics/throwBlueprintError';
@@ -82,6 +83,7 @@ export const resolveReference = (
         reference,
         schemaPath,
         new Error('The resource is outside the authored document.'),
+        'resource',
       );
     const uriAmbiguity = findAmbiguousIdentifier(index, resource);
     if (uriAmbiguity) return throwAmbiguousIdentifier(context, uriAmbiguity);
@@ -189,6 +191,7 @@ const throwUnreadIdentifier = (
  * @param reference - Authored reference that could not be resolved.
  * @param schemaPath - Canonical pointer of the reference holder.
  * @param cause - The failure encountered before binding a local schema.
+ * @param target - Whether resource lookup failed before its local pointer could be read.
  * @returns Never; the reference cannot be applied.
  */
 const throwInvalidReference = (
@@ -196,8 +199,18 @@ const throwInvalidReference = (
   reference: string,
   schemaPath: string,
   cause: unknown,
+  target: 'pointer' | 'resource' = 'pointer',
 ): never => {
-  const guidance = 'The reference must be a valid local schema pointer.';
+  let guidance = 'The reference must be a valid local schema pointer.';
+  if (target === 'resource') {
+    const dialect =
+      typeof context.schema === 'object' ? context.schema.$schema : undefined;
+    const key = readSchemaIdentifierKeyword(
+      typeof dialect === 'string' ? dialect : undefined,
+    );
+    const unreadKey = key === 'id' ? '$id' : 'id';
+    guidance = `The reference must identify a resource in the authored document. The root schema's dialect selects '${key}' as the identifier key, so '${unreadKey}' does not identify a resource in this document.`;
+  }
   return throwBlueprintError(
     FormErrorCode.UnknownJsonSchema,
     schemaPath,
