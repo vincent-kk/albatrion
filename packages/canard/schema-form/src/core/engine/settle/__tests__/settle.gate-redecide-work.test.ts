@@ -50,7 +50,7 @@ const loadWithUnrelatedFields = (unrelated: number) => {
 /**
  * Write one source of a form with root-hosted gated fields and count the decisions judged.
  * @param size - Number of source and gated field pairs on the root
- * @returns Decisions judged at round ends and decisions evaluated during the write, and the gated field it admits
+ * @returns Decisions judged at round ends, decisions evaluated, log entries left after the write, and the gated field it admits
  */
 const writeOneOfGatedFields = (size: number) => {
   const properties: Record<string, BlueprintSchema> = {};
@@ -83,9 +83,17 @@ const writeOneOfGatedFields = (size: number) => {
   root.find('/s0')?.setValue(1);
   vi.restoreAllMocks();
   let judged = 0;
-  for (const context of contexts)
+  let retained = 0;
+  for (const context of contexts) {
     judged += context.redecideMetrics?.checks ?? 0;
-  return { judged, evaluated, g0: Reflect.get(Object(root.value), 'g0') };
+    retained += context.decisionLog?.length ?? 0;
+  }
+  return {
+    judged,
+    evaluated,
+    retained,
+    g0: Reflect.get(Object(root.value), 'g0'),
+  };
 };
 
 it.each([
@@ -93,16 +101,45 @@ it.each([
   [100, 400],
   [1000, 4000],
 ])(
-  'a write among %i root-hosted gated fields judges the %i decisions its rounds evaluated',
+  'a write among %i root-hosted gated fields judges the %i decisions its rounds evaluated and keeps none after the computation',
   (size, decisions) => {
     engineModes.setMode('gateWheel', 'record');
     expect(writeOneOfGatedFields(size)).toStrictEqual({
       judged: decisions,
       evaluated: decisions,
+      retained: 0,
       g0: 'd',
     });
   },
 );
+
+it('a write whose gates sit on a nested host keeps no decision after the computation', () => {
+  const properties: Record<string, BlueprintSchema> = {};
+  for (let index = 0; index < 10; index++)
+    properties['h' + index] = {
+      type: 'object',
+      properties: {
+        s: { type: 'number' },
+        g: { type: 'string', default: 'd', controls: { active: '../s === 1' } },
+      },
+    };
+  const { root } = mountPublicTree({ type: 'object', properties }, {});
+  const create = settlement.createSettlementContext;
+  const contexts: ReturnType<typeof create>[] = [];
+  vi.spyOn(settlement, 'createSettlementContext').mockImplementation(
+    (...args) => {
+      const context = create(...args);
+      contexts.push(context);
+      return context;
+    },
+  );
+  root.find('/h0/s')?.setValue(1);
+  vi.restoreAllMocks();
+  expect(Reflect.get(Object(root.value), 'h0')).toStrictEqual({ s: 1, g: 'd' });
+  expect(
+    contexts.map((context) => context.decisionLog?.length ?? 0),
+  ).toStrictEqual(contexts.map(() => 0));
+});
 
 it('a load with 10 or 1,000 unrelated fields compares the same decisions and asks for the same extra rounds', () => {
   engineModes.setMode('gateWheel', 'record');
