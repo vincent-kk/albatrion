@@ -210,7 +210,7 @@ export const readRouteIngredients = (root: unknown): Set<RouteIngredient> => {
           found.add('property named like a keyword');
         if (/[/~% ]/.test(name))
           found.add('property name with a slash, tilde, percent sign or space');
-        if (/[^\x00-\x7f]/.test(name))
+        if (/[^ -~]/.test(name))
           found.add('property name with a non-ASCII letter');
       }
     for (const [key, value] of Object.entries(record)) {
