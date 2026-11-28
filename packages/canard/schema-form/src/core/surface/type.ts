@@ -152,6 +152,8 @@ export interface NodeSurface<
   clearSubtreeState(): void;
   /** Displayed validator and external issues for this occurrence. */
   readonly errors: readonly ValidationIssue[];
+  /** Issues below positions with no field defined by this branch. */
+  readonly nestedValueErrors: readonly ValidationIssue[];
   /** Ordered whole-tree validator issues. */
   readonly globalErrors: readonly ValidationIssue[];
   /** Replace this occurrence's external issues; a non-root write also replaces the root list's issues at this path. */

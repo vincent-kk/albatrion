@@ -5,13 +5,13 @@ import type { Optional } from '@aileron/declare';
 import { appendSegment } from '@/schema-form/helpers/jsonPointer';
 
 import { isItemLeafBehavior } from '../../../behaviors';
+import { getDeclaredChildNames } from '../../../blueprint';
 import type { Distribution, FieldNodeRecord, UnionSpec } from '../../../record';
 import { FieldNodeWriteKind } from '../../../types/value';
 import { BATCH_HOST_SOURCE } from '../../../utils/batchHostSource';
 import { sameValue } from '../../../utils/compute/sameValue';
 import { resolveStorageTargets } from '../../../utils/paths/resolveStorageTargets';
 import type { SettlementContext } from '../../types/settlement';
-import { getDeclaredChildNames } from '../declarations/getDeclaredChildNames';
 import { prepareSourcePruner } from '../slots/prepareSourcePruner';
 import { pruneInactiveSources } from '../slots/pruneInactiveSources';
 import { writeAbsentConstituent } from '../slots/writeAbsentConstituent';

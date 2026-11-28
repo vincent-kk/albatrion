@@ -2,8 +2,8 @@ import { isArray } from '@winglet/common-utils/filter';
 import { hasOwnProperty } from '@winglet/common-utils/lib';
 
 import type { BlueprintChildEntry, BlueprintNode } from '../../../blueprint';
+import { getDeclaredChildNames } from '../../../blueprint';
 import type { FieldNodeRecord } from '../../../record';
-import { getDeclaredChildNames } from '../declarations/getDeclaredChildNames';
 import { getWriteChild } from './getWriteChild';
 import { isPlain } from './isPlain';
 

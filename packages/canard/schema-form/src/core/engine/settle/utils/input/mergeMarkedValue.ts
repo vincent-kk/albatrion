@@ -3,6 +3,7 @@ import { hasOwnProperty } from '@winglet/common-utils/lib';
 import { appendSegment } from '@/schema-form/helpers/jsonPointer';
 
 import type { BlueprintNode } from '../../../blueprint';
+import { getDeclaredChildNames } from '../../../blueprint';
 import type { FieldNodeRecord } from '../../../record';
 import type { FieldNodeWriteKind } from '../../../types/value';
 import {
@@ -11,7 +12,6 @@ import {
 } from '../../../utils/batchHostSource';
 import { writeObjectKey } from '../../../utils/writeObjectKey';
 import type { WriteRange } from '../../types/writeRange';
-import { getDeclaredChildNames } from '../declarations/getDeclaredChildNames';
 import { canReleaseCallerHost } from './canReleaseCallerHost';
 import { decideAddressWrite } from './decideAddressWrite';
 import { getWriteChild } from './getWriteChild';

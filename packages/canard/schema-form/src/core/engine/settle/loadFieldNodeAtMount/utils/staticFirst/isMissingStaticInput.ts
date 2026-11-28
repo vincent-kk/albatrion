@@ -3,7 +3,7 @@ import { hasOwnProperty } from '@winglet/common-utils/lib';
 
 import { getItemEntry } from '../../../../blueprint';
 import type { BlueprintNode } from '../../../../blueprint';
-import { getDeclaredChildNames } from '../../../utils/declarations/getDeclaredChildNames';
+import { getDeclaredChildNames } from '../../../../blueprint';
 import { isPlain } from '../../../utils/input/isPlain';
 
 /**

@@ -18,7 +18,7 @@ import type { FieldNodeRecord } from '../../../record';
  */
 export const readFieldNodeRevision = <Self extends FieldNodeRecord<Self>>(
   node: Self,
-  mask = (FieldNodeEventType.UpdateDiagnostics << 1) - 1,
+  mask = (FieldNodeEventType.UpdateNestedValueError << 1) - 1,
 ): number => {
   node.runtime.isRevisionObserved = true;
   const ledger = node.__revisionLedger__;
@@ -34,7 +34,7 @@ export const readFieldNodeRevision = <Self extends FieldNodeRecord<Self>>(
           (ledger[INPUT_VALUE_REVISION] ?? 0);
   }
   if (isLedger) return revision + ledger.read(mask);
-  for (let bit = 1; bit <= FieldNodeEventType.UpdateDiagnostics; bit *= 2)
+  for (let bit = 1; bit <= FieldNodeEventType.UpdateNestedValueError; bit *= 2)
     if (mask & bit) revision += ledger[bit] ?? 0;
   return revision;
 };

@@ -1,23 +1,32 @@
 import { FieldNodeEventType, queueNonSettleEvent } from '../../../../record';
 import type { FieldNodeRecord } from '../../../../record';
+import { readFieldNodeNestedValueErrors } from '../../../../validation';
+import type { ValidationIssueMoves } from './rekeyValidationIssuePaths';
 
 /**
  * Announce held validator issues that an array move rewrote, so `onValidate` and error readers see the new paths.
  * @param root - Live form root owning the rewritten stores
  * @param owners - Held-list owners from `rekeyValidationIssuePaths`; keys of other trees are skipped
- * @returns Nothing; UpdateError per owner and UpdateGlobalError on the root join the next non-settlement wave
+ * @returns Nothing; nested, own and global error events join the next non-settlement wave
  */
 export const queueValidationIssueMoves = <Self extends FieldNodeRecord<Self>>(
   root: Self,
-  owners: ReadonlySet<unknown>,
+  owners: ValidationIssueMoves<Self>,
 ): void => {
   const runtime = root.runtime;
-  for (const owner of owners)
+  for (const owner of owners.own)
     if (isTreeNode<Self>(owner, runtime))
       queueNonSettleEvent(
         owner,
         FieldNodeEventType.UpdateError,
         runtime.validationErrors?.get(owner) ?? [],
+      );
+  if (owners.nested)
+    for (const owner of owners.nested)
+      queueNonSettleEvent(
+        owner,
+        FieldNodeEventType.UpdateNestedValueError,
+        readFieldNodeNestedValueErrors(owner),
       );
   queueNonSettleEvent(
     root,

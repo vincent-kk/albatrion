@@ -20,7 +20,10 @@ import { prunePerishedPaths } from '../../../utils/transition/prunePerishedPaths
 import type { ArrayPathMove } from '../../types/pathMoves';
 import { rekeyCommittedRules } from './rekeyCommittedRules';
 import { rekeyPairedPathStore } from './rekeyPairedPathStore';
-import { rekeyValidationIssuePaths } from './rekeyValidationIssuePaths';
+import {
+  type ValidationIssueMoves,
+  rekeyValidationIssuePaths,
+} from './rekeyValidationIssuePaths';
 
 export type { ArrayPathMove } from '../../types/pathMoves';
 
@@ -37,7 +40,7 @@ export const rekeyArrayRuntimePaths = <Self>(
   hostPath: string,
   moves: readonly ArrayPathMove[],
   preservedPrefixCount: number = 0,
-): Optional<Set<unknown>> => {
+): Optional<ValidationIssueMoves<Self>> => {
   const stores = getRuntimePathStores(runtime);
   const unaddressed = new Set<string>();
   for (const store of [stores.declarations, stores.rules, stores.misfits]) {

@@ -26,7 +26,7 @@ import { walkReading } from './isOffUnionBranchIssue/walkReading';
  * impossible is decided once by the first listed object other than the root read without a
  * reference, which is listed first. Whatever the form does not know for certain keeps the issue.
  * @param issue - Normalized issue with an absolute `dataPath`; its schema location may restart at a reference.
- * @param node - Occurrence the issue's instance path resolved to; it may stop above the path at a terminal value.
+ * @param node - Occurrence reached by the path, which can end at a terminal value or at a branch with no defined child.
  * @param blueprint - The tree's immutable analysis: authored document and fragment table.
  * @param isActive - Committed branch evidence for a fragment at a given host occurrence.
  * @returns True only when every possible reading of the location is off.

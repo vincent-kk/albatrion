@@ -1,9 +1,9 @@
 import { hasOwnProperty } from '@winglet/common-utils/lib';
 
+import { getDeclaredChildNames } from '../../../blueprint';
 import type { FieldNodeRecord } from '../../../record';
 import { getCachedPointerSegments } from '../../../utils/paths/getCachedPointerSegments';
 import type { SettlementContext } from '../../types/settlement';
-import { getDeclaredChildNames } from '../declarations/getDeclaredChildNames';
 import { flushPendingOutput } from '../output/flushPendingOutput';
 import { getGateRegistry } from './getGateRegistry';
 

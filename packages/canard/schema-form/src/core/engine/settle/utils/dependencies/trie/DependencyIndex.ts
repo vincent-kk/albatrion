@@ -26,6 +26,7 @@ import type {
 import { getDeriveRuleTable } from '../../../../derive';
 import type { FieldNodeRecord } from '../../../../record';
 import { getCachedPointerSegments } from '../../../../utils/paths/getCachedPointerSegments';
+import { isCanonicalArrayIndex } from '../../../../utils/paths/isCanonicalArrayIndex';
 import { resolveDependencyPath } from '../../../../utils/paths/resolveDependencyPath';
 import type {
   RegistrationSink,
@@ -36,7 +37,6 @@ import { getGateExpression } from '../../gates/getGateExpression';
 import { bindTemplatePath } from '../../templatePaths/bindTemplatePath';
 import { expandTemplatePaths } from '../../templatePaths/expandTemplatePaths';
 import { intersectsWatchedPath } from '../../templatePaths/intersectsWatchedPath';
-import { isCanonicalArrayIndex } from '../../templatePaths/isCanonicalArrayIndex';
 import { getContextOwners } from '../getContextOwners';
 
 /** Minimal injected evidence keeps dependency analysis independent of compute. */

@@ -1,6 +1,7 @@
 import { FieldNodeEventType, queueNonSettleEvent } from '../../../record';
 import type { FieldNodeRecord } from '../../../record';
 import type { ValidationIssue } from '../../../validation';
+import { readFieldNodeNestedValueErrors } from '../../../validation';
 import { flushQueuedEvents } from './flushQueuedEvents';
 
 /**
@@ -25,6 +26,13 @@ export const deliverValidationWave = <Self extends FieldNodeRecord<Self>>(
       runtime.validationErrors?.get(changed) ?? [],
     );
   runtime.validationChangedNodes = undefined;
+  for (const changed of runtime.nestedValueValidationChangedNodes ?? [])
+    queueNonSettleEvent(
+      changed,
+      FieldNodeEventType.UpdateNestedValueError,
+      readFieldNodeNestedValueErrors(changed),
+    );
+  runtime.nestedValueValidationChangedNodes = undefined;
   if (runtime.hasValidationListChanged)
     queueNonSettleEvent(
       node.rootNode,

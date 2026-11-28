@@ -7,7 +7,7 @@ import {
   parsePointerSegments,
 } from '@/schema-form/helpers/jsonPointer';
 
-import { isCanonicalArrayIndex } from './isCanonicalArrayIndex';
+import { isCanonicalArrayIndex } from '../../../utils/paths/isCanonicalArrayIndex';
 
 /**
  * Compare an authored watch with a live path in both ancestor directions.

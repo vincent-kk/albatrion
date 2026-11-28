@@ -46,6 +46,7 @@ export { readFieldNodeRevealPolicy } from './utils/binding/readFieldNodeRevealPo
 export { readFieldNodeRevealVersion } from './utils/binding/readFieldNodeRevealVersion';
 export { subscribeFieldNodeRevealReleased } from './utils/binding/subscribeFieldNodeRevealReleased';
 
+export { applyFieldNodeFormErrors } from './utils/binding/applyFieldNodeFormErrors';
 export { batchFieldNodeLoad } from './utils/binding/batchFieldNodeLoad';
 export { updateFieldNodeSettings } from './utils/binding/updateFieldNodeSettings';
 export { readFieldNodeValidationEpoch } from './utils/binding/readFieldNodeValidationEpoch';

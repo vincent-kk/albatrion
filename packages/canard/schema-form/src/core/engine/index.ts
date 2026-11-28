@@ -4,6 +4,7 @@ export {
   adoptFieldNodeChain,
   createFormErrorRecord,
   forEachFailureLeaf,
+  dispatchApplyFormErrors,
   dispatchBatch,
   dispatchClear,
   dispatchClearExternalErrors,
@@ -41,6 +42,7 @@ export {
 export {
   compileEntryGuards,
   readFieldNodeErrors,
+  readFieldNodeNestedValueErrors,
   readValidationEntry,
   retainValidationRoot,
   releaseValidationRoot,
