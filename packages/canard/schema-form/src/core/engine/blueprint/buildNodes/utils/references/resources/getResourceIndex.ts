@@ -1,4 +1,5 @@
 import { isArray } from '@winglet/common-utils/filter';
+import { stableEquals } from '@winglet/common-utils/object';
 
 import { JSONPointer, appendSegment } from '@/schema-form/helpers/jsonPointer';
 
@@ -114,7 +115,7 @@ export const getResourceIndex = (
           ),
         };
         const previous = resources.get(resource.uri);
-        if (previous && previous.schema !== value) {
+        if (previous && !stableEquals(previous.schema, value)) {
           ambiguousIdentifiers ??= new Map();
           if (!ambiguousIdentifiers.has(resource.uri))
             ambiguousIdentifiers.set(resource.uri, {
