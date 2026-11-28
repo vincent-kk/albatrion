@@ -167,7 +167,14 @@ const readReferenceKey = (reference: string): string | null => {
  * by the empty string, AJV 6 and 7 read `#/` as the root, AJV 6 reads `#/a/` as `#/a`, and AJV 8
  * refuses `#/`.
  * @param reference - The `$ref` string as authored.
- * @returns True when the fragment is a pointer ending in `/`.
+ * @returns True when the reference is a `#`-rooted pointer whose last token is empty.
  */
-const isReadDifferently = (reference: string): boolean =>
-  reference.endsWith('/') && reference.includes('#/');
+const isReadDifferently = (reference: string): boolean => {
+  if (reference[0] !== '#') return false;
+  try {
+    const segments = parseStandardPointer(reference);
+    return segments[segments.length - 1] === '';
+  } catch {
+    return false;
+  }
+};
