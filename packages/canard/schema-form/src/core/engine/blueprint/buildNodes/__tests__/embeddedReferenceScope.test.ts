@@ -224,19 +224,22 @@ it.each([
     pointer: '#/definitions/Data/examples/0/H',
     data: { examples: [{ ...resource, H: fragmentReader }] },
   },
-])('refuses a pointer crossing an unread identifier in $name', ({ pointer, extension, data }) => {
-  const schema = {
-    $id: 'https://reference-scope.invalid/root.json',
-    definitions: { T: rootTarget, Data: data ?? {} },
-    allOf: [{ $ref: pointer }],
-    ...extension,
-  };
+])(
+  'refuses a pointer crossing an unread identifier in $name',
+  ({ pointer, extension, data }) => {
+    const schema = {
+      $id: 'https://reference-scope.invalid/root.json',
+      definitions: { T: rootTarget, Data: data ?? {} },
+      allOf: [{ $ref: pointer }],
+      ...extension,
+    };
 
-  expect(() => blueprint(schema)).toThrow(
-    expect.objectContaining({
-      code: FormErrorCode.UnknownJsonSchema,
-      details: expect.objectContaining({ reference: pointer }),
-    }),
-  );
-  expect(createReferenceResolver(schema)('inner.json', '#')).toBeNull();
-});
+    expect(() => blueprint(schema)).toThrow(
+      expect.objectContaining({
+        code: FormErrorCode.UnknownJsonSchema,
+        details: expect.objectContaining({ reference: pointer }),
+      }),
+    );
+    expect(createReferenceResolver(schema)('inner.json', '#')).toBeNull();
+  },
+);

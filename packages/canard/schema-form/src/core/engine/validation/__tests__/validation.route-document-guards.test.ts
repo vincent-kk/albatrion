@@ -118,7 +118,10 @@ it('keeps the document closed when a reference outside the keyword walk cannot r
 
 it.each([
   { name: 'a map member', extension: { properties: { $id: 'inner.json' } } },
-  { name: 'a dependentSchemas member', extension: { dependentSchemas: { $id: 'inner.json' } } },
+  {
+    name: 'a dependentSchemas member',
+    extension: { dependentSchemas: { $id: 'inner.json' } },
+  },
   { name: 'a $defs member', extension: { $defs: { $id: 'inner.json' } } },
   { name: 'default data', extension: { default: { $id: 'inner.json' } } },
   { name: 'const data', extension: { const: { $id: 'inner.json' } } },

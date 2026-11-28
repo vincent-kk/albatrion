@@ -21,42 +21,45 @@ it.each([
     path: '#/x-ext/format',
     extension: { 'x-ext': { format: copy } },
   },
-])('names both duplicate resource locations when the selected branch reaches $path', ({ path, extension }) => {
-  const schema = {
-    $schema: 'http://json-schema.org/draft-07/schema#',
-    $id: 'https://hidden.invalid/root.json',
-    type: 'object',
-    controls: { discriminator: 'kind' },
-    properties: { kind: { type: 'string' }, value: { type: 'string' } },
-    oneOf: [
-      {
-        properties: {
-          kind: { enum: ['other'] },
-          value: { $ref: 'other.json#/definitions/T' },
+])(
+  'names both duplicate resource locations when the selected branch reaches $path',
+  ({ path, extension }) => {
+    const schema = {
+      $schema: 'http://json-schema.org/draft-07/schema#',
+      $id: 'https://hidden.invalid/root.json',
+      type: 'object',
+      controls: { discriminator: 'kind' },
+      properties: { kind: { type: 'string' }, value: { type: 'string' } },
+      oneOf: [
+        {
+          properties: {
+            kind: { enum: ['other'] },
+            value: { $ref: 'other.json#/definitions/T' },
+          },
         },
-      },
-      {
-        properties: {
-          kind: { enum: ['selected'] },
-          value: { $ref: path + '/h' },
+        {
+          properties: {
+            kind: { enum: ['selected'] },
+            value: { $ref: path + '/h' },
+          },
         },
+      ],
+      definitions: {
+        o: { $id: identifier, definitions: { T: { pattern: '^selected$' } } },
       },
-    ],
-    definitions: {
-      o: { $id: identifier, definitions: { T: { pattern: '^selected$' } } },
-    },
-    ...extension,
-  };
+      ...extension,
+    };
 
-  expect(() => blueprint(schema)).toThrow(
-    expect.objectContaining({
-      code: FormErrorCode.UnknownJsonSchema,
-      message: expect.stringMatching(new RegExp(
-        `(?=.*${registered})(?=.*${path})`,
-      )),
-    }),
-  );
-});
+    expect(() => blueprint(schema)).toThrow(
+      expect.objectContaining({
+        code: FormErrorCode.UnknownJsonSchema,
+        message: expect.stringMatching(
+          new RegExp(`(?=.*${registered})(?=.*${path})`),
+        ),
+      }),
+    );
+  },
+);
 
 it('names both duplicate resource locations at schema-keyword positions', () => {
   const schema = {
@@ -71,7 +74,9 @@ it('names both duplicate resource locations at schema-keyword positions', () => 
   expect(() => blueprint(schema)).toThrow(
     expect.objectContaining({
       code: FormErrorCode.UnknownJsonSchema,
-      message: expect.stringMatching(/(?=.*#\/definitions\/a)(?=.*#\/definitions\/b)/),
+      message: expect.stringMatching(
+        /(?=.*#\/definitions\/a)(?=.*#\/definitions\/b)/,
+      ),
     }),
   );
 });
