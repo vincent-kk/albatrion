@@ -11,6 +11,10 @@ import { normalizeValidationIssue } from '../../../utils/route/normalizeValidati
 import { routeValidationIssues } from '../../../utils/route/routeValidationIssues';
 import { runFieldNodeValidation } from '../../../utils/run/runFieldNodeValidation';
 import { createRoutingTree } from '../createRoutingTree';
+import {
+  type IssuePlacement,
+  compareIssuePlacement,
+} from './compareIssuePlacement';
 import { type UnionSelection, readUnionSelection } from './readUnionSelection';
 import type { RouteOracleValidator } from './routeOracleValidators';
 import { specialiseSchema } from './specialiseSchema';
@@ -35,6 +39,8 @@ export interface RoutingObservation {
   readonly referenceSteps: number;
   /** Validator issues of the form as `[dataPath, keyword, rejectedKey, schemaPath]` JSON strings, sorted. */
   readonly written: readonly string[];
+  /** Original instance comparison for fixtures that move the definition container. */
+  readonly placement?: IssuePlacement;
 }
 
 /**
@@ -74,6 +80,7 @@ const hasNode = (root: DispatchTestNode, path: string): boolean => {
  * @param select - Replaces the form's selection; the proof uses it to show the comparison can fail.
  * @param truthSchema - Replaces the oracle's specialised schema for a shape the oracle refuses: the
  *   authored schema with every unselected branch removed by hand.
+ * @param definitionPath - Moved definition container relative to each resource, when present.
  * @returns Sorted issue keys of both sides and the cell's classification.
  * @throws When the form cannot load the schema or its validator rejects; an error whose message starts
  *   with `NO_TRUTH` when the oracle cannot specialise the schema or the validator rejects the result.
@@ -84,6 +91,7 @@ export const observeRouting = async (
   config: RouteOracleValidator,
   select?: UnionSelection,
   truthSchema?: BlueprintSchema,
+  definitionPath?: readonly string[],
 ): Promise<RoutingObservation> => {
   const validator = config.create();
   const root = createRoutingTree({
@@ -107,10 +115,13 @@ export const observeRouting = async (
     )
     .sort();
   routeValidationIssues([root], issues);
-  const shownIssues = new Set<ValidationIssue>();
+  const shownIssues = new Map<ValidationIssue, string>();
+  const fields = new Set<string>();
   const pending = [root];
   for (let node = pending.pop(); node; node = pending.pop()) {
-    for (const issue of readFieldNodeErrors(node)) shownIssues.add(issue);
+    fields.add(node.path);
+    for (const issue of readFieldNodeErrors(node))
+      shownIssues.set(issue, node.path);
     pending.push(...(node.children ?? []));
   }
   const emitted = root.__outputValue__;
@@ -123,6 +134,7 @@ export const observeRouting = async (
         emitted,
         select ?? readUnionSelection(root),
         config.dialect,
+        definitionPath,
       );
     truthIssues =
       (await validator.compile(createValidatorCopy(specialised))(emitted)) ??
@@ -136,22 +148,18 @@ export const observeRouting = async (
     .filter((issue) => !hasNode(root, issue.dataPath))
     .map(toIssueKey)
     .sort();
-  const shown = [...shownIssues].map(toIssueKey).sort();
+  const shown = [...shownIssues.keys()].map(toIssueKey).sort();
+  const placement = definitionPath
+    ? compareIssuePlacement(normalized, shownIssues, fields)
+    : undefined;
+  const result = { truth, shown, unplaced, referenceSteps, written, placement };
   const remaining = shown.slice();
   let routing: RoutingClass = 'agrees';
   for (const key of truth) {
     const index = remaining.indexOf(key);
-    if (index < 0)
-      return {
-        truth,
-        shown,
-        unplaced,
-        routing: 'false drop',
-        referenceSteps,
-        written,
-      };
+    if (index < 0) return { ...result, routing: 'false drop' };
     remaining.splice(index, 1);
   }
   if (remaining.length) routing = 'false keep';
-  return { truth, shown, unplaced, routing, referenceSteps, written };
+  return { ...result, routing };
 };

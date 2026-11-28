@@ -51,6 +51,22 @@ const isAnchored = (schema: unknown): boolean =>
         Object.values(schema).some(isAnchored));
 
 /**
+ * Omit the moved container while preserving siblings along its path.
+ * @param value - Value at the current path prefix.
+ * @param path - Remaining container keys.
+ * @returns A copy without the container, or the original when the path is absent.
+ */
+const omitContainer = (value: unknown, path: readonly string[]): unknown => {
+  if (!isPlainObject(value)) return value;
+  const [key, ...rest] = path;
+  if (key === undefined || !hasOwnProperty(value, key)) return value;
+  const { [key]: child, ...siblings } = value;
+  return rest.length
+    ? { ...siblings, [key]: omitContainer(child, rest) }
+    : siblings;
+};
+
+/**
  * Build the schema specialised to one value: every `$ref` points to its own copy of the
  * target for the instance it applies to, so recursion ends where the value ends, and every
  * union whose host commits branches keeps those branches alone. A host that commits no branch
@@ -74,6 +90,7 @@ const isAnchored = (schema: unknown): boolean =>
  * @param value - Emitted value the form validates.
  * @param select - Committed branch per occurrence and authored branch array.
  * @param dialect - Tuple keyword family of the validator that will compile the result.
+ * @param definitionPath - Moved container relative to each resource, already preserved in the authored copy.
  * @returns A new root schema that shares no subschema with `root`.
  * @throws Error for a reference that names no schema of the document, or an in-place reference cycle.
  */
@@ -82,6 +99,7 @@ export const specialiseSchema = (
   value: unknown,
   select: UnionSelection,
   dialect: RouteOracleDialect,
+  definitionPath?: readonly string[],
 ): BlueprintSchema => {
   const authoredId =
     isPlainObject(root) && typeof root.$id === 'string'
@@ -160,6 +178,10 @@ export const specialiseSchema = (
     if (paths.has(path)) throw new Error(`In-place reference cycle at ${path}`);
     entered.set(schema, paths.add(path));
     const base = bases.get(schema) ?? authoredId;
+    const container =
+      schema === root || typeof schema.$id === 'string'
+        ? definitionPath
+        : undefined;
     try {
       const out: Dictionary<unknown> = {};
       for (const [key, sub] of Object.entries(schema)) {
@@ -167,6 +189,7 @@ export const specialiseSchema = (
           key === '$defs' ||
           key === 'definitions' ||
           key === '$id' ||
+          (key === container?.[0] && container.length === 1) ||
           ARRAY_KEYWORDS.has(key)
         )
           continue;
@@ -201,7 +224,11 @@ export const specialiseSchema = (
         )
           out[key] = keepEntries(sub);
         else if (UNTRACKED.has(key)) out[key] = keepAuthored(sub);
-        else out[key] = sub;
+        else
+          out[key] =
+            container && key === container[0]
+              ? omitContainer(sub, container.slice(1))
+              : sub;
       }
       if (isArray(data)) {
         const isTuple = dialect === '2020-12' || isArray(schema.items);

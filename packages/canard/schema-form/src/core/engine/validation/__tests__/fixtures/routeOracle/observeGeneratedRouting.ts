@@ -1,4 +1,5 @@
 import { generateRouteCase } from './generateRouteCase';
+import { moveDefinitionsContainer } from './moveDefinitionsContainer';
 import { NO_TRUTH, observeRouting } from './observeRouting';
 import {
   type RouteIngredient,
@@ -19,6 +20,8 @@ export interface GeneratedRouting {
   readonly hidden: readonly number[];
   /** Seeds with a truth issue whose instance path names no node, which no node shows, ascending. */
   readonly unplaced: readonly number[];
+  /** Truth issues without fields, summed over moved-definition seeds. */
+  readonly noField: number;
   /** Issues the form shows that are not truth issues, summed over the seeds. */
   readonly extra: number;
   /** Seeds whose schema the form cannot load or the validator cannot compile. */
@@ -55,12 +58,14 @@ const subtract = (from: readonly string[], keys: readonly string[]) => {
  * issues the form shows with the truth.
  * @param config - Validator configuration used by the form and the truth.
  * @param seeds - Last seed of the range.
+ * @param definitionPath - Moves each resource's definitions to this path before the form loads it.
  * @returns The seeds that hide a truth issue, the issues shown beyond the truth, and the counts, ingredients of validated seeds among them.
  * @throws When observing a seed fails other than by loading, compiling or building its truth.
  */
 export const observeGeneratedRouting = async (
   config: RouteOracleValidator,
   seeds: number,
+  definitionPath?: readonly [string, ...string[]],
 ): Promise<GeneratedRouting> => {
   const hidden: number[] = [];
   const unplacedSeeds: number[] = [];
@@ -74,6 +79,7 @@ export const observeGeneratedRouting = async (
   const ingredients = new Map<RouteIngredient, number>();
   const written = new Map<number, readonly string[]>();
   let extra = 0;
+  let noField = 0;
   let referenceSteps = 0;
   let skipped = 0;
   for (let seed = 1; seed <= seeds; seed++) {
@@ -83,21 +89,38 @@ export const observeGeneratedRouting = async (
     );
     let observation;
     try {
-      observation = await observeRouting(schema, value, config);
+      observation = await observeRouting(
+        definitionPath
+          ? moveDefinitionsContainer(schema, definitionPath)
+          : schema,
+        value,
+        config,
+        undefined,
+        undefined,
+        definitionPath,
+      );
     } catch (error) {
       if (error instanceof Error && error.message.startsWith(NO_TRUTH))
         untruthful.push(seed);
       else skipped++;
       continue;
     }
-    const { truth, shown, unplaced } = observation;
+    const { truth, shown, unplaced, placement } = observation;
     written.set(seed, observation.written);
     for (const ingredient of readRouteIngredients(schema))
       ingredients.set(ingredient, (ingredients.get(ingredient) ?? 0) + 1);
-    const missing = subtract(truth, shown);
-    if (subtract(missing, unplaced).length) hidden.push(seed);
-    if (missing.some((key) => unplaced.includes(key))) unplacedSeeds.push(seed);
-    extra += subtract(shown, truth).length;
+    if (placement) {
+      if (placement.missing.length) hidden.push(seed);
+      if (placement.noField) unplacedSeeds.push(seed);
+      extra += placement.extra;
+      noField += placement.noField;
+    } else {
+      const missing = subtract(truth, shown);
+      if (subtract(missing, unplaced).length) hidden.push(seed);
+      if (missing.some((key) => unplaced.includes(key)))
+        unplacedSeeds.push(seed);
+      extra += subtract(shown, truth).length;
+    }
     referenceSteps += observation.referenceSteps;
     values[
       failsSelected
@@ -112,6 +135,7 @@ export const observeGeneratedRouting = async (
   return {
     hidden,
     unplaced: unplacedSeeds,
+    noField,
     extra,
     skipped,
     untruthful,
