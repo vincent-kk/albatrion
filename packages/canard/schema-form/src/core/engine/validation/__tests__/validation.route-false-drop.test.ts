@@ -723,3 +723,57 @@ it.each(routeOracleValidators)(
     expect(observed).toStrictEqual(expected);
   },
 );
+
+it.each(routeOracleValidators)(
+  'routes a definition issue through a reference holder inside a non-keyword target under $name',
+  async (config) => {
+    const branches = [
+      {
+        properties: { kind: { const: 'x' }, value: { pattern: '^x' } },
+      },
+      {
+        properties: {
+          kind: { const: 'y' },
+          value: { $ref: '#/x-defs/target' },
+        },
+      },
+    ];
+    const definitions = {
+      'x-defs': { target: { allOf: [{ $ref: '#/definitions/leaf' }] } },
+      definitions: { leaf: { type: 'string', minLength: 5 } },
+    };
+    const schema = { ...host(branches), ...definitions };
+    const hidden = await observeRouting(
+      schema,
+      { kind: 'x', value: 'a' },
+      config,
+      undefined,
+      { ...host(branches.slice(0, 1)), ...definitions },
+    );
+    const shown = await observeRouting(
+      schema,
+      { kind: 'y', value: 'a' },
+      config,
+      undefined,
+      { ...host(branches.slice(1)), ...definitions },
+    );
+
+    expect(
+      hidden.written.filter((issue) =>
+        issue.startsWith('["/value","minLength",'),
+      ),
+    ).toHaveLength(1);
+    expect(hidden.truth.filter((issue) => issue.startsWith('/value '))).toEqual(
+      ['/value pattern {"pattern":"^x"}'],
+    );
+    expect(hidden.shown.filter((issue) => issue.startsWith('/value '))).toEqual(
+      ['/value pattern {"pattern":"^x"}'],
+    );
+    expect(shown.truth.filter((issue) => issue.startsWith('/value '))).toEqual([
+      '/value minLength {"limit":5}',
+    ]);
+    expect(shown.shown.filter((issue) => issue.startsWith('/value '))).toEqual([
+      '/value minLength {"limit":5}',
+    ]);
+  },
+);
