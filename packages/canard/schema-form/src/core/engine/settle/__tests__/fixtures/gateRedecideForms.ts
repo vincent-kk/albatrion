@@ -102,6 +102,59 @@ const laterSiblingType: GateRedecideForm = {
   types: { '/f': ['number'] },
 };
 
+/** E1 with the read inside a call, so the decision keeps no remembered input values. */
+const laterSiblingPresenceThroughCall: GateRedecideForm = {
+  name: 'a root default reads through a call a grandchild a later sibling admits',
+  schema: {
+    type: 'object',
+    properties: {
+      f: { type: 'string' },
+      sub: {
+        type: 'object',
+        properties: {
+          x: { type: 'string', controls: { active: '../../b === 1' } },
+        },
+      },
+      b: { type: 'number' },
+    },
+    allOf: [
+      {
+        controls: { active: 'String(./sub/x) === "y"' },
+        properties: { f: { default: 'B' } },
+      },
+    ],
+  },
+  load: { sub: { x: 'y' }, b: 1 },
+  value: { f: 'B', sub: { x: 'y' }, b: 1 },
+};
+
+/** E2c with the read inside a call, so the decision keeps no remembered input values. */
+const laterSiblingTypeThroughCall: GateRedecideForm = {
+  name: 'a root type narrowing reads through a call a grandchild a later sibling admits',
+  schema: {
+    type: 'object',
+    properties: {
+      f: { type: ['string', 'number'] },
+      sub: {
+        type: 'object',
+        properties: {
+          x: { type: 'string', controls: { active: '../../b === 1' } },
+        },
+      },
+      b: { type: 'number' },
+    },
+    allOf: [
+      {
+        controls: { active: 'String(./sub/x) === "y"' },
+        properties: { f: { type: 'number' } },
+      },
+    ],
+  },
+  load: { f: 3, sub: { x: 'y' }, b: 1 },
+  value: { f: 3, sub: { x: 'y' }, b: 1 },
+  types: { '/f': ['number'] },
+};
+
 /** A sibling's gate reads a path the other sibling creates after the first finished (attack scene 1). */
 const finishedSibling: GateRedecideForm = {
   name: 'a finished sibling reads a path the next sibling creates',
@@ -324,6 +377,8 @@ export const gateRedecideForms: readonly GateRedecideForm[] = [
   derivedEntry,
   laterSiblingPresence,
   laterSiblingType,
+  laterSiblingPresenceThroughCall,
+  laterSiblingTypeThroughCall,
   finishedSibling,
   descendantSecondRound,
   twoLevelsUp,

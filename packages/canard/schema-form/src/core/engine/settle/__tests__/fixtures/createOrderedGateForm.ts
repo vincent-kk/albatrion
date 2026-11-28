@@ -18,7 +18,12 @@ export interface OrderedGateForm {
   schema: BlueprintSchema;
   /** First-load snapshot. */
   load: Record<string, unknown>;
+  /** Whether every condition reads through a call or a dynamic access, so no decision keeps remembered input values. */
+  isOpaque: boolean;
 }
+
+/** Share of seeds whose conditions read through a call or a dynamic access. */
+export const OPAQUE_READER_SHARE = 0.4;
 
 /** A gated place: the path it guards and the path whose gate must be decided before it reads. */
 interface Slot {
@@ -73,6 +78,8 @@ export const createRandom = (seed: number) => {
  */
 export const createOrderedGateForm = (seed: number): OrderedGateForm => {
   const random = createRandom(seed);
+  const style = createRandom(seed * 104729);
+  const isOpaque = style() < OPAQUE_READER_SHARE;
   const shape = ORDERED_GATE_CLASSES[seed % ORDERED_GATE_CLASSES.length];
   const forced: Record<string, string> =
     shape === 'sibling'
@@ -118,10 +125,16 @@ export const createOrderedGateForm = (seed: number): OrderedGateForm => {
         : read === '/n'
           ? '1'
           : '"y"';
-    conditions[slot.path] =
-      slot.toRoot +
-      read +
-      (isPresence ? ' !== undefined' : ' === ' + expected);
+    const pointer = slot.toRoot + read;
+    conditions[slot.path] = !isOpaque
+      ? pointer + (isPresence ? ' !== undefined' : ' === ' + expected)
+      : style() < 0.5
+        ? `String(${pointer})` +
+          (isPresence
+            ? ' !== "undefined"'
+            : ` === "${expected.replace(/"/g, '')}"`)
+        : `[${pointer}][0]` +
+          (isPresence ? ' !== undefined' : ' === ' + expected);
     decided.add(slot.path);
   }
   const gated = (schema: Record<string, unknown>, path: string) => ({
@@ -180,5 +193,5 @@ export const createOrderedGateForm = (seed: number): OrderedGateForm => {
   if (random() < 0.7) load.o = { y: 'y' };
   if (random() < 0.7) load.arr = [{ m: 'y' }];
   if (random() < 0.7) load.u = 3;
-  return { shape, schema, load };
+  return { shape, schema, load, isOpaque };
 };

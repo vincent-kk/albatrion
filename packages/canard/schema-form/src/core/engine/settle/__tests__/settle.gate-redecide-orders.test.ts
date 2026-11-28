@@ -21,9 +21,11 @@ describe('generated gate forms settle independently of the declaration order of 
 
   it(`reads the same values, liveness and selected types in ${SHUFFLES} shuffled orders (${sampler.label})`, () => {
     const differing: { seed: number; shuffle: number }[] = [];
+    let opaque = 0;
     for (let seed = 1; sampler.has(seed); seed++) {
-      const { shape, schema, load } = createOrderedGateForm(seed);
+      const { shape, schema, load, isOpaque } = createOrderedGateForm(seed);
       if (!sampler.accept(shape)) continue;
+      if (isOpaque) opaque++;
       const generated = readSettledForm(schema, load, ['/u', '/r/w']);
       expect(generated.status, `seed ${seed}`).toBe('stable');
       const random = createRandom(seed * 7919);
@@ -40,6 +42,7 @@ describe('generated gate forms settle independently of the declaration order of 
       }
     }
     expect(sampler.shortfall()).toStrictEqual([]);
+    expect(opaque).toBeGreaterThan(0);
     expect(differing).toStrictEqual([]);
   });
 });
