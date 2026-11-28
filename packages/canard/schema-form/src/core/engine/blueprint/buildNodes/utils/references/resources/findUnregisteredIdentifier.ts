@@ -16,7 +16,7 @@ export const findUnregisteredIdentifier = (
   resourcePath: string = JSONPointer.Fragment,
 ): string | undefined => {
   const { unregisteredIdentifiers } = index;
-  if (!unregisteredIdentifiers.size) return;
+  if (!unregisteredIdentifiers.size) return undefined;
   if (schemaPath === undefined)
     return unregisteredIdentifiers.keys().next().value;
   for (
@@ -27,4 +27,5 @@ export const findUnregisteredIdentifier = (
     if (unregisteredIdentifiers.get(prefix) === 'unread') return prefix;
     if (prefix === resourcePath) break;
   }
+  return undefined;
 };
