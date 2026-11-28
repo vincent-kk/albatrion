@@ -1,4 +1,4 @@
-import type { Random } from './createRandom';
+import type { Random } from '../../fixtures/createRandom';
 import { generateHostValue } from './generateHostValue';
 import type { GateHostSchema, GatePosition } from './types';
 

@@ -1,5 +1,5 @@
+import { createRandom } from '../../fixtures/createRandom';
 import { buildGateHost } from './buildGateHost';
-import { createRandom } from './createRandom';
 import { generateOracleSteps } from './generateOracleSteps';
 import { PARENT_READ, placeGateHost } from './placeGateHost';
 import type {
