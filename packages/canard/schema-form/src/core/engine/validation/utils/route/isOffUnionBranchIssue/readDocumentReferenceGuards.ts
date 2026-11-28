@@ -4,6 +4,7 @@ import type {
   BlueprintSchema,
   createReferenceResolver,
 } from '../../../../blueprint';
+import { readSchemaIdentifierKeyword } from '../../../../utils/schema/readSchemaIdentifierKeyword';
 
 /** Data position with inherited dialect, or its exit frame for cycle detection. */
 type DocumentEntry = [
@@ -30,6 +31,7 @@ export const readDocumentReferenceGuards = (
 ): ReadonlySet<string> | null => {
   const roots = new Set<string>();
   if (typeof root !== 'object') return roots;
+  if (resolve.readScope(JSONPointer.Fragment) === undefined) return null;
   const ancestors = new WeakSet<object>();
   const pending: DocumentEntry[] = [[root, JSONPointer.Fragment, undefined]];
   let hasEmbeddedIdentifier = false;
@@ -47,10 +49,13 @@ export const readDocumentReferenceGuards = (
       return null;
     const declaredDialect: unknown = Reflect.get(value, '$schema');
     const dialect =
-      typeof declaredDialect === 'string' ? declaredDialect : inheritedDialect;
+      typeof declaredDialect === 'string' &&
+      resolve.readScope(pointer) !== undefined
+        ? declaredDialect
+        : inheritedDialect;
     const identifier: unknown = Reflect.get(
       value,
-      dialect?.includes('draft-04') ? 'id' : '$id',
+      readSchemaIdentifierKeyword(dialect),
     );
     if (pointer !== JSONPointer.Fragment && typeof identifier === 'string') {
       if (resolve.readScope(pointer) !== pointer) return null;
