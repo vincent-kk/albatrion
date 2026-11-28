@@ -18,10 +18,8 @@ export type StepChild =
       /** The name or index consumed after the keyword, absent when none is. */
       readonly argument?: string;
     }
-  /** The keyword, its value or the argument's shape does not exist in the object. */
-  | { readonly kind: 'missing' }
-  /** A name step whose map exists but does not hold the name. */
-  | { readonly kind: 'missing-key' };
+  /** The keyword, its value, the argument's shape or the named entry does not exist in the object. */
+  | { readonly kind: 'missing' };
 
 /**
  * Take one table step from an authored object through the authored document.
@@ -49,7 +47,7 @@ export const readStepChild = (
   if (rule.argument === 'name') {
     if (value === null || typeof value !== 'object' || isArray(value))
       return MISSING;
-    if (!hasOwnProperty(value, next)) return { kind: 'missing-key' };
+    if (!hasOwnProperty(value, next)) return MISSING;
     return toChild(Reflect.get(value, next), next);
   }
   if (!isArray(value) || !INDEX.test(next)) return MISSING;
