@@ -213,7 +213,7 @@ describe('validation issue attribution', () => {
   });
 
   describe('unresolved paths on a branch root', () => {
-    it('VALIDATE-043 still drops an issue whose first segment names no child', () => {
+    it('VALIDATE-043 routes a first undefined token to the root’s nested value errors', () => {
       const { root, runtime } = createDispatchTree({
         type: 'object',
         properties: { name: { type: 'string' } },
@@ -229,6 +229,7 @@ describe('validation issue attribution', () => {
         readFieldNodeErrors(root.__childrenByName__?.name ?? root),
       ).toEqual([issues[1]]);
       expect(runtime.globalErrors).toBe(issues);
+      expect(root.nestedValueErrors).toEqual([issues[0]]);
     });
 
     it('VALIDATE-043 routes the empty-name slash path to the empty-name child', () => {

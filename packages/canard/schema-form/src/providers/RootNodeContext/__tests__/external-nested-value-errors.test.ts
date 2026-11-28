@@ -1,7 +1,7 @@
 import { assert, expect, it } from 'vitest';
 
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
-import { readNestedValueErrors } from '@/schema-form/__tests__/fixtures/readNestedValueErrors';
+import { FieldNodeEventType } from '@/schema-form/core';
 
 import { applyFormErrors } from '../utils/applyFormErrors';
 
@@ -19,7 +19,7 @@ const schema = {
 } as const;
 
 it.each(['Form errors', 'root setExternalErrors', 'child setExternalErrors'])(
-  '%s assigns the undefined position to the nearest node’s nested issue list',
+  '%s keeps explicit assignments and routes only the form list by data path',
   (source) => {
     const root = nodeFromJSONSchema({
       jsonSchema: schema,
@@ -45,8 +45,58 @@ it.each(['Form errors', 'root setExternalErrors', 'child setExternalErrors'])(
     else sender.setExternalErrors(errors);
 
     expect(root.globalErrors).toEqual(errors);
-    expect.soft(readNestedValueErrors(host)).toEqual([undefinedPosition]);
-    expect.soft(readNestedValueErrors(root)).toEqual([]);
-    expect(readNestedValueErrors(sender)).toEqual([]);
+    expect
+      .soft(host.nestedValueErrors)
+      .toEqual(source === 'Form errors' ? [undefinedPosition] : []);
+    expect(host.errors).toEqual([]);
+    expect(root.errors).toEqual(errors);
+    expect(sender.errors).toEqual(
+      source === 'child setExternalErrors' ? errors : [],
+    );
+    expect.soft(root.nestedValueErrors).toEqual([]);
+    expect(sender.nestedValueErrors).toEqual([]);
   },
 );
+
+it('clears and replaces the nested issues assigned by the form without repeating the event', () => {
+  const root = nodeFromJSONSchema({
+    jsonSchema: schema,
+    defaultValue: { host: {} },
+    deferMountValidation: true,
+  });
+  const host = root.find('/host');
+  assert.isNotNull(host);
+  const empty = host.nestedValueErrors;
+  const seen: (typeof host.nestedValueErrors)[] = [];
+  host.subscribe(({ type }) => {
+    if (type & FieldNodeEventType.UpdateNestedValueError)
+      seen.push(host.nestedValueErrors);
+  });
+  const first = [{ dataPath: '/host/extra', message: 'first' }];
+  const second = [{ dataPath: '/host/other', message: 'second' }];
+  applyFormErrors(root, first);
+  expect(host.nestedValueErrors).toEqual(first);
+  const delivered = host.nestedValueErrors;
+  applyFormErrors(root, [...first], first);
+  expect(host.nestedValueErrors).toBe(delivered);
+  applyFormErrors(root, second, first);
+  expect(host.nestedValueErrors).toEqual(second);
+  applyFormErrors(root, [], second);
+  expect(host.nestedValueErrors).toBe(empty);
+  expect(root.globalErrors).toEqual([]);
+  expect(seen).toEqual([first, second, []]);
+  expect(host.revision(FieldNodeEventType.UpdateNestedValueError)).toBe(3);
+});
+
+it('leaves an undefined descendant of an absent defined field only in the root list', () => {
+  const root = nodeFromJSONSchema({
+    jsonSchema: schema,
+    defaultValue: { host: {} },
+    deferMountValidation: true,
+  });
+  const errors = [{ dataPath: '/host/inactive/extra', message: 'absent' }];
+  applyFormErrors(root, errors);
+  expect(root.errors).toEqual(errors);
+  expect(root.nestedValueErrors).toEqual([]);
+  expect(root.find('/host')?.nestedValueErrors).toEqual([]);
+});

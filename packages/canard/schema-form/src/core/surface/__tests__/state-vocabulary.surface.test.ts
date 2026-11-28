@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 
-import { FieldNodeState } from '../../engine';
+import { FieldNodeEventType, FieldNodeState } from '../../engine';
 import { FieldNode } from '../runtime/FieldNode';
 
 it('runtime property names and enum keys expose the new vocabulary without aliases', () => {
@@ -17,6 +17,7 @@ it('runtime property names and enum keys expose the new vocabulary without alias
     'isEdited',
     'isTouched',
     'isDivergent',
+    'nestedValueErrors',
   ])
     expect(names).toContain(name);
   for (const name of [
@@ -30,6 +31,7 @@ it('runtime property names and enum keys expose the new vocabulary without alias
     'misfit',
   ])
     expect(names).not.toContain(name);
+  expect(FieldNodeEventType).toHaveProperty('UpdateNestedValueError');
   expect(FieldNodeState).toHaveProperty('Edited', 1);
   expect(FieldNodeState).not.toHaveProperty('Dirty');
 });
