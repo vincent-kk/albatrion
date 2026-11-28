@@ -1,5 +1,3 @@
-import { hasOwnProperty } from '@winglet/common-utils/lib';
-
 import type { Optional } from '@aileron/declare';
 
 import {
@@ -16,10 +14,10 @@ import type { SettlementContext } from '../../types/settlement';
 import { recordSettlementFailure } from '../errors/recordSettlementFailure';
 import { getGateRegistry } from './getGateRegistry';
 import { readGateHostView } from './readGateHostView';
-import { readProjectedValue } from './readProjectedValue';
+import { readGateInput } from './readGateInput';
 import { recordGateInput } from './recordGateInput';
 import { scheduleDecisionConsumers } from './scheduleDecisionConsumers';
-import type { GateOccurrence } from './type';
+import type { EvaluatedGateOccurrence, GateOccurrence } from './type';
 
 /** Annotates the lazily created `relocatedReads`; an argument-less `new Map()` would be `Map<any, any>`. */
 type RelocatedReads = Map<GateOccurrence, RelocatedGateReads>;
@@ -29,6 +27,8 @@ type PendingWarningRecords = Map<string, PendingFormErrorRecord>;
 type GuardFailureRecords = Map<string, PendingFormErrorRecord>;
 /** Annotates the lazily created `predicateResults`; an argument-less `new Map()` would be `Map<any, any>`. */
 type PredicateResults = Map<object, boolean>;
+/** Annotates the lazily created `decisionLog`; an empty array literal would widen its entries. */
+type DecisionLog<Self> = (readonly [EvaluatedGateOccurrence, Self])[];
 
 /**
  * Evaluate one bound gate with the real expression or validator guard.
@@ -85,23 +85,7 @@ const evaluateGateValue = <Self extends FieldNodeRecord<Self>>(
     let identical = !!memo && memo.values.length === predicate.inputs.length;
     for (let index = 0; index < predicate.inputs.length; index++) {
       const site = predicate.inputs[index];
-      const value =
-        site.kind === 'context'
-          ? context.root.runtime.context
-          : site.kind === 'extra'
-            ? view?.extra
-            : site.kind === 'property'
-              ? view?.value[site.name!]
-              : site.kind === 'presence'
-                ? hasOwnProperty(view!.value, site.name!)
-                : gate.kind === 'if' ||
-                    (gate.kind === 'discriminator' && site.path === hostPath)
-                  ? view?.projectedValue
-                  : gate.kind === 'discriminator'
-                    ? hasOwnProperty(view!.value, gate.condition.propertyName)
-                      ? view!.value[gate.condition.propertyName]
-                      : undefined
-                    : readProjectedValue(context, site.path);
+      const value = readGateInput(site, gate, hostPath, view, context);
       if (identical && !Object.is(memo!.values[index], value))
         identical = false;
       dependencies[index] = value;
@@ -255,15 +239,25 @@ export const evaluateGate = <Self extends FieldNodeRecord<Self>>(
 ): boolean => {
   const version = context.gateExceptionVersion;
   const value = evaluateGateValue(gate, context, owner, edgeName, reference);
-  if (!reference)
+  if (!reference) {
+    const occurrence = getGateRegistry(owner.runtime).locate(
+      owner,
+      gate,
+      edgeName,
+    );
+    if (context.kind) {
+      const log: DecisionLog<Self> = (context.decisionLog ??= []);
+      log.push([occurrence, owner]);
+    }
     scheduleDecisionConsumers(
       getGateRegistry(owner.runtime).recordDecision(
-        getGateRegistry(owner.runtime).locate(owner, gate, edgeName),
+        occurrence,
         owner.path,
         value,
       ),
       context,
     );
+  }
   const frame = context.gateWheelFrame;
   if (
     !reference &&

@@ -36,10 +36,14 @@ import { isOwnActiveGate } from './isOwnActiveGate';
 import { createGatePredicate } from './predicates/createGatePredicate';
 import { getIfGateReadNames } from './predicates/getIfGateReadNames';
 import { resolveGateOccurrence } from './resolveGateOccurrence';
-import type { DecisionConsumer, GateOccurrence } from './type';
+import type {
+  DecisionConsumer,
+  EvaluatedGateOccurrence,
+  GateOccurrence,
+} from './type';
 
 /** One decision per (authored condition, host frame), shared by every consumer that references it. */
-class RegisteredGateOccurrence implements GateOccurrence {
+class RegisteredGateOccurrence implements EvaluatedGateOccurrence {
   readonly gate: BlueprintGate;
   readonly hostPath: string;
   readonly evaluationHostPath: string;

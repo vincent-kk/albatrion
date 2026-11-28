@@ -18,6 +18,7 @@ import { recomposeOwnSchema } from './childSelection/recomposeOwnSchema';
 import { selectChildren } from './childSelection/selectChildren';
 import { discardStaticHostPreparation } from './childSelection/utils/discardStaticHostPreparation';
 import { dirtyChildren } from './dirtyChildren';
+import { markStaleRoundDecisions } from './markStaleRoundDecisions';
 import { preserveReferences } from './preserveReferences';
 import { primeHost } from './primeHost';
 import { recordWheelStartSchemas } from './recordWheelStartSchemas';
@@ -71,6 +72,7 @@ const computeNodeBody = <Self extends FieldNodeRecord<Self>>(
       indexLookups: 0,
     });
     metrics.computes.set(node.path, (metrics.computes.get(node.path) ?? 0) + 1);
+    context.redecideMetrics ??= { checks: 0, rounds: 0 };
   }
   if (
     node === context.root &&
@@ -213,6 +215,7 @@ const computeNodeBody = <Self extends FieldNodeRecord<Self>>(
           }
         : undefined;
     context.gateWheelFrame = frame;
+    const decisionStart = context.decisionLog?.length ?? 0;
     prepareGateTableRound(node, context, round);
     const schemaChanged =
       node.__parent__ === null && selectNodeSchema(node, context);
@@ -287,6 +290,11 @@ const computeNodeBody = <Self extends FieldNodeRecord<Self>>(
       (node.__value__ !== roundValue ||
         node.__outputValue__ !== roundOutputValue) &&
       scheduleChangedRelocatedGates(currentRelocatedOccurrences, context);
+    const redecided =
+      gates.length > 0 && markStaleRoundDecisions(context, decisionStart);
+    if (redecided && context.redecideMetrics) context.redecideMetrics.rounds++;
+    if (node === context.root && context.decisionLog)
+      context.decisionLog.length = decisionStart;
     const wheelChanged =
       schemaChanged || changed || outputChanged || publishedChanged;
     finishGateTableRound(node, context);
@@ -297,7 +305,8 @@ const computeNodeBody = <Self extends FieldNodeRecord<Self>>(
     const skip =
       frame !== undefined &&
       wheelChanged &&
-      canSkipGateWheel(node, context, frame, round, cap, gates.length);
+      canSkipGateWheel(node, context, frame, round, cap, gates.length) &&
+      !redecided;
     if (skip) {
       gateWheelEvaluation.predictionCount++;
       if (engineModes.gateWheel === 'skip') {
@@ -310,7 +319,13 @@ const computeNodeBody = <Self extends FieldNodeRecord<Self>>(
     confirmation =
       skip && engineModes.gateWheel === 'shadow' ? frame : undefined;
     previousPredicate = skip;
-    if (!schemaChanged && !changed && !outputChanged && !publishedChanged) {
+    if (
+      !schemaChanged &&
+      !changed &&
+      !outputChanged &&
+      !publishedChanged &&
+      !redecided
+    ) {
       preserveReferences(node, previous, context);
       context.dirtyPaths.delete(node.path);
       return;

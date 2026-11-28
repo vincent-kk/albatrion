@@ -53,11 +53,11 @@ const LEDGER = {
     'item-gates/item-level-if-on-the-item-itself',
     'item-gates/outer-item-declares-at-depth-two',
     'item-gates/active-fragment-declares-at-depth-two',
+    'settlement/root-gate-reads-value-derived-in-same-pass',
+    'settlement/root-gate-reads-grandchild-a-later-sibling-admits',
   ],
   known: [
     'settlement/gate-reads-before-default-fill',
-    'settlement/root-gate-reads-value-derived-in-same-pass',
-    'settlement/root-gate-reads-grandchild-a-later-sibling-admits',
     'settlement/value-rule-write-to-middle-pass-node',
     'settlement/derived-write-to-middle-pass-node',
     'union-reading/direct-self-reader',

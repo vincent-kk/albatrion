@@ -1,4 +1,8 @@
 import type { BlueprintGate } from '../../../blueprint';
+import type {
+  GatePredicate,
+  GatePredicateMemo,
+} from '../../types/gatePredicate';
 
 /** One live occurrence's gate host and memoized evaluation location. */
 export interface GateOccurrence {
@@ -8,6 +12,14 @@ export interface GateOccurrence {
   hostPath: string;
   /** Lowest common ancestor of this host and its expression reads. */
   evaluationHostPath: string;
+}
+
+/** A registered occurrence with the evaluator and the values its last pure evaluation read. */
+export interface EvaluatedGateOccurrence extends GateOccurrence {
+  /** Last successful pure evaluation; absent before one and after a throwing attempt. */
+  memo?: GatePredicateMemo;
+  /** Evaluator whose inputs say what the occurrence reads. */
+  readonly predicate: GatePredicate;
 }
 
 /** A consumer a flipped decision reschedules. */
