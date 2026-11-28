@@ -31,6 +31,8 @@ export interface RoutingObservation {
   readonly unplaced: readonly string[];
   /** `false drop` when a truth issue is not shown, else `false keep` when a shown issue is not in the truth. */
   readonly routing: RoutingClass;
+  /** Validator issues of the form whose `schemaPath` has a `$ref` segment before its last segment. */
+  readonly referenceSteps: number;
 }
 
 /**
@@ -88,6 +90,9 @@ export const observeRouting = async (
     validator,
   });
   const issues = (await runFieldNodeValidation(root)) ?? [];
+  const referenceSteps = issues.filter((issue) =>
+    issue.schemaPath?.split('/').slice(0, -1).includes('$ref'),
+  ).length;
   routeValidationIssues([root], issues);
   const shownIssues = new Set<ValidationIssue>();
   const pending = [root];
@@ -123,9 +128,10 @@ export const observeRouting = async (
   let routing: RoutingClass = 'agrees';
   for (const key of truth) {
     const index = remaining.indexOf(key);
-    if (index < 0) return { truth, shown, unplaced, routing: 'false drop' };
+    if (index < 0)
+      return { truth, shown, unplaced, routing: 'false drop', referenceSteps };
     remaining.splice(index, 1);
   }
   if (remaining.length) routing = 'false keep';
-  return { truth, shown, unplaced, routing };
+  return { truth, shown, unplaced, routing, referenceSteps };
 };
