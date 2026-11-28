@@ -104,7 +104,7 @@ export const getResourceIndex = (
         (isModern || identifier[0] !== '#') &&
         isBlueprintSchema(value)
       ) {
-        resource = {
+        const candidate = {
           schema: value,
           schemaPath,
           uri: resolveResourceIdentifier(
@@ -114,18 +114,23 @@ export const getResourceIndex = (
             context,
           ),
         };
-        const previous = resources.get(resource.uri);
-        if (previous && !stableEquals(previous.schema, value)) {
-          ambiguousIdentifiers ??= new Map();
-          if (!ambiguousIdentifiers.has(resource.uri))
-            ambiguousIdentifiers.set(resource.uri, {
-              identifier: resource.uri,
-              schemaPath,
-              previousSchemaPath: previous.schemaPath,
-            });
-        } else resources.set(resource.uri, resource);
-        if (schemaPath === JSONPointer.Fragment) root = resource;
-        registrations.set(schemaPath, resource);
+        const previous = resources.get(candidate.uri);
+        if (previous?.schemaPath === JSONPointer.Fragment) {
+          unregisteredIdentifiers.set(schemaPath, 'unread');
+        } else {
+          resource = candidate;
+          if (previous && !stableEquals(previous.schema, value)) {
+            ambiguousIdentifiers ??= new Map();
+            if (!ambiguousIdentifiers.has(resource.uri))
+              ambiguousIdentifiers.set(resource.uri, {
+                identifier: resource.uri,
+                schemaPath,
+                previousSchemaPath: previous.schemaPath,
+              });
+          } else resources.set(resource.uri, resource);
+          if (schemaPath === JSONPointer.Fragment) root = resource;
+          registrations.set(schemaPath, resource);
+        }
       } else if (schemaPath !== JSONPointer.Fragment) {
         unregisteredIdentifiers.set(
           schemaPath,
