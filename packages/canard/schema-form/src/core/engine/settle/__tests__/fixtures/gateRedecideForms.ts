@@ -155,6 +155,34 @@ const laterSiblingTypeThroughCall: GateRedecideForm = {
   types: { '/f': ['number'] },
 };
 
+/** A derived value written in the same settlement admits a grandchild a root type narrowing reads (second compute pass). */
+const derivedSecondPassType: GateRedecideForm = {
+  name: 'a root type narrowing reads a grandchild a derived rule admits in a later pass',
+  schema: {
+    type: 'object',
+    properties: {
+      f: { type: ['string', 'number'] },
+      sub: {
+        type: 'object',
+        properties: {
+          x: { type: 'string', controls: { active: '../../d === 1' } },
+        },
+      },
+      d: { type: 'number', controls: { derived: '../src' } },
+      src: { type: 'number' },
+    },
+    allOf: [
+      {
+        controls: { active: "./sub/x === 'y'" },
+        properties: { f: { type: 'number' } },
+      },
+    ],
+  },
+  load: { f: 3, sub: { x: 'y' }, src: 1 },
+  value: { f: 3, sub: { x: 'y' }, d: 1, src: 1 },
+  types: { '/f': ['number'] },
+};
+
 /** A sibling's gate reads a path the other sibling creates after the first finished (attack scene 1). */
 const finishedSibling: GateRedecideForm = {
   name: 'a finished sibling reads a path the next sibling creates',
@@ -379,6 +407,7 @@ export const gateRedecideForms: readonly GateRedecideForm[] = [
   laterSiblingType,
   laterSiblingPresenceThroughCall,
   laterSiblingTypeThroughCall,
+  derivedSecondPassType,
   finishedSibling,
   descendantSecondRound,
   twoLevelsUp,
