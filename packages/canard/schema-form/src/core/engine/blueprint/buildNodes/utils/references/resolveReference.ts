@@ -41,6 +41,13 @@ export const resolveReference = (
   let schema: unknown = context.schema;
   let resourcePath: string | undefined;
   let hasIntermediateReference = false;
+  if (reference === '')
+    return throwBlueprintError(
+      FormErrorCode.UnknownJsonSchema,
+      schemaPath,
+      { reference, guidance: 'The reference cannot be empty.' },
+      context.options,
+    );
   const index = getResourceIndex(context);
   try {
     const scope = readResourceScope(index, schemaPath);
