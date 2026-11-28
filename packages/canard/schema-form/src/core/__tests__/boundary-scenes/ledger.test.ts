@@ -57,6 +57,7 @@ const LEDGER = {
   known: [
     'settlement/gate-reads-before-default-fill',
     'settlement/root-gate-reads-value-derived-in-same-pass',
+    'settlement/root-gate-reads-grandchild-a-later-sibling-admits',
     'settlement/value-rule-write-to-middle-pass-node',
     'settlement/derived-write-to-middle-pass-node',
     'union-reading/direct-self-reader',

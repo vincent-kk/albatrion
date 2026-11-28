@@ -451,4 +451,44 @@ export const settlementScenes: readonly BoundaryScene[] = [
       status: 'stable',
     },
   },
+  {
+    id: 'settlement/root-gate-reads-grandchild-a-later-sibling-admits',
+    origin:
+      'gate decided-again diagnosis E1: a root gate reads a grandchild whose presence reads a sibling declared after it',
+    schema: {
+      type: 'object',
+      properties: {
+        f: { type: 'string' },
+        sub: {
+          type: 'object',
+          properties: {
+            x: { type: 'string', controls: { active: '../../b === 1' } },
+          },
+        },
+        b: { type: 'number' },
+      },
+      allOf: [
+        {
+          controls: { active: "./sub/x === 'y'" },
+          properties: { f: { default: 'B' } },
+        },
+      ],
+    },
+    load: { sub: { x: 'y' }, b: 1 },
+    steps: [],
+    probes: ['value /f', 'value /sub/x', 'status'],
+    modes: ['sequential', 'fresh'],
+    state: 'known',
+    expected: { 'value /f': 'B', 'value /sub/x': 'y', status: 'stable' },
+    difference:
+      'the root gate reads sub/x before b admits it and is not decided again, so f gets no default',
+    known: {
+      sequential: {
+        'value /f': undefined,
+        'value /sub/x': 'y',
+        status: 'stable',
+      },
+      fresh: { 'value /f': undefined, 'value /sub/x': 'y' },
+    },
+  },
 ];
