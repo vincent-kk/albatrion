@@ -153,14 +153,12 @@ const throwUnreadIdentifier = (
   reference: string,
   schemaPath: string,
   unregisteredIdentifierPath: string,
-): never =>
-  throwBlueprintError(
+): never => {
+  const guidance = `The reference crosses an unread resource identifier at ${unregisteredIdentifierPath}.`;
+  return throwBlueprintError(
     FormErrorCode.UnknownJsonSchema,
     schemaPath,
-    {
-      reference,
-      unregisteredIdentifierPath,
-      guidance: `The reference crosses an unread resource identifier at ${unregisteredIdentifierPath}.`,
-    },
+    { reference, unregisteredIdentifierPath, guidance },
     context.options,
   );
+};
