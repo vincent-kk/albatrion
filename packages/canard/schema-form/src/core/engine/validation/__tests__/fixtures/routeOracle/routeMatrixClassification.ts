@@ -168,16 +168,15 @@ export const routeMatrixClassification: Readonly<
     'ajv8-2020': [A, A, A, A],
     'ajv8-2020-separate': [A, A, A, A],
   },
-  // Kept when compiled separately: no location information in the issue; the reference reports only `#/pattern`.
   'recursive branch value through $ref': {
     ajv6: [A, A, A, A],
-    'ajv6-separate': [A, A, K, A],
+    'ajv6-separate': [A, A, A, A],
     ajv7: [A, A, A, A],
-    'ajv7-separate': [A, A, K, A],
+    'ajv7-separate': [A, A, A, A],
     ajv8: [A, A, A, A],
-    'ajv8-separate': [A, A, K, A],
+    'ajv8-separate': [A, A, A, A],
     'ajv8-2020': [A, A, A, A],
-    'ajv8-2020-separate': [A, A, K, A],
+    'ajv8-2020-separate': [A, A, A, A],
   },
   // Kept: both branches reach the definition at the same location, the selected one included, so its copy from the unselected branch is not told apart.
   'one definition in a selected and an unselected branch': {
@@ -200,15 +199,16 @@ export const routeMatrixClassification: Readonly<
     'ajv8-2020': [A, A, A, A],
     'ajv8-2020-separate': [A, A, A, A],
   },
+  // Kept: the root's own location `#/oneOf/<i>/...` also fits the recursive definition read at the root, where nothing binds that definition.
   'root oneOf beside a recursive definition': {
-    ajv6: [A, A, A, A],
-    'ajv6-separate': [A, A, A, A],
-    ajv7: [A, A, A, A],
-    'ajv7-separate': [A, A, A, A],
-    ajv8: [A, A, A, A],
-    'ajv8-separate': [A, A, A, A],
-    'ajv8-2020': [A, A, A, A],
-    'ajv8-2020-separate': [A, A, A, A],
+    ajv6: [K, A, K, A],
+    'ajv6-separate': [K, A, K, A],
+    ajv7: [K, A, K, A],
+    'ajv7-separate': [K, A, K, A],
+    ajv8: [K, A, K, A],
+    'ajv8-separate': [K, A, K, A],
+    'ajv8-2020': [K, A, K, A],
+    'ajv8-2020-separate': [K, A, K, A],
   },
   'root oneOf beside inline item oneOf': {
     ajv6: [A, A, A, A],
@@ -230,16 +230,15 @@ export const routeMatrixClassification: Readonly<
     'ajv8-2020': [A, A, A, A],
     'ajv8-2020-separate': [A, A, A, A],
   },
-  // Kept when compiled separately: two unions of the host fit the location `#/oneOf/<i>`.
   'oneOf beside $ref and inside its target': {
     ajv6: [A, A, A, A],
-    'ajv6-separate': [K, A, K, A],
+    'ajv6-separate': [A, A, A, A],
     ajv7: [A, A, A, A],
-    'ajv7-separate': [K, A, K, A],
+    'ajv7-separate': [A, A, A, A],
     ajv8: [A, A, A, A],
-    'ajv8-separate': [K, A, K, A],
+    'ajv8-separate': [A, A, A, A],
     'ajv8-2020': [A, A, A, A],
-    'ajv8-2020-separate': [K, A, K, A],
+    'ajv8-2020-separate': [A, A, A, A],
   },
   'inline $ref ending in allOf index': {
     ajv6: [A, A, A, A],
