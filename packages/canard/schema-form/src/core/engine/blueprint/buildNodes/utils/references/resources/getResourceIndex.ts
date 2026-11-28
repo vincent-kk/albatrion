@@ -26,7 +26,7 @@ interface DocumentEntry {
   schemaPath: string;
   /** Nearest resource on the way to this object. */
   resource: SchemaResource;
-  /** Nearest dialect declaration on the way to this object. */
+  /** Nearest schema-position dialect, used to determine which identifier forms are valid. */
   dialect: string | undefined;
   /** Schema or subschema container reached from the root through schema keywords. */
   keywordPosition?: 'schema' | 'children';

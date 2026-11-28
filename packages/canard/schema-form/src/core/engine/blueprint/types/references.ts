@@ -9,7 +9,7 @@ export interface SchemaResource {
   /** Normalized absolute identifier used as the reference base. */
   readonly uri: string;
 }
-/** Two distinct objects registering one normalized resource address. */
+/** Two objects with different content registering one normalized resource address. */
 export interface AmbiguousResourceIdentifier {
   /** Normalized address shared by the objects. */
   readonly identifier: string;
@@ -25,7 +25,7 @@ export interface SchemaResourceIndex {
   readonly root: SchemaResource;
   /** Resource addresses for URI references. */
   readonly resources: ReadonlyMap<string, SchemaResource>;
-  /** First conflict for each address registered by different objects, when any exist. */
+  /** First conflict per address whose registered objects differ in content. */
   readonly ambiguousIdentifiers?: ReadonlyMap<
     string,
     AmbiguousResourceIdentifier
