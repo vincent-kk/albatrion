@@ -111,6 +111,29 @@ it.each([
   },
 );
 
+it('names both locations when a URI reference reaches copies differing by an undefined key', () => {
+  const schema = {
+    $id: 'https://hidden.invalid/root.json',
+    $ref: 'other.json#/definitions/T',
+    definitions: {
+      a: { $id: identifier, definitions: { T: { type: 'string' } } },
+      b: {
+        $id: identifier,
+        definitions: { T: { type: 'string', minLength: undefined } },
+      },
+    },
+  };
+
+  expect(() => blueprint(schema)).toThrow(
+    expect.objectContaining({
+      code: FormErrorCode.UnknownJsonSchema,
+      message: expect.stringMatching(
+        /(?=.*#\/definitions\/a)(?=.*#\/definitions\/b)/,
+      ),
+    }),
+  );
+});
+
 it('refuses an ambiguous URI even when its fragment lands in a unique nested resource', () => {
   const schema = {
     $id: 'https://nested-identifier.invalid/root.json',
