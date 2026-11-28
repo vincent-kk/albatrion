@@ -1,4 +1,4 @@
-import { JSONPointer } from '@/schema-form/helpers/jsonPointer';
+import { JSONPointer, resolvePointer } from '@/schema-form/helpers/jsonPointer';
 
 import type {
   SchemaResource,
@@ -15,15 +15,13 @@ export const readResourceScope = (
   index: SchemaResourceIndex,
   schemaPath: string,
 ): SchemaResource => {
-  let prefix = schemaPath;
   for (
-    let separator = prefix.lastIndexOf(JSONPointer.Separator);
-    separator !== -1;
-    separator = prefix.lastIndexOf(JSONPointer.Separator)
+    let prefix = schemaPath;
+    prefix !== JSONPointer.Fragment && prefix !== JSONPointer.Root;
+    prefix = resolvePointer(prefix, JSONPointer.Parent)
   ) {
     const resource = index.registrations.get(prefix);
     if (resource) return resource;
-    prefix = prefix.slice(0, separator);
   }
   return index.root;
 };
