@@ -5,7 +5,7 @@ import { readFieldNodeErrors } from '../utils/read/readFieldNodeErrors';
 import { routeValidationIssues } from '../utils/route/routeValidationIssues';
 import { createRoutingTree } from './fixtures/createRoutingTree';
 
-/** Work counted while routing: authored schema reads, fragment table reads and map lookups. */
+/** Work counted while routing: authored schema reads, fragment table reads, map lookups and array appends. */
 interface RoutingWork {
   /** Property reads and own-key checks on the authored schema objects. */
   schemaReads: number;
@@ -13,6 +13,8 @@ interface RoutingWork {
   fragmentReads: number;
   /** `Map#get` calls. */
   lookups: number;
+  /** `Array#push` calls: lists built while routing, such as the readings collected for an issue. */
+  appends: number;
 }
 
 afterEach(() => {
@@ -205,6 +207,48 @@ const escapedKeyScene = (size: number): WorkScene => {
 };
 
 /**
+ * A union form whose unselected branch applies a string definition at `a`, beside `size`
+ * referenced definitions that hold the given keyword; every issue restarts its location at the
+ * root, as a separately compiled reference writes it, so its rest is empty and any object
+ * holding `minLength` fits it.
+ * @param size - Number of referenced definitions beside the applied one.
+ * @param keyword - The keyword every other definition holds: `minLength` like the issue, or `maxLength`.
+ * @returns A fresh scene.
+ */
+const restartedLocationScene = (size: number, keyword: string): WorkScene => {
+  const properties: Record<string, object> = {
+    kind: { type: 'string' },
+    a: { type: 'string' },
+  };
+  const $defs: Record<string, object> = {
+    S: { type: 'string', minLength: 3 },
+  };
+  for (let index = 0; index < size; index++) {
+    properties[`q${index}`] = { $ref: `#/$defs/d${index}` };
+    $defs[`d${index}`] = { type: 'string', [keyword]: 9 };
+  }
+  return {
+    schema: {
+      type: 'object',
+      controls: { discriminator: 'kind' },
+      properties,
+      oneOf: [
+        { properties: { kind: { const: 'x' } } },
+        { properties: { kind: { const: 'y' }, a: { $ref: '#/$defs/S' } } },
+      ],
+      $defs,
+    },
+    defaultValue: { kind: 'x', a: 'v' },
+    issues: Array.from({ length: 100 }, () => ({
+      dataPath: '/a',
+      keyword: 'minLength',
+      schemaPath: '#/minLength',
+    })),
+    nodePath: () => ['a'],
+  };
+};
+
+/**
  * Mount a scene's form, build its routing index with one issue, then count the work of routing
  * the first `count` of its issues in one pass; the pass's own preparation is counted once.
  * @param scene - The form and its issues.
@@ -216,6 +260,7 @@ const measure = (scene: WorkScene, count: number) => {
     schemaReads: 0,
     fragmentReads: 0,
     lookups: 0,
+    appends: 0,
     isCounting: false,
   };
   const schema = countReads(scene.schema, work, new WeakMap());
@@ -242,10 +287,19 @@ const measure = (scene: WorkScene, count: number) => {
     if (work.isCounting) work.lookups++;
     return get.call(this, key);
   });
+  const push = Array.prototype.push;
+  Array.prototype.push = function (this: unknown[], ...items: unknown[]) {
+    if (work.isCounting) work.appends++;
+    return push.apply(this, items);
+  };
   work.isCounting = true;
-  routeValidationIssues([root], issues.slice(0, count));
-  work.isCounting = false;
-  vi.restoreAllMocks();
+  try {
+    routeValidationIssues([root], issues.slice(0, count));
+  } finally {
+    work.isCounting = false;
+    Array.prototype.push = push;
+    vi.restoreAllMocks();
+  }
   const shown = issues.slice(0, count).filter((issue, index) => {
     let node = root;
     for (const token of scene.nodePath(index))
@@ -257,25 +311,32 @@ const measure = (scene: WorkScene, count: number) => {
 };
 
 /**
- * Assert that routing 2, 50 and 98 issues grows the work by equal steps, the same for both scenes.
- * @param small - Results of the smaller scene for the three counts.
- * @param large - Results of the larger scene for the three counts.
+ * Assert that routing 2, 50 and 98 issues grows the work by equal steps, the same for every scene.
+ * @param small - Results of the smallest scene for the three counts.
+ * @param larger - Results of each larger scene for the three counts.
  */
 const expectEqualIncrements = (
   small: readonly ReturnType<typeof measure>[],
-  large: readonly ReturnType<typeof measure>[],
+  ...larger: readonly (readonly ReturnType<typeof measure>[])[]
 ) => {
-  for (const key of ['schemaReads', 'fragmentReads', 'lookups'] as const) {
+  for (const key of [
+    'schemaReads',
+    'fragmentReads',
+    'lookups',
+    'appends',
+  ] as const) {
     const [first, middle, last] = small.map((result) => result.work[key]);
-    const [largeFirst, largeMiddle, largeLast] = large.map(
-      (result) => result.work[key],
-    );
     expect(middle - first).toBeGreaterThan(0);
     expect(last - middle).toBe(middle - first);
-    expect([largeMiddle - largeFirst, largeLast - largeMiddle]).toEqual([
-      middle - first,
-      last - middle,
-    ]);
+    for (const large of larger) {
+      const [largeFirst, largeMiddle, largeLast] = large.map(
+        (result) => result.work[key],
+      );
+      expect([largeMiddle - largeFirst, largeLast - largeMiddle]).toEqual([
+        middle - first,
+        last - middle,
+      ]);
+    }
   }
 };
 
@@ -311,4 +372,24 @@ it('reads an issue under a property name the validator escapes, with work indepe
     0, 0, 0, 0, 0, 0,
   ]);
   expectEqualIncrements(small, large);
+});
+
+it('reads a location restarted at the root with work independent of how many definitions hold its keyword', () => {
+  const [small, middle, large] = [2, 200, 2000].map((size) =>
+    COUNTS.map((count) => measure(restartedLocationScene(size, 'minLength'), count)),
+  );
+  expect([...small, ...middle, ...large].map((result) => result.shown)).toEqual([
+    2, 50, 98, 2, 50, 98, 2, 50, 98,
+  ]);
+  expectEqualIncrements(small, middle, large);
+});
+
+it('reads a location restarted at the root with work independent of how many definitions hold another keyword', () => {
+  const [small, middle, large] = [2, 200, 2000].map((size) =>
+    COUNTS.map((count) => measure(restartedLocationScene(size, 'maxLength'), count)),
+  );
+  expect([...small, ...middle, ...large].map((result) => result.shown)).toEqual([
+    0, 0, 0, 0, 0, 0, 0, 0, 0,
+  ]);
+  expectEqualIncrements(small, middle, large);
 });
