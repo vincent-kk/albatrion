@@ -1,12 +1,12 @@
 import { primitiveArrayEqual } from '@winglet/common-utils/array';
 import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
 
-import { FieldNodeEventType, queueNonSettleEvent } from '../../../../../record';
-import type { FieldNodeRecord } from '../../../../../record';
+import { FieldNodeEventType, queueNonSettleEvent } from '../../../../record';
+import type { FieldNodeRecord } from '../../../../record';
 import {
   type ValidationIssue,
   readFieldNodeNestedValueErrors,
-} from '../../../../../validation';
+} from '../../../../validation';
 
 /**
  * Replace nested Form-prop assignments and release owners that received the previous list.
