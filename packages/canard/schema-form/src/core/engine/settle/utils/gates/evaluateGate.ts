@@ -17,7 +17,7 @@ import { readGateHostView } from './readGateHostView';
 import { readGateInput } from './readGateInput';
 import { recordGateInput } from './recordGateInput';
 import { scheduleDecisionConsumers } from './scheduleDecisionConsumers';
-import type { EvaluatedGateOccurrence, GateOccurrence } from './type';
+import type { GateDecision, GateOccurrence } from './type';
 
 /** Annotates the lazily created `relocatedReads`; an argument-less `new Map()` would be `Map<any, any>`. */
 type RelocatedReads = Map<GateOccurrence, RelocatedGateReads>;
@@ -28,7 +28,7 @@ type GuardFailureRecords = Map<string, PendingFormErrorRecord>;
 /** Annotates the lazily created `predicateResults`; an argument-less `new Map()` would be `Map<any, any>`. */
 type PredicateResults = Map<object, boolean>;
 /** Annotates the lazily created `decisionLog`; an empty array literal would widen its entries. */
-type DecisionLog<Self> = (readonly [EvaluatedGateOccurrence, Self])[];
+type DecisionLog<Self> = GateDecision<Self>[];
 
 /**
  * Evaluate one bound gate with the real expression or validator guard.
@@ -92,6 +92,7 @@ const evaluateGateValue = <Self extends FieldNodeRecord<Self>>(
       recordGateInput(context, site.path, value, site.kind, site);
     }
     if (
+      !reference &&
       gate.kind === 'active' &&
       occurrence.evaluationHostPath !== occurrence.hostPath
     ) {
@@ -247,7 +248,7 @@ export const evaluateGate = <Self extends FieldNodeRecord<Self>>(
     );
     if (context.kind) {
       const log: DecisionLog<Self> = (context.decisionLog ??= []);
-      log.push([occurrence, owner]);
+      log.push({ occurrence, owner, edgeName, value });
     }
     scheduleDecisionConsumers(
       getGateRegistry(owner.runtime).recordDecision(

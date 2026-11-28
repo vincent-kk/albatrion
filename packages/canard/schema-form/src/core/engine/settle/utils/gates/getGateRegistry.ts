@@ -247,6 +247,28 @@ class GateRegistry {
     return this.byPath.get(path)?.occurrences.length ?? 0;
   }
 
+  /**
+   * Whether a path still binds a gate to the given occurrence, without binding anything.
+   * @param path - Live owner path that evaluated the occurrence
+   * @param gate - Gate the occurrence decides
+   * @param edgeName - Direct edge the gate was bound to, if any
+   * @param occurrence - Occurrence a logged decision names
+   * @returns False when the owner's registration was replaced or no longer binds the gate there
+   */
+  holdsOccurrence(
+    path: string,
+    gate: BlueprintGate,
+    edgeName: string | undefined,
+    occurrence: GateOccurrence,
+  ): boolean {
+    const registration = this.byPath.get(path);
+    const bound =
+      edgeName === undefined
+        ? registration?.memo.get(gate)
+        : registration?.edges?.get(edgeName)?.get(gate);
+    return bound === occurrence;
+  }
+
   /** Find or bind a gate inherited indirectly by a declaration. */
   locate<Self extends FieldNodeRecord<Self>>(
     node: Self,
@@ -723,6 +745,7 @@ type GateRegistryView = Pick<
   | 'resolveRead'
   | 'pathSegments'
   | 'occurrenceCount'
+  | 'holdsOccurrence'
 >;
 /** Decode only pointer syntax; no lookup result can survive a shape change. */
 const decodePointerSegments = (path: string): readonly PointerSegment[] =>
@@ -745,6 +768,7 @@ const EMPTY_REGISTRY: GateRegistryView = Object.freeze({
   resolveRead: resolveDependencyPath,
   pathSegments: decodePointerSegments,
   occurrenceCount: () => 0,
+  holdsOccurrence: () => false,
 });
 
 /** Shared frozen empty occurrence list for absent relocation reads and gate-free registrations. */
