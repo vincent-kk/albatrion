@@ -31,24 +31,44 @@ export interface ReferenceOccurrence {
   readonly chain: readonly ReadingBase[];
 }
 
+/** A schema object waiting to be scanned: the object, its canonical pointer, whether it lies under an applicator the blueprint binds nothing for, and its ancestors on the way. */
+type ScanEntry = [BlueprintSchema, string, boolean, ReadonlySet<object>];
+
 /**
- * Scan the authored document for every `$ref` occurrence, each resolved in the resource it is
- * written in by the analysis resolver, following targets that hold a `$ref` again.
+ * Scan every schema object the validator can reach for its `$ref` occurrences, each resolved in
+ * the resource it is written in by the analysis resolver, following targets that hold a `$ref`
+ * again. The walk starts at the root through schema-bearing keywords, then walks the resolved
+ * target of every occurrence found as a schema from its canonical pointer, wherever it sits (a
+ * container that is not a keyword, a data position), to a fixed point. A position is scanned
+ * once per answer to "under an applicator the blueprint binds nothing for", judged from where
+ * the walk reached it, so an occurrence inside a target is judged at its place inside the target.
  * @param root - Authored root document.
- * @returns The occurrences, or null when the resolver cannot resolve one of them or the
- *   document holds a `$dynamicRef` or `$recursiveRef`, whose applications the blueprint never binds.
+ * @returns The occurrences, or null when the resolver cannot resolve one of them, a scanned
+ *   object holds a `$dynamicRef` or `$recursiveRef`, whose applications the blueprint never
+ *   binds, or a reference is one the validators and the form read differently.
  */
 export const collectReferenceChains = (
   root: BlueprintSchema,
 ): ReferenceOccurrence[] | null => {
   const resolve = createReferenceResolver(root);
   const occurrences: ReferenceOccurrence[] = [];
-  const pending: [BlueprintSchema, string, boolean, ReadonlySet<object>][] = [
-    [root, '#', false, new Set()],
-  ];
-  for (let entry = pending.pop(); entry; entry = pending.pop()) {
+  const scanned = new Map<string, boolean>();
+  const pending: ScanEntry[] = [[root, '#', false, new Set()]];
+  const targets: ScanEntry[] = [];
+  for (
+    let entry = pending.pop() ?? targets.pop();
+    entry;
+    entry = pending.pop() ?? targets.pop()
+  ) {
     const [schema, pointer, isUnderUntracked, ancestors] = entry;
-    if (typeof schema !== 'object' || ancestors.has(schema)) continue;
+    if (
+      typeof schema !== 'object' ||
+      ancestors.has(schema) ||
+      scanned.get(pointer) === true ||
+      scanned.get(pointer) === isUnderUntracked
+    )
+      continue;
+    scanned.set(pointer, isUnderUntracked);
     if (
       typeof schema.$dynamicRef === 'string' ||
       typeof schema.$recursiveRef === 'string'
@@ -56,6 +76,7 @@ export const collectReferenceChains = (
       return null;
     const reference: unknown = schema.$ref;
     if (typeof reference === 'string') {
+      if (isReadDifferently(reference)) return null;
       const chain: ReadingBase[] = [];
       let target = resolve(reference, pointer);
       while (
@@ -73,6 +94,8 @@ export const collectReferenceChains = (
         target = resolve(next, target.schemaPath);
       }
       if (!target) return null;
+      for (const link of chain)
+        targets.push([link.schema, link.pointer, false, new Set()]);
       occurrences.push({
         pointer,
         isUnderUntracked,
@@ -137,3 +160,14 @@ const readReferenceKey = (reference: string): string | null => {
     return null;
   }
 };
+
+/**
+ * Report whether a written reference is one the validators and the form's resolver read
+ * differently: a pointer whose last token is empty, which the form resolves to the member named
+ * by the empty string, AJV 6 and 7 read `#/` as the root, AJV 6 reads `#/a/` as `#/a`, and AJV 8
+ * refuses `#/`.
+ * @param reference - The `$ref` string as authored.
+ * @returns True when the fragment is a pointer ending in `/`.
+ */
+const isReadDifferently = (reference: string): boolean =>
+  reference.endsWith('/') && reference.includes('#/');
