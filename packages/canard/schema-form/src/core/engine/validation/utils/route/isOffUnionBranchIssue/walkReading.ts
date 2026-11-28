@@ -1,6 +1,9 @@
 import { hasOwnProperty } from '@winglet/common-utils/lib';
 
-import { appendSegment } from '@/schema-form/helpers/jsonPointer';
+import {
+  appendSegment,
+  formatSegment,
+} from '@/schema-form/helpers/jsonPointer';
 
 import type { BlueprintSchema } from '../../../../blueprint';
 import { readStepChild } from './readStepChild';
@@ -39,10 +42,10 @@ export type ReadingWalk =
  * a step that does not exist or is not in the table, a `properties/<k>` step whose instance
  * token is not `k`, more moves than instance tokens, an end object without the failing keyword
  * (for `false schema`: not `false`), or the root without a reference read at a host below the
- * root node. A step that fails on a key holding an escape sequence makes the reading unknown.
+ * root node. A step that fails on a key whose written form holds an escape sequence (`~` or
+ * `%`) makes the reading unknown.
  * @param base - Object the rest path is read against.
  * @param rest - Decoded rest segments, the failing keyword excluded.
- * @param raw - The same segments as written in the normalized location.
  * @param tokens - Decoded evaluated instance tokens.
  * @param keyword - The failing keyword.
  * @returns The walk's verdict.
@@ -50,7 +53,6 @@ export type ReadingWalk =
 export const walkReading = (
   base: ReadingBase,
   rest: readonly string[],
-  raw: readonly string[],
   tokens: readonly string[],
   keyword: string,
 ): ReadingWalk => {
@@ -63,7 +65,7 @@ export const walkReading = (
     if (!rule) return IMPOSSIBLE;
     const child = readStepChild(object, rest[index], rule, rest[index + 1]);
     if (child.kind === 'missing-key')
-      return /[~%]/.test(raw[index + 1]) ? UNKNOWN : IMPOSSIBLE;
+      return /[~%]/.test(formatSegment(rest[index + 1])) ? UNKNOWN : IMPOSSIBLE;
     if (child.kind === 'missing') return IMPOSSIBLE;
     steps.push({
       rule,

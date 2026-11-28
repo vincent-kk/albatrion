@@ -2,7 +2,7 @@ import { hasOwnProperty } from '@winglet/common-utils/lib';
 
 import type { Nullable } from '@aileron/declare';
 
-import { parsePointerSegment } from '@/schema-form/helpers/jsonPointer';
+import { parsePointerSegments } from '@/schema-form/helpers/jsonPointer';
 
 import type { Blueprint, SchemaFragment } from '../../../blueprint';
 import type { FieldNodeRecord } from '../../../record';
@@ -34,10 +34,8 @@ export const isOffUnionBranchIssue = <Self extends FieldNodeRecord<Self>>(
 ): boolean => {
   const schemaPath = issue.schemaPath;
   if (!schemaPath?.startsWith('#/')) return false;
-  const raw = schemaPath.slice(2).split('/');
   const location: string[] = [];
-  for (const token of raw) {
-    const segment = parsePointerSegment(token);
+  for (const segment of parsePointerSegments(schemaPath)) {
     if (typeof segment !== 'string') return false;
     location.push(segment);
   }
@@ -52,14 +50,8 @@ export const isOffUnionBranchIssue = <Self extends FieldNodeRecord<Self>>(
   const index = readRouteIndex(blueprint);
   const hostAt = (depth: number) => readHostAt(node, tokens, depth);
   let isRead = false;
-  for (const { base, start } of collectReadingBases(location, raw, index)) {
-    const walk = walkReading(
-      base,
-      location.slice(start),
-      raw.slice(start),
-      tokens,
-      keyword,
-    );
+  for (const { base, start } of collectReadingBases(location, index)) {
+    const walk = walkReading(base, location.slice(start), tokens, keyword);
     if (walk.kind === 'impossible') continue;
     if (
       walk.kind === 'unknown' ||
