@@ -15,6 +15,10 @@ import {
   type IssuePlacement,
   compareIssuePlacement,
 } from './compareIssuePlacement';
+import {
+  type NestedIssuePlacement,
+  compareNestedIssuePlacement,
+} from './compareNestedIssuePlacement';
 import { type UnionSelection, readUnionSelection } from './readUnionSelection';
 import type { RouteOracleValidator } from './routeOracleValidators';
 import { specialiseSchema } from './specialiseSchema';
@@ -41,6 +45,8 @@ export interface RoutingObservation {
   readonly written: readonly string[];
   /** Original instance comparison for fixtures that move the definition container. */
   readonly placement?: IssuePlacement;
+  /** Nested deliveries compared with truth issues at addresses without a field. */
+  readonly nestedPlacement: NestedIssuePlacement;
 }
 
 /**
@@ -116,12 +122,15 @@ export const observeRouting = async (
     .sort();
   routeValidationIssues([root], issues);
   const shownIssues = new Map<ValidationIssue, string>();
+  const nested: [string, string][] = [];
   const fields = new Set<string>();
   const pending = [root];
   for (let node = pending.pop(); node; node = pending.pop()) {
     fields.add(node.path);
     for (const issue of readFieldNodeErrors(node))
       shownIssues.set(issue, node.path);
+    for (const issue of node.nestedValueErrors ?? [])
+      nested.push([node.path, toIssueKey(issue)]);
     pending.push(...(node.children ?? []));
   }
   const emitted = root.__outputValue__;
@@ -152,7 +161,22 @@ export const observeRouting = async (
   const placement = definitionPath
     ? compareIssuePlacement(normalized, shownIssues, fields)
     : undefined;
-  const result = { truth, shown, unplaced, referenceSteps, written, placement };
+  const nestedPlacement = compareNestedIssuePlacement(
+    normalized,
+    shown,
+    nested,
+    fields,
+    toIssueKey,
+  );
+  const result = {
+    truth,
+    shown,
+    unplaced,
+    referenceSteps,
+    written,
+    placement,
+    nestedPlacement,
+  };
   const remaining = shown.slice();
   let routing: RoutingClass = 'agrees';
   for (const key of truth) {
