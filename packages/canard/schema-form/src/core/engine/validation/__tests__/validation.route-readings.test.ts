@@ -167,7 +167,7 @@ it.each([
     'properties/a~1c',
     ['a/c'],
     'pattern',
-    'unknown',
+    'impossible',
   ],
   [
     'a missing name written with a percent sign',
@@ -175,7 +175,7 @@ it.each([
     'properties/a%25b',
     ['a%25b'],
     'pattern',
-    'unknown',
+    'impossible',
   ],
 ] as const)(
   'walks a reading through %s to its verdict',

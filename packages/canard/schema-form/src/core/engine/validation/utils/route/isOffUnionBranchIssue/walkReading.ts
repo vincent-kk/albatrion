@@ -1,9 +1,6 @@
 import { hasOwnProperty } from '@winglet/common-utils/lib';
 
-import {
-  appendSegment,
-  formatSegment,
-} from '@/schema-form/helpers/jsonPointer';
+import { appendSegment } from '@/schema-form/helpers/jsonPointer';
 
 import type { BlueprintSchema } from '../../../../blueprint';
 import { readStepChild } from './readStepChild';
@@ -24,10 +21,9 @@ export interface WalkStep {
   readonly moves: number;
 }
 
-/** The verdict of a walk: impossible, unknown, or walked with its steps and base host depth. */
+/** The verdict of a walk: impossible, or walked with its steps and base host depth. */
 export type ReadingWalk =
   | { readonly kind: 'impossible' }
-  | { readonly kind: 'unknown' }
   | {
       readonly kind: 'walked';
       /** Steps in location order. */
@@ -42,8 +38,7 @@ export type ReadingWalk =
  * a step that does not exist or is not in the table, a `properties/<k>` step whose instance
  * token is not `k`, more moves than instance tokens, an end object without the failing keyword
  * (for `false schema`: not `false`), or the root without a reference read at a host below the
- * root node. A step that fails on a key whose written form holds an escape sequence (`~` or
- * `%`) makes the reading unknown.
+ * root node.
  * @param base - Object the rest path is read against.
  * @param rest - Decoded rest segments, the failing keyword excluded.
  * @param tokens - Decoded evaluated instance tokens.
@@ -64,9 +59,7 @@ export const walkReading = (
     const rule = SCHEMA_STEPS.get(rest[index]);
     if (!rule) return IMPOSSIBLE;
     const child = readStepChild(object, rest[index], rule, rest[index + 1]);
-    if (child.kind === 'missing-key')
-      return /[~%]/.test(formatSegment(rest[index + 1])) ? UNKNOWN : IMPOSSIBLE;
-    if (child.kind === 'missing') return IMPOSSIBLE;
+    if (child.kind !== 'child') return IMPOSSIBLE;
     steps.push({
       rule,
       keyword: rest[index],
@@ -102,6 +95,3 @@ export const walkReading = (
 
 /** Shared verdict of an impossible reading. */
 const IMPOSSIBLE: ReadingWalk = { kind: 'impossible' };
-
-/** Shared verdict of an unknown reading. */
-const UNKNOWN: ReadingWalk = { kind: 'unknown' };
