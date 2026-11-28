@@ -104,8 +104,67 @@ const falseDefinitionHost = (name: string, isBranchKept: boolean) => ({
   $defs: { [name]: false },
 });
 
+/**
+ * Root union beside `a`, which applies a definition through a dynamic reference only; `b`
+ * applies the same definition through `$ref`, and the second branch applies it at `a` too.
+ * @param isBranchKept - Whether the second branch is present; without it the schema is the hand truth.
+ * @returns A fresh schema.
+ */
+const dynamicReferenceHost = (isBranchKept: boolean) => ({
+  type: 'object',
+  controls: { discriminator: 'kind' },
+  properties: {
+    kind: { type: 'string' },
+    b: { type: 'string', $ref: '#/$defs/S' },
+    a: { type: 'string', $dynamicRef: '#S' },
+  },
+  oneOf: [
+    { properties: { kind: { const: 'x' } } },
+    ...(isBranchKept
+      ? [{ properties: { kind: { const: 'y' }, a: { $ref: '#/$defs/S' } } }]
+      : []),
+  ],
+  $defs: { S: { $dynamicAnchor: 'S', type: 'string', minLength: 3 } },
+});
+
+/**
+ * Root union beside `a`, which applies the anchored property `b` through a dynamic reference
+ * only; the second branch applies `b` at `a` through `$ref`.
+ * @param isBranchKept - Whether the second branch is present; without it the schema is the hand truth.
+ * @returns A fresh schema.
+ */
+const inlineDynamicAnchorHost = (isBranchKept: boolean) => ({
+  type: 'object',
+  controls: { discriminator: 'kind' },
+  properties: {
+    kind: { type: 'string' },
+    b: { $dynamicAnchor: 'S', type: 'string', minLength: 3 },
+    a: { type: 'string', $dynamicRef: '#S' },
+  },
+  oneOf: [
+    { properties: { kind: { const: 'x' } } },
+    ...(isBranchKept
+      ? [{ properties: { kind: { const: 'y' }, a: { $ref: '#/properties/b' } } }]
+      : []),
+  ],
+});
+
 /** Shapes outside the matrix where a union, a reference or an embedded resource can make the rule hide a truth issue. */
 const shapes: readonly FalseDropShape[] = [
+  {
+    name: 'property applying a definition through a dynamic reference that the unselected branch applies through $ref',
+    dialects: ['2020-12'],
+    schema: () => dynamicReferenceHost(true),
+    value: { kind: 'x', b: 'long', a: 'v' },
+    truth: () => dynamicReferenceHost(false),
+  },
+  {
+    name: 'property applying an anchored property through a dynamic reference that the unselected branch applies through $ref',
+    dialects: ['2020-12'],
+    schema: () => inlineDynamicAnchorHost(true),
+    value: { kind: 'x', b: 'long', a: 'v' },
+    truth: () => inlineDynamicAnchorHost(false),
+  },
   {
     name: 'property and unselected branch applying a false definition named properties',
     schema: () => falseDefinitionHost('properties', true),
