@@ -8,13 +8,13 @@ describe('FieldNodeRevisionLedger counters', () => {
   it('keeps shared-empty and plain-record bit reads, sums and snapshots identical', () => {
     let shared = new FieldNodeRevisionLedger(EMPTY_REVISION_LEDGER, 0);
     let plain = new FieldNodeRevisionLedger({}, 0);
-    for (let index = 0; index < 17; index++) {
+    for (let index = 0; index < 18; index++) {
       const before = shared;
-      const saved = Array.from({ length: 17 }, (_, bit) => before[1 << bit]);
+      const saved = Array.from({ length: 18 }, (_, bit) => before[1 << bit]);
       const mask = (1 << index) | FieldNodeEventType.Initialized;
       shared = new FieldNodeRevisionLedger(shared, mask);
       plain = new FieldNodeRevisionLedger(plain, mask);
-      for (let bit = 0; bit < 17; bit++) {
+      for (let bit = 0; bit < 18; bit++) {
         expect(shared[1 << bit]).toBe(plain[1 << bit]);
         expect(shared.read((1 << bit) | mask)).toBe(
           plain.read((1 << bit) | mask),
@@ -28,15 +28,15 @@ describe('FieldNodeRevisionLedger counters', () => {
     expect(Object.keys(EMPTY_REVISION_LEDGER)).toHaveLength(0);
   });
 
-  it('maps all 17 event bits to independent counters and bit getters', () => {
+  it('maps all 18 event bits to independent counters and bit getters', () => {
     let ledger = new FieldNodeRevisionLedger({}, 0);
-    for (let index = 0; index < 17; index++) {
+    for (let index = 0; index < 18; index++) {
       const bit = 1 << index;
       ledger = new FieldNodeRevisionLedger(ledger, bit);
       expect(ledger[bit]).toBe(1);
       expect(ledger.read(bit)).toBe(1);
-      expect(ledger.read((1 << 17) - 1)).toBe(index + 1);
-      for (let other = index + 1; other < 17; other++)
+      expect(ledger.read((1 << 18) - 1)).toBe(index + 1);
+      for (let other = index + 1; other < 18; other++)
         expect(ledger[1 << other]).toBeUndefined();
     }
   });
@@ -44,11 +44,11 @@ describe('FieldNodeRevisionLedger counters', () => {
   it('ignores unknown positive and sign bits in writes and reads', () => {
     const ledger = new FieldNodeRevisionLedger(
       {},
-      FieldNodeEventType.UpdateValue | (1 << 17) | (1 << 30) | (1 << 31),
+      FieldNodeEventType.UpdateValue | (1 << 20) | (1 << 30) | (1 << 31),
     );
     expect(ledger.read(-1)).toBe(1);
-    expect(ledger.read((1 << 17) | (1 << 30) | (1 << 31))).toBe(0);
-    expect(ledger[1 << 17]).toBeUndefined();
+    expect(ledger.read((1 << 20) | (1 << 30) | (1 << 31))).toBe(0);
+    expect(ledger[1 << 20]).toBeUndefined();
     expect(ledger[0]).toBeUndefined();
   });
 

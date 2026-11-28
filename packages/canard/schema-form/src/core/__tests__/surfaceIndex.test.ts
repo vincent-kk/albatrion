@@ -9,6 +9,7 @@ describe('FieldNode PR-2 surface', () => {
       'FieldNodeRequestType',
       'SetValueOption',
       'adoptFieldNodeTree',
+      'applyFieldNodeFormErrors',
       'batchFieldNodeLoad',
       'buildFieldNodeTree',
       'fieldNodeFactory',
