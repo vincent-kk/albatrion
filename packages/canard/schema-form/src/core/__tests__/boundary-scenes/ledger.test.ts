@@ -35,6 +35,7 @@ const AREAS: Readonly<Record<string, readonly BoundaryScene[]>> = {
  */
 const LEDGER = {
   expected: [
+    'support-limits/embedded-draft-changes-identifier-key',
     'settlement/derived-null-satisfies-if-at-load',
     'settlement/stale-derived-satisfies-gate-on-write',
     'settlement/gate-reads-later-gated-sibling-as-absent',
@@ -62,7 +63,6 @@ const LEDGER = {
     'validation-routing/two-unions-fit-a-separately-compiled-location',
   ],
   known: [
-    'support-limits/embedded-draft-changes-identifier-key',
     'settlement/gate-reads-before-default-fill',
     'settlement/value-rule-write-to-middle-pass-node',
     'settlement/derived-write-to-middle-pass-node',

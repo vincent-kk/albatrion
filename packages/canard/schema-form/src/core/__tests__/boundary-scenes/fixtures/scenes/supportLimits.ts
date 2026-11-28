@@ -57,11 +57,8 @@ export const supportLimitScenes: readonly BoundaryScene[] = [
     steps: [],
     probes: ['schema.pattern /value'],
     modes: ['sequential'],
-    state: 'known',
+    state: 'expected',
     expected: { 'schema.pattern /value': '^root$' },
-    difference:
-      'the form reads draft-04 id at a schema-keyword position while the draft-07 validators use the document root',
-    known: { sequential: { 'schema.pattern /value': '^inner$' } },
   },
   {
     id: 'support-limits/field-flips-its-own-presence',
