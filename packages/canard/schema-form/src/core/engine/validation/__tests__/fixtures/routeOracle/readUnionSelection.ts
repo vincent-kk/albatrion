@@ -5,15 +5,15 @@ import { bindPointerTemplate } from '@/schema-form/helpers/jsonPointer';
 import { createUnionBranchActivity } from '../../../utils/route/createUnionBranchActivity';
 
 /**
- * Selected branch of one union at one data occurrence.
+ * Selected branches of one union at one data occurrence.
  * @param path - Data path of the occurrence that hosts the union.
  * @param branches - The authored `oneOf`/`anyOf` array, by identity.
- * @returns The index of the only committed branch, or undefined when none or several are committed.
+ * @returns The indices of the committed branches, ascending; empty when the occurrence commits none.
  */
 export type UnionSelection = (
   path: string,
   branches: readonly unknown[],
-) => number | undefined;
+) => readonly number[];
 
 /**
  * Read the committed branch of every union host in a mounted tree. A branch is matched to
@@ -38,7 +38,7 @@ export const readUnionSelection = (root: DispatchTestNode): UnionSelection => {
   }
   return (path, branches) => {
     const host = nodes.get(path);
-    if (!host) return undefined;
+    if (!host) return [];
     const active: number[] = [];
     branches.forEach((branch, index) => {
       const hosted = (fragments.get(branch) ?? []).filter(
@@ -49,6 +49,6 @@ export const readUnionSelection = (root: DispatchTestNode): UnionSelection => {
       if (hosted.some((fragment) => isActive(fragment, host)))
         active.push(index);
     });
-    return active.length === 1 ? active[0] : undefined;
+    return active;
   };
 };

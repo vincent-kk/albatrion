@@ -63,10 +63,10 @@ it.each(routeOracleValidators)(
 );
 
 /** Oracle selection that commits no branch anywhere. */
-const keepEveryUnion: UnionSelection = () => undefined;
+const keepEveryUnion: UnionSelection = () => [];
 
 /** Oracle selection that commits the second branch everywhere, against the form's first. */
-const commitOtherBranch: UnionSelection = () => 1;
+const commitOtherBranch: UnionSelection = () => [1];
 
 it.each([
   ['keeps every union', keepEveryUnion],
