@@ -7,11 +7,11 @@ import type { Optional } from '@aileron/declare';
 import { BIT_MASK_NONE } from '@/schema-form/constants/bitmask';
 
 import type { BlueprintChildEntry } from '../../../../blueprint';
+import { getDeclaredChildNames } from '../../../../blueprint';
 import { publishGlobalStateDeltas } from '../../../../record';
 import type { FieldNodeRecord, MisfitRecord } from '../../../../record';
 import { WriteOption } from '../../../../types/value';
 import { createChildNode } from '../../../utils/compute/createChildNode';
-import { getDeclaredChildNames } from '../../../utils/declarations/getDeclaredChildNames';
 import { arrayExtras } from '../../../utils/input/arrayExtras';
 import { isPlain } from '../../../utils/input/isPlain';
 import { nextExtras } from '../../../utils/input/nextExtras';

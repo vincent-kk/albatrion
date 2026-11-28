@@ -1,4 +1,5 @@
 export {
+  applyFieldNodeFormErrors,
   batchFieldNodeLoad,
   fieldNodeFactory,
   setContext,

@@ -24,6 +24,8 @@ import type {
 /** Last committed reads retained for one node reference after it exits. */
 interface DetachedFieldNodeReads {
   readonly errors: readonly { readonly dataPath: string }[];
+  /** Last nested issue read held by the departing occurrence. */
+  readonly nestedValueErrors: readonly { readonly dataPath: string }[];
   /** Mismatch decision at the final live commit. */
   readonly isMisfit: boolean;
   readonly misfits: readonly string[];

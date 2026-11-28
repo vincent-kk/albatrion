@@ -22,6 +22,7 @@ import type { ArrayPathMove } from '../../types/pathMoves';
 import { clearArrayRuntimePaths } from '../rekey/clearArrayRuntimePaths';
 import { queueValidationIssueMoves } from '../rekey/queueValidationIssueMoves';
 import { rekeyArrayRuntimePaths } from '../rekey/rekeyArrayRuntimePaths';
+import type { ValidationIssueMoves } from '../rekey/rekeyValidationIssuePaths';
 
 /**
  * Read one position of the host's load value, as the last step of the item's load-path walk does.
@@ -143,7 +144,7 @@ export const applyArrayTail = <Self extends FieldNodeRecord<Self>>(
     if (length) (perishedPaths ??= []).push(item.path);
     delete items['' + index];
   }
-  let issueOwners: Optional<Set<unknown>>;
+  let issueOwners: Optional<ValidationIssueMoves<Self>>;
   if (!length)
     issueOwners = clearArrayRuntimePaths(host.runtime, host.path, oldCount);
   else {

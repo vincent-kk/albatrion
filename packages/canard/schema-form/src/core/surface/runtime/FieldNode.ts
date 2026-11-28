@@ -52,7 +52,10 @@ import {
   readFieldNodeWatchValues,
 } from '../../engine';
 import type { NodeStateFlags } from '../../engine';
-import { readFieldNodeErrors } from '../../engine';
+import {
+  readFieldNodeErrors,
+  readFieldNodeNestedValueErrors,
+} from '../../engine';
 import type { ValidationIssue } from '../../engine';
 import { FieldNodeState } from '../../engine';
 import { SetValueOption } from '../type';
@@ -532,6 +535,10 @@ export class FieldNode implements FieldNodeRecord<FieldNode> {
   /** Displayed validator and external issues for this occurrence. */
   get errors() {
     return readFieldNodeErrors<FieldNode>(this);
+  }
+  /** Issues below positions with no field defined by this branch. */
+  get nestedValueErrors() {
+    return readFieldNodeNestedValueErrors<FieldNode>(this);
   }
   /** Ordered whole-tree validator issues. */
   get globalErrors() {

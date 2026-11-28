@@ -7,6 +7,7 @@ export { DeriveConvergenceTargets } from './utils/features/DeriveConvergenceTarg
 export { getFeatureNodeIndex } from './utils/features/getFeatureNodeIndex';
 export { collectBlueprintWarnings } from './collectBlueprintWarnings';
 export { mergeEffectiveSchema } from './effectiveSchema';
+export { getDeclaredChildNames } from './utils/children/getDeclaredChildNames';
 export { getItemEntry } from './utils/itemEntry/getItemEntry';
 export { getItemEntries } from './utils/itemEntry/getItemEntries';
 export type {

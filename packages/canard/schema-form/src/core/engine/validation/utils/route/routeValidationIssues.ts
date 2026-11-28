@@ -1,13 +1,18 @@
-import { hasOwnProperty } from '@winglet/common-utils/lib';
-
-import { parsePointer } from '@/schema-form/helpers/jsonPointer';
+import { primitiveArrayEqual } from '@winglet/common-utils/array';
+import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
+import { isArray } from '@winglet/common-utils/filter';
 
 import type { FieldNodeRecord } from '../../../record';
 import type { ValidationIssue } from '../../types/issue';
 import { createUnionBranchActivity } from './createUnionBranchActivity';
 import { createValidationScope } from './createValidationScope';
 import { isOffUnionBranchIssue } from './isOffUnionBranchIssue';
+import { replaceScopedNestedValidationIssues } from './replaceScopedNestedValidationIssues';
 import { updateFieldNodeGlobalErrors } from './updateFieldNodeGlobalErrors';
+import {
+  type ValidationIssueDestination,
+  walkValidationIssuePath,
+} from './walkValidationIssuePath';
 
 /** Annotates the lazily created `validationErrors`; an argument-less `new Map()` would be `Map<any, any>`. */
 type ValidationErrors = Map<unknown, readonly unknown[]>;
@@ -39,56 +44,34 @@ export const routeValidationIssues = <Self extends FieldNodeRecord<Self>>(
   const before: ValidationErrors = runtime.validationErrors ?? new Map();
   const next = new Map<unknown, readonly unknown[]>(before);
   const isActive = createUnionBranchActivity(root);
-  const nodesByPath = new Map<string, Self | null>();
+  const nodesByPath = new Map<
+    string,
+    ValidationIssueDestination<Self> | null
+  >();
+  let nestedGroups: Map<Self, ValidationIssue[]> | undefined;
   const inScope = createValidationScope(scopes);
   for (const node of before.keys())
     if (isOwnedNode<Self>(node, runtime) && inScope(node)) next.delete(node);
   for (let index = 0; index < issues.length; index++) {
     const issue = issues[index];
     const path = issue.dataPath;
-    let node = nodesByPath.get(path);
-    if (node === null) continue;
-    if (node === undefined) {
-      node = root;
-      let resolved = true;
-      if (path) {
-        const parsed = parsePointer(path);
-        if (!parsed.isAbsolute) {
-          nodesByPath.set(path, null);
-          continue;
-        }
-        const segments = parsed.segments;
-        for (
-          let segmentIndex = 0;
-          segmentIndex < segments.length;
-          segmentIndex++
-        ) {
-          const key = segments[segmentIndex];
-          if (typeof key !== 'string') {
-            resolved = false;
-            break;
-          }
-          if (node.__childrenByName__ === null) break;
-          if (!hasOwnProperty(node.__childrenByName__, key)) {
-            resolved = false;
-            break;
-          }
-          const child: Self | undefined = node.__childrenByName__[key];
-          if (!child) {
-            resolved = false;
-            break;
-          }
-          node = child;
-        }
-      }
-      if (!resolved) {
-        nodesByPath.set(path, null);
-        continue;
-      }
-      nodesByPath.set(path, node);
+    let destination = nodesByPath.get(path);
+    if (destination === undefined) {
+      destination = walkValidationIssuePath(root, path);
+      nodesByPath.set(path, destination);
     }
+    if (!destination) continue;
+    let { node } = destination;
     if (isOffUnionBranchIssue(issue, node, runtime.blueprint, isActive))
       continue;
+    if (destination.kind === 'nested') {
+      if (!inScope(node)) continue;
+      const groups = (nestedGroups ??= new Map());
+      const previous = groups.get(node);
+      if (previous) previous.push(issue);
+      else groups.set(node, [issue]);
+      continue;
+    }
     if (issue.rejectedKey) {
       while (node.__parent__ && node.__childrenByName__ === null)
         node = node.__parent__;
@@ -96,7 +79,7 @@ export const routeValidationIssues = <Self extends FieldNodeRecord<Self>>(
     if (!inScope(node)) continue;
     const previous = next.get(node);
     // In-scope buckets are removed before collection; these arrays belong to this pass.
-    if (Array.isArray(previous)) previous.push(issue);
+    if (isArray(previous)) previous.push(issue);
     else next.set(node, [issue]);
   }
   const changed = new Set<Self>();
@@ -105,14 +88,14 @@ export const routeValidationIssues = <Self extends FieldNodeRecord<Self>>(
   for (const node of candidates) {
     if (!isOwnedNode<Self>(node, runtime) || !inScope(node)) continue;
     const current = node;
-    const oldIssues = before.get(node) ?? [];
-    const newIssues = next.get(node) ?? [];
-    if (oldIssues.length !== newIssues.length) changed.add(current);
-    else if (isSameItems(oldIssues, newIssues)) {
+    const oldIssues = before.get(node) ?? EMPTY_ARRAY;
+    const newIssues = next.get(node) ?? EMPTY_ARRAY;
+    if (primitiveArrayEqual(oldIssues, newIssues)) {
       if (newIssues.length) next.set(node, oldIssues);
     } else changed.add(current);
   }
   runtime.validationErrors = next;
+  replaceScopedNestedValidationIssues(root, nestedGroups, inScope);
   if (runtime.validationChangedNodes)
     for (const node of changed) runtime.validationChangedNodes.add(node);
   else runtime.validationChangedNodes = changed;
@@ -123,19 +106,4 @@ export const routeValidationIssues = <Self extends FieldNodeRecord<Self>>(
   }
   for (const node of changed) runtime.combinedErrors?.delete(node);
   return changed;
-};
-
-/**
- * Compare two routed issue lists of equal length by item identity.
- * @param before - Issues the node held after the previous routing.
- * @param after - Issues routed to the node now.
- * @returns True when every position holds the same issue object.
- */
-const isSameItems = (
-  before: readonly unknown[],
-  after: readonly unknown[],
-): boolean => {
-  for (let index = 0; index < before.length; index++)
-    if (before[index] !== after[index]) return false;
-  return true;
 };

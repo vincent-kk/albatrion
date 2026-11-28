@@ -5,16 +5,24 @@ import type { FieldNodeRuntime } from '../../../../record';
 /** A held validator issue; only its address is rewritten here. */
 type Issue = { readonly dataPath: string };
 
+/** Owners whose held issue lists changed when the array shape changed. */
+export interface ValidationIssueMoves<Self> {
+  /** Own-list keys, which may include stale occurrences. */
+  readonly own: ReadonlySet<unknown>;
+  /** Live owners of rewritten nested validator issues. */
+  readonly nested?: ReadonlySet<Self>;
+}
+
 /**
  * Move held validator issues with their array items until the next validation.
  * @param runtime - Tree-owned validation stores; `globalErrors` must be root external issues followed by the routed list
  * @param mapPath - Current address for a previous one, or undefined when its item perished
- * @returns Held-list owners whose list was replaced (empty when only the form list changed); undefined when no issue moved
+ * @returns Held-list owners for each kind of list, or undefined when no issue moved
  */
 export const rekeyValidationIssuePaths = <Self>(
   runtime: FieldNodeRuntime<Self>,
   mapPath: (path: string) => Optional<string>,
-): Optional<Set<unknown>> => {
+): Optional<ValidationIssueMoves<Self>> => {
   const routed = runtime.routedValidationErrors;
   if (!routed?.length) return undefined;
   let moved: Optional<Map<unknown, Issue | null>>;
@@ -35,17 +43,27 @@ export const rekeyValidationIssuePaths = <Self>(
       ? next
       : [...global.slice(0, global.length - routed.length), ...next];
   runtime.routedValidationErrors = next;
-  const changed = new Set<unknown>();
-  const held = runtime.validationErrors;
-  if (!held) return changed;
-  for (const [node, issues] of held) {
-    const rewritten = rewriteIssues(issues, replacements);
-    if (!rewritten) continue;
-    held.set(node, rewritten);
-    runtime.combinedErrors?.delete(node);
-    changed.add(node);
-  }
-  return changed;
+  const own = new Set<unknown>();
+  if (runtime.validationErrors)
+    for (const [node, issues] of runtime.validationErrors) {
+      const rewritten = rewriteIssues(issues, replacements);
+      if (!rewritten) continue;
+      runtime.validationErrors.set(node, rewritten);
+      runtime.combinedErrors?.delete(node);
+      own.add(node);
+    }
+  let nested: Set<Self> | undefined;
+  if (runtime.nestedValueValidationErrors)
+    for (const [node, issues] of runtime.nestedValueValidationErrors) {
+      const rewritten = rewriteIssues(issues, replacements);
+      if (!rewritten) continue;
+      if (rewritten.length)
+        runtime.nestedValueValidationErrors.set(node, rewritten);
+      else runtime.nestedValueValidationErrors.delete(node);
+      runtime.combinedNestedValueErrors?.delete(node);
+      (nested ??= new Set()).add(node);
+    }
+  return { own, nested };
 };
 
 /**
@@ -62,7 +80,8 @@ const rewriteIssues = <Item>(
   for (let index = 0; index < issues.length; index++) {
     const issue = issues[index];
     const replacement = moved.get(issue);
-    if (replacement !== undefined) next ??= issues.slice(0, index).filter(Boolean);
+    if (replacement !== undefined)
+      next ??= issues.slice(0, index).filter(Boolean);
     const current = replacement === undefined ? issue : replacement;
     if (current) next?.push(current);
   }

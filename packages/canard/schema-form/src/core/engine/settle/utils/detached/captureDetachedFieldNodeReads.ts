@@ -1,7 +1,10 @@
 import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
 
 import type { FieldNodeRecord } from '../../../record';
-import { readFieldNodeErrors } from '../../../validation';
+import {
+  readFieldNodeErrors,
+  readFieldNodeNestedValueErrors,
+} from '../../../validation';
 import type { WatchValuesSnapshot } from '../controls/readFieldNodeWatchValues';
 import { readFieldNodeWatchValues } from '../controls/readFieldNodeWatchValues';
 import { readFieldNodeDefaultValue } from '../loadValues/readFieldNodeDefaultValue';
@@ -28,6 +31,7 @@ export const captureDetachedFieldNodeReads = <
   }
   const reads = Object.freeze({
     errors: readFieldNodeErrors(node),
+    nestedValueErrors: readFieldNodeNestedValueErrors(node),
     isMisfit: runtime.misfitPaths.has(node.path),
     misfits: runtime.misfitsMemo?.get(node.path)?.paths ?? EMPTY_ARRAY,
     defaultValue:

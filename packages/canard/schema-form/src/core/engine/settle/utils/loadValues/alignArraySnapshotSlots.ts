@@ -10,8 +10,8 @@ import {
 
 import type { FieldNodeRecord } from '../../../record';
 import { sameValue } from '../../../utils/compute/sameValue';
+import { isCanonicalArrayIndex } from '../../../utils/paths/isCanonicalArrayIndex';
 import { isNamedPointerSegments } from '../../../utils/paths/isNamedPointerSegments';
-import { isCanonicalArrayIndex } from '../templatePaths/isCanonicalArrayIndex';
 import { getLoadValue } from './getLoadValue';
 import { setLoadValue } from './setLoadValue';
 

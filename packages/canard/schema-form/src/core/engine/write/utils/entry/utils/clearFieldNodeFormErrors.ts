@@ -1,3 +1,5 @@
+import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
+
 import { FieldNodeEventType, queueNonSettleEvent } from '../../../../record';
 import type { FieldNodeRecord } from '../../../../record';
 import { ValidationMode } from '../../../../types/state';
@@ -27,6 +29,19 @@ export const clearFieldNodeFormErrors = <Self extends FieldNodeRecord<Self>>(
       if (child.__parent__ === node) pending.push(child);
   }
   runtime.nodeErrors?.clear();
+  const nestedChanged =
+    runtime.nestedValueValidationChangedNodes ?? new Set<Self>();
+  for (const node of runtime.nestedValueExternalErrors?.keys() ?? EMPTY_ARRAY)
+    nestedChanged.add(node);
+  runtime.nestedValueExternalErrors?.clear();
+  runtime.combinedNestedValueErrors?.clear();
+  runtime.nestedValueValidationChangedNodes = undefined;
+  for (const node of nestedChanged)
+    queueNonSettleEvent(
+      node,
+      FieldNodeEventType.UpdateNestedValueError,
+      EMPTY_ARRAY,
+    );
   runtime.adoptedExternalErrors = undefined;
   runtime.validationResult = undefined;
   runtime.hasValidationListChanged = undefined;

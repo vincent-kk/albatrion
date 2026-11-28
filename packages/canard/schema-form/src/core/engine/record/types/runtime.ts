@@ -312,6 +312,21 @@ export interface FieldNodeRuntime<Self> extends FieldNodeRootRuntimeState {
   validationErrors?: Map<unknown, readonly unknown[]>;
   /** Nodes whose displayed validator issues changed in the last result. */
   validationChangedNodes?: Set<Self>;
+  /** Validator issues below undefined child positions, keyed by their live owning node. */
+  nestedValueValidationErrors?: Map<Self, readonly { dataPath: string }[]>;
+  /** Owners whose validator portion of the nested list changed before its delivery wave. */
+  nestedValueValidationChangedNodes?: Set<Self>;
+  /** Form-prop issues below undefined child positions, keyed by their live owning node. */
+  nestedValueExternalErrors?: Map<Self, readonly { dataPath: string }[]>;
+  /** Stable merged nested lists for owners that have both kinds of issues. */
+  combinedNestedValueErrors?: Map<
+    Self,
+    {
+      readonly external: readonly { dataPath: string }[];
+      readonly validation: readonly { dataPath: string }[];
+      readonly errors: readonly { dataPath: string }[];
+    }
+  >;
   /** True after this load discovers that whole-schema compilation failed. */
   isValidationUnavailable?: boolean;
   /** Whether this load has reported its one whole-schema compilation failure. */

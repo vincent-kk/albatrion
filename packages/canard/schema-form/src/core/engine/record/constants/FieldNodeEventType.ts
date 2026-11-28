@@ -16,6 +16,7 @@ import {
   BIT_FLAG_14,
   BIT_FLAG_15,
   BIT_FLAG_16,
+  BIT_FLAG_17,
 } from '@/schema-form/constants/bitmask';
 
 /** Bit positions shared by settlement delivery and later dispatch. */
@@ -54,4 +55,6 @@ export enum FieldNodeEventType {
   UpdateJsonSchema = BIT_FLAG_15,
   /** Root settlement diagnostics changed. */
   UpdateDiagnostics = BIT_FLAG_16,
+  /** The node's nested value issues changed. */
+  UpdateNestedValueError = BIT_FLAG_17,
 }

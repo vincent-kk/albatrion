@@ -10,10 +10,10 @@ import {
 } from '../../../behaviors';
 import { mergeEffectiveSchema } from '../../../blueprint';
 import type { BlueprintNode } from '../../../blueprint';
+import { getDeclaredChildNames } from '../../../blueprint';
 import type { FieldNodeRecord } from '../../../record';
 import { BATCH_HOST_SOURCE } from '../../../utils/batchHostSource';
 import { getHostDerived } from '../../../utils/cache/derivedRecords';
-import { getDeclaredChildNames } from '../declarations/getDeclaredChildNames';
 import { arrayExtras } from './arrayExtras';
 import { isPlain } from './isPlain';
 import { nextExtras } from './nextExtras';

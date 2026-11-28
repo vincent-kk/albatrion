@@ -5,9 +5,9 @@ import type { Optional } from '@aileron/declare';
 
 import { BEHAVIORS, isOmittedEmpty } from '../../../behaviors';
 import type { BlueprintChildEntry, BlueprintNode } from '../../../blueprint';
+import { getDeclaredChildNames } from '../../../blueprint';
 import type { FieldNodeRecord, InactiveSlotOverlay } from '../../../record';
 import { BATCH_HOST_SOURCE } from '../../../utils/batchHostSource';
-import { getDeclaredChildNames } from '../declarations/getDeclaredChildNames';
 import { canReleaseCallerHost } from '../input/canReleaseCallerHost';
 import { decideAddressWrite } from '../input/decideAddressWrite';
 import { isPlain } from '../input/isPlain';

@@ -11,6 +11,11 @@ export { routeValidationIssues } from './utils/route/routeValidationIssues';
 export { retainEqualValidationIssues } from './utils/route/retainEqualValidationIssues';
 export { updateFieldNodeGlobalErrors } from './utils/route/updateFieldNodeGlobalErrors';
 export { readFieldNodeErrors } from './utils/read/readFieldNodeErrors';
+export { readFieldNodeNestedValueErrors } from './utils/read/readFieldNodeNestedValueErrors';
+export {
+  type ValidationIssueDestination,
+  walkValidationIssuePath,
+} from './utils/route/walkValidationIssuePath';
 export { hasFieldNodeValidationRequest } from './utils/read/hasFieldNodeValidationRequest';
 export { retainValidationRoot } from './utils/lifetime/retainValidationRoot';
 export { releaseValidationRoot } from './utils/lifetime/releaseValidationRoot';

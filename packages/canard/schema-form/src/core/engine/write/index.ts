@@ -19,6 +19,7 @@ export { dispatchSetState } from './utils/entry/dispatchSetState';
 export { dispatchSetSubtreeState } from './utils/entry/dispatchSetSubtreeState';
 export { dispatchVisitSubtree } from './utils/entry/dispatchVisitSubtree';
 export { dispatchClearSubtreeState } from './utils/entry/dispatchClearSubtreeState';
+export { dispatchApplyFormErrors } from './utils/entry/dispatchApplyFormErrors/dispatchApplyFormErrors';
 export { dispatchSetExternalErrors } from './utils/entry/dispatchSetExternalErrors';
 export { dispatchClearExternalErrors } from './utils/entry/dispatchClearExternalErrors';
 export { dispatchRequest } from './utils/entry/dispatchRequest';
