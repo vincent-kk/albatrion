@@ -3,6 +3,11 @@ import { expect, it } from 'vitest';
 import type { BlueprintSchema } from '../../blueprint';
 import { readRouteIndex } from '../utils/route/isOffUnionBranchIssue/readRouteIndex';
 import { createRoutingTree } from './fixtures/createRoutingTree';
+import { observeRouting } from './fixtures/routeOracle/observeRouting';
+import {
+  DRAFT_04_META_SCHEMA,
+  draft04RouteOracleValidator,
+} from './fixtures/routeOracle/routeOracleValidators';
 
 /**
  * Read the open roots of a document through the original blueprint boundary.
@@ -37,12 +42,60 @@ it('keeps every issue when an embedded identifier is absent from the resource in
 it('reads the identifier of a draft-04 document using id', () => {
   expect(
     readOpenRoots({
-      $schema: 'http://json-schema.org/draft-04/schema#',
+      $schema: DRAFT_04_META_SCHEMA,
       type: 'string',
       examples: [{ id: 'https://route-oracle.invalid/legacy-example' }],
     }),
   ).toBeNull();
 });
+
+it.each([
+  { container: 'definitions', shown: ['/value minLength {"limit":3}'] },
+  {
+    container: 'x-annotations',
+    shown: ['/value minLength {"limit":3}', '/value pattern {"pattern":"^y"}'],
+  },
+])(
+  'routes draft-04 branch issues with an id under $container',
+  async ({ container, shown }) => {
+    const branches = [
+      { properties: { kind: { enum: ['x'] }, value: { minLength: 3 } } },
+      { properties: { kind: { enum: ['y'] }, value: { pattern: '^y' } } },
+    ];
+    const schema = {
+      $schema: DRAFT_04_META_SCHEMA,
+      type: 'object',
+      controls: { discriminator: 'kind' },
+      properties: { kind: { type: 'string' }, value: { type: 'string' } },
+      [container]: {
+        ...(container === 'x-annotations'
+          ? { $schema: 'http://json-schema.org/draft-07/schema#' }
+          : {}),
+        resource: { id: 'https://route-oracle.invalid/legacy-resource' },
+      },
+      oneOf: branches,
+    };
+    const observation = await observeRouting(
+      schema,
+      { kind: 'x', value: 'a' },
+      draft04RouteOracleValidator,
+      undefined,
+      { ...schema, oneOf: branches.slice(0, 1) },
+    );
+
+    expect(
+      observation.written.filter((issue) =>
+        issue.startsWith('["/value","pattern",'),
+      ),
+    ).toHaveLength(1);
+    expect(
+      observation.truth.filter((issue) => issue.startsWith('/value ')),
+    ).toEqual(['/value minLength {"limit":3}']);
+    expect(
+      observation.shown.filter((issue) => issue.startsWith('/value ')),
+    ).toEqual(shown);
+  },
+);
 
 it('opens the target of a local reference in data outside the keyword walk', () => {
   expect(

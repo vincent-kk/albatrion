@@ -46,6 +46,31 @@ const Ajv7: new (options: object) => Parameters<typeof createAjv7Validator>[0] =
     'ajv',
   ).default;
 
+/** Meta-schema URI used by draft-04 documents and their configured validator. */
+export const DRAFT_04_META_SCHEMA = 'http://json-schema.org/draft-04/schema#';
+
+/** AJV 6 configured for draft-04 through the shipped plugin's validator factory. */
+export const draft04RouteOracleValidator: RouteOracleValidator = {
+  name: 'ajv6-draft-04',
+  dialect: 'draft-07',
+  create: () => {
+    const requireAjv6 = createRequire(
+      resolvePlugin('@canard/schema-form-ajv6-plugin'),
+    );
+    const metaSchema: object = requireAjv6(
+      'ajv/lib/refs/json-schema-draft-04.json',
+    );
+    const instance = new Ajv6({
+      allErrors: true,
+      verbose: true,
+      format: false,
+      schemaId: 'auto',
+    });
+    instance.addMetaSchema(metaSchema);
+    return { ...createAjv6Validator(instance), dialect: DRAFT_04_META_SCHEMA };
+  },
+};
+
 /**
  * Validator configurations: each AJV plugin as shipped, which inlines references whose
  * target holds no `$ref`, and the same plugin defaults with `inlineRefs: false`, which
