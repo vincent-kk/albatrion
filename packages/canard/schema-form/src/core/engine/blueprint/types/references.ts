@@ -9,12 +9,27 @@ export interface SchemaResource {
   /** Normalized absolute identifier used as the reference base. */
   readonly uri: string;
 }
+/** Two distinct objects registering one normalized resource address. */
+export interface AmbiguousResourceIdentifier {
+  /** Normalized address shared by the objects. */
+  readonly identifier: string;
+  /** Canonical path of the conflicting registration. */
+  readonly schemaPath: string;
+  /** Canonical path of the registration it conflicts with. */
+  readonly previousSchemaPath: string;
+}
+
 /** Sparse resource and identifier entries for one authored document. */
 export interface SchemaResourceIndex {
   /** The root resource, with a synthetic URI when the root has no identifier. */
   readonly root: SchemaResource;
   /** Resource addresses for URI references. */
   readonly resources: ReadonlyMap<string, SchemaResource>;
+  /** First conflict for each address registered by different objects, when any exist. */
+  readonly ambiguousIdentifiers?: ReadonlyMap<
+    string,
+    AmbiguousResourceIdentifier
+  >;
   /** Authored positions that establish a resource. */
   readonly registrations: ReadonlyMap<string, SchemaResource>;
   /** Identifiers in excluded locations or read without establishing a resource. */
