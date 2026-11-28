@@ -87,7 +87,7 @@ export const collectReferenceChains = (
       let target = resolve(reference, pointer);
       while (target) {
         const { schemaPath } = target;
-        if (target.traversesReference) return null;
+        if (target.hasIntermediateReference) return null;
         if (chain.some((link) => link.pointer === schemaPath)) break;
         chain.push({
           schema: target.schema,

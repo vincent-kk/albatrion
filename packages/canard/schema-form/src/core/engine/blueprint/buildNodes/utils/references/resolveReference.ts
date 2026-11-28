@@ -22,7 +22,7 @@ export interface ReferenceTarget {
   /** Canonical fragment pointer of the target in the authored document. */
   readonly schemaPath: string;
   /** Whether a step before the target reached an object holding its own reference. */
-  readonly traversesReference?: true;
+  readonly hasIntermediateReference?: true;
 }
 
 /**
@@ -40,7 +40,7 @@ export const resolveReference = (
   let pointer: string;
   let schema: unknown = context.schema;
   let resourcePath: string | undefined;
-  let traversesReference = false;
+  let hasIntermediateReference = false;
   try {
     const index = getResourceIndex(context);
     const scope = readResourceScope(index, schemaPath);
@@ -78,7 +78,7 @@ export const resolveReference = (
         hasOwnProperty(schema, '$ref') &&
         typeof Reflect.get(schema, '$ref') === 'string'
       )
-        traversesReference = true;
+        hasIntermediateReference = true;
     }
     if (resourcePath !== undefined)
       pointer = rebasePointer(pointer, JSONPointer.Fragment, resourcePath);
@@ -107,7 +107,7 @@ export const resolveReference = (
           },
       context.options,
     );
-  return traversesReference
-    ? { schema, schemaPath: pointer, traversesReference: true }
+  return hasIntermediateReference
+    ? { schema, schemaPath: pointer, hasIntermediateReference: true }
     : { schema, schemaPath: pointer };
 };
