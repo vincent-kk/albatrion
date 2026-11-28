@@ -108,7 +108,10 @@ it('merges external issues before validator issues and publishes only changed ne
     jsonSchema: schema,
     defaultValue: { host: {} },
     validationMode: ValidationMode.OnRequest,
-    validator: { compile: () => () => [{ ...issue }] },
+    validator: {
+      compile: () => () => [{ ...issue }],
+      compileGuard: () => () => true,
+    },
     deferMountValidation: true,
   });
   const host = root.find('/host');
