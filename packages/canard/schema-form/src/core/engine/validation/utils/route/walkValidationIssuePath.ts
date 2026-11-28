@@ -19,7 +19,7 @@ export type ValidationIssueDestination<Self> = {
  * Walk live children until the path ends or the first missing child determines ownership.
  * @param root - Live root whose blueprint describes every possible mounted field.
  * @param path - Data pointer, with the empty string denoting the root.
- * @returns The destination, or null for unreadable paths and defined but absent fields.
+ * @returns The destination, or null for unreadable paths, paths below virtual groups, and defined but absent fields.
  */
 export const walkValidationIssuePath = <Self extends FieldNodeRecord<Self>>(
   root: Self,
@@ -30,7 +30,8 @@ export const walkValidationIssuePath = <Self extends FieldNodeRecord<Self>>(
   if (!parsed.isAbsolute) return null;
   let node = root;
   for (const key of parsed.segments) {
-    if (typeof key !== 'string') return null;
+    if (typeof key !== 'string' || node.behavior.type === 'virtual')
+      return null;
     const children = node.__childrenByName__;
     if (children === null) return { kind: 'terminal', node };
     const child: Self | undefined = hasOwnProperty(children, key)

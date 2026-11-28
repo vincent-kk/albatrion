@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { assert, describe, expect, it } from 'vitest';
 
 import { createDispatchTree } from '@/schema-form/core/engine/__tests__/fixtures/createDispatchTree';
 import { dispatchMount } from '@/schema-form/core/engine/write';
@@ -8,6 +8,31 @@ import { routeValidationIssues } from '../utils/route/routeValidationIssues';
 
 // filid:contract validation-route
 describe('validation issue attribution', () => {
+  it('VALIDATE-043 leaves paths below a virtual group only in the form-wide list', () => {
+    const { root, runtime } = createDispatchTree({
+      type: 'object',
+      properties: { start: { type: 'string' }, end: { type: 'string' } },
+      options: { virtual: { period: { fields: ['start', 'end'] } } },
+    });
+    dispatchMount(root, { start: 'a', end: 'b' });
+    const period = root.__childrenByName__?.period;
+    const start = root.__childrenByName__?.start;
+    assert.isDefined(period);
+    assert.isDefined(start);
+    const group = { dataPath: '/period', message: 'group' };
+    const issues = [
+      group,
+      { dataPath: '/period/extra', message: 'undefined' },
+      { dataPath: '/period/start', message: 'virtual alias' },
+    ];
+    routeValidationIssues([root], issues);
+    expect(runtime.globalErrors).toBe(issues);
+    expect(readFieldNodeErrors(period)).toEqual([group]);
+    expect.soft(readFieldNodeErrors(start)).toEqual([]);
+    expect.soft(period.nestedValueErrors).toEqual([]);
+    expect(root.nestedValueErrors).toEqual([]);
+  });
+
   it('VALIDATE-043 FRAGMENT-053 assigns rejected keys to their host and terminal descendants to the terminal', () => {
     const { root, runtime } = createDispatchTree({
       type: 'object',
