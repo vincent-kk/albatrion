@@ -3,6 +3,7 @@ import type { Dictionary } from '@aileron/declare';
 import { createRandom } from '@/schema-form/core/engine/__tests__/fixtures/createRandom';
 import type { BlueprintSchema } from '@/schema-form/core/engine/blueprint';
 
+import { addKeywordNamedDefinition } from './addKeywordNamedDefinition';
 import type { RouteOracleDialect } from './routeOracleValidators';
 
 /** One generated schema and the load value the form validates against it. */
@@ -68,7 +69,8 @@ const MAX_DEPTH = 3;
  * property dependencies (`dependencies` or `dependentSchemas`), so one seed names the same
  * case for every validator. Leaf constraints (`pattern`, `minLength`, `const`, `maxLength`)
  * fail visibly, and member texts are drawn so that a leaf may fail in a selected branch, in
- * an unselected branch, in both or in neither.
+ * an unselected branch, in both or in neither. Some seeds then receive a definition named like a
+ * child keyword (`addKeywordNamedDefinition`), drawn from a stream of their own.
  * @param seed - Any integer; equal seeds give equal cases.
  * @param dialect - Tuple and dependency keyword family of the validator.
  * @returns A fresh schema and value.
@@ -422,8 +424,10 @@ export const generateRouteCase = (
   const value = root.make(0);
   if (wrapped.self && chance(0.5))
     Reflect.set(Object(value), 'self', [root.make(MAX_DEPTH)]);
+  const schema = { ...root.schema, ...(defCount ? { [defsKey]: defs } : {}) };
+  addKeywordNamedDefinition(seed, schema, defsKey);
   return {
-    schema: { ...root.schema, ...(defCount ? { [defsKey]: defs } : {}) },
+    schema,
     value: JSON.parse(JSON.stringify(value)),
     failsSelected: fails.selected,
     failsUnselected: fails.unselected,

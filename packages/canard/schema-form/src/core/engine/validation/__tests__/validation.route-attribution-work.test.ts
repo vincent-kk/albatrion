@@ -1,5 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 
+import type { ValidationIssue } from '../types/issue';
 import { readFieldNodeErrors } from '../utils/read/readFieldNodeErrors';
 import { routeValidationIssues } from '../utils/route/routeValidationIssues';
 import { createRoutingTree } from './fixtures/createRoutingTree';
@@ -94,29 +95,92 @@ const itemsSchema = (size: number): Record<string, unknown> => {
   };
 };
 
+/** A form, the issues routed on it and where each issue's node sits. */
+interface WorkScene {
+  /** Authored schema; a fresh object per call. */
+  readonly schema: Record<string, unknown>;
+  /** Load value of the form. */
+  readonly defaultValue: unknown;
+  /** The 100 issues, in routing order. */
+  readonly issues: readonly ValidationIssue[];
+  /** Instance path tokens of the node an issue resolves to. */
+  readonly nodePath: (index: number) => readonly string[];
+}
+
 /**
- * Mount the items form, build its routing index with one issue, then count the work of routing
- * the first `count` of 100 item issues in one pass; the pass's own preparation is counted once.
+ * The items form: 100 discriminated items, each issue raised in its item's unselected branch.
  * @param size - Number of unrelated properties and definitions in the schema.
- * @param count - Number of issues routed in the counted pass.
- * @returns The counted work, and whether each item shows exactly its selected branch's issue.
+ * @returns A fresh scene.
  */
-const measure = (size: number, count: number) => {
+const itemsScene = (size: number): WorkScene => ({
+  schema: itemsSchema(size),
+  defaultValue: {
+    list: Array.from({ length: 100 }, (_, index) => ({
+      kind: index % 2 ? 'y' : 'x',
+      value: 'a',
+    })),
+  },
+  issues: Array.from({ length: 100 }, (_, index) => ({
+    dataPath: `/list/${index}/value`,
+    keyword: 'minLength',
+    schemaPath: `#/properties/list/items/oneOf/${index % 2 ? 0 : 1}/properties/value/minLength`,
+  })),
+  nodePath: (index) => ['list', String(index), 'value'],
+});
+
+/**
+ * A union form whose unselected branch references one string definition at properties
+ * `p0`..`p<size-1>`, so the reference string is written `size` times and every reading of an
+ * issue through it is off; the issues alternate between `p0` and `p1`.
+ * @param size - Number of properties writing the reference, at least 2.
+ * @returns A fresh scene.
+ */
+const repeatedReferenceScene = (size: number): WorkScene => {
+  const properties: Record<string, object> = { kind: { type: 'string' } };
+  const referencing: Record<string, object> = { kind: { const: 'y' } };
+  for (let index = 0; index < size; index++) {
+    properties[`p${index}`] = { type: 'string' };
+    referencing[`p${index}`] = { $ref: '#/$defs/S' };
+  }
+  return {
+    schema: {
+      type: 'object',
+      controls: { discriminator: 'kind' },
+      properties,
+      oneOf: [
+        { properties: { kind: { const: 'x' } } },
+        { properties: referencing },
+      ],
+      $defs: { S: { type: 'string', minLength: 3 } },
+    },
+    defaultValue: { kind: 'x', p0: 'a', p1: 'b' },
+    issues: Array.from({ length: 100 }, (_, index) => ({
+      dataPath: `/p${index % 2}`,
+      keyword: 'minLength',
+      schemaPath: '#/$defs/S/minLength',
+    })),
+    nodePath: (index) => [`p${index % 2}`],
+  };
+};
+
+/**
+ * Mount a scene's form, build its routing index with one issue, then count the work of routing
+ * the first `count` of its issues in one pass; the pass's own preparation is counted once.
+ * @param scene - The form and its issues.
+ * @param count - Number of issues routed in the counted pass.
+ * @returns The counted work, and how many of the routed issues their node shows.
+ */
+const measure = (scene: WorkScene, count: number) => {
   const work = {
     schemaReads: 0,
     fragmentReads: 0,
     lookups: 0,
     isCounting: false,
   };
-  const schema = countReads(itemsSchema(size), work, new WeakMap());
+  const schema = countReads(scene.schema, work, new WeakMap());
   const root = createRoutingTree({
     jsonSchema: schema,
-    defaultValue: {
-      list: Array.from({ length: 100 }, (_, index) => ({
-        kind: index % 2 ? 'y' : 'x',
-        value: 'a',
-      })),
-    },
+    defaultValue: scene.defaultValue,
   });
   const blueprint = root.runtime.blueprint;
   const fragments = new Proxy(blueprint.fragments, {
@@ -127,11 +191,7 @@ const measure = (size: number, count: number) => {
     },
   });
   root.runtime.blueprint = { ...blueprint, fragments };
-  const issues = Array.from({ length: 100 }, (_, index) => ({
-    dataPath: `/list/${index}/value`,
-    keyword: 'minLength',
-    schemaPath: `#/properties/list/items/oneOf/${index % 2 ? 0 : 1}/properties/value/minLength`,
-  }));
+  const issues = scene.issues.map((issue) => ({ ...issue }));
   routeValidationIssues([root], issues.slice(0, 1));
   const get = Map.prototype.get;
   vi.spyOn(Map.prototype, 'get').mockImplementation(function (
@@ -145,24 +205,25 @@ const measure = (size: number, count: number) => {
   routeValidationIssues([root], issues.slice(0, count));
   work.isCounting = false;
   vi.restoreAllMocks();
-  const list = root.__childrenByName__?.list;
-  const isShownNone = issues
-    .slice(0, count)
-    .every(
-      (issue, index) =>
-        !readFieldNodeErrors(
-          list?.__childrenByName__?.[index]?.__childrenByName__?.value ?? root,
-        ).includes(issue),
-    );
+  const shown = issues.slice(0, count).filter((issue, index) => {
+    let node = root;
+    for (const token of scene.nodePath(index))
+      node = node.__childrenByName__?.[token] ?? root;
+    return readFieldNodeErrors(node).includes(issue);
+  }).length;
   const { isCounting: _, ...counted } = work;
-  return { work: counted, isShownNone };
+  return { work: counted, shown };
 };
 
-it('routes 100 issues on one host with work linear in the issues and independent of the blueprint size', () => {
-  const counts = [2, 50, 98];
-  const small = counts.map((count) => measure(0, count));
-  const large = counts.map((count) => measure(200, count));
-  expect([...small, ...large].every((result) => result.isShownNone)).toBe(true);
+/**
+ * Assert that routing 2, 50 and 98 issues grows the work by equal steps, the same for both scenes.
+ * @param small - Results of the smaller scene for the three counts.
+ * @param large - Results of the larger scene for the three counts.
+ */
+const expectEqualIncrements = (
+  small: readonly ReturnType<typeof measure>[],
+  large: readonly ReturnType<typeof measure>[],
+) => {
   for (const key of ['schemaReads', 'fragmentReads', 'lookups'] as const) {
     const [first, middle, last] = small.map((result) => result.work[key]);
     const [largeFirst, largeMiddle, largeLast] = large.map(
@@ -175,4 +236,29 @@ it('routes 100 issues on one host with work linear in the issues and independent
       last - middle,
     ]);
   }
+};
+
+/** Issue counts routed in the counted passes. */
+const COUNTS = [2, 50, 98];
+
+it('routes 100 issues on one host with work linear in the issues and independent of the blueprint size', () => {
+  const small = COUNTS.map((count) => measure(itemsScene(0), count));
+  const large = COUNTS.map((count) => measure(itemsScene(200), count));
+  expect([...small, ...large].map((result) => result.shown)).toEqual([
+    0, 0, 0, 0, 0, 0,
+  ]);
+  expectEqualIncrements(small, large);
+});
+
+it('routes 100 issues through a reference with work independent of how often the reference is written', () => {
+  const small = COUNTS.map((count) =>
+    measure(repeatedReferenceScene(2), count),
+  );
+  const large = COUNTS.map((count) =>
+    measure(repeatedReferenceScene(200), count),
+  );
+  expect([...small, ...large].map((result) => result.shown)).toEqual([
+    0, 0, 0, 0, 0, 0,
+  ]);
+  expectEqualIncrements(small, large);
 });
