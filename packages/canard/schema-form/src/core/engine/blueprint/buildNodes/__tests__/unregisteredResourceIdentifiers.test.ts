@@ -56,30 +56,33 @@ it.each([
   { keyword: 'enum', isArray: true },
   { keyword: 'default', isArray: false },
   { keyword: 'examples', isArray: true },
-])('refuses a followed pointer through a resource alias in $keyword data', ({ keyword, isArray }) => {
-  const data = { $id: 'other.json', h: reader };
-  const path = '#/definitions/Data/' + keyword + (isArray ? '/0' : '');
-  const reference = path + '/h';
-  const schema = {
-    ...document,
-    definitions: {
-      ...document.definitions,
-      o: { $id: 'other.json', definitions: { T: { pattern: '^other$' } } },
-      Data: { [keyword]: isArray ? [data] : data },
-    },
-    allOf: [{ $ref: reference }],
-  };
+])(
+  'refuses a followed pointer through a resource alias in $keyword data',
+  ({ keyword, isArray }) => {
+    const data = { $id: 'other.json', h: reader };
+    const path = '#/definitions/Data/' + keyword + (isArray ? '/0' : '');
+    const reference = path + '/h';
+    const schema = {
+      ...document,
+      definitions: {
+        ...document.definitions,
+        o: { $id: 'other.json', definitions: { T: { pattern: '^other$' } } },
+        Data: { [keyword]: isArray ? [data] : data },
+      },
+      allOf: [{ $ref: reference }],
+    };
 
-  expect(() => blueprint(schema)).toThrow(
-    expect.objectContaining({
-      code: FormErrorCode.UnknownJsonSchema,
-      details: expect.objectContaining({
-        reference,
-        unregisteredIdentifierPath: path,
+    expect(() => blueprint(schema)).toThrow(
+      expect.objectContaining({
+        code: FormErrorCode.UnknownJsonSchema,
+        details: expect.objectContaining({
+          reference,
+          unregisteredIdentifierPath: path,
+        }),
       }),
-    }),
-  );
-});
+    );
+  },
+);
 
 it('refuses a pointer landing on an object with an unread identifier', () => {
   const path = '#/definitions/Data/default';
