@@ -35,7 +35,8 @@ export interface ReferenceOccurrence {
  * Scan the authored document for every `$ref` occurrence, each resolved in the resource it is
  * written in by the analysis resolver, following targets that hold a `$ref` again.
  * @param root - Authored root document.
- * @returns The occurrences, or null when the resolver cannot resolve one of them.
+ * @returns The occurrences, or null when the resolver cannot resolve one of them or the
+ *   document holds a `$dynamicRef` or `$recursiveRef`, whose applications the blueprint never binds.
  */
 export const collectReferenceChains = (
   root: BlueprintSchema,
@@ -48,6 +49,11 @@ export const collectReferenceChains = (
   for (let entry = pending.pop(); entry; entry = pending.pop()) {
     const [schema, pointer, isUnderUntracked, ancestors] = entry;
     if (typeof schema !== 'object' || ancestors.has(schema)) continue;
+    if (
+      typeof schema.$dynamicRef === 'string' ||
+      typeof schema.$recursiveRef === 'string'
+    )
+      return null;
     const reference: unknown = schema.$ref;
     if (typeof reference === 'string') {
       const chain: ReadingBase[] = [];
