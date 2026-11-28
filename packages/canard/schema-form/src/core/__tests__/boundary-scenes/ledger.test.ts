@@ -59,6 +59,7 @@ const LEDGER = {
     'validation-routing/alias-chain-branch-errors',
     'validation-routing/reference-target-holding-a-reference',
     'validation-routing/root-union-repeated-by-nested-items',
+    'validation-routing/two-unions-fit-a-separately-compiled-location',
   ],
   known: [
     'settlement/gate-reads-before-default-fill',
@@ -98,7 +99,6 @@ const LEDGER = {
     'support-limits/even-ring-of-typing-gates',
     'fills/default-chosen-by-its-own-value',
     'derived-order/rule-dropped-by-a-later-pass',
-    'validation-routing/two-unions-fit-a-separately-compiled-location',
     'child-consistency/omit-empty-two-levels-below-gate',
   ],
   open: [],

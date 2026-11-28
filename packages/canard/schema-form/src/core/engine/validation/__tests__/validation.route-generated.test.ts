@@ -27,16 +27,13 @@ const FOREIGN_INGREDIENT: Readonly<
 };
 
 /**
- * Today's result of the generated seeds under one configuration. The requirement is that no
- * seed hides a truth issue; the routing rule does not meet it yet, so `hidden` lists exactly the
- * seeds that hide one, and a rule change that moves a seed edits this entry and cannot pass
- * silently. The build empties `hidden`. A truth issue whose instance path names no node stays
- * in the form-level issue list but no node shows it; `unplaced` lists those seeds apart, since
- * no branch decision removes them.
+ * The recorded result of the generated seeds under one configuration, beside the requirement
+ * that no seed hides a truth issue. A truth issue whose instance path names no node stays in the
+ * form-level issue list but no node shows it; `unplaced` lists those seeds apart, since no
+ * branch decision removes them. A routing change that moves a count edits this entry and cannot
+ * pass silently.
  */
 interface PinnedGeneratedRouting {
-  /** Seeds with a truth issue the form does not show on the node its instance path names, ascending. */
-  readonly hidden: readonly number[];
   /** Seeds with a truth issue whose instance path names no node, ascending. */
   readonly unplaced: readonly number[];
   /** Issues shown beyond the truth, summed over the seeds; it may only go down. */
@@ -48,87 +45,73 @@ interface PinnedGeneratedRouting {
 /** Results per configuration name. */
 const pinned: Readonly<Record<string, PinnedGeneratedRouting>> = {
   ajv6: {
-    hidden: [
-      8, 33, 80, 85, 113, 125, 161, 228, 258, 275, 320, 326, 341, 372, 406, 416,
-      437, 468, 527, 590,
-    ],
     unplaced: [
       4, 8, 48, 99, 109, 115, 136, 141, 149, 157, 184, 185, 195, 216, 219, 225,
       227, 228, 235, 246, 258, 284, 300, 334, 366, 373, 374, 400, 427, 439, 495,
       512, 526, 535, 554, 580, 583, 584, 589,
     ],
-    extra: 382,
+    extra: 341,
     skipped: 23,
   },
   'ajv6-separate': {
-    hidden: [133, 590],
     unplaced: [
       4, 8, 48, 99, 109, 115, 136, 141, 149, 157, 184, 185, 195, 216, 219, 225,
       227, 228, 235, 246, 258, 284, 300, 334, 366, 373, 374, 400, 427, 439, 495,
       512, 526, 535, 554, 580, 583, 584, 589,
     ],
-    extra: 657,
+    extra: 484,
     skipped: 23,
   },
   ajv7: {
-    hidden: [
-      8, 33, 80, 85, 113, 125, 161, 228, 258, 275, 320, 326, 341, 372, 406, 416,
-      437, 468, 527, 590,
-    ],
     unplaced: [
       4, 8, 48, 99, 109, 115, 136, 141, 149, 157, 184, 185, 195, 216, 219, 225,
       227, 228, 235, 246, 258, 284, 300, 334, 366, 373, 374, 400, 427, 439, 495,
       512, 526, 535, 554, 580, 583, 584, 589,
     ],
-    extra: 428,
+    extra: 365,
     skipped: 23,
   },
   'ajv7-separate': {
-    hidden: [133, 590],
     unplaced: [
       4, 8, 48, 99, 109, 115, 136, 141, 149, 157, 184, 185, 195, 216, 219, 225,
       227, 228, 235, 246, 258, 284, 300, 334, 366, 373, 374, 400, 427, 439, 495,
       512, 526, 535, 554, 580, 583, 584, 589,
     ],
-    extra: 705,
+    extra: 525,
     skipped: 23,
   },
   ajv8: {
-    hidden: [8, 80, 85, 113, 125, 161, 228, 275, 326, 341, 406, 416, 468, 590],
     unplaced: [
       4, 8, 48, 99, 109, 115, 136, 141, 149, 157, 195, 219, 228, 235, 246, 300,
       374, 400, 427, 439, 512, 535, 554, 580, 584, 589,
     ],
-    extra: 296,
+    extra: 238,
     skipped: 139,
   },
   'ajv8-separate': {
-    hidden: [133, 590],
     unplaced: [
       4, 8, 48, 99, 109, 115, 136, 141, 149, 157, 195, 219, 228, 235, 246, 300,
       374, 400, 427, 439, 512, 535, 554, 580, 584, 589,
     ],
-    extra: 467,
+    extra: 348,
     skipped: 139,
   },
   'ajv8-2020': {
-    hidden: [8, 80, 85, 86, 113, 161, 228, 275, 326, 341, 406, 416, 468, 590],
     unplaced: [
       4, 8, 42, 43, 48, 90, 93, 99, 102, 108, 109, 113, 136, 141, 149, 157, 161,
       169, 182, 187, 195, 200, 219, 228, 231, 235, 246, 300, 374, 400, 417, 427,
       439, 512, 535, 554, 580, 584, 589,
     ],
-    extra: 343,
+    extra: 294,
     skipped: 142,
   },
   'ajv8-2020-separate': {
-    hidden: [133, 590],
     unplaced: [
       4, 8, 42, 43, 48, 90, 93, 99, 102, 108, 109, 113, 136, 141, 149, 157, 161,
       169, 182, 187, 195, 200, 219, 228, 231, 235, 246, 300, 374, 400, 417, 427,
       439, 512, 535, 554, 580, 584, 589,
     ],
-    extra: 522,
+    extra: 407,
     skipped: 142,
   },
 };
@@ -152,7 +135,7 @@ it.each(['draft-07', '2020-12'] as const)(
 );
 
 it.each(routeOracleValidators)(
-  'gives the generated seeds their pinned routing under $name',
+  'hides no truth issue of a generated seed and gives the recorded counts under $name',
   async (config) => {
     const { hidden, unplaced, extra, skipped, untruthful, values } =
       await observeGeneratedRouting(config, SEEDS);
@@ -163,9 +146,8 @@ it.each(routeOracleValidators)(
         .filter(([, count]) => count === 0)
         .map(([name]) => name),
     ).toEqual([]);
-    expect({ hidden, unplaced, extra, skipped }).toStrictEqual(
-      pinned[config.name],
-    );
+    expect(hidden).toEqual([]);
+    expect({ unplaced, extra, skipped }).toStrictEqual(pinned[config.name]);
   },
   60_000,
 );

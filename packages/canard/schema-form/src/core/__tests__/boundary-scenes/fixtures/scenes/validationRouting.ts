@@ -164,23 +164,12 @@ export const validationRoutingScenes: readonly BoundaryScene[] = [
     steps: [{ validate: true }],
     probes: ['errors /u/value'],
     modes: ['sequential'],
-    state: 'known',
+    state: 'expected',
     expected: {
       'errors /u/value': [
         '#/oneOf/0/properties/value/minLength',
         '#/properties/u/oneOf/0/properties/value/minLength',
       ],
-    },
-    difference:
-      "the unselected branch's pattern error of the target union stays visible: the target is compiled separately, so its location restarts at `#/oneOf/1` and fits both unions of the host, and an issue whose branch cannot be decided is kept",
-    known: {
-      sequential: {
-        'errors /u/value': [
-          '#/oneOf/0/properties/value/minLength',
-          '#/oneOf/1/properties/value/pattern',
-          '#/properties/u/oneOf/0/properties/value/minLength',
-        ],
-      },
     },
   },
 ];
