@@ -51,6 +51,11 @@ export const getResourceIndex = (
     schemaPath: JSONPointer.Fragment,
     uri: 'https://schema-form.invalid/',
   };
+  const declaredRootDialect =
+    typeof context.schema === 'object' ? context.schema.$schema : undefined;
+  const rootDialect =
+    typeof declaredRootDialect === 'string' ? declaredRootDialect : undefined;
+  const identifierKey = readSchemaIdentifierKeyword(rootDialect);
   const resources = new Map<string, SchemaResource>();
   let ambiguousIdentifiers:
     | Map<string, AmbiguousResourceIdentifier>
@@ -65,7 +70,7 @@ export const getResourceIndex = (
             value: context.schema,
             schemaPath: root.schemaPath,
             resource: root,
-            dialect: undefined,
+            dialect: rootDialect,
             keywordPosition: 'schema',
           },
         ]
@@ -79,14 +84,15 @@ export const getResourceIndex = (
     if (ancestors.has(value)) continue;
     const isSchema = !isData && !isMap && !isArray(value);
     let { dialect, resource } = entry;
-    if (isSchema && entry.keywordPosition === 'schema') {
+    if (
+      isSchema &&
+      entry.keywordPosition === 'schema' &&
+      schemaPath !== JSONPointer.Fragment
+    ) {
       const declared: unknown = Reflect.get(value, '$schema');
       if (typeof declared === 'string') dialect = declared;
     }
-    const identifier: unknown = Reflect.get(
-      value,
-      readSchemaIdentifierKeyword(dialect),
-    );
+    const identifier: unknown = Reflect.get(value, identifierKey);
     if (typeof identifier === 'string') {
       const isModern =
         dialect?.includes('2019-09') || dialect?.includes('2020-12');
