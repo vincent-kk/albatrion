@@ -1,6 +1,7 @@
-import { assert, expect, it } from 'vitest';
+import { assert, expect, it, vi } from 'vitest';
 
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
+import * as pointer from '@/schema-form/helpers/jsonPointer';
 
 import { applyFormErrors } from '../applyFormErrors';
 
@@ -18,7 +19,7 @@ const makeRoot = () =>
     deferMountValidation: true,
   });
 
-it('groups repeated error paths in order and clears retired paths', () => {
+it('walks repeated error paths once, keeps issue order and clears retired paths', () => {
   const root = makeRoot();
   const a = root.find('/a');
   const b = root.find('/b');
@@ -38,9 +39,14 @@ it('groups repeated error paths in order and clears retired paths', () => {
     { dataPath: '', message: 'root' },
   ];
   applyFormErrors(root, previous);
+  const parse = vi.spyOn(pointer, 'parsePointer');
   applyFormErrors(root, errors, previous);
+  const walked = parse.mock.calls.map(([path]) => path);
+  parse.mockRestore();
 
+  expect(walked).toEqual(['/a', '/b', '/missing', '/retired']);
   expect(root.errors).toBe(errors);
+  expect(root.nestedValueErrors).toEqual([errors[3]]);
   expect(a.errors).toEqual([errors[0], errors[2]]);
   expect(b.errors).toEqual([errors[1]]);
   expect(retired.errors).toEqual([]);
