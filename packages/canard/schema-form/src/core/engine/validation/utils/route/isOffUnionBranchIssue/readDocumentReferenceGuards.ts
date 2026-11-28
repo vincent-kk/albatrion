@@ -14,7 +14,7 @@ type DocumentEntry = [value: object, pointer: string, isExit?: true];
  * @param scanned - Canonical positions already visited by the schema keyword walk.
  * @param resolve - Analysis resolver with its document-wide identifier guard.
  * @returns Roots opened by resolvable references missed by the walk, or null when
- *   dynamic references, unregistered identifiers or intermediate references open every object.
+ *   dynamic references, unregistered or ambiguous identifiers, or intermediate references open every object.
  */
 export const readDocumentReferenceGuards = (
   root: BlueprintSchema,
@@ -23,7 +23,11 @@ export const readDocumentReferenceGuards = (
 ): ReadonlySet<string> | null => {
   const roots = new Set<string>();
   if (typeof root !== 'object') return roots;
-  if (!resolve.hasResourceIndex || resolve.hasUnregisteredIdentifier)
+  if (
+    !resolve.hasResourceIndex ||
+    resolve.hasAmbiguousIdentifier ||
+    resolve.hasUnregisteredIdentifier
+  )
     return null;
   const ancestors = new WeakSet<object>();
   const pending: DocumentEntry[] = [[root, JSONPointer.Fragment]];

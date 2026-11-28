@@ -12,9 +12,11 @@ import type { ReferenceContext } from '../../../types/analysis';
 import type { BlueprintSchema } from '../../../types/schema';
 import { throwBlueprintError } from '../../../utils/diagnostics/throwBlueprintError';
 import { isBlueprintSchema } from './isBlueprintSchema';
+import { findAmbiguousIdentifier } from './resources/findAmbiguousIdentifier';
 import { findUnregisteredIdentifier } from './resources/findUnregisteredIdentifier';
 import { getResourceIndex } from './resources/getResourceIndex';
 import { readResourceScope } from './resources/readResourceScope';
+import { throwAmbiguousIdentifier } from './resources/throwAmbiguousIdentifier';
 
 /** A literal reference target in the authored document. */
 export interface ReferenceTarget {
@@ -58,22 +60,39 @@ export const resolveReference = (
       schemaPath,
       holderIdentifier,
     );
-  try {
-    const scope = readResourceScope(index, schemaPath);
-    let fragment = reference;
-    if (reference[0] !== JSONPointer.Fragment) {
-      const uri = new URL(reference, scope.uri);
-      fragment = uri.hash || JSONPointer.Fragment;
-      uri.hash = '';
-      const resource = index.resources.get(uri.href);
-      if (!resource)
-        throw new Error('The resource is outside the authored document.');
-      schema = resource.schema;
-      resourcePath = resource.schemaPath;
-    } else if (scope.schemaPath !== JSONPointer.Fragment) {
-      schema = scope.schema;
-      resourcePath = scope.schemaPath;
+  const scope = readResourceScope(index, schemaPath);
+  const holderAmbiguity = findAmbiguousIdentifier(index, scope);
+  if (holderAmbiguity)
+    return throwAmbiguousIdentifier(context, holderAmbiguity);
+
+  let fragment = reference;
+  if (reference[0] !== JSONPointer.Fragment) {
+    let uri: URL;
+    try {
+      uri = new URL(reference, scope.uri);
+    } catch (cause) {
+      return throwInvalidReference(context, reference, schemaPath, cause);
     }
+    fragment = uri.hash || JSONPointer.Fragment;
+    uri.hash = '';
+    const resource = index.resources.get(uri.href);
+    if (!resource)
+      return throwInvalidReference(
+        context,
+        reference,
+        schemaPath,
+        new Error('The resource is outside the authored document.'),
+      );
+    const uriAmbiguity = findAmbiguousIdentifier(index, resource);
+    if (uriAmbiguity) return throwAmbiguousIdentifier(context, uriAmbiguity);
+    schema = resource.schema;
+    resourcePath = resource.schemaPath;
+  } else if (scope.schemaPath !== JSONPointer.Fragment) {
+    schema = scope.schema;
+    resourcePath = scope.schemaPath;
+  }
+
+  try {
     const names = parseStandardPointer(fragment);
     pointer = joinPointerWithPrefixOf(fragment, names);
     for (let step = 0; step < names.length; step++) {
@@ -99,16 +118,15 @@ export const resolveReference = (
     if (resourcePath !== undefined)
       pointer = rebasePointer(pointer, JSONPointer.Fragment, resourcePath);
   } catch (cause) {
-    return throwBlueprintError(
-      FormErrorCode.UnknownJsonSchema,
-      schemaPath,
-      {
-        reference,
-        cause,
-        guidance: 'The reference must be a valid local schema pointer.',
-      },
-      context.options,
+    return throwInvalidReference(context, reference, schemaPath, cause);
+  }
+  if (index.ambiguousIdentifiers) {
+    const targetAmbiguity = findAmbiguousIdentifier(
+      index,
+      readResourceScope(index, pointer),
     );
+    if (targetAmbiguity)
+      return throwAmbiguousIdentifier(context, targetAmbiguity);
   }
   const targetIdentifier = findUnregisteredIdentifier(
     index,
@@ -122,19 +140,21 @@ export const resolveReference = (
       schemaPath,
       targetIdentifier,
     );
-  if (!isBlueprintSchema(schema))
+  if (!isBlueprintSchema(schema)) {
+    if (resourcePath !== undefined)
+      return throwInvalidReference(
+        context,
+        reference,
+        schemaPath,
+        new Error('The reference must identify a schema.'),
+      );
     return throwBlueprintError(
       FormErrorCode.UnknownJsonSchema,
       schemaPath,
-      resourcePath === undefined
-        ? { reference, guidance: 'The reference must identify a schema.' }
-        : {
-            reference,
-            cause: new Error('The reference must identify a schema.'),
-            guidance: 'The reference must be a valid local schema pointer.',
-          },
+      { reference, guidance: 'The reference must identify a schema.' },
       context.options,
     );
+  }
   return hasIntermediateReference
     ? { schema, schemaPath: pointer, hasIntermediateReference: true }
     : { schema, schemaPath: pointer };
@@ -159,6 +179,29 @@ const throwUnreadIdentifier = (
     FormErrorCode.UnknownJsonSchema,
     schemaPath,
     { reference, unregisteredIdentifierPath, guidance },
+    context.options,
+  );
+};
+
+/**
+ * Report a malformed reference or a reference to a resource outside the document.
+ * @param context - Analysis options controlling diagnostic handling.
+ * @param reference - Authored reference that could not be resolved.
+ * @param schemaPath - Canonical pointer of the reference holder.
+ * @param cause - The failure encountered before binding a local schema.
+ * @returns Never; the reference cannot be applied.
+ */
+const throwInvalidReference = (
+  context: ReferenceContext,
+  reference: string,
+  schemaPath: string,
+  cause: unknown,
+): never => {
+  const guidance = 'The reference must be a valid local schema pointer.';
+  return throwBlueprintError(
+    FormErrorCode.UnknownJsonSchema,
+    schemaPath,
+    { reference, cause, guidance },
     context.options,
   );
 };
