@@ -6,7 +6,7 @@ import {
   SCHEMA_SINGLE_KEYWORDS,
 } from '../../../../../constants/schemaKeywords';
 import type {
-  AnalysisContext,
+  ReferenceContext,
   SchemaResource,
   SchemaResourceIndex,
 } from '../../../../types/analysis';
@@ -19,7 +19,7 @@ import { resolveResourceIdentifier } from './resolveResourceIdentifier';
  * @returns Cached resource identities and lexical scopes, without external I/O.
  */
 export const getResourceIndex = (
-  context: AnalysisContext,
+  context: ReferenceContext,
 ): SchemaResourceIndex => {
   if (context.resourceIndex) return context.resourceIndex;
   const root: SchemaResource = {

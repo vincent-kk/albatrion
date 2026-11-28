@@ -79,9 +79,7 @@ const sequentialRoute = <Self extends FieldNodeRecord<Self>>(
       }
       if (!resolved) continue;
     }
-    if (
-      isOffUnionBranchIssue(issue, node, runtime.blueprint.fragments, isActive)
-    )
+    if (isOffUnionBranchIssue(issue, node, runtime.blueprint, isActive))
       continue;
     if (issue.rejectedKey) {
       while (node.__parent__ && node.__childrenByName__ === null)
