@@ -2,4 +2,4 @@
 "@canard/schema-form-ajv6-plugin": patch
 ---
 
-An error raised by a `false` schema reached through `$defs`, `dependentSchemas` or `prefixItems` is now reported at the value it rejects, as the AJV 8 plugin reports it, instead of at the parent value with a rejected key. A definition named like a keyword, such as `$defs.properties` or `$defs.items`, was read as that keyword, so the error appeared on the parent field; the three AJV plugins now turn the same validator error into the same issue.
+Errors from a `false` definition named `properties` or `items` under `$defs` now stay at the value they reject. The same applies to a schema under `dependentSchemas` whose name resembles a child keyword. An error at a `prefixItems` position is reported at its parent with the rejected position in `rejectedKey`. The AJV 6, 7 and 8 plugins now use the same schema location rules to make these placement decisions.
