@@ -118,12 +118,19 @@ it('keeps the document closed when a reference outside the keyword walk cannot r
 
 it.each([
   { name: 'a map member', extension: { properties: { $id: 'inner.json' } } },
+  { name: 'a dependentSchemas member', extension: { dependentSchemas: { $id: 'inner.json' } } },
+  { name: 'a $defs member', extension: { $defs: { $id: 'inner.json' } } },
   { name: 'default data', extension: { default: { $id: 'inner.json' } } },
   { name: 'const data', extension: { const: { $id: 'inner.json' } } },
   { name: 'enum data', extension: { enum: [{ $id: 'inner.json' }] } },
   { name: 'examples data', extension: { examples: [{ $id: 'inner.json' }] } },
 ])('keeps all issues for an identifier in $name', ({ extension }) => {
   expect(
-    readOpenRoots({ type: 'string', 'x-container': extension }),
+    readOpenRoots({
+      type: 'string',
+      'x-container': extension,
+      definitions: { resource: { $id: 'inner.json', type: 'string' } },
+      $ref: '#/definitions/resource',
+    }),
   ).toBeNull();
 });

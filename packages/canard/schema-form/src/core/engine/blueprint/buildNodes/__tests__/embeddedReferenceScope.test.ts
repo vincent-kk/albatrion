@@ -1,5 +1,7 @@
 import { expect, it } from 'vitest';
 
+import { FormErrorCode } from '@/schema-form/errors';
+
 import { blueprint } from '../../blueprint';
 import { createReferenceResolver } from '../utils/references/createReferenceResolver';
 
@@ -222,7 +224,7 @@ it.each([
     pointer: '#/definitions/Data/examples/0/H',
     data: { examples: [{ ...resource, H: fragmentReader }] },
   },
-])('binds in the root beneath $name', ({ pointer, extension, data }) => {
+])('refuses a pointer crossing an unread identifier in $name', ({ pointer, extension, data }) => {
   const schema = {
     $id: 'https://reference-scope.invalid/root.json',
     definitions: { T: rootTarget, Data: data ?? {} },
@@ -230,12 +232,11 @@ it.each([
     ...extension,
   };
 
-  const { root } = blueprint(schema);
-
-  expect(
-    root.declarations
-      .filter(({ schema }) => typeof schema === 'object' && 'pattern' in schema)
-      .map(({ schema, schemaPath }) => ({ schema, schemaPath })),
-  ).toEqual([{ schema: rootTarget, schemaPath: '#/definitions/T' }]);
+  expect(() => blueprint(schema)).toThrow(
+    expect.objectContaining({
+      code: FormErrorCode.UnknownJsonSchema,
+      details: expect.objectContaining({ reference: pointer }),
+    }),
+  );
   expect(createReferenceResolver(schema)('inner.json', '#')).toBeNull();
 });
