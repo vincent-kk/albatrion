@@ -2,6 +2,7 @@ import { isArray } from '@winglet/common-utils/filter';
 
 import { JSONPointer, appendSegment } from '@/schema-form/helpers/jsonPointer';
 
+import { FormErrorCode } from '../../../../../../../errors';
 import { SCHEMA_MAP_KEYWORDS } from '../../../../../constants/schemaKeywords';
 import { readSchemaIdentifierKeyword } from '../../../../../utils/schema/readSchemaIdentifierKeyword';
 import type { ReferenceContext } from '../../../../types/analysis';
@@ -9,6 +10,7 @@ import type {
   SchemaResource,
   SchemaResourceIndex,
 } from '../../../../types/references';
+import { throwBlueprintError } from '../../../../utils/diagnostics/throwBlueprintError';
 import { isBlueprintSchema } from '../isBlueprintSchema';
 import { resolveResourceIdentifier } from './resolveResourceIdentifier';
 
@@ -95,6 +97,18 @@ export const getResourceIndex = (
             context,
           ),
         };
+        const previous = resources.get(resource.uri);
+        if (previous && previous.schema !== value)
+          throwBlueprintError(
+            FormErrorCode.UnknownJsonSchema,
+            schemaPath,
+            {
+              identifier: resource.uri,
+              previousSchemaPath: previous.schemaPath,
+              guidance: `The resource identifier "${resource.uri}" is also registered at ${previous.schemaPath}.`,
+            },
+            context.options,
+          );
         if (schemaPath === JSONPointer.Fragment) root = resource;
         resources.set(resource.uri, resource);
         registrations.set(schemaPath, resource);
