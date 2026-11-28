@@ -36,7 +36,7 @@ describe('FieldNodeRevisionLedger initial previous reads', () => {
     expect(reads.bits / nodes).toBe(0);
   });
 
-  it('counts all 17 bit reads through the mocked constant for a distinct record inheriting it', () => {
+  it('counts all 18 bit reads through the mocked constant for a distinct record inheriting it', () => {
     reads.bits = 0;
     const previous: Readonly<Record<number, number>> = Object.create(
       EMPTY_REVISION_LEDGER,
@@ -45,11 +45,11 @@ describe('FieldNodeRevisionLedger initial previous reads', () => {
       previous,
       FieldNodeEventType.UpdateValue,
     );
-    expect(reads.bits).toBe(17);
+    expect(reads.bits).toBe(18);
     expect(ledger.read(-1)).toBe(1);
   });
 
-  it('still reads all 17 bits from a distinct plain previous record', () => {
+  it('still reads all 18 bits from a distinct plain previous record', () => {
     let count = 0;
     const previous = new Proxy(
       { [FieldNodeEventType.UpdateValue]: 7 },
@@ -64,7 +64,7 @@ describe('FieldNodeRevisionLedger initial previous reads', () => {
       previous,
       FieldNodeEventType.UpdateValue,
     );
-    expect(count).toBe(17);
+    expect(count).toBe(18);
     expect(ledger[FieldNodeEventType.UpdateValue]).toBe(8);
     expect(ledger.read(-1)).toBe(8);
     expect(previous[FieldNodeEventType.UpdateValue]).toBe(7);
