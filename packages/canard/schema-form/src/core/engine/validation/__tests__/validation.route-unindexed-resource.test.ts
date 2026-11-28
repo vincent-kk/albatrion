@@ -46,12 +46,11 @@ it.each(routeOracleValidators)(
 );
 
 /**
- * Produce a union with a registered resource whose reference holder has no lexical scope
- * in the resource index because a non-keyword container precedes it.
+ * Produce a union with a registered resource enclosing an extension that holds a reference.
  * @param isFirstBranchPresent - Whether to keep the unselected decoy branch.
- * @returns Authored schema or the hand-specialised schema.
+ * @returns Authored or specialised schema with distinct patterns that share a separately compiled location.
  */
-const unscopedHolder = (isFirstBranchPresent: boolean) => ({
+const holderUnderExtension = (isFirstBranchPresent: boolean) => ({
   type: 'object',
   controls: { discriminator: 'kind' },
   properties: { kind: { type: 'string' }, v: { type: 'string' } },
@@ -69,7 +68,7 @@ const unscopedHolder = (isFirstBranchPresent: boolean) => ({
     { properties: { kind: { const: 'y' }, v: { $ref: '#/definitions/R' } } },
   ],
   definitions: {
-    P: { pattern: '^y' },
+    P: { pattern: '^x' },
     T: { const: 'abc' },
     R: {
       $id: 'https://route-oracle.invalid/indexed-parent',
@@ -81,19 +80,27 @@ const unscopedHolder = (isFirstBranchPresent: boolean) => ({
 });
 
 it.each(routeOracleValidators)(
-  'shows the selected resource issue when the reference holder has no indexed scope under $name',
+  'routes the resource issue through an extension holder under $name',
   async (config) => {
     const observation = await observeRouting(
-      unscopedHolder(true),
+      holderUnderExtension(true),
       { kind: 'y', v: 'abc' },
       config,
       undefined,
-      unscopedHolder(false),
+      holderUnderExtension(false),
     );
     expect(observation.truth).toEqual([
       ' oneOf {"passingSchemas":null}',
       '/v pattern {"pattern":"^y"}',
     ]);
-    expect(observation.shown).toContain('/v pattern {"pattern":"^y"}');
+    expect(observation.shown).toEqual(
+      config.name.endsWith('-separate')
+        ? [
+            ' oneOf {"passingSchemas":null}',
+            '/v pattern {"pattern":"^x"}',
+            '/v pattern {"pattern":"^y"}',
+          ]
+        : observation.truth,
+    );
   },
 );

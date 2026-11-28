@@ -13,40 +13,55 @@ import type { BlueprintSchema } from '../../../types/schema';
 import { throwBlueprintError } from '../../../utils/diagnostics/throwBlueprintError';
 import { isBlueprintSchema } from './isBlueprintSchema';
 import { getResourceIndex } from './resources/getResourceIndex';
+import { readResourceScope } from './resources/readResourceScope';
+
+/** A literal reference target in the authored document. */
+export interface ReferenceTarget {
+  /** Target schema as authored. */
+  readonly schema: BlueprintSchema;
+  /** Canonical fragment pointer of the target in the authored document. */
+  readonly schemaPath: string;
+  /** Whether a step before the target reached an object holding its own reference. */
+  readonly traversesReference?: true;
+}
 
 /**
  * Resolve a local authored reference without expanding its target.
- * @param context - Root-local analysis state
- * @param reference - URI reference relative to the enclosing resource
- * @param schemaPath - Referring location used for errors
- * @returns Target schema and canonical authored JSON Pointer
+ * @param context - Root-local analysis state.
+ * @param reference - URI reference relative to the enclosing resource.
+ * @param schemaPath - Referring location used for scope and errors.
+ * @returns Literal target schema and its canonical authored JSON Pointer.
  */
 export const resolveReference = (
   context: ReferenceContext,
   reference: string,
   schemaPath: string,
-): { schema: BlueprintSchema; schemaPath: string } => {
+): ReferenceTarget => {
   let pointer: string;
   let schema: unknown = context.schema;
   let resourcePath: string | undefined;
+  let traversesReference = false;
   try {
+    const index = getResourceIndex(context);
+    const scope = readResourceScope(index, schemaPath);
     let fragment = reference;
-    if (context.resourceIndex || reference[0] !== JSONPointer.Fragment) {
-      const index = getResourceIndex(context);
-      const scope = index.scopes.get(schemaPath) ?? index.scopes.get('#');
-      if (!scope) throw new Error('The referring schema has no resource base.');
+    if (reference[0] !== JSONPointer.Fragment) {
       const uri = new URL(reference, scope.uri);
-      fragment = uri.hash || '#';
+      fragment = uri.hash || JSONPointer.Fragment;
       uri.hash = '';
-      const resource = index.resources.get(uri.href.replace(/#$/, ''));
+      const resource = index.resources.get(uri.href);
       if (!resource)
         throw new Error('The resource is outside the authored document.');
       schema = resource.schema;
       resourcePath = resource.schemaPath;
+    } else if (scope.schemaPath !== JSONPointer.Fragment) {
+      schema = scope.schema;
+      resourcePath = scope.schemaPath;
     }
     const names = parseStandardPointer(fragment);
     pointer = joinPointerWithPrefixOf(fragment, names);
-    for (const name of names) {
+    for (let step = 0; step < names.length; step++) {
+      const name = names[step];
       if (
         schema === null ||
         typeof schema !== 'object' ||
@@ -57,16 +72,16 @@ export const resolveReference = (
       }
       schema = Reflect.get(schema, name);
       if (
-        resourcePath === undefined &&
-        schema &&
+        step + 1 < names.length &&
+        schema !== null &&
         typeof schema === 'object' &&
-        (typeof Reflect.get(schema, '$id') === 'string' ||
-          typeof Reflect.get(schema, 'id') === 'string')
+        hasOwnProperty(schema, '$ref') &&
+        typeof Reflect.get(schema, '$ref') === 'string'
       )
-        getResourceIndex(context);
+        traversesReference = true;
     }
     if (resourcePath !== undefined)
-      pointer = rebasePointer(pointer, '#', resourcePath);
+      pointer = rebasePointer(pointer, JSONPointer.Fragment, resourcePath);
   } catch (cause) {
     return throwBlueprintError(
       FormErrorCode.UnknownJsonSchema,
@@ -92,5 +107,7 @@ export const resolveReference = (
           },
       context.options,
     );
-  return { schema, schemaPath: pointer };
+  return traversesReference
+    ? { schema, schemaPath: pointer, traversesReference: true }
+    : { schema, schemaPath: pointer };
 };

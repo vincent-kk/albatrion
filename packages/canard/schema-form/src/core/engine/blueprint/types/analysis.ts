@@ -8,6 +8,7 @@ import type {
   PropertyDeclaration,
   SchemaFragment,
 } from './node';
+import type { SchemaResourceIndex } from './references';
 import type { BlueprintSchema } from './schema';
 
 /** Writable construction view; public arrays and records are frozen at publication. */
@@ -40,17 +41,6 @@ export interface SchemaInput {
   fragment?: MutableFragment;
   isFragment?: boolean;
 }
-/** One embedded schema resource, addressed by its resolved identifier. */
-export interface SchemaResource {
-  schema: BlueprintSchema;
-  schemaPath: string;
-  uri: string;
-}
-/** Resource identities and lexical scopes, allocated only for embedded identifiers. */
-export interface SchemaResourceIndex {
-  resources: Map<string, SchemaResource>;
-  scopes: Map<string, SchemaResource>;
-}
 /** The part of an analysis that reference resolution reads: the authored root, its resource index and the diagnostic options. */
 export type ReferenceContext = Pick<
   AnalysisContext,
@@ -58,7 +48,7 @@ export type ReferenceContext = Pick<
 >;
 /** State owned by one invocation, never process-global or reused across roots. */
 export interface AnalysisContext {
-  /** Local authored resources, absent from ordinary root-pointer documents. */
+  /** Local authored resources, initialized when a reference or resource needs the index. */
   resourceIndex?: SchemaResourceIndex;
   /** Monotonic declaration evidence requiring child-target validation; never published. */
   hasChildTargets: boolean;

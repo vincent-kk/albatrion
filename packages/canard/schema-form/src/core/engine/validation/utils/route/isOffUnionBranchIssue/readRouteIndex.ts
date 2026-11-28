@@ -18,7 +18,7 @@ const indexes = new WeakMap<Blueprint, RouteIndex>();
 export const readRouteIndex = (blueprint: Blueprint): RouteIndex => {
   let index = indexes.get(blueprint);
   if (index) return index;
-  const references = collectReferenceChains(blueprint.schema);
+  const references = collectReferenceChains(blueprint);
   const chains = new Map<string, ReadingBase[]>();
   const bases: ReadingBase[] = [
     { schema: blueprint.schema, pointer: '#', isRootWithoutReference: true },

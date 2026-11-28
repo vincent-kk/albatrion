@@ -18,23 +18,20 @@ type DocumentEntry = [
  * Read the authored document by its own keys, including arrays and non-schema data.
  * @param root - Authored document.
  * @param scanned - Canonical positions already visited by the schema keyword walk.
- * @param occurrences - Resolved references found by the schema keyword walk.
- * @param resolve - Analysis resolver and its exact resource scope lookup.
+ * @param resolve - Analysis resolver and its registration and dialect lookups.
  * @returns Roots opened by resolvable references missed by the walk, or null when
- *   dynamic resolution or unreliable embedded resource scopes make every object open.
+ *   dynamic references, unregistered identifiers or intermediate references open every object.
  */
 export const readDocumentReferenceGuards = (
   root: BlueprintSchema,
   scanned: ReadonlyMap<string, boolean>,
-  occurrences: readonly { readonly pointer: string }[],
   resolve: ReturnType<typeof createReferenceResolver>,
 ): ReadonlySet<string> | null => {
   const roots = new Set<string>();
   if (typeof root !== 'object') return roots;
-  if (resolve.readScope(JSONPointer.Fragment) === undefined) return null;
+  if (!resolve.hasResourceIndex) return null;
   const ancestors = new WeakSet<object>();
   const pending: DocumentEntry[] = [[root, JSONPointer.Fragment, undefined]];
-  let hasEmbeddedIdentifier = false;
   for (let entry = pending.pop(); entry; entry = pending.pop()) {
     const [value, pointer, inheritedDialect, isExit] = entry;
     if (isExit) {
@@ -47,24 +44,22 @@ export const readDocumentReferenceGuards = (
       typeof Reflect.get(value, '$recursiveRef') === 'string'
     )
       return null;
-    const declaredDialect: unknown = Reflect.get(value, '$schema');
-    const dialect =
-      typeof declaredDialect === 'string' &&
-      resolve.readScope(pointer) !== undefined
-        ? declaredDialect
-        : inheritedDialect;
+    const dialect = resolve.readDeclaredDialect(pointer) ?? inheritedDialect;
     const identifier: unknown = Reflect.get(
       value,
       readSchemaIdentifierKeyword(dialect),
     );
-    if (pointer !== JSONPointer.Fragment && typeof identifier === 'string') {
-      if (resolve.readScope(pointer) !== pointer) return null;
-      hasEmbeddedIdentifier = true;
-    }
+    if (
+      pointer !== JSONPointer.Fragment &&
+      typeof identifier === 'string' &&
+      !resolve.isRegisteredResource(pointer)
+    )
+      return null;
     if (!scanned.has(pointer)) {
       const reference: unknown = Reflect.get(value, '$ref');
       if (typeof reference === 'string') {
         const target = resolve(reference, pointer);
+        if (target?.traversesReference) return null;
         if (target) roots.add(target.schemaPath);
       }
     }
@@ -74,10 +69,5 @@ export const readDocumentReferenceGuards = (
       if (child !== null && typeof child === 'object')
         pending.push([child, appendSegment(pointer, key), dialect]);
   }
-  if (
-    hasEmbeddedIdentifier &&
-    occurrences.some(({ pointer }) => resolve.readScope(pointer) === undefined)
-  )
-    return null;
   return roots;
 };

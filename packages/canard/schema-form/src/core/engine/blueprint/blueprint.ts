@@ -136,6 +136,10 @@ export const blueprint = (
     dependencies: context.dependencies ?? Object.create(null),
     expressions,
   };
+  if (context.resourceIndex)
+    Object.defineProperty(result, 'resourceIndex', {
+      value: context.resourceIndex,
+    });
   const fixedFirstLoadPlan = buildFixedFirstLoadPlan(
     result,
     context.isStaticFirstLoad,
