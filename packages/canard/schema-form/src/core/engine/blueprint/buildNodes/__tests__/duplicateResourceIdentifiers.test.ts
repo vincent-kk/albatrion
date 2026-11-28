@@ -1,0 +1,77 @@
+import { expect, it } from 'vitest';
+
+import { FormErrorCode } from '@/schema-form/errors';
+
+import { blueprint } from '../../blueprint';
+
+/** URI reused by the selected branch's copy and the registered resource. */
+const identifier = 'other.json';
+/** Path of the registered resource in the union document. */
+const registered = '#/definitions/o';
+/** Selected branch's copy of the resource, with a distinct field constraint. */
+const copy = {
+  $id: identifier,
+  definitions: { T: { maxLength: 5 } },
+  h: { $ref: '#/definitions/T' },
+};
+
+it.each([
+  { path: '#/x-list/0', extension: { 'x-list': [copy] } },
+  {
+    path: '#/x-ext/format',
+    extension: { 'x-ext': { format: copy } },
+  },
+])('names both duplicate resource locations when the selected branch reaches $path', ({ path, extension }) => {
+  const schema = {
+    $schema: 'http://json-schema.org/draft-07/schema#',
+    $id: 'https://hidden.invalid/root.json',
+    type: 'object',
+    controls: { discriminator: 'kind' },
+    properties: { kind: { type: 'string' }, value: { type: 'string' } },
+    oneOf: [
+      {
+        properties: {
+          kind: { enum: ['other'] },
+          value: { $ref: 'other.json#/definitions/T' },
+        },
+      },
+      {
+        properties: {
+          kind: { enum: ['selected'] },
+          value: { $ref: path + '/h' },
+        },
+      },
+    ],
+    definitions: {
+      o: { $id: identifier, definitions: { T: { pattern: '^selected$' } } },
+    },
+    ...extension,
+  };
+
+  expect(() => blueprint(schema)).toThrow(
+    expect.objectContaining({
+      code: FormErrorCode.UnknownJsonSchema,
+      message: expect.stringMatching(new RegExp(
+        `(?=.*${registered})(?=.*${path})`,
+      )),
+    }),
+  );
+});
+
+it('names both duplicate resource locations at schema-keyword positions', () => {
+  const schema = {
+    $id: 'https://hidden.invalid/root.json',
+    definitions: {
+      a: { $id: identifier, type: 'string' },
+      b: { $id: './other.json', type: 'string', maxLength: 5 },
+    },
+    $ref: '#/definitions/a',
+  };
+
+  expect(() => blueprint(schema)).toThrow(
+    expect.objectContaining({
+      code: FormErrorCode.UnknownJsonSchema,
+      message: expect.stringMatching(/(?=.*#\/definitions\/a)(?=.*#\/definitions\/b)/),
+    }),
+  );
+});
