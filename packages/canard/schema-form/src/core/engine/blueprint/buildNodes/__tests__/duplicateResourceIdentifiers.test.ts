@@ -110,3 +110,56 @@ it.each([
     );
   },
 );
+
+it('refuses an ambiguous URI even when its fragment lands in a unique nested resource', () => {
+  const schema = {
+    $id: 'https://nested-identifier.invalid/root.json',
+    $ref: 'other.json#/definitions/target',
+    definitions: {
+      a: {
+        $id: identifier,
+        definitions: { target: { $id: 'first.json', type: 'string' } },
+      },
+      b: {
+        $id: identifier,
+        definitions: { target: { $id: 'second.json', type: 'string' } },
+      },
+    },
+  };
+
+  expect(() => blueprint(schema)).toThrow(
+    expect.objectContaining({
+      code: FormErrorCode.UnknownJsonSchema,
+      message: expect.stringMatching(
+        /(?=.*#\/definitions\/a)(?=.*#\/definitions\/b)/,
+      ),
+    }),
+  );
+});
+
+it('refuses an ambiguous holder scope even when its target is a unique nested resource', () => {
+  const schema = {
+    $id: 'https://nested-identifier.invalid/root.json',
+    type: 'object',
+    properties: {
+      a: {
+        $id: identifier,
+        allOf: [{ $ref: '#/definitions/target' }],
+        definitions: { target: { $id: 'first.json', type: 'string' } },
+      },
+      b: {
+        $id: identifier,
+        type: 'string',
+      },
+    },
+  };
+
+  expect(() => blueprint(schema)).toThrow(
+    expect.objectContaining({
+      code: FormErrorCode.UnknownJsonSchema,
+      message: expect.stringMatching(
+        /(?=.*#\/properties\/a)(?=.*#\/properties\/b)/,
+      ),
+    }),
+  );
+});
