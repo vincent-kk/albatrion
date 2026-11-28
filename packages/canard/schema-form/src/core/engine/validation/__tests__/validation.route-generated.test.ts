@@ -225,3 +225,12 @@ it('writes the same issues for a seed under the AJV 6, 7 and 8 plugins of draft-
   }
   expect(differences).toStrictEqual(pinnedWritten);
 }, 120_000);
+
+it('shows real issues at undefined positions on the nearest node and excludes unselected issues from every nested list', async () => {
+  const differences = new Map<string, GeneratedRouting['nestedDifferences']>();
+  for (const config of routeOracleValidators) {
+    const { nestedDifferences } = await observe(config);
+    if (nestedDifferences.size) differences.set(config.name, nestedDifferences);
+  }
+  expect(differences).toEqual(new Map());
+}, 120_000);
