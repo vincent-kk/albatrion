@@ -1,6 +1,7 @@
 import { hasOwnProperty } from '@winglet/common-utils/lib';
 
 import { OutsideReferenceError } from './OutsideReferenceError';
+import { append } from './append';
 import { bindWatches } from './bindWatches';
 import { compileCondition } from './compileCondition';
 import { compileExpression } from './compileExpression';
@@ -64,6 +65,7 @@ export function compileSchema(schema: Schema): Template {
    * Bind object keys before walking declarations, including forward gate targets.
    * @param input - One field schema in the properties or items tree.
    * @param isBase - Whether the field exists outside a host gate.
+   * @param schemaPath - Authored pointer fragment for this occurrence.
    * @returns Template whose authored controls have yet to be compiled.
    */
   function structure(
@@ -87,12 +89,34 @@ export function compileSchema(schema: Schema): Template {
       ))
         template.properties.set(
           name,
-          structure(
-            child,
-            true,
-            schemaPath + '/properties/' + escapeSchemaKey(name),
-          ),
+          structure(child, true, append(schemaPath + '/properties', name)),
         );
+    const options = schema.options;
+    if (isRecord(options) && hasOwnProperty(options, 'virtual')) {
+      const groups = requireRecord(options.virtual, 'options.virtual');
+      for (const [name, input] of Object.entries(groups)) {
+        const group = requireRecord(input, 'options.virtual.' + name);
+        allow(group, ['fields', 'controls']);
+        const members = group.fields;
+        if (
+          !Array.isArray(members) ||
+          new Set(members).size !== members.length ||
+          !Array.from(members).every((member) => typeof member === 'string') ||
+          template.properties.has(name)
+        )
+          throw new OutsideReferenceError(
+            'options.virtual.' + name + '.fields',
+          );
+        const view = structure(
+          {},
+          true,
+          append(schemaPath + '/options/virtual', name),
+        );
+        view.schema = group;
+        view.virtualMembers = members;
+        template.properties.set(name, view);
+      }
+    }
     if (hasOwnProperty(schema, 'prefixItems')) {
       if (!Array.isArray(schema.prefixItems) || template.properties.size > 0)
         throw new OutsideReferenceError('prefixItems');
@@ -123,7 +147,8 @@ export function compileSchema(schema: Schema): Template {
       if (key === 'properties') {
         const properties = requireRecord(value, key);
         for (const [name, child] of template.properties)
-          if (child.isBase) field(properties[name], child);
+          if (child.isBase && !child.virtualMembers)
+            field(properties[name], child);
       }
       if (key === 'items' && template.items) field(value, template.items);
       if (key === 'prefixItems' && Array.isArray(value))
@@ -160,6 +185,16 @@ export function compileSchema(schema: Schema): Template {
           template.base,
           facets({ [key]: value }, () => order++, template.schemaPath),
         );
+      if (key === 'options')
+        for (const child of template.properties.values())
+          if (child.virtualMembers) {
+            const controls = child.schema.controls ?? {};
+            allow(requireRecord(controls, 'options.virtual.controls'), [
+              'active',
+              'injectTo',
+            ]);
+            field({ controls }, child);
+          }
       if (key === 'allOf') {
         if (!Array.isArray(value)) throw new OutsideReferenceError(key);
         for (const [index, entry] of value.entries())
@@ -168,6 +203,14 @@ export function compileSchema(schema: Schema): Template {
           );
       }
     }
+    for (const [name, group] of template.properties)
+      if (
+        group.virtualMembers?.some((member) => {
+          const target = template.properties.get(member);
+          return !target || target.virtualMembers !== undefined;
+        })
+      )
+        throw new OutsideReferenceError('options.virtual.' + name + '.fields');
     return template;
   }
 
@@ -175,6 +218,7 @@ export function compileSchema(schema: Schema): Template {
    * Bind one host selector to the fields that receive its overlays.
    * @param host - Field carrying the allOf.
    * @param input - The gated schema entry.
+   * @param schemaPath - Authored pointer fragment for the gate.
    * @returns Selector with the true and false contribution lists.
    */
   function gate(host: Template, input: Value, schemaPath: string): Gate {
@@ -213,6 +257,7 @@ export function compileSchema(schema: Schema): Template {
    * Bind each property patch to a template, admitting gate-only fields as needed.
    * @param host - Template whose property keys the branch addresses.
    * @param input - The branch schema containing the property patches.
+   * @param schemaPath - Authored pointer fragment for the branch.
    * @returns Facets and target predicates in authored order.
    */
   function overlays(
@@ -226,6 +271,8 @@ export function compileSchema(schema: Schema): Template {
       requireRecord(branch.properties ?? {}, 'properties'),
     ).map(([name, value]) => {
       const patch = requireRecord(value, 'properties');
+      if (isRecord(patch.options) && hasOwnProperty(patch.options, 'virtual'))
+        throw new OutsideReferenceError('overlay options.virtual');
       allow(patch, [
         'type',
         'default',
@@ -235,7 +282,7 @@ export function compileSchema(schema: Schema): Template {
         ...validationKeywords,
       ]);
       let target = host.properties.get(name);
-      const patchPath = schemaPath + '/properties/' + escapeSchemaKey(name);
+      const patchPath = append(schemaPath + '/properties', name);
       if (!target) {
         target = field({}, structure({}, false, patchPath));
         host.properties.set(name, target);
@@ -257,18 +304,10 @@ export function compileSchema(schema: Schema): Template {
 }
 
 /**
- * Escape an authored property name for its position in a schema pointer.
- * @param name - Unescaped schema property key.
- * @returns One JSON Pointer token.
- */
-function escapeSchemaKey(name: string): string {
-  return name.replace(/~/g, '~0').replace(/\//g, '~1');
-}
-
-/**
  * Decode controls and selectable field metadata.
  * @param schema - A field's settings, excluding structure.
  * @param next - Sequence allocator for rule identities.
+ * @param schemaPath - Authored pointer fragment for these settings.
  * @returns Changing facets in authored order.
  */
 function facets(
@@ -349,6 +388,7 @@ function facets(
 /**
  * Decode a base or overlay predicate when authored.
  * @param controls - Controls on the target field.
+ * @param schemaPath - Authored pointer fragment for the controlled field.
  * @returns Admission condition or undefined for no contribution.
  */
 function active(controls: Schema, schemaPath: string): Expression | undefined {

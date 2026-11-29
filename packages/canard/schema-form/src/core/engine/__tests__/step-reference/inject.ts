@@ -5,7 +5,7 @@ import { isRecord } from './isRecord';
 import { pointer } from './pointer';
 import type { Projection } from './project';
 import { reactionCharge } from './reactionCharge';
-import { readFormOutput } from './readFormOutput';
+import { readProjection } from './readProjection';
 import { same } from './same';
 import type { Emission } from './traceTypes';
 import type {
@@ -74,14 +74,14 @@ export function inject(
     const reading = projection.readings.get(field.path);
     if (!reading?.isLive) return [];
     const previous = context.seen.get(field.slot.instance);
-    const value = readFormOutput(
-      projection.readings.get('')?.output,
-      field.path,
-    );
+    const value = readProjection(projection, field.path);
+    const previousValue = field.template.virtualMembers
+      ? previous?.value
+      : previous?.output;
     return (projection.selected.get(field.slot.id)?.handlers ?? []).flatMap(
       (handler) => {
         const isNewAttachment = !previous?.handlers?.includes(handler.order);
-        if (!isNewAttachment && same(previous?.output, value)) return [];
+        if (!isNewAttachment && same(previousValue, value)) return [];
         return [
           {
             field,

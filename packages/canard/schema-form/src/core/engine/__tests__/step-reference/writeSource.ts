@@ -46,6 +46,10 @@ export function writeSource(
   let slot = root;
   let template = schema;
   for (const token of write.path.slice(1).split('/')) {
+    if (template.virtualMembers)
+      throw new OutsideReferenceError(
+        'write below virtual group: ' + write.path,
+      );
     const name = token.replace(/~1/g, '/').replace(/~0/g, '~');
     if (isArrayTemplate(template) && /^(0|[1-9][0-9]*)$/.test(name)) {
       const index = Number(name);
@@ -95,6 +99,7 @@ function replace(
   value: Value,
   context: WriteContext,
 ): void {
+  if (template.virtualMembers) return;
   if (
     context.defaultMode === 'fill' &&
     slot.raw !== undefined &&

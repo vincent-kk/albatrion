@@ -1,6 +1,7 @@
 import { components } from './components';
 import { declarations } from './declarations';
 import type { Field } from './types';
+import { withVirtualDependencies } from './withVirtualDependencies';
 
 /**
  * Resolve the paths each selectable default reads through the Solve graph.
@@ -10,7 +11,7 @@ import type { Field } from './types';
 export function defaultDependencies(
   fields: Field[],
 ): ReadonlyMap<string, ReadonlySet<string>> {
-  const rules = declarations(fields);
+  const rules = withVirtualDependencies(declarations(fields), fields);
   const groups = components(rules, fields);
   const inputsByTarget = new Map<string, Set<string>>();
   for (const [index, group] of groups.entries()) {

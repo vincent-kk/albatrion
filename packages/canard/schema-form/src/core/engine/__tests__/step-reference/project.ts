@@ -1,3 +1,4 @@
+import { append } from './append';
 import { canonicalValue } from './canonicalValue';
 import { isArrayTemplate } from './isArrayTemplate';
 import { isRecord } from './isRecord';
@@ -50,6 +51,8 @@ export interface Projection {
   raw: Map<number, Value>;
   /** Lengths admitted by this Solve, including formula-provided shape. */
   arraySizes: Map<number, number>;
+  /** Addresses of source-less tuple views at this layout. */
+  virtualPaths: Set<string>;
 }
 
 /** Unconstrained schema admits each JSON kind. */
@@ -73,7 +76,10 @@ export function project(fields: Field[], effects: Effects): Projection {
   const selected = new Map<number, Facets>();
   const lives = new Map<number, boolean>();
   for (const field of fields) {
-    selected.set(field.slot.id, { ...field.template.base });
+    selected.set(field.slot.id, {
+      ...field.template.base,
+      schema: field.template.schema,
+    });
     lives.set(
       field.slot.id,
       field.template.isBase &&
@@ -91,19 +97,30 @@ export function project(fields: Field[], effects: Effects): Projection {
             ? intersectTypes(target.types, types)
             : types;
         Object.assign(target, settings);
-        if (schema)
+        if (schema) {
+          const controls = asRecord(schema.controls);
+          const options = asRecord(schema.options);
           target.schema = {
             ...target.schema,
             ...schema,
-            controls: {
-              ...asRecord(target.schema?.controls),
-              ...asRecord(schema.controls),
-            },
-            options: {
-              ...asRecord(target.schema?.options),
-              ...asRecord(schema.options),
-            },
+            ...(controls === undefined
+              ? {}
+              : {
+                  controls: {
+                    ...asRecord(target.schema?.controls),
+                    ...controls,
+                  },
+                }),
+            ...(options === undefined
+              ? {}
+              : {
+                  options: {
+                    ...asRecord(target.schema?.options),
+                    ...options,
+                  },
+                }),
           };
+        }
         if (handlers)
           target.handlers = [...(target.handlers ?? []), ...handlers];
       }
@@ -117,6 +134,7 @@ export function project(fields: Field[], effects: Effects): Projection {
     base: new Map(),
     raw: new Map(),
     arraySizes: new Map(),
+    virtualPaths: new Set(),
   };
   for (const { instance, result } of effects.computed.values()) {
     if (selected.get(instance)?.derived?.order === result.key.declaration)
@@ -124,9 +142,18 @@ export function project(fields: Field[], effects: Effects): Projection {
   }
   const root = fields[0];
   if (root) visit(root, true);
-  for (const field of fields)
-    if (projection.readings.get(field.path)?.output === undefined)
-      projection.raw.delete(field.slot.id);
+  for (const field of fields) {
+    const reading = projection.readings.get(field.path);
+    if (reading?.output === undefined) projection.raw.delete(field.slot.id);
+    if (!field.template.virtualMembers || !field.parent) continue;
+    projection.virtualPaths.add(field.path);
+    if (!reading?.isLive) continue;
+    const owner = field.parent.path;
+    reading.value = field.template.virtualMembers.map((member) => {
+      const constituent = projection.readings.get(append(owner, member));
+      return constituent?.isLive ? constituent.value : undefined;
+    });
+  }
   return projection;
 
   /**
@@ -144,15 +171,14 @@ export function project(fields: Field[], effects: Effects): Projection {
     const { id, raw } = field.slot;
     const facets = selected.get(id) ?? {};
     const hasArray = isArrayTemplate(field.template);
+    const hasObject =
+      field.template.properties.size > 0 ||
+      isRecord(field.template.schema.properties);
     const fixed = field.template.prefixItems?.length ?? 0;
     const hasTypeConflict = facets.types?.length === 0;
     const declaredTypes: readonly Kind[] =
       (hasTypeConflict ? field.template.base.types : facets.types) ??
-      (hasArray
-        ? ['array']
-        : field.template.properties.size > 0
-          ? ['object']
-          : allKinds);
+      (hasArray ? ['array'] : hasObject ? ['object'] : allKinds);
     const types: readonly Kind[] =
       facets.nullable && !declaredTypes.includes('null')
         ? [...declaredTypes, 'null']
@@ -168,7 +194,7 @@ export function project(fields: Field[], effects: Effects): Projection {
     const input = derived ? derived.value : base;
     const acceptsObject =
       types.includes('object') &&
-      (field.template.properties.size > 0 ||
+      (hasObject ||
         types.every((type) => type === 'object' || type === 'null'));
     const acceptsArray = types.includes('array') && hasArray;
     const fitsObject = input === undefined || isRecord(input);
@@ -205,6 +231,7 @@ export function project(fields: Field[], effects: Effects): Projection {
         isDerivedBase ? { value: childValue } : undefined,
       );
     });
+    if (field.template.virtualMembers) return reading;
     let value = readInput(input, types);
     let output = value;
     if (acceptsObject && fitsObject) {

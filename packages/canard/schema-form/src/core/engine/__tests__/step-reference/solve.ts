@@ -6,7 +6,7 @@ import { keptSource } from './keptSource';
 import { project } from './project';
 import type { Contribution, Effects, Projection } from './project';
 import { readAddress } from './readAddress';
-import { readFormOutput } from './readFormOutput';
+import { readProjection } from './readProjection';
 import { same } from './same';
 import { solveFacts } from './solveFacts';
 import type { TraceListener } from './traceTypes';
@@ -20,6 +20,7 @@ import type {
   Result,
   Value,
 } from './types';
+import { withVirtualDependencies } from './withVirtualDependencies';
 
 /** Operation context held constant during a single Solve. */
 export interface SolveContext {
@@ -78,7 +79,12 @@ export function solve(fields: Field[], context: SolveContext): Solved {
   let projection = project(fields, effects);
   let gateDecisions = new Map<string, GateDecision>();
 
-  const graph = components(rules, fields, context.loadInitial !== undefined);
+  const dependencies = withVirtualDependencies(rules, fields);
+  const graph = components(
+    dependencies,
+    fields,
+    context.loadInitial !== undefined,
+  );
   const remaining = new Set(graph.keys());
   const blocked = new Set<number>();
   const failed: number[] = [];
@@ -124,11 +130,11 @@ export function solve(fields: Field[], context: SolveContext): Solved {
       gateDecisions,
       error: { kind: 'solve', members },
     };
-    context.trace?.(solveFacts(rules, graph, swept, result));
+    context.trace?.(solveFacts(dependencies, graph, swept, result));
     return result;
   }
   const result = { effects, projection, gateDecisions };
-  context.trace?.(solveFacts(rules, graph, swept, result));
+  context.trace?.(solveFacts(dependencies, graph, swept, result));
   return result;
 
   /**
@@ -306,9 +312,7 @@ export function solve(fields: Field[], context: SolveContext): Solved {
    * @returns The input to the current declaration.
    */
   function read(path: string): Value {
-    return path === '@'
-      ? context.context
-      : readFormOutput(projection.readings.get('')?.output, path);
+    return path === '@' ? context.context : readProjection(projection, path);
   }
 
   /**

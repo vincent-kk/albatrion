@@ -7,6 +7,7 @@ import { chooseDefault } from './chooseDefault';
 import { compileSchema } from './compileSchema';
 import { createSlot } from './createSlot';
 import { editArray } from './editArray';
+import { expandVirtualWrite } from './expandVirtualWrite';
 import { formContext } from './formContext';
 import { indexReadings } from './indexReadings';
 import { initialSources } from './initialSources';
@@ -414,7 +415,9 @@ export function step(
         : undefined;
     let changed = false;
     lineage = new Map();
-    for (const write of writes) {
+    for (const write of writes.flatMap((entry) =>
+      expandVirtualWrite(template, entry),
+    )) {
       const path = pointer('', write.path);
       const output = working.read(path);
       const value =

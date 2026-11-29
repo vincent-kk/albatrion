@@ -13,6 +13,7 @@ export function compileOptions(
   if (!isRecord(input)) throw new OutsideReferenceError('options');
   const result: Pick<Facets, 'omitEmpty' | 'omitTrailingEmpty'> = {};
   for (const [name, value] of Object.entries(input)) {
+    if (name === 'virtual' && isRecord(value)) continue;
     if (
       (name !== 'omitEmpty' && name !== 'omitTrailingEmpty') ||
       typeof value !== 'boolean'

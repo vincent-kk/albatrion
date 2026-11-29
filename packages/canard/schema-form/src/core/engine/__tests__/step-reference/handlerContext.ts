@@ -41,6 +41,7 @@ export function handlerContext(
     const facets = projection.selected.get(node.slot.id);
     const reading = projection.readings.get(node.path);
     const authored = node.template.schema;
+    if (node.template.virtualMembers) return { ...authored, type: 'virtual' };
     const types = reading?.types;
     const type =
       typeof authored.type === 'string' && types?.[0] === authored.type

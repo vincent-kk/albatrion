@@ -119,6 +119,8 @@ export interface Template {
   schema: Schema;
   /** Pointer fragment locating the field's authored schema. */
   schemaPath: string;
+  /** Ordered sibling keys addressed by a virtual view. */
+  virtualMembers?: readonly string[];
   /** Field order used for defaults and structural placement. */
   order: number;
   /** Whether the original properties table admits this field. */
