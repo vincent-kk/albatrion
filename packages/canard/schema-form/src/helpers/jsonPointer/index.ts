@@ -18,6 +18,7 @@ export { joinPointer } from './utils/joinPointer';
 export { joinPointerWithPrefixOf } from './utils/joinPointerWithPrefixOf';
 export { isDescendantPath } from './utils/isDescendantPath';
 export { resolvePointer } from './utils/resolvePointer';
+export { resolveWriteSegments } from './utils/resolveWriteSegments';
 export { readPointerSegment } from './utils/readPointerSegment';
 export { readFormattedPointerSegment } from './utils/readFormattedPointerSegment';
 export { readFormattedNameSegment } from './utils/readFormattedNameSegment';

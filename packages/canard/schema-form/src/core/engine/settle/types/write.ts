@@ -14,10 +14,10 @@ export type WriteTarget =
     }
   | {
       /**
-       * Absolute authored pointer whose segment kinds are bound at application.
-       * An earlier write in the layer may have created or replaced its container.
+       * Absolute decoded names in data order. Application decides whether each
+       * name is an object key or an array position using the working container.
        */
-      readonly pointer: string;
+      readonly segments: readonly string[];
     };
 
 /** An input handled by the operation's single value-application path. */

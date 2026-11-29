@@ -19,8 +19,10 @@ export function invokeInjectLayer(
   const writes: InjectReturns['writes'][number][] = [];
   const evaluations: InjectReturns['evaluations'][number][] = [];
   for (const attachment of firing) {
-    const value = fields.get(attachment.rule.instance)?.output;
-    const evaluated = invokeInject(attachment, value);
+    const evaluated = invokeInject(
+      attachment,
+      fields.get(attachment.rule.instance),
+    );
     for (const write of evaluated.writes) writes.push(write);
     evaluations.push(evaluated.evaluation);
   }

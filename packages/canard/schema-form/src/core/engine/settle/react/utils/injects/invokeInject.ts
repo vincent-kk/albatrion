@@ -3,10 +3,12 @@ import { cloneLite } from '@winglet/common-utils/object';
 
 import { FormErrorCode, SchemaFormError } from '@/schema-form/errors';
 
-import type { ModelValue } from '../../../types/modelData';
 import type { InjectReturns } from '../../../types/reactions';
 import type { DeclarationEvaluation } from '../../../types/settlementFailure';
-import type { InjectAttachment } from '../../../types/solvedState';
+import type {
+  FieldReading,
+  InjectAttachment,
+} from '../../../types/solvedState';
 import { isolateHandlerContext } from './isolateHandlerContext';
 import { normalizeInjectWrites } from './normalizeInjectWrites';
 
@@ -21,20 +23,27 @@ interface InjectEvaluation {
 /**
  * Run one handler against private data and attribute an exception to its rule.
  * @param attachment - Charged declaration with context from the shared observation.
- * @param value - Published reading of the source field, possibly absent.
+ * @param reading - Published value and address of the attached field.
  * @returns All entries from this call or one failure outcome and no entries.
  */
 export function invokeInject(
   attachment: InjectAttachment,
-  value: ModelValue,
+  reading: FieldReading | undefined,
 ): InjectEvaluation {
   const { context, handler, rule } = attachment;
   const { instance, declaration, schemaPath } = rule;
   const evaluation = { instance, declaration };
   try {
-    const returned = handler(cloneLite(value), isolateHandlerContext(context));
+    const returned = handler(
+      cloneLite(reading?.output),
+      isolateHandlerContext(context),
+    );
     return {
-      writes: normalizeInjectWrites(returned, context.dataPath, rule),
+      writes: normalizeInjectWrites(
+        returned,
+        reading?.path ?? EMPTY_ARRAY,
+        rule,
+      ),
       evaluation,
     };
   } catch (cause) {

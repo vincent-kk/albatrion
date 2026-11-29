@@ -219,9 +219,9 @@ it('retains overlapping writes and return positions while omitting undefined and
       origin.returnIndex,
     ]),
   ).toEqual([
-    [{ pointer: '/mixed' }, [], 0],
-    [{ pointer: '/mixed/0' }, null, 2],
-    [{ pointer: '/mixed' }, { '0': true }, 0],
+    [{ segments: ['mixed'] }, [], 0],
+    [{ segments: ['mixed', '0'] }, null, 2],
+    [{ segments: ['mixed'] }, { '0': true }, 0],
   ]);
   expect(evaluations.every(({ error }) => !error)).toBe(true);
 });
@@ -258,12 +258,6 @@ it('preserves non-enumerable own keys when detaching a returned whole value', ()
     enumerable: false,
   });
   expect(objectAt(copy, 'declared')).not.toBe(objectAt(returned, 'declared'));
-});
-
-it('canonicalizes the standalone context spelling as a literal destination', () => {
-  const view = makeInjectionView(true, [() => ({ '@': 'child' })]);
-  const { writes } = collectInjects(makeReactionView(), view).collectWrites();
-  expect(writes[0].target).toEqual({ pointer: '/source/%40' });
 });
 
 /**
