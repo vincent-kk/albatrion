@@ -71,16 +71,33 @@ export interface FieldReading {
   readonly context: HandlerContext;
 }
 
-/** Frozen public readings. Missing lifetime entries are inactive, even at a reused address. */
-export interface PublishedReadings {
+/**
+ * Frozen public readings. Missing lifetime entries are inactive, even at a reused address.
+ * @typeParam Fields - Lifetime-indexed role view or identity-ordered replay snapshot.
+ */
+export interface PublishedReadings<
+  Fields extends
+    | ReadonlyMap<InstanceId, FieldReading>
+    | readonly FieldReading[] = ReadonlyMap<InstanceId, FieldReading>,
+> {
   /** Root output captured independently of subsequent calculation. */
   readonly output: ModelValue;
-  /** All live per-instance readings of this boundary. */
-  readonly fields: readonly FieldReading[];
+  /**
+   * Live readings with frozen values. A map can be a lazy adapter over versioned
+   * records. Consumers use keyed reads and make no assumption about materialization.
+   */
+  readonly fields: Fields;
 }
 
-/** Previous successful commit, previous Solve, or the state a layer last read. */
-export interface SolvedBaseline extends PublishedReadings {
+/**
+ * Previous successful commit, previous Solve, or the state a layer last read.
+ * @typeParam Fields - Lifetime-indexed role view or identity-ordered replay snapshot.
+ */
+export interface SolvedBaseline<
+  Fields extends
+    | ReadonlyMap<InstanceId, FieldReading>
+    | readonly FieldReading[] = ReadonlyMap<InstanceId, FieldReading>,
+> extends PublishedReadings<Fields> {
   /** Form context at this boundary, including the context of a field that later leaves. */
   readonly context: Readonly<Record<string, ModelData>>;
 }

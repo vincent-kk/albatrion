@@ -82,8 +82,11 @@ export interface SolveInput {
   readonly blueprint: Blueprint;
   /** Current form context, including authored pure functions. */
   readonly context: Readonly<Record<string, ModelData>>;
-  /** The installed store after this step's writes. */
-  readonly sources: readonly FieldSource[];
+  /**
+   * Installed store after this step's writes, keyed by stable slot. An adapter
+   * can read frozen sources lazily over records. Solve uses keyed reads.
+   */
+  readonly sources: ReadonlyMap<string, FieldSource>;
   /** Working keys and flags immediately before evaluation. */
   readonly memory: MemoryByInstance;
   /** Previous complete solution. An empty observation is used at first mount. */

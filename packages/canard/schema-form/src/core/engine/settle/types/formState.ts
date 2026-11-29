@@ -4,7 +4,11 @@ import type { DeclarationKey, InstanceId } from './address';
 import type { ExitResolver } from './commit';
 import type { FieldMemory } from './fieldMemory';
 import type { ModelData, ModelValue } from './modelData';
-import type { PublishedReadings, SolvedBaseline } from './solvedState';
+import type {
+  FieldReading,
+  PublishedReadings,
+  SolvedBaseline,
+} from './solvedState';
 import type { FieldSource } from './sourceState';
 
 /** All model state at a public boundary, detached from runtime containers and live records. */
@@ -40,9 +44,9 @@ export interface FormState {
     readonly value: FieldMemory;
   }[];
   /** Last successful baseline. It stays fixed when a first Solve fails. */
-  readonly baseline: SolvedBaseline;
+  readonly baseline: SolvedBaseline<readonly FieldReading[]>;
   /** Diagnostic public readings only at a failed-first-solve boundary. */
-  readonly diagnostic?: PublishedReadings;
+  readonly diagnostic?: PublishedReadings<readonly FieldReading[]>;
 }
 
 /**

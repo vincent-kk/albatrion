@@ -37,10 +37,16 @@ export type CommitInput =
       readonly solved: SolvedView;
       /** Working keys, marks and interaction flags at the selected checkpoint. */
       readonly memory: MemoryByInstance;
-      /** Store at the selected checkpoint after applying its derived advances. */
-      readonly sources: readonly FieldSource[];
-      /** Store immediately after the caller input, before automatic rules. */
-      readonly callerSources: readonly FieldSource[];
+      /**
+       * Store at the selected checkpoint after applying its derived advances, keyed
+       * by slot. Reads can be frozen lazily over records without materialization.
+       */
+      readonly sources: ReadonlyMap<string, FieldSource>;
+      /**
+       * Caller-only checkpoint by slot, before automatic rules. A lazy adapter
+       * supplies frozen values from that version regardless of later record writes.
+       */
+      readonly callerSources: ReadonlyMap<string, FieldSource>;
       /** Resolver registrations in authored or registration order. */
       readonly resolvers: readonly ExitResolver[];
       /** Scope of any load for this commit. */
