@@ -273,6 +273,8 @@ export type Settlement = (
     }
   | { kind: 'context'; value: FormContext }
   | { kind: 'reset'; path: string }
+  | { kind: 'setHeld'; instance: number; value: Value }
+  | { kind: 'update'; path: string; update: (value: Value) => Value }
   | ArrayEdit
 ) & {
   /** Write-specific override of the form default. */
@@ -337,4 +339,6 @@ export interface Result {
   error?: { kind: 'solve' | 'default' | 'inject'; members: Member[] };
   /** Errors raised by individual settlements, in call order at the batch edge. */
   errors?: NonNullable<Result['error']>[];
+  /** Non-fatal diagnostics reported at the same edge as the operation. */
+  warnings?: 'detached-write'[];
 }

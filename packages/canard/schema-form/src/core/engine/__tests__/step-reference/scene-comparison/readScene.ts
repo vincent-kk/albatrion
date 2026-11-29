@@ -4,8 +4,9 @@ import type {
   BoundaryScene,
   SceneMode,
 } from '@/schema-form/core/__tests__/boundary-scenes/fixtures/types';
-import { FormErrorCode } from '@/schema-form/errors';
+import { FormErrorCode, FormWarningCode } from '@/schema-form/errors';
 
+import { OutsideReferenceError } from '../OutsideReferenceError';
 import { isRecord } from '../isRecord';
 import { step } from '../step';
 import type { Result, Schema, Settlement, Switches } from '../types';
@@ -34,6 +35,17 @@ export function readScene(
   const thrown: string[] = [];
   const reports: string[] = [];
   const schemaForReference = withExplicitTypeRestatements(schema);
+  const updaterInputs: unknown[] = [];
+  const warnings: NonNullable<Result['warnings']> = [];
+  if (
+    scene.steps.some((next) => 'validate' in next || 'close' in next) &&
+    scene.steps.every(
+      (next) => 'validate' in next || 'close' in next || 'note' in next,
+    )
+  )
+    throw new OutsideReferenceError(
+      'scene: only validation or delivery control',
+    );
   let result = step(
     schemaForReference,
     undefined,
@@ -69,13 +81,17 @@ export function readScene(
       return;
     }
     result = step(schemaForReference, result.state, operation, switches);
-    if (where === undefined) batchFailures.push(...(result.failures ?? []));
-    else collectReports(where);
-    if (!result.error) return;
-    if (where === undefined) batchErrors.push(result.error);
-    else {
-      lastError = result.error;
-      thrown.push(where + ' ' + result.error.kind);
+    if (where === undefined) {
+      batchFailures.push(...(result.failures ?? []));
+      if (result.error) batchErrors.push(result.error);
+      warnings.push(...(result.warnings ?? []));
+    } else {
+      collectReports(where);
+      deliverWarnings(result.warnings);
+      if (result.error) {
+        lastError = result.error;
+        thrown.push(where + ' ' + result.error.kind);
+      }
     }
   }
 
@@ -92,12 +108,24 @@ export function readScene(
       );
       if (result.error) batchErrors.push(result.error);
       batchFailures.push(...(result.failures ?? []));
+      warnings.push(...(result.warnings ?? []));
     }
     collectReports('batch', batchFailures);
+    deliverWarnings(warnings);
     for (const error of batchErrors) {
       lastError = error;
       thrown.push('batch ' + error.kind);
     }
+  }
+
+  /**
+   * Record warning codes produced by calls in the current edge.
+   * @param delivered - Reference diagnostics with engine-equivalent warning names.
+   */
+  function deliverWarnings(delivered: Result['warnings']): void {
+    for (const warning of delivered ?? [])
+      if (warning === 'detached-write')
+        reports.push(`warning ${FormWarningCode.DetachedNodeWrite} write`);
   }
 
   for (const [index, next] of scene.steps.entries()) {
@@ -108,11 +136,11 @@ export function readScene(
         observeScene(
           scene.probes,
           next.note + ': ',
-          { result, held, log, thrown, reports, lastError },
+          { result, held, log, thrown, lastError, updaterInputs, reports },
           { readings, unanswered },
         );
-    } else {
-      const operation = sceneOperation(next);
+    } else if (!('validate' in next)) {
+      const operation = sceneOperation(next, held, updaterInputs);
       const isBatched = mode === 'batch' && index >= start && index < end;
       apply(operation, isBatched ? undefined : String(index));
     }
@@ -138,7 +166,16 @@ export function readScene(
   observeScene(
     scene.probes,
     '',
-    { result, held, log, thrown, reports, lastError, fresh: mode === 'fresh' },
+    {
+      result,
+      held,
+      log,
+      thrown,
+      lastError,
+      updaterInputs,
+      reports,
+      fresh: mode === 'fresh',
+    },
     { readings, unanswered },
   );
   if (!hasOwnProperty(readings, 'thrown')) readings.thrown = thrown;

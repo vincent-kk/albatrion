@@ -13,10 +13,12 @@ interface SceneSnapshot {
   log: unknown[];
   /** Accumulated error descriptions. */
   thrown: string[];
-  /** Accumulated declaration reports from completed edges. */
+  /** Accumulated declaration failures and warnings from completed edges. */
   reports: string[];
   /** Latest reported budget error, even after a subsequent success. */
   lastError: Result['error'];
+  /** Values supplied to fixture updaters so far. */
+  updaterInputs: unknown[];
   /** Limit readings to channels available in a fresh-load run. */
   fresh?: boolean;
 }
@@ -45,7 +47,16 @@ export function observeScene(
   snapshot: SceneSnapshot,
   target: SceneReadings,
 ): void {
-  const { result, held, log, thrown, reports, lastError, fresh } = snapshot;
+  const {
+    result,
+    held,
+    log,
+    thrown,
+    lastError,
+    updaterInputs,
+    reports,
+    fresh,
+  } = snapshot;
   const { readings, unanswered } = target;
   for (const token of probes) {
     const space = token.indexOf(' ');
@@ -81,6 +92,9 @@ export function observeScene(
       }
       case 'log':
         readings[key] = structuredClone(log);
+        break;
+      case 'updater':
+        readings[key] = structuredClone(updaterInputs);
         break;
       case 'thrown':
         readings[key] = [...thrown];

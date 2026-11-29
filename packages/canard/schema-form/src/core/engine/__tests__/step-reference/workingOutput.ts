@@ -1,5 +1,6 @@
 import { hasOwnProperty } from '@winglet/common-utils/lib';
 
+import { arrayItemTemplate } from './arrayItemTemplate';
 import { isArrayTemplate } from './isArrayTemplate';
 import { isRecord } from './isRecord';
 import type { Template, Value } from './types';
@@ -35,7 +36,10 @@ export function workingOutput(
       let parent = root;
       let schema: Template | undefined = template;
       for (const key of parts.slice(0, -1)) {
-        schema = schema?.properties.get(key) ?? schema?.items;
+        schema =
+          schema &&
+          (schema.properties.get(key) ??
+            arrayItemTemplate(schema, Number(key)));
         const next = container(childValue(parent, key), schema);
         Object.defineProperty(parent, key, entry(next));
         parent = next;

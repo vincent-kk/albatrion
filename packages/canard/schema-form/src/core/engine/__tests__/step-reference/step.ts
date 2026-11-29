@@ -6,6 +6,7 @@ import { alignLoadSnapshot } from './alignLoadSnapshot';
 import { atOrBelow } from './atOrBelow';
 import { chooseDefault } from './chooseDefault';
 import { compileSchema } from './compileSchema';
+import { copyWriteInput } from './copyWriteInput';
 import { createSlot } from './createSlot';
 import { editArray } from './editArray';
 import { editLoadSnapshot } from './editLoadSnapshot';
@@ -31,6 +32,7 @@ import { retire } from './retire';
 import { same } from './same';
 import type { Solved } from './solve';
 import { solveLayout } from './solveLayout';
+import { templateAtPath } from './templateAtPath';
 import type { TraceListener } from './traceTypes';
 import type {
   Call,
@@ -102,6 +104,7 @@ export function step(
   const calls: Call[] = [];
   const errors: NonNullable<Result['error']>[] = [];
   const failures: NonNullable<Result['failures']> = [];
+  const warnings: NonNullable<Result['warnings']> = [];
   let result = previous
     ? {
         state: clone(previous),
@@ -115,6 +118,7 @@ export function step(
     calls.push(...next.calls);
     if (next.error) errors.push(next.error);
     if (next.failures) failures.push(...next.failures);
+    if (next.warnings) warnings.push(...next.warnings);
   }
   if (!result) throw new OutsideReferenceError('batch: no form state');
   return {
@@ -122,6 +126,7 @@ export function step(
     calls,
     ...(errors.length ? { error: errors.at(-1), errors } : {}),
     ...(failures.length ? { failures } : {}),
+    ...(warnings.length ? { warnings } : {}),
   };
 }
 
@@ -223,6 +228,7 @@ function settle(
 
   const kind = 'kind' in operation ? operation.kind : undefined;
   let isEffective: boolean;
+  let warnsDetached = false;
   if (!('kind' in operation)) isEffective = apply([operation], 'caller');
   else if (operation.kind === 'composedBatch')
     isEffective = apply(operation.writes, 'caller');
@@ -230,7 +236,23 @@ function settle(
     isEffective = apply([{ path: '', value: operation.value }], 'load');
   else if (operation.kind === 'context')
     isEffective = !same(baseline?.context ?? {}, context);
-  else if (resetPath !== undefined) {
+  else if (operation.kind === 'setHeld') {
+    const target = [...start].find(
+      ([, reading]) =>
+        reading.isLive && reading.instance === operation.instance,
+    );
+    warnsDetached = target === undefined;
+    isEffective =
+      target !== undefined &&
+      apply([{ path: target[0], value: operation.value }], 'caller');
+  } else if (operation.kind === 'update') {
+    const path = pointer('', operation.path);
+    const currentValue = (baseline?.failedReadings ?? start).get(path)?.value;
+    isEffective = apply(
+      [{ path, value: operation.update(structuredClone(currentValue)) }],
+      'caller',
+    );
+  } else if (resetPath !== undefined) {
     if (!resetTarget || !baseline?.committed.get(resetPath)?.isLive)
       throw new OutsideReferenceError('reset: missing live field ' + resetPath);
     for (const { path, slot } of fields) {
@@ -252,7 +274,14 @@ function settle(
       array.slot.itemCount ?? 0,
       array.template.prefixItems?.length ?? 0,
     );
-    isEffective = editArray(root, array, operation, {
+    const edit =
+      operation.kind === 'remove'
+        ? operation
+        : {
+            ...operation,
+            value: copyWriteInput(operation.value, array.template.items),
+          };
+    isEffective = editArray(root, array, edit, {
       before: start,
       allocate,
       lineage: new Map(),
@@ -262,7 +291,7 @@ function settle(
         template,
         loadSnapshot,
         array,
-        operation,
+        edit,
         previousCount,
       );
       snapshotCounts.set(array.slot.id, array.slot.itemCount ?? 0);
@@ -274,6 +303,7 @@ function settle(
       state: clone(baseline),
       readings: structuredClone(baseline.failedReadings ?? start),
       calls,
+      ...(warnsDetached ? { warnings: ['detached-write'] } : {}),
     };
   const callerSources = structuredClone(sources);
   const caller = new Map(
@@ -590,10 +620,11 @@ function settle(
     )) {
       const path = pointer('', write.path);
       const output = working.read(path);
+      const input = copyWriteInput(write.value, templateAtPath(template, path));
       const value =
         origin === 'inject' && loadInitial
-          ? loadInitial.fill(path, write.value)
-          : write.value;
+          ? loadInitial.fill(path, input)
+          : input;
       if (origin === 'inject' && value === undefined) continue;
       const isMerge = 'merge' in write && write.merge === true;
       const next = isMerge ? mergeValue(output, value) : value;
