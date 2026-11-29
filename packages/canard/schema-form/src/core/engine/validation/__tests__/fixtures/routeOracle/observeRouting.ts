@@ -109,8 +109,8 @@ export const observeRouting = async (
   const referenceSteps = issues.filter((issue) =>
     issue.schemaPath?.split('/').slice(0, -1).includes('$ref'),
   ).length;
-  const written = issues
-    .map(normalizeValidationIssue)
+  const normalizedIssues = issues.map(normalizeValidationIssue);
+  const written = normalizedIssues
     .map((issue) =>
       JSON.stringify([
         issue.dataPath,
@@ -163,6 +163,7 @@ export const observeRouting = async (
     : undefined;
   const nestedPlacement = compareNestedIssuePlacement(
     normalized,
+    normalizedIssues.map(toIssueKey),
     shown,
     nested,
     fields,
