@@ -98,8 +98,41 @@ it('preserves an existing empty array position without a birth default on re-ent
   );
   expect(reopened.readings.get('/list/1')).toMatchObject({
     isLive: true,
+    keptSource: null,
     value: undefined,
     output: null,
   });
   expect(reopened.readings.get('/list')?.output).toEqual(['x', null]);
+});
+
+it('reads null as an empty local value at a retained non-nullable array position', () => {
+  const written = play(
+    gatedList,
+    { flag: true, list: ['x', 'y'] },
+    { path: '/list/1', value: null },
+    { path: '/flag', value: false },
+    { path: '/flag', value: true },
+  );
+  const loaded = play(
+    gatedList,
+    { flag: false, list: ['x', null] },
+    { path: '/flag', value: true },
+  );
+
+  const cleared = play(
+    gatedList,
+    { flag: true, list: ['x', 'y'] },
+    { path: '/list/1', value: undefined },
+  );
+
+  for (const result of [written, loaded, cleared]) {
+    expect(result.readings.get('/list/1')).toMatchObject({
+      isLive: true,
+      types: ['string'],
+      keptSource: null,
+      value: undefined,
+      output: null,
+    });
+    expect(result.readings.get('/list')?.output).toEqual(['x', null]);
+  }
 });

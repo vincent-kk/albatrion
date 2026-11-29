@@ -289,7 +289,7 @@ export function project(fields: Field[], effects: Effects): Projection {
     });
     if (field.template.virtualMembers) return reading;
     let value =
-      input === null && isArrayLeaf(field)
+      input === null && isArrayLeaf(field, types)
         ? undefined
         : readInput(input, types);
     let output = value;

@@ -41,13 +41,13 @@ export function retire(
   const live = new Set<number>();
   for (const field of fields) {
     const { slot } = field;
-    const isLive = snapshot.readings.get(field.path)?.isLive === true;
-    if (isLive) {
+    const reading = snapshot.readings.get(field.path);
+    if (reading?.isLive) {
       live.add(slot.id);
       if (
         slot.raw === undefined &&
         Number(field.name) < (field.parent?.slot.itemCount ?? 0) &&
-        isArrayLeaf(field)
+        isArrayLeaf(field, reading.types)
       )
         slot.raw = null;
       continue;
