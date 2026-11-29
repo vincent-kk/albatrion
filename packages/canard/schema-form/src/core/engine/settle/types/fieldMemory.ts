@@ -24,7 +24,9 @@ export interface FieldMemory {
   readonly isTouched: boolean;
   /** Prior decision per attached resetInteraction occurrence, including false. */
   readonly resetInteractionDecisions: readonly {
+    /** Attached canonical predicate occurrence whose result survived commit. */
     readonly declaration: DeclarationKey;
+    /** Prior successful truth value, reused after a later temporary failure. */
     readonly value: boolean;
   }[];
 }

@@ -146,7 +146,9 @@ export interface DefaultDependency {
 
 /**
  * Complete solution projected as data. It exposes neither mutable records nor write callbacks.
- * The engine test "reactions cannot mutate the solved view" checks runtime aliases.
+ * The engine test "reactions cannot mutate the solved view" freezes the view
+ * and its reachable data, runs both reactions and checks the view and backing
+ * records for writes, including when an authored handler throws.
  */
 export interface SolvedView extends SolvedBaseline {
   /** Defaults with fillable places under this solution's load protection. */
@@ -159,8 +161,11 @@ export interface SolvedView extends SolvedBaseline {
   readonly injects: readonly InjectAttachment[];
   /** Attached reset predicates with their solved occurrence binding. */
   readonly resetInteraction: readonly {
+    /** Bound lifetime and canonical declaration for the predicate's memory and report. */
     readonly rule: RuleInstance;
+    /** Literal predicate or callable compiled expression with bound read syntax. */
     readonly predicate: boolean | BlueprintExpression;
+    /** Final occurrence location and context used to bind the predicate's reads. */
     readonly context: HandlerContext;
   }[];
 }

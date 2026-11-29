@@ -20,9 +20,15 @@ export interface ExitResolver {
 
 /** Scoped store edit owned by commit, with the policy that permits it. */
 export interface CommitSourceEdit {
-  /** Store binding and the exact source to persist at that binding. */
+  /**
+   * Store binding and the exact source to persist there. New slots from an array
+   * departure replacement have no instance until Solve admits them.
+   */
   readonly source: FieldSource;
-  /** Reason that restricts this edit to a commit rule. */
+  /**
+   * Commit rule authorizing the edit. The guard checks each reason against
+   * the latest complete liveness, caller checkpoint, and installed extent.
+   */
   readonly reason: 'restoreCallerSource' | 'departure' | 'emptyItem';
 }
 
@@ -95,7 +101,13 @@ export interface CommitResult {
  * @param input - Completed settlement checkpoint or failed-first-solve diagnostic
  * @param storeCommit - Capability restricted to storing commit fields and permitted source edits
  * @returns A committed public endpoint and facts the edge needs for later delivery
- * @remarks The engine test "only commit rules can edit sources during commit" guards the adapter.
+ * @remarks The engine test "only commit rules can edit sources during commit"
+ * checks that every raw-source diff has exactly one authorized reason.
+ * A restoration uses the caller checkpoint for an inactive slot under the
+ * restoration policy. A departure uses the prior selected setting for a lifetime
+ * that was live at entry and left by the selected checkpoint. An empty-item
+ * edit installs null only for an empty installed non-nullable leaf position.
+ * A failed first Solve emits no source edit or successful baseline update.
  */
 export type Commit = (
   input: CommitInput,

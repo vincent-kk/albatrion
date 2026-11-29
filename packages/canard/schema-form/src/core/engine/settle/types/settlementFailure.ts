@@ -15,8 +15,11 @@ export interface DeclarationEvaluation {
   readonly instance: InstanceId;
   /** Target when the condition is evaluated separately for each target. */
   readonly target?: {
+    /** Bound address of the separately evaluated target. */
     readonly path: FieldPath;
+    /** Stable slot distinguishes target folds sharing one path. */
     readonly slot: string;
+    /** Live target identity, when one is installed. */
     readonly instance?: InstanceId;
   };
   /** Latest failure, or absent to clear the occurrence's previous failure. */

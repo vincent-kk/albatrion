@@ -47,9 +47,12 @@ export type SelectDefault = (
  * @param seen - Layer's previous observation, scoped to the empty baseline on load
  * @param view - Complete current solution with every fit default already taken
  * @returns A firing set to charge before invoking the layer
- * @remarks The engine tests "handler mutations cannot change form readings" and
- * "handler public writes are refused" guard the user-code boundary. Isolate
- * argument data and expose callable leaves through per-invocation delegates.
+ * @remarks "Handler mutations cannot change form readings" attempts to mutate
+ * argument values, schemas, context and callable expandos, then compares the
+ * form, earlier readings and the next handler's inputs. "Handler public writes
+ * are refused" invokes a public write during the layer and checks the warning,
+ * unchanged sources and absence of a nested settlement. Isolate argument data
+ * and expose callable leaves through per-invocation delegates.
  */
 export type CollectInjects = (
   seen: SolvedBaseline,

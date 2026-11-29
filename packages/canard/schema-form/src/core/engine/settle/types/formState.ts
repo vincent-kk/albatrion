@@ -43,13 +43,18 @@ export interface FormState {
   readonly declarationOrder: readonly DeclarationKey[];
   /** Effective semantic options, with defaults materialized even when the caller omitted them. */
   readonly options: {
+    /** Effective form default for whether declarations can write. */
     readonly disableAutomaticWrites: boolean;
+    /** Effective form default for clearing a departing source. */
     readonly unsetOnInactive: boolean;
   };
   /** Pure interpretation and schema analysis providers, compared by supplied identity. */
   readonly providers: {
+    /** Supplied schema condition evaluator, absent when neither branch is admitted. */
     readonly predicate?: (condition: ModelData, value: ModelValue) => boolean;
+    /** Supplied classifier for opaque value types, when configured. */
     readonly isAtomic?: BlueprintOptions['isAtomic'];
+    /** Supplied classifier for terminal fields, when configured. */
     readonly isTerminal?: BlueprintOptions['isTerminal'];
   };
   /** Exit resolver registrations, preserving per-lifetime order. */
@@ -64,7 +69,9 @@ export interface FormState {
   readonly nextInstance: InstanceId;
   /** Instance-owned memory in identity order, with no keys or marks for inactive lifetimes. */
   readonly memory: readonly {
+    /** Lifetime owning the committed memory in this mount. */
     readonly instance: InstanceId;
+    /** Persistent comparison keys and interaction state for that lifetime. */
     readonly value: FieldMemory;
   }[];
   /** Last successful baseline. It stays fixed when a first Solve fails. */
@@ -77,7 +84,9 @@ export interface FormState {
  * Snapshot the complete semantic state at a public boundary.
  * @param root - Mounted root record after a commit or diagnostic publication
  * @returns Plain, acyclic data with the model's supplied pure functions treated as leaves
- * @remarks The engine test "equal form states behave equally" compares future inputs and observations.
+ * @remarks "Equal form states behave equally" applies the same input sequence
+ * to independent mounts with equal snapshots and compares the next states,
+ * published endpoints, ordered failures and cleared interactions.
  */
 export type ReadFormState = <Self extends FieldNodeRecord<Self>>(
   root: Self,

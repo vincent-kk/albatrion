@@ -56,8 +56,18 @@ export type SolveResult = Readonly<{
         readonly derivedAdvance: readonly DerivedAdvance[];
         /** Ordered lineage changes. A recursive demand is charged before its resulting creation. */
         readonly lineageAdvances: readonly (
-          | { readonly kind: 'created'; readonly instance: CreatedInstance }
-          | { readonly kind: 'charged'; readonly demand: RuleInstance }
+          | {
+              /** Field allocation caused by earlier writes or a charged demand. */
+              readonly kind: 'created';
+              /** Installed slot, new identity and the causes inherited by that identity. */
+              readonly instance: CreatedInstance;
+            }
+          | {
+              /** Allowance consumed by declaration-demanded recursive materialization. */
+              readonly kind: 'charged';
+              /** Occurrence and authored declaration whose lineage is charged. */
+              readonly demand: RuleInstance;
+            }
         )[];
         /** Next free mount-local identity after the completed solve. */
         readonly nextInstance: InstanceId;
@@ -116,6 +126,9 @@ export interface SolveInput {
  * Calculate one complete solution or the last sweep at exhaustion.
  * @param input - Installed store, working memory and preceding liveness from one mount
  * @returns The computed view and its advances, or the diagnostic sweep and budget cause
- * @remarks The engine test "Solve leaves installed sources untouched" guards record adapters.
+ * @remarks The engine test "Solve leaves installed sources untouched" compares
+ * raw values, presence, extras and extent of preexisting slots before and after
+ * Solve, including when a declaration throws or a budget expires. A new instance
+ * may take over its retained source in the returned creation.
  */
 export type Solve = (input: SolveInput) => SolveResult;

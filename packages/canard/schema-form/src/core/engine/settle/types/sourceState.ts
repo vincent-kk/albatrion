@@ -24,9 +24,13 @@ export interface FieldSource {
   readonly extras?: Readonly<Record<string, ModelValue>>;
   /** Installed length and ordered untemplated entries of an array source. */
   readonly array?: {
+    /** Number of installed positions, including untemplated extras. */
     readonly length: number;
+    /** Untemplated entries in ascending index order within the installed extent. */
     readonly rawExtras: readonly {
+      /** Physical array position outside the templated positions. */
       readonly index: number;
+      /** Raw entry, with undefined preserving an absent position. */
       readonly value: ModelValue;
     }[];
   };
@@ -38,9 +42,19 @@ export interface LoadProtection {
   readonly scopes: readonly FieldPath[];
   /** Protected source portions with their presence and data-declared places intact. */
   readonly anchors: readonly {
+    /** Original protected data, including source presence and installed places. */
     readonly source: FieldSource;
+    /** Ownership that determines whether a later rule can replace the anchor. */
     readonly origin:
-      | { readonly kind: 'input' }
-      | { readonly kind: 'default'; readonly declaration: DeclarationKey };
+      | {
+          /** Source supplied by the caller of this load. */
+          readonly kind: 'input';
+        }
+      | {
+          /** Source supplied by a schema default during this load. */
+          readonly kind: 'default';
+          /** Authored default occurrence that supplied the protected value. */
+          readonly declaration: DeclarationKey;
+        };
   }[];
 }
