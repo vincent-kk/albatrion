@@ -39,7 +39,7 @@ export interface ScenarioExpectation {
   readonly diagnostics?: Readonly<{
     status?: 'stable' | 'degraded';
     cause?: 'budget' | 'expression' | 'injectTarget' | 'sharedConflict';
-    exceededBudget?: 'hostWheel' | 'derive' | 'transition' | 'recursion';
+    exceededBudget?: 'hostWheel' | 'derive' | 'transition' | 'recursion' | 'inject';
     iterations?: number;
     commit?: number;
   }>;
