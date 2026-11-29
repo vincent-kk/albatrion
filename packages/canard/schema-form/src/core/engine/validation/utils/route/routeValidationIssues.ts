@@ -48,6 +48,7 @@ export const routeValidationIssues = <Self extends FieldNodeRecord<Self>>(
     string,
     ValidationIssueDestination<Self> | null
   >();
+  let falseSchemaNodesByPath: typeof nodesByPath | undefined;
   let nestedGroups: Map<Self, ValidationIssue[]> | undefined;
   const inScope = createValidationScope(scopes);
   for (const node of before.keys())
@@ -55,10 +56,19 @@ export const routeValidationIssues = <Self extends FieldNodeRecord<Self>>(
   for (let index = 0; index < issues.length; index++) {
     const issue = issues[index];
     const path = issue.dataPath;
-    let destination = nodesByPath.get(path);
+    const includeMissingFinalChild =
+      issue.keyword === 'false schema' && issue.rejectedKey === undefined;
+    const destinations = includeMissingFinalChild
+      ? (falseSchemaNodesByPath ??= new Map())
+      : nodesByPath;
+    let destination = destinations.get(path);
     if (destination === undefined) {
-      destination = walkValidationIssuePath(root, path);
-      nodesByPath.set(path, destination);
+      destination = walkValidationIssuePath(
+        root,
+        path,
+        includeMissingFinalChild,
+      );
+      destinations.set(path, destination);
     }
     if (!destination) continue;
     let { node } = destination;
@@ -68,7 +78,7 @@ export const routeValidationIssues = <Self extends FieldNodeRecord<Self>>(
         node,
         runtime.blueprint,
         isActive,
-        destination.kind === 'nested',
+        destination.kind === 'nested' || destination.kind === 'missing-final',
       )
     )
       continue;

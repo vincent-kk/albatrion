@@ -29,7 +29,7 @@ import { walkReading } from './isOffUnionBranchIssue/walkReading';
  * @param node - Occurrence reached by the path, which can end at a terminal value or at a branch with no defined child.
  * @param blueprint - The tree's immutable analysis: authored document and fragment table.
  * @param isActive - Committed branch evidence for a fragment at a given host occurrence.
- * @param isNested - Whether the path has no defined child and the issue would enter a nested list.
+ * @param isNested - Whether the walk stopped at a branch with a missing child.
  * @returns True only when every possible reading of the location is off.
  */
 export const isOffUnionBranchIssue = <Self extends FieldNodeRecord<Self>>(
