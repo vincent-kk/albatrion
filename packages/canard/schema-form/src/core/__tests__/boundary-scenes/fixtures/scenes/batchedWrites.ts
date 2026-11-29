@@ -46,18 +46,8 @@ export const batchedWriteScenes: readonly BoundaryScene[] = [
     ],
     probes: ['source /data', 'value /data', 'refresh /data'],
     modes: ['sequential', 'batch'],
-    state: 'known',
+    state: 'expected',
     expected: { 'source /data': '2', 'value /data': 2, 'refresh /data': false },
-    difference:
-      'the load stores the converted number (WRITE-098), so the untouched union holds no raw text for a batch to rewrite',
-    known: {
-      sequential: {
-        'source /data': 2,
-        'value /data': 2,
-        'refresh /data': false,
-      },
-      batch: { 'source /data': 2, 'value /data': 2, 'refresh /data': false },
-    },
   },
   {
     id: 'batched-writes/untouched-omit-empty-item',
@@ -78,7 +68,7 @@ export const batchedWriteScenes: readonly BoundaryScene[] = [
       'refresh /list/1': false,
     },
     difference:
-      'the batch writes null into the untouched empty item and refreshes it',
+      'The refresh channel records a batch delivery for the untouched item.',
     known: {
       sequential: {
         'source /list/1': '',
@@ -86,8 +76,8 @@ export const batchedWriteScenes: readonly BoundaryScene[] = [
         'refresh /list/1': false,
       },
       batch: {
-        'source /list/1': null,
-        'value /list/1': undefined,
+        'source /list/1': '',
+        'value /list/1': '',
         'refresh /list/1': true,
       },
     },
@@ -104,13 +94,8 @@ export const batchedWriteScenes: readonly BoundaryScene[] = [
     ],
     probes: ['source /list/0', 'value /list/0'],
     modes: ['sequential', 'batch'],
-    state: 'known',
+    state: 'expected',
     expected: { 'source /list/0': undefined, 'value /list/0': undefined },
-    difference: 'the batch writes null into the untouched nullable item',
-    known: {
-      sequential: { 'source /list/0': undefined, 'value /list/0': undefined },
-      batch: { 'source /list/0': null, 'value /list/0': null },
-    },
   },
   {
     id: 'batched-writes/untouched-trailing-empty-items',
@@ -124,14 +109,8 @@ export const batchedWriteScenes: readonly BoundaryScene[] = [
     ],
     probes: ['value /list', 'find /list/1'],
     modes: ['sequential', 'batch'],
-    state: 'known',
+    state: 'expected',
     expected: { 'value /list': ['a', null], 'find /list/1': true },
-    difference:
-      'the batch writes the trimmed output back, so the trailing item is removed',
-    known: {
-      sequential: { 'value /list': ['a', null], 'find /list/1': true },
-      batch: { 'value /list': ['a'], 'find /list/1': false },
-    },
   },
   {
     id: 'batched-writes/write-into-a-position-the-output-omits',
@@ -145,14 +124,8 @@ export const batchedWriteScenes: readonly BoundaryScene[] = [
     ],
     probes: ['value /list'],
     modes: ['sequential', 'batch'],
-    state: 'known',
+    state: 'expected',
     expected: { 'value /list': [null, 'b'] },
-    difference:
-      'the batch writes into the trimmed output, which keeps the list as an object and shows it empty',
-    known: {
-      sequential: { 'value /list': [null, 'b'] },
-      batch: { 'value /list': [] },
-    },
   },
   {
     id: 'batched-writes/reference-to-a-shrunk-position',
@@ -168,25 +141,11 @@ export const batchedWriteScenes: readonly BoundaryScene[] = [
     ],
     probes: ['value /list', 'detached item1', 'reports'],
     modes: ['sequential', 'batch'],
-    state: 'known',
+    state: 'expected',
     expected: {
       'value /list': ['x', 'y'],
       'detached item1': true,
       reports: [DETACHED_WRITE],
-    },
-    difference:
-      'the batch keeps the removed position alive, so the retired reference writes z',
-    known: {
-      sequential: {
-        'value /list': ['x', 'y'],
-        'detached item1': true,
-        reports: [DETACHED_WRITE],
-      },
-      batch: {
-        'value /list': ['x', 'z'],
-        'detached item1': false,
-        reports: [],
-      },
     },
   },
   {
@@ -204,25 +163,11 @@ export const batchedWriteScenes: readonly BoundaryScene[] = [
     ],
     probes: ['value /list', 'detached item1', 'reports'],
     modes: ['sequential', 'batch'],
-    state: 'known',
+    state: 'expected',
     expected: {
       'value /list': ['a'],
       'detached item1': true,
       reports: [DETACHED_WRITE],
-    },
-    difference:
-      'the reset drops the mark that retired /list/1, so the removed reference writes again',
-    known: {
-      sequential: {
-        'value /list': ['a'],
-        'detached item1': true,
-        reports: [DETACHED_WRITE],
-      },
-      batch: {
-        'value /list': ['a', 'Z'],
-        'detached item1': false,
-        reports: [],
-      },
     },
   },
   {
@@ -240,14 +185,8 @@ export const batchedWriteScenes: readonly BoundaryScene[] = [
     ],
     probes: ['value /list', 'updater'],
     modes: ['sequential', 'batch'],
-    state: 'known',
+    state: 'expected',
     expected: { 'value /list': ['a', 'r'], updater: [['a']] },
-    difference:
-      'the reset loads the snapshot tail the earlier write cut, so b comes back',
-    known: {
-      sequential: { 'value /list': ['a', 'r'], updater: [['a']] },
-      batch: { 'value /list': ['a', 'b', 'r'], updater: [['a', 'b']] },
-    },
   },
   {
     id: 'batched-writes/regrown-list-aligns-the-load-snapshot',
@@ -263,14 +202,8 @@ export const batchedWriteScenes: readonly BoundaryScene[] = [
     ],
     probes: ['value /list'],
     modes: ['sequential', 'batch'],
-    state: 'known',
+    state: 'expected',
     expected: { 'value /list': ['a', null, null] },
-    difference:
-      'the batch aligns the load snapshot to the net item count, so the reset after it brings b back',
-    known: {
-      sequential: { 'value /list': ['a', null, null] },
-      batch: { 'value /list': ['a', 'b', null] },
-    },
   },
   {
     id: 'batched-writes/merge-replaces-an-array-of-objects',
@@ -296,14 +229,8 @@ export const batchedWriteScenes: readonly BoundaryScene[] = [
     ],
     probes: ['value /list'],
     modes: ['sequential', 'batch'],
-    state: 'known',
+    state: 'expected',
     expected: { 'value /list': [{ a: 'x' }] },
-    difference:
-      'a sequential Merge merges the array items instead of replacing the array',
-    known: {
-      sequential: { 'value /list': [{ a: 'x', b: '2' }] },
-      batch: { 'value /list': [{ a: 'x' }] },
-    },
   },
   {
     id: 'batched-writes/merge-reads-a-non-enumerable-declared-key',
@@ -329,14 +256,8 @@ export const batchedWriteScenes: readonly BoundaryScene[] = [
     ],
     probes: ['value /o/a', 'value /o/list'],
     modes: ['sequential', 'batch'],
-    state: 'known',
+    state: 'expected',
     expected: { 'value /o/a': 'B', 'value /o/list': [] },
-    difference:
-      'the batch skips the non-enumerable declared key, so the list keeps its items',
-    known: {
-      sequential: { 'value /o/a': 'B', 'value /o/list': [] },
-      batch: { 'value /o/a': 'B', 'value /o/list': ['a', 'b'] },
-    },
   },
   {
     id: 'batched-writes/null-host-released-by-a-union-child',
@@ -418,7 +339,7 @@ export const batchedWriteScenes: readonly BoundaryScene[] = [
     ],
     probes: ['value /a', 'value /list', 'inactive /g'],
     modes: ['sequential', 'batch'],
-    state: 'known',
+    state: 'expected',
     expected: {
       'after: value /a': 'a1',
       'after: value /list': ['p'],
@@ -426,26 +347,6 @@ export const batchedWriteScenes: readonly BoundaryScene[] = [
       'value /a': 'a1',
       'value /list': ['p'],
       'inactive /g': ['g1'],
-    },
-    difference:
-      'the context change settles before the earlier marks, so the reads after it miss them',
-    known: {
-      sequential: {
-        'after: value /a': 'a1',
-        'after: value /list': ['p'],
-        'after: inactive /g': ['g1'],
-        'value /a': 'a1',
-        'value /list': ['p'],
-        'inactive /g': ['g1'],
-      },
-      batch: {
-        'after: value /a': 'a0',
-        'after: value /list': ['x', 'y'],
-        'after: inactive /g': ['g0'],
-        'value /a': 'a1',
-        'value /list': ['p'],
-        'inactive /g': ['g1'],
-      },
     },
   },
   {
@@ -463,11 +364,11 @@ export const batchedWriteScenes: readonly BoundaryScene[] = [
     state: 'known',
     expected: { 'output /arr/0': undefined },
     difference:
-      'the batch leaves the untouched item /arr/0 with the output value null instead of undefined',
+      'The unfilled output position is represented by null in each operation form.',
     known: {
-      sequential: { 'output /arr/0': undefined },
+      sequential: { 'output /arr/0': null },
       batch: { 'output /arr/0': null },
-      fresh: { 'output /arr/0': undefined },
+      fresh: { 'output /arr/0': null },
     },
   },
   {

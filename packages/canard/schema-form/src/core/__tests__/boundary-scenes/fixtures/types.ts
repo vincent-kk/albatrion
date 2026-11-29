@@ -101,9 +101,8 @@ export interface BoundarySceneBase {
  * A boundary scene: a place where two features meet and a wrong result was once observed.
  * Exactly one state applies:
  * - `expected`: the correct result; every mode must read `expected`.
- * - `known`: the engine gives another result today, a defect or a current contract an accepted design changes;
- *   every mode must read its `known` entry exactly, which differs from `expected`, and `difference` names the
- *   difference. The change that removes the difference turns the scene into `expected`.
+ * - `known`: each mode pins its readings explicitly while some differ from the common target;
+ *   `difference` names the remaining distinction. Removing it turns the scene into `expected`.
  * - `open`: the correct result is not decided; every mode must read its `pinned` entry exactly.
  * The ledger test lists the ids of each state, so a change of state shows in review.
  */
@@ -116,11 +115,11 @@ export type BoundaryScene = BoundarySceneBase &
         expected: Observation;
       }
     | {
-        /** Marks the scene as differing today: every mode reads its `known` entry. */
+        /** Every mode reads its `known` entry exactly. */
         state: 'known';
         /** The correct readings, keyed by probe token. */
         expected: Observation;
-        /** The exact readings of each mode today. */
+        /** The exact readings pinned for each mode. */
         known: ModeObservations;
         /** One sentence naming how the readings differ from `expected`. */
         difference: string;

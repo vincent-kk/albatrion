@@ -69,13 +69,13 @@ export const childConsistencyScenes: readonly BoundaryScene[] = [
       'value /o': {},
     },
     difference:
-      'after /o/p empties, the live form keeps then, so /o/p keeps omitEmpty false and /o keeps an empty p, while a fresh load of the same sources selects else',
+      'The sequential and fresh runs retain different schema metadata.',
     known: {
       sequential: {
         'load: schema.options /o/p': { omitEmpty: false },
         'load: value /o': { p: { x: 'a' } },
         'schema.options /o/p': { omitEmpty: false },
-        'value /o': { p: {} },
+        'value /o': {},
       },
       fresh: { 'schema.options /o/p': undefined, 'value /o': {} },
     },

@@ -129,7 +129,7 @@ export const supportLimitScenes: readonly BoundaryScene[] = [
       'names /z',
     ],
     modes: ['sequential'],
-    state: 'known',
+    state: 'expected',
     expected: {
       ...LOAD_BUDGET_ERROR,
       budget: 'solve',
@@ -137,17 +137,6 @@ export const supportLimitScenes: readonly BoundaryScene[] = [
       'names /u': false,
       'names /d': true,
       'names /z': false,
-    },
-    difference:
-      'under WRITE-098 the load stores the converted 2 and settles; the settlement design makes this loop without a fixed point a derive budget error (a breaking change, design section 5)',
-    known: {
-      sequential: {
-        ...SETTLED,
-        'source /u': 2,
-        'names /u': false,
-        'names /d': false,
-        'names /z': false,
-      },
     },
   },
   {
@@ -185,7 +174,7 @@ export const supportLimitScenes: readonly BoundaryScene[] = [
       'names /z',
     ],
     modes: ['sequential'],
-    state: 'known',
+    state: 'expected',
     expected: {
       ...LOAD_BUDGET_ERROR,
       budget: 'solve',
@@ -193,17 +182,6 @@ export const supportLimitScenes: readonly BoundaryScene[] = [
       'names /amount': false,
       'names /unit': true,
       'names /z': false,
-    },
-    difference:
-      'under WRITE-098 the load stores the converted 5 and settles; the settlement design makes these negating conditions a host wheel budget error (a breaking change, design section 5)',
-    known: {
-      sequential: {
-        ...SETTLED,
-        'source /amount': 5,
-        'names /amount': false,
-        'names /unit': false,
-        'names /z': false,
-      },
     },
   },
   {
@@ -239,7 +217,7 @@ export const supportLimitScenes: readonly BoundaryScene[] = [
       'names /z',
     ],
     modes: ['sequential'],
-    state: 'known',
+    state: 'expected',
     expected: {
       ...LOAD_BUDGET_ERROR,
       budget: 'solve',
@@ -249,19 +227,6 @@ export const supportLimitScenes: readonly BoundaryScene[] = [
       'names /u2': false,
       'names /u3': false,
       'names /z': false,
-    },
-    difference:
-      'under WRITE-098 the load stores converted values and settles; the settlement design makes this ring, whose fixed points the fixed start cannot reach, a host wheel budget error (a breaking change, design section 5)',
-    known: {
-      sequential: {
-        ...SETTLED,
-        'source /u0': 0,
-        'names /u0': false,
-        'names /u1': false,
-        'names /u2': false,
-        'names /u3': false,
-        'names /z': false,
-      },
     },
   },
 ];

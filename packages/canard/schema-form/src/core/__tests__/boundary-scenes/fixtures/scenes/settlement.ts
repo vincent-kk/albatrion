@@ -81,14 +81,8 @@ export const settlementScenes: readonly BoundaryScene[] = [
     steps: [],
     probes: ['value /u', 'value /g'],
     modes: ['sequential', 'fresh'],
-    state: 'known',
+    state: 'expected',
     expected: { 'value /u': 1, 'value /g': 5 },
-    difference:
-      'the load converts 1 to true under the list the unfilled g selects and keeps it (WRITE-098), so a fresh load of the result keeps true too',
-    known: {
-      sequential: { 'value /u': true, 'value /g': 5 },
-      fresh: { 'value /u': true, 'value /g': 5 },
-    },
   },
   {
     id: 'settlement/gate-reads-later-gated-sibling-as-absent',

@@ -22,7 +22,7 @@ export const unionReadingScenes: readonly BoundaryScene[] = [
     steps: [{ note: 'load' }, { set: '/u', value: '3' }],
     probes: ['value /u', 'types /u', 'status'],
     modes: ['sequential', 'fresh'],
-    state: 'known',
+    state: 'expected',
     expected: {
       'load: value /u': 2,
       'load: types /u': ['number'],
@@ -30,19 +30,6 @@ export const unionReadingScenes: readonly BoundaryScene[] = [
       'value /u': 3,
       'types /u': ['number'],
       status: 'stable',
-    },
-    difference:
-      'the load stores the converted number (WRITE-098), so the gate reads a number and the union is not narrowed',
-    known: {
-      sequential: {
-        'load: value /u': 2,
-        'load: types /u': ['string', 'number'],
-        'load: status': 'stable',
-        'value /u': 3,
-        'types /u': ['string', 'number'],
-        status: 'stable',
-      },
-      fresh: { 'value /u': 3, 'types /u': ['string', 'number'] },
     },
   },
   {
@@ -73,7 +60,7 @@ export const unionReadingScenes: readonly BoundaryScene[] = [
     ],
     probes: ['value /data', 'types /data'],
     modes: ['sequential', 'fresh'],
-    state: 'known',
+    state: 'expected',
     expected: {
       'load: value /data': '2',
       'load: types /data': ['string', 'number'],
@@ -83,21 +70,6 @@ export const unionReadingScenes: readonly BoundaryScene[] = [
       'off: types /data': ['string', 'number'],
       'value /data': 2,
       'types /data': ['number'],
-    },
-    difference:
-      'switching the gate on narrows the type but leaves the string, and a fresh load of it does not narrow',
-    known: {
-      sequential: {
-        'load: value /data': '2',
-        'load: types /data': ['string', 'number'],
-        'on: value /data': '2',
-        'on: types /data': ['number'],
-        'off: value /data': '2',
-        'off: types /data': ['string', 'number'],
-        'value /data': '2',
-        'types /data': ['number'],
-      },
-      fresh: { 'value /data': 2, 'types /data': ['string', 'number'] },
     },
   },
   {
@@ -135,30 +107,13 @@ export const unionReadingScenes: readonly BoundaryScene[] = [
     steps: [{ set: '/o/sw', value: true }],
     probes: ['value /o/u', 'types /o/u', 'value /x', 'value /o/sw', 'thrown'],
     modes: ['sequential', 'fresh'],
-    state: 'known',
+    state: 'expected',
     expected: {
       'value /o/u': '2',
       'types /o/u': ['string', 'number'],
       'value /x': ABSENT,
       'value /o/sw': false,
       thrown: [`0 ${FormErrorCode.BudgetExceeded}`],
-    },
-    difference:
-      'the settlement keeps the first narrowing: u stays typed number while holding a string and sw stays true',
-    known: {
-      sequential: {
-        'value /o/u': '2',
-        'types /o/u': ['number'],
-        'value /x': ABSENT,
-        'value /o/sw': true,
-        thrown: [],
-      },
-      fresh: {
-        'value /o/u': 2,
-        'types /o/u': ['number'],
-        'value /x': undefined,
-        'value /o/sw': true,
-      },
     },
   },
 ];
