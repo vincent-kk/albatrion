@@ -12,7 +12,7 @@ export const nullPromotionScenarios = [
     ],
   },
   {
-    name: 'LANDING-200 child input promotes caller null without sibling filling',
+    name: 'LANDING-200 child input promotes caller null and fills the sibling default',
     schema: { type: ['object', 'null'], properties: { first: { type: 'string', default: 'first' }, second: { type: 'string', default: 'second' } } },
     initialValue: { first: 'loaded', second: 'loaded' },
     steps: [

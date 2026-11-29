@@ -88,7 +88,7 @@ describe('union-types — TEST-011 / TEST-023 shared screen runner', () => {
     await run('union.feedback-convergent');
   });
 
-  it('WRITE-099 union.feedback-nonconvergent', async () => {
-    await run('union.feedback-nonconvergent');
+  it('WRITE-099 union.feedback-direct-selector', async () => {
+    await run('union.feedback-direct-selector');
   });
 });

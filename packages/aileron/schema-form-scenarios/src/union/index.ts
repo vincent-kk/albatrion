@@ -9,13 +9,13 @@ import { objectArrayScenario } from './object-array.scenario';
 import { omitEmptyUnionScenario } from './omit-empty.scenario';
 import { defaultFillUnionScenario } from './default-fill.scenario';
 import { convergentFeedbackScenario } from './feedback-convergent.scenario';
-import { indirectFeedbackScenario, nonconvergentFeedbackScenario } from './feedback-nonconvergent.scenario';
+import { directFeedbackScenario, indirectFeedbackScenario } from './feedback-nonconvergent.scenario';
 
 /** Contract-labeled union cases and their WRITE-099 feedback variants. */
 export const unionScenarios: readonly FormScenario[] = [
   entryTwoStepScenario, gatedEffectiveListScenario, ruleAScenario,
   ambiguousScenario, integerScenario, objectArrayScenario,
   omitEmptyUnionScenario, defaultFillUnionScenario,
-  convergentFeedbackScenario, nonconvergentFeedbackScenario, indirectFeedbackScenario,
+  convergentFeedbackScenario, directFeedbackScenario, indirectFeedbackScenario,
   ...unionRenderScenarios,
 ];

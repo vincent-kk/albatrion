@@ -18,5 +18,5 @@ export const ConditionalAccount: Story = createFeatureStory(findScenario(unionSc
 /** Shared scenario `VALUE-036 loaded null leaves children unfilled until input promotion`. */
 export const LoadedNullUnfilled: Story = createFeatureStory(findScenario(nullPromotionScenarios, 'VALUE-036 loaded null leaves children unfilled until input promotion'));
 
-/** Shared scenario `LANDING-200 child input promotes caller null without sibling filling`. */
-export const NullWritePromotion: Story = createFeatureStory(findScenario(nullPromotionScenarios, 'LANDING-200 child input promotes caller null without sibling filling'));
+/** Shared scenario `LANDING-200 child input promotes caller null and fills the sibling default`. */
+export const NullWritePromotion: Story = createFeatureStory(findScenario(nullPromotionScenarios, 'LANDING-200 child input promotes caller null and fills the sibling default'));

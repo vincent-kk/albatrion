@@ -56,7 +56,7 @@ export const deriveRenderScenarios: readonly FormScenario[] = [
     } }],
   },
   {
-    name: 'derive.injection-preserves-null-ancestor',
+    name: 'derive.injection-promotes-null-ancestor',
     description: 'nullable.object-write-provenance and pending-read: An injectTo write below null creates its object ancestor.',
     schema: { type: 'object', properties: {
       source: { type: 'string', controls: { injectTo: (value: unknown) => ({ '../target/name': value }) } },

@@ -1,8 +1,8 @@
 import type { FormScenario } from '../types';
 
 /** Direct type selection reads its own admitted raw input. */
-export const nonconvergentFeedbackScenario = {
-  name: 'union.feedback-nonconvergent',
+export const directFeedbackScenario = {
+  name: 'union.feedback-direct-selector',
   schema: { type: 'object', properties: {
     a: { type: ['string', 'boolean'] },
   }, allOf: [
@@ -21,9 +21,9 @@ export const nonconvergentFeedbackScenario = {
 export const indirectFeedbackScenario = {
   name: 'union.feedback-indirect-nonconvergent',
   schema: {
-    ...nonconvergentFeedbackScenario.schema,
+    ...directFeedbackScenario.schema,
     properties: {
-      ...nonconvergentFeedbackScenario.schema.properties,
+      ...directFeedbackScenario.schema.properties,
       copy: { type: ['string', 'boolean'], controls: { derived: '../a' } },
     },
     allOf: [
