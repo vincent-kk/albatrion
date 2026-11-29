@@ -63,6 +63,12 @@ it('records the engine’s missing root kind for each unannotated reference gene
   }
 });
 
+/**
+ * Compares authored declaration kinds, addressed groups, reads and relative order.
+ * Generated forms receive explicit types, so both rows read type from the same schema
+ * without testing type decisions. The comparison omits watch and virtual views.
+ * It checks injectTo presence without observing write destinations or handler reads.
+ */
 it('compares declaration kinds, targets, dependency lists and order across generated forms and scenes', () => {
   const differences: Difference[] = [];
   const observedUnsetForms: string[] = [];
