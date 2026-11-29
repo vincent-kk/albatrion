@@ -1,8 +1,10 @@
+import { FormErrorCode } from '@/schema-form/errors';
+
 import { OutsideReferenceError } from './OutsideReferenceError';
 import { comparePosition } from './comparePosition';
 import { handlerContext } from './handlerContext';
+import { resolveInjectionAddress } from './inject/resolveInjectionAddress';
 import { isRecord } from './isRecord';
-import { pointer } from './pointer';
 import type { Projection } from './project';
 import { reactionCharge } from './reactionCharge';
 import { readProjection } from './readProjection';
@@ -36,6 +38,8 @@ interface Context {
   calls: Call[];
   /** Explicit context shared during the solved layer. */
   context: FormContext;
+  /** Public operation at which handler reports are delivered. */
+  origin: 'load' | 'write';
   /** Report a callback exception without poisoning other callbacks in this layer. */
   recordFailure?: (failure: DeclarationFailure) => void;
   /** Clear a previous report after this handler returns successfully. */
@@ -103,7 +107,7 @@ export function inject(
   const invocation = context.shuffle
     ? context.shuffle(firing)
     : firing.sort(compareAuthored);
-  for (const { field, handler, charge, value } of invocation) {
+  invoke: for (const { field, handler, charge, value } of invocation) {
     const lineage = charge.spend();
     context.calls.push({ ...charge.member, value: structuredClone(value) });
     let returned: Value;
@@ -121,22 +125,39 @@ export function inject(
       });
       continue;
     }
-    context.clearFailure?.(charge.member.instance, handler.schemaPath);
-    const emitted = entries(returned);
-    for (const [index, [path, input]] of emitted.entries())
-      if (input !== undefined)
-        emissions.push({
-          field,
-          handler,
-          index,
-          write: {
-            path: pointer(field.path, path),
-            value: input,
-            lineage,
-            source: field.path,
-            declaration: handler.order,
-          },
+    const emissionStart = emissions.length;
+    for (const [index, [address, input]] of entries(returned).entries()) {
+      if (input === undefined) continue;
+      const path = resolveInjectionAddress(field.path, address);
+      if (path === undefined) {
+        emissions.length = emissionStart;
+        context.recordFailure?.({
+          ...charge.member,
+          kind: 'injectTarget',
+          level: 'error',
+          code: FormErrorCode.InjectTargetMissing,
+          origin: context.origin,
+          path: address,
+          schemaPath: handler.schemaPath,
+          cause: address,
+          details: { sourcePath: field.path, cause: address },
         });
+        continue invoke;
+      }
+      emissions.push({
+        field,
+        handler,
+        index,
+        write: {
+          path,
+          value: input,
+          lineage,
+          source: field.path,
+          declaration: handler.order,
+        },
+      });
+    }
+    context.clearFailure?.(charge.member.instance, handler.schemaPath);
   }
   return {
     writes: emissions

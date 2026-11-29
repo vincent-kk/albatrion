@@ -435,6 +435,7 @@ export function settleInput(
       counts,
       calls,
       context,
+      origin: isLoad ? 'load' : 'write',
       recordFailure,
       clearFailure,
       shuffle: seed === 0 ? undefined : shuffle,

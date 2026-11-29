@@ -186,15 +186,17 @@ export function readScene(
     failures = result.failures ?? [],
   ): void {
     if (failures.length === 0) return;
+    const codes = failures.map((failure) =>
+      failure.kind === 'injectTarget'
+        ? failure.code
+        : FormErrorCode.ExpressionThrew,
+    );
     thrown.push(
       where +
         ' ' +
-        (failures.length === 1
-          ? FormErrorCode.ExpressionThrew
-          : FormErrorCode.MultipleErrors),
+        (codes.length === 1 ? codes[0] : FormErrorCode.MultipleErrors),
     );
-    for (const _ of failures)
-      reports.push('error ' + FormErrorCode.ExpressionThrew + ' ' + where);
+    for (const code of codes) reports.push('error ' + code + ' ' + where);
   }
 }
 

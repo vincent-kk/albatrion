@@ -1,3 +1,5 @@
+import type { FormErrorCode } from '@/schema-form/errors';
+
 import type { ConditionProvider } from './compileCondition';
 
 /** Values transferred between the schema, the reference, and form authors. */
@@ -363,15 +365,32 @@ export interface Call extends Member {
   value: Value;
 }
 
-/** One declaration that threw during an operation. */
-export interface DeclarationFailure extends Member {
+/** A declaration exception or refused injection target delivered at the edge. */
+export type DeclarationFailure = Member & {
   /** Expression or handler location in the authored schema. */
   schemaPath: string;
-  /** Operation phase that evaluated the declaration. */
-  kind: 'gate' | 'derived' | 'inject' | 'inactive' | 'resetInteraction';
-  /** Original exception from the declaration. */
-  cause: unknown;
-}
+} & (
+    | {
+        /** Phase that threw while evaluating the declaration. */
+        kind: 'gate' | 'derived' | 'inject' | 'inactive' | 'resetInteraction';
+        /** Original exception from the declaration. */
+        cause: unknown;
+      }
+    | {
+        /** Failure to resolve an authored injection address. */
+        kind: 'injectTarget';
+        /** Severity of the delivered report. */
+        level: 'error';
+        /** Code for a refused target. */
+        code: typeof FormErrorCode.InjectTargetMissing;
+        /** Boundary at which the handler fired. */
+        origin: 'load' | 'write';
+        /** Address returned by the handler. */
+        cause: string;
+        /** Firing source and returned address carried in the public report. */
+        details: { sourcePath: string; cause: string };
+      }
+  );
 
 /** The outcome of a complete operation. */
 export interface Result {
