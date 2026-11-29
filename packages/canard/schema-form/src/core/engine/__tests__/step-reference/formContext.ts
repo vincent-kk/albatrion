@@ -14,7 +14,7 @@ export function formContext(value: FormContext | undefined): FormContext {
   const ancestors = new Set<object>();
 
   /**
-   * Verify that context is plain, acyclic data.
+   * Verify that context is acyclic plain data with optional functions at leaves.
    * @param input - A value reachable from the context root.
    */
   function check(input: unknown): void {

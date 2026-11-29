@@ -2,6 +2,8 @@ import { expect, it } from 'vitest';
 
 import { makeFieldNodeTree } from '@/schema-form/core/__tests__/makeFieldNodeTree';
 
+import { trimmedWatchSchema } from '../trimmedWatchSchema';
+
 it.each([
   { watch: ['../watched'], after: 'source' },
   { watch: '../watched', after: 'manual' },
@@ -23,3 +25,16 @@ it.each([
     expect(root.find('/value')?.value).toBe(after);
   },
 );
+
+it('does not refresh a formula when its watched array position stays outside the output', () => {
+  const { root } = makeFieldNodeTree(trimmedWatchSchema);
+  root.setValue({ source: 'source', list: ['first'] });
+  root.find('/value')?.setValue('manual');
+  root.find('/list')?.setValue(['first', null]);
+  expect(root.find('/list/1')?.outputValue).toBeNull();
+  expect(root.outputValue).toEqual({
+    source: 'source',
+    list: ['first'],
+    value: 'manual',
+  });
+});
