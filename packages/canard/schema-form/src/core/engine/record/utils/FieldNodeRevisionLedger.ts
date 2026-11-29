@@ -4,7 +4,7 @@ import { FieldNodeEventType } from '../constants/FieldNodeEventType';
 import { EMPTY_REVISION_LEDGER } from '../constants/emptyRevisionLedger';
 
 /** Known event bits occupy consecutive slots rather than sparse numeric elements. */
-const KNOWN_BITS = (FieldNodeEventType.UpdateNestedValueError << 1) - 1;
+const KNOWN_BITS = (FieldNodeEventType.UpdateUnboundError << 1) - 1;
 /** Constructor-only bits include the private input counter without widening public reads. */
 const COMMITTED_BITS = KNOWN_BITS | INPUT_VALUE_REVISION;
 /** Number of known event bits, one counter slot per bit. */
@@ -148,7 +148,7 @@ export class FieldNodeRevisionLedger {
     return this.counts[16];
   }
   /** Nested validation and external issue counter. */
-  get [FieldNodeEventType.UpdateNestedValueError]() {
+  get [FieldNodeEventType.UpdateUnboundError]() {
     return this.counts[17];
   }
 }

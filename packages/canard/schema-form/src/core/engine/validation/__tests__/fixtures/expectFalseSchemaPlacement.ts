@@ -24,8 +24,8 @@ interface FalseSchemaPlacement {
   readonly dataPath: string;
   /** Expected receiving node pointer, or null for a hidden issue. */
   readonly owner: string | null;
-  /** Whether the receiving node stores the issue in its nested-value list. */
-  readonly nested?: boolean;
+  /** Whether the receiving node stores the issue in its unbound error list. */
+  readonly unbound?: boolean;
   /** Name reported by AJV for propertyNames issues only. */
   readonly rejectedKey?: string;
 }
@@ -73,10 +73,8 @@ export const expectFalseSchemaPlacement = async (
       )
     )
       placements.push({ path: node.path, list: 'errors' });
-    if (
-      node.nestedValueErrors?.some(({ keyword }) => keyword === 'false schema')
-    )
-      placements.push({ path: node.path, list: 'nestedValueErrors' });
+    if (node.unboundErrors?.some(({ keyword }) => keyword === 'false schema'))
+      placements.push({ path: node.path, list: 'unboundErrors' });
   }
   expect.soft(placements, scene.name).toEqual(
     scene.owner === null
@@ -84,7 +82,7 @@ export const expectFalseSchemaPlacement = async (
       : [
           {
             path: scene.owner,
-            list: scene.nested ? 'nestedValueErrors' : 'errors',
+            list: scene.unbound ? 'unboundErrors' : 'errors',
           },
         ],
   );

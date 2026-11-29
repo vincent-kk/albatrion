@@ -46,19 +46,19 @@ it.each(['Form errors', 'root setExternalErrors', 'child setExternalErrors'])(
 
     expect(root.globalErrors).toEqual(errors);
     expect
-      .soft(host.nestedValueErrors)
+      .soft(host.unboundErrors)
       .toEqual(source === 'Form errors' ? [undefinedPosition] : []);
     expect(host.errors).toEqual([]);
     expect(root.errors).toEqual(errors);
     expect(sender.errors).toEqual(
       source === 'child setExternalErrors' ? errors : [],
     );
-    expect.soft(root.nestedValueErrors).toEqual([]);
-    expect(sender.nestedValueErrors).toEqual([]);
+    expect.soft(root.unboundErrors).toEqual([]);
+    expect(sender.unboundErrors).toEqual([]);
   },
 );
 
-it('clears and replaces the nested issues assigned by the form without repeating the event', () => {
+it('clears and replaces the unbound issues assigned by the form without repeating the event', () => {
   const root = nodeFromJSONSchema({
     jsonSchema: schema,
     defaultValue: { host: {} },
@@ -66,26 +66,26 @@ it('clears and replaces the nested issues assigned by the form without repeating
   });
   const host = root.find('/host');
   assert.isNotNull(host);
-  const empty = host.nestedValueErrors;
-  const seen: (typeof host.nestedValueErrors)[] = [];
+  const empty = host.unboundErrors;
+  const seen: (typeof host.unboundErrors)[] = [];
   host.subscribe(({ type }) => {
-    if (type & FieldNodeEventType.UpdateNestedValueError)
-      seen.push(host.nestedValueErrors);
+    if (type & FieldNodeEventType.UpdateUnboundError)
+      seen.push(host.unboundErrors);
   });
   const first = [{ dataPath: '/host/extra', message: 'first' }];
   const second = [{ dataPath: '/host/other', message: 'second' }];
   applyFormErrors(root, first);
-  expect(host.nestedValueErrors).toEqual(first);
-  const delivered = host.nestedValueErrors;
+  expect(host.unboundErrors).toEqual(first);
+  const delivered = host.unboundErrors;
   applyFormErrors(root, [...first], first);
-  expect(host.nestedValueErrors).toBe(delivered);
+  expect(host.unboundErrors).toBe(delivered);
   applyFormErrors(root, second, first);
-  expect(host.nestedValueErrors).toEqual(second);
+  expect(host.unboundErrors).toEqual(second);
   applyFormErrors(root, [], second);
-  expect(host.nestedValueErrors).toBe(empty);
+  expect(host.unboundErrors).toBe(empty);
   expect(root.globalErrors).toEqual([]);
   expect(seen).toEqual([first, second, []]);
-  expect(host.revision(FieldNodeEventType.UpdateNestedValueError)).toBe(3);
+  expect(host.revision(FieldNodeEventType.UpdateUnboundError)).toBe(3);
 });
 
 it('leaves an undefined descendant of an absent defined field only in the root list', () => {
@@ -97,8 +97,8 @@ it('leaves an undefined descendant of an absent defined field only in the root l
   const errors = [{ dataPath: '/host/inactive/extra', message: 'absent' }];
   applyFormErrors(root, errors);
   expect(root.errors).toEqual(errors);
-  expect(root.nestedValueErrors).toEqual([]);
-  expect(root.find('/host')?.nestedValueErrors).toEqual([]);
+  expect(root.unboundErrors).toEqual([]);
+  expect(root.find('/host')?.unboundErrors).toEqual([]);
 });
 
 it('assigns a Form error below a terminal value to that node’s own errors', () => {
@@ -116,14 +116,14 @@ it('assigns a Form error below a terminal value to that node’s own errors', ()
 
   applyFormErrors(root, errors);
   expect(terminal.errors).toEqual(errors);
-  expect(terminal.nestedValueErrors).toEqual([]);
+  expect(terminal.unboundErrors).toEqual([]);
   expect(root.globalErrors).toEqual(errors);
 
   applyFormErrors(root, [], errors);
   expect(terminal.errors).toEqual([]);
 });
 
-it('merges external issues before validator issues and publishes only changed nested lists', async () => {
+it('merges external issues before validator issues and publishes only changed unbound lists', async () => {
   const external = { dataPath: '/host/server', message: 'server' };
   const issue = { dataPath: '/host/local', message: 'validator' };
   const root = nodeFromJSONSchema({
@@ -138,22 +138,22 @@ it('merges external issues before validator issues and publishes only changed ne
   });
   const host = root.find('/host');
   assert.isNotNull(host);
-  const seen: (typeof host.nestedValueErrors)[] = [];
+  const seen: (typeof host.unboundErrors)[] = [];
   host.subscribe(({ type }) => {
-    if (type & FieldNodeEventType.UpdateNestedValueError)
-      seen.push(host.nestedValueErrors);
+    if (type & FieldNodeEventType.UpdateUnboundError)
+      seen.push(host.unboundErrors);
   });
   applyFormErrors(root, [external]);
   const issues = await root.validate();
   expect(issues).toEqual([issue]);
   expect(root.globalErrors).toEqual([external, issue]);
-  const combined = host.nestedValueErrors;
+  const combined = host.unboundErrors;
   expect(combined).toEqual([external, issue]);
   expect(await root.validate()).toBe(issues);
-  expect(host.nestedValueErrors).toBe(combined);
+  expect(host.unboundErrors).toBe(combined);
 
   applyFormErrors(root, [], [external]);
-  expect(host.nestedValueErrors).toEqual(issues);
+  expect(host.unboundErrors).toEqual(issues);
   expect(host.errors).toEqual([]);
   expect(root.globalErrors).toBe(issues);
   expect(seen).toEqual([[external], [external, issue], [issue]]);

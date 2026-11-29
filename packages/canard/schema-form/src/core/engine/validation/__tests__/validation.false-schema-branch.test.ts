@@ -76,7 +76,7 @@ it.each(validators)(
 );
 
 it.each(validators)(
-  'keeps a false schema issue deeper in an undefined value in the nearest nested-value list under $name',
+  'keeps a false schema issue deeper in an undefined value in the nearest unbound error list under $name',
   async (config) => {
     await expectFalseSchemaPlacement(config, {
       name: 'reference below two additional property values',
@@ -91,7 +91,7 @@ it.each(validators)(
       value: { extra: { inner: 'bad' } },
       dataPath: '/extra/inner',
       owner: '',
-      nested: true,
+      unbound: true,
     });
     await expectFalseSchemaPlacement(config, {
       name: 'false items below an additional property value',
@@ -102,7 +102,7 @@ it.each(validators)(
       value: { extra: ['bad'] },
       dataPath: '/extra/0',
       owner: '',
-      nested: true,
+      unbound: true,
     });
   },
 );

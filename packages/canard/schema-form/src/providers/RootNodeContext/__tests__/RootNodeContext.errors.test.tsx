@@ -64,7 +64,7 @@ it('SURFACE-053 VALIDATE-043 79C-01 applies Form errors whole to the root and by
   );
   expect(ref.current!.node!.errors).toEqual(external);
   expect(ref.current!.findNode('/field')!.errors).toEqual([external[0]]);
-  expect(ref.current?.node?.nestedValueErrors).toEqual([external[2]]);
+  expect(ref.current?.node?.unboundErrors).toEqual([external[2]]);
   const errors = ref.current!.getErrors();
   expect(errors).toEqual(external);
   expect(ref.current!.getErrors()).toBe(errors);
@@ -83,7 +83,7 @@ it('SURFACE-053 VALIDATE-043 79C-01 applies Form errors whole to the root and by
   expect(ref.current!.findNode('/field')!.errors).toEqual([]);
   expect(ref.current!.getErrors()).toEqual(next);
   expect(ref.current!.getErrors()).not.toBe(errors);
-  expect(ref.current?.node?.nestedValueErrors).toEqual([]);
+  expect(ref.current?.node?.unboundErrors).toEqual([]);
   view.rerender(
     <Form ref={ref} jsonSchema={schema} validationMode={ValidationMode.None}>
       <span />

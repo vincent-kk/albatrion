@@ -11,7 +11,7 @@ export { routeValidationIssues } from './utils/route/routeValidationIssues';
 export { retainEqualValidationIssues } from './utils/route/retainEqualValidationIssues';
 export { updateFieldNodeGlobalErrors } from './utils/route/updateFieldNodeGlobalErrors';
 export { readFieldNodeErrors } from './utils/read/readFieldNodeErrors';
-export { readFieldNodeNestedValueErrors } from './utils/read/readFieldNodeNestedValueErrors';
+export { readFieldNodeUnboundErrors } from './utils/read/readFieldNodeUnboundErrors';
 export {
   type ValidationIssueDestination,
   walkValidationIssuePath,

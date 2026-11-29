@@ -7,7 +7,7 @@ import type { ValidationIssue } from '../../types/issue';
 import { createUnionBranchActivity } from './createUnionBranchActivity';
 import { createValidationScope } from './createValidationScope';
 import { isOffUnionBranchIssue } from './isOffUnionBranchIssue';
-import { replaceScopedNestedValidationIssues } from './replaceScopedNestedValidationIssues';
+import { replaceScopedUnboundValidationIssues } from './replaceScopedUnboundValidationIssues';
 import { updateFieldNodeGlobalErrors } from './updateFieldNodeGlobalErrors';
 import {
   type ValidationIssueDestination,
@@ -49,7 +49,7 @@ export const routeValidationIssues = <Self extends FieldNodeRecord<Self>>(
     ValidationIssueDestination<Self> | null
   >();
   let falseSchemaNodesByPath: typeof nodesByPath | undefined;
-  let nestedGroups: Map<Self, ValidationIssue[]> | undefined;
+  let unboundGroups: Map<Self, ValidationIssue[]> | undefined;
   const inScope = createValidationScope(scopes);
   for (const node of before.keys())
     if (isOwnedNode<Self>(node, runtime) && inScope(node)) next.delete(node);
@@ -78,13 +78,13 @@ export const routeValidationIssues = <Self extends FieldNodeRecord<Self>>(
         node,
         runtime.blueprint,
         isActive,
-        destination.kind === 'nested' || destination.kind === 'missing-final',
+        destination.kind === 'unbound' || destination.kind === 'missing-final',
       )
     )
       continue;
-    if (destination.kind === 'nested') {
+    if (destination.kind === 'unbound') {
       if (!inScope(node)) continue;
-      const groups = (nestedGroups ??= new Map());
+      const groups = (unboundGroups ??= new Map());
       const previous = groups.get(node);
       if (previous) previous.push(issue);
       else groups.set(node, [issue]);
@@ -113,7 +113,7 @@ export const routeValidationIssues = <Self extends FieldNodeRecord<Self>>(
     } else changed.add(current);
   }
   runtime.validationErrors = next;
-  replaceScopedNestedValidationIssues(root, nestedGroups, inScope);
+  replaceScopedUnboundValidationIssues(root, unboundGroups, inScope);
   if (runtime.validationChangedNodes)
     for (const node of changed) runtime.validationChangedNodes.add(node);
   else runtime.validationChangedNodes = changed;

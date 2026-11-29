@@ -313,13 +313,13 @@ export interface FieldNodeRuntime<Self> extends FieldNodeRootRuntimeState {
   /** Nodes whose displayed validator issues changed in the last result. */
   validationChangedNodes?: Set<Self>;
   /** Validator issues below undefined child positions, keyed by their live owning node. */
-  nestedValueValidationErrors?: Map<Self, readonly { dataPath: string }[]>;
-  /** Owners whose validator portion of the nested list changed before its delivery wave. */
-  nestedValueValidationChangedNodes?: Set<Self>;
+  unboundValidationErrors?: Map<Self, readonly { dataPath: string }[]>;
+  /** Owners whose validator portion of the unbound list changed before its delivery wave. */
+  unboundValidationChangedNodes?: Set<Self>;
   /** Form-prop issues below undefined child positions, keyed by their live owning node. */
-  nestedValueExternalErrors?: Map<Self, readonly { dataPath: string }[]>;
-  /** Stable merged nested lists for owners that have both kinds of issues. */
-  combinedNestedValueErrors?: Map<
+  unboundExternalErrors?: Map<Self, readonly { dataPath: string }[]>;
+  /** Stable merged unbound lists for owners that have both kinds of issues. */
+  combinedUnboundErrors?: Map<
     Self,
     {
       readonly external: readonly { dataPath: string }[];

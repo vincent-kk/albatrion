@@ -30,17 +30,17 @@ export const clearFieldNodeFormErrors = <Self extends FieldNodeRecord<Self>>(
   }
   runtime.nodeErrors?.clear();
   runtime.formExternalErrorGroups?.clear();
-  const nestedChanged =
-    runtime.nestedValueValidationChangedNodes ?? new Set<Self>();
-  for (const node of runtime.nestedValueExternalErrors?.keys() ?? EMPTY_ARRAY)
-    nestedChanged.add(node);
-  runtime.nestedValueExternalErrors?.clear();
-  runtime.combinedNestedValueErrors?.clear();
-  runtime.nestedValueValidationChangedNodes = undefined;
-  for (const node of nestedChanged)
+  const unboundChanged =
+    runtime.unboundValidationChangedNodes ?? new Set<Self>();
+  for (const node of runtime.unboundExternalErrors?.keys() ?? EMPTY_ARRAY)
+    unboundChanged.add(node);
+  runtime.unboundExternalErrors?.clear();
+  runtime.combinedUnboundErrors?.clear();
+  runtime.unboundValidationChangedNodes = undefined;
+  for (const node of unboundChanged)
     queueNonSettleEvent(
       node,
-      FieldNodeEventType.UpdateNestedValueError,
+      FieldNodeEventType.UpdateUnboundError,
       EMPTY_ARRAY,
     );
   runtime.adoptedExternalErrors = undefined;

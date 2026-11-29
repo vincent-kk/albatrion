@@ -51,7 +51,7 @@ it.each(
     routeValidationIssues([root], issues);
     expect(readFieldNodeErrors(list)).toEqual(issues);
     expect(readFieldNodeErrors(root)).toEqual([]);
-    expect(list.nestedValueErrors ?? []).toEqual([]);
+    expect(list.unboundErrors ?? []).toEqual([]);
   },
 );
 

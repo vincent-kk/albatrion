@@ -446,10 +446,10 @@ export const markCommitDeliveries = <Self extends FieldNodeRecord<Self>>(
         (runtime.pendingExternalErrorNodes ??= new Set()).add(node);
       runtime.combinedErrors?.delete(node);
       runtime.validationChangedNodes?.delete(node);
-      runtime.nestedValueValidationErrors?.delete(node);
-      runtime.nestedValueExternalErrors?.delete(node);
-      runtime.combinedNestedValueErrors?.delete(node);
-      runtime.nestedValueValidationChangedNodes?.delete(node);
+      runtime.unboundValidationErrors?.delete(node);
+      runtime.unboundExternalErrors?.delete(node);
+      runtime.combinedUnboundErrors?.delete(node);
+      runtime.unboundValidationChangedNodes?.delete(node);
       runtime.validationTargets?.delete(node);
       runtime.validationPendingTargets?.delete(node);
       const children = node.children;

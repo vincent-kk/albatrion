@@ -5,12 +5,12 @@ import { afterEach, assert, expect, it } from 'vitest';
 
 import { Form } from '@/schema-form/components/Form';
 import type { FormHandle, FormProps } from '@/schema-form/components/Form';
-import { ValidationMode } from '@/schema-form/core';
-import type { AuthoredSchema } from '@/schema-form/core';
+
+import { ValidationMode } from '../../types/state';
 
 afterEach(cleanup);
 
-const schema: AuthoredSchema = {
+const schema: FormProps['jsonSchema'] = {
   type: 'object',
   properties: {
     p: { type: 'object', properties: { a: { type: 'string' } } },
@@ -93,20 +93,20 @@ it('replaces and clears Form errors below terminals and at paths with no live fi
   expect(root?.errors).toEqual(issues);
   expect(root?.find('/t')?.errors).toEqual([terminal]);
   expect(root?.find('/p')?.errors).toEqual([]);
-  expect(root?.find('/p')?.nestedValueErrors).toEqual([undefinedKey]);
+  expect(root?.find('/p')?.unboundErrors).toEqual([undefinedKey]);
   expect(root?.find('/list')?.errors).toEqual([]);
-  expect(root?.find('/list')?.nestedValueErrors).toEqual([]);
-  expect(root?.nestedValueErrors).toEqual([]);
+  expect(root?.find('/list')?.unboundErrors).toEqual([]);
+  expect(root?.unboundErrors).toEqual([]);
 
   view.rerender(form(replacement));
   expect(root?.errors).toEqual(replacement);
   expect(root?.find('/t')?.errors).toEqual([]);
-  expect(root?.find('/p')?.nestedValueErrors).toEqual([]);
+  expect(root?.find('/p')?.unboundErrors).toEqual([]);
 
   view.rerender(form([]));
   expect(root?.errors).toEqual([]);
   expect(root?.find('/t')?.errors).toEqual([]);
-  expect(root?.find('/p')?.nestedValueErrors).toEqual([]);
+  expect(root?.find('/p')?.unboundErrors).toEqual([]);
 });
 
 it('clears the original wildcard recipient after an item is inserted before it', () => {

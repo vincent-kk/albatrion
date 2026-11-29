@@ -13,7 +13,7 @@ import { PathKeyedSet } from '../../utils/pathIndex/PathKeyedSet';
 /** Test view of the record created by the public tree factory. */
 export interface DispatchTestNode extends FieldNodeRecord<DispatchTestNode> {
   /** The shipping runtime's public getter; plain structural counterparts omit it. */
-  readonly nestedValueErrors?: readonly ValidationIssue[];
+  readonly unboundErrors?: readonly ValidationIssue[];
 }
 
 /** Check the runtime shape without a type assertion. */

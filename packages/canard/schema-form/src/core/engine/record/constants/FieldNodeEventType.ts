@@ -55,6 +55,6 @@ export enum FieldNodeEventType {
   UpdateJsonSchema = BIT_FLAG_15,
   /** Root settlement diagnostics changed. */
   UpdateDiagnostics = BIT_FLAG_16,
-  /** The node's nested value issues changed. */
-  UpdateNestedValueError = BIT_FLAG_17,
+  /** The node's unbound issues changed. */
+  UpdateUnboundError = BIT_FLAG_17,
 }

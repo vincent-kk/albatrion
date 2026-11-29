@@ -4,12 +4,12 @@ import { createTestTree } from '../../__tests__/fixtures/createTestTree';
 import { FieldNodeWriteKind, WriteOption } from '../../types/value';
 import { writeFieldNode } from '../utils/write/writeFieldNode';
 
-interface NestedValue {
+interface RecursiveValue {
   v: string;
-  kids?: NestedValue[];
+  kids?: RecursiveValue[];
 }
-const nested = (depth: number): NestedValue => {
-  let value: NestedValue = { v: 'leaf' };
+const nested = (depth: number): RecursiveValue => {
+  let value: RecursiveValue = { v: 'leaf' };
   for (let i = 0; i < depth; i++) value = { v: String(i), kids: [value] };
   return value;
 };

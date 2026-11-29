@@ -17,7 +17,7 @@ it('runtime property names and enum keys expose the new vocabulary without alias
     'isEdited',
     'isTouched',
     'isDivergent',
-    'nestedValueErrors',
+    'unboundErrors',
   ])
     expect(names).toContain(name);
   for (const name of [
@@ -31,7 +31,7 @@ it('runtime property names and enum keys expose the new vocabulary without alias
     'misfit',
   ])
     expect(names).not.toContain(name);
-  expect(FieldNodeEventType).toHaveProperty('UpdateNestedValueError');
+  expect(FieldNodeEventType).toHaveProperty('UpdateUnboundError');
   expect(FieldNodeState).toHaveProperty('Edited', 1);
   expect(FieldNodeState).not.toHaveProperty('Dirty');
 });

@@ -21,7 +21,7 @@ const validators = [
 const number = { type: 'number' };
 
 it.each(validators)(
-  '%s preserves nested issue paths and keeps the nearest node’s own errors and the form-wide list',
+  '%s preserves unbound issue paths and keeps the nearest node’s own errors and the form-wide list',
   async (_, validator) => {
     const root = createRoutingTree({
       jsonSchema: {
@@ -87,16 +87,16 @@ it.each(validators)(
     expect(additional.__childrenByName__?.extra).toBeUndefined();
     expect(deep.__childrenByName__?.extra).toBeUndefined();
 
-    const patternErrors = pattern.nestedValueErrors;
+    const patternErrors = pattern.unboundErrors;
     expect
       .soft({
         errors: patternErrors,
-        isStable: pattern.nestedValueErrors === patternErrors,
+        isStable: pattern.unboundErrors === patternErrors,
       })
       .toEqual({ errors: [patternIssue], isStable: true });
-    expect.soft(additional.nestedValueErrors).toEqual([additionalIssue]);
-    expect.soft(deep.nestedValueErrors).toEqual([deepIssue]);
-    expect.soft(root.nestedValueErrors).toEqual([]);
+    expect.soft(additional.unboundErrors).toEqual([additionalIssue]);
+    expect.soft(deep.unboundErrors).toEqual([deepIssue]);
+    expect.soft(root.unboundErrors).toEqual([]);
   },
 );
 
@@ -110,19 +110,19 @@ it('keeps a held validator issue aligned with a surviving array item', () => {
   });
   const survivor = root.children?.[1];
   assert.isDefined(survivor);
-  const initial = { dataPath: '/1/extra', message: 'nested' };
+  const initial = { dataPath: '/1/extra', message: 'unbound' };
   routeValidationIssues([root], [initial]);
-  expect(survivor.nestedValueErrors).toEqual([initial]);
+  expect(survivor.unboundErrors).toEqual([initial]);
   dispatchRemove(root, 0);
   expect(root.children?.[0]).toBe(survivor);
-  expect(survivor.nestedValueErrors).toEqual([
+  expect(survivor.unboundErrors).toEqual([
     { ...initial, dataPath: '/0/extra' },
   ]);
-  expect(root.runtime.globalErrors).toEqual(survivor.nestedValueErrors);
+  expect(root.runtime.globalErrors).toEqual(survivor.unboundErrors);
 });
 
 it.each(validators)(
-  '%s keeps missing fields from an unselected branch and an untaken then out of every nested issue list',
+  '%s keeps missing fields from an unselected branch and an untaken then out of every unbound issue list',
   async (_, validator) => {
     const root = createRoutingTree({
       jsonSchema: {
@@ -188,7 +188,7 @@ it.each(validators)(
     routeValidationIssues([root], issues);
     const nodes = [root];
     for (const node of nodes) nodes.push(...(node.children ?? []));
-    expect(nodes.map((node) => node.nestedValueErrors)).toEqual(
+    expect(nodes.map((node) => node.unboundErrors)).toEqual(
       nodes.map(() => []),
     );
   },
@@ -221,11 +221,11 @@ it.each(validators)(
 
     routeValidationIssues([root], issues);
     expect(readFieldNodeErrors(terminal)).toEqual(issues);
-    const empty = root.nestedValueErrors;
+    const empty = root.unboundErrors;
     expect
-      .soft({ errors: empty, isStable: root.nestedValueErrors === empty })
+      .soft({ errors: empty, isStable: root.unboundErrors === empty })
       .toEqual({ errors: [], isStable: true });
-    expect.soft(terminal.nestedValueErrors).toEqual([]);
+    expect.soft(terminal.unboundErrors).toEqual([]);
   },
 );
 
@@ -254,12 +254,12 @@ it('uses the first missing token and checks canonical array indices', () => {
   ];
   routeValidationIssues([root], issues);
   expect(root.runtime.globalErrors).toBe(issues);
-  expect(root.nestedValueErrors).toEqual([]);
-  expect(arr.nestedValueErrors).toEqual(issues.slice(2));
+  expect(root.unboundErrors).toEqual([]);
+  expect(arr.unboundErrors).toEqual(issues.slice(2));
   expect(readFieldNodeErrors(arr)).toEqual([]);
 });
 
-it('changes a nested issue list only when its owner is within the validation scope', () => {
+it('changes a unbound issue list only when its owner is within the validation scope', () => {
   const root = createRoutingTree({
     jsonSchema: {
       type: 'object',
@@ -271,14 +271,14 @@ it('changes a nested issue list only when its owner is within the validation sco
   const sibling = root.__childrenByName__?.sibling;
   assert.isDefined(arr);
   assert.isDefined(sibling);
-  const issue = { dataPath: '/arr/unknown', message: 'nested' };
+  const issue = { dataPath: '/arr/unknown', message: 'unbound' };
   routeValidationIssues([arr], [issue]);
-  const delivered = arr.nestedValueErrors;
+  const delivered = arr.unboundErrors;
   expect(delivered).toEqual([issue]);
   routeValidationIssues([sibling], []);
-  expect(arr.nestedValueErrors).toBe(delivered);
+  expect(arr.unboundErrors).toBe(delivered);
   routeValidationIssues([arr], []);
-  expect(arr.nestedValueErrors).toBe(root.nestedValueErrors);
+  expect(arr.unboundErrors).toBe(root.unboundErrors);
 });
 
 it.each(validators)(
@@ -315,6 +315,6 @@ it.each(validators)(
     );
     assert.isDefined(required);
     routeValidationIssues([root], issues);
-    expect(host.nestedValueErrors).toContain(required);
+    expect(host.unboundErrors).toContain(required);
   },
 );
