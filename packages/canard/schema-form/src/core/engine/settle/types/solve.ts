@@ -80,7 +80,10 @@ export type SolveResult = Readonly<{
 
 /** Read-only data and pure providers sufficient to evaluate one solution. */
 export interface SolveInput {
-  /** Canonical compiled declarations and pure evaluators for this mounted schema. */
+  /**
+   * Analyze with both `deferRecursiveShape` and `bindUnionChildren` enabled.
+   * Solve expands recursive occurrences and admits the declared children of a selected container.
+   */
   readonly blueprint: Blueprint;
   /** Current form context, including authored pure functions. */
   readonly context: Readonly<Record<string, ModelData>>;
@@ -129,7 +132,10 @@ export interface SolveInput {
   /** Effective input mode, with comparison keys still advancing when writes are off. */
   readonly disableAutomaticWrites: boolean;
   /** Pure schema predicate; an unavailable provider or clause admits neither branch. */
-  readonly predicate?: (condition: ModelData, value: ModelValue) => boolean | undefined;
+  readonly predicate?: (
+    condition: ModelData,
+    value: ModelValue,
+  ) => boolean | undefined;
 }
 
 /**

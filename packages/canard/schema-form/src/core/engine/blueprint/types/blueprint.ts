@@ -102,12 +102,16 @@ export interface BlueprintExpression {
   readonly evaluate: Fn<[dependencies: any[]], any>;
 }
 
-/** Caller-owned cached result keyed by schema and renderer predicate identity. */
+/** Caller-owned cached result keyed by schema, shape analysis and renderer predicate identity. */
 export interface BlueprintCacheEntry {
   /** Terminal predicate identity used to construct the result. */
   readonly isTerminal: BlueprintOptions['isTerminal'];
   /** Atomic predicate identity used for effective-schema consistency. */
   readonly isAtomic: BlueprintOptions['isAtomic'];
+  /** Whether recursive shape is left to Solve. */
+  readonly deferRecursiveShape?: boolean;
+  /** Whether container unions bind declared children. */
+  readonly bindUnionChildren?: boolean;
   /** Completed immutable analysis. */
   readonly blueprint: Blueprint;
   /** Lazy warning records reused across distinct consumers; absent before the first request. */

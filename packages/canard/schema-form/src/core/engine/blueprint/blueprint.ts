@@ -25,21 +25,22 @@ const DEFAULT_BLUEPRINT_OPTIONS: BlueprintOptions = {};
  * Analyze authored schema data into an immutable, finite declaration graph.
  * @param schema - Authored root, retained by reference and never mutated
  * @param options - Injected renderer predicates, diagnostics, and caller-owned cache
- * @returns The stable blueprint for this root and predicate identity
+ * @returns The stable blueprint for this root, shape analysis and predicate identity
  */
 export const blueprint = (
   schema: BlueprintSchema,
   options: BlueprintOptions = DEFAULT_BLUEPRINT_OPTIONS,
 ): Blueprint => {
-  const cache =
-    options.deferRecursiveShape || options.bindUnionChildren
-      ? undefined
-      : options.cache;
+  const { cache } = options;
+  const deferRecursiveShape = options.deferRecursiveShape === true;
+  const bindUnionChildren = options.bindUnionChildren === true;
   const entries = typeof schema === 'object' ? cache?.get(schema) : undefined;
   const cached = entries?.find(
     (entry) =>
       entry.isTerminal === options.isTerminal &&
-      entry.isAtomic === options.isAtomic,
+      entry.isAtomic === options.isAtomic &&
+      (entry.deferRecursiveShape === true) === deferRecursiveShape &&
+      (entry.bindUnionChildren === true) === bindUnionChildren,
   );
   if (cached) {
     replayBlueprintDiagnostics(
@@ -176,6 +177,8 @@ export const blueprint = (
       blueprint: result,
       isTerminal: options.isTerminal,
       isAtomic: options.isAtomic,
+      deferRecursiveShape,
+      bindUnionChildren,
       collectors: new WeakSet(),
     };
     replayBlueprintDiagnostics(
