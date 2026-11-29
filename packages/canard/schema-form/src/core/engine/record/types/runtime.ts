@@ -382,6 +382,8 @@ export interface FieldNodeRuntime<Self> extends FieldNodeRootRuntimeState {
   >;
   /** External issues keyed by live node. */
   nodeErrors?: Map<unknown, readonly { dataPath: string }[]>;
+  /** Own-error lists last delivered by the Form prop, keyed by their original recipients. */
+  formExternalErrorGroups?: Map<Self, readonly { dataPath: string }[]>;
   /** Non-root nodes whose external issues changed since the last root rebuild; rebuilt once at exit or before the next delivery wave. */
   pendingExternalErrorNodes?: Set<unknown>;
   /** Issue references each non-root node last contributed to the root list; adoption fills it from the handed-over lists. */

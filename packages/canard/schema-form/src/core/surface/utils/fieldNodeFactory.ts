@@ -71,6 +71,7 @@ export type FieldNodeRuntimeSeed = PartialBy<
     | 'chainRoot'
     | 'batchWrites'
     | 'inputRelays'
+    | 'formExternalErrorGroups'
     | 'visitBatchEntry'
     | 'validationTargets'
     | 'validationChangedNodes'

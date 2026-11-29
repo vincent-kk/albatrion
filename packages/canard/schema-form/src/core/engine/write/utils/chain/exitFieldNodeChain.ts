@@ -11,7 +11,7 @@ import {
   scheduleFieldNodeRevealDrop,
   settleFieldNodeValidation,
 } from '../../../validation';
-import { rebuildRootExternalErrors } from '../entry/utils/propagateExternalErrorsToRoot';
+import { rebuildRootExternalErrors } from '../entry/utils/rebuildRootExternalErrors';
 import { bundleChainErrors } from '../report/bundleChainErrors';
 import { collectChainRecords } from '../report/collectChainRecords';
 import { deliverChainRecords } from '../report/deliverChainRecords';

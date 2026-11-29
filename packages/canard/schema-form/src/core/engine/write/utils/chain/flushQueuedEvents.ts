@@ -2,7 +2,7 @@ import { FormErrorCode, SchemaFormError } from '../../../../../errors';
 import { FieldNodeRevisionLedger } from '../../../record';
 import type { FieldNodeDelivery, FieldNodeRecord } from '../../../record';
 import { settleFieldNodeValidation } from '../../../validation';
-import { rebuildRootExternalErrors } from '../entry/utils/propagateExternalErrorsToRoot';
+import { rebuildRootExternalErrors } from '../entry/utils/rebuildRootExternalErrors';
 import { finishQueuedErrors } from '../report/finishQueuedErrors';
 import { captureChainError } from './captureChainError';
 import { readChainAbort, restoreChainReporters } from './chainAbort';
