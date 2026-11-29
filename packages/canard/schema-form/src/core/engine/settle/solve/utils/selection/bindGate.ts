@@ -5,7 +5,7 @@ import {
 } from '@/schema-form/helpers/jsonPointer';
 
 import type { BlueprintGate, PropertyDeclaration } from '../../../../blueprint';
-import { collectIfGateReadNames } from '../../../utils/gates/predicates/collectIfGateReadNames';
+import { collectIfGateReadNames } from '../../../utils/collectIfGateReadNames';
 import type { BoundGate } from '../../types/boundGate';
 import type { ProjectionState } from '../../types/projectionState';
 import { isAtOrBelow } from './isAtOrBelow';

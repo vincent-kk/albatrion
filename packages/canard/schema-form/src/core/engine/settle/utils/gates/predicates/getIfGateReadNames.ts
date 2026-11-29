@@ -3,7 +3,7 @@ import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
 import type { Nullable, Optional } from '@aileron/declare';
 
 import { getBlueprintDerived } from '../../../../utils/cache/derivedRecords';
-import { collectIfGateReadNames } from './collectIfGateReadNames';
+import { collectIfGateReadNames } from '../../collectIfGateReadNames';
 
 /** Read-name memo stored on the blueprint; also annotates its lazy creation, where `new Map()` would be `Map<any, any>`. */
 type IfGateReadNames = Map<object, Nullable<readonly string[]>>;
