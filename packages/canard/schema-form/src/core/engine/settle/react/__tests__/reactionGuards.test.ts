@@ -260,6 +260,12 @@ it('preserves non-enumerable own keys when detaching a returned whole value', ()
   expect(objectAt(copy, 'declared')).not.toBe(objectAt(returned, 'declared'));
 });
 
+it('canonicalizes the standalone context spelling as a literal destination', () => {
+  const view = makeInjectionView(true, [() => ({ '@': 'child' })]);
+  const { writes } = collectInjects(makeReactionView(), view).collectWrites();
+  expect(writes[0].target).toEqual({ pointer: '/source/%40' });
+});
+
 /**
  * Read a nested handler argument that must be mutable data or a callable delegate.
  * @param value - Handler argument at the root of the requested access.

@@ -1,4 +1,8 @@
-import { resolvePointer } from '@/schema-form/helpers/jsonPointer';
+import {
+  appendSegment,
+  isAbsolutePath,
+  resolvePointer,
+} from '@/schema-form/helpers/jsonPointer';
 
 import type { RuleInstance } from '../../../types/address';
 import type { InjectReturns } from '../../../types/reactions';
@@ -24,10 +28,7 @@ export function normalizeInjectWrites(
       : [
           {
             target: {
-              pointer: resolvePointer(
-                dataPath,
-                pointer === '@' ? './@' : pointer,
-              ),
+              pointer: resolveInjectPointer(dataPath, pointer),
             },
             value: copy,
             mode: 'replace',
@@ -35,4 +36,17 @@ export function normalizeInjectWrites(
           },
         ];
   });
+}
+
+/**
+ * Resolve a write target using the shared address grammar.
+ * @param dataPath - Canonical address of the firing field.
+ * @param pointer - Authored destination in the handler return.
+ * @returns An absolute pointer, with the standalone context token treated as a data key.
+ */
+function resolveInjectPointer(dataPath: string, pointer: string): string {
+  const address = resolvePointer(dataPath, pointer);
+  return address && !isAbsolutePath(address)
+    ? appendSegment(dataPath, address)
+    : address;
 }
