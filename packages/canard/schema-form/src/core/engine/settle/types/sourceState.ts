@@ -20,6 +20,15 @@ export interface FieldSource {
   readonly hasSource: boolean;
   /** Raw scalar or container source, before interpretation. */
   readonly value: ModelValue;
+  /** Retained object and array channels of a field whose declaration can switch container kind within one lifetime. */
+  readonly retainedContainers?: {
+    /** Raw object channel; undefined when it has received no source. */
+    readonly object: Readonly<Record<string, ModelValue>> | undefined;
+    /** Raw array channel; undefined when it has received no source. */
+    readonly array: readonly ModelValue[] | undefined;
+  };
+  /** Supplied position whose initial item kind has yet to be selected. */
+  readonly unboundItem?: true;
   /** Opaque object properties outside the declared shape. */
   readonly extras?: Readonly<Record<string, ModelValue>>;
   /** Installed length and ordered untemplated entries of an array source. */

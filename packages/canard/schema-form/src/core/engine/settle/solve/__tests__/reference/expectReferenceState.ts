@@ -6,6 +6,8 @@ import type { ConditionProvider } from '../../../../__tests__/step-reference/com
 import type { Schema, State } from '../../../../__tests__/step-reference/types';
 import { solve } from '../../solve';
 import { expectBudgetMembers } from './expectBudgetMembers';
+import type { FirstSolveFacts } from './firstSolveFacts';
+import { isBoundReferencePlace } from './isBoundReferencePlace';
 import { observeReferenceAdvances } from './observeReferenceAdvances';
 import { observeReferenceFields } from './observeReferenceFields';
 import { observeSolvedFields } from './observeSolvedFields';
@@ -15,22 +17,22 @@ import { replayReferenceSolve } from './replayReferenceSolve';
  * Compare complete solutions for a source state obtained exclusively through the reference.
  * @param schema - Authored schema independently compiled by both sides
  * @param state - Raw store, identities and incoming working keys
+ * @param facts - Capture taken before the native reference starts its first Solve
  * @param label - Exact generated form and operation for replay
  * @param provider - Optional shared condition provider
- * @param isLoad - Whether the raw snapshot is already installed with load protection
  */
 export const expectReferenceState = (
   schema: Schema,
   state: State,
+  facts: FirstSolveFacts,
   label: string,
   provider?: ConditionProvider,
-  isLoad = false,
-): void => {
+) => {
   const { input, solution, before, after, failures } = replayReferenceSolve(
     schema,
     state,
+    facts,
     provider,
-    isLoad,
   );
   const actual = solve(input);
   const projection = actual.kind === 'solved' ? actual.view : actual.diagnostic;
@@ -71,9 +73,9 @@ export const expectReferenceState = (
     ).toBe(solution.error?.kind);
     if (!solution.error) throw new Error('Reference budget has no failure');
     expectBudgetMembers(input, actual, solution.error, after, label);
-    return;
+    return { input, actual };
   }
-  const knownInstances = new Set(before.map(({ slot }) => slot.instance));
+  const knownInstances = new Set(before.filter(isBoundReferencePlace).map(({ slot }) => slot.instance));
   expect(
     actual.lineageAdvances
       .flatMap((advance) =>
@@ -85,7 +87,11 @@ export const expectReferenceState = (
     label + ' created places',
   ).toEqual(
     after
-      .filter(({ slot }) => !knownInstances.has(slot.instance))
+      .filter(
+        (field) =>
+          !knownInstances.has(field.slot.instance) &&
+          isBoundReferencePlace(field),
+      )
       .map(({ path }) => path)
       .sort(),
   );
@@ -101,4 +107,5 @@ export const expectReferenceState = (
   expect(actualAdvances, label + ' derived advances').toEqual(
     observeReferenceAdvances(after, state, solution.projection),
   );
+  return { input, actual };
 };

@@ -37,6 +37,8 @@ export const readFoldProjection = (
       parent.slot,
     );
     const source = state.input.sources.get(key);
+    if (source?.unboundItem)
+      return { position, unbound: source, value: source.value };
     if (source?.instance === undefined) continue;
     installed ??= source;
     if (state.input.previouslyLiveInstances.has(source.instance)) {

@@ -1,6 +1,7 @@
 import type { step } from '../../../../__tests__/step-reference/step';
 import { comparisonSchema } from './comparisonSchema';
 import { expectReferenceState } from './expectReferenceState';
+import { recordFirstReferenceSolves } from './recordFirstReferenceSolves';
 
 /**
  * Lift every raw state produced by an existing reference test into the engine comparison.
@@ -10,16 +11,19 @@ import { expectReferenceState } from './expectReferenceState';
 export const compareStep =
   (reference: typeof step): typeof step =>
   (schema, before, operation, switches, seed, trace) => {
-    const result = reference(schema, before, operation, switches, seed, trace);
     const analyzed = comparisonSchema(schema);
     const label = JSON.stringify(
       'kind' in operation ? operation.kind : operation.path,
     );
-    expectReferenceState(
-      analyzed,
-      result.state,
-      'reference ' + label,
-      switches?.conditionProvider,
+    return recordFirstReferenceSolves(
+      () => reference(schema, before, operation, switches, seed, trace),
+      (incoming, facts) =>
+        expectReferenceState(
+          analyzed,
+          incoming,
+          facts,
+          'reference ' + label,
+          switches?.conditionProvider,
+        ),
     );
-    return result;
   };

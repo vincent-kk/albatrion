@@ -1,12 +1,14 @@
 import { expect, it } from 'vitest';
 
 import { generateCorpus } from '../../../__tests__/differential-probe/corpus/generateCorpus';
-import { stepOperation } from '../../../__tests__/differential-probe/reference/stepOperation';
+import { referenceAction } from '../../../__tests__/differential-probe/reference/referenceAction';
 import type { ProbeOperation } from '../../../__tests__/differential-probe/types';
 import { ajvConditionProvider } from '../../../__tests__/step-reference/ajvConditionProvider';
 import type { State } from '../../../__tests__/step-reference/types';
 import { expectReferenceState } from './reference/expectReferenceState';
-import { prepareReferenceLoad } from './reference/prepareReferenceLoad';
+import { recordFirstReferenceSolves } from './reference/recordFirstReferenceSolves';
+
+const { step } = await import('../../../__tests__/step-reference/step');
 
 it('compares the first three raw states on every supported multi-write probe form', () => {
   const provider = ajvConditionProvider();
@@ -22,19 +24,35 @@ it('compares the first three raw states on every supported multi-write probe for
       value: form.data,
       context: form.context,
     } satisfies ProbeOperation;
-    const loaded = prepareReferenceLoad(form.schema, first, provider);
     for (const [index, operation] of [first, ...operations].entries()) {
-      const { result } = stepOperation(form, state, operation, saved, {});
-      state = result.state;
-      saved = result.readings.get('')?.output;
+      const referenceOperation =
+        'kind' in operation && operation.kind === 'batch'
+          ? {
+              kind: 'batch' as const,
+              writes: operation.writes.map(referenceAction),
+            }
+          : referenceAction(
+              'kind' in operation && operation.kind === 'reload-output'
+                ? { kind: 'load', value: saved }
+                : operation,
+            );
       try {
-        expectReferenceState(
-          form.schema,
-          index === 0 ? loaded : state,
-          `probe ${form.name} operation ${index}`,
-          provider,
-          index === 0,
+        const result = recordFirstReferenceSolves(
+          () =>
+            step(form.schema, state, referenceOperation, {
+              conditionProvider: provider,
+            }),
+          (incoming, facts) =>
+            expectReferenceState(
+              form.schema,
+              incoming,
+              facts,
+              `probe ${form.name} operation ${index}`,
+              provider,
+            ),
         );
+        state = result.state;
+        saved = result.readings.get('')?.output;
       } catch (error) {
         mismatches.push(`${form.name} operation ${index}: ${String(error)}`);
         break;

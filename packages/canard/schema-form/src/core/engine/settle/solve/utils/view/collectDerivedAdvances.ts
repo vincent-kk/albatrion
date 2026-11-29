@@ -41,7 +41,7 @@ export const collectDerivedAdvances = (
     }
     if (result.evaluation?.error !== undefined) continue;
     const value =
-      result.isFormula && !equals(field.source.value, result.value)
+      result.isFormula && !equals(field.held, result.value)
         ? result.value
         : undefined;
     if (!equals(previous, result.key) || value !== undefined)

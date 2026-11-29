@@ -6,6 +6,7 @@ import { getItemEntries } from '../../../../blueprint';
 import type { SolveInput } from '../../../types/solve';
 import type { FieldSource } from '../../../types/sourceState';
 import { readTemplateTypes } from '../../utils/selection/readTemplateTypes';
+import { isBoundReferencePlace } from './isBoundReferencePlace';
 import { readReferenceSource } from './readReferenceSource';
 
 /** One possible template and stable slot at a shared reference address. */
@@ -37,6 +38,7 @@ export const bindReferenceSources = (
   const byReferenceSlot = new Map<number, FieldSource>();
   const bindings = new Map<number, CandidateBinding[]>();
   for (const field of fields) {
+    if (!isBoundReferencePlace(field)) continue;
     const parent = field.parent && byReferenceSlot.get(field.parent.slot.id);
     const owners = field.parent && bindings.get(field.parent.slot.id);
     const reading = state.committed.get(field.path);
@@ -98,22 +100,26 @@ export const bindReferenceSources = (
         : undefined;
     const source = readReferenceSource(
       field,
-      reading,
       template,
       path,
       slot,
       occurrenceParent,
     );
+    const owned =
+      field.itemIndex !== undefined &&
+      candidates.length > 1 &&
+      fold === undefined
+        ? { ...source, unboundItem: true as const }
+        : source;
     bindings.set(field.slot.id, candidates);
-    byReferenceSlot.set(field.slot.id, source);
-    sources.set(slot, source);
+    byReferenceSlot.set(field.slot.id, owned);
+    sources.set(slot, owned);
     for (const candidate of candidates) {
       const key = itemFoldKey(readTemplateTypes(candidate.template));
       const retained = fold?.retained.get(key);
       if (!retained || candidate.slot === slot) continue;
       const retainedSource = readReferenceSource(
         { ...field, slot: { ...field.slot, ...retained } },
-        undefined,
         candidate.template,
         path,
         candidate.slot,

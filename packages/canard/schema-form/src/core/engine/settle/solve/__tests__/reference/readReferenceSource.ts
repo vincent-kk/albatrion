@@ -1,21 +1,17 @@
-import { isArray } from '@winglet/common-utils/filter';
+import { isArray, isPlainObject } from '@winglet/common-utils/filter';
 
 import { arraySlots } from '../../../../__tests__/step-reference/arraySlots';
 import { keptSource } from '../../../../__tests__/step-reference/keptSource';
-import { selectedContainer } from '../../../../__tests__/step-reference/selectedContainer';
-import type {
-  Field,
-  Reading,
-} from '../../../../__tests__/step-reference/types';
+import type { Field } from '../../../../__tests__/step-reference/types';
 import type { BlueprintNode } from '../../../../blueprint';
 import type { FieldPath } from '../../../types/address';
+import type { ModelValue } from '../../../types/modelData';
 import type { FieldSource } from '../../../types/sourceState';
 import { isModelValue } from '../../utils/source/isModelValue';
 
 /**
  * Transfer one reference slot's raw contents without reading its published value.
  * @param field - Addressed reference slot
- * @param reading - Reference's last selected kinds, used only to bind the retained container
  * @param template - Corresponding engine blueprint template
  * @param path - Field address distinguishing a property from an array index
  * @param slot - Stable engine slot identifier created by the adapter
@@ -24,25 +20,34 @@ import { isModelValue } from '../../utils/source/isModelValue';
  */
 export const readReferenceSource = (
   field: Field,
-  reading: Reading | undefined,
   template: BlueprintNode,
   path: FieldPath,
   slot: string,
   parent?: FieldSource,
 ): FieldSource => {
-  const raw = keptSource(field.slot, true, selectedContainer(reading?.types));
-  if (!isModelValue(raw))
+  const raw = keptSource(field.slot, true);
+  const retainedArray = field.slot.itemChildren
+    ? keptSource(field.slot, true, 'array')
+    : raw;
+  const retainedObject = field.slot.itemChildren
+    ? keptSource(field.slot, true, 'object')
+    : undefined;
+  if (
+    !isModelValue(raw) ||
+    !isModelValue(retainedArray) ||
+    !isModelValue(retainedObject)
+  )
     throw new Error('Reference source is outside the model value domain');
   const length = field.slot.itemCount;
   const items = arraySlots(field.slot);
   const array =
-    length === undefined || !isArray(raw)
+    length === undefined || !isArray(retainedArray)
       ? undefined
       : {
           length,
           rawExtras: Array.from({ length }, (_, index) => index)
             .filter((index) => !items.has(String(index)))
-            .map((index) => ({ index, value: raw[index] })),
+            .map((index) => ({ index, value: retainedArray[index] })),
         };
   return {
     slot,
@@ -54,5 +59,13 @@ export const readReferenceSource = (
     hasSource: raw !== undefined,
     value: raw,
     array,
+    retainedContainers: field.slot.itemChildren && {
+      object: isPlainObject<Readonly<Record<string, ModelValue>>>(
+        retainedObject,
+      )
+        ? retainedObject
+        : undefined,
+      array: isArray(retainedArray) ? retainedArray : undefined,
+    },
   };
 };

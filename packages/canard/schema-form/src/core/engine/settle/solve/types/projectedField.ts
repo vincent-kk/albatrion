@@ -37,6 +37,8 @@ export interface ProjectedField {
   readonly types: readonly SchemaTypeName[];
   /** Empty intersection falls back to the static types. */
   readonly hasTypeConflict: boolean;
+  /** Held raw source of the currently selected container or item kind, before any formula. */
+  readonly held: ModelValue;
   /** Admitted input before interpretation and composition. */
   readonly raw: ModelValue;
   /** Interpreted value before applying the field's projection options. */

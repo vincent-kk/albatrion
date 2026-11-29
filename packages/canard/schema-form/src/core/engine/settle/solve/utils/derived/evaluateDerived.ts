@@ -51,7 +51,7 @@ export const evaluateDerived = (
     inputs: rule.reads.map(read),
   };
   const instance = field.source.instance;
-  const held = { key, value: field.source.value, isFormula: false };
+  const held = { key, value: field.held, isFormula: false };
   const stale =
     instance === undefined ||
     !input.previouslyLiveInstances.has(instance) ||

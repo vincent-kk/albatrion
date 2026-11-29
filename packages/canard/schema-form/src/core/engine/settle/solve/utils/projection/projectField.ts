@@ -23,6 +23,7 @@ import { restoreOwnGate } from '../selection/restoreOwnGate';
 import { selectDeclarations } from '../selection/selectDeclarations';
 import { readFieldSource } from '../source/readFieldSource';
 import { readFoldProjection } from '../source/readFoldProjection';
+import { readSelectedSourceValue } from '../source/readSelectedSourceValue';
 import { assembleArray } from './assembleArray';
 import { assembleObject } from './assembleObject';
 import { interpretFieldSource } from './interpretFieldSource';
@@ -58,7 +59,7 @@ export const projectField = (
   supplied?: ModelValue,
   entry?: BlueprintChildEntry,
 ): ProjectedField => {
-  const source = readFieldSource(
+  const bound = readFieldSource(
     state.input,
     template,
     path,
@@ -87,6 +88,11 @@ export const projectField = (
   const isLive =
     (parent?.isLive ?? true) &&
     selected.some(({ role }) => role === 'declaration');
+  const unbound = parent?.fold?.unbound;
+  const source =
+    isLive && unbound?.instance !== undefined && bound.instance === undefined
+      ? { ...bound, instance: unbound.instance }
+      : bound;
   const effective = mergeEffectiveSchema(
     template,
     selected.map(({ id }) => id),
@@ -115,6 +121,9 @@ export const projectField = (
       ? { pointer, declaration: applied.key.declaration }
       : undefined
     : parent?.origin;
+  const held = parent?.fold
+    ? parent.fold.value
+    : readSelectedSourceValue(source, types);
   const raw =
     template.kind === 'virtual'
       ? undefined
@@ -122,12 +131,11 @@ export const projectField = (
         ? applied.value
         : parent?.origin || parent?.usesFoldInput
           ? supplied
-          : parent?.fold
-            ? parent.fold.value
-            : source.value;
+          : held;
   const usesFoldInput =
     parent?.usesFoldInput === true ||
-    (parent?.fold?.slot !== undefined && parent.fold.slot !== source.slot);
+    (parent?.fold?.slot !== undefined && parent.fold.slot !== source.slot) ||
+    (unbound !== undefined && unbound.slot !== source.slot);
   const assemblySource =
     origin || usesFoldInput
       ? { ...source, array: undefined, extras: undefined }
@@ -152,7 +160,7 @@ export const projectField = (
     (raw === undefined || array !== undefined);
   const suppliedValue = parent?.origin
     ? state.input.sources.get(source.slot)?.value
-    : source.value;
+    : held;
   const hasSuppliedShape =
     suppliedValue !== null && typeof suppliedValue === 'object';
   const isDeferred =
@@ -255,6 +263,7 @@ export const projectField = (
     types,
     hasTypeConflict: effective.hasTypeConflict,
     raw,
+    held,
     schemaPath: template.schemaPath,
     schema,
     children: isObjectBranch ? readVirtualTuples(children) : children,

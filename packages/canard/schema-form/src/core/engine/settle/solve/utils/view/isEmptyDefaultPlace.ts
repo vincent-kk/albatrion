@@ -23,6 +23,8 @@ export const isEmptyDefaultPlace = (
   )
     return true;
   return field.types.includes('object') || field.types.includes('array')
-    ? !field.source.hasSource && field.origin === undefined
+    ? (field.source.retainedContainers
+        ? field.held === undefined
+        : !field.source.hasSource) && field.origin === undefined
     : field.value === undefined;
 };

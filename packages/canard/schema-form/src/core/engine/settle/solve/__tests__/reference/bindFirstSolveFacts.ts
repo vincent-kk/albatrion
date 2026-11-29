@@ -1,0 +1,84 @@
+import { appendSegment } from '@/schema-form/helpers/jsonPointer';
+
+import type {
+  Field,
+  Lineage,
+} from '../../../../__tests__/step-reference/types';
+import type { LineageCounts, SolveInput } from '../../../types/solve';
+import type { FieldSource } from '../../../types/sourceState';
+import { isModelValue } from '../../utils/source/isModelValue';
+import { collectSuppliedPaths } from './collectSuppliedPaths';
+import type { FirstSolveFacts } from './firstSolveFacts';
+import { indexReferenceDeclarations } from './indexReferenceDeclarations';
+import { readInstalledPath } from './readInstalledPath';
+
+/**
+ * Transfer operation metadata captured independently from the reference's selected result.
+ * @param before - Reference slots before solving, including their inherited lineage
+ * @param sources - The same slots addressed by the new solver
+ * @param facts - Effective writes and load scope from the native reference operation
+ * @returns The remaining operation inputs required by the pure solver
+ */
+export const bindFirstSolveFacts = (
+  before: Field[],
+  sources: ReadonlyMap<string, FieldSource>,
+  facts: FirstSolveFacts,
+): Pick<
+  SolveInput,
+  'invalidatedAncestors' | 'provenance' | 'lineage' | 'load'
+> => {
+  const bound = new Map(
+    [...sources.values()].map((source) => [
+      source.path.reduce<string>(appendSegment, ''),
+      source,
+    ]),
+  );
+  const authored = indexReferenceDeclarations(before);
+  const scope = facts.loadInitial;
+  const scopes = scope
+    ? before.filter(
+        ({ path, parent }) =>
+          scope.covers(path) && (!parent || !scope.covers(parent.path)),
+      )
+    : [];
+  const path = (pointer: string) => readInstalledPath(bound, pointer);
+  const bindLineage = (lineage: Lineage): LineageCounts =>
+    new Map(
+      [...lineage].map(([order, count]) => [
+        authored.get(order) ?? String(order),
+        count,
+      ]),
+    );
+  return {
+    invalidatedAncestors: [...facts.whole].map(path),
+    provenance: facts.writes.map(
+      ({ path: pointer, value, lineage }, writeOrdinal) => ({
+        path: path(pointer),
+        writeOrdinal,
+        suppliedPaths: collectSuppliedPaths(path(pointer), value),
+        inheritedCounts: bindLineage(lineage),
+      }),
+    ),
+    lineage: new Map(
+      before.flatMap(({ slot }) =>
+        slot.lineage.size ? [[slot.instance, bindLineage(slot.lineage)]] : [],
+      ),
+    ),
+    load: scope
+      ? {
+          scopes: scopes.map(({ path: pointer }) => path(pointer)),
+          anchors: scopes.flatMap(({ path: pointer }) => {
+            const source = bound.get(pointer);
+            const value = scope.read(pointer);
+            if (!source || !isModelValue(value)) return [];
+            return [
+              {
+                source: { ...source, value, hasSource: value !== undefined },
+                origin: { kind: 'input' },
+              },
+            ];
+          }),
+        }
+      : undefined,
+  };
+};
