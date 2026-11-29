@@ -1,5 +1,6 @@
 import type { Solve } from '../types/solve';
-import { projectField } from './utils/projection/projectField';
+import { settleConditions } from './utils/graph/settleConditions';
+import { collectConditionEvaluations } from './utils/view/collectConditionEvaluations';
 import { collectSolvedView } from './utils/view/collectSolvedView';
 
 /**
@@ -8,17 +9,38 @@ import { collectSolvedView } from './utils/view/collectSolvedView';
  * @returns Completed readings and the facts produced by their calculation
  */
 export const solve: Solve = (input) => {
-  const root = projectField(input, input.blueprint.root, []);
-  const { view, lineageAdvances, nextInstance } = collectSolvedView(
-    input,
-    root,
-  );
+  const { root, outcomes, exhausted } = settleConditions(input);
+  const { view, lineageAdvances, nextInstance, instancesByPath } =
+    collectSolvedView(input, root);
+  const evaluations = collectConditionEvaluations(outcomes, instancesByPath);
+  if (exhausted.length > 0) {
+    return {
+      kind: 'budget',
+      diagnostic: view,
+      evaluations,
+      failure: {
+        kind: 'loop',
+        members: exhausted.flatMap(({ host, gate }) => {
+          const instance = instancesByPath.get(host);
+          return instance === undefined
+            ? []
+            : [
+                {
+                  instance,
+                  declaration: gate.schemaPath,
+                  schemaPath: gate.schemaPath,
+                },
+              ];
+        }),
+      },
+    };
+  }
   return {
     kind: 'solved',
     view,
     lineageAdvances,
     nextInstance,
-    evaluations: [],
+    evaluations,
     derivedAdvance: [],
   };
 };

@@ -1,5 +1,3 @@
-import { appendSegment } from '@/schema-form/helpers/jsonPointer';
-
 import type { InstanceId } from '../../../types/address';
 import type { SolveInput, SolveResult } from '../../../types/solve';
 import type { FieldReading, SolvedView } from '../../../types/solvedState';
@@ -24,9 +22,12 @@ export const collectSolvedView = (
   view: SolvedView;
   lineageAdvances: readonly LineageAdvance[];
   nextInstance: InstanceId;
+  instancesByPath: ReadonlyMap<string, InstanceId>;
 } => {
   const fields = new Map<InstanceId, FieldReading>();
   const lineageAdvances: LineageAdvance[] = [];
+  const instancesByPath = new Map<string, InstanceId>();
+  const instancesBySlot = new Map<string, InstanceId>();
   const pending: { field: ProjectedField; parent?: FieldReading }[] = [
     { field: root },
   ];
@@ -36,8 +37,12 @@ export const collectSolvedView = (
     if (!current) break;
     const { field, parent } = current;
     const { source } = field;
-    const instance = source.instance ?? nextInstance++;
-    if (source.instance === undefined) {
+    const existing = source.instance ?? instancesBySlot.get(source.slot);
+    const instance = existing ?? nextInstance++;
+    instancesBySlot.set(source.slot, instance);
+    if (field.isLive || !instancesByPath.has(field.pointer))
+      instancesByPath.set(field.pointer, instance);
+    if (existing === undefined) {
       lineageAdvances.push({
         kind: 'created',
         instance: {
@@ -47,11 +52,6 @@ export const collectSolvedView = (
         },
       });
     }
-    const name = source.path.at(-1);
-    const dataPath =
-      name === undefined
-        ? ''
-        : appendSegment(parent?.context.dataPath ?? '', name);
     const reading: FieldReading = {
       instance,
       parent: parent?.instance,
@@ -62,7 +62,7 @@ export const collectSolvedView = (
       departure: { hasOwnSetting: false, declaration: field.schemaPath },
       injectDeclarations: [],
       context: {
-        dataPath,
+        dataPath: field.pointer,
         schemaPath: field.schemaPath,
         jsonSchema: field.schema,
         parentValue: parent ? parent.output : null,
@@ -72,7 +72,7 @@ export const collectSolvedView = (
         context: input.context,
       },
     };
-    fields.set(instance, reading);
+    if (field.isLive) fields.set(instance, reading);
     for (let index = field.children.length - 1; index >= 0; index--) {
       pending.push({ field: field.children[index], parent: reading });
     }
@@ -90,5 +90,6 @@ export const collectSolvedView = (
     },
     lineageAdvances,
     nextInstance,
+    instancesByPath,
   };
 };

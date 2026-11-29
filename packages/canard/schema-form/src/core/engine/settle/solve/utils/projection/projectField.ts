@@ -5,41 +5,64 @@ import {
 } from '@winglet/common-utils/filter';
 import { hasOwnProperty } from '@winglet/common-utils/lib';
 
-import { getStaticChoices } from '../../../../behaviors';
+import { appendSegment } from '@/schema-form/helpers/jsonPointer';
+
 import { mergeEffectiveSchema } from '../../../../blueprint';
-import type { BlueprintNode } from '../../../../blueprint';
+import type { BlueprintChildEntry, BlueprintNode } from '../../../../blueprint';
 import type { FieldPath } from '../../../types/address';
 import type { ModelValue } from '../../../types/modelData';
-import type { SolveInput } from '../../../types/solve';
 import type { HandlerContext } from '../../../types/solvedState';
 import type { FieldSource } from '../../../types/sourceState';
 import type { ModelObject } from '../../types/modelObject';
 import type { ProjectedField } from '../../types/projectedField';
+import type { ProjectionState } from '../../types/projectionState';
+import { readSelectedOptions } from '../selection/readSelectedOptions';
 import { readTemplateTypes } from '../selection/readTemplateTypes';
+import { selectDeclarations } from '../selection/selectDeclarations';
 import { readFieldSource } from '../source/readFieldSource';
 import { assembleObject } from './assembleObject';
 import { interpretValue } from './interpretValue';
 
 /**
  * Read a field and assemble its children without modifying any store slot.
- * @param input - Store and declaration inputs shared by the calculation
+ * @param state - Store and the current occurrence decisions
  * @param template - Blueprint occurrence to read
  * @param path - Current token address of the occurrence
- * @param parent - Source of the owning field, when present
+ * @param parent - Owning source, current pointer and shape admission when present
  * @param supplied - Unsplit source carried by the parent
+ * @param entry - Referring property binding when the template has edge-specific declaration data
  * @returns The field's local and published readings
  */
 export const projectField = (
-  input: SolveInput,
+  state: ProjectionState,
   template: BlueprintNode,
   path: FieldPath,
-  parent?: FieldSource,
+  parent?: { source: FieldSource; pointer: string; isLive: boolean },
   supplied?: ModelValue,
+  entry?: BlueprintChildEntry,
 ): ProjectedField => {
-  const source = readFieldSource(input, template, path, parent, supplied);
+  const source = readFieldSource(
+    state.input,
+    template,
+    path,
+    parent?.source,
+    supplied,
+  );
+  const name = path.at(-1);
+  const pointer =
+    name === undefined ? '' : appendSegment(parent?.pointer ?? '', name);
+  const declarations = entry?.declarations ?? template.declarations;
+  const selected = selectDeclarations(state, declarations, pointer);
+  const isLive =
+    (parent?.isLive ?? true) &&
+    selected.some(({ role }) => role === 'declaration');
   const types = readTemplateTypes(template);
-  const effective = mergeEffectiveSchema(template, [], { mode: 'runtime' });
-  const choices = getStaticChoices(effective);
+  const effective = mergeEffectiveSchema(
+    template,
+    selected.map(({ id }) => id),
+    { mode: 'runtime' },
+  );
+  const choices = readSelectedOptions(selected);
   const effectiveSchema = effective.schema;
   const schema =
     typeof effectiveSchema === 'boolean' ||
@@ -54,17 +77,21 @@ export const projectField = (
     template.strategy === 'branch' &&
     types.includes('object') &&
     (raw === undefined || object !== undefined);
-  const children = isObjectBranch
-    ? template.childEntries.map(({ name, node }) =>
-        projectField(
-          input,
-          node,
-          [...path, name],
-          source,
-          object && hasOwnProperty(object, name) ? object[name] : undefined,
-        ),
-      )
-    : [];
+  const children =
+    template.strategy === 'branch'
+      ? template.childEntries.map((child) =>
+          projectField(
+            state,
+            child.node,
+            [...path, child.name],
+            { source, pointer, isLive: isLive && isObjectBranch },
+            object && hasOwnProperty(object, child.name)
+              ? object[child.name]
+              : undefined,
+            child,
+          ),
+        )
+      : [];
   const value = isObjectBranch
     ? assembleObject(
         template,
@@ -75,12 +102,18 @@ export const projectField = (
       )
     : interpretValue(raw, types);
   const output =
-    choices.omitEmpty &&
-    (value === '' ||
-      (path.length > 0 && (isEmptyArray(value) || isEmptyPlainObject(value))))
+    !isLive ||
+    (choices.omitEmpty &&
+      (value === '' ||
+        (path.length > 0 &&
+          (isEmptyArray(value) || isEmptyPlainObject(value)))))
       ? undefined
       : value;
   return {
+    pointer,
+    isLive,
+    declarations,
+    selected,
     source,
     types,
     schemaPath: template.schemaPath,

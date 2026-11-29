@@ -1,0 +1,76 @@
+import { isPlainObject } from '@winglet/common-utils/filter';
+
+import { FormErrorCode, SchemaFormError } from '@/schema-form/errors';
+
+import type { ModelData, ModelValue } from '../../../types/modelData';
+import type { BoundGate } from '../../types/boundGate';
+import type { ProjectionState } from '../../types/projectionState';
+import { readOutput } from '../projection/readOutput';
+import { isGateSelected } from './isGateSelected';
+
+/** Condition register outcome from one actual evaluation. */
+export interface ConditionOutcome {
+  /** Decision before branch polarity, or neither branch on failure or no predicate. */
+  readonly value?: boolean;
+  /** Failure of this invocation, if it threw. */
+  readonly error?: SchemaFormError;
+}
+
+/**
+ * Invoke one condition with the currently published inputs at its occurrence.
+ * @param state - Current working projection state
+ * @param occurrence - Bound condition invocation
+ * @param output - Current publication
+ * @returns Latest result, or undefined if prerequisites suppress evaluation
+ */
+export const evaluateCondition = (
+  state: ProjectionState,
+  occurrence: BoundGate,
+  output: ModelValue,
+): ConditionOutcome | undefined => {
+  if (!occurrence.prerequisites.every((gate) => isGateSelected(state, gate)))
+    return undefined;
+  const { gate } = occurrence;
+  try {
+    if (gate.kind === 'if') {
+      const { condition } = gate;
+      if (
+        typeof condition !== 'boolean' &&
+        !isPlainObject<Readonly<Record<string, ModelData>>>(condition)
+      )
+        return {};
+      return {
+        value: state.input.predicate?.(
+          condition,
+          readOutput(output, occurrence.host),
+        ),
+      };
+    }
+    const values = occurrence.reads.map((path) =>
+      path === '@' ? state.input.context : readOutput(output, path),
+    );
+    if (gate.kind === 'discriminator')
+      return {
+        value:
+          !gate.condition.isKindUnreachable &&
+          gate.condition.values.includes(values[0]),
+      };
+    return {
+      value: occurrence.expression
+        ? Boolean(occurrence.expression.evaluate(values))
+        : gate.condition === true,
+    };
+  } catch (cause) {
+    const code =
+      gate.kind === 'if'
+        ? FormErrorCode.GuardFailed
+        : FormErrorCode.ExpressionThrew;
+    return {
+      error: new SchemaFormError(code, 'Condition evaluation failed', {
+        cause,
+        path: occurrence.host,
+        schemaPath: gate.schemaPath,
+      }),
+    };
+  }
+};

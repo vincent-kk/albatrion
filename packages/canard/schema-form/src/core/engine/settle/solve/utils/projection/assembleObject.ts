@@ -27,7 +27,8 @@ export const assembleObject = (
     childValues.set(entry.name, undefined);
   for (const field of children) {
     const name = field.source.path.at(-1);
-    if (typeof name === 'string') childValues.set(name, field.output);
+    if (field.isLive && typeof name === 'string')
+      childValues.set(name, field.output);
   }
   const result = assembleObjectValue(
     undefined,
