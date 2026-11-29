@@ -7,7 +7,20 @@ import {
   differenceRegistry,
   outsideReferenceRegistry,
 } from './differenceRegistry';
+import { replayTestTimeoutMs } from './replay/limits';
+import { publishBoundary } from './replay/publishBoundary';
+import { runIsolatedProbe } from './replay/runIsolatedProbe';
 import { summarizeProbe } from './summary/summarizeProbe';
+
+/** Private progress file supplied only by the outer test process. */
+const boundaryFile = process.env.SCHEMA_FORM_PROBE_BOUNDARY_FILE;
+
+/** Test selected to replay the pinned range. */
+const pinnedTitle =
+  'pins the differences between the engine and the reference at every operation';
+
+/** Test selected to replay the expanded range. */
+const expandedTitle = 'replays the wider reference-sampled corpus';
 
 /** Serialize a result with readable callback bodies in defect witnesses. */
 const stringify = (summary: ReturnType<typeof summarizeProbe>) =>
@@ -18,53 +31,71 @@ const stringify = (summary: ReturnType<typeof summarizeProbe>) =>
     2,
   );
 
-it('pins the differences between the engine and the reference at every operation', () => {
-  const summary = summarizeProbe(generateCorpus(false));
-  const report = process.env.SCHEMA_FORM_PROBE_REPORT;
-  if (report) writeFileSync(report, stringify(summary));
-  expect(
-    summary.observations.filter(
-      ({ classification }) => classification === 'unregistered',
-    ),
-  ).toStrictEqual([]);
-  const expected = Object.fromEntries(
-    Object.entries(differenceRegistry).map(([name, { forms, signature }]) => [
-      name,
-      { forms, signature },
-    ]),
-  );
-  expect(summary.histogram).toStrictEqual(expected);
-  for (const [name, { witness }] of Object.entries(differenceRegistry)) {
-    const observed = summary.observations.some(
-      (observation) =>
-        observation.classification === name &&
-        observation.form === witness.form &&
-        observation.operation === witness.operation,
-    );
-    expect(observed, name + ': ' + witness.form).toBe(true);
+/** Run the requested range and clear the watchdog when the final boundary ends. */
+function replay(expanded: boolean, progress: string) {
+  const { report, clear } = publishBoundary(progress);
+  try {
+    return summarizeProbe(generateCorpus(expanded), report);
+  } finally {
+    clear();
   }
-  expect(
-    Object.fromEntries(
-      summary.rejections.map(({ form, reason }) => [form, reason]),
-    ),
-  ).toStrictEqual(outsideReferenceRegistry);
-  if (
-    engineModes.gateWheel === 'skip' &&
-    engineModes.gateSelection === 'table' &&
-    engineModes.gatePredicate === 'on' &&
-    !engineModes.isDeriveShadowEnabled
-  )
+}
+
+it(
+  pinnedTitle,
+  async () => {
+    if (!boundaryFile)
+      return runIsolatedProbe(pinnedTitle, engineModes.isDeriveShadowEnabled);
+    const summary = replay(false, boundaryFile);
+    const report = process.env.SCHEMA_FORM_PROBE_REPORT;
+    if (report) writeFileSync(report, stringify(summary));
     expect(
-      Object.entries(summary.fastPaths).flatMap(([name, hits]) =>
-        hits === 0 ? [name] : [],
+      summary.observations.filter(
+        ({ classification }) => classification === 'unregistered',
       ),
     ).toStrictEqual([]);
-});
+    const expected = Object.fromEntries(
+      Object.entries(differenceRegistry).map(([name, { forms, signature }]) => [
+        name,
+        { forms, signature },
+      ]),
+    );
+    expect(summary.histogram).toStrictEqual(expected);
+    for (const [name, { witness }] of Object.entries(differenceRegistry)) {
+      const observed = summary.observations.some(
+        (observation) =>
+          observation.classification === name &&
+          observation.form === witness.form &&
+          observation.operation === witness.operation,
+      );
+      expect(observed, name + ': ' + witness.form).toBe(true);
+    }
+    expect(
+      Object.fromEntries(
+        summary.rejections.map(({ form, reason }) => [form, reason]),
+      ),
+    ).toStrictEqual(outsideReferenceRegistry);
+    if (
+      engineModes.gateWheel === 'skip' &&
+      engineModes.gateSelection === 'table' &&
+      engineModes.gatePredicate === 'on' &&
+      !engineModes.isDeriveShadowEnabled
+    )
+      expect(
+        Object.entries(summary.fastPaths).flatMap(([name, hits]) =>
+          hits === 0 ? [name] : [],
+        ),
+      ).toStrictEqual([]);
+  },
+  replayTestTimeoutMs,
+);
 
 it.runIf(process.env.SCHEMA_FORM_PROBE_RANGE === 'wide')(
-  'replays the wider reference-sampled corpus',
-  () => {
-    const summary = summarizeProbe(generateCorpus(true));
+  expandedTitle,
+  async () => {
+    if (!boundaryFile)
+      return runIsolatedProbe(expandedTitle, engineModes.isDeriveShadowEnabled);
+    const summary = replay(true, boundaryFile);
     const report = process.env.SCHEMA_FORM_PROBE_WIDE_REPORT;
     if (report) writeFileSync(report, stringify(summary));
     expect(summary.forms).toBeGreaterThan(0);
@@ -75,5 +106,5 @@ it.runIf(process.env.SCHEMA_FORM_PROBE_RANGE === 'wide')(
       ),
     ).toStrictEqual([]);
   },
-  60_000,
+  replayTestTimeoutMs,
 );

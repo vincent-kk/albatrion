@@ -10,17 +10,21 @@ import { readPaths } from './engine/readPaths';
 import { runBoundary } from './engine/runBoundary';
 import type { spySettlement } from './engine/spySettlement';
 import { stepOperation } from './reference/stepOperation';
+import { operationTimeoutMs } from './replay/limits';
+import type { ReportBoundary } from './replay/limits';
 import type { Difference, ProbeForm, ProbeOperation } from './types';
 
 /**
  * Replay a form through both entry points while retaining the first rejection.
  * @param form - Generated or focused authored workload.
  * @param spies - Operation-scoped engine instrumentation owned by the test.
+ * @param reportBoundary - Optional external clock checkpoint before synchronous work.
  * @returns Differences and number of attempted public operations.
  */
 export function runForm(
   form: ProbeForm,
   spies: ReturnType<typeof spySettlement>,
+  reportBoundary?: ReportBoundary,
 ) {
   const differences: Difference[] = [];
   const operations: ProbeOperation[] = [
@@ -30,9 +34,12 @@ export function runForm(
   let previous: State | undefined;
   let count = 0;
   const work: ReturnType<typeof spies.read>[] = [];
+  reportBoundary?.(form.name, 0, 'construction');
   const engine = createEngine(form);
   try {
     for (const operation of operations) {
+      reportBoundary?.(form.name, count, 'engine');
+      const engineStarted = performance.now();
       const before = count ? readPaths(engine.root) : new Map();
       const saved = clone(engine.root.outputValue);
       form.bindEngine?.(engine.root);
@@ -40,9 +47,14 @@ export function runForm(
       for (const { node } of before.values()) engine.watch(node);
       spies.begin();
       const actual = runBoundary(engine, operation, count === 0, clone(saved));
+      if (performance.now() - engineStarted > operationTimeoutMs)
+        throw new Error(
+          `Probe operation exceeded ${operationTimeoutMs} ms: ${form.name}, operation ${count} (engine)`,
+        );
       const observedWork = spies.read();
       work.push(observedWork);
       form.bindEngine?.(undefined);
+      reportBoundary?.(form.name, count, 'reference');
       const started = performance.now();
       const { result, intermediate } = stepOperation(
         form,
@@ -50,10 +62,11 @@ export function runForm(
         operation,
         saved,
       );
-      if (performance.now() - started > 2000)
+      if (performance.now() - started > operationTimeoutMs)
         throw new Error(
-          'Reference operation exceeded time guard: ' + form.name,
+          `Probe operation exceeded ${operationTimeoutMs} ms: ${form.name}, operation ${count} (reference)`,
         );
+      reportBoundary?.(form.name, count, 'observation');
       const after = readPaths(engine.root);
       differences.push(
         ...compareBoundary(

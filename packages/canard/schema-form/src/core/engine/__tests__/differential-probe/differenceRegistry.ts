@@ -25,9 +25,9 @@ export const differenceRegistry: Readonly<
     witness: { form: 'batch-reads-and-reverses', operation: 1 },
   },
   budget: {
-    forms: 2,
+    forms: 3,
     signature:
-      'cfa00e32c0db2a9c1e486083760aa5b4a21e6c4d7e074af1d4ed88ac49eb7614',
+      '0ca93282af1ec927fc5776351bd493eabe9e92c112573b5ea93b97cba550cd1d',
     witness: { form: 'derived-condition-loop', operation: 1 },
   },
   'container-default-fills-rest': {

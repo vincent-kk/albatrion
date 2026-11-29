@@ -26,7 +26,6 @@ export function runBoundary(
   const { root, deliveries, changes, reports } = engine;
   deliveries.length = changes.length = reports.length = 0;
   const intermediate: unknown[] = [];
-  const started = performance.now();
   let error: unknown;
   try {
     if (isMount)
@@ -44,8 +43,5 @@ export function runBoundary(
   } catch (cause) {
     error = cause;
   }
-  const elapsedMs = performance.now() - started;
-  if (elapsedMs > 2000)
-    throw new Error(`Engine operation exceeded time guard: ${elapsedMs} ms`);
   return { intermediate, error };
 }

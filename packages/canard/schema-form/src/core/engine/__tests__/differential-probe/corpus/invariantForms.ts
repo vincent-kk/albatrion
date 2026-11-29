@@ -115,8 +115,11 @@ export function invariantForms(): ProbeForm[] {
       data: { left: 0, right: 0, mark: 'held' },
       operations: [{ path: '', merge: true, value: { left: 1, right: 1 } }],
     },
-    {
-      name: 'reaction-created-array-lineage',
+    ...[undefined, 60].map((limit) => ({
+      name:
+        limit === undefined
+          ? 'reaction-created-array-lineage'
+          : 'bounded-reaction-array-lineage',
       schema: {
         type: 'object',
         properties: {
@@ -129,7 +132,7 @@ export function invariantForms(): ProbeForm[] {
                   typeof value === 'number'
                     ? {
                         '/arr': Array.from(
-                          { length: value + 2 },
+                          { length: Math.min(value + 2, limit ?? Infinity) },
                           (_, index) => index,
                         ),
                       }
@@ -141,7 +144,7 @@ export function invariantForms(): ProbeForm[] {
       },
       data: { arr: [] },
       operations: [{ path: '/arr', value: [0] }],
-    },
+    })),
     {
       name: 'transient-default-retirement',
       schema: {

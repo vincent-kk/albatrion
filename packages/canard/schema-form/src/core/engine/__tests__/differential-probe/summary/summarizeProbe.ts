@@ -5,6 +5,7 @@ import {
 import type { DifferenceClass } from '../classification/classes';
 import { classifyDifference } from '../classification/classifyDifference';
 import { spySettlement } from '../engine/spySettlement';
+import type { ReportBoundary } from '../replay/limits';
 import { runForm } from '../runForm';
 import type { Difference, ProbeForm } from '../types';
 import { signature } from './signature';
@@ -20,9 +21,13 @@ export interface Observation extends Difference {
 /**
  * Replay and aggregate the corpus without losing witnesses or engine work measurements.
  * @param forms - Independent authored work histories.
+ * @param reportBoundary - Publishes the currently executing form and boundary.
  * @returns Form and observation counts, named rejections, route hits, and maximum evaluation work.
  */
-export function summarizeProbe(forms: readonly ProbeForm[]) {
+export function summarizeProbe(
+  forms: readonly ProbeForm[],
+  reportBoundary?: ReportBoundary,
+) {
   const spies = spySettlement();
   const outside: Record<string, number> = {};
   const rejections: { form: string; reason: string }[] = [];
@@ -32,7 +37,7 @@ export function summarizeProbe(forms: readonly ProbeForm[]) {
   let maxEvaluations = { count: 0, declaration: '', operation: 0, form: '' };
   try {
     for (const form of forms) {
-      const run = runForm(form, spies);
+      const run = runForm(form, spies, reportBoundary);
       operations += run.operations;
       if (run.outside) {
         outside[run.outside] = (outside[run.outside] ?? 0) + 1;
