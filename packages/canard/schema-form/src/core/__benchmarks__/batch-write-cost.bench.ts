@@ -1,7 +1,6 @@
 import { bench, describe } from 'vitest';
 
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
-import type { FieldNode } from '@/schema-form/core/surface';
 import type { JSONSchema } from '@/schema-form/types';
 
 /** Two independent forms receive the same alternating writes, with no listeners. */
@@ -51,7 +50,7 @@ for (const { name, count, ownRules, sharedRule, array } of workloads) {
     : { type: 'object', properties };
   describe(name, () => {
     for (const batched of [true, false]) {
-      const root: FieldNode = nodeFromJSONSchema({
+      const root = nodeFromJSONSchema({
         jsonSchema: schema,
         ...(array && { defaultValue: keys.map(() => 0) }),
       });
