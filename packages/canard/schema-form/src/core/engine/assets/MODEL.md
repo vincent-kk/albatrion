@@ -28,10 +28,10 @@ A state-type effect is a function of the working state; `Solve` computes all of 
 | `active`, `if`/`then`/`else`, `oneOf`/`anyOf` selection, discriminator tags | derivation: a condition |
 | `type`, item kinds, the reading of a union | derivation |
 | output: composition, `omitEmpty` (on by default, for empty strings and empty containers), `omitTrailingEmpty` | derivation |
-| `options.virtual` | derivation: a source-less node, absent to conditions, formulas and watches; its node and its own handlers receive the tuple of its members |
+| `options.virtual` | derivation: a source-less node, absent to conditions, formulas, watches and handlers; its node holds the tuple of its members |
 | `derived` (with `watch`) | held derivation: recomputed when stale, otherwise it holds its source |
 | `default` | reaction to a field appearing |
-| `injectTo` | reaction to the rule's attachment or to a change of its input (the field's published reading; a virtual group's member tuple) |
+| `injectTo` | reaction to the rule's attachment or to a change of its input (the published reading at the field's address) |
 | `inactiveValue`, `unsetOnInactive`, departure resolvers | commit rule applied to each field that left, with the settings selected for it at the last commit (its own, else the nearest departing ancestor's) |
 | `resetInteraction` | commit predicate on the Edited and Touched flags; writes no value |
 | `visible`, `readOnly`, `disabled`, the schema's `readOnly` | derivation: derived flags outside the value, computed from the published output and combined across selected declarations (`visible` by and, the two locks by or); read by the renderer, never by `Solve`'s output; they change neither liveness nor output |
@@ -122,7 +122,7 @@ the array candidate authored first, load { kind: 'array', v: [[7]] }; write kind
 
 ### The read rule
 
-Conditions, `derived` expressions and `watch` read `out(p)`, the value at `p` in the form's published output; an omitted path is absent, and so is a virtual group's address. An ordinary field's handler receives the same published reading. The single exception: a condition occurrence that selects the type of `p` and reads exactly `p` reads the admitted `raw(p)` before interpretation (`⊥` when `p` is inactive). The exception holds per target: the same condition evaluated for another target reads the published output, and a read of `p` through an ancestor or a derived copy is always published. So the direct read removes only the edge from `p`'s interpretation; any other path back to the selector is an ordinary loop. `typingGateReads.test.ts` checks this reading:
+Conditions, `derived` expressions and `watch` read `out(p)`, the value at `p` in the form's published output; an omitted path is absent, and so is a virtual group's address. A handler receives the same published reading at its field's address. The single exception: a condition occurrence that selects the type of `p` and reads exactly `p` reads the admitted `raw(p)` before interpretation (`⊥` when `p` is inactive). The exception holds per target: the same condition evaluated for another target reads the published output, and a read of `p` through an ancestor or a derived copy is always published. So the direct read removes only the edge from `p`'s interpretation; any other path back to the selector is an ordinary loop. `typingGateReads.test.ts` checks this reading:
 
 ```
 properties: { p: { type: ['string', 'number'] }, toggle: { type: 'boolean' },
@@ -136,14 +136,14 @@ load { p: '2', toggle: 'true', receipt: 'visible' }
 
 ### Virtual groups
 
-A declared `options.virtual` group is a source-less node outside the published tree, so its path reads `⊥` in a condition, a `derived` expression or a `watch`, and that read depends on no member. The group's node and its own handlers receive the tuple of its live member values in authored order, with `undefined` for an inactive or absent member; the tuple depends on every member and its admission. A write to the group is the ordered writes to its members, each judged like any write. `virtualGroups.test.ts` checks the two readings:
+A declared `options.virtual` group is a source-less node outside the published tree, so its path reads `⊥` in a condition, a `derived` expression, a `watch` and a handler, and that read depends on no member: a handler declared on the group receives `undefined` when it is attached and does not fire when a member changes or the group is written. The group's node holds the tuple of its live member values in authored order, with `undefined` for an inactive or absent member: the value a caller reads from the node, the value of an input bound to it, and the shape of a write addressed to it; the tuple depends on every member and its admission. A write to the group is the ordered writes to its members, each judged like any write. `virtualGroups.test.ts` checks the two readings:
 
 ```
 properties: { left, right: { derived: '../seed' }, seed,
               formula: { derived: '../pair === undefined ? "absent" : "present"', watch: ['../pair/1'] } }
 options: { virtual: { pair: { fields: ['left', 'right'], controls: { injectTo: receive } } } }
-load { left: 'left', seed: 'derived' }  →  formula = 'absent';  receive gets ['left', 'derived']
-write formula ← 'manual';  write seed ← 'next'  →  formula stays 'manual';  receive gets ['left', 'next']
+load { left: 'left', seed: 'derived' }  →  formula = 'absent';  receive is called once, with undefined
+write formula ← 'manual';  write seed ← 'next'  →  formula stays 'manual';  receive is not called again
 ```
 
 ### `derived`
@@ -189,7 +189,7 @@ Candidate A comes after candidate B when B's field is an ancestor of A's field, 
 
 ### `injectTo`
 
-`injectTo` runs only when no default candidate is left. Defaults come first so a handler reads only solutions where every appearing field has had its default (data, then defaults, then rules). `x_seen` is the solved state this layer saw last (`x₀` at first). A rule instance, a pair (field instance, declaration), on a live field `n` fires when it is attached in `x` and was not attached in `x_seen` (the field appeared, or a gate attached the rule to a live field), or when its input differs between `x_seen` and `x`: the published reading of `n` for a field, the member tuple for a virtual group. Attachment is a reaction edge: a rule attached to an unchanged live field fires (`liveRuleAttachment.test.ts`).
+`injectTo` runs only when no default candidate is left. Defaults come first so a handler reads only solutions where every appearing field has had its default (data, then defaults, then rules). `x_seen` is the solved state this layer saw last (`x₀` at first). A rule instance, a pair (field instance, declaration), on a live field `n` fires when it is attached in `x` and was not attached in `x_seen` (the field appeared, or a gate attached the rule to a live field), or when its input differs between `x_seen` and `x`: the published reading at the address of `n`, which is always absent for a virtual group. Attachment is a reaction edge: a rule attached to an unchanged live field fires (`liveRuleAttachment.test.ts`).
 
 A firing handler receives that input and a context with `dataPath`, `schemaPath`, `jsonSchema`, `parentValue`, `parentJSONSchema`, `rootValue`, `rootJSONSchema` and `context`, all from the same `x`. It returns an ordered list of `(path, value)`; an entry whose value is `undefined` writes nothing. A public write issued from inside a handler is refused with a warning. All rules of a layer read the same `x`.
 
