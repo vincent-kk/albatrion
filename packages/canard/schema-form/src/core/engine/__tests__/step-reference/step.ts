@@ -182,7 +182,7 @@ function settle(
     'kind' in operation && operation.kind === 'reset'
       ? pointer('', operation.path)
       : undefined;
-  let nextInstance = previous?.nextInstance ?? 0;
+  let nextInstance = baseline?.nextInstance ?? 0;
   /**
    * Allocate a fresh occurrence identity from operation-owned state.
    * @returns Identity distinct from every earlier occurrence in this history.

@@ -283,7 +283,12 @@ export type Settlement = (
     }
   | { kind: 'context'; value: FormContext }
   | { kind: 'reset'; path: string }
-  | { kind: 'setHeld'; instance: number; value: Value }
+  | {
+      kind: 'setHeld';
+      /** Lifetime in this mount's identity supply. */
+      instance: number;
+      value: Value;
+    }
   | { kind: 'update'; path: string; update: (value: Value) => Value }
   | ArrayEdit
 ) & {

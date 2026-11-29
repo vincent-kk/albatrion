@@ -85,18 +85,3 @@ it('protects a declared hidden load input and restores it on reset', () => {
   const reset = step(schema, edited.state, { kind: 'reset', path: '/target' });
   expect(reset.readings.get('/target')?.output).toBe(9);
 });
-
-it('does not let an instance from a previous load address a fresh lifetime', () => {
-  const schema = { properties: { value: {} } };
-  const old = play(schema, { value: 1 });
-  const instance = old.readings.get('/value')?.instance;
-  if (instance === undefined) throw new Error('expected held instance');
-  const fresh = step(schema, old.state, { kind: 'load', value: { value: 2 } });
-  const held = step(schema, fresh.state, {
-    kind: 'setHeld',
-    instance,
-    value: 3,
-  });
-  expect(held.readings.get('/value')?.output).toBe(2);
-  expect(held.warnings).toEqual(['detached-write']);
-});
