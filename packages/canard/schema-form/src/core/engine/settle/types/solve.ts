@@ -34,7 +34,10 @@ export interface DerivedAdvance {
   readonly value?: Exclude<ModelValue, undefined>;
 }
 
-/** Result of one Solve, including evaluation updates in order for occurrence failure tracking. */
+/**
+ * Complete calculation or budget diagnostic, with evaluation outcomes in occurrence order.
+ * The operation compares completed solutions using their published readings.
+ */
 export type SolveResult = Readonly<{
   /** Evaluation outcomes, including successful attempts that clear earlier failures. */
   readonly evaluations: readonly DeclarationEvaluation[];
@@ -45,8 +48,6 @@ export type SolveResult = Readonly<{
         readonly kind: 'solved';
         /** Complete view for reactions and commit. */
         readonly view: SolvedView;
-        /** Lifetimes with changed computed readings, shape or selection, including exits. */
-        readonly changed: readonly InstanceId[];
         /** Effective formula results and memory advances for the completed solution. */
         readonly derivedAdvance: readonly DerivedAdvance[];
         /** Ordered lineage changes. A recursive demand is charged before its resulting creation. */
