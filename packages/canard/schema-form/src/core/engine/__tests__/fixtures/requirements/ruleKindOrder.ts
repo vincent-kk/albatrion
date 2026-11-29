@@ -7,11 +7,11 @@ import type { RequirementEntry } from './types';
  */
 export const ruleKindOrderEntries: readonly RequirementEntry[] = [
   {
-    line: 'order attack M1',
+    line: 'event-rules/derived-created-item-injects-into-its-reader',
     scene: {
       id: 'requirements/inject-of-an-item-a-derived-array-creates',
       origin:
-        'attack on the dependency-order model M1: the injectTo of an item a derived array creates writes back the value a derived reader and a conditional clear read first',
+        'The injectTo of an item a derived array creates writes back the value a derived reader and a conditional clear read first',
       schema: {
         type: 'object',
         properties: {
@@ -71,11 +71,11 @@ export const ruleKindOrderEntries: readonly RequirementEntry[] = [
     },
   },
   {
-    line: 'order attack M3',
+    line: 'event-rules/injection-reaches-shaped-item-and-branch',
     scene: {
       id: 'requirements/inject-into-a-branch-and-an-item-a-later-derived-shapes',
       origin:
-        'attack on the dependency-order model M3: an injectTo writes an item a derived array creates later and a field whose branch a derived discriminator switches later',
+        'An injectTo writes an item a derived array creates later and a field whose branch a derived discriminator switches later',
       schema: {
         type: 'object',
         properties: {
@@ -145,11 +145,11 @@ export const ruleKindOrderEntries: readonly RequirementEntry[] = [
     },
   },
   {
-    line: 'order attack M8',
+    line: 'event-rules/derived-source-routes-injection-and-clear',
     scene: {
       id: 'requirements/inject-whose-target-a-derived-source-decides',
       origin:
-        'attack on the dependency-order model M8, with the target chosen by the source value instead of a context read: the injectTo reaches its target after a derived reader and a conditional clear act on the caller write',
+        'The injectTo chooses a target from its source value and reaches it after a derived reader and conditional clear act on the caller write',
       schema: {
         type: 'object',
         properties: {
@@ -181,11 +181,11 @@ export const ruleKindOrderEntries: readonly RequirementEntry[] = [
     },
   },
   {
-    line: 'order attack N5',
+    line: 'event-rules/injection-writes-into-derived-selected-branch',
     scene: {
       id: 'requirements/inject-into-a-branch-a-derived-discriminator-opens',
       origin:
-        'attack on the dependency-order model N5: an injectTo writes under a branch that a derived discriminator of the same write selects',
+        'An injectTo writes under a branch that a derived discriminator of the same write selects',
       schema: {
         type: 'object',
         properties: {
@@ -228,11 +228,11 @@ export const ruleKindOrderEntries: readonly RequirementEntry[] = [
     },
   },
   {
-    line: 'pass attack P1',
+    line: 'event-rules/later-injection-replaces-cleared-value',
     scene: {
       id: 'requirements/unset-before-a-later-inject-supplies-the-target',
       origin:
-        'attack on the consistent-pass model P1: A conditional clear runs before an injection triggered by a derived value replaces the target',
+        'A conditional clear runs before an injection triggered by a derived value replaces the target',
       schema: {
         type: 'object',
         properties: {
@@ -264,11 +264,11 @@ export const ruleKindOrderEntries: readonly RequirementEntry[] = [
     },
   },
   {
-    line: 'pass attack P2',
+    line: 'event-rules/injection-survives-derived-branch-switch',
     scene: {
       id: 'requirements/inject-into-a-field-whose-branch-switches-later',
       origin:
-        'attack on the consistent-pass model P2: an injectTo writes a field that a derived discriminator recreates in another branch later in the settlement',
+        'An injectTo writes a field that a derived discriminator recreates in another branch later in the settlement',
       schema: {
         type: 'object',
         properties: {
@@ -314,11 +314,11 @@ export const ruleKindOrderEntries: readonly RequirementEntry[] = [
     },
   },
   {
-    line: 'model attack C3',
+    line: 'defaults/final-target-takes-default-after-transient-injection',
     scene: {
       id: 'requirements/default-after-a-passing-inject-target',
       origin:
-        'attack on the proposal model C3: a node present only while a derived chain is half settled injects into a field that takes its default when the chain settles',
+        'A node present only while a derived chain is half settled injects into a field that takes its default when the chain settles',
       schema: {
         type: 'object',
         properties: {
@@ -348,11 +348,11 @@ export const ruleKindOrderEntries: readonly RequirementEntry[] = [
     },
   },
   {
-    line: 'model audit F1',
+    line: 'event-rules/injection-replaces-value-cleared-in-same-operation',
     scene: {
       id: 'requirements/unset-on-a-value-an-inject-replaces',
       origin:
-        'audit of the proposal model F1: A conditional clear and an injection from the same operation target the same field',
+        'A conditional clear and an injection from the same operation target the same field',
       schema: {
         type: 'object',
         properties: {

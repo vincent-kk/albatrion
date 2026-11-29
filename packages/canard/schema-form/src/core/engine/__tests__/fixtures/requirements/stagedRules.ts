@@ -3,7 +3,7 @@ import type { RequirementEntry } from './types';
 /** Rule order when stages revisit or replace declarations. */
 export const stagedRuleEntries: readonly RequirementEntry[] = [
   {
-    line: 'stage attack F1',
+    line: 'derived-order/temporarily-absent-field-keeps-reader-result',
     scene: {
       id: 'requirements/second-evaluation-reads-a-temporarily-absent-field',
       origin:
@@ -35,11 +35,11 @@ export const stagedRuleEntries: readonly RequirementEntry[] = [
     },
   },
   {
-    line: 'stage attack F3',
+    line: 'event-rules/first-injection-target-rebinds-second-target',
     scene: {
       id: 'requirements/inject-writes-into-a-node-recreated-by-its-earlier-target',
       origin:
-        'Stage attack F3: the first target of an injectTo selects another declaration for its second target.',
+        'The first target of an injectTo selects another declaration for its second target.',
       schema: {
         type: 'object',
         properties: {
@@ -80,11 +80,11 @@ export const stagedRuleEntries: readonly RequirementEntry[] = [
     },
   },
   {
-    line: 'stage attack F4',
+    line: 'derived-order/shortened-chain-still-runs-surviving-rule',
     scene: {
       id: 'requirements/dense-stages-when-an-active-chain-shrinks',
       origin:
-        'Stage attack F4: switching modes removes the initial chain to the surviving derived rule.',
+        'Switching modes removes the initial chain to the surviving derived rule.',
       schema: {
         type: 'object',
         properties: {
@@ -128,11 +128,11 @@ export const stagedRuleEntries: readonly RequirementEntry[] = [
     },
   },
   {
-    line: 'stage attack F5',
+    line: 'budget/deferred-rule-stops-recursive-defaults',
     scene: {
       id: 'requirements/deferred-rule-stops-recursive-defaults',
       origin:
-        'Stage attack F5: a later-stage rule ends recursive children introduced by defaults.',
+        'A later-stage rule ends recursive children introduced by defaults.',
       schema: {
         type: 'object',
         $defs: {

@@ -14,16 +14,16 @@ const objectWithDerivedChild = {
  * Family 9 of the settlement requirement sheet: defaults of an object and of its children, where the ancestor's
  * default is selected by a gate that reads a fill or a value of the same settlement, and a position that a rule's
  * write creates. The ancestor's default comes first and the children's defaults fill only the keys it leaves absent
- * (frame invariant S1). The scene with an ancestor default `{a:'P', b:'Q'}` over a child default is the `M3` line of
- * the default choices family.
+ * (frame invariant S1). The default choices family checks the same precedence in
+ * `defaults/selected-ancestor-fills-before-child`.
  */
 export const parentChildDefaultEntries: readonly RequirementEntry[] = [
   {
-    line: 'model attack C11-A',
+    line: 'defaults/partial-ancestor-default-fills-before-child-defaults',
     scene: {
       id: 'requirements/partial-ancestor-default-over-child-defaults',
       origin:
-        'attack on the proposal model C11-A: an ancestor default that names one key, selected by a filled gate, over defaults of both children',
+        'An ancestor default that names one key, selected by a filled gate, over defaults of both children',
       schema: {
         type: 'object',
         properties: {
@@ -52,11 +52,11 @@ export const parentChildDefaultEntries: readonly RequirementEntry[] = [
     },
   },
   {
-    line: 'order attack N1',
+    line: 'defaults/absent-object-selects-ancestor-default',
     scene: {
       id: 'requirements/ancestor-default-gated-on-its-own-absence',
       origin:
-        'attack on the dependency-order model N1: an ancestor default selected while the object is absent and a filled sibling is on, over a child default',
+        'An ancestor default selected while the object is absent and a filled sibling is on, over a child default',
       schema: {
         type: 'object',
         properties: {
@@ -85,11 +85,11 @@ export const parentChildDefaultEntries: readonly RequirementEntry[] = [
     },
   },
   {
-    line: 'order attack N6',
+    line: 'defaults/derived-array-creates-item-that-takes-default',
     scene: {
       id: 'requirements/default-of-a-position-a-derived-write-creates',
       origin:
-        'attack on the dependency-order model N6: an item position that a derived array write creates takes its default',
+        'An item position that a derived array write creates takes its default',
       schema: {
         type: 'object',
         properties: {
@@ -124,7 +124,7 @@ export const parentChildDefaultEntries: readonly RequirementEntry[] = [
     },
   },
   {
-    line: 'A derived child reads the object default',
+    line: 'defaults/derived-child-reads-object-default',
     scene: {
       id: 'requirements/derived-child-reads-object-default',
       origin: 'The child reads a key supplied by its parent.',
@@ -138,7 +138,7 @@ export const parentChildDefaultEntries: readonly RequirementEntry[] = [
     },
   },
   {
-    line: 'A sibling selects the object default before a derived child runs',
+    line: 'defaults/sibling-selects-object-default-before-derived-child',
     scene: {
       id: 'requirements/sibling-selects-object-default-before-derived-child',
       origin:
@@ -175,7 +175,7 @@ export const parentChildDefaultEntries: readonly RequirementEntry[] = [
     },
   },
   {
-    line: 'An entering object takes its default before a derived child runs',
+    line: 'defaults/entering-object-fills-before-derived-child',
     scene: {
       id: 'requirements/new-object-default-before-derived-child',
       origin:
@@ -199,7 +199,7 @@ export const parentChildDefaultEntries: readonly RequirementEntry[] = [
     },
   },
   {
-    line: 'A pushed item takes its default before a derived child runs',
+    line: 'defaults/pushed-item-fills-before-derived-child',
     scene: {
       id: 'requirements/pushed-item-default-before-derived-child',
       origin:
@@ -217,7 +217,7 @@ export const parentChildDefaultEntries: readonly RequirementEntry[] = [
     },
   },
   {
-    line: 'A derived grandchild reads the object default',
+    line: 'defaults/derived-grandchild-reads-object-default',
     scene: {
       id: 'requirements/derived-grandchild-reads-object-default',
       origin:
@@ -249,7 +249,7 @@ export const parentChildDefaultEntries: readonly RequirementEntry[] = [
     },
   },
   {
-    line: 'An object takes its default before a child reading elsewhere runs',
+    line: 'defaults/object-fills-before-child-reading-outside',
     scene: {
       id: 'requirements/object-default-before-child-reading-outside',
       origin: 'The child depends on a field outside the receiving object.',
@@ -275,7 +275,7 @@ export const parentChildDefaultEntries: readonly RequirementEntry[] = [
     },
   },
   {
-    line: 'A child injects a value supplied by its object default',
+    line: 'defaults/child-injects-from-object-default',
     scene: {
       id: 'requirements/child-injects-from-object-default',
       origin:

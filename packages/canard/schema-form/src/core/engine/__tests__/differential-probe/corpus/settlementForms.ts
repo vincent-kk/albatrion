@@ -201,11 +201,11 @@ export function settlementForms(seed: number): ProbeForm[] {
       ],
     },
     ...rewrittenDerivedTargetEntries.flatMap(
-      ({ scene: { id, schema, load } }) =>
+      ({ line, scene: { schema, load } }) =>
         typeof schema === 'object'
           ? [
               {
-                name: id,
+                name: line,
                 schema,
                 data: load,
                 operations: [{ path: '/y', value: 2 }],

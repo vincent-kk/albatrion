@@ -18,11 +18,11 @@ const itemIndex = (context: InjectToContext<unknown>): number =>
  */
 export const terminationEntries: readonly RequirementEntry[] = [
   {
-    line: 'order attack M5B',
+    line: 'settlement/branch-injection-feedback-settles',
     scene: {
       id: 'requirements/derived-discriminator-whose-branch-injects-its-input',
       origin:
-        'attack on the dependency-order model M5B: a derived discriminator selects a branch whose injectTo writes the discriminator input back',
+        'A derived discriminator selects a branch whose injectTo writes the discriminator input back',
       schema: {
         type: 'object',
         properties: {
@@ -60,11 +60,11 @@ export const terminationEntries: readonly RequirementEntry[] = [
     },
   },
   {
-    line: 'order attack M6',
+    line: 'settlement/derived-cycle-with-recreated-handler-settles',
     scene: {
       id: 'requirements/inject-of-a-node-a-derived-cycle-recreates',
       origin:
-        'attack on the dependency-order model M6: a settling derived cycle passes through a value that removes and recreates a node with an injectTo',
+        'A settling derived cycle passes through a value that removes and recreates a node with an injectTo',
       schema: {
         type: 'object',
         properties: {
@@ -100,11 +100,11 @@ export const terminationEntries: readonly RequirementEntry[] = [
     },
   },
   {
-    line: 'order attack M7',
+    line: 'settlement/linked-derived-cycles-settle',
     scene: {
       id: 'requirements/two-derived-cycles-joined-by-a-created-inject',
       origin:
-        'attack on the dependency-order model M7: a derived cycle creates a node whose injectTo feeds a second derived cycle and the first one',
+        'A derived cycle creates a node whose injectTo feeds a second derived cycle and the first one',
       schema: {
         type: 'object',
         properties: {
@@ -155,11 +155,11 @@ export const terminationEntries: readonly RequirementEntry[] = [
     },
   },
   {
-    line: 'order attack M11',
+    line: 'budget/self-appending-item-injection-exhausts-budget',
     scene: {
       id: 'requirements/item-inject-that-appends-an-item-like-itself',
       origin:
-        'attack on the dependency-order model M11: the injectTo of each item writes an array one item longer whose last item fires the same rule',
+        'The injectTo of each item writes an array one item longer whose last item fires the same rule',
       schema: {
         type: 'object',
         properties: {
@@ -204,11 +204,11 @@ export const terminationEntries: readonly RequirementEntry[] = [
     },
   },
   {
-    line: 'pass attack P13',
+    line: 'budget/recursive-default-expansion-exhausts-budget',
     scene: {
       id: 'requirements/recursive-child-whose-default-opens-the-next-child',
       origin:
-        'attack on the consistent-pass model P13: a recursive object whose child appears when the flag is 1 and takes the flag default 1',
+        'A recursive object whose child appears when the flag is 1 and takes the flag default 1',
       schema: {
         type: 'object',
         $defs: {
@@ -244,11 +244,11 @@ export const terminationEntries: readonly RequirementEntry[] = [
     },
   },
   {
-    line: 'model audit F3',
+    line: 'budget/injection-moving-trigger-exhausts-budget',
     scene: {
       id: 'requirements/item-inject-that-moves-the-trigger-to-a-new-item',
       origin:
-        'audit of the proposal model F3: the injectTo of each item writes an array one item longer that clears its own trigger and sets it on the new last item',
+        'The injectTo of each item writes an array one item longer that clears its own trigger and sets it on the new last item',
       schema: {
         type: 'object',
         properties: {
@@ -295,11 +295,11 @@ export const terminationEntries: readonly RequirementEntry[] = [
     },
   },
   {
-    line: 'order attack N4',
+    line: 'budget/moving-default-trigger-exhausts-injection-budget',
     scene: {
       id: 'requirements/item-trigger-default-that-moves-to-a-new-item',
       origin:
-        'attack on the dependency-order model N4: a gated child of each item takes a default whose injectTo writes an array one item longer that moves the gate to the new item',
+        'A gated child of each item takes a default whose injectTo writes an array one item longer that moves the gate to the new item',
       schema: {
         type: 'object',
         properties: {
@@ -354,11 +354,11 @@ export const terminationEntries: readonly RequirementEntry[] = [
     },
   },
   {
-    line: 'B9',
+    line: 'derived-order/settling-cycle-recalculates-edited-target',
     scene: {
       id: 'requirements/settling-derived-cycle-revisits-an-edited-target',
       origin:
-        'attacker scene B9: the requirement to keep the edit was withdrawn because the two derived rules form a declared cycle. The cycle terminates without an error and the readings record what it commits.',
+        'An input change recalculates a caller-edited target in a settling derived cycle.',
       schema: {
         type: 'object',
         properties: {
@@ -395,11 +395,11 @@ export const terminationEntries: readonly RequirementEntry[] = [
     },
   },
   {
-    line: 'pass attack P10',
+    line: 'settlement/child-selected-ancestor-default-must-terminate',
     scene: {
       id: 'requirements/ancestor-default-selected-by-a-child-default',
       origin:
-        'attack on the consistent-pass model P10: an ancestor default whose gate reads a derived copy of its own child default',
+        'An ancestor default whose gate reads a derived copy of its own child default',
       schema: {
         type: 'object',
         properties: {
@@ -432,11 +432,11 @@ export const terminationEntries: readonly RequirementEntry[] = [
     },
   },
   {
-    line: 'model attack C1',
+    line: 'settlement/self-reading-default-in-derived-chain-must-terminate',
     scene: {
       id: 'requirements/self-reading-default-before-a-chain-settles',
       origin:
-        'attack on the proposal model C1: a default whose gate reads its own field and the end of a two-step derived chain is chosen before the chain settles',
+        'A default whose gate reads its own field and the end of a two-step derived chain is chosen before the chain settles',
       schema: {
         type: 'object',
         properties: {
@@ -470,11 +470,11 @@ export const terminationEntries: readonly RequirementEntry[] = [
     },
   },
   {
-    line: 'B4',
+    line: 'event-rules/presence-cycle-injects-before-field-leaves',
     scene: {
       id: 'requirements/inject-of-a-node-inside-a-presence-cycle',
       origin:
-        'attacker scene B4: a node present only on a pass of a presence cycle fires an injectTo whose write supports the cycle',
+        'A node present only on a pass of a presence cycle fires an injectTo whose write supports the cycle',
       schema: {
         type: 'object',
         properties: {
@@ -512,11 +512,11 @@ export const terminationEntries: readonly RequirementEntry[] = [
     },
   },
   {
-    line: 'B5',
+    line: 'settlement/created-injection-resolves-cycle-and-recalculates-reader',
     scene: {
       id: 'requirements/cycle-through-an-inject-found-after-a-derived-reader',
       origin:
-        'attacker scene B5: a cycle that closes through the injectTo of a node it creates, read by a derived value the user edited',
+        'A cycle that closes through the injectTo of a node it creates, read by a derived value the user edited',
       schema: {
         type: 'object',
         properties: {
@@ -578,11 +578,11 @@ export const terminationEntries: readonly RequirementEntry[] = [
     },
   },
   {
-    line: 'B6',
+    line: 'event-rules/appearing-injection-closes-its-own-gate',
     scene: {
       id: 'requirements/inject-of-an-appearing-node-undoes-its-gate',
       origin:
-        'attacker scene B6: the injectTo of a node that appears writes back the input of its own gate',
+        'The injectTo of a node that appears writes back the input of its own gate',
       schema: {
         type: 'object',
         properties: {

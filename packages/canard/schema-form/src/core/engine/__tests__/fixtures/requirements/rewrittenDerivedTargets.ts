@@ -6,11 +6,11 @@ import type { RequirementEntry } from './types';
  */
 export const rewrittenDerivedTargetEntries: readonly RequirementEntry[] = [
   {
-    line: 'pass attack P5',
+    line: 'derived-order/parent-overwrite-recalculates-child',
     scene: {
       id: 'requirements/derived-parent-overwrites-a-derived-child',
       origin:
-        'attack on the consistent-pass model P5: a derived object overwrites the value of a derived child whose own inputs are unchanged',
+        'A derived object overwrites the value of a derived child whose own inputs are unchanged',
       schema: {
         type: 'object',
         properties: {

@@ -31,7 +31,9 @@ it.each([
 );
 
 it('lets the supplied AJV predicate read a protected initial null', () => {
-  const entry = catalogue.find(({ line }) => line === 'D');
+  const entry = catalogue.find(
+    ({ line }) => line === 'settlement/derived-null-satisfies-if-at-load',
+  );
   if (!entry) throw new Error('Missing derived-null guard scene');
   const switches = {
     undecidedDirectStartsLive: undefined,

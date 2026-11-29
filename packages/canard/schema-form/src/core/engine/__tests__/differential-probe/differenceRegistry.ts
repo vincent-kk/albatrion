@@ -60,9 +60,9 @@ export const differenceRegistry: Readonly<
   'derived-per-solve': {
     forms: 1,
     signature:
-      '4cf40561c26681fda6ba63150252b2bbc2e8fc7a95878b6477dd4c1f5e052ffb',
+      '7164f2f564f55135bbacaead4918c66ce221e5ac4918012773b71d0c1b85c4d6',
     witness: {
-      form: 'requirements/derived-parent-overwrites-a-derived-child',
+      form: 'derived-order/parent-overwrite-recalculates-child',
       operation: 1,
     },
   },

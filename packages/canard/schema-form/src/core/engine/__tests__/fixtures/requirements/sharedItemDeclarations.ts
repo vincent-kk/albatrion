@@ -6,11 +6,11 @@ import type { RequirementEntry } from './types';
  */
 export const sharedItemDeclarationEntries: readonly RequirementEntry[] = [
   {
-    line: 'pass attack P7',
+    line: 'derived-order/item-injection-recalculates-sibling',
     scene: {
       id: 'requirements/item-inject-writes-the-input-of-a-sibling-item',
       origin:
-        'attack on the consistent-pass model P7: the injectTo of the first item writes the input of the shared derived declaration on the second item',
+        'The injectTo of the first item writes the input of the shared derived declaration on the second item',
       schema: {
         type: 'object',
         properties: {

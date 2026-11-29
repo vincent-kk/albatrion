@@ -41,11 +41,10 @@ const stageProperties = (stage: number): Record<string, AuthoredSchema> => ({
  */
 export const eventRuleChainEntries: readonly RequirementEntry[] = [
   {
-    line: 'pass attack P6',
+    line: 'event-rules/injections-restore-readings-for-six-stages',
     scene: {
       id: 'requirements/six-stage-chain-of-injects-and-unsets',
-      origin:
-        'attack on the consistent-pass model P6: Each injection restores a reading that the next stage needs',
+      origin: 'Each injection restores a reading that the next stage needs',
       schema: {
         type: 'object',
         properties: {
@@ -86,11 +85,11 @@ export const eventRuleChainEntries: readonly RequirementEntry[] = [
     },
   },
   {
-    line: 'pass attack P12',
+    line: 'event-rules/fifty-one-injection-hops-feed-derived-sum',
     scene: {
       id: 'requirements/fifty-one-hop-chain-of-injects-under-a-derived-sum',
       origin:
-        'attack on the consistent-pass model P12: 51 injectTo hops inside one object, each setting the key the next one sits on, read by a derived sum',
+        'Fifty-one injectTo hops inside one object, each setting the key the next one sits on, read by a derived sum',
       schema: {
         type: 'object',
         properties: {
@@ -143,11 +142,11 @@ export const eventRuleChainEntries: readonly RequirementEntry[] = [
     },
   },
   {
-    line: 'model audit F2',
+    line: 'defaults/self-reading-default-uses-long-chain-result',
     scene: {
       id: 'requirements/self-reading-default-at-the-end-of-a-long-chain',
       origin:
-        'audit of the proposal model F2: a default whose gate reads its own field and the end of a 200-step derived chain loaded with alternating values',
+        'A default whose gate reads its own field and the end of a 200-step derived chain loaded with alternating values',
       schema: {
         type: 'object',
         properties: {
@@ -190,11 +189,11 @@ export const eventRuleChainEntries: readonly RequirementEntry[] = [
     },
   },
   {
-    line: 'order attack M4',
+    line: 'derived-order/reverse-written-chain-keeps-clear-inactive',
     scene: {
       id: 'requirements/fifty-one-derived-steps-inside-one-object',
       origin:
-        'attack on the dependency-order model M4: 51 derived steps inside one object, authored in reverse, with a conditional clear that reads the first two',
+        'Fifty-one derived steps inside one object, authored in reverse, with a conditional clear that reads the first two',
       schema: {
         type: 'object',
         properties: {

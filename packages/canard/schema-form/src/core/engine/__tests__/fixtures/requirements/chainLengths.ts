@@ -64,7 +64,7 @@ export const createChainScene = (
   ];
   const base = {
     id: `requirements/chain-${kind}-${length}`,
-    origin: `frame win condition 2: a ${kind} chain of ${length} dependent steps settles`,
+    origin: `A ${kind} chain of ${length} dependent steps settles`,
     schema: form.schema,
     load: form.load,
     steps: write ? [{ note: 'load' }, write.step] : [],
@@ -94,7 +94,7 @@ export const createChainScene = (
 export const chainLengthEntries: readonly RequirementEntry[] =
   CHAIN_KINDS.flatMap((kind) =>
     CHAIN_LENGTHS.map((length) => ({
-      line: `chain ${kind} ${length}`,
+      line: `chain-lengths/${kind}-${length}-settles`,
       scene: createChainScene(kind, length),
     })),
   );

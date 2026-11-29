@@ -7,11 +7,11 @@ import type { RequirementEntry } from './types';
  */
 export const undeterminedCandidateEntries: readonly RequirementEntry[] = [
   {
-    line: 'P4: a child gate reads a sibling the root primes out',
+    line: 'settlement/child-gate-reads-a-primed-out-sibling',
     scene: findCatalogScene('settlement/child-gate-reads-a-primed-out-sibling'),
   },
   {
-    line: 'derived write on a node present only in a middle pass',
+    line: 'settlement/derived-write-to-middle-pass-node',
     scene: findCatalogScene('settlement/derived-write-to-middle-pass-node'),
   },
 ];

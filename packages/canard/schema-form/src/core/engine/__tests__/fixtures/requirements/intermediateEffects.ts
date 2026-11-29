@@ -9,55 +9,55 @@ import type { RequirementEntry } from './types';
  */
 export const intermediateEffectEntries: readonly RequirementEntry[] = [
   {
-    line: 'D',
+    line: 'settlement/derived-null-satisfies-if-at-load',
     scene: findCatalogScene('settlement/derived-null-satisfies-if-at-load'),
   },
   {
-    line: 'X1',
+    line: 'settlement/stale-derived-satisfies-gate-on-write',
     scene: findCatalogScene('settlement/stale-derived-satisfies-gate-on-write'),
   },
   {
-    line: 'X5',
+    line: 'settlement/gate-reads-before-default-fill',
     scene: findCatalogScene('settlement/gate-reads-before-default-fill'),
   },
   {
-    line: 'X6',
+    line: 'settlement/gate-reads-later-gated-sibling-as-absent',
     scene: findCatalogScene(
       'settlement/gate-reads-later-gated-sibling-as-absent',
     ),
   },
   {
-    line: 'X6 array',
+    line: 'settlement/item-gate-reads-later-gated-sibling-as-absent',
     scene: findCatalogScene(
       'settlement/item-gate-reads-later-gated-sibling-as-absent',
     ),
   },
   {
-    line: '632',
+    line: 'settlement/stale-derived-switches-on-a-loop',
     scene: findCatalogScene('settlement/stale-derived-switches-on-a-loop'),
   },
   {
-    line: 'X2',
+    line: 'derived-order/chain-reads-round-start-value',
     scene: findCatalogScene('derived-order/chain-reads-round-start-value'),
   },
   {
-    line: 'X3',
+    line: 'event-rules/inject-from-a-middle-pass-node',
     scene: findCatalogScene('event-rules/inject-from-a-middle-pass-node'),
   },
   {
-    line: 'GAP-1',
+    line: 'event-rules/same-value-reset-fires-once',
     scene: findCatalogScene('event-rules/same-value-reset-fires-once'),
   },
   {
-    line: 'middle-pass write',
+    line: 'settlement/value-rule-write-to-middle-pass-node',
     scene: findCatalogScene('settlement/value-rule-write-to-middle-pass-node'),
   },
   {
-    line: 'H2',
+    line: 'derived-order/restored-dependency-recalculates-edited-field',
     scene: {
       id: 'requirements/derived-reads-shape-before-fill',
       origin:
-        'second design evaluation H2 (scene FILL-a): a derived value the user edited is replaced although its input is equal at both commits',
+        'A derived value the user edited is replaced although its input is equal at both commits',
       schema: {
         type: 'object',
         properties: {
@@ -97,7 +97,7 @@ export const intermediateEffectEntries: readonly RequirementEntry[] = [
     },
   },
   {
-    line: 'M5',
+    line: 'event-rules/fill-triggers-clear-before-injection-replacement',
     scene: {
       id: 'requirements/unset-on-a-fill-an-inject-replaces',
       origin:
@@ -135,7 +135,7 @@ export const intermediateEffectEntries: readonly RequirementEntry[] = [
     },
   },
   {
-    line: 'M4',
+    line: 'departure/injection-exit-clears-source-before-return',
     scene: {
       id: 'requirements/unset-source-of-a-leaving-node',
       origin:

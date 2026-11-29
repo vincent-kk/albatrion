@@ -122,7 +122,9 @@ it('materializes sixty supplied recursive links without a reaction charge', () =
 });
 
 it('bounds recursive shape growth through one inherited default declaration', () => {
-  const entry = catalogue.find(({ line }) => line === 'pass attack P13');
+  const entry = catalogue.find(
+    ({ line }) => line === 'budget/recursive-default-expansion-exhausts-budget',
+  );
   if (!entry) throw new Error('Missing recursive defaults scene');
   expect(classifyScene(entry, 'sequential').comparison.readings).toMatchObject({
     budget: 'default',

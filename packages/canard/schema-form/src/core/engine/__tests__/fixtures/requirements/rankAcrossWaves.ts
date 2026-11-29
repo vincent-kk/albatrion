@@ -3,11 +3,11 @@ import type { RequirementEntry } from './types';
 /** An ancestor injection can invalidate a previously calculated descendant. */
 export const rankAcrossWaveEntries: readonly RequirementEntry[] = [
   {
-    line: 'order attack M9',
+    line: 'layer-rank/later-ancestor-injection-overwrites-derived-leaf',
     scene: {
       id: 'requirements/later-inject-of-an-ancestor-under-a-derived-leaf',
       origin:
-        'attack on the dependency-order model M9: an injectTo that acts after a derived leaf writes the whole object above it',
+        'An injectTo that acts after a derived leaf writes the whole object above it',
       schema: {
         type: 'object',
         properties: {

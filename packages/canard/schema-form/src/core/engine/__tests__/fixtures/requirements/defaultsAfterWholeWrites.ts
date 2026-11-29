@@ -7,11 +7,11 @@ import type { RequirementEntry } from './types';
  */
 export const defaultAfterWholeWriteEntries: readonly RequirementEntry[] = [
   {
-    line: 'order attack M2',
+    line: 'defaults/derived-array-omission-keeps-item-default',
     scene: {
       id: 'requirements/item-default-emptied-by-a-derived-array-write',
       origin:
-        'attack on the dependency-order model M2: a derived array write that omits a key empties the default of an item position that existed at the load',
+        'A derived array write that omits a key empties the default of an item position that existed at the load',
       schema: {
         type: 'object',
         properties: {
@@ -47,11 +47,11 @@ export const defaultAfterWholeWriteEntries: readonly RequirementEntry[] = [
     },
   },
   {
-    line: 'pass attack P9',
+    line: 'defaults/derived-object-omission-keeps-child-default',
     scene: {
       id: 'requirements/child-default-emptied-by-a-derived-object-write',
       origin:
-        'attack on the consistent-pass model P9: a derived object write that omits a key empties the default of that key',
+        'A derived object write that omits a key empties the default of that key',
       schema: {
         type: 'object',
         properties: {

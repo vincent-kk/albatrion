@@ -28,19 +28,19 @@ const derivedLoopWrite = { set: '/a', value: 5 };
  */
 export const budgetErrorEntries: readonly RequirementEntry[] = [
   {
-    line: 'node flips its own presence',
+    line: 'support-limits/field-flips-its-own-presence',
     scene: findCatalogScene('support-limits/field-flips-its-own-presence'),
   },
   {
-    line: 'participants of a presence loop',
+    line: 'support-limits/error-names-the-loop-participants',
     scene: findCatalogScene('support-limits/error-names-the-loop-participants'),
   },
   {
-    line: 'H1',
+    line: 'budget/loop-error-omits-dependent-reader',
     scene: {
       id: 'requirements/error-leaves-out-a-loop-reader',
       origin:
-        'second design evaluation H1 (E7b plus y): the budget error names a node that only reads the loop',
+        'The budget error names the loop participants and omits a dependent reader',
       schema: {
         type: 'object',
         properties: {
@@ -65,7 +65,7 @@ export const budgetErrorEntries: readonly RequirementEntry[] = [
     },
   },
   {
-    line: 'loop without a fixed point',
+    line: 'budget/growing-derived-loop-exhausts-solve-budget',
     scene: {
       id: 'requirements/derived-values-that-grow-each-other',
       origin:
@@ -106,7 +106,7 @@ export const budgetErrorEntries: readonly RequirementEntry[] = [
     },
   },
   {
-    line: 'diagnostic fields of a derived loop',
+    line: 'budget/derived-loop-reports-iterations-and-participants',
     scene: {
       id: 'requirements/derived-loop-diagnostic-fields',
       origin:
@@ -135,11 +135,11 @@ export const budgetErrorEntries: readonly RequirementEntry[] = [
     },
   },
   {
-    line: 'conditions that negate each other',
+    line: 'support-limits/conditions-that-negate-each-other',
     scene: findCatalogScene('support-limits/conditions-that-negate-each-other'),
   },
   {
-    line: 'unreachable fixed point',
+    line: 'support-limits/even-ring-of-typing-gates',
     scene: findCatalogScene('support-limits/even-ring-of-typing-gates'),
   },
 ];

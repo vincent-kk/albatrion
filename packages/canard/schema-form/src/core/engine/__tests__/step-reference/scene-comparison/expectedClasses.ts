@@ -1,108 +1,108 @@
 /** Expected comparison classes in authored catalogue order. */
 export const expectedClasses = `
-requirements/budgetErrors.ts | node flips its own presence | sequential | error as expected
-requirements/budgetErrors.ts | participants of a presence loop | sequential | error as expected
-requirements/budgetErrors.ts | H1 | sequential | error as expected
-requirements/budgetErrors.ts | loop without a fixed point | sequential | error as expected
-requirements/budgetErrors.ts | diagnostic fields of a derived loop | sequential | outside
-requirements/budgetErrors.ts | conditions that negate each other | sequential | error as expected
-requirements/budgetErrors.ts | unreachable fixed point | sequential | error as expected
-requirements/chainLengths.ts | chain gate 26 | sequential | same
-requirements/chainLengths.ts | chain gate 51 | sequential | same
-requirements/chainLengths.ts | chain default 26 | sequential | same
-requirements/chainLengths.ts | chain default 51 | sequential | same
-requirements/chainLengths.ts | chain derived 26 | sequential | same
-requirements/chainLengths.ts | chain derived 51 | sequential | same
-requirements/chainLengths.ts | chain mixed 26 | sequential | same
-requirements/chainLengths.ts | chain mixed 26 | fresh | same
-requirements/chainLengths.ts | chain mixed 51 | sequential | same
-requirements/chainLengths.ts | chain mixed 51 | fresh | same
-requirements/defaultChoices.ts | fill | sequential | same
-requirements/defaultChoices.ts | fill | fresh | same
-requirements/defaultChoices.ts | C1 load | sequential | same
-requirements/defaultChoices.ts | C1 load | fresh | same
-requirements/defaultChoices.ts | M3 | sequential | same
-requirements/defaultsAfterWholeWrites.ts | order attack M2 | sequential | same
-requirements/defaultsAfterWholeWrites.ts | pass attack P9 | sequential | same
-requirements/eventRuleChains.ts | pass attack P6 | sequential | same
-requirements/eventRuleChains.ts | pass attack P12 | sequential | same
-requirements/eventRuleChains.ts | model audit F2 | sequential | same
-requirements/eventRuleChains.ts | order attack M4 | sequential | same
-requirements/intermediateEffects.ts | D | sequential | same
-requirements/intermediateEffects.ts | D | fresh | same
-requirements/intermediateEffects.ts | X1 | sequential | same
-requirements/intermediateEffects.ts | X1 | fresh | same
-requirements/intermediateEffects.ts | X5 | sequential | same
-requirements/intermediateEffects.ts | X5 | fresh | same
-requirements/intermediateEffects.ts | X6 | sequential | same
-requirements/intermediateEffects.ts | X6 | fresh | same
-requirements/intermediateEffects.ts | X6 array | sequential | same
-requirements/intermediateEffects.ts | X6 array | fresh | same
-requirements/intermediateEffects.ts | 632 | sequential | same
-requirements/intermediateEffects.ts | 632 | fresh | same
-requirements/intermediateEffects.ts | X2 | sequential | same
-requirements/intermediateEffects.ts | X2 | fresh | same
-requirements/intermediateEffects.ts | X3 | sequential | same
-requirements/intermediateEffects.ts | X3 | fresh | same
-requirements/intermediateEffects.ts | GAP-1 | sequential | same
-requirements/intermediateEffects.ts | middle-pass write | sequential | same
-requirements/intermediateEffects.ts | H2 | sequential | same
-requirements/intermediateEffects.ts | M5 | sequential | same
-requirements/intermediateEffects.ts | M4 | sequential | same
-requirements/lateWriters.ts | B1 | sequential | same
-requirements/lateWriters.ts | B2 | sequential | same
-requirements/lateWriters.ts | B3 | sequential | same
-requirements/leaveAndReturn.ts | order attack C8 | sequential | same
-requirements/leaveAndReturn.ts | pass attack P3 | sequential | same
-requirements/parentChildDefaults.ts | model attack C11-A | sequential | same
-requirements/parentChildDefaults.ts | order attack N1 | sequential | same
-requirements/parentChildDefaults.ts | order attack N6 | sequential | same
-requirements/parentChildDefaults.ts | A derived child reads the object default | sequential | same
-requirements/parentChildDefaults.ts | A derived child reads the object default | fresh | same
-requirements/parentChildDefaults.ts | A sibling selects the object default before a derived child runs | sequential | same
-requirements/parentChildDefaults.ts | A sibling selects the object default before a derived child runs | fresh | same
-requirements/parentChildDefaults.ts | An entering object takes its default before a derived child runs | sequential | same
-requirements/parentChildDefaults.ts | An entering object takes its default before a derived child runs | fresh | same
-requirements/parentChildDefaults.ts | A pushed item takes its default before a derived child runs | sequential | same
-requirements/parentChildDefaults.ts | A pushed item takes its default before a derived child runs | fresh | same
-requirements/parentChildDefaults.ts | A derived grandchild reads the object default | sequential | same
-requirements/parentChildDefaults.ts | A derived grandchild reads the object default | fresh | same
-requirements/parentChildDefaults.ts | An object takes its default before a child reading elsewhere runs | sequential | same
-requirements/parentChildDefaults.ts | An object takes its default before a child reading elsewhere runs | fresh | same
-requirements/parentChildDefaults.ts | A child injects a value supplied by its object default | sequential | same
-requirements/parentChildDefaults.ts | A child injects a value supplied by its object default | fresh | same
-requirements/rankAcrossWaves.ts | order attack M9 | sequential | same
-requirements/rewrittenDerivedTargets.ts | pass attack P5 | sequential | same
-requirements/rewrittenDerivedTargets.ts | pass attack P5 | fresh | same
-requirements/ruleKindOrder.ts | order attack M1 | sequential | same
-requirements/ruleKindOrder.ts | order attack M3 | sequential | same
-requirements/ruleKindOrder.ts | order attack M8 | sequential | same
-requirements/ruleKindOrder.ts | order attack N5 | sequential | same
-requirements/ruleKindOrder.ts | pass attack P1 | sequential | same
-requirements/ruleKindOrder.ts | pass attack P2 | sequential | same
-requirements/ruleKindOrder.ts | model attack C3 | sequential | same
-requirements/ruleKindOrder.ts | model audit F1 | sequential | same
-requirements/sharedItemDeclarations.ts | pass attack P7 | sequential | same
-requirements/stagedRules.ts | stage attack F1 | sequential | same
-requirements/stagedRules.ts | stage attack F3 | sequential | same
-requirements/stagedRules.ts | stage attack F4 | sequential | same
-requirements/stagedRules.ts | stage attack F5 | sequential | same
-requirements/termination.ts | order attack M5B | sequential | same
-requirements/termination.ts | order attack M6 | sequential | same
-requirements/termination.ts | order attack M7 | sequential | same
-requirements/termination.ts | order attack M11 | sequential | error as expected
-requirements/termination.ts | pass attack P13 | sequential | error as expected
-requirements/termination.ts | model audit F3 | sequential | error as expected
-requirements/termination.ts | order attack N4 | sequential | error as expected
-requirements/termination.ts | B9 | sequential | same
-requirements/termination.ts | pass attack P10 | sequential | same
-requirements/termination.ts | model attack C1 | sequential | error as expected
-requirements/termination.ts | B4 | sequential | same
-requirements/termination.ts | B5 | sequential | same
-requirements/termination.ts | B6 | sequential | same
-requirements/undeterminedCandidates.ts | P4: a child gate reads a sibling the root primes out | sequential | same
-requirements/undeterminedCandidates.ts | P4: a child gate reads a sibling the root primes out | fresh | same
-requirements/undeterminedCandidates.ts | derived write on a node present only in a middle pass | sequential | same
+requirements/budgetErrors.ts | support-limits/field-flips-its-own-presence | sequential | error as expected
+requirements/budgetErrors.ts | support-limits/error-names-the-loop-participants | sequential | error as expected
+requirements/budgetErrors.ts | budget/loop-error-omits-dependent-reader | sequential | error as expected
+requirements/budgetErrors.ts | budget/growing-derived-loop-exhausts-solve-budget | sequential | error as expected
+requirements/budgetErrors.ts | budget/derived-loop-reports-iterations-and-participants | sequential | outside
+requirements/budgetErrors.ts | support-limits/conditions-that-negate-each-other | sequential | error as expected
+requirements/budgetErrors.ts | support-limits/even-ring-of-typing-gates | sequential | error as expected
+requirements/chainLengths.ts | chain-lengths/gate-26-settles | sequential | same
+requirements/chainLengths.ts | chain-lengths/gate-51-settles | sequential | same
+requirements/chainLengths.ts | chain-lengths/default-26-settles | sequential | same
+requirements/chainLengths.ts | chain-lengths/default-51-settles | sequential | same
+requirements/chainLengths.ts | chain-lengths/derived-26-settles | sequential | same
+requirements/chainLengths.ts | chain-lengths/derived-51-settles | sequential | same
+requirements/chainLengths.ts | chain-lengths/mixed-26-settles | sequential | same
+requirements/chainLengths.ts | chain-lengths/mixed-26-settles | fresh | same
+requirements/chainLengths.ts | chain-lengths/mixed-51-settles | sequential | same
+requirements/chainLengths.ts | chain-lengths/mixed-51-settles | fresh | same
+requirements/defaultChoices.ts | fills/default-chosen-by-a-filled-default | sequential | same
+requirements/defaultChoices.ts | fills/default-chosen-by-a-filled-default | fresh | same
+requirements/defaultChoices.ts | settlement/root-gate-reads-value-derived-in-same-pass | sequential | same
+requirements/defaultChoices.ts | settlement/root-gate-reads-value-derived-in-same-pass | fresh | same
+requirements/defaultChoices.ts | defaults/selected-ancestor-fills-before-child | sequential | same
+requirements/defaultsAfterWholeWrites.ts | defaults/derived-array-omission-keeps-item-default | sequential | same
+requirements/defaultsAfterWholeWrites.ts | defaults/derived-object-omission-keeps-child-default | sequential | same
+requirements/eventRuleChains.ts | event-rules/injections-restore-readings-for-six-stages | sequential | same
+requirements/eventRuleChains.ts | event-rules/fifty-one-injection-hops-feed-derived-sum | sequential | same
+requirements/eventRuleChains.ts | defaults/self-reading-default-uses-long-chain-result | sequential | same
+requirements/eventRuleChains.ts | derived-order/reverse-written-chain-keeps-clear-inactive | sequential | same
+requirements/intermediateEffects.ts | settlement/derived-null-satisfies-if-at-load | sequential | same
+requirements/intermediateEffects.ts | settlement/derived-null-satisfies-if-at-load | fresh | same
+requirements/intermediateEffects.ts | settlement/stale-derived-satisfies-gate-on-write | sequential | same
+requirements/intermediateEffects.ts | settlement/stale-derived-satisfies-gate-on-write | fresh | same
+requirements/intermediateEffects.ts | settlement/gate-reads-before-default-fill | sequential | same
+requirements/intermediateEffects.ts | settlement/gate-reads-before-default-fill | fresh | same
+requirements/intermediateEffects.ts | settlement/gate-reads-later-gated-sibling-as-absent | sequential | same
+requirements/intermediateEffects.ts | settlement/gate-reads-later-gated-sibling-as-absent | fresh | same
+requirements/intermediateEffects.ts | settlement/item-gate-reads-later-gated-sibling-as-absent | sequential | same
+requirements/intermediateEffects.ts | settlement/item-gate-reads-later-gated-sibling-as-absent | fresh | same
+requirements/intermediateEffects.ts | settlement/stale-derived-switches-on-a-loop | sequential | same
+requirements/intermediateEffects.ts | settlement/stale-derived-switches-on-a-loop | fresh | same
+requirements/intermediateEffects.ts | derived-order/chain-reads-round-start-value | sequential | same
+requirements/intermediateEffects.ts | derived-order/chain-reads-round-start-value | fresh | same
+requirements/intermediateEffects.ts | event-rules/inject-from-a-middle-pass-node | sequential | same
+requirements/intermediateEffects.ts | event-rules/inject-from-a-middle-pass-node | fresh | same
+requirements/intermediateEffects.ts | event-rules/same-value-reset-fires-once | sequential | same
+requirements/intermediateEffects.ts | settlement/value-rule-write-to-middle-pass-node | sequential | same
+requirements/intermediateEffects.ts | derived-order/restored-dependency-recalculates-edited-field | sequential | same
+requirements/intermediateEffects.ts | event-rules/fill-triggers-clear-before-injection-replacement | sequential | same
+requirements/intermediateEffects.ts | departure/injection-exit-clears-source-before-return | sequential | same
+requirements/lateWriters.ts | defaults/withdrawing-ancestor-prevents-child-fill | sequential | same
+requirements/lateWriters.ts | gates/appearing-injection-keeps-alarm-absent | sequential | same
+requirements/lateWriters.ts | derived-order/late-injection-recalculates-edited-target | sequential | same
+requirements/leaveAndReturn.ts | defaults/returning-child-keeps-its-first-default | sequential | same
+requirements/leaveAndReturn.ts | event-rules/mid-settlement-return-does-not-refire-handler | sequential | same
+requirements/parentChildDefaults.ts | defaults/partial-ancestor-default-fills-before-child-defaults | sequential | same
+requirements/parentChildDefaults.ts | defaults/absent-object-selects-ancestor-default | sequential | same
+requirements/parentChildDefaults.ts | defaults/derived-array-creates-item-that-takes-default | sequential | same
+requirements/parentChildDefaults.ts | defaults/derived-child-reads-object-default | sequential | same
+requirements/parentChildDefaults.ts | defaults/derived-child-reads-object-default | fresh | same
+requirements/parentChildDefaults.ts | defaults/sibling-selects-object-default-before-derived-child | sequential | same
+requirements/parentChildDefaults.ts | defaults/sibling-selects-object-default-before-derived-child | fresh | same
+requirements/parentChildDefaults.ts | defaults/entering-object-fills-before-derived-child | sequential | same
+requirements/parentChildDefaults.ts | defaults/entering-object-fills-before-derived-child | fresh | same
+requirements/parentChildDefaults.ts | defaults/pushed-item-fills-before-derived-child | sequential | same
+requirements/parentChildDefaults.ts | defaults/pushed-item-fills-before-derived-child | fresh | same
+requirements/parentChildDefaults.ts | defaults/derived-grandchild-reads-object-default | sequential | same
+requirements/parentChildDefaults.ts | defaults/derived-grandchild-reads-object-default | fresh | same
+requirements/parentChildDefaults.ts | defaults/object-fills-before-child-reading-outside | sequential | same
+requirements/parentChildDefaults.ts | defaults/object-fills-before-child-reading-outside | fresh | same
+requirements/parentChildDefaults.ts | defaults/child-injects-from-object-default | sequential | same
+requirements/parentChildDefaults.ts | defaults/child-injects-from-object-default | fresh | same
+requirements/rankAcrossWaves.ts | layer-rank/later-ancestor-injection-overwrites-derived-leaf | sequential | same
+requirements/rewrittenDerivedTargets.ts | derived-order/parent-overwrite-recalculates-child | sequential | same
+requirements/rewrittenDerivedTargets.ts | derived-order/parent-overwrite-recalculates-child | fresh | same
+requirements/ruleKindOrder.ts | event-rules/derived-created-item-injects-into-its-reader | sequential | same
+requirements/ruleKindOrder.ts | event-rules/injection-reaches-shaped-item-and-branch | sequential | same
+requirements/ruleKindOrder.ts | event-rules/derived-source-routes-injection-and-clear | sequential | same
+requirements/ruleKindOrder.ts | event-rules/injection-writes-into-derived-selected-branch | sequential | same
+requirements/ruleKindOrder.ts | event-rules/later-injection-replaces-cleared-value | sequential | same
+requirements/ruleKindOrder.ts | event-rules/injection-survives-derived-branch-switch | sequential | same
+requirements/ruleKindOrder.ts | defaults/final-target-takes-default-after-transient-injection | sequential | same
+requirements/ruleKindOrder.ts | event-rules/injection-replaces-value-cleared-in-same-operation | sequential | same
+requirements/sharedItemDeclarations.ts | derived-order/item-injection-recalculates-sibling | sequential | same
+requirements/stagedRules.ts | derived-order/temporarily-absent-field-keeps-reader-result | sequential | same
+requirements/stagedRules.ts | event-rules/first-injection-target-rebinds-second-target | sequential | same
+requirements/stagedRules.ts | derived-order/shortened-chain-still-runs-surviving-rule | sequential | same
+requirements/stagedRules.ts | budget/deferred-rule-stops-recursive-defaults | sequential | same
+requirements/termination.ts | settlement/branch-injection-feedback-settles | sequential | same
+requirements/termination.ts | settlement/derived-cycle-with-recreated-handler-settles | sequential | same
+requirements/termination.ts | settlement/linked-derived-cycles-settle | sequential | same
+requirements/termination.ts | budget/self-appending-item-injection-exhausts-budget | sequential | error as expected
+requirements/termination.ts | budget/recursive-default-expansion-exhausts-budget | sequential | error as expected
+requirements/termination.ts | budget/injection-moving-trigger-exhausts-budget | sequential | error as expected
+requirements/termination.ts | budget/moving-default-trigger-exhausts-injection-budget | sequential | error as expected
+requirements/termination.ts | derived-order/settling-cycle-recalculates-edited-target | sequential | same
+requirements/termination.ts | settlement/child-selected-ancestor-default-must-terminate | sequential | same
+requirements/termination.ts | settlement/self-reading-default-in-derived-chain-must-terminate | sequential | error as expected
+requirements/termination.ts | event-rules/presence-cycle-injects-before-field-leaves | sequential | same
+requirements/termination.ts | settlement/created-injection-resolves-cycle-and-recalculates-reader | sequential | same
+requirements/termination.ts | event-rules/appearing-injection-closes-its-own-gate | sequential | same
+requirements/undeterminedCandidates.ts | settlement/child-gate-reads-a-primed-out-sibling | sequential | same
+requirements/undeterminedCandidates.ts | settlement/child-gate-reads-a-primed-out-sibling | fresh | same
+requirements/undeterminedCandidates.ts | settlement/derived-write-to-middle-pass-node | sequential | same
 scenes/batchedWrites.ts | batched-writes/untouched-union-keeps-its-value | sequential | same
 scenes/batchedWrites.ts | batched-writes/untouched-union-keeps-its-value | batch | same
 scenes/batchedWrites.ts | batched-writes/untouched-omit-empty-item | sequential | same

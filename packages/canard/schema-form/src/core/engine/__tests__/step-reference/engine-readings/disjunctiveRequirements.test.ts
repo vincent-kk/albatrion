@@ -6,7 +6,7 @@ import { catalogue } from '../scene-comparison/catalogue';
 
 it.each([
   [
-    'order attack M3',
+    'event-rules/injection-reaches-shaped-item-and-branch',
     {
       thrown: [],
       'value /h': { kind: 'num', val: 'FORTY-TWO' },
@@ -14,7 +14,7 @@ it.each([
     },
   ],
   [
-    'order attack N5',
+    'event-rules/injection-writes-into-derived-selected-branch',
     {
       thrown: [],
       'value /box': { sub: 'HELLO' },
@@ -23,12 +23,15 @@ it.each([
     },
   ],
   [
-    'pass attack P2',
+    'event-rules/injection-survives-derived-branch-switch',
     { thrown: [], 'value /h': { kind: 'num', val: 'FORTY-TWO' } },
   ],
-  ['stage attack F3', { thrown: [], 'value /k': 1, 'value /h/val': undefined }],
   [
-    'order attack M5B',
+    'event-rules/first-injection-target-rebinds-second-target',
+    { thrown: [], 'value /k': 1, 'value /h/val': undefined },
+  ],
+  [
+    'settlement/branch-injection-feedback-settles',
     { thrown: [], 'value /x': 1, 'value /u/tag': 1, 'find /u/e': true },
   ],
 ] as const)(
@@ -37,7 +40,9 @@ it.each([
     const entry = catalogue.find((entry) => entry.line === line);
     if (!entry) throw new Error('Missing scene ' + line);
     const probes =
-      line === 'order attack M5B' ? Object.keys(readings) : entry.scene.probes;
+      line === 'settlement/branch-injection-feedback-settles'
+        ? Object.keys(readings)
+        : entry.scene.probes;
     const actual = await observeBoundaryScene({ ...entry.scene, probes });
     expect(actual.sequential).toEqual(readings);
   },

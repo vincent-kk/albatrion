@@ -28,7 +28,9 @@ it('keeps both branches inactive when the form has no validator', () => {
 });
 
 it('reads the derived-null condition at load through the selected validator', async () => {
-  const entry = catalogue.find(({ line }) => line === 'D');
+  const entry = catalogue.find(
+    ({ line }) => line === 'settlement/derived-null-satisfies-if-at-load',
+  );
   if (!entry) throw new Error('Missing derived-null guard scene');
   const observed = await observeBoundaryScene(entry.scene);
   expect(observed.sequential).toEqual({

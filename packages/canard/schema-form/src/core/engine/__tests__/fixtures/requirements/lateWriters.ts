@@ -10,11 +10,11 @@ import type { RequirementEntry } from './types';
  */
 export const lateWriterEntries: readonly RequirementEntry[] = [
   {
-    line: 'B1',
+    line: 'defaults/withdrawing-ancestor-prevents-child-fill',
     scene: {
       id: 'requirements/fill-of-a-node-an-ancestor-withdraws',
       origin:
-        'attacker scene B1: a node that appears on a write that also withdraws its ancestor must take no default and keep no reader alive',
+        'A node that appears on a write that also withdraws its ancestor must take no default and keep no reader alive',
       schema: {
         type: 'object',
         properties: {
@@ -55,11 +55,11 @@ export const lateWriterEntries: readonly RequirementEntry[] = [
     },
   },
   {
-    line: 'B2',
+    line: 'gates/appearing-injection-keeps-alarm-absent',
     scene: {
       id: 'requirements/gate-reads-a-target-an-appearing-inject-writes',
       origin:
-        'attacker scene B2: a gate reads a field that the injectTo of a node appearing on the same write replaces',
+        'A gate reads a field that the injectTo of a node appearing on the same write replaces',
       schema: {
         type: 'object',
         properties: {
@@ -95,7 +95,7 @@ export const lateWriterEntries: readonly RequirementEntry[] = [
     },
   },
   {
-    line: 'B3',
+    line: 'derived-order/late-injection-recalculates-edited-target',
     scene: {
       id: 'requirements/edited-derived-target-before-an-appearing-inject',
       origin:

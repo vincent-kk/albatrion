@@ -7,21 +7,21 @@ import type { RequirementEntry } from './types';
  */
 export const defaultChoiceEntries: readonly RequirementEntry[] = [
   {
-    line: 'fill',
+    line: 'fills/default-chosen-by-a-filled-default',
     scene: findCatalogScene('fills/default-chosen-by-a-filled-default'),
   },
   {
-    line: 'C1 load',
+    line: 'settlement/root-gate-reads-value-derived-in-same-pass',
     scene: findCatalogScene(
       'settlement/root-gate-reads-value-derived-in-same-pass',
     ),
   },
   {
-    line: 'M3',
+    line: 'defaults/selected-ancestor-fills-before-child',
     scene: {
       id: 'requirements/ancestor-default-before-descendant-default',
       origin:
-        'second design evaluation M3 (scene PARENT): a descendant default fills before the ancestor default a filled gate selects',
+        'An ancestor default selected by a filled gate supplies the child before it takes its own default',
       schema: {
         type: 'object',
         properties: {

@@ -7,11 +7,11 @@ import type { RequirementEntry } from './types';
  */
 export const leaveAndReturnEntries: readonly RequirementEntry[] = [
   {
-    line: 'order attack C8',
+    line: 'defaults/returning-child-keeps-its-first-default',
     scene: {
       id: 'requirements/default-of-a-child-that-enters-leaves-and-returns',
       origin:
-        'attack on the dependency-order model C8: an object enters, leaves while a derived chain is half settled and returns, and its child must keep its default',
+        'An object enters, leaves while a derived chain is half settled and returns, and its child must keep its default',
       schema: {
         type: 'object',
         properties: {
@@ -37,11 +37,11 @@ export const leaveAndReturnEntries: readonly RequirementEntry[] = [
     },
   },
   {
-    line: 'pass attack P3',
+    line: 'event-rules/mid-settlement-return-does-not-refire-handler',
     scene: {
       id: 'requirements/live-node-that-leaves-and-returns-in-one-settlement',
       origin:
-        'attack on the consistent-pass model P3: a node live at the last commit leaves while a derived chain is half settled and returns; its injectTo must not fire and its default must not be given again',
+        'A node live at the last commit leaves while a derived chain is half settled and returns; its injectTo must not fire and its default must not be given again',
       schema: {
         type: 'object',
         properties: {
