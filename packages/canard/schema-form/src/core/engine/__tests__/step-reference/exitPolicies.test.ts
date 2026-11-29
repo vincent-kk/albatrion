@@ -4,6 +4,18 @@ import { play } from './play';
 import { step } from './step';
 import type { InactiveResolver } from './types';
 
+/** List whose admission can change while its stored positions survive. */
+const gatedList = {
+  properties: {
+    flag: { type: 'boolean' },
+    list: {
+      type: 'array',
+      controls: { active: '../flag === true' },
+      items: { type: 'string', default: 'D' },
+    },
+  },
+};
+
 it('uses the last supplied resolver result from the departing instance', () => {
   const scope: InactiveResolver = (value, { dataPath, rootValue }) => ({
     value,
@@ -58,4 +70,36 @@ it('stores an empty non-nullable leaf position and preserves it on a fresh load'
     value: undefined,
     output: null,
   });
+});
+
+it('preserves an existing empty array position without a birth default on re-entry', () => {
+  const loaded = play(gatedList, { flag: true, list: ['x', 'y'] });
+  const cleared = step(gatedList, loaded.state, {
+    path: '/list/1',
+    value: undefined,
+  });
+  const hidden = step(gatedList, cleared.state, {
+    path: '/flag',
+    value: false,
+  });
+  const reopened = step(gatedList, hidden.state, {
+    path: '/flag',
+    value: true,
+  });
+  const position = cleared.state.sources.children
+    .get('list')
+    ?.children.get('1');
+  expect(position).toBeDefined();
+  expect(
+    reopened.state.sources.children.get('list')?.children.get('1')?.id,
+  ).toBe(position?.id);
+  expect(reopened.readings.get('/list/1')?.instance).not.toBe(
+    position?.instance,
+  );
+  expect(reopened.readings.get('/list/1')).toMatchObject({
+    isLive: true,
+    value: undefined,
+    output: null,
+  });
+  expect(reopened.readings.get('/list')?.output).toEqual(['x', null]);
 });

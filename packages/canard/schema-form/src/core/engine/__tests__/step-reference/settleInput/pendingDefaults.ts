@@ -8,6 +8,7 @@ import type { Field, Reading } from '../types';
  * @param fields - All fields of the current Solve.
  * @param solved - Solved liveness, values and selected defaults.
  * @param start - Last committed readings indexed by instance.
+ * @param existingPositions - Storage identities of previously installed array positions.
  * @param marks - Defaults already taken in this lifetime.
  * @param loadCovers - Whether a partial compound can still receive default entries.
  * @returns Empty unmarked fields in layout order, including latent candidates.
@@ -16,10 +17,13 @@ export function pendingDefaults(
   fields: Field[],
   solved: Solved,
   start: Map<number, Reading>,
+  existingPositions: ReadonlySet<number>,
   marks: Set<number>,
   loadCovers?: (path: string) => boolean,
 ): Field[] {
   return fields.filter((field) => {
+    const isLoading = loadCovers?.(field.path);
+    if (!isLoading && existingPositions.has(field.slot.id)) return false;
     const reading = solved.projection.readings.get(field.path);
     const computed = solved.projection.computed.get(field.slot.id);
     const value =
@@ -38,8 +42,7 @@ export function pendingDefaults(
           : reading?.value;
     return (
       (value === undefined ||
-        (loadCovers?.(field.path) &&
-          (isRecord(value) || Array.isArray(value)))) &&
+        (isLoading && (isRecord(value) || Array.isArray(value)))) &&
       !start.get(field.slot.instance)?.isLive &&
       !marks.has(field.slot.id)
     );

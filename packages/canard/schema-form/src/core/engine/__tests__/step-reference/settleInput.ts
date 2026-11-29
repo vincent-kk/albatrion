@@ -128,6 +128,13 @@ export function settleInput(
     : resetPath === undefined
       ? undefined
       : initialSources(template, resetValue, resetPath);
+  const existingPositions = new Set<number>();
+  for (const { slot, parent, name } of work.fields)
+    if (
+      parent?.slot.itemCount !== undefined &&
+      Number(name) < parent.slot.itemCount
+    )
+      existingPositions.add(slot.id);
   const snapshotCounts = new Map(
     work.fields
       .filter((field) => isArrayTemplate(field.template))
@@ -326,6 +333,7 @@ export function settleInput(
       work.fields,
       last,
       startByInstance,
+      existingPositions,
       memory.marks,
       loadInitial,
     );
@@ -337,6 +345,7 @@ export function settleInput(
           work.fields,
           last,
           startByInstance,
+          existingPositions,
           memory.marks,
           loadInitial,
         );
@@ -370,6 +379,7 @@ export function settleInput(
         work.fields,
         last,
         startByInstance,
+        existingPositions,
         memory.marks,
         loadInitial,
       );
