@@ -80,7 +80,7 @@ const arrayMismatch: CaseOperands = (reads) => [
 ];
 
 /** `[{ x: 1 }, get]` against `[{ x: 2 }, get]`. */
-const nestedValueMismatch: CaseOperands = (reads) => [
+const descendantMismatch: CaseOperands = (reads) => [
   withThrowingGetter([{ x: 1 }, 0], 1, reads),
   withThrowingGetter([{ x: 2 }, 0], 1, reads),
 ];
@@ -100,7 +100,7 @@ const missingKeyMismatch: CaseOperands = (reads) => [
 describe('equals stops at the first mismatch', () => {
   it.each<[string, CaseOperands]>([
     ['[1, get] against [2, get]', arrayMismatch],
-    ['[{ x: 1 }, get] against [{ x: 2 }, get]', nestedValueMismatch],
+    ['[{ x: 1 }, get] against [{ x: 2 }, get]', descendantMismatch],
     ['{ a: 1, b: get } against { a: 2, b: get }', objectMismatch],
     ['{ y: 1, x: get } against { z: 1, x: get }', missingKeyMismatch],
     [
@@ -116,7 +116,7 @@ describe('stableEquals stops at the first mismatch beyond its recursive depth', 
   it.each<[string, CaseOperands]>([
     ['[1, get] against [2, get]', arrayMismatch],
     ['{ a: 1, b: get } against { a: 2, b: get }', objectMismatch],
-    ['[{ x: 1 }, get] against [{ x: 2 }, get]', nestedValueMismatch],
+    ['[{ x: 1 }, get] against [{ x: 2 }, get]', descendantMismatch],
   ])(
     '%s inside 300 array layers is false without reading the later getter',
     (_name, operands) =>
