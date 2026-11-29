@@ -108,6 +108,8 @@ export interface DefaultPlace {
   readonly rule: RuleInstance;
   /** Active field address. */
   readonly path: FieldPath;
+  /** Stable store slot used for eligibility and the working default mark. */
+  readonly slot: string;
   /** Defined winning value. Presence without a value does not create a candidate. */
   readonly value: Exclude<ModelValue, undefined>;
   /** Declaration rank rebound to this occurrence. */
@@ -116,14 +118,32 @@ export interface DefaultPlace {
   readonly preorder: PropertyDeclaration['id'];
   /** Nested array position vector for repeated instances. */
   readonly arrayPositions: readonly number[];
+  /** Whether the protected fill or ordinary write would change the working value. */
+  readonly isEffective: boolean;
+}
+
+/** Potential default place, including a field whose selector has yet to admit it. */
+export interface LatentDefaultPlace {
+  /** Current bound path, including a not-yet-admitted address. */
+  readonly path: FieldPath;
+  /** Stable slot, including a distinct binding for an inactive item fold. */
+  readonly slot: string;
+  /** Current lifetime if already allocated. */
+  readonly instance?: InstanceId;
+  /** Whether its source is empty or its compound value can receive a scoped fill. */
+  readonly isEmpty: boolean;
 }
 
 /** Default-choice edge after binding actual paths, including latent default-capable places. */
 export interface DefaultDependency {
   /** Default or ancestor selection that can wait on the prerequisite. */
   readonly waiting: FieldPath;
+  /** Bound slot for the waiting default place. */
+  readonly waitingSlot: string;
   /** Field whose default can change that selection through the solve read relation. */
   readonly prerequisite: FieldPath;
+  /** Bound slot for the prerequisite default place. */
+  readonly prerequisiteSlot: string;
 }
 
 /**
@@ -133,6 +153,8 @@ export interface DefaultDependency {
 export interface SolvedView extends SolvedBaseline {
   /** Defaults with fillable places under this solution's load protection. */
   readonly defaultPlaces: readonly DefaultPlace[];
+  /** Places whose base or any selector can supply a default, including inactive places. */
+  readonly latentDefaultPlaces: readonly LatentDefaultPlace[];
   /** Default-choice dependencies with latent places and selector influences included. */
   readonly defaultDependencies: readonly DefaultDependency[];
   /** Live attachments in this solution, including virtual fields. */

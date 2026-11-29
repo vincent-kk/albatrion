@@ -1,5 +1,4 @@
 import type { RuleInstance } from './address';
-import type { MemoryByInstance } from './fieldMemory';
 import type { DeclarationEvaluation } from './settlementFailure';
 import type { SolvedBaseline, SolvedView } from './solvedState';
 import type { LoadProtection } from './sourceState';
@@ -30,14 +29,16 @@ export interface InjectLayer {
  * Select one eligible default, returning its mark and budget key through its origin.
  * @param view - Complete current solution, with default places and dependencies
  * @param baseline - Last successful commit of the mount
- * @param memory - Working default marks after earlier takes
+ * @param defaultMarks - Slots whose eligibility has already been consumed in this operation
+ * @param installedPositions - Array-position slots inside the installed extent at entry
  * @param load - Current load scopes and protected places, if any
  * @returns The next fill write, including an equal write whose mark must still be consumed
  */
 export type SelectDefault = (
   view: SolvedView,
   baseline: SolvedBaseline,
-  memory: MemoryByInstance,
+  defaultMarks: ReadonlySet<string>,
+  installedPositions: ReadonlySet<string>,
   load?: LoadProtection,
 ) => (Write & { readonly origin: { readonly kind: 'default' } }) | undefined;
 

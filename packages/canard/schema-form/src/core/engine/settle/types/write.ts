@@ -34,6 +34,8 @@ export type Write = Readonly<{ target: WriteTarget }> &
         readonly origin: {
           readonly kind: 'default';
           readonly rule: RuleInstance;
+          /** Store slot whose working default mark the operation consumes. */
+          readonly slot: string;
         };
       }
     | {
