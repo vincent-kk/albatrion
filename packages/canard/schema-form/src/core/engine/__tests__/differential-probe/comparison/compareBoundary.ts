@@ -63,6 +63,7 @@ export function compareBoundary(
     ),
   );
   compare('batch output', '', engineBoundary.intermediate, intermediate);
+  compare('form context', '', clone(engine.root.context), result.state.context);
   const inactive = new Map(
     engine.root.inactiveValues.map(({ path, value }) => [path, clone(value)]),
   );

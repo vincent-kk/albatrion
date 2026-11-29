@@ -19,6 +19,7 @@ export const deliberateClasses = [
 
 /** Findings about today's engine with an independent executable witness. */
 export const engineDefectClasses = [
+  'handler-mutates-shared-input',
   'recursive-reference-admission',
   'tuple-omits-declared-position',
 ] as const;

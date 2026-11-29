@@ -39,7 +39,7 @@ export function createEngine(form: ProbeForm) {
     blueprint(form.schema),
     {
       diagnostics: { status: 'stable' },
-      context: form.context,
+      context: clone(form.context),
       loadSnapshot: form.data,
       onChange: (value) => changes.push(clone(value)),
       errorReporter: {

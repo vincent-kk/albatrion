@@ -11,6 +11,59 @@ export function invariantForms(): ProbeForm[] {
   const string = { type: 'string' };
   return [
     {
+      name: 'handler-mutates-arguments',
+      schema: {
+        type: 'object',
+        properties: {
+          rootLeak: string,
+          box: {
+            type: 'object',
+            properties: {
+              parentLeak: string,
+              source: {
+                type: 'object',
+                properties: { n: number },
+                controls: {
+                  injectTo(value: unknown, context: HandlerContext) {
+                    if (
+                      !value ||
+                      typeof value !== 'object' ||
+                      !('n' in value) ||
+                      value.n !== 2
+                    )
+                      return;
+                    Reflect.set(value, 'extra', 'value mutation');
+                    if (
+                      context.rootValue &&
+                      typeof context.rootValue === 'object'
+                    )
+                      Reflect.set(
+                        context.rootValue,
+                        'rootLeak',
+                        'root mutation',
+                      );
+                    if (
+                      context.parentValue &&
+                      typeof context.parentValue === 'object'
+                    )
+                      Reflect.set(
+                        context.parentValue,
+                        'parentLeak',
+                        'parent mutation',
+                      );
+                    Reflect.set(context.context, 'marker', 'context mutation');
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+      data: { box: { source: { n: 1 } } },
+      context: { marker: 'clean' },
+      operations: [{ path: '/box/source/n', value: 2 }],
+    },
+    {
       name: 'settled-dependent-chain',
       schema: {
         type: 'object',

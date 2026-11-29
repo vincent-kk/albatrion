@@ -57,6 +57,12 @@ export const differenceRegistry: Readonly<
       operation: 1,
     },
   },
+  'handler-mutates-shared-input': {
+    forms: 1,
+    signature:
+      '71a9e88bf20dcdd2266e22c9faab96a1a52dadc761f01597fb82878c0619d8b4',
+    witness: { form: 'handler-mutates-arguments', operation: 1 },
+  },
   'handler-write-refused': {
     forms: 1,
     signature:

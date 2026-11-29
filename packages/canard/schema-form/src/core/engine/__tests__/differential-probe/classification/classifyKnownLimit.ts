@@ -25,6 +25,20 @@ export function classifyKnownLimit(
     declarations,
     onPath,
   } = authored;
+  const box = field('box');
+  const source = isRecord(box.properties) ? box.properties.source : undefined;
+  const handler = declarations(source).injectTo;
+  if (
+    writePath === '/box/source/n' &&
+    typeof handler === 'function' &&
+    String(handler).includes('Reflect.set(context.context') &&
+    (onPath('/box/source/extra') ||
+      onPath('/box/parentLeak') ||
+      onPath('/rootLeak') ||
+      difference.channel === 'form context')
+  )
+    return 'handler-mutates-shared-input';
+
   const tuple = nodes.some((node) => isArray(node.prefixItems));
   if (
     tuple &&
