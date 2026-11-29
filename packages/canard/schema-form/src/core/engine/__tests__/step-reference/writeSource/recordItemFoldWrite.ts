@@ -1,4 +1,4 @@
-import type { FoldedSlot } from './itemFoldState';
+import type { FoldedSlot } from '../itemFoldState';
 
 /**
  * Preserve a selected candidate's source until the next Solve assigns this write.

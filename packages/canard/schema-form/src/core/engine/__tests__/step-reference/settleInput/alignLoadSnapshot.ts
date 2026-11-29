@@ -1,8 +1,8 @@
 import { isArray } from '@winglet/common-utils/filter';
 
-import { isArrayTemplate } from './isArrayTemplate';
-import type { Field, Reading, Template, Value } from './types';
-import { workingOutput } from './workingOutput';
+import { isArrayTemplate } from '../isArrayTemplate';
+import type { Field, Reading, Template, Value } from '../types';
+import { workingOutput } from '../workingOutput';
 
 /**
  * Reconcile ordinary array resizes with the saved data without copying new edit values into it.

@@ -2,7 +2,7 @@ import { atOrBelow } from './atOrBelow';
 import { isArrayLeaf } from './isArrayLeaf';
 import { isArrayTemplate } from './isArrayTemplate';
 import type { Projection } from './project';
-import { resolveInactiveSource } from './resolveInactiveSource';
+import { resolveInactiveSource } from './retire/resolveInactiveSource';
 import type {
   DeclarationFailure,
   Field,

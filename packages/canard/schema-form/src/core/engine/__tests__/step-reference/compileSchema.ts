@@ -1,9 +1,9 @@
 import { OutsideReferenceError } from './OutsideReferenceError';
 import { append } from './append';
-import { bindWatches } from './bindWatches';
 import { comparePosition } from './comparePosition';
 import { type ConditionProvider, compileCondition } from './compileCondition';
 import { bindFields } from './compileSchema/bindFields';
+import { bindWatches } from './compileSchema/bindWatches';
 import { branchTypeHint } from './compileSchema/branchTypeHint';
 import { collectSchemaDeclarations } from './compileSchema/collectSchemaDeclarations';
 import { compileFacets } from './compileSchema/compileFacets';

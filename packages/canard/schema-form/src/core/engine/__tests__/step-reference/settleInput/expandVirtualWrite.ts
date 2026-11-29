@@ -1,8 +1,8 @@
-import { OutsideReferenceError } from './OutsideReferenceError';
-import { append } from './append';
-import { pointer } from './pointer';
-import { templateAtPath } from './templateAtPath';
-import type { Template, Write } from './types';
+import { OutsideReferenceError } from '../OutsideReferenceError';
+import { append } from '../append';
+import { pointer } from '../pointer';
+import { templateAtPath } from '../templateAtPath';
+import type { Template, Write } from '../types';
 
 /**
  * Translate a virtual target into ordered writes of its real members.

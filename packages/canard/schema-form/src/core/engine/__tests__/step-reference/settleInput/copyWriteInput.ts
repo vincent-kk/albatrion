@@ -1,8 +1,8 @@
 import { isArray } from '@winglet/common-utils/filter';
 
-import { arrayItemTemplate } from './arrayItemTemplate';
-import { isRecord } from './isRecord';
-import type { Template, Value } from './types';
+import { arrayItemTemplate } from '../arrayItemTemplate';
+import { isRecord } from '../isRecord';
+import type { Template, Value } from '../types';
 
 /**
  * Copy the input keys a write can address, including declared hidden keys.

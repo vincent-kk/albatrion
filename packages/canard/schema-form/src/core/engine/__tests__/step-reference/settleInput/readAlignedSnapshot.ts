@@ -1,6 +1,6 @@
-import { alignLoadSnapshot } from '../alignLoadSnapshot';
 import { listFields } from '../listFields';
 import type { Reading, Slot, Template, Value } from '../types';
+import { alignLoadSnapshot } from './alignLoadSnapshot';
 
 /**
  * Preserve loaded data within a load and align ordinary resizes.

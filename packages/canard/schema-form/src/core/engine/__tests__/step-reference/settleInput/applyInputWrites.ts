@@ -1,5 +1,3 @@
-import { copyWriteInput } from '../copyWriteInput';
-import { expandVirtualWrite } from '../expandVirtualWrite';
 import type { initialSources } from '../initialSources';
 import type { ReactionWrite } from '../inject';
 import { isArrayTemplate } from '../isArrayTemplate';
@@ -14,6 +12,8 @@ import type { Reading, Slot, Template, Write } from '../types';
 import { workingOutput } from '../workingOutput';
 import { writeSource } from '../writeSource';
 import type { SettlementWork } from './SettlementWork';
+import { copyWriteInput } from './copyWriteInput';
+import { expandVirtualWrite } from './expandVirtualWrite';
 
 /** Fixed write resources for a single settlement. */
 interface Input {

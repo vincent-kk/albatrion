@@ -1,7 +1,7 @@
 import { isArray } from '@winglet/common-utils/filter';
 
-import type { ArrayEdit, Field, Template, Value } from './types';
-import { workingOutput } from './workingOutput';
+import type { ArrayEdit, Field, Template, Value } from '../types';
+import { workingOutput } from '../workingOutput';
 
 /**
  * Move the load snapshot with an effective positional array edit.

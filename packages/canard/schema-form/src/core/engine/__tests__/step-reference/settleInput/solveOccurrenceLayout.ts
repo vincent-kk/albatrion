@@ -1,11 +1,11 @@
-import { createSlot } from './createSlot';
-import { isRecord } from './isRecord';
-import { listFields } from './listFields';
-import type { LoopBudget, SolveContext, Solved } from './solve';
-import { solveLayout } from './solveLayout';
-import { chargeMaterialization } from './solveLayout/chargeMaterialization';
-import { switchItemFold } from './switchItemFold';
-import type { Lineage, Slot, Template } from './types';
+import { createSlot } from '../createSlot';
+import { isRecord } from '../isRecord';
+import { listFields } from '../listFields';
+import type { LoopBudget, SolveContext, Solved } from '../solve';
+import { solveLayout } from '../solveLayout';
+import { chargeMaterialization } from '../solveLayout/chargeMaterialization';
+import type { Lineage, Slot, Template } from '../types';
+import { switchItemFold } from './solveOccurrenceLayout/switchItemFold';
 
 /**
  * Admit recursive descendants or restore an item's newly selected candidate source.

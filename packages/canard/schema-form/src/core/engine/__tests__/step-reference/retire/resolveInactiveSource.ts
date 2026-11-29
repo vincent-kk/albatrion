@@ -1,14 +1,14 @@
 import { clone } from '@winglet/common-utils/object';
 
-import { pointer } from './pointer';
-import { readFormOutput } from './readFormOutput';
+import { pointer } from '../pointer';
+import { readFormOutput } from '../readFormOutput';
 import type {
   DeclarationFailure,
   Field,
   InactiveResolver,
   State,
   Value,
-} from './types';
+} from '../types';
 
 /**
  * Resolve the replacement source using the departing instance's previous commit.

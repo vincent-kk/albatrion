@@ -1,8 +1,8 @@
-import type { Projection } from './project';
-import { readAddress } from './readAddress';
-import { readProjection } from './readProjection';
-import type { FailureTracker } from './settleInput/createFailureTracker';
-import type { Field, Reading, State } from './types';
+import type { Projection } from '../project';
+import { readAddress } from '../readAddress';
+import { readProjection } from '../readProjection';
+import type { Field, Reading, State } from '../types';
+import type { FailureTracker } from './createFailureTracker';
 
 /**
  * Evaluate attached interaction controls against the final commit and rebase their edges.

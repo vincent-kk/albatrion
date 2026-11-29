@@ -1,4 +1,4 @@
-import type { Template } from './types';
+import type { Template } from '../types';
 
 /**
  * Subscribe potential derived declarations to their target's authored watches.

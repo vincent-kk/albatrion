@@ -8,8 +8,8 @@ import { fillMissing } from './fillMissing';
 import { isArrayTemplate } from './isArrayTemplate';
 import { isRecord } from './isRecord';
 import { mergeValue } from './mergeValue';
-import { recordItemFoldWrite } from './recordItemFoldWrite';
 import type { Lineage, Reading, Slot, Template, Value, Write } from './types';
+import { recordItemFoldWrite } from './writeSource/recordItemFoldWrite';
 
 /** Snapshot and allocation context for a source write. */
 export interface WriteContext {

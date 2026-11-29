@@ -1,8 +1,8 @@
-import type { CompiledTemplate } from './compileSchema/compiledTemplate';
-import { itemFoldKey } from './compileSchema/itemFoldKey';
-import { createSlot } from './createSlot';
-import type { FoldedSlot } from './itemFoldState';
-import type { Field, Lineage, Reading, Template } from './types';
+import type { CompiledTemplate } from '../../compileSchema/compiledTemplate';
+import { itemFoldKey } from '../../compileSchema/itemFoldKey';
+import { createSlot } from '../../createSlot';
+import type { FoldedSlot } from '../../itemFoldState';
+import type { Field, Lineage, Reading, Template } from '../../types';
 
 /**
  * Install the source of the selected item candidate; keep other candidates latent.

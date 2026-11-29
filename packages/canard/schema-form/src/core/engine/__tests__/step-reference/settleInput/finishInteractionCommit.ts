@@ -1,8 +1,8 @@
 import { listFields } from '../listFields';
 import type { Projection } from '../project';
-import { resetInteractions } from '../resetInteractions';
 import type { Reading, Result, Template } from '../types';
 import type { FailureTracker } from './createFailureTracker';
+import { resetInteractions } from './resetInteractions';
 
 /**
  * Publish only the interaction effects of the chosen commit.

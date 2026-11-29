@@ -5,10 +5,10 @@ import { listFields } from '../listFields';
 import { pruneCapacity } from '../pruneCapacity';
 import type { SolveContext, Solved } from '../solve';
 import { solveLayout } from '../solveLayout';
-import { solveOccurrenceLayout } from '../solveOccurrenceLayout';
 import type { Reading, Slot, State } from '../types';
 import type { SettlementWork } from './SettlementWork';
 import { refreshSources } from './refreshSources';
+import { solveOccurrenceLayout } from './solveOccurrenceLayout';
 
 /** Stable inputs used across every Solve of a settlement. */
 interface Input {
