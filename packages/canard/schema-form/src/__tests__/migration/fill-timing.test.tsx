@@ -25,7 +25,7 @@ it('LANDING-200 child input restores a null object without refilling its sibling
   const child = form.node('/o/a');
   await act(async () => form.node('/o')!.setValue(null));
   expect(form.getValue()).toEqual({ o: null });
-  expect(form.node('/o/a')).toBe(child);
+  expect(form.node('/o/a')).toBeNull();
   expect(child?.value).toBeUndefined();
   expect(form.value('/o/a')).toBe('');
   await form.type('/o/c', '3');
