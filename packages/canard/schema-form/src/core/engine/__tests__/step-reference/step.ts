@@ -39,6 +39,7 @@ import type {
   Reading,
   Result,
   Schema,
+  Settlement,
   State,
   Switches,
   Write,
@@ -62,6 +63,52 @@ export function step(
   operation: Operation,
   switches: Switches = {},
   seed = 0,
+  trace?: TraceListener,
+): Result {
+  if (!('kind' in operation) || operation.kind !== 'batch')
+    return settle(schema, previous, operation, switches, seed, trace);
+  const calls: Call[] = [];
+  const errors: NonNullable<Result['error']>[] = [];
+  const failures: NonNullable<Result['failures']> = [];
+  let result = previous
+    ? {
+        state: clone(previous),
+        readings: previous.failedReadings ?? previous.committed,
+        calls,
+      }
+    : undefined;
+  for (const write of operation.writes) {
+    const next = settle(schema, result?.state, write, switches, seed, trace);
+    result = next;
+    calls.push(...next.calls);
+    if (next.error) errors.push(next.error);
+    if (next.failures) failures.push(...next.failures);
+  }
+  if (!result) throw new OutsideReferenceError('batch: no form state');
+  return {
+    ...result,
+    calls,
+    ...(errors.length ? { error: errors.at(-1), errors } : {}),
+    ...(failures.length ? { failures } : {}),
+  };
+}
+
+/**
+ * Settle and commit a single input before delivering its edge.
+ * @param schema - Form declarations in the step model subset.
+ * @param previous - State at the call site.
+ * @param operation - One input, including a load or structural edit.
+ * @param switches - Diagnostic initial admission policy.
+ * @param seed - Permutes compatible Solve work and rule collection.
+ * @param trace - Optional observation of reaction layers.
+ * @returns Committed state, calls, and any settlement error.
+ */
+function settle(
+  schema: Schema,
+  previous: State | undefined,
+  operation: Settlement,
+  switches: Switches,
+  seed: number,
   trace?: TraceListener,
 ): Result {
   const template = compileSchema(schema);
@@ -120,8 +167,6 @@ export function step(
   const kind = 'kind' in operation ? operation.kind : undefined;
   let isEffective: boolean;
   if (!('kind' in operation)) isEffective = apply([operation], 'caller');
-  else if (operation.kind === 'batch')
-    isEffective = apply(operation.writes, 'caller');
   else if (operation.kind === 'load')
     isEffective = apply([{ path: '', value: operation.value }], 'load');
   else if (operation.kind === 'context')

@@ -249,15 +249,19 @@ export interface Write {
 }
 
 /** A single operation, including order-sensitive array edits. */
-export type Operation =
+export type Settlement =
   | Write
   | { kind: 'load'; value: Value; context?: FormContext }
   | { kind: 'context'; value: FormContext }
   | { kind: 'reset'; path: string }
-  | { kind: 'batch'; writes: readonly Write[] }
   | { kind: 'push'; path: string; value: Value }
   | { kind: 'remove'; path: string; index: number }
   | { kind: 'swap'; path: string; first: number; second: number };
+
+/** A settlement or a group of settlements sharing one delivery boundary. */
+export type Operation =
+  | Settlement
+  | { kind: 'batch'; writes: readonly Settlement[] };
 
 /** Diagnostic alternative to initial admission for direct gates. */
 export interface Switches {
@@ -303,4 +307,6 @@ export interface Result {
   failures?: DeclarationFailure[];
   /** Budget phase and canonical members, if settlement exhausted it. */
   error?: { kind: 'solve' | 'default' | 'inject'; members: Member[] };
+  /** Errors raised by individual settlements, in call order at the batch edge. */
+  errors?: NonNullable<Result['error']>[];
 }

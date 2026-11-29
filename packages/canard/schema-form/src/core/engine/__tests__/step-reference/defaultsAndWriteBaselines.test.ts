@@ -309,11 +309,9 @@ it('a stable newly attached rule uses the previous layer as baseline', () => {
     schema,
     {},
     {
-      kind: 'batch',
-      writes: [
-        { path: '/lock', value: true },
-        { path: '/cursor', value: 0 },
-      ],
+      path: '',
+      value: { lock: true, cursor: 0 },
+      merge: true,
     },
   );
   expect(result.calls.filter(({ path }) => path === '/n')).toHaveLength(1);

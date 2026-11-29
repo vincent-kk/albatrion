@@ -144,11 +144,11 @@ it('a transient handler call can leave the same final state', () => {
   expect([...first.calls, ...second.calls].map(({ value }) => value)).toEqual([
     1, 2,
   ]);
-  expect(batch.calls.map(({ value }) => value)).toEqual([2]);
+  expect(batch.calls.map(({ value }) => value)).toEqual([1, 2]);
   expect(batch.state).toEqual(second.state);
 });
 
-it('a returning batch dependency keeps a manual override', () => {
+it('a returning batch dependency recomputes a manual override', () => {
   const schema = {
     properties: { d: {}, p: { controls: { derived: '../d' } } },
   };
@@ -159,7 +159,7 @@ it('a returning batch dependency keeps a manual override', () => {
     { path: '/d', value: 0 },
   ];
   const batch = play(schema, value, initial, { kind: 'batch', writes });
-  expect(batch.readings.get('')?.output).toEqual({ d: 0, p: 9 });
+  expect(batch.readings.get('')?.output).toEqual({ d: 0, p: 0 });
   expect(
     play(schema, value, initial, ...writes).readings.get('')?.output,
   ).toEqual({ d: 0, p: 0 });

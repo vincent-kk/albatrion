@@ -1,14 +1,14 @@
 import type { SceneStep } from '@/schema-form/core/__tests__/boundary-scenes/fixtures/types';
 
 import { OutsideReferenceError } from '../OutsideReferenceError';
-import type { Operation } from '../types';
+import type { Settlement } from '../types';
 
 /**
  * Translate an authored scene step into its reference operation.
  * @param step - Scene step other than a note or batch boundary.
  * @returns Operation with the same caller input.
  */
-export function sceneOperation(step: SceneStep): Operation {
+export function sceneOperation(step: SceneStep): Settlement {
   if ('set' in step) {
     if (step.hidden)
       throw new OutsideReferenceError('step: non-enumerable input');

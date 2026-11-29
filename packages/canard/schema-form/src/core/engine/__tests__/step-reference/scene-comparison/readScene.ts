@@ -8,10 +8,9 @@ import { FormErrorCode } from '@/schema-form/errors';
 
 import { isRecord } from '../isRecord';
 import { step } from '../step';
-import type { Operation, Result, Schema, Switches } from '../types';
+import type { Result, Schema, Settlement, Switches } from '../types';
 import { freshSource } from './freshSource';
 import { observeScene } from './observeScene';
-import { sceneBatchOperation } from './sceneBatchOperation';
 import { sceneOperation } from './sceneOperation';
 
 /**
@@ -54,25 +53,40 @@ export function readScene(
   const close = scene.steps.findIndex((next) => 'close' in next);
   const end = close < 0 ? scene.steps.length : close;
   const start = scene.steps.findIndex((next) => !('note' in next));
-  const pending: Operation[] = [];
+  const batchErrors: NonNullable<Result['error']>[] = [];
+  const batchFailures: NonNullable<Result['failures']> = [];
 
   /**
    * Apply one caller action and retain budget failures at their public boundary.
    * @param operation - Translated caller operation.
-   * @param where - Step index, load, or batch label.
+   * @param where - Step index, or undefined while the batch edge is deferred.
    */
-  function apply(operation: Operation, where: string): void {
+  function apply(operation: Settlement, where: string | undefined): void {
     result = step(schemaForReference, result.state, operation, switches);
-    collectReports(where);
+    if (where === undefined) batchFailures.push(...(result.failures ?? []));
+    else collectReports(where);
     if (!result.error) return;
-    lastError = result.error;
-    thrown.push(where + ' ' + result.error.kind);
+    if (where === undefined) batchErrors.push(result.error);
+    else {
+      lastError = result.error;
+      thrown.push(where + ' ' + result.error.kind);
+    }
+  }
+
+  /**
+   * Report settlement errors when the scene closes its batch.
+   */
+  function closeBatch(): void {
+    collectReports('batch', batchFailures);
+    for (const error of batchErrors) {
+      lastError = error;
+      thrown.push('batch ' + error.kind);
+    }
   }
 
   for (const [index, next] of scene.steps.entries()) {
     if ('close' in next) {
-      if (mode === 'batch' && index === end)
-        apply(sceneBatchOperation(pending), 'batch');
+      if (mode === 'batch' && index === end) closeBatch();
     } else if ('note' in next) {
       if (mode !== 'fresh')
         observeScene(
@@ -83,13 +97,11 @@ export function readScene(
         );
     } else {
       const operation = sceneOperation(next);
-      if (mode === 'batch' && index >= start && index < end) {
-        pending.push(operation);
-      } else apply(operation, String(index));
+      const isBatched = mode === 'batch' && index >= start && index < end;
+      apply(operation, isBatched ? undefined : String(index));
     }
   }
-  if (mode === 'batch' && end === scene.steps.length)
-    apply(sceneBatchOperation(pending), 'batch');
+  if (mode === 'batch' && end === scene.steps.length) closeBatch();
   if (mode === 'fresh') {
     result = step(
       schemaForReference,
@@ -120,8 +132,7 @@ export function readScene(
    * Observe declaration failures after the operation's state is readable.
    * @param where - Fixture origin attached to this edge.
    */
-  function collectReports(where: string): void {
-    const failures = result.failures ?? [];
+  function collectReports(where: string, failures = result.failures ?? []): void {
     if (failures.length === 0) return;
     thrown.push(
       where +

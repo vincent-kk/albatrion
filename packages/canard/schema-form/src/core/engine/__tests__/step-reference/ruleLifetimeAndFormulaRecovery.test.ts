@@ -64,19 +64,13 @@ it('a caller write to a stale formula is recomputed', () => {
   };
   const loaded = play(schema, {});
   const equal = step(schema, loaded.state, {
-    kind: 'batch',
-    writes: [
-      { path: '/x', value: 2 },
-      { path: '/d', value: 10 },
-    ],
+    path: '',
+    value: { x: 2, d: 10 },
   });
   expect(equal.readings.get('/d')?.output).toBe(20);
   const written = step(schema, loaded.state, {
-    kind: 'batch',
-    writes: [
-      { path: '/x', value: 2 },
-      { path: '/d', value: 999 },
-    ],
+    path: '',
+    value: { x: 2, d: 999 },
   });
   expect(written.readings.get('/d')?.output).toBe(20);
 });

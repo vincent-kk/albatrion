@@ -131,11 +131,11 @@ scenes/batchedWrites.ts | batched-writes/null-host-released-by-a-union-child | b
 scenes/batchedWrites.ts | batched-writes/null-host-kept-by-an-inactive-candidate-merge | sequential | differs
 scenes/batchedWrites.ts | batched-writes/null-host-kept-by-an-inactive-candidate-merge | batch | differs
 scenes/batchedWrites.ts | batched-writes/context-change-after-marks | sequential | same
-scenes/batchedWrites.ts | batched-writes/context-change-after-marks | batch | outside
+scenes/batchedWrites.ts | batched-writes/context-change-after-marks | batch | same
 scenes/batchedWrites.ts | batched-writes/out-of-range-remove-in-a-batch | sequential | differs
 scenes/batchedWrites.ts | batched-writes/out-of-range-remove-in-a-batch | batch | differs
 scenes/batchedWrites.ts | batched-writes/out-of-range-remove-in-a-batch | fresh | differs
-scenes/batchedWrites.ts | batched-writes/find-sees-the-last-commit | batch | same
+scenes/batchedWrites.ts | batched-writes/find-sees-the-last-commit | batch | differs
 scenes/childConsistency.ts | child-consistency/if-turned-off-two-levels-up | sequential | outside
 scenes/childConsistency.ts | child-consistency/if-turned-off-two-levels-up | fresh | outside
 scenes/childConsistency.ts | child-consistency/omit-empty-two-levels-below-gate | sequential | outside

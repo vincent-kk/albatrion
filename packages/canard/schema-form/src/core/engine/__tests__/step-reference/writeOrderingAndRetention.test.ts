@@ -14,7 +14,12 @@ it('recomputes a caller override when its dependency changes in the same operati
   ];
   const batch = step(schema, loaded.state, { kind: 'batch', writes });
   const separate = play(schema, { x: 1 }, ...writes);
-  expect(batch.readings.get('')?.output).toEqual({ x: 2, d: 20 });
+  const whole = step(schema, loaded.state, {
+    path: '',
+    value: { x: 2, d: 999 },
+  });
+  expect(whole.readings.get('')?.output).toEqual({ x: 2, d: 20 });
+  expect(batch.readings.get('')?.output).toEqual({ x: 2, d: 999 });
   expect(separate.readings.get('')?.output).toEqual({ x: 2, d: 999 });
 });
 
@@ -35,7 +40,7 @@ it('caller batch omission uses the last solved liveness', () => {
   ];
   const loaded = play(schema, value);
   const batch = step(schema, loaded.state, { kind: 'batch', writes });
-  expect(batch.readings.get('/obj')?.output).toEqual({ a: 1, b: 999 });
+  expect(batch.readings.get('/obj')?.output).toEqual({ a: 1 });
   expect(play(schema, value, ...writes).readings.get('/obj')?.output).toEqual({
     a: 1,
   });
@@ -160,7 +165,10 @@ it('an appearance is compared with the previous Solve', () => {
     },
   );
   expect(result.readings.get('/d')?.output).toBe(999);
-  expect(result.calls.map(({ path }) => path)).toEqual(['/overrideTrigger']);
+  expect(result.calls.map(({ path, value }) => [path, value])).toEqual([
+    ['/overrideTrigger', undefined],
+    ['/overrideTrigger', true],
+  ]);
 });
 
 it('later document-order injection wins', () => {
