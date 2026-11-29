@@ -1,6 +1,10 @@
 import { expect, it } from 'vitest';
 
 import { defaultPlacements } from './defaultPlacements';
+import {
+  fieldInjectionPair,
+  injectControlPlacements,
+} from './injectControlPlacements';
 import { play } from './play';
 
 it.each([
@@ -15,31 +19,21 @@ it.each([
   },
 );
 
+it.each([
+  ['node', 'fields'],
+  ['node', 'fragment'],
+  ['fields', 'fragment'],
+] as const)(
+  'rejects an injectTo pair in %s and %s control groups',
+  (first, second) => {
+    expect(() => play(injectControlPlacements(first, second), {})).toThrow(
+      'Outside the reference: injectTo',
+    );
+  },
+);
+
 it('orders two injections on the same field by their schema declarations', () => {
-  const result = play(
-    {
-      properties: {
-        source: {
-          type: 'string',
-          controls: { injectTo: () => ({ '../target': 'node' }) },
-        },
-        target: { type: 'string' },
-      },
-      allOf: [
-        {
-          controls: { active: 'true' },
-          properties: {
-            source: {
-              controls: {
-                injectTo: () => ({ '../target': 'fragment property' }),
-              },
-            },
-          },
-        },
-      ],
-    },
-    { source: 'input' },
-  );
+  const result = play(fieldInjectionPair, { source: 'input' });
   expect(result.readings.get('')?.output).toEqual({
     source: 'input',
     target: 'fragment property',

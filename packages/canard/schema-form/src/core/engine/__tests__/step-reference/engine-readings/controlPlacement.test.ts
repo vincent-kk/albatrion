@@ -4,6 +4,10 @@ import { loadFieldNodeAtMount } from '../../../settle/loadFieldNodeAtMount/loadF
 import { WriteOption } from '../../../types/value';
 import { createTestTree } from '../../fixtures/createTestTree';
 import { defaultPlacements } from '../defaultPlacements';
+import {
+  fieldInjectionPair,
+  injectControlPlacements,
+} from '../injectControlPlacements';
 
 it.each([
   ['node', 'fields', 'node'],
@@ -18,52 +22,21 @@ it.each([
   },
 );
 
-it('rejects injectTo in the parent’s fields and fragment control groups', () => {
-  const properties = { source: { type: 'string' }, target: { type: 'string' } };
-  const injectTo = () => ({ '../target': 'addressed' });
-  const forms = [
-    {
-      properties,
-      controls: {
-        fields: [{ targets: ['source'], controls: { injectTo } }],
-      },
-    },
-    {
-      properties,
-      allOf: [
-        { controls: { injectTo }, properties: { source: { type: 'string' } } },
-      ],
-    },
-  ];
-  for (const schema of forms)
-    expect(() => createTestTree({ type: 'object', ...schema })).toThrow(
-      /injectTo/,
-    );
-});
+it.each([
+  ['node', 'fields'],
+  ['node', 'fragment'],
+  ['fields', 'fragment'],
+] as const)(
+  'rejects an injectTo pair in %s and %s control groups',
+  (first, second) => {
+    expect(() =>
+      createTestTree(injectControlPlacements(first, second)),
+    ).toThrow(/injectTo/);
+  },
+);
 
 it('allows injections on field schemas declared inside a fragment', () => {
-  const { root } = createTestTree({
-    type: 'object',
-    properties: {
-      source: {
-        type: 'string',
-        controls: { injectTo: () => ({ '../target': 'node' }) },
-      },
-      target: { type: 'string' },
-    },
-    allOf: [
-      {
-        controls: { active: 'true' },
-        properties: {
-          source: {
-            controls: {
-              injectTo: () => ({ '../target': 'fragment property' }),
-            },
-          },
-        },
-      },
-    ],
-  });
+  const { root } = createTestTree(fieldInjectionPair);
   loadFieldNodeAtMount(root, { source: 'input' }, WriteOption.Overwrite);
   expect(root.__outputValue__).toEqual({
     source: 'input',
