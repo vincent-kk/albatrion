@@ -27,7 +27,7 @@ interface Component {
 export function components(
   declarations: Declaration[],
   fields: readonly Field[],
-  deferToDefaults = false,
+  deferToDefaults?: (path: string) => boolean,
 ): Component[] {
   const scopes = arrayReadScopes(fields);
   const edges = declarations.map((reader) =>
@@ -74,7 +74,7 @@ function reads(
   reader: Declaration,
   writer: Declaration,
   scopes: ReadonlyMap<string, readonly ArrayReadScope[]>,
-  deferToDefaults: boolean,
+  deferToDefaults: ((path: string) => boolean) | undefined,
 ): boolean {
   if (
     writer.changes.some((field) =>
@@ -119,7 +119,7 @@ function reads(
     branch.some(
       (patch) =>
         affectsRaw(patch, reader.field.path) ||
-        (deferToDefaults &&
+        (deferToDefaults?.(reader.field.path) &&
           patch.field === reader.field &&
           patch.facets.defaultValue !== undefined),
     ),

@@ -24,7 +24,9 @@ it('composes writes to a handler source before settling a batch', () => {
           a: {
             type: 'number',
             controls: {
-              injectTo: (value) => ({ '../b': value === 1 ? 7 : undefined }),
+              injectTo: (value: unknown) => ({
+                '../b': value === 1 ? 7 : undefined,
+              }),
             },
           },
           b: { type: 'number' },

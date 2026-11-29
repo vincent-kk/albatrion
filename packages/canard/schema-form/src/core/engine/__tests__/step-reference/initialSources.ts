@@ -12,20 +12,25 @@ import { workingOutput } from './workingOutput';
  * Track initialization ownership separately from values written by reacting rules.
  * @param template - Structure for looking up loaded and defaulted entries.
  * @param input - Data installed by the load.
+ * @param scope - Path whose rules fill only empty places.
  * @returns The operation-local fill policy.
  */
-export function initialSources(template: Template, input: Value) {
-  const data = workingOutput(template, input);
+export function initialSources(template: Template, input: Value, scope = '') {
+  const data = workingOutput(template, scope === '' ? input : undefined);
+  if (scope !== '' && input !== undefined) data.write(scope, input);
   const defaults = workingOutput(template, undefined);
   const defaultPaths: string[] = [];
+  /** Whether a path is being loaded in this operation. */
+  const covers = (path: string) => atOrBelow(scope, path);
   /** Read the union of protected source channels at a canonical path. */
   const read = (path: string) =>
     fillMissing(data.read(path), defaults.read(path));
   /** Report whether this path itself received a value. */
   const owns = (path: string) =>
-    data.read(path) !== undefined ||
-    (defaults.read(path) !== undefined &&
-      defaultPaths.some((owner) => atOrBelow(owner, path)));
+    covers(path) &&
+    (data.read(path) !== undefined ||
+      (defaults.read(path) !== undefined &&
+        defaultPaths.some((owner) => atOrBelow(owner, path))));
   /** Read the data container when present, otherwise the container installed by defaults. */
   const installed = (path: string) => {
     const input = data.read(path);
@@ -55,6 +60,7 @@ export function initialSources(template: Template, input: Value) {
   const combine = (path: string, proposed: Value) =>
     fillMissing(read(path), proposed, shape, path);
   return {
+    covers,
     read,
     owns,
     combine,
@@ -98,6 +104,7 @@ export function initialSources(template: Template, input: Value) {
     },
     /** Prepare a replacement payload, with undefined indicating a blocked write. */
     fill(path: string, proposed: Value): Value {
+      if (!covers(path) && !atOrBelow(path, scope)) return proposed;
       for (let child = path; child !== ''; ) {
         const separator = child.lastIndexOf('/');
         const parent = child.slice(0, separator);

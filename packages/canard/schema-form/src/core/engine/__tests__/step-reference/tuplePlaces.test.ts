@@ -122,12 +122,12 @@ it('resets fixed positions by their address in the last load', () => {
     schema,
     { tup: ['z', 1, 7] },
     { path: '/tup/1', value: 9 },
+    { path: '/tup/2', value: 8 },
   );
   const reset = step(schema, changed.state, { kind: 'reset', path: '/tup/1' });
-  expect(reset.readings.get('/tup')?.output).toEqual(['z', 1, 7]);
-  expect(() =>
-    step(schema, changed.state, { kind: 'reset', path: '/tup/2' }),
-  ).toThrow(new OutsideReferenceError('reset: array snapshot'));
+  expect(reset.readings.get('/tup')?.output).toEqual(['z', 1, 8]);
+  const tail = step(schema, reset.state, { kind: 'reset', path: '/tup/2' });
+  expect(tail.readings.get('/tup')?.output).toEqual(['z', 1, 7]);
 });
 
 it('rejects data beyond a tuple with no list tail', () => {

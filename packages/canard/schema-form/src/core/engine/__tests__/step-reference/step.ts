@@ -2,11 +2,13 @@ import { clone } from '@winglet/common-utils/object';
 
 import { OutsideReferenceError } from './OutsideReferenceError';
 import { advanceDerived } from './advanceDerived';
+import { alignLoadSnapshot } from './alignLoadSnapshot';
 import { atOrBelow } from './atOrBelow';
 import { chooseDefault } from './chooseDefault';
 import { compileSchema } from './compileSchema';
 import { createSlot } from './createSlot';
 import { editArray } from './editArray';
+import { editLoadSnapshot } from './editLoadSnapshot';
 import { expandVirtualWrite } from './expandVirtualWrite';
 import { formContext } from './formContext';
 import { indexReadings } from './indexReadings';
@@ -71,7 +73,9 @@ export function step(
   if (operation.batchMode === 'composed' && first) {
     if (operation.writes.length === 1)
       return settle(schema, previous, first, switches, seed, trace);
-    const writes = operation.writes.filter((write) => !('kind' in write));
+    const writes = operation.writes.filter(
+      (write): write is Extract<Settlement, Write> => !('kind' in write),
+    );
     if (writes.length !== operation.writes.length)
       throw new OutsideReferenceError('composed batch: mixed operation kinds');
     const automatic =
@@ -160,7 +164,7 @@ function settle(
         ? formContext(operation.context)
         : (previous?.context ?? {});
   const baseline = isLoad ? undefined : previous;
-  const loadSnapshot = isLoad
+  let loadSnapshot = isLoad
     ? structuredClone(operation.value)
     : baseline?.loadSnapshot;
   const resetPath =
@@ -185,9 +189,6 @@ function settle(
           ),
         );
   const startByInstance = indexReadings(start);
-  const loadInitial = isLoad
-    ? initialSources(template, operation.value)
-    : undefined;
   const memory: State['memory'] = baseline
     ? clone(baseline.memory)
     : { keys: new Map(), marks: new Set() };
@@ -196,6 +197,23 @@ function settle(
   const counts = new Map<string, number>();
   const refreshed = new Set<number>();
   let fields = listFields(template, sources);
+  const resetTarget =
+    resetPath === undefined
+      ? undefined
+      : fields.find(({ path }) => path === resetPath);
+  const resetValue = resetTarget
+    ? readResetValue(resetTarget, loadSnapshot)
+    : undefined;
+  const loadInitial = isLoad
+    ? initialSources(template, operation.value)
+    : resetPath === undefined
+      ? undefined
+      : initialSources(template, resetValue, resetPath);
+  const snapshotCounts = new Map(
+    fields
+      .filter((field) => isArrayTemplate(field.template))
+      .map(({ slot }) => [slot.id, slot.itemCount ?? 0]),
+  );
   let prior = startByInstance;
   let previousGates = baseline?.gateDecisions;
   let seen = prior;
@@ -213,16 +231,14 @@ function settle(
   else if (operation.kind === 'context')
     isEffective = !same(baseline?.context ?? {}, context);
   else if (resetPath !== undefined) {
-    const target = fields.find(({ path }) => path === resetPath);
-    if (!target || !baseline?.committed.get(resetPath)?.isLive)
+    if (!resetTarget || !baseline?.committed.get(resetPath)?.isLive)
       throw new OutsideReferenceError('reset: missing live field ' + resetPath);
-    const value = readResetValue(target, loadSnapshot);
     for (const { path, slot } of fields) {
       if (!atOrBelow(resetPath, path)) continue;
       memory.keys.delete(slot.id);
       memory.marks.delete(slot.id);
     }
-    isEffective = apply([{ path: resetPath, value }], 'reset');
+    isEffective = apply([{ path: resetPath, value: resetValue }], 'reset');
   } else if (
     operation.kind === 'push' ||
     operation.kind === 'remove' ||
@@ -232,11 +248,25 @@ function settle(
     const array = fields.find((field) => field.path === path);
     const root = fields[0];
     if (!array || !root) throw new OutsideReferenceError(operation.kind);
+    const previousCount = Math.max(
+      array.slot.itemCount ?? 0,
+      array.template.prefixItems?.length ?? 0,
+    );
     isEffective = editArray(root, array, operation, {
       before: start,
       allocate,
       lineage: new Map(),
     });
+    if (isEffective) {
+      loadSnapshot = editLoadSnapshot(
+        template,
+        loadSnapshot,
+        array,
+        operation,
+        previousCount,
+      );
+      snapshotCounts.set(array.slot.id, array.slot.itemCount ?? 0);
+    }
     fields = listFields(template, sources);
   } else throw new OutsideReferenceError(String(kind));
   if (!isEffective && baseline)
@@ -265,7 +295,7 @@ function settle(
       gateDecisions: previousGates,
       failedReadings: first.projection.readings,
       context,
-      loadSnapshot,
+      loadSnapshot: alignedSnapshot(callerSources, first.projection.readings),
       disableAutomaticWrites,
     };
     return {
@@ -283,7 +313,7 @@ function settle(
     committed: first.projection.readings,
     gateDecisions: previousGates,
     context,
-    loadSnapshot,
+    loadSnapshot: alignedSnapshot(sources, first.projection.readings),
     disableAutomaticWrites,
   });
 
@@ -303,13 +333,10 @@ function settle(
       const charge = reactionCharge(field, declaration, counts);
       if (charge.count > 50)
         return fallback({ kind: 'default', members: [charge.member] });
-      const supplied = loadInitial?.defaultEntries(field.path, value);
-      const input = loadInitial
-        ? loadInitial.defaultWrite(
-            field.path,
-            supplied,
-            keptSource(field.slot, true),
-          )
+      const load = loadInitial?.covers(field.path) ? loadInitial : undefined;
+      const supplied = load?.defaultEntries(field.path, value);
+      const input = load
+        ? load.defaultWrite(field.path, supplied, keptSource(field.slot, true))
         : value;
       const write = {
         path: field.path,
@@ -319,7 +346,7 @@ function settle(
         lineage: charge.spend(),
       };
       if (apply([write], 'default')) {
-        loadInitial?.recordDefault(field.path, supplied);
+        load?.recordDefault(field.path, supplied);
         trace?.({ kind: 'default', path: field.path, orderPeers });
         last = runSolve();
         if (last.error) return fallback(last.error);
@@ -339,7 +366,7 @@ function settle(
     });
     if (layer.error) return fallback(layer.error);
     const appliedAtLoad: ReactionWrite[] | undefined =
-      isLoad && trace ? [] : undefined;
+      loadInitial && trace ? [] : undefined;
     const changed = apply(layer.writes, 'inject', appliedAtLoad);
     if (trace && calls.length > callStart)
       trace({
@@ -378,7 +405,7 @@ function settle(
     committed,
     gateDecisions: previousGates,
     context,
-    loadSnapshot,
+    loadSnapshot: alignedSnapshot(sources, committed),
     disableAutomaticWrites,
   };
   return { state, readings: committed, calls, ...failureReports() };
@@ -428,14 +455,14 @@ function settle(
       solved,
       startByInstance,
       memory.marks,
-      loadInitial !== undefined,
+      loadInitial?.covers,
     );
     const candidates = pending.filter(({ path, slot }) => {
       const reading = solved.projection.readings.get(path);
       if (!reading?.isLive) return false;
       const value = solved.projection.selected.get(slot.id)?.defaultValue;
       if (value === undefined) return false;
-      if (!loadInitial) return !same(reading.output, value);
+      if (!loadInitial?.covers(path)) return !same(reading.output, value);
       const supplied = loadInitial.defaultEntries(path, value);
       return (
         supplied !== undefined &&
@@ -446,6 +473,27 @@ function settle(
       );
     });
     return chooseDefault(fields, candidates, pending);
+  }
+
+  /**
+   * Preserve loaded data during a load and align ordinary resizes.
+   * @param root - Sources at a success or a rollback checkpoint.
+   * @param readings - Liveness as observed at that checkpoint.
+   * @returns Snapshot with the current initialized array positions.
+   */
+  function alignedSnapshot(
+    root: State['sources'],
+    readings: Map<string, Reading>,
+  ) {
+    return loadInitial
+      ? loadSnapshot
+      : alignLoadSnapshot(
+          template,
+          loadSnapshot,
+          snapshotCounts,
+          listFields(template, root),
+          readings,
+        );
   }
 
   /**
@@ -587,7 +635,7 @@ function settle(
           layer,
           defaultMode:
             origin === 'default'
-              ? loadInitial
+              ? loadInitial?.covers(path)
                 ? 'initial'
                 : 'fill'
               : undefined,
@@ -636,7 +684,7 @@ function failureKey(instance: number, schemaPath: string): string {
  * @param solved - Solved liveness, values and selected defaults.
  * @param start - Last committed readings indexed by instance.
  * @param marks - Defaults already taken in this lifetime.
- * @param isLoad - Whether a partial compound can still receive default entries.
+ * @param loadCovers - Whether a partial compound can still receive default entries.
  * @returns Empty unmarked fields in layout order, including latent candidates.
  */
 function pendingDefaults(
@@ -644,7 +692,7 @@ function pendingDefaults(
   solved: Solved,
   start: Map<number, Reading>,
   marks: Set<number>,
-  isLoad: boolean,
+  loadCovers?: (path: string) => boolean,
 ): Field[] {
   return fields.filter((field) => {
     const reading = solved.projection.readings.get(field.path);
@@ -665,7 +713,8 @@ function pendingDefaults(
           : reading?.value;
     return (
       (value === undefined ||
-        (isLoad && (isRecord(value) || Array.isArray(value)))) &&
+        (loadCovers?.(field.path) &&
+          (isRecord(value) || Array.isArray(value)))) &&
       !start.get(field.slot.instance)?.isLive &&
       !marks.has(field.slot.id)
     );

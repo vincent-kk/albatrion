@@ -43,7 +43,7 @@ export interface SolveContext {
   /** Raw loaded and defaulted entries protected for the duration of the load. */
   loadInitial?: Pick<
     ReturnType<typeof initialSources>,
-    'read' | 'owns' | 'combine'
+    'read' | 'owns' | 'combine' | 'covers'
   >;
   /** Seeded ordering of compatible declarations. */
   shuffle: <T>(elements: readonly T[]) => T[];
@@ -87,7 +87,7 @@ export function solve(fields: Field[], context: SolveContext): Solved {
   const graph = components(
     dependencies,
     fields,
-    context.loadInitial !== undefined,
+    context.automatic === 'off' ? undefined : context.loadInitial?.covers,
   );
   const remaining = new Set(graph.keys());
   const blocked = new Set<number>();
@@ -204,7 +204,9 @@ export function solve(fields: Field[], context: SolveContext): Solved {
         [...context.whole].some(
           (path) => path !== field.path && atOrBelow(path, field.path),
         );
-      const load = context.loadInitial;
+      const load = context.loadInitial?.covers(field.path)
+        ? context.loadInitial
+        : undefined;
       const ownsInitial = load?.owns(field.path);
       const givesDefault =
         context.automatic !== 'off' &&

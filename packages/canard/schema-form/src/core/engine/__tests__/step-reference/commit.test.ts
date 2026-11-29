@@ -109,10 +109,14 @@ it('discards transient defaults before the next appearance', () => {
   expect(next.readings.get('/tmp')?.output).toBe('Y');
 });
 
-it('rejects reset when a subtree needs array snapshot alignment', () => {
+it('restores the aligned snapshot when the form is an array', () => {
   const schema = { items: {} };
-  const loaded = play(schema, [1]);
-  expect(() => step(schema, loaded.state, { kind: 'reset', path: '' })).toThrow(
-    'Outside the reference: reset: array snapshot',
+  const changed = play(
+    schema,
+    [1, 2],
+    { path: '', value: [3] },
+    { path: '', value: [4, 5] },
   );
+  const reset = step(schema, changed.state, { kind: 'reset', path: '' });
+  expect(reset.readings.get('')?.output).toEqual([1, null]);
 });

@@ -54,7 +54,7 @@ it('suppression keeps the held data, calculates conditions and types, and consum
   expect(root.find('/n')?.jsonSchema).toMatchObject({ type: ['number'] });
   expect(root.find('/n')?.value).toBe('7');
   expect(root.find('/n')?.source).toBe('7');
-  expect(leaving.isDetached).toBe(true);
+  expect(leaving.isPresent).toBe(false);
   expect(leaving.source).toBe('held');
   expect(root.find('/d')?.source).toBe(2);
   expect(root.find('/target')?.source).toBe(10);
