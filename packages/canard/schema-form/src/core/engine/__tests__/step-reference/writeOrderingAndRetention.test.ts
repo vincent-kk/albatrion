@@ -23,7 +23,7 @@ it('recomputes a caller override when its dependency changes in the same operati
   expect(separate.readings.get('')?.output).toEqual({ x: 2, d: 999 });
 });
 
-it('caller batch omission uses the last solved liveness', () => {
+it('omission uses the last solved liveness within one write; a batch reads like its sequence', () => {
   const schema = {
     properties: {
       show: {},
@@ -39,6 +39,12 @@ it('caller batch omission uses the last solved liveness', () => {
     { path: '/obj', value: { a: 1 } },
   ];
   const loaded = play(schema, value);
+  const whole = step(schema, loaded.state, {
+    path: '',
+    value: { show: true, obj: { a: 1 } },
+    merge: true,
+  });
+  expect(whole.readings.get('/obj')?.output).toEqual({ a: 1, b: 999 });
   const batch = step(schema, loaded.state, { kind: 'batch', writes });
   expect(batch.readings.get('/obj')?.output).toEqual({ a: 1 });
   expect(play(schema, value, ...writes).readings.get('/obj')?.output).toEqual({
@@ -153,17 +159,23 @@ it('an appearance is compared with the previous Solve', () => {
       },
     },
   };
-  const result = play(
-    schema,
-    {},
-    {
-      kind: 'batch',
-      writes: [
-        { path: '/show', value: true },
-        { path: '/overrideTrigger', value: true },
-      ],
-    },
-  );
+  const loaded = play(schema, {});
+  const whole = step(schema, loaded.state, {
+    path: '',
+    value: { show: true, overrideTrigger: true },
+    merge: true,
+  });
+  expect(whole.calls.map(({ path, value }) => [path, value])).toEqual([
+    ['/overrideTrigger', true],
+  ]);
+  expect(whole.readings.get('/d')?.output).toBe(999);
+  const result = step(schema, loaded.state, {
+    kind: 'batch',
+    writes: [
+      { path: '/show', value: true },
+      { path: '/overrideTrigger', value: true },
+    ],
+  });
   expect(result.readings.get('/d')?.output).toBe(999);
   expect(result.calls.map(({ path, value }) => [path, value])).toEqual([
     ['/overrideTrigger', undefined],
