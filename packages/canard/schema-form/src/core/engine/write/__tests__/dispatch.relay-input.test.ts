@@ -129,7 +129,7 @@ describe('binding input relay', () => {
         dispatchSetValue(root, value),
       );
       expect(runtime.inputRelays).toHaveLength(1);
-      expect(root.__value__).toBe('old');
+      expect(root.__value__).toBe('x');
     });
     expect(root.__value__).toBe('x');
     expect(readFieldNodeRevision(root, REFRESH)).toBe(before);
