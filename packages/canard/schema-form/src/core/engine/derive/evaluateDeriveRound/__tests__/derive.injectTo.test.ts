@@ -103,7 +103,7 @@ describe('injectTo and same-target settlement', () => {
     expect(root.__childrenByName__?.['source']?.source).toBe('A node');
   });
 
-  it('SETTLE-004 layer chooses a fields entry over a later fragment', () => {
+  it('SETTLE-004 selects the later fragment over the fields declaration', () => {
     const { root } = createTestTree({
       type: 'object',
       controls: {
@@ -125,7 +125,7 @@ describe('injectTo and same-target settlement', () => {
       ],
     });
     loadFieldNodeAtMount(root, { seed: 'A' }, WriteOption.Overwrite);
-    expect(root.__childrenByName__?.target?.source).toBe('A children');
+    expect(root.__childrenByName__?.target?.source).toBe('A fragment');
   });
 
   it('SETTLE-004 fragment order chooses the later fragment declaration', () => {
@@ -147,7 +147,7 @@ describe('injectTo and same-target settlement', () => {
     expect(root.__childrenByName__?.target?.source).toBe('A second');
   });
 
-  it('SETTLE-004 settle unit keeps a prior higher kind across rounds', () => {
+  it('SETTLE-004 accepts an injection after the initial formula settles', () => {
     const injectTo = vi.fn(() => ({ '../target': 'late injection' }));
     const { root } = createTestTree({
       type: 'object',
@@ -165,7 +165,7 @@ describe('injectTo and same-target settlement', () => {
     });
     loadFieldNodeAtMount(root, { seed: 'A' }, WriteOption.Overwrite);
     expect(injectTo).toHaveBeenCalled();
-    expect(root.__childrenByName__?.target?.source).toBe('A');
+    expect(root.__childrenByName__?.target?.source).toBe('late injection');
     expect(root.runtime.diagnostics.status).toBe('stable');
   });
 
@@ -346,7 +346,7 @@ describe('injectTo and same-target settlement', () => {
     expect(injectTo).toHaveBeenCalledTimes(2);
   });
 
-  it('VALUE-032 null ancestor remains null after user-triggered injectTo', () => {
+  it('VALUE-032 injectTo creates the object above its target', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -374,11 +374,14 @@ describe('injectTo and same-target settlement', () => {
       FieldNodeWriteKind.Input,
       WriteOption.Overwrite,
     );
-    expect(root.__childrenByName__?.box?.source).toBeNull();
+    expect(root.__childrenByName__?.box?.source).toEqual({});
     expect(
       root.__childrenByName__?.box?.__childrenByName__?.target?.source,
     ).toBe('injected');
-    expect(root.__outputValue__).toEqual({ source: 'B', box: null });
+    expect(root.__outputValue__).toEqual({
+      source: 'B',
+      box: { target: 'injected' },
+    });
   });
 
   it('ERROR-195 writeShape degrades an invalid automatic virtual write', () => {

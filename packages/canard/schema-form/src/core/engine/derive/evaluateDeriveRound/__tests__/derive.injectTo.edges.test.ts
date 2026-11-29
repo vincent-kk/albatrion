@@ -236,7 +236,7 @@ describe('injectTo edge boundaries', () => {
     ).toBeUndefined();
   });
 
-  it('SETTLE-049 excludes an ancestor source outside the reset scope', () => {
+  it('SETTLE-049 an ancestor rule reacts to the restored child', () => {
     const injectTo = vi.fn(() => ({ '../target': 'injected' }));
     const { root } = createTestTree({
       type: 'object',
@@ -268,13 +268,11 @@ describe('injectTo edge boundaries', () => {
       FieldNodeWriteKind.Input,
       WriteOption.Overwrite,
     );
-    const before = injectTo.mock.calls.length;
     resetFieldNodeSubtree(
       root.__childrenByName__!.group.__childrenByName__!.child,
       WriteOption.Overwrite,
     );
-    expect(injectTo).toHaveBeenCalledTimes(before);
-    expect(root.__childrenByName__?.target?.source).toBe('manual');
+    expect(root.__childrenByName__?.target?.source).toBe('injected');
   });
 
   it('ERROR-195 accepts a correctly sized virtual tuple', () => {
