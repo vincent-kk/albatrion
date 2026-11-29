@@ -1,5 +1,7 @@
 import { expect, it } from 'vitest';
 
+import { compileSchema } from './compileSchema';
+import { listFields } from './listFields';
 import { play } from './play';
 import { step } from './step';
 
@@ -58,9 +60,15 @@ it('advances automatic rule memory without taking defaults, derived writes, inje
   expect(
     [...off.state.memory.keys.values()].map(({ inputs }) => inputs),
   ).toEqual([[3]]);
-  expect(off.state.memory.marks.size).toBeGreaterThan(
-    before.state.memory.marks.size,
+  const born = listFields(compileSchema(schema), off.state.sources).find(
+    ({ path }) => path === '/born',
   );
+  if (!born) throw new Error('expected the born slot');
+  expect(
+    [...off.state.memory.marks].filter(
+      (mark) => !before.state.memory.marks.has(mark),
+    ),
+  ).toEqual([born.slot.id]);
   const enabled = step(schema, off.state, { path: '/unrelated', value: true });
   expect(enabled.calls).toEqual([]);
   expect(enabled.readings.get('/born')?.output).toBeUndefined();
