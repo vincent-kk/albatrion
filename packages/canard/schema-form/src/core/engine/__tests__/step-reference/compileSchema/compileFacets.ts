@@ -32,7 +32,8 @@ export function compileFacets(
   }
   if (hasOwnProperty(schema, 'options'))
     Object.assign(result, compileOptions(schema.options));
-  const controls = requireRecord(schema.controls ?? {}, 'controls');
+  const controls = schema.controls ?? {};
+  if (!isRecord(controls)) throw new OutsideReferenceError('controls');
   for (const [key, value] of Object.entries(controls)) {
     switch (key) {
       case 'active':
@@ -130,15 +131,4 @@ function types(value: Value): Kind[] {
         throw new OutsideReferenceError('type');
     }
   });
-}
-
-/**
- * Validate that a schema container is an object.
- * @param value - Input candidate.
- * @param keyword - Vocabulary entry owning that container.
- * @returns Inspectable own keys.
- */
-function requireRecord(value: Value, keyword: string): Schema {
-  if (!isRecord(value)) throw new OutsideReferenceError(keyword);
-  return value;
 }

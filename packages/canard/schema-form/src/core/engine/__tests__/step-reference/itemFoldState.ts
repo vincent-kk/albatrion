@@ -1,7 +1,7 @@
 import type { Slot } from './types';
 
 /** Retained sources for one item fold, apart from its live instance identity. */
-export interface ItemFoldSource {
+interface ItemFoldSource {
   /** Before-interpretation value of this candidate. */
   raw: Slot['raw'];
   /** Authored child sources of this candidate. */
@@ -11,7 +11,7 @@ export interface ItemFoldSource {
 }
 
 /** Per-position sources of its independent candidate occurrences. */
-export interface ItemFoldState {
+interface ItemFoldState {
   /** Kind group owning the position in the latest Solve. */
   key: string;
   /** Inactive candidate values, keyed by the kind fold. */

@@ -29,7 +29,7 @@ interface Difference {
   reference?: DeclarationObservation[];
 }
 
-/** Forms formerly accepted only by the engine's removed unsetValue control. */
+/** Catalogue forms classified `unset`; they author `unsetValue`, which the reference rejects. */
 const unsetForms = new Set(
   expectedClasses.flatMap((row) => {
     const [file, line, , classification] = row.split(' | ');

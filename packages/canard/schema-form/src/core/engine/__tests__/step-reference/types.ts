@@ -74,7 +74,7 @@ export interface Derived {
 }
 
 /** Commit-time interaction predicate identified by its declaration order. */
-export type InteractionRule = Pick<Derived, 'order' | 'expression'>;
+type InteractionRule = Pick<Derived, 'order' | 'expression'>;
 
 /** A change-type declaration shared by instances of a template. */
 export interface Handler {

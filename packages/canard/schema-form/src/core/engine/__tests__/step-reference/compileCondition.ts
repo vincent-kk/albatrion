@@ -5,7 +5,7 @@ import { same } from './same';
 import type { Value } from './types';
 
 /** A pure synchronous decision over the condition host's emitted view. */
-export type ConditionPredicate = (view: Value) => boolean;
+type ConditionPredicate = (view: Value) => boolean;
 
 /** Compile a condition, or return undefined when its vocabulary is unavailable. */
 export type ConditionProvider = (
