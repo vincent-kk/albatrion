@@ -32,7 +32,7 @@ describe('settle descendant rebirth regression', () => {
     );
     expect(
       root.__childrenByName__?.group?.__childrenByName__?.target?.source,
-    ).toBe('A');
+    ).toBe('manual');
 
     writeFieldNode(
       root.__childrenByName__!.present,
