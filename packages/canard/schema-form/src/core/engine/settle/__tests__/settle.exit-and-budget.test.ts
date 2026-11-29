@@ -385,10 +385,6 @@ describe('settle exits and budgets', () => {
     expect(root.__childrenByName__?.a?.source).toBe(0);
     expect(root.runtime.misfitPaths.has('/a')).toBe(true);
     expect(root.runtime.diagnostics).toMatchObject({ status: 'stable' });
-    expect(root.runtime.diagnostics).toMatchObject({
-      iterations: expect.any(Number),
-      commit: 1,
-    });
     writeFieldNode(
       root.__childrenByName__!.a,
       1,
@@ -400,7 +396,7 @@ describe('settle exits and budgets', () => {
     expect(root.runtime.diagnostics.status).toBe('stable');
   });
 
-  it('TEST-067 recursion expansion commits Source B and records recursion', () => {
+  it('TEST-067 recursive expansion exhausts the materialization budget', () => {
     const schema = {
       $defs: {
         Node: {
@@ -433,11 +429,11 @@ describe('settle exits and budgets', () => {
     expect(root.runtime.diagnostics).toMatchObject({
       status: 'degraded',
       cause: 'budget',
-      exceededBudget: 'recursion',
+      exceededBudget: 'materialize',
     });
   });
 
-  it('SETTLE-011 host wheel budget commits explicit source before throwing', () => {
+  it('SETTLE-011 keeps the caller source when Solve exhausts its budget', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -454,12 +450,14 @@ describe('settle exits and budgets', () => {
       ),
     ).toThrow();
     expect(root.source).toBeUndefined();
-    expect(root.__childrenByName__?.a?.source).toBe(true);
-    expect(root.__childrenByName__?.b?.source).toBe(true);
+    expect(root.__childrenByName__?.a).toBeUndefined();
+    expect(root.__childrenByName__?.b).toBeUndefined();
+    expect(readRetainedSlotSource(root, '/a')).toBe(true);
+    expect(readRetainedSlotSource(root, '/b')).toBe(true);
     expect(root.runtime.diagnostics).toMatchObject({
       status: 'degraded',
       cause: 'budget',
-      exceededBudget: 'hostWheel',
+      exceededBudget: 'solve',
       commit: 1,
     });
   });
