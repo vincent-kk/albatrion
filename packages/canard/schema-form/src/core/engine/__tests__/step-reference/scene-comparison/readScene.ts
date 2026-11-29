@@ -34,9 +34,7 @@ export function readScene(
   const unanswered: string[] = [];
   const thrown: string[] = [];
   const reports: string[] = [];
-  const schemaForReference = scene.id.includes('/root-gate-throws')
-    ? withExplicitTypeRestatements(schema)
-    : schema;
+  const schemaForReference = withExplicitTypeRestatements(schema);
   let result = step(
     schemaForReference,
     undefined,
@@ -139,7 +137,7 @@ export function readScene(
 
 /**
  * Express catalogue fixtures' type-only fragments as unconditional gates.
- * @param schema - Root schema from a gate-failure fixture.
+ * @param schema - Authored root schema being compared.
  * @returns Equivalent declaration order using the supported reference syntax.
  */
 function withExplicitTypeRestatements(schema: Schema): Schema {
