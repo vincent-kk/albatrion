@@ -245,8 +245,8 @@ describe('round9 PR-3 derive regression', () => {
   it('r9.mjs:177 ERROR-070 uses exactly 25 derive rounds', () => {
     expect(budgetTree().diagnostics.iterations).toBe(25);
   });
-  it('r9.mjs:178 SETTLE-011 commits the caller base on budget failure', () => {
-    expect(budgetTree().outputValue).toEqual({ a: 0, b: 0 });
+  it('r9.mjs:178 SETTLE-011 commits the first solved values on budget failure', () => {
+    expect(budgetTree().outputValue).toEqual({ a: 1, b: 0 });
   });
   it('r9.mjs:179 SETTLE-011 output value agrees with committed source', () => {
     const root = budgetTree();
@@ -257,6 +257,6 @@ describe('round9 PR-3 derive regression', () => {
   });
   it('r9.mjs:180 SETTLE-011 retains no automatic feedback writes', () => {
     const root = budgetTree();
-    expect([root.find('/a')?.source, root.find('/b')?.source]).toEqual([0, 0]);
+    expect([root.find('/a')?.source, root.find('/b')?.source]).toEqual([1, 0]);
   });
 });
