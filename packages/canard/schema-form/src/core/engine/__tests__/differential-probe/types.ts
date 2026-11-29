@@ -1,6 +1,11 @@
 import type { FieldNode } from '@/schema-form/core/surface';
 
-import type { FormContext, Schema, Settlement } from '../step-reference/types';
+import type {
+  FormContext,
+  InactiveResolver,
+  Schema,
+  Settlement,
+} from '../step-reference/types';
 
 /** Caller actions that settle at one boundary. */
 export type Action =
@@ -29,6 +34,8 @@ export interface ProbeForm {
   operations?: readonly ProbeOperation[];
   /** Addresses whose lifetime is observable across consecutive live boundaries. */
   identityPaths?: readonly string[];
+  /** Resolver registered on the addressed live occurrence after mounting. */
+  inactiveResolver?: { path: string; resolve: InactiveResolver };
   /** Supplies the imperative callback witness with an engine-only entry. */
   bindEngine?: (root: FieldNode | undefined) => void;
 }

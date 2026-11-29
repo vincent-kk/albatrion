@@ -1,6 +1,6 @@
 import { ajvConditionProvider } from '../../step-reference/ajvConditionProvider';
 import { step } from '../../step-reference/step';
-import type { State } from '../../step-reference/types';
+import type { State, Switches } from '../../step-reference/types';
 import type { ProbeForm, ProbeOperation } from '../types';
 import { referenceAction } from './referenceAction';
 
@@ -13,6 +13,7 @@ const conditionProvider = ajvConditionProvider();
  * @param previous - Prior reference commit, absent for the initial load.
  * @param operation - Shared public operation or saved-output request.
  * @param saved - Engine's saved output when a reload is requested.
+ * @param options - Policy and mounted inactive resolvers for this run.
  * @returns Reference commit and in-batch outputs.
  */
 export function stepOperation(
@@ -20,8 +21,9 @@ export function stepOperation(
   previous: State | undefined,
   operation: ProbeOperation,
   saved: unknown,
+  options: Switches,
 ) {
-  const switches = { conditionProvider };
+  const switches = { ...options, conditionProvider };
   if ('kind' in operation && operation.kind === 'batch') {
     const writes = operation.writes.map(referenceAction);
     // The interpreter's batch retains failures from each member. Replaying its

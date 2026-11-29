@@ -3,7 +3,7 @@ import { getValue } from '@winglet/json/pointer';
 
 import { OutsideReferenceError } from '../step-reference/OutsideReferenceError';
 import { same } from '../step-reference/same';
-import type { State } from '../step-reference/types';
+import type { State, Switches } from '../step-reference/types';
 import { compareBoundary } from './comparison/compareBoundary';
 import { createEngine } from './engine/createEngine';
 import { readPaths } from './engine/readPaths';
@@ -18,12 +18,14 @@ import type { Difference, ProbeForm, ProbeOperation } from './types';
  * Replay a form through both entry points while retaining the first rejection.
  * @param form - Generated or focused authored workload.
  * @param spies - Operation-scoped engine instrumentation owned by the test.
+ * @param options - Reference policy to apply at each boundary.
  * @param reportBoundary - Optional external clock checkpoint before synchronous work.
  * @returns Differences and number of attempted public operations.
  */
 export function runForm(
   form: ProbeForm,
   spies: ReturnType<typeof spySettlement>,
+  options: Pick<Switches, 'neverLiveReactionWrites'>,
   reportBoundary?: ReportBoundary,
 ) {
   const differences: Difference[] = [];
@@ -32,6 +34,7 @@ export function runForm(
     ...(form.operations ?? []),
   ];
   let previous: State | undefined;
+  const switches: Switches = { ...options };
   let count = 0;
   const work: ReturnType<typeof spies.read>[] = [];
   reportBoundary?.(form.name, 0, 'construction');
@@ -61,6 +64,7 @@ export function runForm(
         previous,
         operation,
         saved,
+        switches,
       );
       if (performance.now() - started > operationTimeoutMs)
         throw new Error(
@@ -68,6 +72,15 @@ export function runForm(
         );
       reportBoundary?.(form.name, count, 'observation');
       const after = readPaths(engine.root);
+      if (count === 0 && form.inactiveResolver) {
+        const { path, resolve } = form.inactiveResolver;
+        const node = after.get(path)?.node;
+        const reading = result.readings.get(path);
+        if (!node || !reading?.isLive)
+          throw new Error('Cannot register inactive resolver at ' + path);
+        node.onInactive(resolve);
+        switches.inactiveResolvers = new Map([[reading.instance, [resolve]]]);
+      }
       differences.push(
         ...compareBoundary(
           count,

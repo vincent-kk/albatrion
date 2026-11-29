@@ -2,6 +2,7 @@ import { writeFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 
 import { engineModes } from '../../utils/cache/engineModes';
+import type { Switches } from '../step-reference/types';
 import { generateCorpus } from './corpus/generateCorpus';
 import {
   differenceRegistry,
@@ -32,36 +33,53 @@ const stringify = (summary: ReturnType<typeof summarizeProbe>) =>
   );
 
 /** Run the requested range and clear the watchdog when the final boundary ends. */
-function replay(expanded: boolean, progress: string) {
+function replay(
+  expanded: boolean,
+  progress: string,
+  options: Pick<Switches, 'neverLiveReactionWrites'> = {},
+) {
   const { report, clear } = publishBoundary(progress);
   try {
-    return summarizeProbe(generateCorpus(expanded), report);
+    return summarizeProbe(generateCorpus(expanded), options, report);
   } finally {
     clear();
   }
 }
 
-it(
-  pinnedTitle,
-  async () => {
+it.each(['reverted', 'kept'] as const)(
+  pinnedTitle + ' with %s never-live reaction writes',
+  async (mode) => {
     if (!boundaryFile)
-      return runIsolatedProbe(pinnedTitle, engineModes.isDeriveShadowEnabled);
-    const summary = replay(false, boundaryFile);
-    const report = process.env.SCHEMA_FORM_PROBE_REPORT;
+      return runIsolatedProbe(
+        pinnedTitle + ' with ' + mode + ' never-live reaction writes',
+        engineModes.isDeriveShadowEnabled,
+      );
+    const summary = replay(
+      false,
+      boundaryFile,
+      mode === 'kept' ? { neverLiveReactionWrites: mode } : undefined,
+    );
+    const report =
+      mode === 'reverted'
+        ? process.env.SCHEMA_FORM_PROBE_REPORT
+        : process.env.SCHEMA_FORM_PROBE_KEPT_REPORT;
     if (report) writeFileSync(report, stringify(summary));
     expect(
       summary.observations.filter(
         ({ classification }) => classification === 'unregistered',
       ),
     ).toStrictEqual([]);
+    const registry = Object.entries(differenceRegistry).filter(
+      ([name]) => mode === 'reverted' || name !== 'never-live-reaction-write',
+    );
     const expected = Object.fromEntries(
-      Object.entries(differenceRegistry).map(([name, { forms, signature }]) => [
+      registry.map(([name, { forms, signature }]) => [
         name,
         { forms, signature },
       ]),
     );
     expect(summary.histogram).toStrictEqual(expected);
-    for (const [name, { witness }] of Object.entries(differenceRegistry)) {
+    for (const [name, { witness }] of registry) {
       const observed = summary.observations.some(
         (observation) =>
           observation.classification === name &&

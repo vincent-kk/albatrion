@@ -6,6 +6,7 @@ import { classifyConditionalKinds } from './rules/classifyConditionalKinds';
 import { classifyContainerWrites } from './rules/classifyContainerWrites';
 import { classifyInitialDefaults } from './rules/classifyInitialDefaults';
 import { classifyLoadProtection } from './rules/classifyLoadProtection';
+import { classifyReactionWrites } from './rules/classifyReactionWrites';
 import { classifyStateRules } from './rules/classifyStateRules';
 import { classifyWriteHistory } from './rules/classifyWriteHistory';
 
@@ -21,6 +22,7 @@ export function classifyDifference(
 ): DifferenceClass {
   const evidence = inspectForm(form, difference);
   return (
+    classifyReactionWrites(form, difference) ??
     classifyKnownLimit(evidence, difference) ??
     classifyWriteHistory(evidence, difference) ??
     classifyInitialDefaults(evidence) ??

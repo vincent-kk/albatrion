@@ -48,6 +48,15 @@ export const differenceRegistry: Readonly<
       'a4f44b0fa6d8a06f7066ec8b03b675c98961cf9ca54429b47f49d6d348269823',
     witness: { form: 'fills/default-chosen-by-a-filled-default', operation: 0 },
   },
+  'departure-resolver-wins': {
+    forms: 1,
+    signature:
+      '816a3347abf9195eb5692d2b4f54d21f08da18e3cab8a44551c9583b241887d7',
+    witness: {
+      form: 'final-departure-resolver-replaces-revival-write',
+      operation: 1,
+    },
+  },
   'derived-per-solve': {
     forms: 1,
     signature:
@@ -80,6 +89,13 @@ export const differenceRegistry: Readonly<
     signature:
       '9df1b203adc575ef2000d88b19f867d36fa86c434665e9d166bc4a3f47ae0a89',
     witness: { form: 'supplied-derived', operation: 0 },
+  },
+  'never-live-reaction-write': {
+    // Whether to keep reactions at a field never live in a completed Solve is open with the owner.
+    forms: 3,
+    signature:
+      'f7cf9483b070534d56a20e1ed18cf9ef7b883c89c4119570522e14ad3b1139dd',
+    witness: { form: 'hidden-reaction-write-reverted', operation: 1 },
   },
   'one-read-rule': {
     forms: 2,

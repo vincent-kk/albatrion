@@ -6,6 +6,7 @@ export const deliberateClasses = [
   'container-default-fills-rest',
   'counts',
   'default-order',
+  'departure-resolver-wins',
   'derived-per-solve',
   'handler-write-refused',
   'layer-rank',
@@ -29,4 +30,5 @@ export const engineDefectClasses = [
 export type DifferenceClass =
   | (typeof deliberateClasses)[number]
   | (typeof engineDefectClasses)[number]
+  | 'never-live-reaction-write'
   | 'unregistered';
