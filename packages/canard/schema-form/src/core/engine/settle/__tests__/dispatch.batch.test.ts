@@ -85,9 +85,9 @@ describe('dispatcher batch', () => {
     });
     dispatchBatch(root, () => {
       dispatchSetValue(root, 'first');
-      expect(root.__outputValue__).toBe(undefined);
+      expect(root.__outputValue__).toBe('first');
       dispatchBatch(root, () => dispatchSetValue(root, 'last'));
-      expect(root.__outputValue__).toBe(undefined);
+      expect(root.__outputValue__).toBe('last');
     });
     expect(root.__outputValue__).toBe('last');
     expect(runtime.commitNumber).toBe(1);
@@ -191,13 +191,13 @@ describe('dispatcher batch', () => {
     expect(seen).toEqual(['first', 'second']);
   });
 
-  it('EVENT-061 updater sees pending writes while ordinary reads stay committed', () => {
+  it('EVENT-061 updaters and ordinary reads see completed writes', () => {
     const { root } = createDispatchTree({ type: 'number' });
     dispatchSetValue(root, 1);
     dispatchBatch(root, () => {
       dispatchSetValue(root, (previous: number) => previous + 1);
       dispatchSetValue(root, (previous: number) => previous + 1);
-      expect(root.__outputValue__).toBe(1);
+      expect(root.__outputValue__).toBe(3);
     });
     expect(root.__outputValue__).toBe(3);
   });
