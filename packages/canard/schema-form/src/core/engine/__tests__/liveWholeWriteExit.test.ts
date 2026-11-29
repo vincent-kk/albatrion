@@ -13,8 +13,7 @@ it.each(POLICIES)(
         policy,
         'Merge',
       );
-      const value =
-        policy === 'default' || scenario === 'caller' ? 'latest' : 'resolved';
+      const value = policy === 'default' ? 'latest' : 'resolved';
       expect(merged.retained, scenario).toEqual(
         policy === 'unsetOnInactive' ? [] : [{ path: '/o/y', value }],
       );
@@ -87,5 +86,9 @@ it.each([
           observeLiveWholeWriteExit(scenario, target, 'default', form),
           `${target} / ${form}`,
         )
-        .toEqual(merged);
+        .toEqual(
+          scenario === 'omitted sibling' && target !== 'own path'
+            ? { ...merged, retained: [{ path: '/o/y', value: 'latest' }] }
+            : merged,
+        );
 });

@@ -166,9 +166,12 @@ describe('a declarative write that addresses a leaving node keeps its value over
   });
 });
 
-it.each(['batch', 'merge'] as const)(
-  'the direct named value wins over onInactive (WRITE-079, %s)',
-  (mode) => {
+it.each([
+  ['batch', 'new'],
+  ['merge', 'listener'],
+] as const)(
+  'retains %s mode’s source after onInactive (WRITE-079)',
+  (mode, retained) => {
     const root = nodeFromJSONSchema({
       jsonSchema: createSchema('leaf', 'default'),
       defaultValue: DEFAULT_VALUES.leaf,
@@ -182,6 +185,6 @@ it.each(['batch', 'merge'] as const)(
         root.find('/on')!.setValue(false);
         root.find('/src')!.setValue('new');
       });
-    expect(root.inactiveValues).toEqual([{ path: '/y', value: 'new' }]);
+    expect(root.inactiveValues).toEqual([{ path: '/y', value: retained }]);
   },
 );

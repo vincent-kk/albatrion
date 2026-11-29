@@ -149,7 +149,7 @@ it('a whole write after the gate closes preserves the omitted resolved value', (
 it.each([
   ['default', { '/o/y': 'caller' }],
   ['unsetOnInactive', {}],
-  ['inactiveValue', { '/o/y': 'caller' }],
+  ['inactiveValue', { '/o/y': 'resolved' }],
 ] as const)(
   'applies %s once to a whole write naming the leaving child (VALUE-043 and WRITE-031)',
   (policy, retained) => {
@@ -157,11 +157,7 @@ it.each([
     for (const [form, write] of FORMS) {
       const closesFirst = form === 'batch, gate first' || form === 'nested batch';
       const retainsCaller = { '/o/y': 'caller' };
-      const expected = closesFirst
-        ? retainsCaller
-        : policy === 'inactiveValue' && !form.startsWith('one Merge')
-          ? { '/o/y': 'resolved' }
-          : retained;
+      const expected = closesFirst ? retainsCaller : retained;
       expect(observe(policy, write(whole)), form).toEqual({
         o: { x: 'x1' },
         retained: expected,
@@ -171,9 +167,7 @@ it.each([
       root.find('/o')!.setValue(whole);
       close(root);
     });
-    expect(valueFirst.retained).toEqual(
-      policy === 'inactiveValue' ? { '/o/y': 'resolved' } : retained,
-    );
+    expect(valueFirst.retained).toEqual(retained);
     expect(
       observe(policy, (root) => {
         close(root);

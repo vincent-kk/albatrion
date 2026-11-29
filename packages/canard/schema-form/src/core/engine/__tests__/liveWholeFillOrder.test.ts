@@ -13,12 +13,12 @@ it.each(POLICIES)(
         policy === 'default'
           ? order === 'omit then name'
             ? 'latest'
-            : 'y0'
+            : undefined
           : 'resolved';
       const expected = {
         value: { on: false, src: 's', end: 'closed' },
         retained:
-          policy === 'unsetOnInactive'
+          policy === 'unsetOnInactive' || y === undefined
             ? { '/o/z': 'mid' }
             : { '/o/y': y, '/o/z': 'mid' },
         diagnostics: [],

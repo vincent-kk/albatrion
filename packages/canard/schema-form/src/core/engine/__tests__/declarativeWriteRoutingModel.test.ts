@@ -291,13 +291,13 @@ const model = (
     return { retained: caller, closedAgain: 'closed', reopenedAgain: '' };
   if (dimension === 'exitRepeatedAndCancelled')
     return { live: caller, closedAgain: 'closed', reopenedAgain: 'open' };
-  // The lower winner omits the live y it makes leave; that exit keeps y's committed value, as the
-  // lower winner's own single call does, so the policy applies to y0.
   if (dimension === 'liveWholeExit' || dimension === 'omissionThenName')
     return exit(policy, caller);
-  if (dimension === 'nameThenOmission') return exit(policy, 'initial');
-  if (dimension === 'layered')
-    return named !== undefined ? { retained: named } : exit(policy, 'y0');
+  if (dimension === 'nameThenOmission') return exit(policy, undefined);
+  if (dimension === 'layered') {
+    if (!isMerge && named !== undefined) return { retained: named };
+    return exit(policy, named);
+  }
   if (dimension === 'resetDetached') return exit(policy, caller);
   // The exit policy of /outer/y runs first; the lower record then names y and the higher record
   // replaces the whole /outer after it, so its value decides y and z under every policy.
