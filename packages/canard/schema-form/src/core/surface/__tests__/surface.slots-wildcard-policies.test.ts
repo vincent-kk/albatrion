@@ -128,8 +128,8 @@ import { SetValueOption } from '../type';
       ],
     });
     root.setValue({ x: 'steady' });
-    expect(() => root.setValue({ t: true, x: 0 })).toThrow();
-    expect(root.diagnostics).toMatchObject({ cause: 'budget' });
+    expect(() => root.setValue({ t: true, x: 0 })).not.toThrow();
+    expect(root.diagnostics).toMatchObject({ status: 'stable' });
     expect(root.inactiveValues.some((item) => item.value === 'automatic')).toBe(
       false,
     );
