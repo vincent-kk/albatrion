@@ -272,12 +272,17 @@ export type Settlement = (
 /** A settlement or a group of settlements sharing one delivery boundary. */
 export type Operation =
   | Settlement
-  | { kind: 'batch'; writes: readonly Settlement[] };
+  | { kind: 'batch'; writes: readonly Settlement[]; batchMode?: BatchMode };
+
+/** Whether a batch settles each action or combines its plain writes first. */
+type BatchMode = 'fold' | 'composed';
 
 /** Diagnostic alternative to initial admission for direct gates. */
 export interface Switches {
   /** Start undecided direct admission predicates live during Solve. */
   undecidedDirectStartsLive?: boolean;
+  /** Batch entry to use when playing an authored scene. */
+  batchMode?: BatchMode;
 }
 
 /** Authored declaration and runtime occurrence that used the budget. */

@@ -67,6 +67,34 @@ export function step(
 ): Result {
   if (!('kind' in operation) || operation.kind !== 'batch')
     return settle(schema, previous, operation, switches, seed, trace);
+  const [first] = operation.writes;
+  if (operation.batchMode === 'composed' && first) {
+    if (operation.writes.length === 1)
+      return settle(schema, previous, first, switches, seed, trace);
+    const writes = operation.writes.filter((write) => !('kind' in write));
+    if (writes.length !== operation.writes.length)
+      throw new OutsideReferenceError('composed batch: mixed operation kinds');
+    const automatic =
+      first.automatic ?? (previous?.disableAutomaticWrites ? 'off' : 'on');
+    if (
+      writes.some(
+        (write) =>
+          (write.automatic ??
+            (previous?.disableAutomaticWrites ? 'off' : 'on')) !== automatic,
+      )
+    )
+      throw new OutsideReferenceError(
+        'composed batch: mixed automatic-write options',
+      );
+    return settle(
+      schema,
+      previous,
+      { kind: 'composedBatch', writes, automatic },
+      switches,
+      seed,
+      trace,
+    );
+  }
   const calls: Call[] = [];
   const errors: NonNullable<Result['error']>[] = [];
   const failures: NonNullable<Result['failures']> = [];
@@ -106,7 +134,13 @@ export function step(
 function settle(
   schema: Schema,
   previous: State | undefined,
-  operation: Settlement,
+  operation:
+    | Settlement
+    | {
+        kind: 'composedBatch';
+        writes: readonly Write[];
+        automatic: 'on' | 'off';
+      },
   switches: Switches,
   seed: number,
   trace?: TraceListener,
@@ -172,6 +206,8 @@ function settle(
   const kind = 'kind' in operation ? operation.kind : undefined;
   let isEffective: boolean;
   if (!('kind' in operation)) isEffective = apply([operation], 'caller');
+  else if (operation.kind === 'composedBatch')
+    isEffective = apply(operation.writes, 'caller');
   else if (operation.kind === 'load')
     isEffective = apply([{ path: '', value: operation.value }], 'load');
   else if (operation.kind === 'context')
