@@ -46,6 +46,7 @@ const fieldKeywords = [
   'minProperties',
   'maxProperties',
   'dependentRequired',
+  'propertyNames',
   '$ref',
   '$defs',
   'definitions',
