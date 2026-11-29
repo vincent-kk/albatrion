@@ -29,8 +29,14 @@ function mountNumericFold(keyword: 'items' | 'prefixItems', list: number[]) {
                 { controls: { active: '../b' }, items: { type: 'number' } },
               ]
             : [
-                { controls: { active: '../a' }, prefixItems: [{ type: 'string' }] },
-                { controls: { active: '../b' }, prefixItems: [{ type: 'number' }] },
+                {
+                  controls: { active: '../a' },
+                  prefixItems: [{ type: 'string' }],
+                },
+                {
+                  controls: { active: '../b' },
+                  prefixItems: [{ type: 'number' }],
+                },
               ],
       },
     },
@@ -75,4 +81,3 @@ it('returns the numeric update for a fixed tuple position inside a batch', () =>
     });
   });
 });
-
