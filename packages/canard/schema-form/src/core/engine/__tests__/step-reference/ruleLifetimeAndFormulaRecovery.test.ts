@@ -1,0 +1,166 @@
+import { expect, it } from 'vitest';
+
+import { play } from './play';
+import { step } from './step';
+
+it('lineage does not charge a different declaration', () => {
+  const properties = Object.fromEntries(
+    Array.from({ length: 51 }, (_, index) => [
+      'a' + (index + 1),
+      {
+        items: {
+          controls: {
+            injectTo: (v: unknown) =>
+              typeof v !== 'number'
+                ? {}
+                : index === 50
+                  ? { '../../done': v }
+                  : { ['../../a' + (index + 2)]: [v + 1] },
+          },
+        },
+      },
+    ]),
+  );
+  const result = play(
+    { properties: { ...properties, done: {} } },
+    { a1: [] },
+    { path: '/a1', value: [1] },
+  );
+  expect(result.error).toBeUndefined();
+  expect(result.calls).toHaveLength(51);
+  expect(result.readings.get('/done')?.output).toBe(51);
+});
+
+it('gate reattachment continues the existing budget', () => {
+  const schema = {
+    properties: { a: { default: 0 } },
+    allOf: [
+      {
+        controls: { active: './a % 2 === 0' },
+        properties: { a: { controls: { injectTo: 'v => ({"../a": v + 1})' } } },
+      },
+      {
+        controls: { active: './a % 2 !== 0' },
+        properties: { a: { controls: { injectTo: 'v => ({"../a": v + 1})' } } },
+      },
+    ],
+  };
+  const loaded = play(schema, {});
+  expect(loaded.error).toBeUndefined();
+  expect(loaded.calls.map(({ value }) => value)).toEqual([0]);
+  expect(loaded.readings.get('/a')?.output).toBe(0);
+  const result = step(schema, loaded.state, { path: '/a', value: 1 });
+  expect(result.error?.members.map(({ path }) => path)).toEqual(['/a']);
+  expect(result.calls).toHaveLength(100);
+  expect(result.readings.get('/a')?.keptSource).toBe(1);
+});
+
+it('a caller write to a stale formula is recomputed', () => {
+  const schema = {
+    properties: {
+      x: { default: 1 },
+      d: { controls: { derived: '../x * 10' } },
+    },
+  };
+  const loaded = play(schema, {});
+  const equal = step(schema, loaded.state, {
+    kind: 'batch',
+    writes: [
+      { path: '/x', value: 2 },
+      { path: '/d', value: 10 },
+    ],
+  });
+  expect(equal.readings.get('/d')?.output).toBe(20);
+  const written = step(schema, loaded.state, {
+    kind: 'batch',
+    writes: [
+      { path: '/x', value: 2 },
+      { path: '/d', value: 999 },
+    ],
+  });
+  expect(written.readings.get('/d')?.output).toBe(20);
+});
+
+it('self-typing can converge without rewriting its input', () => {
+  const schema = {
+    properties: { p: { type: ['string', 'number'] } },
+    allOf: [
+      {
+        controls: { active: './p === "ok"' },
+        properties: { p: { type: 'string' } },
+      },
+    ],
+  };
+  const result = play(schema, { p: 'hi' }, { path: '/p', value: 'ok' });
+  expect(result.error).toBeUndefined();
+  expect(result.readings.get('/p')).toMatchObject({
+    types: ['string'],
+    keptSource: 'ok',
+    output: 'ok',
+  });
+});
+
+it('an intermediate field can leave a live audit write', () => {
+  const schema = {
+    properties: {
+      go: { controls: { injectTo: 'v => v === 1 ? ({"../go": 2}) : ({})' } },
+      tmp: {
+        default: 'X',
+        controls: { active: '../go === 1', injectTo: 'v => ({"../audit": v})' },
+      },
+      audit: {},
+    },
+  };
+  const loaded = play(schema, { go: 0 });
+  const result = step(schema, loaded.state, { path: '/go', value: 1 });
+  expect(result.readings.get('')?.output).toEqual({ go: 2, audit: 'X' });
+  expect(result.readings.get('/tmp')?.keptSource).toBeUndefined();
+});
+
+it('keeps the caller source and old memory when indirect typing fails', () => {
+  const schema = {
+    properties: {
+      p: { type: ['string', 'number'] },
+      copy: { controls: { derived: '../p' } },
+    },
+    allOf: [
+      {
+        controls: { active: './copy === "42"' },
+        properties: { p: { type: 'number' } },
+      },
+    ],
+  };
+  const loaded = play(schema, { p: 'hi' });
+  const result = step(schema, loaded.state, { path: '/p', value: '42' });
+  expect(result.error?.kind).toBe('solve');
+  expect(result.readings.get('/p')).toMatchObject({
+    output: '42',
+    keptSource: '42',
+    types: ['string', 'number'],
+  });
+  expect(result.readings.get('/copy')?.keptSource).toBe('hi');
+  expect(result.state.memory).toEqual(loaded.state.memory);
+});
+
+it('keeps supplied derived values through defaults and recomputes after a caller edit', () => {
+  const schema = {
+    properties: {
+      qty: { default: 2 },
+      price: { default: 50 },
+      total: { controls: { derived: '../qty * ../price' } },
+    },
+  };
+  const direct = step(schema, undefined, {
+    kind: 'load',
+    value: { qty: 2, price: 50, total: 0 },
+  });
+  const filled = step(schema, undefined, { kind: 'load', value: { total: 0 } });
+  expect(direct.readings.get('/total')?.output).toBe(0);
+  expect(filled.readings.get('')?.output).toEqual({
+    qty: 2,
+    price: 50,
+    total: 0,
+  });
+  const edited = step(schema, filled.state, { path: '/qty', value: 3 });
+  expect(edited.readings.get('/total')?.output).toBe(150);
+});

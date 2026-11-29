@@ -1,0 +1,69 @@
+import { atOrBelow } from './atOrBelow';
+import { isArrayTemplate } from './isArrayTemplate';
+import type { Projection } from './project';
+import type { Field, Reading, Slot, State } from './types';
+import { writeSource } from './writeSource';
+
+/**
+ * Apply the operation boundary's liveness policy after the final Solve.
+ * @param fields - Current fields and storage.
+ * @param snapshot - Final settled readings and selection.
+ * @param start - Prior committed readings by logical instance.
+ * @param caller - Original slots after applying the caller's writes.
+ * @param memory - Commit memory, pruned to live instances.
+ * @param allocate - Allocator for inactive replacements of arrays.
+ */
+export function retire(
+  fields: Field[],
+  snapshot: Projection,
+  start: Map<number, Reading>,
+  caller: Map<number, Slot>,
+  memory: State['memory'],
+  allocate: () => number,
+): void {
+  const live = new Set<number>();
+  for (const field of fields) {
+    const { slot } = field;
+    const isLive = snapshot.readings.get(field.path)?.isLive === true;
+    slot.lineage = new Map();
+    if (isLive) {
+      live.add(slot.id);
+      continue;
+    }
+    if (start.get(slot.instance)?.isLive) continue;
+    const original = caller.get(slot.id);
+    slot.raw = original?.raw;
+    if (isArrayTemplate(field.template)) {
+      slot.itemCount = original?.itemCount;
+      slot.children =
+        original?.children ??
+        new Map(
+          [...slot.children].filter(
+            ([key]) => Number(key) < (field.template.prefixItems?.length ?? 0),
+          ),
+        );
+    }
+  }
+  const treated: string[] = [];
+  for (const field of fields) {
+    const { slot } = field;
+    if (live.has(slot.id) || !start.get(slot.instance)?.isLive) continue;
+    if (treated.some((path) => atOrBelow(path, field.path))) continue;
+    const facets = snapshot.selected.get(slot.id);
+    if (facets?.unsetOnInactive || facets?.inactiveValue !== undefined) {
+      writeSource(
+        slot,
+        field.template,
+        {
+          path: '',
+          value: facets.unsetOnInactive ? undefined : facets.inactiveValue,
+        },
+        { before: new Map(), allocate, lineage: new Map() },
+      );
+      treated.push(field.path);
+    }
+  }
+  for (const key of memory.keys.keys())
+    if (!live.has(key)) memory.keys.delete(key);
+  for (const key of memory.marks) if (!live.has(key)) memory.marks.delete(key);
+}

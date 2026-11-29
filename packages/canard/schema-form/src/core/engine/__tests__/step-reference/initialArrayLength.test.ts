@@ -1,0 +1,165 @@
+import { expect, it } from 'vitest';
+
+import { play } from './play';
+import { step } from './step';
+
+it('fills an array default before the defaults of its existing item fields', () => {
+  const schema = {
+    properties: {
+      rows: {
+        default: [{ qty: 1 }],
+        items: { properties: { qty: { default: 5 }, price: { default: 10 } } },
+      },
+    },
+  };
+  for (const { data, rows } of [
+    { data: {}, rows: [{ qty: 1, price: 10 }] },
+    {
+      data: { rows: [{ qty: 3 }, {}] },
+      rows: [
+        { qty: 3, price: 10 },
+        { qty: 5, price: 10 },
+      ],
+    },
+    { data: { rows: [] }, rows: [] },
+    { data: { rows: [{}] }, rows: [{ qty: 1, price: 10 }] },
+  ]) {
+    const loaded = play(schema, data);
+    expect(loaded.error).toBeUndefined();
+    expect(loaded.readings.get('/rows')?.output).toEqual(rows);
+  }
+});
+
+it('still defaults a newly pushed empty item after loading a list', () => {
+  const schema = {
+    properties: { rows: { items: { type: 'number', default: 1 } } },
+  };
+  const loaded = play(schema, { rows: [7] });
+  expect(loaded.readings.get('/rows')?.output).toEqual([7]);
+  const pushed = step(schema, loaded.state, {
+    kind: 'push',
+    path: '/rows',
+    value: undefined,
+  });
+  expect(pushed.readings.get('/rows')?.output).toEqual([7, 1]);
+});
+
+it('protects zero length installed by data or an array default against whole and direct writes', () => {
+  for (const rows of [
+    { default: [7], items: {} },
+    { default: [], items: {} },
+  ]) {
+    const schema = {
+      properties: {
+        rows,
+        t: {
+          controls: { injectTo: 'v => ({ "/rows": [1, 2], "/rows/0": 1 })' },
+        },
+      },
+    };
+    const supplied = play(schema, { t: true, rows: [] });
+    expect(supplied.readings.get('/rows')?.output).toEqual([]);
+    expect(supplied.calls).toHaveLength(1);
+    const filled = play(schema, { t: true });
+    expect(filled.readings.get('/rows')?.output).toEqual(rows.default);
+  }
+});
+
+it('a shortened handler payload keeps the original list length and its unfilled positions', () => {
+  const schema = {
+    properties: {
+      rows: { items: {} },
+      t: { controls: { injectTo: 'v => ({ "/rows": [1] })' } },
+    },
+  };
+  const loaded = play(schema, { t: true, rows: [undefined, 7, undefined] });
+  expect(loaded.readings.get('/rows')?.output).toEqual([1, 7, null]);
+  expect(loaded.readings.get('/rows/2')?.keptSource).toBeUndefined();
+});
+
+it('protects a nested list inside a compatible whole object write', () => {
+  const schema = {
+    properties: {
+      box: { properties: { rows: { items: {} }, fill: {} } },
+      t: {
+        controls: { injectTo: 'v => ({ "/box": { rows: [1,2], fill: 7 } })' },
+      },
+    },
+  };
+  const loaded = play(schema, { t: true, box: { rows: [9] } });
+  expect(loaded.readings.get('/box')?.output).toEqual({ rows: [9], fill: 7 });
+});
+
+it('applies an object default before the defaults of its empty fields', () => {
+  const schema = {
+    properties: {
+      box: {
+        default: { x: 1 },
+        properties: { x: { default: 5 }, y: { default: 10 } },
+      },
+    },
+  };
+  expect(play(schema, { box: {} }).readings.get('/box')?.output).toEqual({
+    x: 1,
+    y: 10,
+  });
+  expect(play(schema, { box: { x: 9 } }).readings.get('/box')?.output).toEqual({
+    x: 9,
+    y: 10,
+  });
+});
+
+it('permits a whole write to fill fixed tuple holes within the locked tail', () => {
+  const schema = {
+    properties: {
+      tup: {
+        prefixItems: [{ type: 'string' }, { type: 'number' }],
+        items: { type: 'number' },
+      },
+      t: { controls: { injectTo: 'v => ({ "/tup": ["no", 2, 3] })' } },
+    },
+  };
+  expect(
+    play(schema, { t: 1, tup: ['z'] }).readings.get('/tup')?.output,
+  ).toEqual(['z', 2]);
+  expect(
+    play(schema, { t: 1, tup: ['z', 9, 8, 7] }).readings.get('/tup')?.output,
+  ).toEqual(['z', 9, 8, 7]);
+});
+
+it('a recomputed enclosing formula cannot extend its initialized descendant list', () => {
+  const schema = {
+    properties: {
+      box: {
+        controls: {
+          derived: '({ rows: ../go === true ? [1, 2] : [1] })',
+        },
+        properties: { rows: { default: [], items: { type: 'number' } } },
+      },
+      go: { default: true },
+    },
+  };
+  const loaded = play(schema, {});
+  expect(loaded.error).toBeUndefined();
+  expect(loaded.readings.get('')?.output).toEqual({
+    box: { rows: [] },
+    go: true,
+  });
+  const edited = step(schema, loaded.state, { path: '/go', value: false });
+  expect(edited.readings.get('/box/rows')?.output).toEqual([1]);
+});
+
+it('a load handler fills fields of an existing item without adding the next item', () => {
+  const schema = {
+    properties: {
+      t: {
+        controls: {
+          injectTo: 'v => ({ "/rows": [{ qty: 9, price: 10 }, { qty: 2 }] })',
+        },
+      },
+      rows: { items: { properties: { qty: {}, price: {} } } },
+    },
+  };
+  const loaded = play(schema, { t: true, rows: [{ qty: 3 }] });
+  expect(loaded.readings.get('/rows')?.output).toEqual([{ qty: 3, price: 10 }]);
+});

@@ -1,0 +1,260 @@
+/** Values transferred between the schema, the reference, and form authors. */
+export type Value = unknown;
+
+/** Authored declarations permitted in the reference's JSON Schema subset. */
+export type Schema = Readonly<Record<string, unknown>>;
+
+/** Plain authored context available to expressions and callbacks. */
+export type FormContext = Readonly<Record<string, unknown>>;
+
+/** Data channels a handler can read from its solved layer. */
+export interface HandlerContext {
+  /** Address of the live source occurrence. */
+  dataPath: string;
+  /** Solved output of the parent, or null for a root handler. */
+  parentValue: Value;
+  /** Solved output of the form. */
+  rootValue: Value;
+  /** Explicit form context. */
+  context: FormContext;
+}
+
+/** JSON Schema kinds supported by the engine's interpretation table. */
+export type Kind =
+  | 'string'
+  | 'number'
+  | 'integer'
+  | 'boolean'
+  | 'object'
+  | 'array'
+  | 'null';
+
+/** A function compiled against paths relative to its owning field or host. */
+export interface Expression {
+  /** Dependencies in compiler registration order. */
+  paths: readonly string[];
+  /** Evaluate against the projected snapshot. */
+  run: (inputs: Value[]) => Value;
+}
+
+/** A computed declaration, identified by its document position. */
+export interface Derived {
+  /** Order among authored declarations. */
+  order: number;
+  /** Formula and the outputs it subscribes to. */
+  expression: Expression;
+}
+
+/** A change-type declaration shared by instances of a template. */
+export interface Handler {
+  /** Order among authored declarations. */
+  order: number;
+  /** Read a field value and emit an object or a list of pointer/value pairs. */
+  run: (value: Value, context: HandlerContext) => Value;
+}
+
+/** The facets a base schema or an active allOf branch contributes. */
+export interface Facets {
+  /** Ordered union interpretation. */
+  types?: Kind[];
+  /** Whether the current type accepts null in addition to the declared types. */
+  nullable?: boolean;
+  /** Omit an explicitly configured empty output. */
+  omitEmpty?: boolean;
+  /** Trim empty trailing positions from the output only. */
+  omitTrailingEmpty?: boolean;
+  /** Value selected for the default pass. */
+  defaultValue?: Value;
+  /** Declaration identity for the selected default. */
+  defaultOrder?: number;
+  /** Value calculated by Solve. */
+  derived?: Derived;
+  /** Reactions this declaration attaches to the field. */
+  handlers?: readonly Handler[];
+  /** Replacement kept when a committed field leaves. */
+  inactiveValue?: Value;
+  /** Whether a departing field loses its source. */
+  unsetOnInactive?: boolean;
+}
+
+/** One layer writes these facets to the addressed schema occurrence. */
+export interface Overlay {
+  /** Template reached from the gate's host. */
+  target: Template;
+  /** Values contributed by this branch. */
+  facets: Facets;
+  /** Admission predicate on the target, if supplied. */
+  active?: Expression;
+}
+
+/** A host-level selector evaluated by Solve. */
+export interface Gate {
+  /** Order among authored declarations. */
+  order: number;
+  /** Reads relative to the host. */
+  condition: Expression;
+  /** Contributions grouped by the predicate result. */
+  branches: readonly [Overlay[], Overlay[]];
+}
+
+/** Schema identity shared by every runtime occurrence of the same declaration. */
+export interface Template {
+  /** Field order used for defaults and structural placement. */
+  order: number;
+  /** Whether the original properties table admits this field. */
+  isBase: boolean;
+  /** Controls authored directly on the field. */
+  base: Facets;
+  /** Admission predicate on the base field. */
+  active?: { expression: Expression; order: number };
+  /** Statically addressed object children. */
+  properties: Map<string, Template>;
+  /** Fixed positional schemas, present even without a supplied array. */
+  prefixItems?: Template[];
+  /** Template used for list positions after the fixed prefix. */
+  items?: Template;
+  /** Selectors declared at the current host, applied in authored order. */
+  gates: Gate[];
+}
+
+/** Budget lineage inherited by slots created by a reaction. */
+export type Lineage = Map<number, number>;
+
+/** One storage slot and the source channels of its current subtree. */
+export interface Slot {
+  /** Identity that travels with an item through position-changing edits. */
+  id: number;
+  /** Logical lifetime, renewed when a committed inactive field appears. */
+  instance: number;
+  /** Own raw value, object presence and extras, or array presence. */
+  raw: Value;
+  /** Source array length, separate from trial slots created by Solve. */
+  itemCount?: number;
+  /** Inside an object by key, inside an array by current position. */
+  children: Map<string, Slot>;
+  /** Reaction lineage at creation within this operation. */
+  lineage: Lineage;
+}
+
+/** Runtime address pairing a source slot and its schema template. */
+export interface Field {
+  /** Pointer using the empty string for the root. */
+  path: string;
+  /** Current object key or array position. */
+  name: string;
+  /** JSON Pointer tokens, used for depth and order. */
+  address: string[];
+  /** Index sequence of ancestor arrays. */
+  position: number[];
+  /** Schema that gives this slot meaning. */
+  template: Template;
+  /** Storage and lifetime identity. */
+  slot: Slot;
+  /** Parent occurrence. */
+  parent?: Field;
+  /** Children in schema or array position order. */
+  children: Field[];
+}
+
+/** Dependency key from a solved state. */
+export interface Key {
+  /** Selected declaration order, for identity across recompilations. */
+  declaration: number;
+  /** Solved dependency tuple in compiler order. */
+  inputs: Value[];
+}
+
+/** The published interpretation of one field. */
+export interface Reading {
+  /** Runtime field instance ID. */
+  instance: number;
+  /** Whether the field participates in its parent's result. */
+  isLive: boolean;
+  /** Working type list after gate composition. */
+  types: readonly Kind[];
+  /** Selected empty-output suppression used between writes. */
+  omitEmpty?: boolean;
+  /** Selected trailing-output trimming used between writes. */
+  omitTrailingEmpty?: boolean;
+  /** Interpreted or computed value before hiding. */
+  value: Value;
+  /** Externally readable value, with undefined denoting absence. */
+  output: Value;
+  /** Current raw source in this slot. */
+  keptSource: Value;
+  /** Attached change-type declarations in authored order. */
+  handlers?: readonly number[];
+}
+
+/** All persistent operation inputs, suitable for independent replay. */
+export interface State {
+  /** Raw field sources and identities. */
+  sources: Slot;
+  /** Next identity to allocate for this form. */
+  nextInstance: number;
+  /** Memory keyed by lifetime identity. */
+  memory: { keys: Map<number, Key>; marks: Set<number> };
+  /** Previous commit's readings. */
+  committed: Map<string, Reading>;
+  /** Recovery memory for the last complete failed sweep, separate from the successful baseline. */
+  failedReadings?: Map<string, Reading>;
+  /** Context used by this commit's gates and rules. */
+  context: FormContext;
+  /** Raw input that supplies resets in scopes without array snapshot alignment. */
+  loadSnapshot: Value;
+}
+
+/** An addressed write with whole replacement as the default. */
+export interface Write {
+  /** Absolute JSON pointer. */
+  path: string;
+  /** Raw caller input. */
+  value: Value;
+  /** Recursively write only the named object keys. */
+  merge?: true;
+}
+
+/** A single operation, including order-sensitive array edits. */
+export type Operation =
+  | Write
+  | { kind: 'load'; value: Value; context?: FormContext }
+  | { kind: 'context'; value: FormContext }
+  | { kind: 'reset'; path: string }
+  | { kind: 'batch'; writes: readonly Write[] }
+  | { kind: 'push'; path: string; value: Value }
+  | { kind: 'remove'; path: string; index: number }
+  | { kind: 'swap'; path: string; first: number; second: number };
+
+/** Diagnostic alternative to initial admission for direct gates. */
+export interface Switches {
+  /** Start undecided direct admission predicates live during Solve. */
+  undecidedDirectStartsLive?: boolean;
+}
+
+/** Authored declaration and runtime occurrence that used the budget. */
+export interface Member {
+  /** Address at detection. */
+  path: string;
+  /** Runtime field identity. */
+  instance: number;
+  /** Declaration order distinguishing rules sharing a field. */
+  declaration: number;
+}
+
+/** One actual invocation of a change-type handler, including discarded work. */
+export interface Call extends Member {
+  /** Fully solved value passed to the handler. */
+  value: Value;
+}
+
+/** The outcome of a complete operation. */
+export interface Result {
+  /** State to pass into the next operation. */
+  state: State;
+  /** Committed readings keyed by JSON pointer. */
+  readings: Map<string, Reading>;
+  /** Handler invocations in step and merge order. */
+  calls: Call[];
+  /** Budget phase and canonical members, if settlement exhausted it. */
+  error?: { kind: 'solve' | 'default' | 'inject'; members: Member[] };
+}

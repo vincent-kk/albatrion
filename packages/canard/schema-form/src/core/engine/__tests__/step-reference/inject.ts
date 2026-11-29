@@ -1,0 +1,165 @@
+import { OutsideReferenceError } from './OutsideReferenceError';
+import { comparePosition } from './comparePosition';
+import { handlerContext } from './handlerContext';
+import { isRecord } from './isRecord';
+import { pointer } from './pointer';
+import type { Projection } from './project';
+import { reactionCharge } from './reactionCharge';
+import { same } from './same';
+import type { Emission } from './traceTypes';
+import type {
+  Call,
+  Field,
+  FormContext,
+  Handler,
+  Lineage,
+  Reading,
+  Result,
+  Value,
+} from './types';
+
+/** An ordered reaction write with its instance-creation ancestry. */
+export interface ReactionWrite extends Emission {
+  /** Trigger ancestry propagated to any new fields. */
+  lineage: Lineage;
+}
+
+/** Inputs owned by one operation and observed by the injection layer. */
+interface Context {
+  /** Solved baseline when this layer last ran. */
+  seen: Map<number, Reading>;
+  /** Counts per field identity and declaration, including detached rules. */
+  counts: Map<string, number>;
+  /** Log shared over the entire operation. */
+  calls: Call[];
+  /** Explicit context shared during the solved layer. */
+  context: FormContext;
+  /** Optional schedule for the actual handler calls. */
+  shuffle?: <T>(elements: readonly T[]) => T[];
+}
+
+/** Authored position of one declaration occurrence. */
+interface AuthoredPosition {
+  /** Runtime occurrence, including array position. */
+  field: Field;
+  /** Authored rule declaration. */
+  handler: Handler;
+}
+
+/** One emission with its position in the merge after invocation. */
+interface OrderedEmission extends AuthoredPosition {
+  /** Position within this invocation's returned list. */
+  index: number;
+  /** Write and its creation lineage. */
+  write: ReactionWrite;
+}
+
+/**
+ * Invoke the injection layer against one solved observation.
+ * @param fields - Runtime field layout at the end of the default layer.
+ * @param projection - One solved snapshot for all rules.
+ * @param context - Operation-owned event and budget bookkeeping.
+ * @returns Ordered writes or every exhausted rule of this layer.
+ */
+export function inject(
+  fields: Field[],
+  projection: Projection,
+  context: Context,
+): { writes: ReactionWrite[]; error?: Result['error'] } {
+  const firing = fields.flatMap((field) => {
+    const reading = projection.readings.get(field.path);
+    if (!reading?.isLive) return [];
+    const previous = context.seen.get(field.slot.instance);
+    return (projection.selected.get(field.slot.id)?.handlers ?? []).flatMap(
+      (handler) => {
+        const isNewAttachment = !previous?.handlers?.includes(handler.order);
+        if (!isNewAttachment && same(previous?.output, reading.output))
+          return [];
+        return [
+          {
+            field,
+            handler,
+            charge: reactionCharge(field, handler.order, context.counts),
+            value: reading.output,
+          },
+        ];
+      },
+    );
+  });
+  const members = firing
+    .filter(({ charge }) => charge.count > 50)
+    .sort(compareAuthored)
+    .map(({ charge }) => charge.member);
+  if (members.length > 0)
+    return { writes: [], error: { kind: 'inject', members } };
+
+  const emissions: OrderedEmission[] = [];
+  const invocation = context.shuffle
+    ? context.shuffle(firing)
+    : firing.sort(compareAuthored);
+  for (const { field, handler, charge, value } of invocation) {
+    const lineage = charge.spend();
+    context.calls.push({ ...charge.member, value: structuredClone(value) });
+    const emitted = entries(
+      handler.run(
+        structuredClone(value),
+        handlerContext(field, projection, context.context),
+      ),
+    );
+    for (const [index, [path, input]] of emitted.entries())
+      if (input !== undefined)
+        emissions.push({
+          field,
+          handler,
+          index,
+          write: {
+            path: pointer(field.path, path),
+            value: input,
+            lineage,
+            source: field.path,
+            declaration: handler.order,
+          },
+        });
+  }
+  return {
+    writes: emissions
+      .sort((a, b) => compareAuthored(a, b) || a.index - b.index)
+      .map(({ write }) => write),
+  };
+}
+
+/**
+ * Compare authored rule positions and their concrete array occurrences.
+ * @param left - First occurrence.
+ * @param right - Second occurrence.
+ * @returns Their document and array ordering.
+ */
+function compareAuthored(
+  left: AuthoredPosition,
+  right: AuthoredPosition,
+): number {
+  return (
+    left.handler.order - right.handler.order ||
+    comparePosition(left.field.position, right.field.position)
+  );
+}
+
+/**
+ * Decode an ordered list or object returned by one handler.
+ * @param value - Pure handler result.
+ * @returns Pairs in the handler's own order.
+ */
+function entries(value: Value): [string, Value][] {
+  if (value === undefined) return [];
+  if (isRecord(value)) return Object.entries(value);
+  if (!Array.isArray(value)) throw new OutsideReferenceError('injectTo');
+  return value.map((pair) => {
+    if (
+      !Array.isArray(pair) ||
+      pair.length !== 2 ||
+      typeof pair[0] !== 'string'
+    )
+      throw new OutsideReferenceError('injectTo');
+    return [pair[0], pair[1]];
+  });
+}

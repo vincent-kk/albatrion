@@ -1,0 +1,62 @@
+import { isArrayTemplate } from './isArrayTemplate';
+import type { Projection } from './project';
+import { same } from './same';
+import type { Field, Lineage, State } from './types';
+import { writeSource } from './writeSource';
+
+/**
+ * Publish only the final selected formula at each live field.
+ * @param fields - Fields of the completed Solve in parent-first order.
+ * @param snapshot - Final solved reads and derived registers.
+ * @param memory - Keys updated at this write boundary.
+ * @param allocate - Allocator used if a formula supplies a whole array.
+ * @param lineage - Reaction ancestry of the write that opened this Solve.
+ */
+export function advanceDerived(
+  fields: Field[],
+  snapshot: Projection,
+  memory: State['memory'],
+  allocate: () => number,
+  lineage: Lineage,
+): void {
+  for (const field of fields) {
+    const { slot } = field;
+    const reading = snapshot.readings.get(field.path);
+    const computed = snapshot.computed.get(slot.id);
+    if (!reading?.isLive) {
+      memory.keys.delete(slot.id);
+      continue;
+    }
+    if (!computed) {
+      memory.keys.delete(slot.id);
+      continue;
+    }
+    memory.keys.set(slot.id, computed.key);
+    if (field.children.length === 0 && !isArrayTemplate(field.template)) {
+      slot.raw = computed.value;
+      continue;
+    }
+    if (
+      computed.isFormula ||
+      !same(computed.value, snapshot.base.get(slot.id))
+    ) {
+      const before = new Map(
+        [...snapshot.readings].flatMap(([path, value]) =>
+          path === field.path || path.startsWith(field.path + '/')
+            ? [[path.slice(field.path.length), value]]
+            : [],
+        ),
+      );
+      writeSource(
+        slot,
+        field.template,
+        { path: '', value: computed.value },
+        {
+          before,
+          allocate,
+          lineage,
+        },
+      );
+    }
+  }
+}

@@ -1,0 +1,505 @@
+import { OutsideReferenceError } from './OutsideReferenceError';
+import { advanceDerived } from './advanceDerived';
+import { atOrBelow } from './atOrBelow';
+import { chooseDefault } from './chooseDefault';
+import { compileSchema } from './compileSchema';
+import { createSlot } from './createSlot';
+import { editArray } from './editArray';
+import { formContext } from './formContext';
+import { indexReadings } from './indexReadings';
+import { initialSources } from './initialSources';
+import { inject } from './inject';
+import type { ReactionWrite } from './inject';
+import { isArrayTemplate } from './isArrayTemplate';
+import { isRecord } from './isRecord';
+import { keptSource } from './keptSource';
+import { listFields } from './listFields';
+import { mergeTargets } from './mergeTargets';
+import { mergeValue } from './mergeValue';
+import { permutation } from './permutation';
+import { pointer } from './pointer';
+import { project } from './project';
+import { pruneCapacity } from './pruneCapacity';
+import { reactionCharge } from './reactionCharge';
+import { readResetValue } from './readResetValue';
+import { retire } from './retire';
+import { same } from './same';
+import type { Solved } from './solve';
+import { solveLayout } from './solveLayout';
+import type { TraceListener } from './traceTypes';
+import type {
+  Call,
+  Field,
+  Lineage,
+  Operation,
+  Reading,
+  Result,
+  Schema,
+  State,
+  Switches,
+  Write,
+} from './types';
+import { workingOutput } from './workingOutput';
+import { writeSource } from './writeSource';
+
+/**
+ * Interpret one operation using only the authored schema and the explicit commit state.
+ * @param schema - Form declarations in the step model subset.
+ * @param previous - Prior commit whose context is retained by a reload with no explicit context.
+ * @param operation - Caller write, ordered batch, array edit, reset, context change, or load.
+ * @param switches - Diagnostic initial admission policy.
+ * @param seed - Permutes only compatible Solve work and rule collection.
+ * @param trace - Optional observation of the settled effects and reaction layers.
+ * @returns Committed view and state, the handler log, and any budget error.
+ */
+export function step(
+  schema: Schema,
+  previous: State | undefined,
+  operation: Operation,
+  switches: Switches = {},
+  seed = 0,
+  trace?: TraceListener,
+): Result {
+  const template = compileSchema(schema);
+  const shuffle = permutation(seed);
+  const isLoad = 'kind' in operation && operation.kind === 'load';
+  const context =
+    'kind' in operation && operation.kind === 'context'
+      ? formContext(operation.value)
+      : isLoad && operation.context !== undefined
+        ? formContext(operation.context)
+        : (previous?.context ?? {});
+  const baseline = isLoad ? undefined : previous;
+  const loadSnapshot = isLoad
+    ? structuredClone(operation.value)
+    : baseline?.loadSnapshot;
+  const resetPath =
+    'kind' in operation && operation.kind === 'reset'
+      ? pointer('', operation.path)
+      : undefined;
+  let nextInstance = baseline?.nextInstance ?? 0;
+  /**
+   * Allocate a fresh occurrence identity from operation-owned state.
+   * @returns Identity distinct from every earlier occurrence in this history.
+   */
+  const allocate = () => nextInstance++;
+  const sources = baseline
+    ? structuredClone(baseline.sources)
+    : createSlot(template, allocate, new Map());
+  const start =
+    resetPath === undefined
+      ? (baseline?.committed ?? new Map<string, Reading>())
+      : new Map(
+          [...(baseline?.committed ?? [])].filter(
+            ([path]) => !atOrBelow(resetPath, path),
+          ),
+        );
+  const startByInstance = indexReadings(start);
+  const loadInitial = isLoad
+    ? initialSources(template, operation.value)
+    : undefined;
+  const memory: State['memory'] = baseline
+    ? structuredClone(baseline.memory)
+    : { keys: new Map(), marks: new Set() };
+  const calls: Call[] = [];
+  const counts = new Map<string, number>();
+  const refreshed = new Set<number>();
+  let fields = listFields(template, sources);
+  let prior = startByInstance;
+  let seen = prior;
+  let whole = new Set<string>();
+  let current: Solved | undefined;
+  let lineage: Lineage = new Map();
+
+  const kind = 'kind' in operation ? operation.kind : undefined;
+  let isEffective: boolean;
+  if (!('kind' in operation)) isEffective = apply([operation], 'caller');
+  else if (operation.kind === 'batch')
+    isEffective = apply(operation.writes, 'caller');
+  else if (operation.kind === 'load')
+    isEffective = apply([{ path: '', value: operation.value }], 'load');
+  else if (operation.kind === 'context')
+    isEffective = !same(baseline?.context ?? {}, context);
+  else if (resetPath !== undefined) {
+    const target = fields.find(({ path }) => path === resetPath);
+    if (!target || !baseline?.committed.get(resetPath)?.isLive)
+      throw new OutsideReferenceError('reset: missing live field ' + resetPath);
+    const value = readResetValue(target, loadSnapshot);
+    for (const { path, slot } of fields) {
+      if (!atOrBelow(resetPath, path)) continue;
+      memory.keys.delete(slot.id);
+      memory.marks.delete(slot.id);
+    }
+    isEffective = apply([{ path: resetPath, value }], 'reset');
+  } else if (
+    operation.kind === 'push' ||
+    operation.kind === 'remove' ||
+    operation.kind === 'swap'
+  ) {
+    const path = pointer('', operation.path);
+    const array = fields.find((field) => field.path === path);
+    const root = fields[0];
+    if (!array || !root) throw new OutsideReferenceError(operation.kind);
+    isEffective = editArray(root, array, operation, {
+      before: start,
+      allocate,
+      lineage: new Map(),
+    });
+    fields = listFields(template, sources);
+  } else throw new OutsideReferenceError(String(kind));
+  if (!isEffective && baseline)
+    return {
+      state: structuredClone(baseline),
+      readings: structuredClone(baseline.failedReadings ?? start),
+      calls,
+    };
+  const callerSources = structuredClone(sources);
+  const caller = new Map(
+    listFields(template, callerSources).map((field) => [
+      field.slot.id,
+      field.slot,
+    ]),
+  );
+  const callerNext = nextInstance;
+  const first = runSolve();
+  if (first.error) {
+    refreshSources(template, callerSources, first.projection.readings, false);
+    const state = {
+      sources: callerSources,
+      nextInstance: callerNext,
+      memory:
+        resetPath === undefined || !baseline
+          ? memory
+          : structuredClone(baseline.memory),
+      committed: baseline?.committed ?? new Map<string, Reading>(),
+      failedReadings: first.projection.readings,
+      context,
+      loadSnapshot,
+    };
+    return {
+      state,
+      readings: first.projection.readings,
+      calls,
+      error: first.error,
+    };
+  }
+  const firstState: State = structuredClone({
+    sources,
+    nextInstance,
+    memory,
+    committed: first.projection.readings,
+    context,
+    loadSnapshot,
+  });
+
+  let last = first;
+  for (;;) {
+    let choice = chooseNextDefault(last);
+    while (choice) {
+      const { field, orderPeers } = choice;
+      const selected = last.projection.selected.get(field.slot.id);
+      const value = selected?.defaultValue;
+      const declaration = selected?.defaultOrder ?? field.template.order;
+      const charge = reactionCharge(field, declaration, counts);
+      if (charge.count > 50)
+        return fallback({ kind: 'default', members: [charge.member] });
+      memory.marks.add(field.slot.id);
+      const supplied = loadInitial?.defaultEntries(field.path, value);
+      const input = loadInitial
+        ? loadInitial.defaultWrite(
+            field.path,
+            supplied,
+            keptSource(field.slot, true),
+          )
+        : value;
+      const write = {
+        path: field.path,
+        value: input,
+        declaration,
+        source: field.path,
+        lineage: charge.spend(),
+      };
+      if (apply([write], 'default')) {
+        loadInitial?.recordDefault(field.path, supplied);
+        trace?.({ kind: 'default', path: field.path, orderPeers });
+        last = runSolve();
+        if (last.error) return fallback(last.error);
+      }
+      choice = chooseNextDefault(last);
+    }
+    const callStart = calls.length;
+    const layer = inject(fields, last.projection, {
+      seen,
+      counts,
+      calls,
+      context,
+      shuffle: seed === 0 ? undefined : shuffle,
+    });
+    if (layer.error) return fallback(layer.error);
+    const appliedAtLoad: ReactionWrite[] | undefined =
+      isLoad && trace ? [] : undefined;
+    const changed = apply(layer.writes, 'inject', appliedAtLoad);
+    if (trace && calls.length > callStart)
+      trace({
+        kind: 'inject',
+        calls: calls.slice(callStart),
+        writes: layer.writes,
+        appliedAtLoad,
+      });
+    if (!changed) break;
+    seen = indexReadings(last.projection.readings);
+    last = runSolve();
+    if (last.error) return fallback(last.error);
+  }
+
+  retire(fields, last.projection, startByInstance, caller, memory, allocate);
+  pruneCapacity(listFields(template, sources));
+  const committed = last.projection.readings;
+  for (const [path, reading] of project(
+    listFields(template, sources),
+    last.effects,
+  ).readings)
+    if (!committed.has(path)) committed.set(path, reading);
+  refreshSources(template, sources, committed);
+  const state = {
+    sources,
+    nextInstance,
+    memory,
+    committed,
+    context,
+    loadSnapshot,
+  };
+  return { state, readings: committed, calls };
+
+  /**
+   * Choose among current candidates while following intervening possible defaults.
+   * @param solved - Snapshot that supplies current liveness and selections.
+   * @returns The next default and its text-order peers.
+   */
+  function chooseNextDefault(solved: Solved) {
+    const pending = pendingDefaults(
+      fields,
+      solved,
+      startByInstance,
+      memory.marks,
+      loadInitial !== undefined,
+    );
+    const candidates = pending.filter(({ path, slot }) => {
+      if (!solved.projection.readings.get(path)?.isLive) return false;
+      const value = solved.projection.selected.get(slot.id)?.defaultValue;
+      return loadInitial
+        ? loadInitial.defaultEntries(path, value) !== undefined
+        : value !== undefined;
+    });
+    return chooseDefault(fields, candidates, pending);
+  }
+
+  /**
+   * Solve the current layout and advance derived memory on success.
+   * @returns Result of state-type computation before any change-type effects.
+   */
+  function runSolve(): Solved {
+    fields = listFields(template, sources);
+    const solved = solveLayout(
+      template,
+      sources,
+      {
+        previous: prior,
+        keys: memory.keys,
+        whole,
+        context,
+        loadInitial,
+        shuffle,
+        undecidedDirectStartsLive: switches.undecidedDirectStartsLive,
+        trace,
+      },
+      allocate,
+      lineage,
+    );
+    if (solved.error) return solved;
+    fields = listFields(template, sources);
+    for (const field of fields) {
+      const reading = solved.projection.readings.get(field.path);
+      const initial = startByInstance.get(field.slot.instance);
+      if (
+        reading?.isLive &&
+        initial &&
+        !initial.isLive &&
+        !refreshed.has(field.slot.id)
+      ) {
+        refreshed.add(field.slot.id);
+        reading.instance = field.slot.instance = allocate();
+        field.slot.lineage = new Map(lineage);
+      }
+    }
+    prior = indexReadings(solved.projection.readings);
+    advanceDerived(fields, solved.projection, memory, allocate, lineage);
+    pruneCapacity(fields);
+    fields = listFields(template, sources);
+    refreshSources(template, sources, solved.projection.readings);
+    whole = new Set();
+    current = solved;
+    return solved;
+  }
+
+  /**
+   * Apply eligible writes in serial order, updating the comparison view between them.
+   * @param writes - Caller/default input or ordered handler emissions.
+   * @param origin - Write policy for this batch.
+   * @param appliedAtLoad - Collect effective writes after load protection and equality checks.
+   * @returns Whether any effective write opened another Solve.
+   */
+  function apply(
+    writes: readonly (Write | ReactionWrite)[],
+    origin: 'caller' | 'load' | 'default' | 'inject' | 'reset',
+    appliedAtLoad?: ReactionWrite[],
+  ): boolean {
+    if (writes.length === 0) return false;
+    const before = current?.projection.readings ?? start;
+    const presented = current ? before : (baseline?.failedReadings ?? before);
+    const working = workingOutput(template, presented.get('')?.output);
+    const layer =
+      origin === 'inject'
+        ? new Map(
+            listFields(template, structuredClone(sources)).map((field) => [
+              field.slot.id,
+              field.slot,
+            ]),
+          )
+        : undefined;
+    let changed = false;
+    lineage = new Map();
+    for (const write of writes) {
+      const path = pointer('', write.path);
+      const output = working.read(path);
+      const value =
+        origin === 'inject' && loadInitial
+          ? loadInitial.fill(path, write.value)
+          : write.value;
+      if (origin === 'inject' && value === undefined) continue;
+      const isMerge = 'merge' in write && write.merge === true;
+      const next = isMerge ? mergeValue(output, value) : value;
+      const targets = isMerge ? mergeTargets(path, value) : [path];
+      const patch = isMerge ? workingOutput(template, value) : undefined;
+      for (const target of targets) {
+        const field = fields.find((field) => field.path === target);
+        const replacement = patch
+          ? patch.read(target.slice(path.length))
+          : next;
+        if (
+          origin !== 'load' &&
+          (origin === 'reset' ||
+            !same(presented.get(target)?.output, replacement)) &&
+          (!field ||
+            field.template.properties.size > 0 ||
+            isArrayTemplate(field.template))
+        )
+          whole.add(target);
+      }
+      if (origin !== 'reset' && same(output, next)) {
+        const unapplied =
+          !current && baseline?.failedReadings
+            ? fields.find((field) => field.path === path)
+            : undefined;
+        if (!unapplied) continue;
+        const raw = keptSource(unapplied.slot, true);
+        if (same(raw, isMerge ? mergeValue(raw, value) : value)) continue;
+      }
+      const inherited =
+        'lineage' in write ? write.lineage : new Map<number, number>();
+      for (const [rule, count] of inherited)
+        lineage.set(rule, Math.max(lineage.get(rule) ?? 0, count));
+      writeSource(
+        sources,
+        template,
+        { path, value: structuredClone(value) },
+        {
+          before,
+          allocate,
+          layer,
+          defaultMode:
+            origin === 'default'
+              ? loadInitial
+                ? 'initial'
+                : 'fill'
+              : undefined,
+          isMerge,
+          lineage: inherited,
+        },
+      );
+      if (appliedAtLoad && 'lineage' in write)
+        appliedAtLoad.push({ ...write, value });
+      changed = true;
+      fields = listFields(template, sources);
+      working.write(path, next);
+    }
+    return changed;
+  }
+
+  /**
+   * Discard all post-caller settlement writes, retaining diagnostic calls.
+   * @param error - Budget exhaustion reported in a later step.
+   * @returns The first solved state and the operation's diagnostics.
+   */
+  function fallback(error: NonNullable<Result['error']>): Result {
+    return { state: firstState, readings: firstState.committed, calls, error };
+  }
+}
+
+/**
+ * Find fields that can still receive a default if their selector admits one.
+ * @param fields - All fields of the current Solve.
+ * @param solved - Solved liveness, values and selected defaults.
+ * @param start - Last committed readings indexed by instance.
+ * @param marks - Defaults already taken in this lifetime.
+ * @param isLoad - Whether a partial compound can still receive default entries.
+ * @returns Empty unmarked fields in layout order, including latent candidates.
+ */
+function pendingDefaults(
+  fields: Field[],
+  solved: Solved,
+  start: Map<number, Reading>,
+  marks: Set<number>,
+  isLoad: boolean,
+): Field[] {
+  return fields.filter((field) => {
+    const reading = solved.projection.readings.get(field.path);
+    const computed = solved.projection.computed.get(field.slot.id);
+    const value =
+      field.template.properties.size > 0
+        ? computed
+          ? computed.value
+          : solved.projection.base.get(field.slot.id)
+        : reading?.value;
+    return (
+      (value === undefined ||
+        (isLoad && (isRecord(value) || Array.isArray(value)))) &&
+      !start.get(field.slot.instance)?.isLive &&
+      !marks.has(field.slot.id)
+    );
+  });
+}
+
+/**
+ * Publish kept sources without changing the final Solve's observation channels.
+ * @param template - Structural schema.
+ * @param root - Committed source tree.
+ * @param readings - Snapshot whose kept-source view needs updating.
+ * @param prune - Whether a path removed from storage leaves the snapshot.
+ */
+function refreshSources(
+  template: Parameters<typeof listFields>[0],
+  root: State['sources'],
+  readings: Map<string, Reading>,
+  prune = true,
+): void {
+  const sources = new Map(
+    listFields(template, root).map((field) => [field.path, field.slot]),
+  );
+  for (const [path, reading] of readings) {
+    const slot = sources.get(path);
+    if (slot) reading.keptSource = keptSource(slot);
+    else if (prune) readings.delete(path);
+    else reading.keptSource = undefined;
+  }
+}

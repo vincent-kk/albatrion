@@ -1,0 +1,170 @@
+import { affectsRaw } from './affectsRaw';
+import { arrayReadScopes } from './arrayReadScopes';
+import type { ArrayReadScope } from './arrayReadScopes';
+import { atOrBelow } from './atOrBelow';
+import type { Declaration } from './declarations';
+import type { Field } from './types';
+
+/** A strongly connected declaration group. */
+interface Component {
+  /** Runtime declaration indices in authored sweep order. */
+  members: number[];
+  /** Whether the declarations must be swept to stability. */
+  isLoop: boolean;
+  /** Indices of components whose registers this component reads. */
+  predecessors: number[];
+  /** Direct declaration read edges whose readers lie in this component. */
+  readEdgeCount: number;
+}
+
+/**
+ * Form the condensation graph of the current declarations.
+ * @param declarations - Complete list of runtime declarations and their potential effects.
+ * @param fields - Layout used to locate reads hidden by array trimming.
+ * @param deferToDefaults - Whether selected defaults can suspend a derived rule.
+ * @returns Authored members and predecessor indices for each component.
+ */
+export function components(
+  declarations: Declaration[],
+  fields: readonly Field[],
+  deferToDefaults = false,
+): Component[] {
+  const scopes = arrayReadScopes(fields);
+  const edges = declarations.map((reader) =>
+    declarations.flatMap((writer, index) =>
+      reads(reader, writer, scopes, deferToDefaults) ? [index] : [],
+    ),
+  );
+  const groups = stronglyConnected(edges);
+  const componentOf = new Map<number, number>();
+  for (const [index, members] of groups.entries())
+    for (const member of members) componentOf.set(member, index);
+  return groups.map((members, index) => ({
+    members,
+    isLoop:
+      members.length > 1 ||
+      members.some((member) => edges[member].includes(member)),
+    readEdgeCount: members.reduce(
+      (total, member) => total + edges[member].length,
+      0,
+    ),
+    predecessors: [
+      ...new Set(
+        members
+          .flatMap((member) => edges[member])
+          .map((member) => componentOf.get(member))
+          .filter(
+            (component): component is number =>
+              component !== undefined && component !== index,
+          ),
+      ),
+    ],
+  }));
+}
+
+/**
+ * Test whether reading the writer's effect needs its final contribution.
+ * @param reader - Declaration consuming outputs or selectors.
+ * @param writer - Declaration that can influence them.
+ * @param scopes - Array suffixes that can suppress each read path.
+ * @param deferToDefaults - Whether a gate selecting a default affects its formula.
+ * @returns Whether the writer must precede the reader outside a loop.
+ */
+function reads(
+  reader: Declaration,
+  writer: Declaration,
+  scopes: ReadonlyMap<string, readonly ArrayReadScope[]>,
+  deferToDefaults: boolean,
+): boolean {
+  if (
+    writer.changes.some((field) =>
+      reader.reads.some((path, index) => {
+        const isRaw =
+          reader.kind === 'gate' && reader.rawConditionInputs.has(index);
+        return (
+          (!isRaw &&
+            (atOrBelow(path, field.path) || atOrBelow(field.path, path))) ||
+          ((!isRaw || path !== field.path) &&
+            scopes
+              .get(path)
+              ?.some(
+                ({ array, index }) =>
+                  field.path.startsWith(array + '/') &&
+                  Number(field.path.slice(array.length + 1).split('/', 1)[0]) >=
+                    index,
+              ))
+        );
+      }),
+    )
+  )
+    return true;
+  if (
+    reader.kind === 'gate' &&
+    [...reader.rawConditionInputs.values()].some((target) =>
+      writer.kind === 'derived'
+        ? atOrBelow(writer.field.path, target.path)
+        : writer.branches.some((branch) =>
+            branch.some((patch) => affectsRaw(patch, target.path)),
+          ),
+    )
+  )
+    return true;
+  if (reader.kind !== 'derived') return false;
+  if (writer.kind === 'derived')
+    return (
+      writer.field !== reader.field &&
+      atOrBelow(writer.field.path, reader.field.path)
+    );
+  return writer.branches.some((branch) =>
+    branch.some(
+      (patch) =>
+        affectsRaw(patch, reader.field.path) ||
+        (deferToDefaults &&
+          patch.field === reader.field &&
+          patch.facets.defaultValue !== undefined),
+    ),
+  );
+}
+
+/**
+ * Partition a dependency graph using Tarjan's low-link traversal.
+ * @param edges - The predecessors of every declaration by index.
+ * @returns Strongly connected groups in DFS completion order.
+ */
+function stronglyConnected(edges: number[][]): number[][] {
+  const index: number[] = [];
+  const low: number[] = [];
+  const stack: number[] = [];
+  const active = new Set<number>();
+  const result: number[][] = [];
+  let next = 0;
+
+  /**
+   * Find one declaration's reachability and close any completed group.
+   * @param member - Declaration currently visited.
+   */
+  function visit(member: number): void {
+    index[member] = low[member] = next++;
+    stack.push(member);
+    active.add(member);
+    for (const edge of edges[member]) {
+      if (index[edge] === undefined) {
+        visit(edge);
+        low[member] = Math.min(low[member], low[edge]);
+      } else if (active.has(edge))
+        low[member] = Math.min(low[member], index[edge]);
+    }
+    if (low[member] !== index[member]) return;
+    const group: number[] = [];
+    for (let edge = stack.pop(); edge !== undefined; edge = stack.pop()) {
+      active.delete(edge);
+      group.push(edge);
+      if (edge === member) break;
+    }
+    result.push(group.sort((a, b) => a - b));
+  }
+
+  for (const member of edges.keys())
+    if (index[member] === undefined) visit(member);
+  return result;
+}
