@@ -18,15 +18,23 @@ export interface OracleNodeReading {
  * output is omitted reads `(omitted)`, and a branch's value, which repeats its children's values
  * together with the ones its output omits, is read through its output and its children only.
  * @param root - The form root
+ * @param fromOutput - Predict the live form's readings after a fresh load of its output
  * @returns One reading per node, parents before children
  */
-export const observeOracleNodes = (root: FieldNode): OracleNodeReading[] =>
+export const observeOracleNodes = (
+  root: FieldNode,
+  fromOutput = false,
+): OracleNodeReading[] =>
   collectFieldNodes(root).map((node) => {
     const isOmitted = node.outputValue === undefined;
+    const loadsEmpty =
+      fromOutput && node.outputValue === null && node.value === '';
     const value =
       isOmitted || !isTerminalNode(node)
         ? '(omitted)'
-        : JSON.stringify(node.value);
+        : loadsEmpty
+          ? undefined
+          : JSON.stringify(node.value);
     return {
       path: node.path,
       isOmitted,

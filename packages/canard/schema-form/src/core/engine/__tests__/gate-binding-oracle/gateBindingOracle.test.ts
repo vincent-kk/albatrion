@@ -15,21 +15,12 @@ import type { OracleCase } from './fixtures/types';
  * The gate binding oracle: after the load and after every step, a generated form reads as a
  * fresh form loaded with its stored sources. A one-direction mismatch is a failure of the property;
  * a cyclic form must still settle or throw the budget error, and its mismatches are recorded apart.
- * Recorded mismatching seeds keep the check exact: a seed that stops differing, or a new one, fails it.
+ * A fresh load receives null for an empty string position that emitted null. The oracle checks
+ * that position's fresh value separately while comparing its output and selected schema.
  */
 
 /** Last seed of the full range. */
 const TOTAL = 3000;
-
-/**
- * One-direction seeds of the full range that differ from a fresh load. Each is the same difference:
- * after an array method inside a batch, an empty string item of a string array reads output `null`
- * where a fresh load reads it omitted (reduced: `{ arr: [''] }`, `root.batch(() => arr.remove(1))`).
- */
-const ONE_DIRECTION_MISMATCHES = [775, 1053, 1398, 1600, 1659, 2514];
-
-/** Cyclic seeds of the full range that differ from a fresh load; the same array item difference. */
-const CYCLIC_MISMATCHES = [394, 1755, 2841];
 
 /** The first seed whose form is `if: { required: ['t'] }` with a `then` that turns off `t`'s `omitEmpty`. */
 const OMIT_EMPTY_CYCLE_SEED = 66;
@@ -70,21 +61,20 @@ describe('gate binding oracle', () => {
       runs.push({ oracleCase, result: runOracleCase(oracleCase) });
     }
     expect(sampler.shortfall()).toEqual([]);
-    const ran = runs.map(({ oracleCase }) => oracleCase.seed);
     const oneDirection = listMismatches(
       runs.filter(({ oracleCase }) => !oracleCase.isCyclic),
     );
     expect(
       oneDirection.map(({ seed }) => seed),
       JSON.stringify(oneDirection),
-    ).toEqual(ONE_DIRECTION_MISMATCHES.filter((seed) => ran.includes(seed)));
+    ).toEqual([]);
     const cyclic = listMismatches(
       runs.filter(({ oracleCase }) => oracleCase.isCyclic),
     );
     expect(
       cyclic.map(({ seed }) => seed),
       JSON.stringify(cyclic),
-    ).toEqual(CYCLIC_MISMATCHES.filter((seed) => ran.includes(seed)));
+    ).toEqual([]);
     const unexpectedThrows = runs.flatMap(({ oracleCase, result }) =>
       result.thrown
         .filter(

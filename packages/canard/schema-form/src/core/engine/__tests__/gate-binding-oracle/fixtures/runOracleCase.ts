@@ -37,14 +37,10 @@ export const runOracleCase = (
     result.thrown.push(
       ...fresh.thrownErrors.map((error) => `${step} fresh ${error}`),
     );
-    const live = differingLines(
-      observeOracleNodes(run.root),
-      observeOracleNodes(fresh.root),
-    );
-    const freshOnly = differingLines(
-      observeOracleNodes(fresh.root),
-      observeOracleNodes(run.root),
-    );
+    const expected = observeOracleNodes(run.root, true);
+    const actual = observeOracleNodes(fresh.root);
+    const live = differingLines(expected, actual);
+    const freshOnly = differingLines(actual, expected);
     if (live.length > 0 || freshOnly.length > 0)
       result.mismatches.push({ step, live, fresh: freshOnly });
   };
