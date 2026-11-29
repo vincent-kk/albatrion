@@ -1,10 +1,13 @@
 import { expect } from 'vitest';
 
+import { clone } from '@winglet/common-utils/object';
+
 import { appendSegment } from '@/schema-form/helpers/jsonPointer';
 
 import type { ConditionProvider } from '../../../../__tests__/step-reference/compileCondition';
 import type { Schema, State } from '../../../../__tests__/step-reference/types';
 import { solve } from '../../solve';
+import { freezeSolveInput } from '../freezeSolveInput';
 import { expectBudgetMembers } from './expectBudgetMembers';
 import type { FirstSolveFacts } from './firstSolveFacts';
 import { isBoundReferencePlace } from './isBoundReferencePlace';
@@ -34,7 +37,20 @@ export const expectReferenceState = (
     facts,
     provider,
   );
-  const actual = solve(input);
+  const frozen = freezeSolveInput({
+    ...input,
+    sources: clone(input.sources),
+    memory: clone(input.memory),
+    context: clone(input.context),
+    load: clone(input.load),
+  });
+  const actual = solve(frozen);
+  expect([...frozen.sources], label + ' frozen raw sources').toEqual([
+    ...input.sources,
+  ]);
+  expect([...frozen.memory], label + ' frozen memory').toEqual([
+    ...input.memory,
+  ]);
   const projection = actual.kind === 'solved' ? actual.view : actual.diagnostic;
   expect(actual.kind, label + ' solution kind').toBe(
     solution.error ? 'budget' : 'solved',
@@ -75,7 +91,9 @@ export const expectReferenceState = (
     expectBudgetMembers(input, actual, solution.error, after, label);
     return { input, actual };
   }
-  const knownInstances = new Set(before.filter(isBoundReferencePlace).map(({ slot }) => slot.instance));
+  const knownInstances = new Set(
+    before.filter(isBoundReferencePlace).map(({ slot }) => slot.instance),
+  );
   expect(
     actual.lineageAdvances
       .flatMap((advance) =>

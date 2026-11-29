@@ -1,5 +1,5 @@
 /**
- * Freeze every reachable input object, including cyclic blueprint templates.
+ * Freeze input data and cyclic templates; authored callables are opaque leaves.
  * @param input - Current input owned by a test fixture
  * @returns The same deeply frozen object
  */
@@ -7,11 +7,7 @@ export const freezeSolveInput = <Value extends object>(input: Value): Value => {
   const seen = new WeakSet<object>();
   const pending: unknown[] = [input];
   for (const value of pending) {
-    if (
-      value === null ||
-      (typeof value !== 'object' && typeof value !== 'function') ||
-      seen.has(value)
-    )
+    if (value === null || typeof value !== 'object' || seen.has(value))
       continue;
     seen.add(value);
     if (value instanceof Map) {
