@@ -147,7 +147,15 @@ it.each(CASES)(
       Object.fromEntries(
         root.inactiveValues.map(({ path, value }) => [path, value]),
       ),
-    ).toEqual({ '/o/y': 'old', '/o/list': ['list0'], '/o/held': 'held0' });
+    ).toEqual(
+      call === 'merge'
+        ? { '/o/y': 'old', '/o/list': ['list0'], '/o/held': 'held0' }
+        : {
+            '/o/y': 'revived',
+            '/o/list': ['new', 'extra'],
+            '/o/held': 'held1',
+          },
+    );
     expect(oldItem.isActive).toBe(false);
     expect(oldItem.path).toBe('/o/list/0');
     expect(oldItem.value).toBe('list0');

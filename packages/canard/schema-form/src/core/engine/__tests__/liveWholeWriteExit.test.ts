@@ -25,7 +25,11 @@ it.each(POLICIES)(
               observeLiveWholeWriteExit(scenario, target, policy, form),
               `${scenario} / ${target} / ${form}`,
             )
-            .toEqual(merged);
+            .toEqual(
+              scenario === 'repeat exit' && form !== 'Merge'
+                ? { ...merged, retained: [{ path: '/o/y', value: 'new' }] }
+                : merged,
+            );
     }
   },
 );

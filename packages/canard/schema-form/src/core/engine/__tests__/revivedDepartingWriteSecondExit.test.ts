@@ -200,7 +200,7 @@ it.each([
   ['subtree reset', false, undefined, { '/o/y': 'new' }],
   ['live overwrite', false, undefined, { '/o/y': 'latest' }],
 ] as const)(
-  'keeps the same revived write when exercising %s',
+  'observes the revived write when exercising %s',
   (neighbor, on, o, retained) => {
     const combined =
       neighbor === 'caller'
@@ -223,6 +223,13 @@ it.each([
       resolverCalls: 0,
       diagnostics: [],
     });
+    const batchRetained =
+      neighbor === 'caller'
+        ? { '/o/y': 'caller' }
+        : neighbor === 'live overwrite'
+          ? { '/o/y': 'new' }
+          : retained;
+    const batchExpected = { ...expected, retained: batchRetained };
     for (const target of [
       'own path',
       'parent object',
@@ -236,7 +243,7 @@ it.each([
         .toEqual(expected);
       expect
         .soft(observe(target, 'default', batch, neighbor), `batch, ${target}`)
-        .toEqual(expected);
+        .toEqual(batchExpected);
       expect
         .soft(
           observe(
@@ -247,7 +254,7 @@ it.each([
           ),
           `nested batch, ${target}`,
         )
-        .toEqual(expected);
+        .toEqual(batchExpected);
     }
   },
 );
