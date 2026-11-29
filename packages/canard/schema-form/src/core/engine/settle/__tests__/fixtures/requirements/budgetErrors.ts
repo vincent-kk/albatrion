@@ -3,6 +3,24 @@ import { FormErrorCode } from '@/schema-form/errors';
 import { findCatalogScene } from './findCatalogScene';
 import type { RequirementEntry } from './types';
 
+/** Coupled formulas used to observe budget exhaustion and its diagnostics. */
+const derivedLoopSchema = {
+  type: 'object',
+  properties: {
+    a: { type: 'number', controls: { derived: '../b + 1' } },
+    b: { type: 'number', controls: { derived: '../a + 1' } },
+    c: { type: 'number', controls: { derived: '../a' } },
+    u: { type: 'number', controls: { derived: 'Math.min(../v + 1, 2)' } },
+    v: { type: 'number', controls: { derived: 'Math.min(../u + 1, 2)' } },
+  },
+};
+
+/** Inputs protected during initialization of the derived loop. */
+const derivedLoopLoad = { a: 0, u: 0, v: 0 };
+
+/** Caller write that no longer protects the supplied derived source. */
+const derivedLoopWrite = { set: '/a', value: 5 };
+
 /**
  * Family 4 of the settlement requirement sheet: a loop without a stable answer ends in the budget error, which names
  * the declarations and nodes on the loop and no node that only reads it, counts the repeated passes to the cap of 50,
@@ -51,41 +69,56 @@ export const budgetErrorEntries: readonly RequirementEntry[] = [
     scene: {
       id: 'requirements/derived-values-that-grow-each-other',
       origin:
-        'settlement design section 5, a loop without a fixed point: two derived values that each add one to the other',
-      schema: {
-        type: 'object',
-        properties: {
-          a: { type: 'number', controls: { derived: '../b + 1' } },
-          b: { type: 'number', controls: { derived: '../a + 1' } },
-          c: { type: 'number', controls: { derived: '../a' } },
-          u: { type: 'number', controls: { derived: 'Math.min(../v + 1, 2)' } },
-          v: { type: 'number', controls: { derived: 'Math.min(../u + 1, 2)' } },
-        },
-      },
-      load: { a: 0, u: 0, v: 0 },
-      steps: [],
+        'A supplied value holds the loop during initialization; a later write exhausts the Solve budget',
+      schema: derivedLoopSchema,
+      load: derivedLoopLoad,
+      steps: [{ note: 'loaded' }, derivedLoopWrite],
       probes: [
         'thrown',
         'status',
         'budget',
-        'iterations',
         'names /a',
         'names /b',
         'names /c',
-        'participants',
         'source /a',
         'source /b',
       ],
       modes: ['sequential'],
       state: 'expected',
       expected: {
-        thrown: [`load ${FormErrorCode.BudgetExceeded}`],
+        'loaded: thrown': [],
+        'loaded: status': 'stable',
+        'loaded: budget': undefined,
+        'loaded: names /a': false,
+        'loaded: names /b': false,
+        'loaded: names /c': false,
+        'loaded: source /a': 0,
+        'loaded: source /b': 1,
+        thrown: [`1 ${FormErrorCode.BudgetExceeded}`],
         status: 'degraded',
-        budget: 'derive',
-        iterations: 50,
+        budget: 'solve',
         'names /a': true,
         'names /b': true,
         'names /c': false,
+        'source /a': 5,
+        'source /b': 1,
+      },
+    },
+  },
+  {
+    line: 'diagnostic fields of a derived loop',
+    scene: {
+      id: 'requirements/derived-loop-diagnostic-fields',
+      origin:
+        'The engine diagnostics record the iteration count and participant metadata',
+      schema: derivedLoopSchema,
+      load: derivedLoopLoad,
+      steps: [derivedLoopWrite],
+      probes: ['iterations', 'participants'],
+      modes: ['sequential'],
+      state: 'expected',
+      expected: {
+        iterations: 50,
         participants: [
           {
             kind: 'derived',
@@ -98,8 +131,6 @@ export const budgetErrorEntries: readonly RequirementEntry[] = [
             schemaPath: '#/properties/b/controls/derived',
           },
         ],
-        'source /a': 0,
-        'source /b': undefined,
       },
     },
   },

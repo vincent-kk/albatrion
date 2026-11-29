@@ -11,6 +11,7 @@ const LEDGER = {
   holds: [
     'participants of a presence loop',
     'loop without a fixed point',
+    'diagnostic fields of a derived loop',
     'H1',
     'chain mixed 26',
     'chain mixed 51',
