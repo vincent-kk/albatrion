@@ -11,6 +11,13 @@ export type WriteTarget =
   | {
       /** Held identity to resolve against the mount's live instances. */
       readonly instance: InstanceId;
+    }
+  | {
+      /**
+       * Absolute authored pointer whose segment kinds are bound at application.
+       * An earlier write in the layer may have created or replaced its container.
+       */
+      readonly pointer: string;
     };
 
 /** An input handled by the operation's single value-application path. */
