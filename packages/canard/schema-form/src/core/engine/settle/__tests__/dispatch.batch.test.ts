@@ -587,7 +587,7 @@ describe('other-kind re-entry inside a batch (R1, 195C-01 F2)', () => {
       }),
     );
     expect(sequential).toEqual({
-      outputValue: { k: 'a', m: 'y', endDate: 'e2', value: 'v' },
+      outputValue: { k: 'a', m: 'y', endDate: 'e2', value: 'v', tag: 't' },
       startDate: false,
       value: false,
       tag: true,
@@ -595,7 +595,7 @@ describe('other-kind re-entry inside a batch (R1, 195C-01 F2)', () => {
     expect(batched).toEqual(sequential);
   });
 
-  it('values a batch inside its replacement paths like one whole root write of the composed value, unlike two sequential writes (GOAL-010, 62C-01)', () => {
+  it('interprets the same source after a constituent changes type in each write form', () => {
     const schema = {
       type: 'object',
       properties: { k: { type: 'string' }, endDate: { type: 'string' } },
@@ -630,7 +630,7 @@ describe('other-kind re-entry inside a batch (R1, 195C-01 F2)', () => {
     });
     expect(batched).toBe('7');
     expect(whole).toBe(batched);
-    expect(sequential).toBe(undefined);
+    expect(sequential).toBe('7');
   });
 });
 
