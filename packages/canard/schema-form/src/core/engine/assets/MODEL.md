@@ -1,0 +1,411 @@
+# Calculation model of the settlement engine
+
+This document defines what the settlement engine computes from a public write to the commit and the delivery that follows it. Read it before deciding whether a new feature or a changed behavior fits the engine and which guarantee it costs. The executable form of this model is the reference interpreter in `__tests__/step-reference/`; tests are cited by their file name in that directory. A difference between this document, the reference and the engine is a defect.
+
+Examples use the schema notation of this package: `controls: { active, visible, readOnly, disabled, derived, watch, injectTo, inactiveValue, unsetOnInactive, resetInteraction, fields }`, `options: { virtual, omitEmpty, omitTrailingEmpty, propertyOrder, terminal, trim }`, `default`, `type`, `allOf` fragments with `if`/`then` or `controls.active`. Paths in a field's expression are relative to the field (`../a` is a sibling); paths in a fragment's condition are relative to the host (`./a`); `@` is the form context.
+
+<!-- MODEL:principle -->
+## Principle
+
+The engine is a reactive program: one pure derivation and one pure reaction step, alternated by one operation until no reaction writes.
+
+```
+σ                                  -- the whole state at a public boundary (see Objects)
+x  = Solve(S, M, P)                -- derivation: the solved state of sources S, memory M, previous solution P
+r  : (x_seen, x) → [write]         -- a reaction: its effect is a returned, ordered list of writes
+Settle : (σ, w) → σ'               -- install w, alternate Solve and reactions until no reaction writes, commit
+Edge : (pub(σ_first), pub(σ_last)) → delivery     -- after the commit only
+pub(σ)                             -- the readings σ publishes at its public boundary (see The delivery)
+
+write(σ, w)          = Edge(pub(σ), pub(Settle(σ, w)))
+batch(σ, [w₁ … wₙ])  = Edge(pub(σ), pub(fold Settle σ [w₁ … wₙ]))
+```
+
+A state-type effect is a function of the working state; `Solve` computes all of them. A change-type effect responds to the difference between two successive solved states; it is a reaction. `Solve` completes every state-type effect before a default or a handler observes the solution. An effective reaction write is input to the next `Solve`. A derived field compares its dependency key with the preceding solution inside `Solve`, so its recomputation is derivation, not reaction.
+
+| Schema keyword | Kind |
+| --- | --- |
+| `active`, `if`/`then`/`else`, `oneOf`/`anyOf` selection, discriminator tags | derivation: a condition |
+| `type`, item kinds, the reading of a union | derivation |
+| output: composition, `omitEmpty` (on by default, for empty strings and empty containers), `omitTrailingEmpty` | derivation |
+| `options.virtual` | derivation: a source-less node, absent to conditions, formulas and watches; its node and its own handlers receive the tuple of its members |
+| `derived` (with `watch`) | held derivation: recomputed when stale, otherwise it holds its source |
+| `default` | reaction to a field appearing |
+| `injectTo` | reaction to the rule's attachment or to a change of its input (the field's published reading; a virtual group's member tuple) |
+| `inactiveValue`, `unsetOnInactive`, departure resolvers | commit rule applied to each field that left, with the settings selected for it at the last commit (its own, else the nearest departing ancestor's) |
+| `resetInteraction` | commit predicate on the Edited and Touched flags; writes no value |
+| `visible`, `readOnly`, `disabled`, the schema's `readOnly` | derivation: derived flags outside the value, computed from the published output and combined across selected declarations (`visible` by and, the two locks by or); read by the renderer, never by `Solve`'s output; they change neither liveness nor output |
+| `fields` | syntax of declarations: an owner's controls for named direct children; each entry binds at the owner's rank, so it precedes the child's own declaration |
+| `options.terminal` | syntax of declarations: fixed before evaluation, it makes an object or array one field whose source is its whole value and which has no child fields; it does not enter the declaration order |
+| `options.propertyOrder` | output option of the projection: the key order of an object's published output; values compare without key order, so no reading depends on it |
+| `options.trim` | outside the model: when an input finishes, the input layer issues the trimmed string as an ordinary write |
+| `presentation` | outside the model: read by the renderer |
+
+What cannot be written as a derivation or a reaction, the engine does not take.
+
+The code keeps the same roles, and each role imports in one direction only: `write → settle → { solve, react, commit }`. `solve` and `react` do not import each other, and `commit` imports neither.
+
+| Directory | Role | What it may change |
+| --- | --- | --- |
+| `settle/` | the operation: applies writes, alternates the loop, counts budgets, rolls back | the sources `S`; the only place that applies caller writes, reaction writes and the derived results `solve` returns |
+| `settle/solve/` | derivation: conditions, types, union reading, `derived`, output | the solved readings it memoizes; a new instance takes over its kept source |
+| `settle/react/` | reactions: the next default, one `injectTo` layer | nothing; it returns writes in merge order |
+| `settle/commit/` | commit rules, storing `M` and `x₀` | `M`, `x₀` and the sources the commit rules name |
+| `write/` | entry, batches, delivery, validation request, `onChange` | nothing in `σ`; the only exit for outside effects |
+
+<!-- MODEL:objects -->
+## Objects
+
+**Paths** are token sequences; ancestry is token prefix.
+
+**Values** are JSON values compared structurally: object key order is ignored and `NaN` equals `NaN`. Absence `⊥` differs from `null` and from an empty container.
+
+**Declaration order** is one total order over declarations, fixed before any evaluation. The root's rank is the empty vector. Each step down appends a pair:
+
+```
+[0,i]  property i in enumeration order, or fixed tuple position i
+[0,0]  homogeneous items
+[1,i]  allOf entry i
+[2,0]  then        [2,1]  else
+[3,i]  oneOf entry i
+[4,i]  anyOf entry i
+```
+
+Vectors compare lexicographically, a prefix first; equal vectors compare by schema collection preorder. Virtual children follow the real properties at the same keyword rank, in their authored order. A reference overlay keeps its holder's rank and follows the holder before its keyword fragments. A control that an owner declares for a child (`active`, `default`, `derived`, `inactiveValue`, `unsetOnInactive`) binds at the owner's rank. A handler is attached by a field declaration. Where this document says "the later" or "the first", it means this order; the place where a control is written gives no second precedence. Selection and facets decides which selected declaration supplies each setting and how types combine (`typeIntersection.test.ts`, `defaultPlacement.test.ts`).
+
+**Templates.** A reference resolves within its authored document resource, and its relative reads rebind at each referring occurrence. A recursive reference compiles as a back edge. Descendants materialize on demand, from supplied input or from a selected declaration. The fixed tuple prefix includes a legacy array-valued `items`, with `additionalItems` as its tail.
+
+**Field instances and sources.** Memory belongs to a field instance, not to a path. Every field instance has a lifetime identity and one source in the store `S`, holding a value or `⊥`. Alternative declarations of one field share that instance and source while it stays live, also when one alternative declares it an object and another an array. An object's own presence distinguishes `{}` from `⊥` independently of its children. Sources include opaque extras (undeclared object keys) and installed array extent, and they persist while the field is inactive, subject to the commit. A field **appears** when it is live and was absent in the preceding solved state. A newly live field takes over its kept source. A field that appears after a commit that left it inactive starts a new lifetime; a provisional absence within one settlement does not retire it. The item-kind folds of one array position are distinct instances, each with its own source; on entry it receives supplied input or resumes its retained source. `integer` and `number` share a fold, with nullability as a modifier.
+
+**Array membership edits.** A whole array write preserves surviving instances by index. In a list, insertion and removal move the surviving instances with their sources and memory; nothing is swapped. `push` inserts at the end and `pop` removes and returns the last value. A tuple's prefix templates stay at fixed addresses; with a declared list tail, membership edits apply only to the tail. Without a tail template, the positions beyond the prefix are ordered raw extras with no field nodes: edits shift or append their values in array order, and an extra that enters a declared position starts a fresh instance of that position's template (`tuplePlaces.test.ts`). A held write resolves its instance's current path within its mount. A write held by a retired instance gives a detached-write warning and writes nothing.
+
+**The whole state** `σ` at a public boundary is this list:
+
+1. the authored schema, options, effective form defaults (the automatic-write default included), pure providers and ordered resolver registrations;
+2. the form context, which may contain pure functions in plain acyclic data;
+3. the aligned load snapshot;
+4. the instance tree: mount-local identities, current positions, the next identity, and sources with presence, extent, the ordered raw tuple extras, and the retained sources of unadmitted children and inactive item-kind folds;
+5. the memory `M`: comparison keys `K`, default marks, Edited and Touched, and the previous decision of each attached `resetInteraction` predicate per lifetime;
+6. the last successful commit `x₀`: liveness, types, values, outputs, attachments, and the departure settings selected for each instance then live, including whether it had one;
+7. the diagnostic readings of the last complete sweep, when the first `Solve` failed.
+
+`S₀` and `M₀` are the incoming store and memory. No decision of a condition is part of `σ`, and no exception record is; the departure settings of `x₀` are the settings the last commit selected, not a remembered decision of the gate that removes the field. The operation also holds working memory that expires at its boundary: the previous solution `P`, the injection baseline `x_seen`, load protection, write provenance, per-declaration reaction counts and pending reports. Between calls, an operation is a function of `σ` and its input, and a change of the form context is an operation.
+
+**Purity.** Declarations, resolvers, predicates and interpretation terminate and depend only on their supplied inputs. A declaration returns normally or throws.
+
+<!-- MODEL:derivation -->
+## Derivation
+
+### Selection and facets
+
+A target declaration is eligible when its enclosing conditions and applicability prerequisites all hold, judged per target. Any eligible structural declaration within its parent's admitted shape admits the field; a field is live when it is admitted and its parent is live. Under a container only the children of the selected container declaration are eligible; at a kind switch the children it does not admit keep their sources, subject to the commit. Beneath a container whose stored value is not a container of the selected kind (`null` under an object included), no child is live; an absent source leaves the schema-declared children eligible. An object property named `'0'` and the array position 0 are distinct children even where their paths print alike (`mixedContainerChildren.test.ts`). Only selected contributions supply facets. A plain disjunction contributes shapes without selecting by validation; a sole eligible shape can supply its facets. Explicit conditions and discriminator tags select their own contributions. An `if` uses the supplied predicate on the host's view; without a predicate neither branch contributes.
+
+The type list is the intersection of the base types and all selected type contributions, with `integer` a subset of `number`. An empty intersection flags a conflict and keeps the published static type. For each single-valued control or output option, the default included, the last selected declaration in declaration order that contains the key applies, also when its value is `undefined`; a declaration without the key contributes nothing. A winning `undefined` supplies no default, formula, departure replacement or unset, and for an output option it restores the ordinary behavior (`presentControlSettings.test.ts`). Attached handlers accumulate.
+
+### Output
+
+```
+raw(p)  = the source of p, or the result of its deciding derived rule
+read(p) = interpret(raw(p), types(p))          -- for every live field
+out(p)  = read(p) composed as below, or ⊥ when p is not live
+```
+
+`interpret` is the fixed engine conversion table; a narrowing never rewrites the source. A live container composes its live children's outputs, omitting absent object properties. An object whose source is `null` reads `null`; otherwise an empty object or list composes to `{}` or `[]`. By default `omitEmpty` omits empty strings and empty containers from the parent's output; a field's own effective `omitEmpty: false` keeps its empty value, and the root keeps its empty container. `omitTrailingEmpty` removes a suffix of `null` and empty entries. A surviving templated array position whose child output is absent publishes the placeholder of its kind: `null` for a leaf (an omitted empty string included), `{}` for an object and `[]` for an array; where no item candidate is selected, the first authored candidate's kind decides. Untemplated tuple extras contribute their ordered raw values. An explicitly supplied empty object keeps its source presence even when its output equals that of an absent source. `outputProjection.test.ts` and `inactiveItemPlaceholders.test.ts` check these outputs:
+
+```
+properties: { text: { type: 'string' } },        load { text: '' }  →  out = {}
+the same with text options: { omitEmpty: false }, load { text: '' }  →  out = { text: '' }
+properties: { arr: { items: { type: 'string' } } }, load { arr: [''] }  →  out = { arr: [null] }
+load { kind: 'object', v: [{ x: 5 }] }; write kind ← 'array'; write kind ← 'neither'      →  out(v) = [{}]
+the array candidate authored first, load { kind: 'array', v: [[7]] }; write kind ← 'neither'  →  out(v) = [[]]
+```
+
+### The read rule
+
+Conditions, `derived` expressions and `watch` read `out(p)`, the value at `p` in the form's published output; an omitted path is absent, and so is a virtual group's address. An ordinary field's handler receives the same published reading. The single exception: a condition occurrence that selects the type of `p` and reads exactly `p` reads the admitted `raw(p)` before interpretation (`⊥` when `p` is inactive). The exception holds per target: the same condition evaluated for another target reads the published output, and a read of `p` through an ancestor or a derived copy is always published. So the direct read removes only the edge from `p`'s interpretation; any other path back to the selector is an ordinary loop. `typingGateReads.test.ts` checks this reading:
+
+```
+properties: { p: { type: ['string', 'number'] }, toggle: { type: 'boolean' },
+              receipt: { controls: { active: 'typeof ../p === "number"' } } },
+allOf: [{ controls: { active: 'typeof ./p === "string" && ./toggle === true' },
+          properties: { p: { type: 'number' } } }]
+load { p: '2', toggle: 'true', receipt: 'visible' }
+  the fragment selects p's type and reads p:  raw(p) = '2', a string  → types(p) = ['number']
+  out(p) = 2, the source stays '2';  receipt reads out(p) = 2, a number → receipt is live
+```
+
+### Virtual groups
+
+A declared `options.virtual` group is a source-less node outside the published tree, so its path reads `⊥` in a condition, a `derived` expression or a `watch`, and that read depends on no member. The group's node and its own handlers receive the tuple of its live member values in authored order, with `undefined` for an inactive or absent member; the tuple depends on every member and its admission. A write to the group is the ordered writes to its members, each judged like any write. `virtualGroups.test.ts` checks the two readings:
+
+```
+properties: { left, right: { derived: '../seed' }, seed,
+              formula: { derived: '../pair === undefined ? "absent" : "present"', watch: ['../pair/1'] } }
+options: { virtual: { pair: { fields: ['left', 'right'], controls: { injectTo: receive } } } }
+load { left: 'left', seed: 'derived' }  →  formula = 'absent';  receive gets ['left', 'derived']
+write formula ← 'manual';  write seed ← 'next'  →  formula stays 'manual';  receive gets ['left', 'next']
+```
+
+### `derived`
+
+A derived field `p` has the declaration `d`, the static dependency list `Dep`, the function `f`, and `c = out|Dep`. `Dep` includes the de-duplicated paths of every array-valued `watch` on all authored declarations of the target, inactive ones included; a string `watch` contributes none.
+
+```
+K(p)      = (d, c) as of the previous solved state;   held(p) = the source of p
+stale(p)  ⇔  (d, c) ≠ K(p)  ∨  p appeared  ∨  an ancestor of p was invalidated by a whole write since the previous Solve
+value(p)  =  f(c)      if stale(p) and f(c) ≠ ⊥     (under the input mode and the load filter)
+          =  held(p)   otherwise
+```
+
+At the end of a successful `Solve`, each live derived field whose expression returned normally stores its value and `K`. A throwing expression keeps both the incoming held value and the incoming key, an absent key included, and is evaluated again only when the staleness rule next applies; a whole write of an ancestor that it has consumed gives no retry of its own (`derivedFailureStaleness.test.ts`). An inactive field forgets its key. A formula deliberately held by the automatic-write mode or the load filter advances its key when no evaluation threw. Successive evaluations inside one `Solve` use its incoming memory, invalidations, mode and load protection; keys change only at its end. A manual value persists until the field is stale. A derived object's value gives the base values of its descendants; a descendant's own rule then decides its own path. A gate that attaches another derived declaration changes `d`, so attachment makes the field stale.
+
+### Order of evaluation and loops
+
+Declaration `b` reads `a` when `a` can affect anything `b` reads: output, presence, type or selection. Reads include enclosing projection masks, later positions that affect trimming, the placeholder kind of an unselected array position, occurrence-relative paths and authored watches; reading an object reads every descendant; a derived field reads the derived fields above it and the gates composing it. The selection of an item kind affects reads of its restored source. During a load, the selector of a default is an input of a formula that defers to that default. Components of this relation are solved in a compatible order, each completed before a reader starts; a single declaration without a self-edge is evaluated once.
+
+A component with more than one member, or a self-edge, is a loop, and a loop is run, not reasoned about. It starts with direct gates undecided and suppressed, overlay gates contributing nothing, and derived members at `held`. Its members are swept in declaration order, each seeing what its predecessors left; a full unchanged sweep completes it. Inside one `Solve`, a loop member's changed evaluations and each array occurrence's expansions have separate caps of 50; on exhaustion the budget error names the loop's members or the formula that supplied the array. Shape discovery is internal to its `Solve` and these counts persist through it, also when discovery revisits a component, such as an item kind that switches back and forth (`itemFoldLoop.test.ts`). `Solve` evaluates no default and no handler.
+
+### A declaration that throws
+
+A condition evaluation that throws contributes nothing to its targets in that solved state: what it gates is off whatever it decided before, and a throwing `if` selects neither branch. Other eligible declarations still contribute. No previous decision of a condition is state. A remembered decision would be state that saved output cannot carry: a field kept live by a decision remembered past its condition's first throw reloads absent. A throwing `derived` expression keeps its held value and key. A throwing handler returns no entries and is still charged. A throwing commit control supplies no replacement or reset. One report exists per declaration occurrence (for a condition clause: the authored clause at its evaluation occurrence, with the target only when the clause is evaluated per target; one failing evaluation gives one report however many targets or facets it gates), carrying its latest cause; a later successful evaluation of the same occurrence in the same operation removes it. The edge delivers the surviving reports with their declaration paths; nothing about a failure persists in `σ`. `declarationFailures.test.ts` checks this sequence:
+
+```
+gate:   { type: 'string' },
+branch: { type: 'string', controls: { active: '@.permit(../gate)', inactiveValue: 'replacement' } }
+context: permit(v) throws for 'fail', returns v === 'on'
+load { gate: 'fail', branch: 'held' }  →  branch off, source 'held' kept, one report
+write gate ← 'on'                      →  branch live, out = 'held', no report
+write gate ← 'fail'                    →  branch leaves: source 'replacement', one report
+```
+
+<!-- MODEL:reactions -->
+## Reactions
+
+### Defaults, one at a time
+
+A candidate is a field that appeared in this operation (not live in `x₀`; in a load scope every field), is live, has an empty place, has no mark, and has a selected default other than `⊥`. A scalar's place is empty when its value is `⊥`; a container's when it has no own source presence, independently of its composed output. In a load scope a compatible container default also fills uncovered entries that the protected extent permits. An existing field that a later selection gives a default is not a candidate.
+
+Candidate A comes after candidate B when B's field is an ancestor of A's field, or when A's choice depends on B's field: B's field is an input of a gate that can select a default for A's field or an ancestor of it, where "input" follows the read relation of `Solve` transitively through fields that can still receive a default (a field whose default a gate can select is an input of everything that reads it, whether or not it is a candidate yet). Depth alone orders nothing. Candidates that wait on each other in a cycle form one group; the next default is the first candidate (declaration order, then array position) whose group waits on no other pending group. Taking it consumes its mark whether or not the write is effective; an effective default write keeps its descendants' derived keys and solves again. A newly empty array position is eligible for a birth default; an existing position receives none when its array re-enters, even when its field starts a new lifetime (`exitPolicies.test.ts`).
+
+### `injectTo`
+
+`injectTo` runs only when no default candidate is left. Defaults come first so a handler reads only solutions where every appearing field has had its default (data, then defaults, then rules). `x_seen` is the solved state this layer saw last (`x₀` at first). A rule instance, a pair (field instance, declaration), on a live field `n` fires when it is attached in `x` and was not attached in `x_seen` (the field appeared, or a gate attached the rule to a live field), or when its input differs between `x_seen` and `x`: the published reading of `n` for a field, the member tuple for a virtual group. Attachment is a reaction edge: a rule attached to an unchanged live field fires (`liveRuleAttachment.test.ts`).
+
+A firing handler receives that input and a context with `dataPath`, `schemaPath`, `jsonSchema`, `parentValue`, `parentJSONSchema`, `rootValue`, `rootJSONSchema` and `context`, all from the same `x`. It returns an ordered list of `(path, value)`; an entry whose value is `undefined` writes nothing. A public write issued from inside a handler is refused with a warning. All rules of a layer read the same `x`.
+
+**Merge.** The writes of a layer are ordered by the declaration order of the rule, then the nested array position vector of its field, then the position in the handler's list, and applied in that order: the later decides an overlap, and a later whole write of an ancestor replaces earlier writes under it.
+
+### How a write is judged
+
+The writes of one step (one caller input; one default; a layer's writes in merge order) are applied in order. A write to a virtual group expands into its ordered member writes first. Each write is compared with the working value of its path: the output of the solved state the step started from, overlaid with what the earlier writes of the step wrote, taken as written: no liveness is guessed for what a write created.
+
+- A write structurally equal to its working value is dropped before it changes a source, a retention record, a mark, an event or an invalidation.
+- A whole object input recognizes declared own keys even when non-enumerable, and only enumerable unknown keys. A merge writes named keys only.
+- An effective write to a descendant, by a caller, a returned handler entry or a merge naming that descendant, creates each missing or incompatible container on its path; the children the new container admits appear and can take defaults. During a load this holds only for writes the initial-value protection permits, so a loaded `null` stays (`initializationDecisions.test.ts`).
+- A whole write of an object sets the keys it names, recursively, clears the sources of live descendants it does not name, and keeps the sources of descendants that are not live.
+- An effective whole write invalidates its derived descendants exactly when its value differs from the path's output at the start of the step.
+- A step whose writes were all dropped opens no further step.
+
+### The budget, with lineage
+
+The budget charges reactions and declaration-demanded recursive materialization; derivation costs nothing. A default given and an `injectTo` firing each cost one for their (field instance, authored declaration), a firing whose handler throws included. Recomputing a derived field in a later `Solve` of the same settlement is derivation and costs nothing. Materializing an instance of a recursive template because a selected declaration demands it costs one for (the nearest enclosing instance's lineage, the demanding declaration); a materialization that supplied input at that data path demands is free, and one demanded only by a formula's proposal is a declaration demand. Recursive discovery has no other limit.
+
+```
+cost(n, d) = max(own count of (n, d), inherited count of d along n's lineage) + 1
+```
+
+Detachment keeps counts. A new instance, an instance admitted by container creation, an item-kind fold instance or a computed item included, inherits the coordinatewise maximum of the lineages of the writes or the charged materialization that created it. Each recursive use carries its authored template's declaration identity. The 51st attempt on a lineage ends the settlement in a budget error naming the repeated instances and the declaration; the layer that would exceed it is not invoked. One write may create many siblings on its lineage; their number adds nothing to a count. Each sibling that itself demands a recursive materialization pays its own charge. `budget.test.ts` checks this lineage, and `ruleLifetimeAndFormulaRecovery.test.ts` checks that 51 distinct defaults followed by a recomputed formula raise no error:
+
+```
+rows: { items: { controls: { injectTo: (v) => typeof v === 'number' ? { ['../' + (v + 1)]: v + 1 } : {} } } }
+load { rows: [] };  push rows ← 0
+  each item's rule creates the next item, which inherits the count of that declaration
+  the rule on /rows/50 would be the 51st attempt  →  budget error naming /rows/50
+  rows = [0]: the first solved state is committed;  50 handler calls ran
+```
+
+<!-- MODEL:settlement -->
+## Settlement
+
+```
+Settle(σ, w):
+  S := S₀ ⊕ w ;  P := x₀ ;  x_seen := x₀            -- both empty in a load scope
+  loop
+    x := Solve(S, M, P) ;  P := x
+    while a default candidate exists in x:
+      take the next one; consume its mark
+      if its write is effective:  S := S ⊕ default ;  x := Solve(S, M, P) ;  P := x
+    W := injects(x_seen, x)
+    if no write of W is effective:  break
+    S := S ⊕ W ;  x_seen := x
+  commit
+```
+
+An input is a write, a change of the form context, or an updater applied to the presently readable value of its field. Staleness applies whoever wrote the field: a caller that writes a derived field and one of its dependencies in one whole write gets the rule's value, under the ordinary mode and load filters. Rule kinds have no extra priority, and no iteration of the loop blocks a rule of another. The vocabulary has no `controls.unsetValue`.
+
+### Automatic writes off
+
+Each input uses its own override or the form default (`disableAutomaticWrites`). When automatic writes are off, conditions and types still solve, formulas hold their sources, defaults and injections write nothing, and departure replacement is skipped. Comparison keys, default eligibility and the injection baseline still advance, so turning the mode on again consumes only new changes (`automaticWrites.test.ts`).
+
+### The budget error
+
+A budget error selects a checkpoint. When the first `Solve` succeeded, the committed state is that first solved state: the caller's writes with every condition, type and derived value calculated, no default, no injection, memory as of that `Solve`. When the first `Solve` itself fails, the sources `S₀ ⊕ w` are stored, memory stays `M₀`, and `x₀` stays the baseline of the next settlement; the form publishes the diagnostic readings of the last complete sweep. The error is reported either way.
+
+### The commit
+
+The commit stores `K`, marks and sources; marks and `K` of fields that are not live are forgotten. Then, in this order:
+
+1. A field that was not live in `x₀` and is not live at the commit gets back the source it had in `S₀ ⊕ w`: a field live only in the middle of an operation keeps nothing a rule wrote to it.
+2. Each field that left (live in `x₀`, not live now) is treated separately, with the departure setting selected for it in `x₀` when it had one, otherwise the setting of its nearest departing ancestor that had one in `x₀`. A descendant already inactive in `x₀` keeps the source rule 1 gave it. A true `unsetOnInactive` clears the source; otherwise the treatment is the last defined result of the departing instance's ordered registered resolvers, with the authored `inactiveValue` as fallback, and an inherited container replacement supplies the part at the descendant's relative path. An own setting that supplies neither a clear nor a replacement keeps the source. Resolvers read the previous committed value and the context, and a write inside one is refused. A throwing condition can cause an ordinary departure.
+
+Whether rule 1 reverts a reaction's write to a field that was never live during the operation, as it states, or keeps it, is an open decision: both readings leave nothing a reaction wrote to a field live only in the middle of the operation, and no verdict in the proofs table depends on the choice.
+
+`departureSettingsByField.test.ts` checks the per-field treatment:
+
+```
+open: boolean,
+box: { controls: { active: '../open', unsetOnInactive: true },
+       properties: { clear: {}, replace: { controls: { inactiveValue: 'after' } },
+                     keep: { controls: { unsetOnInactive: false }, properties: { x: {} } } } }
+load { open: true, box: { clear: 'before', replace: 'before', keep: { x: 'kept' } } }
+write open ← false;  write open ← true  →  box = { replace: 'after', keep: { x: 'kept' } }
+```
+
+A surviving moved instance has no departure. An installed empty non-nullable leaf position stores `null`: its local value is absent and its array position shows `null`.
+
+### Interaction
+
+Each attached `resetInteraction` predicate is evaluated once, on the committed state. When true, it clears Edited and Touched on a scoped load of its source, on entry or revival of its target, or when the same attached predicate was false at the preceding commit. The cleared instance is recorded for the edge; no value is written.
+
+### A load
+
+A load (initialization) is an ordinary operation from an empty baseline in its scope: every admitted field appears, so formulas, defaults and attached handlers are eligible under the input mode. One rule is added: **during a load a rule fills only what is empty; it never replaces an initial value.** An initial value is a value from the loaded data (`defaultValue`) or a schema default given during this load. So:
+
+- a derived field with an initial value keeps it, its rule's result is discarded for the whole load, and its key advances;
+- a derived field empty in the data with a selected default takes the default; with neither, it is computed;
+- an `injectTo` write to a path holding an initial value is dropped; a write of an object or array is applied like a default: entries holding an initial value stay, empty ones are filled.
+
+A value a rule wrote into an empty place during the load is not an initial value; later rules of the same load may change it. After the load nothing of this rule remains.
+
+**Nested initial values: outside first, inside fills only what is still empty.** The order is: the loaded data; a container's own `default`; the `default` of a property, a tuple position or a list item; then the values rules calculate. A place the schema declares (an object property, a `prefixItems` position) exists also when the data lacks it, as an empty place that can be filled. A place the data declares (an array position outside a fixed prefix: a list item, a templated tuple-tail item or an untemplated raw extra; an undeclared object key) exists only when a container value supplies it; a rule can create a container that is not installed, together with its own entries. During a load a container that holds an initial value keeps its data-declared places exactly: an array keeps its length and an object keeps its set of undeclared keys, while the schema-declared places inside are filled as anywhere else. For a tuple the kept length is that of its list tail after the fixed positions.
+
+```
+rows: { default: [{ qty: 1 }], items: { properties: { qty: { default: 5 }, price: { default: 10 } } } }
+load {}                        →  source rows = [{ qty: 1, price: 10 }]
+load { rows: [{ qty: 3 }, {}] } →  source rows = [{ qty: 3, price: 10 }, { qty: 5, price: 10 }]
+load { rows: [{}] }            →  source rows = [{ qty: 1, price: 10 }]     -- the container default fills first
+load { rows: [] }              →  source rows = [], length 0 protected;  out = {} under omitEmpty
+```
+
+`initialArrayLength.test.ts` checks these loads; `initialObjectPlaces.test.ts` checks the undeclared keys of objects.
+
+### Resets
+
+A public form reset is a load of the data its caller supplies. A subtree reset, also one at the root path, is a scoped load of the aligned snapshot; it initializes the sources in its scope, the retained alternatives at those addresses included. A virtual group's reset loads the snapshot of every member subtree in one settlement, so no reaction runs between members (`virtualGroupReset.test.ts`). Outside the scope the preceding commit remains the baseline and rules react normally. The snapshot travels with array edits: a whole-array resize truncates it or extends it with absent entries, an insertion adds the supplied entry, a removal deletes its entry, so a reset of an item restores the data loaded for that instance (`snapshotReset.test.ts`, `itemFolds.test.ts`).
+
+<!-- MODEL:edge -->
+## Edge
+
+### Batches
+
+A batch is the fold of its writes: each member settles and commits at its call, with its own input mode, checkpoint rules and a fresh failure tracker, exactly as outside a batch. A read inside the batch sees the published readings of the last completed member. Only the outermost batch's edge is delivered. A reaction to an intermediate value is not withdrawn when a later member restores the value:
+
+```
+a: { controls: { injectTo: 'v => ({ "../b": v === 1 ? 7 : undefined })' } },  b: {}
+load { a: 0, b: 0 };  batch [a ← 1, a ← 0]
+  member 1 commits a = 1 and its injection b = 7;  member 2 commits a = 0
+  the edge compares { a: 0, b: 0 } with { a: 0, b: 7 }:  b changed, one onChange
+```
+
+`batchSettlement.test.ts` checks this batch; `batchSceneObservation.test.ts` checks that every batch reads like the same calls in sequence.
+
+### The delivery
+
+The edge compares the published readings at the first and last public boundary of the chain: the last successful commit, or the diagnostic sweep when the first `Solve` of that boundary's settlement failed. It delivers the pathwise difference of live values and outputs, the changes of liveness, and the type changes at paths live at both ends. Alongside the endpoints it carries the members' settlement failures, budget errors included, in call order, and the instances whose interaction flags were cleared, mapped to their current paths when still live at the end. A failed first `Solve` does not change the baseline of the next settlement: that stays `x₀` (`settlementBaselines.test.ts`, `edgeObservation.test.ts`, `settlementEdgeFailures.test.ts`).
+
+Listeners read published states only. A listener's write starts a new settlement after the commit, inside the same chain. When feedback finishes, the edge compares the initial and final root output and, if it changed, delivers one `onChange` and requests validation in the configured mode. Feedback is bounded by 25 waves and `onChange` nesting by 25 calls, independently of the budget inside a settlement. Explicit validation, closing the delivery boundary, callback scheduling, payload packing and diagnostic transport are outside the settlement.
+
+An optimized path (a static-first load, a scalar write, a skip, a memo) gives the full computation's observations for the same input, including fallbacks, budget errors and failure reports; reach counters and paired enabled and disabled probes test this. Validation mechanics and rendering are outside this model.
+
+<!-- MODEL:properties-and-proofs -->
+## Properties and proofs
+
+| Property | Exact statement | Status | Reference test |
+| --- | --- | --- | --- |
+| T1 · C1 (determinism): `Solve` is a function | Compatible `Solve` schedules give the same solved state and the same failure reports. | Proved under H: the read relation contains every influence (the selected container shape, projection masks, placeholder kinds, key presence and both virtual readings included), instance identities and failure reports are allocated canonically, and the item-fold choice at each reached shape is deterministic. A throwing condition contributes the empty set; a throwing formula keeps its incoming key. | `scheduleIndependence.test.ts`; `solve-state.test.ts`; `mixedContainerChildren.test.ts`; `derivedFailureStaleness.test.ts` |
+| T2 · C1 operation under permutation | Permuting handler invocation within a layer gives the same semantic result. | Proved, on the same authored schema with its declaration order and the presence of each key fixed before evaluation and reports normalized per occurrence; handler calls compare as a multiset per layer. | `scheduleIndependence.test.ts`; `handlerLayer.test.ts` |
+| T3 · C2 (no glitch): reactions read complete solutions | Each reaction reads a completed solution of the equations with that settlement's memory, failure fallback, mode and load protection. | Proved under H: the read relation of T1, and the equations judged with that `Solve`'s incoming memory, mode and load filter. A group handler's tuple and the absent group address read by expressions are distinct readings of the same solution. | `settlementSequence.test.ts`; `handlerLayer.test.ts`; `virtualGroups.test.ts` |
+| T4 · C3 (termination) | For finite input and a finite authored template graph, a settlement ends in a commit or a budget error with the checkpoint of Settlement. | Proved under H: finite supplied input and branching, terminating declarations, lineage inherited through every causative creation (container creation included; a kind switch of one host is no new budget root), and loop and array counts persisting through each `Solve`. Finiteness of discovery between charges is derived, not assumed. Unconditional termination is false (an object template whose always-active child refers back to it, loaded with `{}`, demands a new level forever without the declaration charge). | `referenceTemplates.test.ts`; `itemFoldLoop.test.ts`; `budget.test.ts` |
+| T11 · C3 budget | The 51st charged attempt of one declaration along one lineage is the budget error naming that declaration; the number of siblings adds nothing. | Proved for defaults, handler firings and declaration-demanded recursive materialization, with inherited counts at created containers; loop and array caps keep their own units. Re-entry of an existing array position costs nothing. | `budget.test.ts`; `defaultBudget.test.ts`; `arrayIdentityAndRuleBudgets.test.ts`; `ruleLifetimeAndFormulaRecovery.test.ts`; `exitPolicies.test.ts` |
+| T5 · C4 (replay from the whole state) | Equal whole states produce equal observations on equal future inputs. | Proved with the seven-part whole state, which includes the departure settings selected at the last commit and the raw tuple extras in order; no condition decision is needed. | `stateReplay.test.ts`; `departureSettingsByField.test.ts`; `tuplePlaces.test.ts` |
+| T6 · C1, C2 self-typing | A condition that selects the type of `p` and reads `p` exactly has no edge from `p`'s interpretation; it is acyclic exactly when no other path returns to it. | Proved under H: no feedback path other than the direct raw read of the type target. | `typingGateReads.test.ts`; `scopedDeclarationFailures.test.ts` |
+| T7a · C5 (load preservation and reload difference), part (a): reload keeps sources | A successful load preserves every supplied source portion and the installed data-declared extent, supplied empty strings, `null` and raw tuple extras included. | Proved, with or without loops. | `initialArrayLength.test.ts`; `initialObjectPlaces.test.ts`; `reloadAndDeclarationOrder.test.ts`; `tuplePlaces.test.ts` |
+| T7b · C5(b) reload difference | On a loop-free form, with the same pure declarations, options and context, a reload's first difference starts at a fill or at information the saved projection loses (omitted empty strings or containers, array placeholders, trimmed extent, hidden or converted sources, retained sources of unadmitted children, instance identity); selection, interpretation and composition propagate it. | Proved under H for loop-free forms: a complete acyclic influence graph and a successful whole load. With a loop, the reload can settle on another stable solution. | `reloadAndDeclarationOrder.test.ts`; `reloadProjection.test.ts`; `outputProjection.test.ts` |
+| T9′ · C9 (reload fixed point) | A successful reload of a loop-free saved output reproduces it when schema, options and context agree, the projection preserves every distinction that determines reads or fill eligibility, and no empty schema-declared place is fillable on that reload. | Proved under H, loop-free. Loop-freedom alone is not enough: `{ text: '' }` with the default `'D'` publishes `{}` under the ordinary `omitEmpty`, and `{}` reloads to `{ text: 'D' }`. | `reloadAndDeclarationOrder.test.ts`; `reloadOrdinaryForms.test.ts`; `reloadSavedValues.test.ts` |
+| T8 initial values | With the input and the declaration order fixed, a load is determined: data first, an outer default fills what is empty, an inner default what remains, rules last. | Proved under H: anchors kept by a successful commit, the same input and order, one load scope (a path, or the union of a virtual group's member subtrees); a protected `null` admits no child; an outcome independent of the order needs the confluence of T10. | `initializationDecisions.test.ts`; `initialArrayLength.test.ts`; `loadDefinition.test.ts`; `virtualGroupReset.test.ts` |
+| T9 · C6 (declaration order) | Under a permutation keeping declaration identities, a result can differ only at five causes: conflicting selections (an explicit `undefined` included), loop sweeps, ready default ties, overlapping writes, and the first authored candidate's placeholder at an unselected array position. | Proved under H: handlers and expressions do not observe `schemaPath`, `jsonSchema`, `parentJSONSchema` or `rootJSONSchema`, values are observed canonically, and disjoint structural effects commute. The first four causes suffice when the placeholder kind is invariant under the permutation; without the fifth the statement is false. A handler returning its `schemaPath` is outside this domain. | `reloadAndDeclarationOrder.test.ts`; `declarationOrder.test.ts`; `inactiveItemPlaceholders.test.ts`; `presentControlSettings.test.ts` |
+| T10 · C6 default order | The next default is unique for a declaration order; the result is independent of that order exactly when every realizable choice reaches the same observation. | Proved, after selection by key presence: a winning `undefined` supplies no candidate default. | `defaultOrder.test.ts`; `defaultDependencyOrder.test.ts`; `presentControlSettings.test.ts` |
+| T12 · C8 (batch equivalence) | A batch and the same writes one by one give equal commits and readings at every prefix; the edge is a function of the first and last published readings, plus the failures in call order and the cleared interaction identities. | Proved for every fold on a fixed input stream; the same input means the same reset kind with the same data or scope, and a group reset is one member call. | `batchSceneObservation.test.ts`; `edgeObservation.test.ts`; `settlementEdgeFailures.test.ts` |
+| C7 (incremental evaluation) | A cached or incremental evaluation is valid only when it reproduces full `Solve`, fallbacks, budget and failure observations included. | An obligation resting on T1. | no test |
+
+<!-- MODEL:proof-dependencies -->
+## Definitions each proof depends on
+
+A change to a definition in the right column means the theorem on the left is to be proved again.
+
+| Theorem | Sections of this document it rests on |
+| --- | --- |
+| T1 | Objects (all); Derivation (all) |
+| T2 | Objects: declaration order; Derivation: a declaration that throws; Reactions: `injectTo`, merge, how a write is judged, the budget with lineage; Settlement: the loop, the budget error, the commit; T1 |
+| T3 | Derivation (all); Reactions: defaults, `injectTo`; Settlement: the loop, automatic writes off, a load; T1 |
+| T4 | Objects: templates, field instances, membership edits; Derivation: order of evaluation and loops; Reactions: defaults, `injectTo`, how a write is judged, the budget with lineage; Settlement: the loop, the budget error; T11; Derivation: selection and facets |
+| T5 | Objects: field instances, membership edits, whole state; Derivation: a declaration that throws; Settlement: the budget error, the commit, interaction, resets |
+| T6 | Derivation: selection and facets, output, the read rule, order of evaluation and loops; T1 |
+| T7a | Objects: values, field instances and sources; Derivation: output; Reactions: how a write is judged; Settlement: the commit, a load |
+| T7b, T9′ | T7a; Derivation (all); Reactions: defaults, `injectTo`; Settlement: a load |
+| T8 | Derivation: selection and facets, virtual groups; Reactions: defaults, how a write is judged; Settlement: the budget error, the commit, a load, resets |
+| T9 | Objects: declaration order, field instances; Derivation: selection and facets, output, loops, a declaration that throws; Reactions: defaults, `injectTo` (handler context), merge, the budget with lineage; Settlement: the commit |
+| T10 | Derivation: selection and facets; Reactions: defaults; Settlement: the commit, a load |
+| T11 | Objects: templates, field instances, membership edits; Derivation: order of evaluation and loops; Reactions: defaults, `injectTo`, the budget with lineage; Reactions: how a write is judged |
+| T12 | Settlement: the loop, automatic writes off, the budget error, the commit, interaction, resets; Edge: batches, the delivery |
+
+What an implementation must guarantee for each proof to apply:
+
+| Proof | Obligation of the engine's code |
+| --- | --- |
+| T1 | Track every admission, selected shape, raw, mask, placeholder, key-presence, watch and selection dependency, and keep the group tuple apart from the absent group address; allocate identities and order reports canonically. |
+| T2 | Fix the schema preorder before scheduling, determine the firing set before calling handlers, and merge the sorted tagged returns of a frozen layer. |
+| T3 | Publish only complete solutions to reactions, with the mode, the failure fallback and protected initial values in their equations. |
+| T4 | Charge declaration-demanded recursion, and keep loop and array counts through all structural discovery of one `Solve`, item-kind switches included. |
+| T5 | Replay from the complete state, the departure settings of `x₀` and the ordered raw extras included; keep the failed diagnostic view apart from the successful baseline and from per-operation reports. |
+| T6 | Apply the raw exception per exact type target and keep every indirect dependency. |
+| T7 | Preserve supplied source and extent; check omitted paths and projection losses before asserting a reload fixed point. |
+| T8 | Align snapshot entries with array edits and protect only the load scope, recursively through compound writes. |
+| T9 | Claim permutation independence only for handlers and expressions that do not observe `schemaPath`, `jsonSchema`, `parentJSONSchema` or `rootJSONSchema`, under corresponding identities and commuting disjoint structural effects, and count the first authored item candidate's placeholder as an order effect. |
+| T10 | Recompute candidate readiness after each effective default, with dependencies through latent candidates. |
+| T11 | Charge defaults, `injectTo` firings and demanded recursive materialization, never a derived recomputation, and propagate lineage coordinatewise through every causative creation. |
+| T12 | Commit each member, keep its reports and cleared identities, and deliver only the outer comparison of published endpoints. |
+
+<!-- MODEL:limits -->
+## Known limits
+
+- A reaction to a state that exists only in the middle of an operation is not withdrawn when its trigger reverses, in a batch or not (see Batches). A derived field is writable, and a dependency that changes and comes back can still replace a manual value in the intermediate `Solve`.
+- A default is chosen once, when its field appears. A value that must follow other fields is written as `derived`.
+- A loop that reaches an unchanged sweep is accepted. A loop can have several stable solutions; its sweeps start from held values and undecided gates, so reloading an output can select another solution than the one saved.
+- A type selector that reads a derived copy of its target, or reads the target through another gate, is an ordinary loop subject to convergence and exhaustion.
+- Saved output loses information: hidden sources, omitted empty strings and containers, container presence, array placeholders, trimmed extent, a union's stored source and instance identity. A source `'2'` published as the number `2` reloads as a number. The aligned load snapshot and saved output serve different operations.
+- An omitted empty list does not survive a reload. With `rows: { items: { type: 'number' }, default: [1] }`, loading `{ rows: [] }` publishes `{}` (zero length protected); reloading `{}` installs the default and publishes `{ rows: [1] }`.
+- An omitted empty string is not in the saved output and takes its default at reload: `{ text: '' }` with the default `'D'` publishes `{}`, which reloads to `{ text: 'D' }`. A field that must save its empty string declares `omitEmpty: false`. (reading follows from the output and default rules; no reference test)
+- A handler's write beneath an object whose source is `null` recreates the object outside a load; its other children then appear and can take their defaults. (reading follows from the output and default rules; no reference test)
+- The placeholder of an array position where no item candidate is selected depends on the authoring order of the candidates (`inactiveItemPlaceholders.test.ts`).
+- A handler can return its `schemaPath` or another schema metadata value. Moving its otherwise unopposed declaration to another `allOf` position then changes the field's value; the order guarantee of T9 does not cover such a handler.
+- Two ready defaults that do not depend on each other can give different results in the two orders: when `a`'s default hides `b` and a derived `c` copies `b`, taking `b` first leaves `c` with `b`'s default, taking `a` first leaves `c` empty. Declaration order decides (`defaultDependencyOrder.test.ts`).
+- A rule instance that inherits a count of 50 fails at its first firing.
+- The read relation is extracted from expression paths; a computed read such as `(../sub)[(../k)]` reads the whole container. A read the expression does not show (a path built inside a function call, an outside variable) is outside every guarantee above and is not rejected.
+
+<!-- MODEL:change-permissions -->
+## Change permissions
+
+- **Always do**: state a new feature or a changed behavior in the terms of this model (which derivation, which reaction, which part of the state), put it into the reference interpreter first, run its property tests and read off the moved results before the engine changes; the procedure is the skill `engine-model-check`. Change this document in the same pull request, and redo the proofs that the dependency table names for each changed definition.
+- **Ask first**: a new layer of reactions or a changed order of layers; new memory in the whole state; a changed budget or unit of charge; a new entry in the known limits; a second read rule.
+- **Never do**: a reaction inside the derivation; a rule that reads an unsolved state; a verdict about a loop reached by reasoning instead of running it; an exception that exists only in the engine; a second write path; a remembered decision of a condition.
