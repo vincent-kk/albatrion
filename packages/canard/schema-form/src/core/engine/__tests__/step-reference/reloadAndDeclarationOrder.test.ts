@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 
+import { atOrBelow } from './atOrBelow';
 import { generateClaimForm } from './claims/generateClaimForm';
 import { runClaimForm } from './claims/runClaimForm';
 import { isRecord } from './isRecord';
@@ -47,19 +48,19 @@ it.each([0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330, 360, 390])(
       },
     );
     for (const seed of seeds) {
-      const omittedContainerOperations = new Set<number>();
+      const omittedContainerPaths = new Map<number, string[]>();
       const { fresh, order, hasLoop, source, c9 } = runClaimForm(
         seed,
         (operation, saved, reload) => {
-          if (
-            [...saved.readings.values()].some(
-              ({ isLive, value, output }) =>
-                isLive &&
-                output === undefined &&
-                (Array.isArray(value) || isRecord(value)),
-            )
-          )
-            omittedContainerOperations.add(operation);
+          const omitted = [...saved.readings].flatMap(
+            ([path, { isLive, value, output }]) =>
+              isLive &&
+              output === undefined &&
+              (Array.isArray(value) || isRecord(value))
+                ? [path]
+                : [],
+          );
+          if (omitted.length) omittedContainerPaths.set(operation, omitted);
           if (!savedCheckpoints[seed]?.includes(operation)) return;
           const message =
             'saved checkpoint, form ' + seed + ', operation ' + operation;
@@ -73,8 +74,10 @@ it.each([0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330, 360, 390])(
       expect(source, 'C5 raw source, form ' + seed).toEqual([]);
       expect(
         c9.filter(
-          ({ causes, operation }) =>
-            !omittedContainerOperations.has(operation) &&
+          ({ causes, operation, path }) =>
+            !omittedContainerPaths
+              .get(operation)
+              ?.some((container) => atOrBelow(container, path)) &&
             !causes.includes('hidden source') &&
             !causes.includes('stored union source not carried by the load'),
         ),
