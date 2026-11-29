@@ -1,3 +1,5 @@
+import { plugin as ajv8 } from '@canard/schema-form-ajv8-plugin';
+
 import type { AuthoredSchema } from '../../../../engine';
 import type { BoundaryScene } from '../types';
 
@@ -171,5 +173,79 @@ export const validationRoutingScenes: readonly BoundaryScene[] = [
         '#/properties/u/oneOf/0/properties/value/minLength',
       ],
     },
+  },
+  {
+    id: 'validation-routing/false-union-branch-without-fragment',
+    origin: 'validation routing: a boolean false branch has no form fragment',
+    schema: {
+      type: 'object',
+      properties: { b: { type: 'string' } },
+      oneOf: [
+        false,
+        { controls: { active: true }, properties: { b: { minLength: 5 } } },
+      ],
+    },
+    load: { b: 'x' },
+    validates: true,
+    validator: ajv8.validator,
+    steps: [{ validate: true }],
+    probes: ['errors /b', 'errors '],
+    modes: ['sequential'],
+    state: 'known',
+    expected: {
+      'errors /b': ['#/oneOf/1/properties/b/minLength'],
+      'errors ': ['#/oneOf'],
+    },
+    known: {
+      sequential: {
+        'errors /b': ['#/oneOf/1/properties/b/minLength'],
+        'errors ': ['#/oneOf', '#/oneOf/0/false schema'],
+      },
+    },
+    difference:
+      'The root shows the false branch issue because that branch has no fragment to prove it unselected.',
+  },
+  {
+    id: 'validation-routing/false-property-names-in-unselected-reference',
+    origin:
+      'validation routing: the rejected property name supplies a second candidate path through a reference',
+    schema: {
+      type: 'object',
+      properties: { box: { $ref: '#/$defs/Box' } },
+      $defs: {
+        Box: {
+          type: 'object',
+          controls: { discriminator: 'kind' },
+          properties: { kind: { type: 'string' }, k: { type: 'string' } },
+          oneOf: [
+            { properties: { kind: { const: 'a' }, k: { minLength: 5 } } },
+            { properties: { kind: { const: 'b' } }, propertyNames: false },
+          ],
+        },
+      },
+    },
+    load: { box: { kind: 'a', k: 'hi' } },
+    validates: true,
+    validator: ajv8.validator,
+    steps: [{ validate: true }],
+    probes: ['errors /box/k', 'errors /box'],
+    modes: ['sequential'],
+    state: 'known',
+    expected: {
+      'errors /box/k': ['#/$defs/Box/oneOf/0/properties/k/minLength'],
+      'errors /box': ['#/$defs/Box/oneOf'],
+    },
+    known: {
+      sequential: {
+        'errors /box/k': ['#/$defs/Box/oneOf/0/properties/k/minLength'],
+        'errors /box': [
+          '#/$defs/Box/oneOf',
+          '#/$defs/Box/oneOf/1/propertyNames/false schema',
+          '#/$defs/Box/oneOf/1/propertyNames/false schema',
+        ],
+      },
+    },
+    difference:
+      'The host shows the inner false schema issue because the alternate path through the rejected name cannot prove its branch unselected.',
   },
 ];

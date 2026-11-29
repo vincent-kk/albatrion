@@ -1,4 +1,4 @@
-import type { AuthoredSchema } from '../../../engine';
+import type { BlueprintSchema, Validator } from '../../../engine';
 
 /**
  * How one scene runs its steps.
@@ -75,13 +75,15 @@ export interface BoundarySceneBase {
   /** What reported the scene, in one line. */
   origin: string;
   /** The authored schema; a function receives the log that the `log` probe reads. */
-  schema: AuthoredSchema | ((log: (value: unknown) => void) => AuthoredSchema);
+  schema: BlueprintSchema | ((log: (value: unknown) => void) => BlueprintSchema);
   /** The load snapshot of the mount. */
   load: unknown;
   /** The form context at the mount. */
   context?: Readonly<Record<string, unknown>>;
-  /** Mount with validation on request; every scene has the AJV test validator, which `if` gates need. */
+  /** Mount with validation on request. */
   validates?: true;
+  /** Validator for scenes that depend on issue normalization from a shipped plugin. */
+  validator?: Validator;
   /** References taken right after the load, by name. */
   hold?: Readonly<Record<string, string>>;
   /** The public operations of the scene, in order (see {@link SceneStep}). */

@@ -63,6 +63,8 @@ const LEDGER = {
     'validation-routing/two-unions-fit-a-separately-compiled-location',
   ],
   known: [
+    'validation-routing/false-union-branch-without-fragment',
+    'validation-routing/false-property-names-in-unselected-reference',
     'settlement/gate-reads-before-default-fill',
     'settlement/value-rule-write-to-middle-pass-node',
     'settlement/derived-write-to-middle-pass-node',
