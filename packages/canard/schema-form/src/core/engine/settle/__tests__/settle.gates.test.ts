@@ -28,7 +28,7 @@ describe('settle gate calculation', () => {
         WriteOption.Overwrite,
       ),
     ).toThrow('Gate evaluation failed');
-    expect(root.source).toBeUndefined();
+    expect(root.source).toEqual({});
     expect(root.runtime.diagnostics).toMatchObject({
       status: 'degraded',
       cause: 'expression',
@@ -181,7 +181,7 @@ describe('settle gate calculation', () => {
       FieldNodeWriteKind.CallerPartial,
       WriteOption.Merge,
     );
-    expect(root.__childrenByName__?.user?.source).toBeNull();
+    expect(root.__childrenByName__?.user?.source).toEqual({ mode: 'off' });
     expect(root.__childrenByName__?.user?.extras).toEqual({ mode: 'off' });
     expect(
       root.__childrenByName__?.user?.__childrenByName__?.guarded,

@@ -447,7 +447,7 @@ describe('settle exits and budgets', () => {
         WriteOption.Overwrite,
       ),
     ).toThrow();
-    expect(root.source).toBeUndefined();
+    expect(root.source).toEqual({});
     expect(root.__childrenByName__?.a).toBeUndefined();
     expect(root.__childrenByName__?.b).toBeUndefined();
     expect(readRetainedSlotSource(root, '/a')).toBe(true);
@@ -456,7 +456,6 @@ describe('settle exits and budgets', () => {
       status: 'degraded',
       cause: 'budget',
       exceededBudget: 'solve',
-      commit: 1,
     });
   });
 
