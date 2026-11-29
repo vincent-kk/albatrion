@@ -5,23 +5,24 @@ import { fillMissing } from './fillMissing';
 import { isRecord } from './isRecord';
 import { loadDefaultEntries } from './loadDefaultEntries';
 import { templateAtPath } from './templateAtPath';
-import type { Template, Value } from './types';
+import type { Template, Value, Write } from './types';
 import { workingOutput } from './workingOutput';
 
 /**
  * Track initialization ownership separately from values written by reacting rules.
  * @param template - Structure for looking up loaded and defaulted entries.
- * @param input - Data installed by the load.
- * @param scope - Path whose rules fill only empty places.
+ * @param entries - Snapshot writes whose subtrees load together.
  * @returns The operation-local fill policy.
  */
-export function initialSources(template: Template, input: Value, scope = '') {
-  const data = workingOutput(template, scope === '' ? input : undefined);
-  if (scope !== '' && input !== undefined) data.write(scope, input);
+export function initialSources(template: Template, entries: readonly Write[]) {
+  const data = workingOutput(template, undefined);
+  for (const { path, value } of entries)
+    if (value !== undefined) data.write(path, value);
   const defaults = workingOutput(template, undefined);
   const defaultPaths: string[] = [];
   /** Whether a path is being loaded in this operation. */
-  const covers = (path: string) => atOrBelow(scope, path);
+  const covers = (path: string) =>
+    entries.some((entry) => atOrBelow(entry.path, path));
   /** Read the union of protected source channels at a canonical path. */
   const read = (path: string) =>
     fillMissing(data.read(path), defaults.read(path));
@@ -104,7 +105,11 @@ export function initialSources(template: Template, input: Value, scope = '') {
     },
     /** Prepare a replacement payload, with undefined indicating a blocked write. */
     fill(path: string, proposed: Value): Value {
-      if (!covers(path) && !atOrBelow(path, scope)) return proposed;
+      if (
+        !covers(path) &&
+        !entries.some((entry) => atOrBelow(path, entry.path))
+      )
+        return proposed;
       for (let child = path; child !== ''; ) {
         const separator = child.lastIndexOf('/');
         const parent = child.slice(0, separator);

@@ -29,6 +29,7 @@ import { clearLineages } from './settleInput/clearLineages';
 import { copyWriteInput } from './settleInput/copyWriteInput';
 import { createFailureTracker } from './settleInput/createFailureTracker';
 import { editLoadSnapshot } from './settleInput/editLoadSnapshot';
+import { expandVirtualWrite } from './settleInput/expandVirtualWrite';
 import { finishInteractionCommit } from './settleInput/finishInteractionCommit';
 import { readAlignedSnapshot } from './settleInput/readAlignedSnapshot';
 import { readDepartureSettings } from './settleInput/readDepartureSettings';
@@ -85,6 +86,10 @@ export function settleInput(
     'kind' in operation && operation.kind === 'reset'
       ? pointer('', operation.path)
       : undefined;
+  const resetTargets =
+    resetPath === undefined
+      ? undefined
+      : expandVirtualWrite(template, { path: resetPath, value: undefined });
   let nextInstance = baseline?.nextInstance ?? 0;
   /**
    * Allocate a fresh occurrence identity from operation-owned state.
@@ -95,11 +100,12 @@ export function settleInput(
     ? structuredClone(baseline.sources)
     : createSlot(template, allocate, new Map());
   const start =
-    resetPath === undefined
+    resetTargets === undefined
       ? (baseline?.committed ?? new Map<string, Reading>())
       : new Map(
           [...(baseline?.committed ?? [])].filter(
-            ([path]) => !atOrBelow(resetPath, path),
+            ([path]) =>
+              !resetTargets.some((target) => atOrBelow(target.path, path)),
           ),
         );
   const startByInstance = indexReadings(start);
@@ -117,18 +123,13 @@ export function settleInput(
     whole: new Set(),
     lineage: new Map(),
   };
-  const resetTarget =
-    resetPath === undefined
-      ? undefined
-      : work.fields.find(({ path }) => path === resetPath);
-  const resetValue = resetTarget
-    ? readResetValue(resetTarget, loadSnapshot)
-    : undefined;
-  const loadInitial = isLoad
-    ? initialSources(template, loadSnapshot)
-    : resetPath === undefined
-      ? undefined
-      : initialSources(template, resetValue, resetPath);
+  const resetWrites = resetTargets?.map(({ path }) => {
+    const target = work.fields.find((field) => field.path === path);
+    return { path, value: target && readResetValue(target, loadSnapshot) };
+  });
+  const loadWrites = isLoad ? [{ path: '', value: loadSnapshot }] : undefined;
+  const initialWrites = loadWrites ?? resetWrites;
+  const loadInitial = initialWrites && initialSources(template, initialWrites);
   const existingPositions = new Set<number>();
   for (const { slot, parent, name } of work.fields)
     if (
@@ -177,13 +178,8 @@ export function settleInput(
   let warnsDetached = false;
   if (!('kind' in operation))
     isEffective = applyInputWrites(work, writeContext, [operation], 'caller');
-  else if (operation.kind === 'load')
-    isEffective = applyInputWrites(
-      work,
-      writeContext,
-      [{ path: '', value: loadSnapshot }],
-      'load',
-    );
+  else if (loadWrites)
+    isEffective = applyInputWrites(work, writeContext, loadWrites, 'load');
   else if (operation.kind === 'context')
     isEffective = !same(baseline?.context ?? {}, context);
   else if (operation.kind === 'setHeld') {
@@ -209,22 +205,17 @@ export function settleInput(
       [{ path, value: operation.update(structuredClone(currentValue)) }],
       'caller',
     );
-  } else if (resetPath !== undefined) {
-    if (!resetTarget || !baseline?.committed.get(resetPath)?.isLive)
+  } else if (resetPath !== undefined && resetWrites) {
+    if (!baseline?.committed.get(resetPath)?.isLive)
       throw new OutsideReferenceError('reset: missing live field ' + resetPath);
     for (const { path, slot } of work.fields) {
-      if (!atOrBelow(resetPath, path)) continue;
+      if (!loadInitial?.covers(path)) continue;
       const folded: FoldedSlot = slot;
       delete folded.itemFold;
       memory.keys.delete(slot.id);
       memory.marks.delete(slot.id);
     }
-    isEffective = applyInputWrites(
-      work,
-      writeContext,
-      [{ path: resetPath, value: resetValue }],
-      'reset',
-    );
+    isEffective = applyInputWrites(work, writeContext, resetWrites, 'reset');
   } else if (
     operation.kind === 'push' ||
     operation.kind === 'insert' ||
