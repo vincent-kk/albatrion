@@ -222,14 +222,13 @@ it('exposes the firing set before invoking a layer refused at its 51st charge', 
   expect(handler).not.toHaveBeenCalled();
 });
 
-it('retains overlapping writes and return positions while omitting undefined and null returns', () => {
+it('retains overlapping writes and return positions while omitting undefined entries', () => {
   const view = makeInjectionView(true, [
     () => [
       ['../mixed', []],
       ['/ignored', undefined],
       ['../mixed/0', null],
     ],
-    () => null,
     () => ({ '../mixed': { '0': true } }),
   ]);
   const { writes, evaluations } = collectInjects(
@@ -249,6 +248,21 @@ it('retains overlapping writes and return positions while omitting undefined and
   ]);
   expect(evaluations.every(({ error }) => !error)).toBe(true);
 });
+
+it.each([null, undefined])(
+  'treats a whole %s handler return as a successful evaluation without writes',
+  (returned) => {
+    const view = makeInjectionView(true, [() => returned]);
+    const layer = collectInjects(makeReactionView(), view);
+    const { instance, declaration } = view.injects[0].rule;
+
+    expect(layer.firings).toEqual([view.injects[0].rule]);
+    expect(layer.collectWrites()).toEqual({
+      writes: [],
+      evaluations: [{ instance, declaration }],
+    });
+  },
+);
 
 it('fires a virtual attachment with absence and stays quiet when its tuple changes', () => {
   const handler = vi.fn<InjectAttachment['handler']>(() => undefined);
