@@ -1,0 +1,94 @@
+import { appendSegment } from '@/schema-form/helpers/jsonPointer';
+
+import type { InstanceId } from '../../../types/address';
+import type { SolveInput, SolveResult } from '../../../types/solve';
+import type { FieldReading, SolvedView } from '../../../types/solvedState';
+import type { ProjectedField } from '../../types/projectedField';
+
+/** Ordered allocation and charge facts returned with a completed solution. */
+type LineageAdvance = Extract<
+  SolveResult,
+  { kind: 'solved' }
+>['lineageAdvances'][number];
+
+/**
+ * Attach canonical identities and metadata to the projected tree.
+ * @param input - Incoming instance supply and working form context
+ * @param root - Complete projected root containing only admitted fields
+ * @returns Published solution and canonical allocation facts
+ */
+export const collectSolvedView = (
+  input: SolveInput,
+  root: ProjectedField,
+): {
+  view: SolvedView;
+  lineageAdvances: readonly LineageAdvance[];
+  nextInstance: InstanceId;
+} => {
+  const fields = new Map<InstanceId, FieldReading>();
+  const lineageAdvances: LineageAdvance[] = [];
+  const pending: { field: ProjectedField; parent?: FieldReading }[] = [
+    { field: root },
+  ];
+  let nextInstance = input.nextInstance;
+  while (pending.length > 0) {
+    const current = pending.pop();
+    if (!current) break;
+    const { field, parent } = current;
+    const { source } = field;
+    const instance = source.instance ?? nextInstance++;
+    if (source.instance === undefined) {
+      lineageAdvances.push({
+        kind: 'created',
+        instance: {
+          source: { ...source, instance, parent: parent?.instance },
+          demands: [],
+          writeOrdinals: [],
+        },
+      });
+    }
+    const name = source.path.at(-1);
+    const dataPath =
+      name === undefined
+        ? ''
+        : appendSegment(parent?.context.dataPath ?? '', name);
+    const reading: FieldReading = {
+      instance,
+      parent: parent?.instance,
+      path: source.path,
+      types: field.types,
+      value: field.value,
+      output: field.output,
+      departure: { hasOwnSetting: false, declaration: field.schemaPath },
+      injectDeclarations: [],
+      context: {
+        dataPath,
+        schemaPath: field.schemaPath,
+        jsonSchema: field.schema,
+        parentValue: parent ? parent.output : null,
+        parentJSONSchema: parent?.context.jsonSchema ?? null,
+        rootValue: root.output,
+        rootJSONSchema: root.schema,
+        context: input.context,
+      },
+    };
+    fields.set(instance, reading);
+    for (let index = field.children.length - 1; index >= 0; index--) {
+      pending.push({ field: field.children[index], parent: reading });
+    }
+  }
+  return {
+    view: {
+      context: input.context,
+      output: root.output,
+      fields,
+      defaultPlaces: [],
+      latentDefaultPlaces: [],
+      defaultDependencies: [],
+      injects: [],
+      resetInteraction: [],
+    },
+    lineageAdvances,
+    nextInstance,
+  };
+};

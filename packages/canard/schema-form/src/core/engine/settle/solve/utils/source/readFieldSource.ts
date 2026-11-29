@@ -1,0 +1,34 @@
+import type { BlueprintNode } from '../../../../blueprint';
+import type { FieldPath } from '../../../types/address';
+import type { ModelValue } from '../../../types/modelData';
+import type { SolveInput } from '../../../types/solve';
+import type { FieldSource } from '../../../types/sourceState';
+
+/**
+ * Bind a field at its current address to a retained slot or a proposed new slot.
+ * @param input - Store with a stable slot lookup
+ * @param template - Shape proposed at the addressed occurrence
+ * @param path - Address with distinct property and array position tokens
+ * @param parent - Owning slot when the field is a child
+ * @param supplied - Child portion of a container source when no separate source is installed
+ * @returns Source snapshot for the binding
+ */
+export const readFieldSource = (
+  input: SolveInput,
+  template: BlueprintNode,
+  path: FieldPath,
+  parent?: FieldSource,
+  supplied?: ModelValue,
+): FieldSource => {
+  const slot = input.resolveSourceSlot(path, template.id, parent?.slot);
+  return (
+    input.sources.get(slot) ?? {
+      slot,
+      parentSlot: parent?.slot,
+      path,
+      template: template.id,
+      hasSource: supplied !== undefined,
+      value: supplied,
+    }
+  );
+};
