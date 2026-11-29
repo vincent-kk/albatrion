@@ -4,8 +4,9 @@ import { OutsideReferenceError } from './OutsideReferenceError';
 import { append } from './append';
 import { bindWatches } from './bindWatches';
 import { comparePosition } from './comparePosition';
-import { compileCondition } from './compileCondition';
 import { compileExpression } from './compileExpression';
+import { branchTypeHint } from './compileSchema/branchTypeHint';
+import { collectSchemaDeclarations } from './compileSchema/collectSchemaDeclarations';
 import { compileFacets } from './compileSchema/compileFacets';
 import type {
   CompiledTemplate,
@@ -15,52 +16,12 @@ import type {
 import { conjoinConditions } from './compileSchema/conjoinConditions';
 import { localReferences } from './compileSchema/localReferences';
 import { rebaseRead } from './compileSchema/rebaseRead';
+import { schemaRecord } from './compileSchema/schemaRecord';
 import {
   REPEATED_ITEM,
   type TargetOverlay,
 } from './compileSchema/targetOverlay';
-import { isRecord } from './isRecord';
 import type { Gate, Schema, Value } from './types';
-
-/** Syntax decoded by this front end, including validation-only field keywords. */
-const fieldKeywords = [
-  'type',
-  'default',
-  'properties',
-  'items',
-  'prefixItems',
-  'controls',
-  'allOf',
-  'if',
-  'then',
-  'else',
-  'nullable',
-  'options',
-  'required',
-  'const',
-  'enum',
-  'minLength',
-  'maxLength',
-  'pattern',
-  'format',
-  'minimum',
-  'maximum',
-  'exclusiveMinimum',
-  'exclusiveMaximum',
-  'multipleOf',
-  'minItems',
-  'maxItems',
-  'uniqueItems',
-  'minProperties',
-  'maxProperties',
-  'dependentRequired',
-  '$ref',
-  '$defs',
-  'definitions',
-  '$schema',
-  '$id',
-  'id',
-];
 
 /** Deferred allocation of a numeric identity after rank comparison. */
 interface NumberedDeclaration {
@@ -125,7 +86,7 @@ export function compileSchema(schema: Schema): CompiledTemplate {
       return recursive;
     }
     const declarations = inputs.flatMap((input) =>
-      collect(input, depth, resolveReference),
+      collectSchemaDeclarations(input, depth, resolveReference),
     );
     const template: CompiledTemplate = {
       schema: inputs[0].schema,
@@ -148,8 +109,20 @@ export function compileSchema(schema: Schema): CompiledTemplate {
         template.order = next();
       },
     });
+    const shapes = declarations.filter(
+      ({ fragment, controlGroup, reference }) =>
+        !fragment && !controlGroup && !reference,
+    );
     const runtime = declarations.map((entry) => ({
       ...entry,
+      schema: entry.declarationOnly
+        ? !entry.fragment && shapes.length === 1
+          ? { ...branchTypeHint(entry.schema), ...entry.schema }
+          : shapes.every(({ declarationOnly }) => declarationOnly) &&
+              !entry.fragment
+            ? branchTypeHint(entry.schema)
+            : {}
+        : entry.schema,
       conditions: entry.conditions.filter(
         (condition) => !known.includes(condition),
       ),
@@ -183,9 +156,6 @@ export function compileSchema(schema: Schema): CompiledTemplate {
       } else bind(entry, template, parent, depth);
     }
 
-    const shapes = declarations.filter(
-      ({ fragment, controlGroup }) => !fragment && !controlGroup,
-    );
     const common =
       shapes[0]?.conditions.filter((condition) =>
         shapes.every(({ conditions }) => conditions.includes(condition)),
@@ -198,13 +168,24 @@ export function compileSchema(schema: Schema): CompiledTemplate {
     for (const declaration of declarations) {
       if (declaration.controlGroup) continue;
       for (const [index, [key, child]] of Object.entries(
-        record(declaration.schema.properties ?? {}, 'properties'),
+        schemaRecord(declaration.schema.properties ?? {}, 'properties'),
       ).entries()) {
         const inputs = properties.get(key) ?? [];
         properties.set(key, inputs);
         const group = fragmentControls(declaration, depth);
         if (group) inputs.push(group);
-        inputs.push(childInput(declaration, 'properties', index, key, child));
+        const input = childInput(declaration, 'properties', index, key, child);
+        const discriminator = input.conditions.findIndex(
+          (condition) =>
+            condition.depth === depth && condition.discriminatorName === key,
+        );
+        if (discriminator >= 0) {
+          inputs.push(input, {
+            ...input,
+            conditions: input.conditions.slice(0, discriminator),
+            declarationOnly: true,
+          });
+        } else inputs.push(input);
       }
       const { prefixItems, items } = declaration.schema;
       if (prefixItems !== undefined) {
@@ -221,10 +202,11 @@ export function compileSchema(schema: Schema): CompiledTemplate {
       if (items !== undefined && items !== false) {
         const inputs = properties.get(REPEATED_ITEM) ?? [];
         inputs.push({
-          schema: record(items, 'items'),
+          schema: schemaRecord(items, 'items'),
           schemaPath: append(declaration.schemaPath, 'items'),
           rank: [...declaration.rank, 0, 0],
           conditions: declaration.conditions,
+          declarationOnly: declaration.declarationOnly,
         });
         properties.set(REPEATED_ITEM, inputs);
       }
@@ -351,127 +333,6 @@ export function compileSchema(schema: Schema): CompiledTemplate {
 }
 
 /**
- * Expand the fragments authoring contributions at this same field.
- * @param input - One field or fragment.
- * @param depth - Data depth at which its conditions read the host.
- * @param resolve - Access to reference targets in the original document.
- * @param visiting - Authored schemas expanded at this same slot.
- * @returns Contributions in collection preorder, before vector comparison.
- */
-function collect(
-  input: SchemaDeclaration,
-  depth: number,
-  resolve: ReturnType<typeof localReferences>,
-  visiting: readonly string[] = [],
-): SchemaDeclaration[] {
-  const { schema, schemaPath, rank } = input;
-  if (visiting.includes(schemaPath)) return [];
-  for (const key of Object.keys(schema))
-    if (!fieldKeywords.includes(key)) throw new OutsideReferenceError(key);
-  const references: SchemaDeclaration[] = [];
-  for (let source = input; hasOwnProperty(source.schema, '$ref'); ) {
-    if (typeof source.schema.$ref !== 'string')
-      throw new OutsideReferenceError('$ref');
-    const next = resolve(source.schema.$ref, source.schemaPath);
-    if (
-      next.schemaPath === schemaPath ||
-      visiting.includes(next.schemaPath) ||
-      references.some((item) => item.schemaPath === next.schemaPath)
-    )
-      break;
-    source = { ...source, ...next };
-    references.push(source);
-  }
-  const conditions = [...input.conditions];
-  if (!input.controlGroup)
-    for (const source of [input, ...references]) {
-      const controls = record(source.schema.controls ?? {}, 'controls');
-      const path = append(append(source.schemaPath, 'controls'), 'active');
-      if (
-        hasOwnProperty(controls, 'active') &&
-        !conditions.some(
-          (condition) =>
-            condition.depth === depth && condition.schemaPath === path,
-        )
-      )
-        conditions.push({
-          kind: 'active',
-          schemaPath: path,
-          depth,
-          expression: compileExpression(controls.active, 'active'),
-        });
-    }
-  const current = { ...input, conditions };
-  const stack = [...visiting, schemaPath];
-  const result: SchemaDeclaration[] = [current];
-  if (references[0])
-    result.push(
-      ...collect(
-        {
-          ...current,
-          schema: references[0].schema,
-          schemaPath: references[0].schemaPath,
-          reference: true,
-        },
-        depth,
-        resolve,
-        stack,
-      ),
-    );
-  if (schema.allOf !== undefined) {
-    if (!Array.isArray(schema.allOf)) throw new OutsideReferenceError('allOf');
-    schema.allOf.forEach((fragment, index) => {
-      if (fragment === false) return;
-      result.push(
-        ...collect(
-          {
-            schema: record(fragment, 'allOf'),
-            schemaPath: append(append(schemaPath, 'allOf'), String(index)),
-            rank: [...rank, 1, index],
-            conditions: current.conditions,
-            fragment: true,
-          },
-          depth,
-          resolve,
-          stack,
-        ),
-      );
-    });
-  }
-  if (hasOwnProperty(schema, 'if')) {
-    const expression = compileCondition(schema.if);
-    for (const [index, keyword] of ['then', 'else'].entries()) {
-      const branch = schema[keyword];
-      if (branch === undefined || branch === false) continue;
-      result.push(
-        ...collect(
-          {
-            schema: record(branch, keyword),
-            schemaPath: append(schemaPath, keyword),
-            rank: [...rank, 2, index],
-            conditions: [
-              ...current.conditions,
-              {
-                kind: 'if',
-                schemaPath: append(schemaPath, 'if'),
-                depth,
-                expression,
-                isNegated: index === 1,
-              },
-            ],
-            fragment: true,
-          },
-          depth,
-          resolve,
-          stack,
-        ),
-      );
-    }
-  }
-  return result;
-}
-
-/**
  * Collect controls of a fragment for each declared direct child.
  * @param declaration - Fragment owning the corresponding property declaration.
  * @param depth - Data depth of the owning fragment.
@@ -482,7 +343,7 @@ function fragmentControls(
   depth: number,
 ): SchemaDeclaration | undefined {
   if (!declaration.fragment) return;
-  const controls = record(declaration.schema.controls ?? {}, 'controls');
+  const controls = schemaRecord(declaration.schema.controls ?? {}, 'controls');
   const { active, ...settings } = controls;
   if (!Object.keys(settings).length) return;
   validateChildControls(settings);
@@ -505,12 +366,12 @@ function bindFields(
   properties: Map<ChildName, SchemaDeclaration[]>,
   depth: number,
 ): void {
-  const controls = record(declaration.schema.controls ?? {}, 'controls');
+  const controls = schemaRecord(declaration.schema.controls ?? {}, 'controls');
   if (controls.fields === undefined) return;
   if (declaration.fragment || !Array.isArray(controls.fields))
     throw new OutsideReferenceError('fields');
   for (const [index, item] of controls.fields.entries()) {
-    const entry = record(item, 'fields');
+    const entry = schemaRecord(item, 'fields');
     const path = append(
       append(
         append(append(declaration.schemaPath, 'controls'), 'fields'),
@@ -518,7 +379,7 @@ function bindFields(
       ),
       'controls',
     );
-    const values = record(entry.controls ?? {}, 'controls');
+    const values = schemaRecord(entry.controls ?? {}, 'controls');
     validateChildControls(values);
     if (!Array.isArray(entry.targets))
       throw new OutsideReferenceError('targets');
@@ -596,10 +457,11 @@ function childInput(
   child: Value,
 ): SchemaDeclaration {
   return {
-    schema: record(child, keyword),
+    schema: schemaRecord(child, keyword),
     schemaPath: append(append(owner.schemaPath, keyword), key),
     rank: [...owner.rank, 0, index],
     conditions: owner.conditions,
+    declarationOnly: owner.declarationOnly,
   };
 }
 
@@ -619,16 +481,4 @@ function validateChildControls(controls: Schema): void {
       ].includes(name)
     )
       throw new OutsideReferenceError(name);
-}
-
-/**
- * Validate a schema container before inspecting it.
- * @param value - Authored input.
- * @param keyword - Position reported when input is malformed.
- * @returns Inspectable object or the unrestricted true schema.
- */
-function record(value: Value, keyword: string): Schema {
-  if (value === true) return {};
-  if (!isRecord(value)) throw new OutsideReferenceError(keyword);
-  return value;
 }

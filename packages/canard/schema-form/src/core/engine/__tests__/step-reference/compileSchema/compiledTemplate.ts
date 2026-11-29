@@ -14,6 +14,8 @@ export interface ScopedCondition {
   isNegated?: boolean;
   /** Conditions that must hold before this condition can admit its declaration. */
   appliesWhen?: readonly ScopedCondition[];
+  /** Sibling field whose emitted tag selects this alternative. */
+  discriminatorName?: string;
 }
 
 /** A schema contribution before its facets are assembled for Solve. */
@@ -32,6 +34,8 @@ export interface SchemaDeclaration {
   fragment?: boolean;
   /** Contribution reached through a reference at the same field position. */
   reference?: boolean;
+  /** Shape hint from a disjunction without an explicit selector. */
+  declarationOnly?: boolean;
 }
 
 /** A reference template with the authored declarations available for inspection. */

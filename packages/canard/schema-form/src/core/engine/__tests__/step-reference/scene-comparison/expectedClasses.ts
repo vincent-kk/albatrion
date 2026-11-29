@@ -75,19 +75,19 @@ requirements/rankAcrossWaves.ts | order attack M10 | sequential | unset | differ
 requirements/rewrittenDerivedTargets.ts | pass attack P5 | sequential | same
 requirements/rewrittenDerivedTargets.ts | pass attack P5 | fresh | same
 requirements/ruleKindOrder.ts | order attack M1 | sequential | unset | same
-requirements/ruleKindOrder.ts | order attack M3 | sequential | outside
+requirements/ruleKindOrder.ts | order attack M3 | sequential | differs
 requirements/ruleKindOrder.ts | order attack M8 | sequential | unset | same
-requirements/ruleKindOrder.ts | order attack N5 | sequential | outside
+requirements/ruleKindOrder.ts | order attack N5 | sequential | same
 requirements/ruleKindOrder.ts | pass attack P1 | sequential | unset | same
-requirements/ruleKindOrder.ts | pass attack P2 | sequential | outside
+requirements/ruleKindOrder.ts | pass attack P2 | sequential | same
 requirements/ruleKindOrder.ts | model attack C3 | sequential | same
 requirements/ruleKindOrder.ts | model audit F1 | sequential | unset | same
 requirements/sharedItemDeclarations.ts | pass attack P7 | sequential | unset | same
 requirements/stagedRules.ts | stage attack F1 | sequential | unset | same
-requirements/stagedRules.ts | stage attack F3 | sequential | outside
+requirements/stagedRules.ts | stage attack F3 | sequential | same
 requirements/stagedRules.ts | stage attack F4 | sequential | same
 requirements/stagedRules.ts | stage attack F5 | sequential | same
-requirements/termination.ts | order attack M5B | sequential | outside
+requirements/termination.ts | order attack M5B | sequential | same
 requirements/termination.ts | order attack M6 | sequential | same
 requirements/termination.ts | order attack M7 | sequential | unset | same
 requirements/termination.ts | order attack M11 | sequential | error differs

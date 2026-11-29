@@ -4,19 +4,14 @@ import { OutsideReferenceError } from './OutsideReferenceError';
 import { play } from './play';
 import { step } from './step';
 
-it.each([
-  'oneOf',
-  'anyOf',
-  '$ref',
-  'discriminator',
-  'virtual',
-  'context',
-  'reset',
-])('rejects the schema keyword %s by name', (keyword) => {
-  const run = () => play({ properties: { p: { [keyword]: [] } } }, {});
-  expect(run).toThrow(OutsideReferenceError);
-  expect(run).toThrow('Outside the reference: ' + keyword);
-});
+it.each(['$ref', 'discriminator', 'virtual', 'context', 'reset'])(
+  'rejects the schema keyword %s by name',
+  (keyword) => {
+    const run = () => play({ properties: { p: { [keyword]: [] } } }, {});
+    expect(run).toThrow(OutsideReferenceError);
+    expect(run).toThrow('Outside the reference: ' + keyword);
+  },
+);
 
 it('ignores field validation while rejecting an unsupported condition test', () => {
   const schema = {

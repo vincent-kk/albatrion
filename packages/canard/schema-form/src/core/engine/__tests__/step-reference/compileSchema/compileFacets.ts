@@ -35,6 +35,8 @@ export function compileFacets(
   for (const [key, value] of Object.entries(controls)) {
     switch (key) {
       case 'active':
+      case 'fields':
+      case 'discriminator':
         break;
       case 'watch':
         if (typeof value === 'string') break;
