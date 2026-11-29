@@ -51,6 +51,10 @@ it('drops a branch on its first throw and when a previously true gate throws', a
       `3 ${FormErrorCode.ExpressionThrew}`,
     ],
   });
+  expect(observation.reports).toEqual([
+    `error ${FormErrorCode.ExpressionThrew} load`,
+    `error ${FormErrorCode.ExpressionThrew} write`,
+  ]);
 });
 
 it('keeps a held formula value and discards a throwing handler while other rules write', () => {
