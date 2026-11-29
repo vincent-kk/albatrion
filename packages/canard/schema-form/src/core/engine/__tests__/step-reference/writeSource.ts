@@ -25,6 +25,8 @@ export interface WriteContext {
   defaultMode?: 'fill' | 'initial';
   /** A caller merge preserves omitted object keys. */
   isMerge?: boolean;
+  /** Departure handles established descendants with their own settings. */
+  preserveChildSources?: true;
 }
 
 /**
@@ -118,7 +120,9 @@ function replace(
     if (Array.isArray(value)) {
       slot.raw = [];
       slot.itemCount = value.length;
-      const next = new Map<string, Slot>();
+      const next = new Map<string, Slot>(
+        context.preserveChildSources ? slot.children : undefined,
+      );
       const itemContext = context.isMerge
         ? { ...context, isMerge: false }
         : context;
@@ -127,18 +131,23 @@ function replace(
         if (!item) throw new OutsideReferenceError('prefixItems: list tail');
         const name = String(index);
         const target = append(path, name);
+        const existing = slot.children.get(name);
         const child =
-          slot.children.get(name) ??
-          createSlot(item, context.allocate, context.lineage);
+          existing ?? createSlot(item, context.allocate, context.lineage);
+        if (context.preserveChildSources && existing) continue;
+        const childContext = context.preserveChildSources
+          ? { ...itemContext, preserveChildSources: undefined }
+          : itemContext;
         if (index < value.length)
-          replace(child, item, target, value[index], itemContext);
-        else if (!context.defaultMode) omit(child, item, target, itemContext);
+          replace(child, item, target, value[index], childContext);
+        else if (!context.defaultMode) omit(child, item, target, childContext);
         next.set(name, child);
       }
       slot.children = next;
     } else {
       slot.raw = context.isMerge ? mergeValue(slot.raw, value) : value;
       slot.itemCount = undefined;
+      if (context.preserveChildSources) return;
       for (const [name, child] of slot.children) {
         const index = Number(name);
         const item = template.prefixItems?.[index];
@@ -164,6 +173,7 @@ function replace(
         ? mergeValue(slot.raw, extras)
         : extras
     : value;
+  if (context.preserveChildSources) return;
   for (const [name, child] of slot.children) {
     const childTemplate = template.properties.get(name);
     if (!childTemplate) continue;

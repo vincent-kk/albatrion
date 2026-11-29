@@ -136,7 +136,7 @@ it('later whole writes compare against newly written gated items', () => {
   expect(sBatch.readings.get('/arr')?.output).toEqual([{ y: 1 }]);
 });
 
-it('departing parents scrub previously hidden descendants', () => {
+it('preserves sources of previously hidden descendants when their parent leaves', () => {
   const structure = {
     properties: {
       open: { type: 'boolean' },
@@ -189,8 +189,8 @@ it('departing parents scrub previously hidden descendants', () => {
         { path: '/unlock', value: true },
       ],
     });
-    expect(closed.readings.get('/box/secret')?.keptSource).toBeUndefined();
-    expect(reopened.readings.get('/box/secret')?.output).toBeUndefined();
+    expect(closed.readings.get('/box/secret')?.keptSource).toBe('kept');
+    expect(reopened.readings.get('/box/secret')?.output).toBe('kept');
     expect(reopened.readings.get('/box/shown')?.output).toBe(shown);
   }
 });

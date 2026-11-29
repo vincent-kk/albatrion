@@ -1,9 +1,7 @@
-import { atOrBelow } from './atOrBelow';
 import { isArrayLeaf } from './isArrayLeaf';
 import { isArrayTemplate } from './isArrayTemplate';
 import type { Projection } from './project';
-import { resolveInactiveSource } from './retire/resolveInactiveSource';
-import { shouldUnsetOnDeparture } from './retire/shouldUnsetOnDeparture';
+import { applyDepartureSources } from './retire/applyDepartureSources';
 import type {
   DeclarationFailure,
   Field,
@@ -12,7 +10,6 @@ import type {
   Slot,
   State,
 } from './types';
-import { writeSource } from './writeSource';
 
 /**
  * Apply the operation boundary's liveness policy after the final Solve.
@@ -67,41 +64,16 @@ export function retire(
         );
     }
   }
-  const treated: string[] = [];
-  for (const field of automatic === 'on' ? fields : []) {
-    const { slot } = field;
-    if (live.has(slot.id) || !start.get(slot.instance)?.isLive) continue;
-    if (treated.some((path) => atOrBelow(path, field.path))) continue;
-    const facets = before?.departureSettings?.get(slot.instance);
-    const shouldUnset = shouldUnsetOnDeparture(
+  if (automatic === 'on' && before)
+    applyDepartureSources(
+      fields,
+      live,
+      start,
       before,
-      field,
-      facets?.unsetOnInactive,
+      allocate,
+      listeners,
       recordFailure,
     );
-    const inactiveValue = shouldUnset
-      ? undefined
-      : resolveInactiveSource(
-          before,
-          field,
-          facets?.inactiveValue,
-          facets?.inactiveValuePath,
-          listeners?.get(slot.instance),
-          recordFailure,
-        );
-    if (shouldUnset || inactiveValue !== undefined) {
-      writeSource(
-        slot,
-        field.template,
-        {
-          path: '',
-          value: inactiveValue,
-        },
-        { before: new Map(), allocate, lineage: new Map() },
-      );
-      treated.push(field.path);
-    }
-  }
   for (const key of memory.keys.keys())
     if (!live.has(key)) memory.keys.delete(key);
   for (const key of memory.marks) if (!live.has(key)) memory.marks.delete(key);
