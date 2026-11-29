@@ -70,13 +70,8 @@ export const stagedRuleEntries: readonly RequirementEntry[] = [
       steps: [{ set: '/a', value: 1 }],
       probes: ['thrown', 'value /k', 'value /h/val'],
       modes: ['sequential'],
-      state: 'known',
+      state: 'expected',
       expected: { thrown: [], 'value /k': 1, 'value /h/val': 42 },
-      difference:
-        'The first write recreates the node addressed by the second write, which is lost.',
-      known: {
-        sequential: { thrown: [], 'value /k': 1, 'value /h/val': undefined },
-      },
     },
   },
   {

@@ -237,7 +237,7 @@ export const terminationEntries: readonly RequirementEntry[] = [
       modes: ['sequential'],
       state: 'expected',
       expected: {
-        thrown: [`load ${FormErrorCode.RecursiveShapeDiverged}`],
+        thrown: [`load ${FormErrorCode.BudgetExceeded}`],
         budget: 'default',
         iterations: undefined,
       },
