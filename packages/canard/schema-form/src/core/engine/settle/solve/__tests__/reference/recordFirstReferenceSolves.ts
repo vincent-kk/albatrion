@@ -16,6 +16,8 @@ type ReferenceWrite = typeof writeSource;
 type ObserveFirst = (state: State, facts: FirstSolveFacts) => void;
 
 let observe: ObserveFirst | undefined;
+let observeInherited: ObserveFirst | undefined;
+let applyingDerived = false;
 let captured: WeakSet<object>;
 let pending: WeakMap<
   Parameters<ReferenceWrite>[0],
@@ -28,7 +30,7 @@ vi.mock(
     const actual = await importOriginal<{ writeSource: ReferenceWrite }>();
     const record: ReferenceWrite = (sources, template, write, options) => {
       actual.writeSource(sources, template, write, options);
-      if (!observe) return;
+      if (!observe || applyingDerived) return;
       const writes = pending.get(sources) ?? [];
       writes.push({ ...write, lineage: new Map(options.lineage) });
       pending.set(sources, writes);
@@ -42,8 +44,15 @@ vi.mock(
   async (importOriginal) => {
     const actual = await importOriginal<{ solveInputLayout: SolveLayout }>();
     const record: SolveLayout = (work, input) => {
-      if (observe && !captured.has(input)) {
-        captured.add(input);
+      if (!observe) return actual.solveInputLayout(work, input);
+      const first = !captured.has(input);
+      const listener = first
+        ? observe
+        : work.lineage.size
+          ? observeInherited
+          : undefined;
+      captured.add(input);
+      if (listener) {
         const fields = listFields(input.template, input.sources);
         const committed = new Map<string, Reading>();
         let nextInstance = Math.max(0, ...work.prior.keys()) + 1;
@@ -53,7 +62,7 @@ vi.mock(
           if (previous !== undefined) committed.set(path, previous);
         }
         const loadInitial = input.solveContext.loadInitial;
-        observe(
+        listener(
           {
             sources: input.sources,
             nextInstance,
@@ -72,7 +81,13 @@ vi.mock(
           },
         );
       }
-      return actual.solveInputLayout(work, input);
+      pending.delete(input.sources);
+      applyingDerived = true;
+      try {
+        return actual.solveInputLayout(work, input);
+      } finally {
+        applyingDerived = false;
+      }
     };
     return { ...actual, solveInputLayout: record };
   },
@@ -82,19 +97,23 @@ vi.mock(
  * Observe real caller writes and the beginning of Solve before any reference advance.
  * @param operation - Synchronous reference step or batch
  * @param onSolve - Read-only comparison run before the reference continues
+ * @param onInherited - Optional comparison after a reaction write carrying lineage
  * @returns The unchanged reference result for generating the next caller state
  */
 export const recordFirstReferenceSolves = <Result>(
   operation: () => Result,
   onSolve: ObserveFirst,
+  onInherited?: ObserveFirst,
 ): Result => {
   if (observe) throw new Error('First Solve observers cannot nest');
   observe = onSolve;
+  observeInherited = onInherited;
   captured = new WeakSet();
   pending = new WeakMap();
   try {
     return operation();
   } finally {
     observe = undefined;
+    observeInherited = undefined;
   }
 };

@@ -24,6 +24,7 @@ import { selectDeclarations } from '../selection/selectDeclarations';
 import { readFieldSource } from '../source/readFieldSource';
 import { readFoldProjection } from '../source/readFoldProjection';
 import { readSelectedSourceValue } from '../source/readSelectedSourceValue';
+import { wasSupplied } from '../source/wasSupplied';
 import { assembleArray } from './assembleArray';
 import { assembleObject } from './assembleObject';
 import { interpretFieldSource } from './interpretFieldSource';
@@ -166,7 +167,8 @@ export const projectField = (
   const isDeferred =
     parent?.ancestors.has(template.schemaPath) &&
     !hasSuppliedShape &&
-    !state.recursivePositions.has(source.slot);
+    !state.recursivePositions.has(source.slot) &&
+    !wasSupplied(state.input.provenance, path);
   const ancestors = new Set(parent?.ancestors).add(template.schemaPath);
   const discoverChildren =
     template.strategy === 'branch' &&
