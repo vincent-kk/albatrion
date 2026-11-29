@@ -1,3 +1,8 @@
+import {
+  PointerOperator,
+  readPointerSegment,
+} from '@/schema-form/helpers/jsonPointer';
+
 import type { ModelData } from '../../../types/modelData';
 import type { Equation } from '../../types/equation';
 import type { ProjectedField } from '../../types/projectedField';
@@ -20,7 +25,7 @@ export const readEquationInputs = (
   root: ProjectedField,
 ): readonly ModelData[] => {
   const inputs = equation.rule.reads.map((path) =>
-    path === '@'
+    readPointerSegment(path, 0) === PointerOperator.Context
       ? state.input.context
       : equation.kind === 'gate'
         ? readConditionInput(root, equation.rule, path)

@@ -1,5 +1,6 @@
 import {
   appendSegment,
+  parsePointerSegments,
   resolvePointer,
 } from '@/schema-form/helpers/jsonPointer';
 
@@ -26,7 +27,8 @@ export const bindGate = (
   let host = target;
   if (isAtOrBelow(gate.hostPath, declaration.path)) {
     const climbs =
-      declaration.path.slice(gate.hostPath.length).split('/').length - 1;
+      parsePointerSegments(declaration.path).length -
+      parsePointerSegments(gate.hostPath).length;
     for (let level = 0; level < climbs; level++)
       host = resolvePointer(host, '..');
   } else host = gate.hostPath;

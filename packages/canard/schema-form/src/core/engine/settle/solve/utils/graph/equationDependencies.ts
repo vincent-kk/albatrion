@@ -1,3 +1,8 @@
+import {
+  PointerOperator,
+  readPointerSegment,
+} from '@/schema-form/helpers/jsonPointer';
+
 import type { Equation } from '../../types/equation';
 import type { ProjectedField } from '../../types/projectedField';
 import { isAtOrBelow } from '../selection/isAtOrBelow';
@@ -29,7 +34,7 @@ export const equationDependencies = (
         if (
           reader.rule.reads.some(
             (path) =>
-              path !== '@' &&
+              readPointerSegment(path, 0) !== PointerOperator.Context &&
               (reader.kind === 'gate' && reader.rule.rawTarget === path
                 ? isAtOrBelow(target, path) &&
                   (target !== path ||

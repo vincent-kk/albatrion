@@ -1,3 +1,9 @@
+import {
+  isDescendantPath,
+  parsePointerSegments,
+  readFormattedPointerSegment,
+} from '@/schema-form/helpers/jsonPointer';
+
 import { isCanonicalArrayIndex } from '../../../../utils/paths/isCanonicalArrayIndex';
 
 /**
@@ -13,11 +19,14 @@ export const hasTrailingReadInfluence = (
   trimmed: readonly string[],
 ): boolean =>
   trimmed.some((array) => {
-    const prefix = array + '/';
-    if (!reader.startsWith(prefix) || !writer.startsWith(prefix)) return false;
-    const readIndex = reader.slice(prefix.length).split('/', 1)[0];
-    const writeIndex = writer.slice(prefix.length).split('/', 1)[0];
+    if (!isDescendantPath(reader, array) || !isDescendantPath(writer, array))
+      return false;
+    const offset = parsePointerSegments(array).length;
+    const readIndex = readFormattedPointerSegment(reader, offset);
+    const writeIndex = readFormattedPointerSegment(writer, offset);
     return (
+      readIndex !== undefined &&
+      writeIndex !== undefined &&
       isCanonicalArrayIndex(readIndex) &&
       isCanonicalArrayIndex(writeIndex) &&
       Number(writeIndex) >= Number(readIndex)

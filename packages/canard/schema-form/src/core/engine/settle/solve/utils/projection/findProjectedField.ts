@@ -1,3 +1,5 @@
+import { isDescendantPath } from '@/schema-form/helpers/jsonPointer';
+
 import type { ProjectedField } from '../../types/projectedField';
 
 /**
@@ -15,7 +17,7 @@ export const findProjectedField = (
     const field = pending.pop();
     if (!field?.isLive) continue;
     if (field.pointer === pointer) return field;
-    if (pointer.startsWith(field.pointer + '/'))
+    if (isDescendantPath(pointer, field.pointer))
       pending.push(...field.children);
   }
   return undefined;

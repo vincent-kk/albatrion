@@ -1,6 +1,10 @@
 import { isPlainObject } from '@winglet/common-utils/filter';
 
 import { FormErrorCode, SchemaFormError } from '@/schema-form/errors';
+import {
+  PointerOperator,
+  readPointerSegment,
+} from '@/schema-form/helpers/jsonPointer';
 
 import type { ModelData } from '../../../types/modelData';
 import type { BoundGate } from '../../types/boundGate';
@@ -60,7 +64,7 @@ export const evaluateCondition = (
       };
     }
     const values = occurrence.reads.map((path) =>
-      path === '@'
+      readPointerSegment(path, 0) === PointerOperator.Context
         ? state.input.context
         : readConditionInput(root, occurrence, path),
     );

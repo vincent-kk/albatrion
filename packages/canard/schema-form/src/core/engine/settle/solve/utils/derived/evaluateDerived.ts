@@ -1,7 +1,11 @@
 import { equals } from '@winglet/common-utils/object';
 
 import { FormErrorCode, SchemaFormError } from '@/schema-form/errors';
-import { appendSegment } from '@/schema-form/helpers/jsonPointer';
+import {
+  PointerOperator,
+  appendSegment,
+  readPointerSegment,
+} from '@/schema-form/helpers/jsonPointer';
 
 import type { ModelData } from '../../../types/modelData';
 import type { BoundDerived } from '../../types/boundDerived';
@@ -39,7 +43,9 @@ export const evaluateDerived = (
     return undefined;
   const { input } = state;
   const read = (path: string): ModelData =>
-    path === '@' ? input.context : readOutput(root.output, path);
+    readPointerSegment(path, 0) === PointerOperator.Context
+      ? input.context
+      : readOutput(root.output, path);
   const key = {
     declaration: rule.expression.schemaPath,
     inputs: rule.reads.map(read),

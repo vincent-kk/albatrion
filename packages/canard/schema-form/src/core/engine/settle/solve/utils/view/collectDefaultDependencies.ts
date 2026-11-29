@@ -1,4 +1,8 @@
-import { appendSegment } from '@/schema-form/helpers/jsonPointer';
+import {
+  PointerOperator,
+  appendSegment,
+  readPointerSegment,
+} from '@/schema-form/helpers/jsonPointer';
 
 import type {
   DefaultDependency,
@@ -39,7 +43,7 @@ export const collectDefaultDependencies = (
       const direct = addresses.filter(({ pointer }) =>
         equation.rule.reads.some(
           (path) =>
-            path !== '@' &&
+            readPointerSegment(path, 0) !== PointerOperator.Context &&
             (isAtOrBelow(path, pointer) || isAtOrBelow(pointer, path)),
         ),
       );
