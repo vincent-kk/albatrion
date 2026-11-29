@@ -183,13 +183,23 @@ write gate ← 'fail'                    →  branch leaves: source 'replacement
 
 ### Defaults, one at a time
 
-A candidate is a field that appeared in this operation (not live in `x₀`; in a load scope every field), is live, has an empty place, has no mark, and has a selected default other than `⊥`. A scalar's place is empty when its value is `⊥`; a container's when it has no own source presence, independently of its composed output. In a load scope a compatible container default also fills uncovered entries that the protected extent permits. An existing field that a later selection gives a default is not a candidate.
+A pending place belongs to a current field whose instance was not live at entry (empty baseline in load scope), whose slot is unmarked and whose place is empty. Existing array positions outside load scope are excluded, even upon re-entry. For templates with declared properties, a base type list containing object, or a base type list containing array without addressed items, use the computed value if present, otherwise the base. For an addressed array with absent base and an empty local list, use its computed value. Otherwise use the local value. Absence is empty, and a compound value in load scope can still receive entries.
 
-Candidate A comes after candidate B when B's field is an ancestor of A's field, or when A's choice depends on B's field: B's field is an input of a gate that can select a default for A's field or an ancestor of it, where "input" follows the read relation of `Solve` transitively through fields that can still receive a default (a field whose default a gate can select is an input of everything that reads it, whether or not it is a candidate yet). Depth alone orders nothing. Candidates that wait on each other in a cycle form one group; the next default is the first candidate (declaration order, then array position) whose group waits on no other pending group. Taking it consumes its mark whether or not the write is effective; an effective default write keeps its descendants' derived keys and solves again. A newly empty array position is eligible for a birth default; an existing position receives none when its array re-enters, even when its field starts a new lifetime (`exitPolicies.test.ts`).
+A live pending field with a defined selected default is a candidate only if its proposed write differs structurally from its solved output. In load scope take only the entries the default supplies within the protected extent, excluding those already initialized. If there are none, skip the field. Otherwise compare the supplied entries filled from the retained source of the selected kind, within the permitted extent. Outside load scope compare the selected default itself.
+
+Build the waiting relation on pending candidates and pending fields with a defined base default or a gate branch that supplies a default key. A field waits on a distinct field whose path contains its own, or whose path overlaps a read of a gate selecting a default for itself or an ancestor. Include equal paths and reads of every declaration in the gate’s Solve component and its transitive predecessors. Group mutually reachable fields. Inactive and equal-writing fields can carry a dependency through their group. A candidate is ready when no other reachable group contains a candidate. Choose the first ready field by declaration order, then nested array position. Mark it, charge its selected default, apply the write keeping descendants’ derived keys, protect its supplied entries in load scope, and solve again.
+
+```text
+properties: { a: { type: 'boolean' }, b: { type: 'number', default: 1, controls: { active: '../a !== true' } },
+  e: { type: 'object', default: {}, options: { omitEmpty: false } }, c: { type: 'number', controls: { derived: '../b' } } }
+allOf: [{ controls: { active: './e !== undefined' }, properties: { a: { default: true } } }]
+load {} → e outputs {} already; a and b are ready → a takes true → b leaves → { a: true, e: {} }
+```
+Only `a` has a mark. The gate reads `e`, but its group has no candidate. `equalReactionWrite.test.ts` checks the empty object’s output, absent source and absent mark.
 
 ### `injectTo`
 
-`injectTo` runs only when no default candidate is left. Defaults come first so a handler reads only solutions where every appearing field has had its default (data, then defaults, then rules). `x_seen` is the solved state this layer saw last (`x₀` at first). A rule instance, a pair (field instance, declaration), on a live field `n` fires when it is attached in `x` and was not attached in `x_seen` (the field appeared, or a gate attached the rule to a live field), or when its input differs between `x_seen` and `x`: the published reading at the address of `n`, which is always absent for a virtual group. Attachment is a reaction edge: a rule attached to an unchanged live field fires (`liveRuleAttachment.test.ts`).
+`injectTo` runs only when no default candidate is left. A handler reads the solution after the last effective default. `x_seen` is the solved state this layer saw last (`x₀` at first). A rule instance, a pair (field instance, declaration), on a live field `n` fires when it is attached in `x` and was not attached in `x_seen` (the field appeared, or a gate attached the rule to a live field), or when its input differs between `x_seen` and `x`: the published reading at the address of `n`, which is always absent for a virtual group. Attachment is a reaction edge: a rule attached to an unchanged live field fires (`liveRuleAttachment.test.ts`).
 
 A firing handler receives that input and a context with `dataPath`, `schemaPath`, `jsonSchema`, `parentValue`, `parentJSONSchema`, `rootValue`, `rootJSONSchema` and `context`, all from the same `x`. It returns an ordered list of `(path, value)`; an entry whose value is `undefined` writes nothing. A public write issued from inside a handler is refused with a warning. All rules of a layer read the same `x`.
 
@@ -233,9 +243,9 @@ Settle(σ, w):
   loop
     x := Solve(S, M, P) ;  P := x
     while a default candidate exists in x:
-      take the next one; consume its mark
-      if its write is effective:  S := S ⊕ default ;  x := Solve(S, M, P) ;  P := x
-    W := injects(x_seen, x)
+      mark the next candidate; if automatic writes are off: continue; otherwise charge it
+      S := S ⊕ proposed default write ;  x := Solve(S, M, P) ;  P := x
+    W := [] if automatic writes are off, otherwise injects(x_seen, x)
     if no write of W is effective:  break
     S := S ⊕ W ;  x_seen := x
   commit
@@ -282,7 +292,7 @@ Each attached `resetInteraction` predicate is evaluated once, on the committed s
 A load (initialization) is an ordinary operation from an empty baseline in its scope: every admitted field appears, so formulas, defaults and attached handlers are eligible under the input mode. One rule is added: **during a load a rule fills only what is empty; it never replaces an initial value.** An initial value is a value from the loaded data (`defaultValue`) or a schema default given during this load. So:
 
 - a derived field with an initial value keeps it, its rule's result is discarded for the whole load, and its key advances;
-- a derived field empty in the data with a selected default takes the default; with neither, it is computed;
+- a derived field empty in the data with a selected default defers its formula and takes the default only when chosen under Reactions; with neither, it is computed;
 - an `injectTo` write to a path holding an initial value is dropped; a write of an object or array is applied like a default: entries holding an initial value stay, empty ones are filled.
 
 A value a rule wrote into an empty place during the load is not an initial value; later rules of the same load may change it. After the load nothing of this rule remains.
