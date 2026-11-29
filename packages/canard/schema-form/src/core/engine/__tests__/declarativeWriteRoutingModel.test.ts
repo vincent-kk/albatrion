@@ -297,15 +297,16 @@ const model = (
     return exit(policy, named);
   }
   if (dimension === 'resetDetached') return exit(policy, caller);
-  // The exit policy of /outer/y runs first; the lower record then names y and the higher record
-  // replaces the whole /outer after it, so its value decides y and z under every policy.
+  // A later batch member preserves the hidden y when the whole write names only z.
   if (dimension === 'reverseRank')
     return {
       live: 'y0',
       outer:
         named !== undefined
           ? { '/outer/y': named, '/outer/z': 'hz' }
-          : { '/outer/z': 'hz' },
+          : isMerge
+            ? { '/outer/z': 'hz' }
+            : { '/outer/y': 'low', '/outer/z': 'hz' },
     };
   // The refused reset keeps the whole mark minus the key the later Merge names, written after the
   // barrier's exit policy, so y keeps the caller value under every policy and z the later value.

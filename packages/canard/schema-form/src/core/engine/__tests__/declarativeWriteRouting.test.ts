@@ -250,7 +250,7 @@ describe('a declarative value for an inactive address follows the caller value o
   });
 });
 
-describe('a declarative value for an inactive object replaces it whole, as the same caller write does (WRITE-079)', () => {
+describe('a virtual write preserves an omitted child of an inactive object (WRITE-079)', () => {
   it('a group rule naming an inactive object constituent', () => {
     const schema: AuthoredSchema = {
       type: 'object',
@@ -271,7 +271,7 @@ describe('a declarative value for an inactive object replaces it whole, as the s
     rule.find('/src')!.setValue('s');
     const caller = create(schema, DEFAULT);
     caller.find('/group')!.setValue([{ p: 'new' }, 'b1']);
-    expect(observe(rule).retained).toEqual({ '/a/p': 'new' });
+    expect(observe(rule).retained).toEqual({ '/a/p': 'new', '/a/q': 'q0' });
     expect(observe(rule).retained).toEqual(observe(caller).retained);
   });
 });
