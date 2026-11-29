@@ -158,7 +158,7 @@ describe('settled exit policy layers', () => {
     expect(readRetainedSlotSource(root, '/secret', 'string')).toBe('held');
   });
 
-  it('WRITE-032 fragment turning off applies to a departing declaration', () => {
+  it('WRITE-032 turning off a fragment keeps the departing child source under a live host', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -198,7 +198,7 @@ describe('settled exit policy layers', () => {
     expect(
       root.__childrenByName__?.addr?.__childrenByName__?.city?.source,
     ).toBe('C');
-    expect(hasRetainedSlotOwnSource(root, '/addr/zip', 'string')).toBe(false);
+    expect(hasRetainedSlotOwnSource(root, '/addr/zip', 'string')).toBe(true);
     expect(root.__childrenByName__?.addr?.extras).toEqual({ extra: 'E' });
   });
 
@@ -242,7 +242,7 @@ describe('settled exit policy layers', () => {
     expect(readRetainedSlotSource(root, '/branch/keep', 'string')).toBe('K');
   });
 
-  it('WRITE-034 fragment latent policy reaches previously absent descendants', () => {
+  it('WRITE-034 a departing fragment preserves sources of already inactive children', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -291,9 +291,7 @@ describe('settled exit policy layers', () => {
       FieldNodeWriteKind.Input,
       WriteOption.Overwrite,
     );
-    expect(hasRetainedSlotOwnSource(root, '/branch/drop', 'string')).toBe(
-      false,
-    );
+    expect(hasRetainedSlotOwnSource(root, '/branch/drop', 'string')).toBe(true);
     expect(readRetainedSlotSource(root, '/branch/keep', 'string')).toBe('K');
   });
 

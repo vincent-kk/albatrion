@@ -231,7 +231,7 @@ describe('settle exits and budgets', () => {
     ).toBe('K');
   });
 
-  it('WRITE-034 clears latent descendants of an exiting declaration with false override', () => {
+  it('WRITE-034 a departing host preserves sources of children already inactive', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -275,13 +275,11 @@ describe('settle exits and budgets', () => {
       FieldNodeWriteKind.Input,
       WriteOption.Overwrite,
     );
-    expect(hasRetainedSlotOwnSource(root, '/branch/drop', 'string')).toBe(
-      false,
-    );
+    expect(hasRetainedSlotOwnSource(root, '/branch/drop', 'string')).toBe(true);
     expect(readRetainedSlotSource(root, '/branch/keep', 'string')).toBe('K');
   });
 
-  it('WRITE-034 applies a departing declaration policy while its host stays live', () => {
+  it('WRITE-034 a host that stays live keeps the source of its departing child', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -325,7 +323,7 @@ describe('settle exits and budgets', () => {
     expect(
       root.__childrenByName__?.addr?.__childrenByName__?.zip,
     ).toBeUndefined();
-    expect(hasRetainedSlotOwnSource(root, '/addr/zip', 'string')).toBe(false);
+    expect(hasRetainedSlotOwnSource(root, '/addr/zip', 'string')).toBe(true);
   });
 
   it('WRITE-031 exit clearing leaves an exited object node extras unchanged', () => {

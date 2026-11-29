@@ -7,7 +7,7 @@ import { WriteOption } from '../../types/value';
 import { dispatchMount, onInactiveFieldNode } from '../../write';
 import { disposeFieldNodeTree } from '../utils/dispose/disposeFieldNodeTree';
 
-it('does not resolve a descendant whose clearing ancestor exits in a later wheel', () => {
+it('uses the departing descendant’s resolver before the ancestor policy', () => {
   const resolver = vi.fn(() => 'X');
   const { root } = makeFieldNodeTree({
     type: 'object',
@@ -29,10 +29,9 @@ it('does not resolve a descendant whose clearing ancestor exits in a later wheel
   root.setValue({ flag: true, open: true, group: { x: 'before' } });
   root.find('/flag')!.setValue(false);
   expect(root.find('/group')).toBeNull();
-  expect(resolver).not.toHaveBeenCalled();
-  expect(root.inactiveValues).toEqual([]);
+  expect(root.inactiveValues).toEqual([{ path: '/group/x', value: 'X' }]);
   root.find('/flag')!.setValue(true);
-  expect(root.find('/group/x')!.value).toBeUndefined();
+  expect(root.find('/group/x')!.value).toBe('X');
 });
 
 it('does not call exit functions when the form is disposed', () => {
