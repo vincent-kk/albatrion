@@ -15,14 +15,14 @@ const containers: readonly [string, ...string[]][] = [
 /** Issues shown beyond the truth under each validator and definition container. */
 const pinnedExtra: Readonly<Record<string, Readonly<Record<string, number>>>> =
   {
-    ajv6: { 'x-defs': 294, 'components/schemas': 294 },
+    ajv6: { 'x-defs': 288, 'components/schemas': 288 },
     'ajv6-separate': { 'x-defs': 419, 'components/schemas': 419 },
-    ajv7: { 'x-defs': 322, 'components/schemas': 322 },
-    'ajv7-separate': { 'x-defs': 470, 'components/schemas': 470 },
-    ajv8: { 'x-defs': 211, 'components/schemas': 211 },
-    'ajv8-separate': { 'x-defs': 311, 'components/schemas': 311 },
-    'ajv8-2020': { 'x-defs': 270, 'components/schemas': 270 },
-    'ajv8-2020-separate': { 'x-defs': 373, 'components/schemas': 373 },
+    ajv7: { 'x-defs': 316, 'components/schemas': 316 },
+    'ajv7-separate': { 'x-defs': 464, 'components/schemas': 464 },
+    ajv8: { 'x-defs': 206, 'components/schemas': 206 },
+    'ajv8-separate': { 'x-defs': 306, 'components/schemas': 306 },
+    'ajv8-2020': { 'x-defs': 266, 'components/schemas': 266 },
+    'ajv8-2020-separate': { 'x-defs': 369, 'components/schemas': 369 },
   };
 
 it.each(routeOracleValidators)(
