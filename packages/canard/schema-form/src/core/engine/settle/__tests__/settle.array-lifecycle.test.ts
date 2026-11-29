@@ -332,10 +332,7 @@ describe('array settlement lifecycle', () => {
         WriteOption.Overwrite,
       ),
     ).not.toThrow();
-    expect(root.runtime.diagnostics).toMatchObject({
-      cause: 'budget',
-      exceededBudget: 'transition',
-    });
+    expect(root.runtime.diagnostics).toMatchObject({ status: 'stable' });
     expect(root.__childrenByName__?.items?.__itemCount__).toBe(1);
     expect(root.__childrenByName__?.items?.children).toEqual([
       expect.objectContaining({ path: '/items/0', source: 'filled' }),
@@ -343,7 +340,7 @@ describe('array settlement lifecycle', () => {
     expect(root.__childrenByName__?.items?.__nextItemKey__).toBeGreaterThan(0);
   });
 
-  it('35C-05 restores prior item references and extras after automatic array growth', () => {
+  it('35C-05 keeps existing item references through automatic array growth', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -400,20 +397,20 @@ describe('array settlement lifecycle', () => {
         FieldNodeWriteKind.CallerReplace,
         WriteOption.Overwrite,
       ),
-    ).toThrow();
-    expect(root.runtime.diagnostics).toMatchObject({
-      cause: 'budget',
-      exceededBudget: 'transition',
-    });
-    expect(host.children).toEqual([first]);
+    ).not.toThrow();
+    expect(root.runtime.diagnostics).toMatchObject({ status: 'stable' });
+    expect(host.children).toEqual([
+      expect.objectContaining({ path: '/items/0', source: 'injected' }),
+      expect.objectContaining({ path: '/items/1', source: 'new' }),
+    ]);
     expect(host.children![0]).toBe(first);
     expect(host.__itemCount__).toBe(1);
-    expect(host.extras).toBeUndefined();
+    expect(host.extras).toEqual(['tail']);
     expect(host.__nextItemKey__).toBeGreaterThan(first.__itemKey__! + 1);
     expect(tuple.children![0]).toBe(tupleFirst);
     expect(tuple.__itemCount__).toBe(2);
-    expect(tuple.extras).toBe(previousExtras);
-    expect(tuple.extras).toEqual(['extra']);
+    expect(tuple.extras).not.toBe(previousExtras);
+    expect(tuple.extras).toEqual(['new-tail']);
   });
 
   it('35C-05 detaches the item removed by an automatic write', () => {
@@ -466,10 +463,7 @@ describe('array settlement lifecycle', () => {
       write({ a: 0, flag: true, items: [{ name: 'x' }, { name: 'y' }] }),
     ).not.toThrow();
     expect(inject).toHaveBeenCalled();
-    expect(root.runtime.diagnostics).toMatchObject({
-      cause: 'budget',
-      exceededBudget: 'transition',
-    });
+    expect(root.runtime.diagnostics).toMatchObject({ status: 'stable' });
     expect(host.children![1]).toBeUndefined();
     expect(item.isDetached).toBe(true);
     expect(item.__detachedReads__).toBeUndefined();

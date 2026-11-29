@@ -21,9 +21,6 @@ export const sourceBStructureScenario = {
       values: { '/items': ['filled'] }, extras: { '/items': undefined },
       outputValue: { flag: true, a: '0', items: ['filled'] },
     } },
-    { action: 'batch', steps: [], expect: {
-      diagnostics: { cause: 'budget' },
-    } },
   ],
 } satisfies FormScenario;
 

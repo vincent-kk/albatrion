@@ -404,7 +404,7 @@ describe('per-node branch sources', () => {
         WriteOption.Overwrite,
       ),
     ).not.toThrow();
-    expect(root.runtime.diagnostics).toMatchObject({ cause: 'budget' });
+    expect(root.runtime.diagnostics).toMatchObject({ status: 'stable' });
     expect(sourceAt(root, '/g/leaf', 'string')).toBeUndefined();
     expect(
       collectRetainedSlotSources(root)

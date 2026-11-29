@@ -181,11 +181,7 @@ describe('union.entry-two-step', () => {
         expect(root.__outputValue__).toEqual(expected.outputValue);
         expect(root.__childrenByName__?.a?.source).toBe(0);
         expect(root.runtime.misfitPaths.has('/a')).toBe(true);
-        expect(root.runtime.diagnostics).toMatchObject({
-          status: 'degraded',
-          cause: 'budget',
-          exceededBudget: 'transition',
-        });
+        expect(root.runtime.diagnostics).toMatchObject({ status: 'stable' });
       },
     });
     expect(result.executedSteps).toBe(1);

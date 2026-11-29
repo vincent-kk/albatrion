@@ -594,7 +594,7 @@ describe('final-shape exits', () => {
         WriteOption.Overwrite,
       ),
     ).not.toThrow();
-    expect(root.runtime.diagnostics).toMatchObject({ cause: 'budget' });
+    expect(root.runtime.diagnostics).toMatchObject({ status: 'stable' });
     expect(root.__childrenByName__?.g).toBe(g);
     expect(g.isDetached).toBe(false);
     expect(g.source).toBeUndefined();

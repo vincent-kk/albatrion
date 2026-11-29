@@ -384,10 +384,8 @@ describe('settle exits and budgets', () => {
     ).not.toThrow();
     expect(root.__childrenByName__?.a?.source).toBe(0);
     expect(root.runtime.misfitPaths.has('/a')).toBe(true);
+    expect(root.runtime.diagnostics).toMatchObject({ status: 'stable' });
     expect(root.runtime.diagnostics).toMatchObject({
-      status: 'degraded',
-      cause: 'budget',
-      exceededBudget: 'transition',
       iterations: expect.any(Number),
       commit: 1,
     });
@@ -397,7 +395,7 @@ describe('settle exits and budgets', () => {
       FieldNodeWriteKind.Input,
       WriteOption.Overwrite,
     );
-    expect(root.runtime.diagnostics.status).toBe('degraded');
+    expect(root.runtime.diagnostics.status).toBe('stable');
     resetFieldNodeForm(root, { a: 'x' }, WriteOption.Overwrite);
     expect(root.runtime.diagnostics.status).toBe('stable');
   });

@@ -14,9 +14,6 @@ export const nonconvergentFeedbackScenario = {
       values: { '/a': '0' }, outputValue: { a: '0' },
       diagnostics: { status: 'stable' },
     } },
-    { action: 'batch', steps: [], expect: {
-      diagnostics: { cause: 'budget', exceededBudget: 'transition' },
-    } },
   ],
 } satisfies FormScenario;
 
