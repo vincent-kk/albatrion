@@ -192,26 +192,26 @@ scenes/settlement.ts | settlement/presence-gate-reads-union-before-typing | sequ
 scenes/settlement.ts | settlement/presence-gate-reads-union-before-typing | fresh | same
 scenes/settlement.ts | settlement/root-gate-reads-grandchild-a-later-sibling-admits | sequential | same
 scenes/settlement.ts | settlement/root-gate-reads-grandchild-a-later-sibling-admits | fresh | same
-scenes/settlement.ts | settlement/root-gate-throws-on-a-grandchild-a-later-sibling-admits | sequential | outside
-scenes/settlement.ts | settlement/root-gate-throws-on-a-grandchild-a-later-sibling-admits-f-b-sub | sequential | outside
-scenes/settlement.ts | settlement/root-gate-throws-on-a-grandchild-a-later-sibling-admits-sub-f-b | sequential | outside
-scenes/settlement.ts | settlement/root-gate-throws-on-a-grandchild-a-later-sibling-admits-sub-b-f | sequential | outside
-scenes/settlement.ts | settlement/root-gate-throws-on-a-grandchild-a-later-sibling-admits-b-f-sub | sequential | outside
-scenes/settlement.ts | settlement/root-gate-throws-on-a-grandchild-a-later-sibling-admits-b-sub-f | sequential | outside
-scenes/settlement.ts | settlement/root-gate-throws-on-a-grandchild-a-later-sibling-admits-gate-before-type | sequential | outside
-scenes/settlement.ts | settlement/root-gate-throws-on-a-grandchild-a-later-sibling-admits-f-b-sub-gate-before-type | sequential | outside
-scenes/settlement.ts | settlement/root-gate-throws-on-a-grandchild-a-later-sibling-admits-sub-f-b-gate-before-type | sequential | outside
-scenes/settlement.ts | settlement/root-gate-throws-on-a-grandchild-a-later-sibling-admits-sub-b-f-gate-before-type | sequential | outside
-scenes/settlement.ts | settlement/root-gate-throws-on-a-grandchild-a-later-sibling-admits-b-f-sub-gate-before-type | sequential | outside
-scenes/settlement.ts | settlement/root-gate-throws-on-a-grandchild-a-later-sibling-admits-b-sub-f-gate-before-type | sequential | outside
-scenes/settlement.ts | settlement/root-gate-throws-on-a-grandchild-a-later-sibling-admits-type-before-gate | sequential | outside
-scenes/settlement.ts | settlement/root-gate-throws-on-a-grandchild-a-later-sibling-admits-f-b-sub-type-before-gate | sequential | outside
-scenes/settlement.ts | settlement/root-gate-throws-on-a-grandchild-a-later-sibling-admits-sub-f-b-type-before-gate | sequential | outside
-scenes/settlement.ts | settlement/root-gate-throws-on-a-grandchild-a-later-sibling-admits-sub-b-f-type-before-gate | sequential | outside
-scenes/settlement.ts | settlement/root-gate-throws-on-a-grandchild-a-later-sibling-admits-b-f-sub-type-before-gate | sequential | outside
-scenes/settlement.ts | settlement/root-gate-throws-on-a-grandchild-a-later-sibling-admits-b-sub-f-type-before-gate | sequential | outside
-scenes/settlement.ts | settlement/root-gate-throws-when-the-grandchild-stays-absent | sequential | outside
-scenes/settlement.ts | settlement/derived-reevaluates-successfully-after-a-default | sequential | outside
+scenes/settlement.ts | settlement/root-gate-throws-on-a-grandchild-a-later-sibling-admits | sequential | same
+scenes/settlement.ts | settlement/root-gate-throws-on-a-grandchild-a-later-sibling-admits-f-b-sub | sequential | same
+scenes/settlement.ts | settlement/root-gate-throws-on-a-grandchild-a-later-sibling-admits-sub-f-b | sequential | same
+scenes/settlement.ts | settlement/root-gate-throws-on-a-grandchild-a-later-sibling-admits-sub-b-f | sequential | same
+scenes/settlement.ts | settlement/root-gate-throws-on-a-grandchild-a-later-sibling-admits-b-f-sub | sequential | same
+scenes/settlement.ts | settlement/root-gate-throws-on-a-grandchild-a-later-sibling-admits-b-sub-f | sequential | same
+scenes/settlement.ts | settlement/root-gate-throws-on-a-grandchild-a-later-sibling-admits-gate-before-type | sequential | same
+scenes/settlement.ts | settlement/root-gate-throws-on-a-grandchild-a-later-sibling-admits-f-b-sub-gate-before-type | sequential | same
+scenes/settlement.ts | settlement/root-gate-throws-on-a-grandchild-a-later-sibling-admits-sub-f-b-gate-before-type | sequential | same
+scenes/settlement.ts | settlement/root-gate-throws-on-a-grandchild-a-later-sibling-admits-sub-b-f-gate-before-type | sequential | same
+scenes/settlement.ts | settlement/root-gate-throws-on-a-grandchild-a-later-sibling-admits-b-f-sub-gate-before-type | sequential | same
+scenes/settlement.ts | settlement/root-gate-throws-on-a-grandchild-a-later-sibling-admits-b-sub-f-gate-before-type | sequential | same
+scenes/settlement.ts | settlement/root-gate-throws-on-a-grandchild-a-later-sibling-admits-type-before-gate | sequential | same
+scenes/settlement.ts | settlement/root-gate-throws-on-a-grandchild-a-later-sibling-admits-f-b-sub-type-before-gate | sequential | same
+scenes/settlement.ts | settlement/root-gate-throws-on-a-grandchild-a-later-sibling-admits-sub-f-b-type-before-gate | sequential | same
+scenes/settlement.ts | settlement/root-gate-throws-on-a-grandchild-a-later-sibling-admits-sub-b-f-type-before-gate | sequential | same
+scenes/settlement.ts | settlement/root-gate-throws-on-a-grandchild-a-later-sibling-admits-b-f-sub-type-before-gate | sequential | same
+scenes/settlement.ts | settlement/root-gate-throws-on-a-grandchild-a-later-sibling-admits-b-sub-f-type-before-gate | sequential | same
+scenes/settlement.ts | settlement/root-gate-throws-when-the-grandchild-stays-absent | sequential | error as expected
+scenes/settlement.ts | settlement/derived-reevaluates-successfully-after-a-default | sequential | differs
 scenes/supportLimits.ts | support-limits/embedded-draft-changes-identifier-key | sequential | outside
 scenes/supportLimits.ts | support-limits/field-flips-its-own-presence | sequential | error differs
 scenes/supportLimits.ts | support-limits/error-names-the-loop-participants | sequential | error as expected

@@ -10,6 +10,7 @@ import { same } from './same';
 import type { Emission } from './traceTypes';
 import type {
   Call,
+  DeclarationFailure,
   Field,
   FormContext,
   Handler,
@@ -35,6 +36,8 @@ interface Context {
   calls: Call[];
   /** Explicit context shared during the solved layer. */
   context: FormContext;
+  /** Report a callback exception without poisoning other callbacks in this layer. */
+  recordFailure?: (failure: DeclarationFailure) => void;
   /** Optional schedule for the actual handler calls. */
   shuffle?: <T>(elements: readonly T[]) => T[];
 }
@@ -104,12 +107,22 @@ export function inject(
   for (const { field, handler, charge, value } of invocation) {
     const lineage = charge.spend();
     context.calls.push({ ...charge.member, value: structuredClone(value) });
-    const emitted = entries(
-      handler.run(
+    let returned: Value;
+    try {
+      returned = handler.run(
         structuredClone(value),
         handlerContext(field, projection, context.context),
-      ),
-    );
+      );
+    } catch (cause) {
+      context.recordFailure?.({
+        ...charge.member,
+        kind: 'inject',
+        schemaPath: handler.schemaPath,
+        cause,
+      });
+      continue;
+    }
+    const emitted = entries(returned);
     for (const [index, [path, input]] of emitted.entries())
       if (input !== undefined)
         emissions.push({

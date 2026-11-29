@@ -1,3 +1,5 @@
+import { clone } from '@winglet/common-utils/object';
+
 import { OutsideReferenceError } from './OutsideReferenceError';
 import { advanceDerived } from './advanceDerived';
 import { atOrBelow } from './atOrBelow';
@@ -29,6 +31,7 @@ import { solveLayout } from './solveLayout';
 import type { TraceListener } from './traceTypes';
 import type {
   Call,
+  DeclarationFailure,
   Field,
   Lineage,
   Operation,
@@ -99,13 +102,15 @@ export function step(
     ? initialSources(template, operation.value)
     : undefined;
   const memory: State['memory'] = baseline
-    ? structuredClone(baseline.memory)
+    ? clone(baseline.memory)
     : { keys: new Map(), marks: new Set() };
   const calls: Call[] = [];
+  const failures = new Map<string, DeclarationFailure>();
   const counts = new Map<string, number>();
   const refreshed = new Set<number>();
   let fields = listFields(template, sources);
   let prior = startByInstance;
+  let previousGates = baseline?.gateDecisions;
   let seen = prior;
   let whole = new Set<string>();
   let current: Solved | undefined;
@@ -149,7 +154,7 @@ export function step(
   } else throw new OutsideReferenceError(String(kind));
   if (!isEffective && baseline)
     return {
-      state: structuredClone(baseline),
+      state: clone(baseline),
       readings: structuredClone(baseline.failedReadings ?? start),
       calls,
     };
@@ -168,10 +173,9 @@ export function step(
       sources: callerSources,
       nextInstance: callerNext,
       memory:
-        resetPath === undefined || !baseline
-          ? memory
-          : structuredClone(baseline.memory),
+        resetPath === undefined || !baseline ? memory : clone(baseline.memory),
       committed: baseline?.committed ?? new Map<string, Reading>(),
+      gateDecisions: previousGates,
       failedReadings: first.projection.readings,
       context,
       loadSnapshot,
@@ -181,13 +185,15 @@ export function step(
       readings: first.projection.readings,
       calls,
       error: first.error,
+      ...failureReports(),
     };
   }
-  const firstState: State = structuredClone({
+  const firstState: State = clone({
     sources,
     nextInstance,
     memory,
     committed: first.projection.readings,
+    gateDecisions: previousGates,
     context,
     loadSnapshot,
   });
@@ -233,6 +239,7 @@ export function step(
       counts,
       calls,
       context,
+      recordFailure,
       shuffle: seed === 0 ? undefined : shuffle,
     });
     if (layer.error) return fallback(layer.error);
@@ -266,10 +273,37 @@ export function step(
     nextInstance,
     memory,
     committed,
+    gateDecisions: previousGates,
     context,
     loadSnapshot,
   };
-  return { state, readings: committed, calls };
+  return { state, readings: committed, calls, ...failureReports() };
+
+  /**
+   * Record at most one error for each declaration occurrence in this operation.
+   * @param failure - The exception and its authored location.
+   */
+  function recordFailure(failure: DeclarationFailure): void {
+    const key = JSON.stringify([failure.instance, failure.schemaPath]);
+    if (!failures.has(key)) failures.set(key, failure);
+  }
+
+  /**
+   * Publish operation-local reports in declaration order.
+   * @returns Reports when an evaluated declaration threw.
+   */
+  function failureReports(): Pick<Result, 'failures'> {
+    return failures.size === 0
+      ? {}
+      : {
+          failures: [...failures.values()].sort(
+            (a, b) =>
+              a.declaration - b.declaration ||
+              a.path.localeCompare(b.path) ||
+              a.schemaPath.localeCompare(b.schemaPath),
+          ),
+        };
+  }
 
   /**
    * Choose among current candidates while following intervening possible defaults.
@@ -305,6 +339,8 @@ export function step(
       sources,
       {
         previous: prior,
+        previousGates,
+        recordFailure,
         keys: memory.keys,
         whole,
         context,
@@ -333,6 +369,7 @@ export function step(
       }
     }
     prior = indexReadings(solved.projection.readings);
+    previousGates = solved.gateDecisions;
     advanceDerived(fields, solved.projection, memory, allocate, lineage);
     pruneCapacity(fields);
     fields = listFields(template, sources);
@@ -442,7 +479,13 @@ export function step(
    * @returns The first solved state and the operation's diagnostics.
    */
   function fallback(error: NonNullable<Result['error']>): Result {
-    return { state: firstState, readings: firstState.committed, calls, error };
+    return {
+      state: firstState,
+      readings: firstState.committed,
+      calls,
+      error,
+      ...failureReports(),
+    };
   }
 }
 

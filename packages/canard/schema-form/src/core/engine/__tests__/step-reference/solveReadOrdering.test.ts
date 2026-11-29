@@ -196,7 +196,7 @@ it('a full Solve restarts a mutually exclusive admission loop', () => {
   expect(result.readings.get('/b')?.keptSource).toBe(1);
 });
 
-it('the engine interprets the later selected type and keeps raw input', () => {
+it('interprets the shared allowed type and keeps the raw input', () => {
   const schema: Schema = {
     properties: { p: { type: ['string', 'number'] } },
     allOf: [
@@ -212,7 +212,7 @@ it('the engine interprets the later selected type and keeps raw input', () => {
   };
   const result = play(schema, { p: '42' });
   expect(result.readings.get('/p')).toMatchObject({
-    types: ['number', 'boolean'],
+    types: ['number'],
     keptSource: '42',
     output: 42,
   });

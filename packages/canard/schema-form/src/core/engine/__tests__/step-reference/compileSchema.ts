@@ -1,6 +1,7 @@
 import { hasOwnProperty } from '@winglet/common-utils/lib';
 
 import { OutsideReferenceError } from './OutsideReferenceError';
+import { bindWatches } from './bindWatches';
 import { compileCondition } from './compileCondition';
 import { compileExpression } from './compileExpression';
 import { compileOptions } from './compileOptions';
@@ -65,9 +66,15 @@ export function compileSchema(schema: Schema): Template {
    * @param isBase - Whether the field exists outside a host gate.
    * @returns Template whose authored controls have yet to be compiled.
    */
-  function structure(input: Value, isBase: boolean): Template {
+  function structure(
+    input: Value,
+    isBase: boolean,
+    schemaPath: string,
+  ): Template {
     const schema = requireRecord(input, 'schema');
     const template: Template = {
+      schema,
+      schemaPath,
       order: -1,
       isBase,
       base: {},
@@ -78,19 +85,26 @@ export function compileSchema(schema: Schema): Template {
       for (const [name, child] of Object.entries(
         requireRecord(schema.properties, 'properties'),
       ))
-        template.properties.set(name, structure(child, true));
+        template.properties.set(
+          name,
+          structure(
+            child,
+            true,
+            schemaPath + '/properties/' + escapeSchemaKey(name),
+          ),
+        );
     if (hasOwnProperty(schema, 'prefixItems')) {
       if (!Array.isArray(schema.prefixItems) || template.properties.size > 0)
         throw new OutsideReferenceError('prefixItems');
-      template.prefixItems = schema.prefixItems.map((item) =>
-        structure(item, true),
+      template.prefixItems = schema.prefixItems.map((item, index) =>
+        structure(item, true, schemaPath + '/prefixItems/' + index),
       );
     }
     if (
       hasOwnProperty(schema, 'items') &&
       !(template.prefixItems && schema.items === false)
     )
-      template.items = structure(schema.items, true);
+      template.items = structure(schema.items, true, schemaPath + '/items');
     return template;
   }
 
@@ -120,12 +134,19 @@ export function compileSchema(schema: Schema): Template {
         const controls = requireRecord(value, key);
         for (const [name, setting] of Object.entries(controls)) {
           if (name === 'active') {
-            const expression = compileExpression(setting, name);
+            const expression = {
+              ...compileExpression(setting, name),
+              schemaPath: template.schemaPath + '/controls/active',
+            };
             template.active = { expression, order: order++ };
           } else
             Object.assign(
               template.base,
-              facets({ controls: { [name]: setting } }, () => order++),
+              facets(
+                { controls: { [name]: setting } },
+                () => order++,
+                template.schemaPath,
+              ),
             );
         }
       }
@@ -137,11 +158,14 @@ export function compileSchema(schema: Schema): Template {
       if (key === 'nullable' || key === 'options')
         Object.assign(
           template.base,
-          facets({ [key]: value }, () => order++),
+          facets({ [key]: value }, () => order++, template.schemaPath),
         );
       if (key === 'allOf') {
         if (!Array.isArray(value)) throw new OutsideReferenceError(key);
-        for (const entry of value) template.gates.push(gate(template, entry));
+        for (const [index, entry] of value.entries())
+          template.gates.push(
+            gate(template, entry, template.schemaPath + '/allOf/' + index),
+          );
       }
     }
     return template;
@@ -153,29 +177,35 @@ export function compileSchema(schema: Schema): Template {
    * @param input - The gated schema entry.
    * @returns Selector with the true and false contribution lists.
    */
-  function gate(host: Template, input: Value): Gate {
+  function gate(host: Template, input: Value, schemaPath: string): Gate {
     const entry = requireRecord(input, 'allOf');
     const gateOrder = order++;
     if (hasOwnProperty(entry, 'if')) {
       allow(entry, ['if', 'then', 'else']);
       return {
         order: gateOrder,
-        condition: compileCondition(entry.if),
+        condition: {
+          ...compileCondition(entry.if),
+          schemaPath: schemaPath + '/if',
+        },
         branches: [
-          overlays(host, entry.then ?? {}),
-          overlays(host, entry.else ?? {}),
+          overlays(host, entry.then ?? {}, schemaPath + '/then'),
+          overlays(host, entry.else ?? {}, schemaPath + '/else'),
         ],
       };
     }
     allow(entry, ['controls', 'properties']);
     const controls = requireRecord(entry.controls, 'controls');
     allow(controls, ['active']);
-    const condition = active(controls);
+    const condition = active(controls, schemaPath);
     if (!condition) throw new OutsideReferenceError('allOf');
     return {
       order: gateOrder,
       condition,
-      branches: [overlays(host, { properties: entry.properties ?? {} }), []],
+      branches: [
+        overlays(host, { properties: entry.properties ?? {} }, schemaPath),
+        [],
+      ],
     };
   }
 
@@ -185,7 +215,11 @@ export function compileSchema(schema: Schema): Template {
    * @param input - The branch schema containing the property patches.
    * @returns Facets and target predicates in authored order.
    */
-  function overlays(host: Template, input: Value): Overlay[] {
+  function overlays(
+    host: Template,
+    input: Value,
+    schemaPath: string,
+  ): Overlay[] {
     const branch = requireRecord(input, 'then');
     allow(branch, ['properties']);
     return Object.entries(
@@ -201,19 +235,34 @@ export function compileSchema(schema: Schema): Template {
         ...validationKeywords,
       ]);
       let target = host.properties.get(name);
+      const patchPath = schemaPath + '/properties/' + escapeSchemaKey(name);
       if (!target) {
-        target = field({}, structure({}, false));
+        target = field({}, structure({}, false, patchPath));
         host.properties.set(name, target);
       }
       return {
         target,
-        facets: facets(patch, () => order++),
-        active: active(requireRecord(patch.controls ?? {}, 'controls')),
+        facets: { ...facets(patch, () => order++, patchPath), schema: patch },
+        active: active(
+          requireRecord(patch.controls ?? {}, 'controls'),
+          patchPath,
+        ),
       };
     });
   }
 
-  return field(schema, structure(schema, true));
+  const template = field(schema, structure(schema, true, '#'));
+  bindWatches(template);
+  return template;
+}
+
+/**
+ * Escape an authored property name for its position in a schema pointer.
+ * @param name - Unescaped schema property key.
+ * @returns One JSON Pointer token.
+ */
+function escapeSchemaKey(name: string): string {
+  return name.replace(/~/g, '~0').replace(/\//g, '~1');
 }
 
 /**
@@ -222,7 +271,11 @@ export function compileSchema(schema: Schema): Template {
  * @param next - Sequence allocator for rule identities.
  * @returns Changing facets in authored order.
  */
-function facets(schema: Schema, next: () => number): Facets {
+function facets(
+  schema: Schema,
+  next: () => number,
+  schemaPath: string,
+): Facets {
   const result: Facets = {};
   if (hasOwnProperty(schema, 'type')) result.types = types(schema.type);
   if (hasOwnProperty(schema, 'default')) {
@@ -241,10 +294,22 @@ function facets(schema: Schema, next: () => number): Facets {
     switch (key) {
       case 'active':
         break;
+      case 'watch':
+        if (typeof value === 'string') break;
+        if (
+          !Array.isArray(value) ||
+          !value.every((path) => typeof path === 'string')
+        )
+          throw new OutsideReferenceError(key);
+        result.watch = value;
+        break;
       case 'derived':
         result.derived = {
           order: next(),
-          expression: compileExpression(value, key),
+          expression: {
+            ...compileExpression(value, key),
+            schemaPath: schemaPath + '/controls/derived',
+          },
         };
         break;
       case 'injectTo': {
@@ -259,7 +324,11 @@ function facets(schema: Schema, next: () => number): Facets {
         if (typeof run !== 'function') throw new OutsideReferenceError(key);
         if (run.length > 2) throw new OutsideReferenceError('injectTo context');
         result.handlers = [
-          { order: handlerOrder, run: (input, context) => run(input, context) },
+          {
+            order: handlerOrder,
+            schemaPath: schemaPath + '/controls/injectTo',
+            run: (input, context) => run(input, context),
+          },
         ];
         break;
       }
@@ -282,9 +351,12 @@ function facets(schema: Schema, next: () => number): Facets {
  * @param controls - Controls on the target field.
  * @returns Admission condition or undefined for no contribution.
  */
-function active(controls: Schema): Expression | undefined {
+function active(controls: Schema, schemaPath: string): Expression | undefined {
   return hasOwnProperty(controls, 'active')
-    ? compileExpression(controls.active, 'active')
+    ? {
+        ...compileExpression(controls.active, 'active'),
+        schemaPath: schemaPath + '/controls/active',
+      }
     : undefined;
 }
 

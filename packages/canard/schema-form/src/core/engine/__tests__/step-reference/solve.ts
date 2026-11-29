@@ -10,12 +10,25 @@ import { readFormOutput } from './readFormOutput';
 import { same } from './same';
 import { solveFacts } from './solveFacts';
 import type { TraceListener } from './traceTypes';
-import type { Field, FormContext, Key, Reading, Result, Value } from './types';
+import type {
+  DeclarationFailure,
+  Field,
+  FormContext,
+  GateDecision,
+  Key,
+  Reading,
+  Result,
+  Value,
+} from './types';
 
 /** Operation context held constant during a single Solve. */
 export interface SolveContext {
   /** Previous solved readings indexed by lifetime. */
   previous: Map<number, Reading>;
+  /** Previous solved gate decisions, consulted only when evaluation throws. */
+  previousGates?: ReadonlyMap<string, GateDecision>;
+  /** Report a thrown declaration at the operation boundary. */
+  recordFailure?: (failure: DeclarationFailure) => void;
   /** Keys from the previous successful Solve. */
   keys: ReadonlyMap<number, Key>;
   /** Effective whole ancestor writes relevant to this Solve. */
@@ -41,6 +54,8 @@ export interface Solved {
   effects: Effects;
   /** Reading and selection projection at the stopping point. */
   projection: Projection;
+  /** Last decisions of gate occurrences that contributed to this Solve. */
+  gateDecisions: Map<string, GateDecision>;
   /** Members of the exhausted Solve loop, when applicable. */
   error?: Result['error'];
 }
@@ -61,6 +76,7 @@ export function solve(fields: Field[], context: SolveContext): Solved {
   const previousInputs = new Map<number, Value>();
   const counts = new Map<number, number>();
   let projection = project(fields, effects);
+  let gateDecisions = new Map<string, GateDecision>();
 
   const graph = components(rules, fields, context.loadInitial !== undefined);
   const remaining = new Set(graph.keys());
@@ -105,12 +121,13 @@ export function solve(fields: Field[], context: SolveContext): Solved {
     const result: Solved = {
       effects,
       projection,
+      gateDecisions,
       error: { kind: 'solve', members },
     };
     context.trace?.(solveFacts(rules, graph, swept, result));
     return result;
   }
-  const result = { effects, projection };
+  const result = { effects, projection, gateDecisions };
   context.trace?.(solveFacts(rules, graph, swept, result));
   return result;
 
@@ -124,12 +141,14 @@ export function solve(fields: Field[], context: SolveContext): Solved {
     while (changed) {
       const gates = new Map(effects.gates);
       const computed = new Map(effects.computed);
+      const decisions = new Map(gateDecisions);
       changed = false;
       for (const index of members) {
         const evaluation = evaluate(index, true);
         if (evaluation === 'exhausted') {
           effects.gates = gates;
           effects.computed = computed;
+          gateDecisions = decisions;
           projection = project(fields, effects);
           return false;
         }
@@ -156,22 +175,7 @@ export function solve(fields: Field[], context: SolveContext): Solved {
     });
     if (rule.kind === 'gate') {
       if (isLoop && exceeded(index, inputs)) return 'exhausted';
-      const key = rule.condition.paths.length;
-      const branch =
-        rule.branches[rule.condition.run(inputs.slice(0, key)) ? 0 : 1];
-      const next: Contribution[] = branch.map((patch) => ({
-        instance: patch.field.slot.id,
-        facets: patch.facets,
-        isLive: patch.active
-          ? Boolean(
-              patch.active.run(
-                patch.active.paths.map((path) =>
-                  read(readAddress(patch.field.path, path)),
-                ),
-              ),
-            )
-          : (patch.isLive ?? (patch.field.template.isBase ? undefined : true)),
-      }));
+      const next = evaluateGate(rule, inputs);
       if (same(next, effects.gates.get(index))) return false;
       effects.gates.set(index, next);
     } else {
@@ -196,10 +200,21 @@ export function solve(fields: Field[], context: SolveContext): Solved {
         load &&
         !ownsInitial &&
         projection.selected.get(instance)?.defaultValue !== undefined;
-      const formula =
-        !givesDefault && isStale
-          ? rule.derived.expression.run(inputs)
-          : undefined;
+      let formula: Value;
+      if (!givesDefault && isStale)
+        try {
+          formula = rule.derived.expression.run(inputs);
+        } catch (cause) {
+          context.recordFailure?.({
+            kind: 'derived',
+            path: field.path,
+            instance: field.slot.instance,
+            declaration: rule.order,
+            schemaPath:
+              rule.derived.expression.schemaPath ?? field.template.schemaPath,
+            cause,
+          });
+        }
       const computed = ownsInitial ? undefined : formula;
       const value =
         computed !== undefined && load
@@ -219,6 +234,70 @@ export function solve(fields: Field[], context: SolveContext): Solved {
     }
     projection = project(fields, effects);
     return true;
+  }
+
+  /**
+   * Evaluate a gate and its target admissions against the current projection.
+   * @param rule - Concrete gate occurrence.
+   * @param inputs - Projected or explicitly raw selector inputs.
+   * @returns Contributions for the new or retained decision.
+   */
+  function evaluateGate(
+    rule: Extract<(typeof rules)[number], { kind: 'gate' }>,
+    inputs: Value[],
+  ): Contribution[] {
+    const { field, order, condition } = rule;
+    const key = field.slot.id + ':' + order;
+    const previous = gateDecisions.get(key) ?? context.previousGates?.get(key);
+    let branch: 0 | 1;
+    let isRetained = false;
+    try {
+      branch = condition.run(inputs.slice(0, condition.paths.length)) ? 0 : 1;
+    } catch (cause) {
+      context.recordFailure?.({
+        kind: 'gate',
+        path: field.path,
+        instance: field.slot.instance,
+        declaration: order,
+        schemaPath: condition.schemaPath ?? field.template.schemaPath,
+        cause,
+      });
+      if (!previous) return [];
+      branch = previous.branch;
+      isRetained = true;
+    }
+    const admissions = new Map(previous?.admissions);
+    const contributions = rule.branches[branch].map((patch) => {
+      const { active, field: target } = patch;
+      let isLive = patch.isLive ?? (target.template.isBase ? undefined : true);
+      if (active) {
+        const schemaPath = active.schemaPath ?? target.template.schemaPath;
+        isLive = admissions.get(schemaPath) ?? false;
+        if (!isRetained)
+          try {
+            isLive = Boolean(
+              active.run(
+                active.paths.map((path) =>
+                  read(readAddress(target.path, path)),
+                ),
+              ),
+            );
+            admissions.set(schemaPath, isLive);
+          } catch (cause) {
+            context.recordFailure?.({
+              kind: 'gate',
+              path: target.path,
+              instance: target.slot.instance,
+              declaration: order,
+              schemaPath,
+              cause,
+            });
+          }
+      }
+      return { instance: target.slot.id, facets: patch.facets, isLive };
+    });
+    gateDecisions.set(key, { branch, admissions });
+    return contributions;
   }
 
   /**

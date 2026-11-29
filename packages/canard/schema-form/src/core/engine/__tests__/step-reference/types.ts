@@ -11,10 +11,18 @@ export type FormContext = Readonly<Record<string, unknown>>;
 export interface HandlerContext {
   /** Address of the live source occurrence. */
   dataPath: string;
+  /** Authored schema address of the source field. */
+  schemaPath: string;
+  /** Effective schema of the source in this layer. */
+  jsonSchema: Schema;
   /** Solved output of the parent, or null for a root handler. */
   parentValue: Value;
+  /** Effective schema of the parent, or null for a root handler. */
+  parentJSONSchema: Schema | null;
   /** Solved output of the form. */
   rootValue: Value;
+  /** Effective schema of the form at the layer. */
+  rootJSONSchema: Schema;
   /** Explicit form context. */
   context: FormContext;
 }
@@ -31,6 +39,8 @@ export type Kind =
 
 /** A function compiled against paths relative to its owning field or host. */
 export interface Expression {
+  /** Authored location of a declaration evaluated by the expression. */
+  schemaPath?: string;
   /** Dependencies in compiler registration order. */
   paths: readonly string[];
   /** Evaluate against the projected snapshot. */
@@ -47,6 +57,8 @@ export interface Derived {
 
 /** A change-type declaration shared by instances of a template. */
 export interface Handler {
+  /** Authored location of the callback declaration. */
+  schemaPath: string;
   /** Order among authored declarations. */
   order: number;
   /** Read a field value and emit an object or a list of pointer/value pairs. */
@@ -55,6 +67,8 @@ export interface Handler {
 
 /** The facets a base schema or an active allOf branch contributes. */
 export interface Facets {
+  /** Authored metadata contributed by this overlay. */
+  schema?: Schema;
   /** Ordered union interpretation. */
   types?: Kind[];
   /** Whether the current type accepts null in addition to the declared types. */
@@ -69,6 +83,8 @@ export interface Facets {
   defaultOrder?: number;
   /** Value calculated by Solve. */
   derived?: Derived;
+  /** Paths listed in an authored array watch. */
+  watch?: readonly string[];
   /** Reactions this declaration attaches to the field. */
   handlers?: readonly Handler[];
   /** Replacement kept when a committed field leaves. */
@@ -99,6 +115,10 @@ export interface Gate {
 
 /** Schema identity shared by every runtime occurrence of the same declaration. */
 export interface Template {
+  /** Authored schema whose metadata is carried into solved readings. */
+  schema: Schema;
+  /** Pointer fragment locating the field's authored schema. */
+  schemaPath: string;
   /** Field order used for defaults and structural placement. */
   order: number;
   /** Whether the original properties table admits this field. */
@@ -164,6 +184,14 @@ export interface Key {
   inputs: Value[];
 }
 
+/** Last successful selection of a gate occurrence. */
+export interface GateDecision {
+  /** Selected branch of the gate. */
+  branch: 0 | 1;
+  /** Observed admissions keyed by the authored predicate's path. */
+  admissions: Map<string, boolean>;
+}
+
 /** The published interpretation of one field. */
 export interface Reading {
   /** Runtime field instance ID. */
@@ -172,6 +200,8 @@ export interface Reading {
   isLive: boolean;
   /** Working type list after gate composition. */
   types: readonly Kind[];
+  /** Active declarations have no shared type. */
+  hasTypeConflict?: true;
   /** Selected empty-output suppression used between writes. */
   omitEmpty?: boolean;
   /** Selected trailing-output trimming used between writes. */
@@ -196,6 +226,8 @@ export interface State {
   memory: { keys: Map<number, Key>; marks: Set<number> };
   /** Previous commit's readings. */
   committed: Map<string, Reading>;
+  /** Previous solved gate decisions, keyed by slot and declaration. */
+  gateDecisions?: Map<string, GateDecision>;
   /** Recovery memory for the last complete failed sweep, separate from the successful baseline. */
   failedReadings?: Map<string, Reading>;
   /** Context used by this commit's gates and rules. */
@@ -247,6 +279,16 @@ export interface Call extends Member {
   value: Value;
 }
 
+/** One declaration that threw during an operation. */
+export interface DeclarationFailure extends Member {
+  /** Expression or handler location in the authored schema. */
+  schemaPath: string;
+  /** Operation phase that evaluated the declaration. */
+  kind: 'gate' | 'derived' | 'inject';
+  /** Original exception from the declaration. */
+  cause: unknown;
+}
+
 /** The outcome of a complete operation. */
 export interface Result {
   /** State to pass into the next operation. */
@@ -255,6 +297,8 @@ export interface Result {
   readings: Map<string, Reading>;
   /** Handler invocations in step and merge order. */
   calls: Call[];
+  /** Edge reports for this operation, independent of its persistent state. */
+  failures?: DeclarationFailure[];
   /** Budget phase and canonical members, if settlement exhausted it. */
   error?: { kind: 'solve' | 'default' | 'inject'; members: Member[] };
 }

@@ -13,6 +13,8 @@ interface SceneSnapshot {
   log: unknown[];
   /** Accumulated error descriptions. */
   thrown: string[];
+  /** Accumulated declaration reports from completed edges. */
+  reports: string[];
   /** Latest reported budget error, even after a subsequent success. */
   lastError: Result['error'];
   /** Limit readings to channels available in a fresh-load run. */
@@ -43,7 +45,7 @@ export function observeScene(
   snapshot: SceneSnapshot,
   target: SceneReadings,
 ): void {
-  const { result, held, log, thrown, lastError, fresh } = snapshot;
+  const { result, held, log, thrown, reports, lastError, fresh } = snapshot;
   const { readings, unanswered } = target;
   for (const token of probes) {
     const space = token.indexOf(' ');
@@ -83,8 +85,12 @@ export function observeScene(
       case 'thrown':
         readings[key] = [...thrown];
         break;
+      case 'reports':
+        readings[key] = [...reports];
+        break;
       case 'status':
-        readings[key] = result.error ? 'degraded' : 'stable';
+        readings[key] =
+          result.error || result.failures?.length ? 'degraded' : 'stable';
         break;
       case 'budget':
         readings[key] = result.error?.kind;

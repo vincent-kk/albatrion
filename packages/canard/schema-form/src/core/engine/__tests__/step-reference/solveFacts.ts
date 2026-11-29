@@ -68,7 +68,13 @@ export function solveFacts(
       let selected = contributions.get(instance);
       if (!selected) contributions.set(instance, (selected = new Map()));
       for (const [key, value] of Object.entries({ ...facets, isLive })) {
-        if (key === 'handlers' || key === 'defaultOrder' || value === undefined)
+        if (
+          key === 'handlers' ||
+          key === 'defaultOrder' ||
+          key === 'schema' ||
+          key === 'watch' ||
+          value === undefined
+        )
           continue;
         if (selected.has(key) && !same(selected.get(key), value))
           conflictingGates.add(path);

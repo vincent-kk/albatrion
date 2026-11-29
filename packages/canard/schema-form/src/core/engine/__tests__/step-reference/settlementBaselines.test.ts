@@ -7,7 +7,7 @@ it('a failed first Solve preserves the successful comparison baseline', () => {
   const schema: Schema = {
     properties: {
       go: { type: 'boolean' },
-      p: { type: 'number' },
+      p: { type: ['string', 'number'] },
       copy: { controls: { derived: '../p' } },
       rate: { type: 'number' },
       manual: {
@@ -22,6 +22,10 @@ it('a failed first Solve preserves the successful comparison baseline', () => {
       {
         controls: { active: './go === true && ./copy === 42' },
         properties: { p: { type: 'string' } },
+      },
+      {
+        controls: { active: './go !== true || ./copy !== 42' },
+        properties: { p: { type: 'number' } },
       },
     ],
   };

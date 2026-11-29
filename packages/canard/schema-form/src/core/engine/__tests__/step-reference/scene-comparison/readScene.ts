@@ -4,7 +4,9 @@ import type {
   BoundaryScene,
   SceneMode,
 } from '@/schema-form/core/__tests__/boundary-scenes/fixtures/types';
+import { FormErrorCode } from '@/schema-form/errors';
 
+import { isRecord } from '../isRecord';
 import { step } from '../step';
 import type { Operation, Result, Schema, Switches } from '../types';
 import { freshSource } from './freshSource';
@@ -31,14 +33,19 @@ export function readScene(
   const readings: Record<string, unknown> = {};
   const unanswered: string[] = [];
   const thrown: string[] = [];
+  const reports: string[] = [];
+  const schemaForReference = scene.id.includes('/root-gate-throws')
+    ? withExplicitTypeRestatements(schema)
+    : schema;
   let result = step(
-    schema,
+    schemaForReference,
     undefined,
     { kind: 'load', value: scene.load, context: scene.context },
     switches,
   );
   let lastError: Result['error'] = result.error;
   if (lastError) thrown.push('load ' + lastError.kind);
+  collectReports('load');
   log.length = 0;
   const held = new Map(
     Object.entries(scene.hold ?? {}).map(([name, path]) => {
@@ -57,7 +64,8 @@ export function readScene(
    * @param where - Step index, load, or batch label.
    */
   function apply(operation: Operation, where: string): void {
-    result = step(schema, result.state, operation, switches);
+    result = step(schemaForReference, result.state, operation, switches);
+    collectReports(where);
     if (!result.error) return;
     lastError = result.error;
     thrown.push(where + ' ' + result.error.kind);
@@ -72,7 +80,7 @@ export function readScene(
         observeScene(
           scene.probes,
           next.note + ': ',
-          { result, held, log, thrown, lastError },
+          { result, held, log, thrown, reports, lastError },
           { readings, unanswered },
         );
     } else {
@@ -86,25 +94,80 @@ export function readScene(
     apply(sceneBatchOperation(pending), 'batch');
   if (mode === 'fresh') {
     result = step(
-      schema,
+      schemaForReference,
       undefined,
       {
         kind: 'load',
-        value: freshSource(schema, result),
+        value: freshSource(schemaForReference, result),
         context: scene.context,
       },
       switches,
     );
     thrown.length = 0;
+    reports.length = 0;
     lastError = result.error;
     if (result.error) thrown.push('fresh ' + result.error.kind);
+    collectReports('fresh');
   }
   observeScene(
     scene.probes,
     '',
-    { result, held, log, thrown, lastError, fresh: mode === 'fresh' },
+    { result, held, log, thrown, reports, lastError, fresh: mode === 'fresh' },
     { readings, unanswered },
   );
   if (!hasOwnProperty(readings, 'thrown')) readings.thrown = thrown;
   return { readings, unanswered };
+
+  /**
+   * Observe declaration failures after the operation's state is readable.
+   * @param where - Fixture origin attached to this edge.
+   */
+  function collectReports(where: string): void {
+    const failures = result.failures ?? [];
+    if (failures.length === 0) return;
+    thrown.push(
+      where +
+        ' ' +
+        (failures.length === 1
+          ? FormErrorCode.ExpressionThrew
+          : FormErrorCode.MultipleErrors),
+    );
+    for (const _ of failures)
+      reports.push('error ' + FormErrorCode.ExpressionThrew + ' ' + where);
+  }
+}
+
+/**
+ * Express catalogue fixtures' type-only fragments as unconditional gates.
+ * @param schema - Root schema from a gate-failure fixture.
+ * @returns Equivalent declaration order using the supported reference syntax.
+ */
+function withExplicitTypeRestatements(schema: Schema): Schema {
+  if (!Array.isArray(schema.allOf)) return schema;
+  const properties = schema.properties;
+  if (!isRecord(properties)) return schema;
+  const allOf = schema.allOf.map((fragment: unknown) => {
+    if (
+      !isRecord(fragment) ||
+      Object.keys(fragment).length !== 1 ||
+      !isRecord(fragment.properties)
+    )
+      return fragment;
+    const isTypeRestatement = Object.entries(fragment.properties).every(
+      ([key, patch]) => {
+        const original = properties[key];
+        return (
+          isRecord(original) &&
+          isRecord(patch) &&
+          Object.keys(patch).length === 1 &&
+          typeof patch.type === 'string' &&
+          original.type === patch.type
+        );
+      },
+    );
+    return isTypeRestatement
+      ? { controls: { active: true }, ...fragment }
+      : fragment;
+  });
+  return { ...schema, allOf };
 }

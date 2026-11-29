@@ -1,9 +1,11 @@
+import { clone } from '@winglet/common-utils/object';
+
 import { OutsideReferenceError } from './OutsideReferenceError';
 import { isRecord } from './isRecord';
 import type { FormContext } from './types';
 
 /**
- * Take an operation-owned snapshot of a form's JSON context.
+ * Take an operation-owned snapshot of a form's data and function context.
  * @param value - Authored context, or absence for the empty context.
  * @returns Immutable-by-convention context data for the operation.
  */
@@ -18,7 +20,7 @@ export function formContext(value: FormContext | undefined): FormContext {
   function check(input: unknown): void {
     if (
       input === null ||
-      ['string', 'number', 'boolean'].includes(typeof input)
+      ['string', 'number', 'boolean', 'function'].includes(typeof input)
     )
       return;
     if (
@@ -34,5 +36,5 @@ export function formContext(value: FormContext | undefined): FormContext {
   }
 
   check(context);
-  return structuredClone(context);
+  return clone(context);
 }

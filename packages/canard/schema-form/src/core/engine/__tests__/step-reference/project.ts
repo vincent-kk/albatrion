@@ -85,8 +85,25 @@ export function project(fields: Field[], effects: Effects): Projection {
     for (const { instance, facets, isLive } of contributions) {
       const target = selected.get(instance);
       if (target) {
-        const { handlers, ...settings } = facets;
+        const { handlers, types, schema, ...settings } = facets;
+        if (types)
+          target.types = target.types
+            ? intersectTypes(target.types, types)
+            : types;
         Object.assign(target, settings);
+        if (schema)
+          target.schema = {
+            ...target.schema,
+            ...schema,
+            controls: {
+              ...asRecord(target.schema?.controls),
+              ...asRecord(schema.controls),
+            },
+            options: {
+              ...asRecord(target.schema?.options),
+              ...asRecord(schema.options),
+            },
+          };
         if (handlers)
           target.handlers = [...(target.handlers ?? []), ...handlers];
       }
@@ -128,8 +145,9 @@ export function project(fields: Field[], effects: Effects): Projection {
     const facets = selected.get(id) ?? {};
     const hasArray = isArrayTemplate(field.template);
     const fixed = field.template.prefixItems?.length ?? 0;
+    const hasTypeConflict = facets.types?.length === 0;
     const declaredTypes: readonly Kind[] =
-      facets.types ??
+      (hasTypeConflict ? field.template.base.types : facets.types) ??
       (hasArray
         ? ['array']
         : field.template.properties.size > 0
@@ -165,6 +183,7 @@ export function project(fields: Field[], effects: Effects): Projection {
       instance: field.slot.instance,
       isLive,
       types,
+      ...(hasTypeConflict ? { hasTypeConflict } : {}),
       omitEmpty: facets.omitEmpty,
       omitTrailingEmpty: facets.omitTrailingEmpty,
       value: undefined,
@@ -206,13 +225,13 @@ export function project(fields: Field[], effects: Effects): Projection {
           child.output !== undefined ? Math.max(length, index + 1) : length,
         count,
       );
-      value = output = Array.from({ length: outputCount }, (_, index) =>
-        index < children.length
-          ? (children[index].output ?? emptyPosition(children[index].types))
-          : Array.isArray(input)
-            ? (input[index] ?? null)
-            : null,
-      );
+      value = output = Array.from({ length: outputCount }, (_, index) => {
+        const child = children[index];
+        if (!child) return Array.isArray(input) ? (input[index] ?? null) : null;
+        return child.output === undefined
+          ? emptyPosition(child.types)
+          : child.output;
+      });
     } else if (
       input === undefined &&
       types.includes('array') &&
@@ -265,4 +284,35 @@ function emptyPosition(types: readonly Kind[]): Value {
   if (kinds[0] === 'object') return {};
   if (kinds[0] === 'array') return [];
   return null;
+}
+
+/**
+ * Conjoin two accepted type lists in the original type order.
+ * @param left - Accumulated accepted types.
+ * @param right - Another active declaration's accepted types.
+ * @returns Distinct shared kinds, considering integers a subset of numbers.
+ */
+function intersectTypes(left: Kind[], right: Kind[]): Kind[] {
+  return [
+    ...new Set(
+      left.flatMap<Kind>((kind) => {
+        if (right.includes(kind)) return [kind];
+        if (
+          (kind === 'number' && right.includes('integer')) ||
+          (kind === 'integer' && right.includes('number'))
+        )
+          return ['integer'];
+        return [];
+      }),
+    ),
+  ];
+}
+
+/**
+ * Use an authored option or controls record as object-spread input.
+ * @param value - The keyword's authored value.
+ * @returns The record, if the keyword holds one.
+ */
+function asRecord(value: Value) {
+  return isRecord(value) ? value : undefined;
 }

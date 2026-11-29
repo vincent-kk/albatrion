@@ -1,8 +1,8 @@
-import { hasOwnProperty } from '@winglet/common-utils/lib';
+import { clone } from '@winglet/common-utils/object';
 
-import { OutsideReferenceError } from './OutsideReferenceError';
 import type { Projection } from './project';
-import type { Field, FormContext, HandlerContext } from './types';
+import { readFormOutput } from './readFormOutput';
+import type { Field, FormContext, HandlerContext, Schema } from './types';
 
 /**
  * Supply input channels with direct readings from this solved injection layer.
@@ -16,19 +16,43 @@ export function handlerContext(
   projection: Projection,
   context: FormContext,
 ): HandlerContext {
-  const snapshot = {
+  let root = field;
+  while (root.parent) root = root.parent;
+  const rootValue = projection.readings.get('')?.output;
+  return clone({
     dataPath: field.path,
+    schemaPath: field.template.schemaPath,
+    jsonSchema: schemaAt(field),
     parentValue: field.parent
-      ? projection.readings.get(field.parent.path)?.output
+      ? readFormOutput(rootValue, field.parent.path)
       : null,
-    rootValue: projection.readings.get('')?.output,
+    parentJSONSchema: field.parent ? schemaAt(field.parent) : null,
+    rootValue,
+    rootJSONSchema: schemaAt(root),
     context,
-  };
-  return new Proxy(snapshot, {
-    get(target, key, receiver) {
-      if (!hasOwnProperty(target, key))
-        throw new OutsideReferenceError('injectTo context.' + String(key));
-      return structuredClone(Reflect.get(target, key, receiver));
-    },
   });
+
+  /**
+   * Compose authored and selected keywords with the field's solved type list.
+   * @param node - A field for which this layer has a selection.
+   * @returns Its effective schema metadata for the callback.
+   */
+  function schemaAt(node: Field): Schema {
+    const facets = projection.selected.get(node.slot.id);
+    const reading = projection.readings.get(node.path);
+    const authored = node.template.schema;
+    const types = reading?.types;
+    const type =
+      typeof authored.type === 'string' && types?.[0] === authored.type
+        ? authored.type
+        : facets?.types
+          ? types
+          : (authored.type ?? (types?.length === 1 ? types[0] : undefined));
+    return {
+      ...authored,
+      ...facets?.schema,
+      ...(type === undefined ? {} : { type }),
+      ...(facets?.nullable === undefined ? {} : { nullable: facets.nullable }),
+    };
+  }
 }
