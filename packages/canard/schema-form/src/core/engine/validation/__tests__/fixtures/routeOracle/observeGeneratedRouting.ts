@@ -1,4 +1,4 @@
-import type { NestedIssuePlacement } from './compareNestedIssuePlacement';
+import type { UnboundIssuePlacement } from './compareUnboundIssuePlacement';
 import { generateRouteCase } from './generateRouteCase';
 import { moveDefinitionsContainer } from './moveDefinitionsContainer';
 import { NO_TRUTH, observeRouting } from './observeRouting';
@@ -37,8 +37,8 @@ export interface GeneratedRouting {
   readonly ingredients: ReadonlyMap<RouteIngredient, number>;
   /** The validator issues of each validated seed, as `RoutingObservation.written`. */
   readonly written: ReadonlyMap<number, readonly string[]>;
-  /** Seeds with a missing or extra delivery in a node's nested error list. */
-  readonly nestedDifferences: ReadonlyMap<number, NestedIssuePlacement>;
+  /** Seeds with a missing or extra delivery in a node's unbound error list. */
+  readonly unboundDifferences: ReadonlyMap<number, UnboundIssuePlacement>;
 }
 
 /**
@@ -81,7 +81,7 @@ export const observeGeneratedRouting = async (
   };
   const ingredients = new Map<RouteIngredient, number>();
   const written = new Map<number, readonly string[]>();
-  const nestedDifferences = new Map<number, NestedIssuePlacement>();
+  const unboundDifferences = new Map<number, UnboundIssuePlacement>();
   let extra = 0;
   let noField = 0;
   let referenceSteps = 0;
@@ -109,9 +109,9 @@ export const observeGeneratedRouting = async (
       else skipped++;
       continue;
     }
-    const { truth, shown, unplaced, placement, nestedPlacement } = observation;
-    if (nestedPlacement.missing.length || nestedPlacement.extra.length)
-      nestedDifferences.set(seed, nestedPlacement);
+    const { truth, shown, unplaced, placement, unboundPlacement } = observation;
+    if (unboundPlacement.missing.length || unboundPlacement.extra.length)
+      unboundDifferences.set(seed, unboundPlacement);
     written.set(seed, observation.written);
     for (const ingredient of readRouteIngredients(schema))
       ingredients.set(ingredient, (ingredients.get(ingredient) ?? 0) + 1);
@@ -149,6 +149,6 @@ export const observeGeneratedRouting = async (
     values,
     ingredients,
     written,
-    nestedDifferences,
+    unboundDifferences,
   };
 };

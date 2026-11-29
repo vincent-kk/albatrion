@@ -97,7 +97,7 @@ export const rebuildRootExternalErrors = <Self extends FieldNodeRecord<Self>>(
     if (node === undefined) {
       const destination = resolveExternalErrorDestination(root, path);
       node =
-        destination && destination.kind !== 'nested' ? destination.node : null;
+        destination && destination.kind !== 'unbound' ? destination.node : null;
       resolved.set(path, node);
     }
     return node !== null && changedNodes.has(node);

@@ -71,7 +71,7 @@ const scenes: readonly Scene[] = [
 
 for (const { name, host, field, issuePath } of scenes) {
   it.each(routeOracleValidators)(
-    `shows the nested const issue when ${name} under $name`,
+    `shows the unbound const issue when ${name} under $name`,
     async ({ create }) => {
       const root = createRoutingTree({
         jsonSchema: {
@@ -95,9 +95,7 @@ for (const { name, host, field, issuePath } of scenes) {
       );
       expect(target).toBeDefined();
       routeValidationIssues([root], issues);
-      expect(root.__childrenByName__?.h?.nestedValueErrors).toContainEqual(
-        target,
-      );
+      expect(root.__childrenByName__?.h?.unboundErrors).toContainEqual(target);
     },
   );
 }

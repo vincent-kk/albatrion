@@ -5,40 +5,40 @@ import {
 
 import type { ValidationIssue } from '../../../types/issue';
 
-/** Address of a nested error's host and identity of its violation. */
-type NestedIssue = readonly [host: string, issue: string];
+/** Address of a unbound error's host and identity of its violation. */
+type UnboundIssue = readonly [host: string, issue: string];
 
-/** Differences between nested deliveries and the truth issues they should cover. */
-export interface NestedIssuePlacement {
+/** Differences between unbound deliveries and the truth issues they should cover. */
+export interface UnboundIssuePlacement {
   /** Reported truth issues missing from their nearest node. */
-  readonly missing: readonly NestedIssue[];
+  readonly missing: readonly UnboundIssue[];
   /** Deliveries without a corresponding truth issue at their host. */
-  readonly extra: readonly NestedIssue[];
+  readonly extra: readonly UnboundIssue[];
 }
 
 /**
- * Compare the nested lists with truth issues at addresses without a field.
+ * Compare the unbound lists with truth issues at addresses without a field.
  * @param truth - Issues from the specialised schema.
  * @param written - Issue keys reported by the whole-schema validator.
  * @param shown - Issue keys already covered by nodes' own errors.
- * @param nested - Every issue delivered to a node's nested list, with its host path.
+ * @param unbound - Every issue delivered to a node's unbound list, with its host path.
  * @param fields - Paths of every mounted node.
  * @param toIssueKey - Common issue identity across the form and the oracle.
- * @returns Missing and extra nested deliveries, retaining multiplicity.
+ * @returns Missing and extra unbound deliveries, retaining multiplicity.
  */
-export const compareNestedIssuePlacement = (
+export const compareUnboundIssuePlacement = (
   truth: readonly ValidationIssue[],
   written: readonly string[],
   shown: readonly string[],
-  nested: readonly NestedIssue[],
+  unbound: readonly UnboundIssue[],
   fields: ReadonlySet<string>,
   toIssueKey: (issue: ValidationIssue) => string,
-): NestedIssuePlacement => {
+): UnboundIssuePlacement => {
   const reported = new Map<string, number>();
   for (const key of written) reported.set(key, (reported.get(key) ?? 0) + 1);
   const own = shown.slice();
-  const extra = nested.slice();
-  const missing: NestedIssue[] = [];
+  const extra = unbound.slice();
+  const missing: UnboundIssue[] = [];
   for (const issue of truth) {
     const key = toIssueKey(issue);
     const remaining = reported.get(key) ?? 0;

@@ -82,7 +82,7 @@ describe('FieldNode PR-2 surface', () => {
       { name: 'revision', kind: 'method' },
       { name: 'validate', kind: 'method' },
       { name: 'errors', kind: 'getter' },
-      { name: 'nestedValueErrors', kind: 'getter-only' },
+      { name: 'unboundErrors', kind: 'getter-only' },
       { name: 'setExternalErrors', kind: 'method' },
       { name: 'clearExternalErrors', kind: 'method' },
       { name: 'state', kind: 'getter/setter' },

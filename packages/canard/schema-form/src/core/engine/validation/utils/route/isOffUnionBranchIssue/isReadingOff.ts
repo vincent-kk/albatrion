@@ -22,7 +22,7 @@ import type { WalkStep } from './walkReading';
  * @param index - The blueprint's routing index.
  * @param fragments - The blueprint's fragment table, indexed by fragment id.
  * @param isActive - Committed branch evidence for a fragment at an occurrence.
- * @param nestedHost - Delivery node for a nested issue, or null for an issue with its own host.
+ * @param missingChildHost - Nearest live node at a missing child, or null when no child is missing.
  * @returns True only when the reading is off.
  */
 export const isReadingOff = <Self extends FieldNodeRecord<Self>>(
@@ -33,7 +33,7 @@ export const isReadingOff = <Self extends FieldNodeRecord<Self>>(
   index: RouteIndex,
   fragments: readonly SchemaFragment[],
   isActive: (fragment: SchemaFragment, host: Self) => boolean,
-  nestedHost: Nullable<Self>,
+  missingChildHost: Nullable<Self>,
 ): boolean => {
   for (const step of steps) {
     if (!step.rule.isTracked) break;
@@ -43,10 +43,10 @@ export const isReadingOff = <Self extends FieldNodeRecord<Self>>(
     if (host && isUnionStepOff(step, host, fragments, isActive)) return true;
   }
   const host = hostAt(hostDepth);
-  if (!host && nestedHost)
+  if (!host && missingChildHost)
     return areReferenceApplicationsOff(
       base.schema,
-      nestedHost,
+      missingChildHost,
       index,
       fragments,
       isActive,

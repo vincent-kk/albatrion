@@ -7,7 +7,7 @@ import {
 } from '../../../validation';
 import { dispatchBatch } from './dispatchBatch';
 import { dispatchSetExternalErrors } from './dispatchSetExternalErrors';
-import { replaceNestedExternalErrors } from './utils/replaceNestedExternalErrors';
+import { replaceUnboundExternalErrors } from './utils/replaceUnboundExternalErrors';
 import { resolveExternalErrorDestination } from './utils/resolveExternalErrorDestination';
 
 /**
@@ -41,13 +41,13 @@ export const dispatchApplyFormErrors = <Self extends FieldNodeRecord<Self>>(
     return destination;
   };
   const own = new Map<Self, ValidationIssue[]>();
-  let nested: Map<Self, ValidationIssue[]> | undefined;
+  let unbound: Map<Self, ValidationIssue[]> | undefined;
   for (const issue of errors) {
     const destination = findDestination(issue.dataPath);
     if (!destination) continue;
     const { kind, node } = destination;
-    if (kind !== 'nested' && node === root) continue;
-    const groups = kind === 'nested' ? (nested ??= new Map()) : own;
+    if (kind !== 'unbound' && node === root) continue;
+    const groups = kind === 'unbound' ? (unbound ??= new Map()) : own;
     const group = groups.get(node);
     if (group) group.push(issue);
     else groups.set(node, [issue]);
@@ -66,7 +66,7 @@ export const dispatchApplyFormErrors = <Self extends FieldNodeRecord<Self>>(
       } else {
         for (const issue of previous) {
           const destination = findDestination(issue.dataPath);
-          if (destination && destination.kind !== 'nested') {
+          if (destination && destination.kind !== 'unbound') {
             const { node } = destination;
             if (node !== root && !own.has(node))
               dispatchSetExternalErrors(node, EMPTY_ARRAY);
@@ -74,7 +74,7 @@ export const dispatchApplyFormErrors = <Self extends FieldNodeRecord<Self>>(
         }
       }
       runtime.formExternalErrorGroups = own;
-      replaceNestedExternalErrors(root, nested);
+      replaceUnboundExternalErrors(root, unbound);
     },
     origin,
   );

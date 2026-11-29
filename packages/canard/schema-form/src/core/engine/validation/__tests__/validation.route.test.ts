@@ -29,8 +29,8 @@ describe('validation issue attribution', () => {
     expect(runtime.globalErrors).toBe(issues);
     expect(readFieldNodeErrors(period)).toEqual([group]);
     expect.soft(readFieldNodeErrors(start)).toEqual([]);
-    expect.soft(period.nestedValueErrors).toEqual([]);
-    expect(root.nestedValueErrors).toEqual([]);
+    expect.soft(period.unboundErrors).toEqual([]);
+    expect(root.unboundErrors).toEqual([]);
   });
 
   it('VALIDATE-043 FRAGMENT-053 assigns rejected keys to their host and terminal descendants to the terminal', () => {
@@ -238,7 +238,7 @@ describe('validation issue attribution', () => {
   });
 
   describe('unresolved paths on a branch root', () => {
-    it('VALIDATE-043 routes a first undefined token to the root’s nested value errors', () => {
+    it('VALIDATE-043 routes a first undefined token to the root’s unbound errors', () => {
       const { root, runtime } = createDispatchTree({
         type: 'object',
         properties: { name: { type: 'string' } },
@@ -254,7 +254,7 @@ describe('validation issue attribution', () => {
         readFieldNodeErrors(root.__childrenByName__?.name ?? root),
       ).toEqual([issues[1]]);
       expect(runtime.globalErrors).toBe(issues);
-      expect(root.nestedValueErrors).toEqual([issues[0]]);
+      expect(root.unboundErrors).toEqual([issues[0]]);
     });
 
     it('VALIDATE-043 routes the empty-name slash path to the empty-name child', () => {

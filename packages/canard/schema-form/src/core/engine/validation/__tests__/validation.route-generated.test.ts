@@ -37,7 +37,7 @@ const FOREIGN_INGREDIENT: Readonly<
 /**
  * The recorded result of the generated seeds under one configuration, beside the requirement
  * that no seed hides a truth issue. `unplaced` lists seeds with truth issues whose instance
- * paths name no node, so those issues are checked separately against the nearest node's nested
+ * paths name no node, so those issues are checked separately against the nearest node's unbound
  * list. A routing change that moves a count edits this entry and cannot pass silently.
  */
 interface PinnedGeneratedRouting {
@@ -228,7 +228,7 @@ it('writes the same issues for a seed under the AJV 6, 7 and 8 plugins of draft-
 }, 120_000);
 
 /** Separately compiled references can share a target-relative location without proving every reading off. */
-const pinnedExtraNested: Readonly<Record<string, number>> = {
+const pinnedExtraUnbound: Readonly<Record<string, number>> = {
   ajv6: 0,
   'ajv6-separate': 4,
   ajv7: 0,
@@ -239,27 +239,27 @@ const pinnedExtraNested: Readonly<Record<string, number>> = {
   'ajv8-2020-separate': 5,
 };
 
-it('delivers every reported truth issue at an undefined position and pins extra nested issues by validator configuration', async () => {
+it('delivers every reported truth issue at an undefined position and pins extra unbound issues by validator configuration', async () => {
   const extraByConfig: Record<string, number> = {};
   for (const config of routeOracleValidators) {
-    const { nestedDifferences } = await observe(config);
+    const { unboundDifferences } = await observe(config);
     expect(
-      [...nestedDifferences].filter(([, { missing }]) => missing.length),
+      [...unboundDifferences].filter(([, { missing }]) => missing.length),
       config.name,
     ).toEqual([]);
     let extra = 0;
-    for (const placement of nestedDifferences.values())
+    for (const placement of unboundDifferences.values())
       extra += placement.extra.length;
     extraByConfig[config.name] = extra;
   }
-  expect(extraByConfig).toStrictEqual(pinnedExtraNested);
+  expect(extraByConfig).toStrictEqual(pinnedExtraUnbound);
 }, 120_000);
 
 it.each(routeOracleValidators.filter(({ dialect }) => dialect === '2020-12'))(
   'does not require delivery of an oracle-only issue under $name',
   async (config) => {
     const { schema, value } = generateRouteCase(36087, config.dialect);
-    const { truth, written, nestedPlacement } = await observeRouting(
+    const { truth, written, unboundPlacement } = await observeRouting(
       schema,
       value,
       config,
@@ -269,6 +269,6 @@ it.each(routeOracleValidators.filter(({ dialect }) => dialect === '2020-12'))(
     expect(
       written.some((issue) => issue.startsWith('["/d/0/oneOf/e1","pattern",')),
     ).toBe(false);
-    expect(nestedPlacement).toEqual({ missing: [], extra: [] });
+    expect(unboundPlacement).toEqual({ missing: [], extra: [] });
   },
 );

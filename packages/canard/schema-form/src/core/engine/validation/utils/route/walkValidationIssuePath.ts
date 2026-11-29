@@ -10,7 +10,7 @@ import { isCanonicalArrayIndex } from '../../../utils/paths/isCanonicalArrayInde
 /** Live ownership selected before validator-specific hiding and rejected-key attribution. */
 export type ValidationIssueDestination<Self> = {
   /** Whether the path ends at a node, at a terminal prefix, or below a missing child. */
-  readonly kind: 'own' | 'terminal' | 'nested' | 'missing-final';
+  readonly kind: 'own' | 'terminal' | 'unbound' | 'missing-final';
   /** Node reached by the data path or its nearest live prefix. */
   readonly node: Self;
 };
@@ -46,7 +46,7 @@ export const walkValidationIssuePath = <Self extends FieldNodeRecord<Self>>(
         return { kind: 'missing-final', node };
       return definesChild(node.blueprintNode, key)
         ? null
-        : { kind: 'nested', node };
+        : { kind: 'unbound', node };
     }
     node = child;
   }

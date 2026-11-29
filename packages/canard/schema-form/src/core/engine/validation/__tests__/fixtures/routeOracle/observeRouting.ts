@@ -16,9 +16,9 @@ import {
   compareIssuePlacement,
 } from './compareIssuePlacement';
 import {
-  type NestedIssuePlacement,
-  compareNestedIssuePlacement,
-} from './compareNestedIssuePlacement';
+  type UnboundIssuePlacement,
+  compareUnboundIssuePlacement,
+} from './compareUnboundIssuePlacement';
 import { type UnionSelection, readUnionSelection } from './readUnionSelection';
 import type { RouteOracleValidator } from './routeOracleValidators';
 import { specialiseSchema } from './specialiseSchema';
@@ -45,8 +45,8 @@ export interface RoutingObservation {
   readonly written: readonly string[];
   /** Original instance comparison for fixtures that move the definition container. */
   readonly placement?: IssuePlacement;
-  /** Nested deliveries compared with truth issues at addresses without a field. */
-  readonly nestedPlacement: NestedIssuePlacement;
+  /** Unbound deliveries compared with truth issues at addresses without a field. */
+  readonly unboundPlacement: UnboundIssuePlacement;
 }
 
 /**
@@ -122,15 +122,15 @@ export const observeRouting = async (
     .sort();
   routeValidationIssues([root], issues);
   const shownIssues = new Map<ValidationIssue, string>();
-  const nested: [string, string][] = [];
+  const unbound: [string, string][] = [];
   const fields = new Set<string>();
   const pending = [root];
   for (let node = pending.pop(); node; node = pending.pop()) {
     fields.add(node.path);
     for (const issue of readFieldNodeErrors(node))
       shownIssues.set(issue, node.path);
-    for (const issue of node.nestedValueErrors ?? [])
-      nested.push([node.path, toIssueKey(issue)]);
+    for (const issue of node.unboundErrors ?? [])
+      unbound.push([node.path, toIssueKey(issue)]);
     pending.push(...(node.children ?? []));
   }
   const emitted = root.__outputValue__;
@@ -161,11 +161,11 @@ export const observeRouting = async (
   const placement = definitionPath
     ? compareIssuePlacement(normalized, shownIssues, fields)
     : undefined;
-  const nestedPlacement = compareNestedIssuePlacement(
+  const unboundPlacement = compareUnboundIssuePlacement(
     normalized,
     normalizedIssues.map(toIssueKey),
     shown,
-    nested,
+    unbound,
     fields,
     toIssueKey,
   );
@@ -176,7 +176,7 @@ export const observeRouting = async (
     referenceSteps,
     written,
     placement,
-    nestedPlacement,
+    unboundPlacement,
   };
   const remaining = shown.slice();
   let routing: RoutingClass = 'agrees';

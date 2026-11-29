@@ -9,8 +9,8 @@ type Issue = { readonly dataPath: string };
 export interface ValidationIssueMoves<Self> {
   /** Own-list keys, which may include stale occurrences. */
   readonly own: ReadonlySet<unknown>;
-  /** Live owners of rewritten nested validator issues. */
-  readonly nested?: ReadonlySet<Self>;
+  /** Live owners of rewritten unbound validator issues. */
+  readonly unbound?: ReadonlySet<Self>;
 }
 
 /**
@@ -52,18 +52,18 @@ export const rekeyValidationIssuePaths = <Self>(
       runtime.combinedErrors?.delete(node);
       own.add(node);
     }
-  let nested: Set<Self> | undefined;
-  if (runtime.nestedValueValidationErrors)
-    for (const [node, issues] of runtime.nestedValueValidationErrors) {
+  let unbound: Set<Self> | undefined;
+  if (runtime.unboundValidationErrors)
+    for (const [node, issues] of runtime.unboundValidationErrors) {
       const rewritten = rewriteIssues(issues, replacements);
       if (!rewritten) continue;
       if (rewritten.length)
-        runtime.nestedValueValidationErrors.set(node, rewritten);
-      else runtime.nestedValueValidationErrors.delete(node);
-      runtime.combinedNestedValueErrors?.delete(node);
-      (nested ??= new Set()).add(node);
+        runtime.unboundValidationErrors.set(node, rewritten);
+      else runtime.unboundValidationErrors.delete(node);
+      runtime.combinedUnboundErrors?.delete(node);
+      (unbound ??= new Set()).add(node);
     }
-  return { own, nested };
+  return { own, unbound };
 };
 
 /**

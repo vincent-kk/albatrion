@@ -46,7 +46,7 @@ it('resolves repeated field paths once, keeps issue order and clears retired rec
 
   expect(walked).toEqual(['/a', '/b', '/missing', '', '/missing', '']);
   expect(root.errors).toBe(errors);
-  expect(root.nestedValueErrors).toEqual([errors[3]]);
+  expect(root.unboundErrors).toEqual([errors[3]]);
   expect(a.errors).toEqual([errors[0], errors[2]]);
   expect(b.errors).toEqual([errors[1]]);
   expect(retired.errors).toEqual([]);

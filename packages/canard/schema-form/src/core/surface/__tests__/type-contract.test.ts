@@ -66,7 +66,7 @@ type PublicKeys =
   | 'setSubtreeState'
   | 'clearSubtreeState'
   | 'errors'
-  | 'nestedValueErrors'
+  | 'unboundErrors'
   | 'globalErrors'
   | 'setExternalErrors'
   | 'clearExternalErrors'
@@ -97,7 +97,7 @@ describe('new FieldNode public types', () => {
     expectTypeOf<FieldNode['errors']>().toEqualTypeOf<
       readonly ValidationIssue[]
     >();
-    expectTypeOf<FieldNode['nestedValueErrors']>().toEqualTypeOf<
+    expectTypeOf<FieldNode['unboundErrors']>().toEqualTypeOf<
       readonly ValidationIssue[]
     >();
     expectTypeOf<FieldNode['globalErrors']>().toEqualTypeOf<

@@ -67,7 +67,7 @@ it.each([
       for (const node of nodes) nodes.push(...(node.children ?? []));
       expect(
         nodes
-          .filter((node) => node.nestedValueErrors.includes(issue))
+          .filter((node) => node.unboundErrors?.includes(issue))
           .map((node) => node.path),
         selected ? 'selected branch' : 'unselected branch',
       ).toEqual(selected ? ['/host'] : []);

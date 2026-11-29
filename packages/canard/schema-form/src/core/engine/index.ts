@@ -42,7 +42,7 @@ export {
 export {
   compileEntryGuards,
   readFieldNodeErrors,
-  readFieldNodeNestedValueErrors,
+  readFieldNodeUnboundErrors,
   readValidationEntry,
   retainValidationRoot,
   releaseValidationRoot,
