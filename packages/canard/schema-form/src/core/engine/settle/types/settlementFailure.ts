@@ -46,5 +46,8 @@ export type BudgetFailure =
       /** The first attempted 51st charge for an occurrence's lineage. */
       readonly kind: 'lineage';
       /** Repeated authored declaration and the involved lifetimes. */
-      readonly members: readonly RuleInstance[];
+      readonly members: readonly (RuleInstance & {
+        /** Requested address when a recursive materialization would exceed the budget. */
+        readonly materializedPath?: FieldPath;
+      })[];
     };
