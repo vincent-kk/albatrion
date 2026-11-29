@@ -1,4 +1,5 @@
 import {
+  isArray,
   isEmptyArray,
   isEmptyPlainObject,
   isPlainObject,
@@ -20,8 +21,10 @@ import { readSelectedOptions } from '../selection/readSelectedOptions';
 import { readSelectedTypes } from '../selection/readSelectedTypes';
 import { selectDeclarations } from '../selection/selectDeclarations';
 import { readFieldSource } from '../source/readFieldSource';
+import { assembleArray } from './assembleArray';
 import { assembleObject } from './assembleObject';
-import { interpretValue } from './interpretValue';
+import { interpretFieldSource } from './interpretFieldSource';
+import { readArrayBindings } from './readArrayBindings';
 
 /**
  * Read a field and assemble its children without modifying any store slot.
@@ -73,11 +76,17 @@ export const projectField = (
       : {};
   const raw = source.value;
   const object = isPlainObject<ModelObject>(raw) ? raw : undefined;
+  const array = isArray(raw) ? raw : undefined;
   const isObjectBranch =
     template.strategy === 'branch' &&
     types.includes('object') &&
     (raw === undefined || object !== undefined);
-  const children =
+  const isArrayBranch =
+    template.strategy === 'branch' &&
+    types.includes('array') &&
+    !isObjectBranch &&
+    (raw === undefined || array !== undefined);
+  const children: ProjectedField[] =
     template.strategy === 'branch'
       ? template.childEntries.map((child) =>
           projectField(
@@ -92,6 +101,23 @@ export const projectField = (
           ),
         )
       : [];
+  if (template.strategy === 'branch') {
+    const length = source.array?.length ?? array?.length ?? 0;
+    for (const { entry: child, position } of readArrayBindings(
+      template,
+      length,
+    ))
+      children.push(
+        projectField(
+          state,
+          child.node,
+          [...path, position],
+          { source, pointer, isLive: isLive && isArrayBranch },
+          array?.[position],
+          child,
+        ),
+      );
+  }
   const value = isObjectBranch
     ? assembleObject(
         template,
@@ -100,7 +126,9 @@ export const projectField = (
         object,
         source.extras,
       )
-    : interpretValue(raw, types);
+    : isArrayBranch
+      ? assembleArray(template, source, array, children)
+      : interpretFieldSource(raw, types, path);
   const output =
     !isLive ||
     (choices.omitEmpty &&
@@ -111,6 +139,7 @@ export const projectField = (
       : value;
   return {
     pointer,
+    template,
     isLive,
     declarations,
     selected,

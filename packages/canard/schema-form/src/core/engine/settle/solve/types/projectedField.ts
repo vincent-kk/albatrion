@@ -1,4 +1,8 @@
-import type { PropertyDeclaration, SchemaTypeName } from '../../../blueprint';
+import type {
+  BlueprintNode,
+  PropertyDeclaration,
+  SchemaTypeName,
+} from '../../../blueprint';
 import type { ModelValue } from '../../types/modelData';
 import type { HandlerContext } from '../../types/solvedState';
 import type { FieldSource } from '../../types/sourceState';
@@ -7,6 +11,8 @@ import type { FieldSource } from '../../types/sourceState';
 export interface ProjectedField {
   /** Canonical pointer for condition and publication reads. */
   readonly pointer: string;
+  /** Blueprint used for this candidate's shape and placeholder kind. */
+  readonly template: BlueprintNode;
   /** Whether this binding is admitted in the working projection. */
   readonly isLive: boolean;
   /** All declarations at the bound occurrence, including inactive alternatives. */
