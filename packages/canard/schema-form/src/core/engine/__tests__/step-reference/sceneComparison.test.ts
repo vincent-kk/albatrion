@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { expect, it } from 'vitest';
 
+import { ajvConditionProvider } from './ajvConditionProvider';
 import { catalogue } from './scene-comparison/catalogue';
 import { classifyScene } from './scene-comparison/classifyScene';
 import { expectedClasses } from './scene-comparison/expectedClasses';
@@ -29,9 +30,13 @@ it('keeps the reference-owned requirement snapshot equal to the authored fixture
 });
 
 it('classifies every requirement and boundary scene in each authored mode', () => {
+  const switches = {
+    undecidedDirectStartsLive: undefined,
+    conditionProvider: ajvConditionProvider(),
+  };
   const actual = catalogue.flatMap((entry) =>
     entry.scene.modes.map((mode) => {
-      const { classification, stripped } = classifyScene(entry, mode);
+      const { classification, stripped } = classifyScene(entry, mode, switches);
       const row = [entry.file, entry.line, mode, classification];
       if (stripped) row.push(stripped.classification);
       return row.join(' | ');

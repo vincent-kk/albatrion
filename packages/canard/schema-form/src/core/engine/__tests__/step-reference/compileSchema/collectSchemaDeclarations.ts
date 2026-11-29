@@ -2,10 +2,11 @@ import { hasOwnProperty } from '@winglet/common-utils/lib';
 
 import { OutsideReferenceError } from '../OutsideReferenceError';
 import { append } from '../append';
-import { compileCondition } from '../compileCondition';
+import type { ConditionProvider } from '../compileCondition';
 import { compileExpression } from '../compileExpression';
 import { same } from '../same';
 import type { SchemaDeclaration } from './compiledTemplate';
+import { conditionExpression } from './conditionExpression';
 import type { localReferences } from './localReferences';
 import { readDiscriminatorValues } from './readDiscriminatorValues';
 import { schemaRecord } from './schemaRecord';
@@ -57,6 +58,7 @@ const fieldKeywords = [
  * @param input - One field or fragment.
  * @param depth - Data depth at which its conditions read the host.
  * @param resolve - Access to reference targets in the original document.
+ * @param provider - Compiles JSON Schema conditions without engine state.
  * @param visiting - Authored schemas expanded at this same slot.
  * @returns Contributions in collection preorder, before vector comparison.
  */
@@ -64,6 +66,7 @@ export function collectSchemaDeclarations(
   input: SchemaDeclaration,
   depth: number,
   resolve: ReturnType<typeof localReferences>,
+  provider: ConditionProvider,
   visiting: readonly string[] = [],
 ): SchemaDeclaration[] {
   const { schema, schemaPath, rank } = input;
@@ -117,6 +120,7 @@ export function collectSchemaDeclarations(
         },
         depth,
         resolve,
+        provider,
         stack,
       ),
     );
@@ -136,13 +140,14 @@ export function collectSchemaDeclarations(
           },
           depth,
           resolve,
+          provider,
           stack,
         ),
       );
     });
   }
   if (hasOwnProperty(schema, 'if')) {
-    const expression = compileCondition(schema.if);
+    const expression = conditionExpression(schema.if, provider);
     for (const [index, keyword] of ['then', 'else'].entries()) {
       const branch = schema[keyword];
       if (branch === undefined || branch === false) continue;
@@ -167,6 +172,7 @@ export function collectSchemaDeclarations(
           },
           depth,
           resolve,
+          provider,
           stack,
         ),
       );
@@ -242,6 +248,7 @@ export function collectSchemaDeclarations(
           },
           depth,
           resolve,
+          provider,
           stack,
         ),
       );

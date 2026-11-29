@@ -13,7 +13,7 @@ it.each(['$ref', 'discriminator', 'virtual', 'context', 'reset'])(
   },
 );
 
-it('ignores field validation while rejecting an unsupported condition test', () => {
+it('ignores field validation and leaves an unavailable condition inactive', () => {
   const schema = {
     required: ['missing'],
     properties: { p: { type: 'number', minimum: 5 } },
@@ -28,7 +28,7 @@ it('ignores field validation while rejecting an unsupported condition test', () 
       },
     ],
   };
-  expect(() => play(when, { p: 2 })).toThrow('Outside the reference: minimum');
+  expect(play(when, { p: 2 }).readings.get('/q')?.isLive).toBe(false);
 });
 
 it('rejects controls.unsetValue by name', () => {

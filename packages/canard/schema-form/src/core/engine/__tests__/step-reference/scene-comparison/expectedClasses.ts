@@ -27,8 +27,8 @@ requirements/eventRuleChains.ts | pass attack P6 | sequential | unset | same
 requirements/eventRuleChains.ts | pass attack P12 | sequential | same
 requirements/eventRuleChains.ts | model audit F2 | sequential | differs
 requirements/eventRuleChains.ts | order attack M4 | sequential | unset | same
-requirements/intermediateEffects.ts | D | sequential | outside
-requirements/intermediateEffects.ts | D | fresh | outside
+requirements/intermediateEffects.ts | D | sequential | differs
+requirements/intermediateEffects.ts | D | fresh | differs
 requirements/intermediateEffects.ts | X1 | sequential | same
 requirements/intermediateEffects.ts | X1 | fresh | same
 requirements/intermediateEffects.ts | X5 | sequential | same
@@ -170,8 +170,8 @@ scenes/itemGates.ts | item-gates/active-fragment-declares-at-depth-two | fresh |
 scenes/itemGates.ts | item-gates/item-level-if-on-the-item-itself | sequential | outside
 scenes/refresh.ts | refresh/typed-value-cleared-by-unset-rule | sequential | unset | differs
 scenes/refresh.ts | refresh/narrowed-union-input-keeps-typed-text | sequential | same
-scenes/settlement.ts | settlement/derived-null-satisfies-if-at-load | sequential | outside
-scenes/settlement.ts | settlement/derived-null-satisfies-if-at-load | fresh | outside
+scenes/settlement.ts | settlement/derived-null-satisfies-if-at-load | sequential | differs
+scenes/settlement.ts | settlement/derived-null-satisfies-if-at-load | fresh | differs
 scenes/settlement.ts | settlement/stale-derived-satisfies-gate-on-write | sequential | same
 scenes/settlement.ts | settlement/stale-derived-satisfies-gate-on-write | fresh | same
 scenes/settlement.ts | settlement/gate-reads-before-default-fill | sequential | same

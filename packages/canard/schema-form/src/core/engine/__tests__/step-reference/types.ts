@@ -1,3 +1,5 @@
+import type { ConditionProvider } from './compileCondition';
+
 /** Values transferred between the schema, the reference, and form authors. */
 export type Value = unknown;
 
@@ -311,6 +313,8 @@ export type Operation =
 
 /** Diagnostic alternative to initial admission for direct gates. */
 export interface Switches {
+  /** Convert authored condition schemas into predicates for this form. */
+  conditionProvider?: ConditionProvider;
   /** Start undecided direct admission predicates live during Solve. */
   undecidedDirectStartsLive?: boolean;
   /** Form resolver registrations captured for this operation, by live instance identity. */

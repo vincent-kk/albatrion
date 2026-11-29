@@ -40,7 +40,7 @@ export function conjoinConditions(
         const value = evaluate
           ? evaluate(run, clause.schemaPath, depth - clause.depth)
           : run();
-        return Boolean(value) !== (clause.isNegated ?? false);
+        return value !== undefined && Boolean(value) !== (clause.isNegated ?? false);
       };
     });
   }

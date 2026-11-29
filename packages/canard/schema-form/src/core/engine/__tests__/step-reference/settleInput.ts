@@ -60,7 +60,7 @@ export function settleInput(
   seed: number,
   trace?: TraceListener,
 ): Result {
-  const template = compileSchema(schema);
+  const template = compileSchema(schema, switches.conditionProvider);
   const shuffle = permutation(seed);
   const isLoad = 'kind' in operation && operation.kind === 'load';
   const disableAutomaticWrites =

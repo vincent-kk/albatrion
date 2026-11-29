@@ -4,6 +4,7 @@ import { OutsideReferenceError } from './OutsideReferenceError';
 import { append } from './append';
 import { bindWatches } from './bindWatches';
 import { comparePosition } from './comparePosition';
+import { type ConditionProvider, compileCondition } from './compileCondition';
 import { compileExpression } from './compileExpression';
 import { branchTypeHint } from './compileSchema/branchTypeHint';
 import { collectSchemaDeclarations } from './compileSchema/collectSchemaDeclarations';
@@ -37,9 +38,13 @@ type ChildName = string | typeof REPEATED_ITEM;
 /**
  * Compile authored declarations and their condition conjunctions independently.
  * @param schema - Authored schema at the root of the form.
+ * @param conditionProvider - Pure predicate compiler for JSON Schema conditions.
  * @returns Template graph containing structure, declarations and scoped reads.
  */
-export function compileSchema(schema: Schema): CompiledTemplate {
+export function compileSchema(
+  schema: Schema,
+  conditionProvider: ConditionProvider = compileCondition,
+): CompiledTemplate {
   const numbered: NumberedDeclaration[] = [];
   const building = new Map<string, CompiledTemplate>();
   let isRecursive = false;
@@ -86,7 +91,12 @@ export function compileSchema(schema: Schema): CompiledTemplate {
       return recursive;
     }
     const declarations = inputs.flatMap((input) =>
-      collectSchemaDeclarations(input, depth, resolveReference),
+      collectSchemaDeclarations(
+        input,
+        depth,
+        resolveReference,
+        conditionProvider,
+      ),
     );
     const template: CompiledTemplate = {
       schema: inputs[0].schema,
