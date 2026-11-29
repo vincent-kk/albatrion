@@ -83,6 +83,9 @@ export function readScenario(
       const node = previous.readings.get(probe.slice(separator + 1));
       let reference: unknown;
       switch (kind) {
+        case 'shape':
+          reference = node?.isLive ? 'present' : 'absent';
+          break;
         case 'values':
           reference = node?.isLive ? node.value : ABSENT;
           break;

@@ -29,6 +29,7 @@ const fieldKeywords = [
   'nullable',
   'options',
   'required',
+  'additionalProperties',
   'const',
   'enum',
   'minLength',

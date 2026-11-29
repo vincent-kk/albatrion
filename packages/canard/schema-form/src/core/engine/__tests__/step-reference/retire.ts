@@ -3,6 +3,7 @@ import { isArrayLeaf } from './isArrayLeaf';
 import { isArrayTemplate } from './isArrayTemplate';
 import type { Projection } from './project';
 import { resolveInactiveSource } from './retire/resolveInactiveSource';
+import { shouldUnsetOnDeparture } from './retire/shouldUnsetOnDeparture';
 import type {
   DeclarationFailure,
   Field,
@@ -72,7 +73,13 @@ export function retire(
     if (live.has(slot.id) || !start.get(slot.instance)?.isLive) continue;
     if (treated.some((path) => atOrBelow(path, field.path))) continue;
     const facets = before?.departureSettings?.get(slot.instance);
-    const inactiveValue = facets?.unsetOnInactive
+    const shouldUnset = shouldUnsetOnDeparture(
+      before,
+      field,
+      facets?.unsetOnInactive,
+      recordFailure,
+    );
+    const inactiveValue = shouldUnset
       ? undefined
       : resolveInactiveSource(
           before,
@@ -82,7 +89,7 @@ export function retire(
           listeners?.get(slot.instance),
           recordFailure,
         );
-    if (facets?.unsetOnInactive || inactiveValue !== undefined) {
+    if (shouldUnset || inactiveValue !== undefined) {
       writeSource(
         slot,
         field.template,

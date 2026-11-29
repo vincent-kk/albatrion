@@ -100,8 +100,13 @@ export function compileFacets(
         ];
         break;
       case 'unsetOnInactive':
-        if (typeof value !== 'boolean') throw new OutsideReferenceError(key);
-        result.unsetOnInactive = value;
+        result.unsetOnInactive =
+          typeof value === 'boolean'
+            ? value
+            : {
+                ...compileExpression(value, key),
+                schemaPath: append(controlsPath, key),
+              };
         break;
       default:
         throw new OutsideReferenceError(key);

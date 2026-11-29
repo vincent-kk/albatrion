@@ -115,7 +115,7 @@ export interface Facets {
   /** Authored address of the inactive-value declaration. */
   inactiveValuePath?: string;
   /** Whether a departing field loses its source. */
-  unsetOnInactive?: boolean;
+  unsetOnInactive?: boolean | Expression;
 }
 
 /** One layer writes these facets to the addressed schema occurrence. */
