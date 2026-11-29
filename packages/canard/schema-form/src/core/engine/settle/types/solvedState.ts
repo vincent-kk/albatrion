@@ -7,6 +7,7 @@ import type {
   InactiveValueResolver,
   InjectToContext,
 } from '../../types/controls';
+import type { StaticChoices } from '../../types/staticChoices';
 import type {
   DeclarationKey,
   FieldPath,
@@ -75,6 +76,15 @@ export interface FieldReading {
   readonly hasTypeConflict?: true;
   /** Authored declarations selected at this occurrence, in declaration order. */
   readonly selectedDeclarations?: readonly DeclarationKey[];
+  /** Selected value controls and projection options, including for nonempty fields. */
+  readonly settings?: {
+    /** Winning default, including a selected undefined that suppresses earlier values. */
+    readonly default?: { readonly declaration: DeclarationKey; readonly value: ModelValue };
+    /** Authored identity of the attached formula, when one is defined. */
+    readonly derived?: DeclarationKey;
+    /** Effective projection after applying the authored options. */
+    readonly projection: StaticChoices;
+  };
   /** Local reading, including a virtual group's tuple. */
   readonly value: ModelValue;
   /** Published reading consumed by reactions, absent for omitted and virtual addresses. */
