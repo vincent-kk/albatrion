@@ -281,12 +281,10 @@ const model = (
   if (dimension === 'gateRule') return exit(policy, named ?? 'y0');
   if (dimension === 'callerThenRule') return { retained: named ?? caller };
   if (dimension === 'exitCancelled') {
-    if (isMerge) return { live: named ?? 'y0' };
+    if (isMerge || named !== undefined) return { live: named ?? 'y0' };
     const live = exit(policy, 'y0').retained;
     return { live: String(live) };
   }
-  if (!isMerge && policy === 'default' && REPEATED_EXIT_DIMENSIONS.includes(dimension))
-    return { live: 'initial', closedAgain: '', reopenedAgain: '' };
   if (dimension === 'exitRepeated')
     return { retained: caller, closedAgain: 'closed', reopenedAgain: '' };
   if (dimension === 'exitRepeatedAndCancelled')

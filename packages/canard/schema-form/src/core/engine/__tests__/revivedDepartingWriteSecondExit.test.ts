@@ -167,20 +167,15 @@ const observe = (
 };
 
 it.each(['default', 'unsetOnInactive', 'inactiveValue', 'onInactive'] as const)(
-  'settles the revived declarative value under %s',
+  'retains the revived declarative value on the second exit under %s',
   (policy) => {
     for (const [form, write] of FORMS) {
       const ownPath = observe('own path', policy, write);
-      const settlesBeforeRevival =
-        form !== 'one Merge' &&
-        (policy === 'default' || policy === 'onInactive');
       expect.soft(ownPath, `${form}, own path`).toEqual({
-        on: settlesBeforeRevival,
-        o: settlesBeforeRevival
-          ? { y: policy === 'onInactive' ? 'resolved' : 'y0' }
-          : undefined,
-        closeAgain: settlesBeforeRevival ? undefined : 'closed',
-        retained: settlesBeforeRevival ? {} : { '/o/y': 'new' },
+        on: false,
+        o: undefined,
+        closeAgain: 'closed',
+        retained: { '/o/y': 'new' },
         resolverCalls: policy === 'onInactive' ? 1 : 0,
         diagnostics: [],
       });
@@ -200,7 +195,7 @@ it.each([
   ['subtree reset', false, undefined, { '/o/y': 'new' }],
   ['live overwrite', false, undefined, { '/o/y': 'latest' }],
 ] as const)(
-  'settles a merge and a batch through %s',
+  'keeps the same revived write when exercising %s',
   (neighbor, on, o, retained) => {
     const combined =
       neighbor === 'caller'
@@ -223,16 +218,6 @@ it.each([
       resolverCalls: 0,
       diagnostics: [],
     });
-    const batchExpected = {
-      ...expected,
-      on: true,
-      o:
-        neighbor === 'nested address'
-          ? { n: { y: 'y0' } }
-          : { y: neighbor === 'caller' ? 'caller' : 'y0' },
-      closeAgain: undefined,
-      retained: {},
-    };
     for (const target of [
       'own path',
       'parent object',
@@ -246,7 +231,7 @@ it.each([
         .toEqual(expected);
       expect
         .soft(observe(target, 'default', batch, neighbor), `batch, ${target}`)
-        .toEqual(batchExpected);
+        .toEqual(expected);
       expect
         .soft(
           observe(
@@ -257,7 +242,7 @@ it.each([
           ),
           `nested batch, ${target}`,
         )
-        .toEqual(batchExpected);
+        .toEqual(expected);
     }
   },
 );
@@ -363,12 +348,9 @@ it.each(['leaf', 'container'] as const)(
           if (policy === 'onInactive')
             root.find('/o/y')!.onInactive(() => 'resolved');
           write(root);
-          expect(root.inactiveValues, `${target}, ${policy}, ${form}`).toEqual(
-            form !== 'one Merge' &&
-              (policy === 'default' || policy === 'onInactive')
-              ? []
-              : [{ path: '/o/y', value: 'new' }],
-          );
+          expect(root.inactiveValues, `${target}, ${policy}, ${form}`).toEqual([
+            { path: '/o/y', value: 'new' },
+          ]);
         }
   },
 );

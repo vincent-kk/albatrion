@@ -312,7 +312,7 @@ describe('a value named for a node whose exit the settlement cancels is written 
       reopen: 'r',
     };
     expect(result.batch).toEqual({
-      value: { ...expected, object: { x: 'x1' } },
+      value: { ...expected, object: { x: 'x1', nested: { p: 'v' } } },
       retained: {},
     });
     expect(result.merge).toEqual({

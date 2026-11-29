@@ -18,7 +18,6 @@ it.each(POLICIES)(
         policy === 'unsetOnInactive' ? [] : [{ path: '/o/y', value }],
       );
       expect(merged.diagnostics).toEqual([]);
-      const reopenedY = policy === 'default' ? 'y0' : 'resolved';
       for (const target of TARGETS)
         for (const form of FORMS)
           expect
@@ -26,22 +25,7 @@ it.each(POLICIES)(
               observeLiveWholeWriteExit(scenario, target, policy, form),
               `${scenario} / ${target} / ${form}`,
             )
-            .toEqual(
-              scenario === 'repeat exit' &&
-                form !== 'Merge' &&
-                (policy === 'default' || policy === 'onInactive')
-                ? {
-                    ...merged,
-                    value: {
-                      on: true,
-                      o: { y: reopenedY },
-                      src: 's',
-                      reopen: 'r',
-                    },
-                    retained: [],
-                  }
-                : merged,
-            );
+            .toEqual(merged);
     }
   },
 );

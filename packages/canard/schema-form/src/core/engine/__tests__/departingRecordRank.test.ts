@@ -76,10 +76,10 @@ it.each(['merge', 'batch', 'nested'] as const)(
 );
 
 it.each(['merge', 'batch', 'nested'] as const)(
-  'revives the source retained by the write sequence (%s)',
+  'a higher whole winner over a lower descendant winner decides the revived node (%s)',
   (mode) => {
     expect(run(true, mode)).toEqual({
-      o: mode === 'merge' ? { x: 'highX', y: 'high' } : { x: 'x0', y: 'y0' },
+      o: { x: 'highX', y: 'high' },
       retained: {},
     });
   },
