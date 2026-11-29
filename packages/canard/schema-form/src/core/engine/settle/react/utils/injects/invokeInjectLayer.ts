@@ -21,7 +21,7 @@ export function invokeInjectLayer(
   for (const attachment of firing) {
     const evaluated = invokeInject(
       attachment,
-      fields.get(attachment.rule.instance),
+      fields.get(attachment.rule.instance)?.output,
     );
     for (const write of evaluated.writes) writes.push(write);
     evaluations.push(evaluated.evaluation);

@@ -3,12 +3,10 @@ import { cloneLite } from '@winglet/common-utils/object';
 
 import { FormErrorCode, SchemaFormError } from '@/schema-form/errors';
 
+import type { ModelValue } from '../../../types/modelData';
 import type { InjectReturns } from '../../../types/reactions';
 import type { DeclarationEvaluation } from '../../../types/settlementFailure';
-import type {
-  FieldReading,
-  InjectAttachment,
-} from '../../../types/solvedState';
+import type { InjectAttachment } from '../../../types/solvedState';
 import { isolateHandlerContext } from './isolateHandlerContext';
 import { normalizeInjectWrites } from './normalizeInjectWrites';
 
@@ -23,28 +21,37 @@ interface InjectEvaluation {
 /**
  * Run one handler against private data and attribute an exception to its rule.
  * @param attachment - Charged declaration with context from the shared observation.
- * @param reading - Published value and address of the attached field.
+ * @param value - Published reading of the attached field, possibly absent.
  * @returns All entries from this call or one failure outcome and no entries.
  */
 export function invokeInject(
   attachment: InjectAttachment,
-  reading: FieldReading | undefined,
+  value: ModelValue,
 ): InjectEvaluation {
   const { context, handler, rule } = attachment;
   const { instance, declaration, schemaPath } = rule;
   const evaluation = { instance, declaration };
   try {
-    const returned = handler(
-      cloneLite(reading?.output),
-      isolateHandlerContext(context),
-    );
+    const returned = handler(cloneLite(value), isolateHandlerContext(context));
+    const normalized = normalizeInjectWrites(returned, context.dataPath, rule);
+    if ('writes' in normalized)
+      return { writes: normalized.writes, evaluation };
+    const { rejectedAddress } = normalized;
     return {
-      writes: normalizeInjectWrites(
-        returned,
-        reading?.path ?? EMPTY_ARRAY,
-        rule,
-      ),
-      evaluation,
+      writes: EMPTY_ARRAY,
+      evaluation: {
+        ...evaluation,
+        error: new SchemaFormError(
+          FormErrorCode.InjectTargetMissing,
+          `Injection target missing at ${schemaPath}`,
+          {
+            path: rejectedAddress,
+            cause: rejectedAddress,
+            sourcePath: context.dataPath,
+            schemaPath,
+          },
+        ),
+      },
     };
   } catch (cause) {
     return {

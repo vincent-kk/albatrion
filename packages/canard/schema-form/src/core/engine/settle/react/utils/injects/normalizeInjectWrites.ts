@@ -1,35 +1,42 @@
 import { resolveWriteSegments } from '@/schema-form/helpers/jsonPointer';
 
-import type { FieldPath, RuleInstance } from '../../../types/address';
+import type { RuleInstance } from '../../../types/address';
 import type { InjectReturns } from '../../../types/reactions';
 import { copyWriteValue } from '../values/copyWriteValue';
 import { readInjectEntries } from './readInjectEntries';
 
+/** Ordered writes from one invocation or the first refused destination. */
+type NormalizedInjectWrites =
+  | Pick<InjectReturns, 'writes'>
+  | {
+      /** Authored address that cannot identify a data destination. */
+      readonly rejectedAddress: string;
+    };
+
 /**
  * Convert one handler return to isolated writes in its returned entry order.
  * @param returned - Path map, ordered path/value list, or an empty return.
- * @param origin - Decoded data address of this handler's field.
+ * @param sourcePath - Canonical data address of this handler's field.
  * @param rule - Firing identity attached to every defined write.
- * @returns A write for each defined entry, including overlapping destinations.
+ * @returns Defined entries in order, or the authored address that rejects the invocation's writes.
  */
 export function normalizeInjectWrites(
   returned: unknown,
-  origin: FieldPath,
+  sourcePath: string,
   rule: RuleInstance,
-): InjectReturns['writes'] {
-  return readInjectEntries(returned).flatMap(({ pointer, value, index }) => {
+): NormalizedInjectWrites {
+  const writes: InjectReturns['writes'][number][] = [];
+  for (const { pointer, value, index } of readInjectEntries(returned)) {
     const copy = copyWriteValue(value);
-    return copy === undefined
-      ? []
-      : [
-          {
-            target: {
-              segments: resolveWriteSegments(origin, pointer),
-            },
-            value: copy,
-            mode: 'replace',
-            origin: { kind: 'inject', rule, returnIndex: index },
-          },
-        ];
-  });
+    if (copy === undefined) continue;
+    const segments = resolveWriteSegments(sourcePath, pointer);
+    if (!segments) return { rejectedAddress: pointer };
+    writes.push({
+      target: { segments },
+      value: copy,
+      mode: 'replace',
+      origin: { kind: 'inject', rule, returnIndex: index },
+    });
+  }
+  return { writes };
 }

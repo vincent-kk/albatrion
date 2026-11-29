@@ -1,3 +1,4 @@
+import type { FieldPath } from '../../../types/address';
 import type { ModelValue } from '../../../types/modelData';
 import type {
   FieldReading,
@@ -13,6 +14,7 @@ import { makeReactionView } from './makeReactionView';
  * @param handlers - Authored callbacks stored in their declaration order.
  * @param overrides - Optional metadata channels shared by the layer.
  * @param value - Local field value, which may differ from its published reading.
+ * @param path - Bound data path of the source in this view.
  * @returns The field reading and its attached authored declarations.
  */
 export function makeInjectionView(
@@ -20,6 +22,7 @@ export function makeInjectionView(
   handlers: readonly InjectAttachment['handler'][],
   overrides: Partial<HandlerContext> = {},
   value = output,
+  path: FieldPath = ['source'],
 ): SolvedView {
   const context: HandlerContext = {
     dataPath: '/source',
@@ -46,7 +49,7 @@ export function makeInjectionView(
   }));
   const reading: FieldReading = {
     instance: 1,
-    path: ['source'],
+    path,
     types: ['object'],
     value,
     output,

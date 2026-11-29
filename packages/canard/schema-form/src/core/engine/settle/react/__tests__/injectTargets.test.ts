@@ -1,69 +1,79 @@
-import { expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { FormErrorCode } from '@/schema-form/errors';
-import { parseStandardPointer } from '@/schema-form/helpers/jsonPointer';
 
-import { pointer } from '../../../__tests__/step-reference/pointer';
 import { collectInjects } from '../utils/injects/collectInjects';
 import { makeInjectionView } from './fixtures/makeInjectionView';
 import { makeReactionView } from './fixtures/makeReactionView';
 
-it('keeps absolute and relative at signs as literal destination names', () => {
-  const view = makeInjectionView(true, [() => ({ '/x/@': 1, '@': 2 })]);
-  const { writes } = collectInjects(makeReactionView(), view).collectWrites();
-
-  expect(pointer('/source', '/x/@')).toBe('/x/@');
-  expect(pointer('/source', '@')).toBe('/source/@');
-  expect(writes.map(({ target }) => target)).toEqual([
-    { segments: ['x', '@'] },
-    { segments: ['source', '@'] },
-  ]);
-});
-
-it.each([
-  ['empty string denotes the root', '', []],
-  ['fragment root denotes the root', '#', []],
-  ['absolute dot stays a name', '/a/./b', ['a', '.', 'b']],
-  ['absolute double dot stays a name', '/a/../b', ['a', '..', 'b']],
-  ['relative dot stays at the current field', '.', ['source']],
-  ['relative parent removes one name', '../a', ['a']],
-  ['relative parent preserves a trailing empty name', '../', ['']],
-  ['relative star stays a name', '*', ['source', '*']],
-  ['JSON Pointer escapes decode once', 'a~1b/~0', ['source', 'a/b', '~']],
-  ['fragment percent spellings stay names', '#/x/%40', ['x', '%40']],
-] as const)('%s in a returned destination', (_label, destination, segments) => {
-  const view = makeInjectionView(true, [() => ({ [destination]: 1 })]);
-  const { writes, evaluations } = collectInjects(
-    makeReactionView(),
-    view,
-  ).collectWrites();
-
-  expect(parseStandardPointer(pointer('/source', destination))).toEqual(
-    segments,
-  );
-  expect(writes.map(({ target }) => target)).toEqual([{ segments }]);
-  expect(evaluations[0].error).toBeUndefined();
-});
-
-it('rejects a path above the root as a failure of its handler occurrence', () => {
-  const view = makeInjectionView(true, [
-    () => ({ '/before': 1, '../../../up': 2 }),
-    () => ({ '/other': 3 }),
-  ]);
-  const { writes, evaluations } = collectInjects(
-    makeReactionView(),
-    view,
-  ).collectWrites();
-
-  expect(() => pointer('/source', '../../../up')).toThrow('path: ../../../up');
-  expect(writes.map(({ target }) => target)).toEqual([{ segments: ['other'] }]);
-  expect(evaluations[0]).toMatchObject({
-    instance: view.injects[0].rule.instance,
-    declaration: view.injects[0].rule.declaration,
-    error: {
-      code: FormErrorCode.ExpressionThrew,
-      details: { cause: expect.any(RangeError) },
-    },
-  });
-  expect(evaluations[1].error).toBeUndefined();
-});
+describe.each([
+  { sourcePath: '/source', sourceSteps: ['source'], parent: [] },
+  {
+    sourcePath: '/rows/1/source',
+    sourceSteps: ['rows', 1, 'source'],
+    parent: ['rows', '1'],
+  },
+])(
+  'injection destinations from $sourcePath',
+  ({ sourcePath, sourceSteps, parent }) => {
+    const source = sourceSteps.map(String);
+    it.each([
+      { address: '', target: source },
+      { address: 'x', target: [...source, 'x'] },
+      { address: './x', target: [...source, 'x'] },
+      { address: '../x', target: [...parent, 'x'] },
+      { address: '../../../up', target: ['up'] },
+      { address: '/x/y', target: ['x', 'y'] },
+      { address: '/a/./b', target: ['a', 'b'] },
+      { address: '@', target: undefined },
+      { address: '/x/@', target: undefined },
+      { address: '/x/*', target: undefined },
+      { address: '/a~1b', target: ['a/b'] },
+      { address: '/x/%40', target: ['x', '@'] },
+      { address: '/object/1', target: ['object', '1'] },
+      { address: '/values/1', target: ['values', '1'] },
+    ])(
+      'resolves or refuses "$address" when returned by a handler',
+      ({ address, target }) => {
+        const view = makeInjectionView(
+          true,
+          [() => ({ [address]: 'written' })],
+          { dataPath: sourcePath },
+          undefined,
+          sourceSteps,
+        );
+        const { rule } = view.injects[0];
+        const layer = collectInjects(makeReactionView(), view);
+        const { writes, evaluations } = layer.collectWrites();
+        expect(layer.firings).toEqual([rule]);
+        expect(evaluations).toHaveLength(1);
+        expect(evaluations[0]).toMatchObject({
+          instance: rule.instance,
+          declaration: rule.declaration,
+        });
+        if (target === undefined) {
+          expect(writes).toEqual([]);
+          expect(evaluations[0].error).toMatchObject({
+            code: FormErrorCode.InjectTargetMissing,
+            details: {
+              path: address,
+              cause: address,
+              sourcePath,
+              schemaPath: rule.schemaPath,
+            },
+          });
+        } else {
+          expect(writes).toEqual([
+            {
+              target: { segments: target },
+              value: 'written',
+              mode: 'replace',
+              origin: { kind: 'inject', rule, returnIndex: 0 },
+            },
+          ]);
+          expect(evaluations[0].error).toBeUndefined();
+        }
+      },
+    );
+  },
+);

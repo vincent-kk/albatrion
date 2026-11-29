@@ -1,6 +1,6 @@
 import { expect } from 'vitest';
 
-import { parseStandardPointer } from '@/schema-form/helpers/jsonPointer';
+import { parsePointerSegments } from '@/schema-form/helpers/jsonPointer';
 
 import type { inject } from '../../../../__tests__/step-reference/inject';
 import type { SolvedView } from '../../../types/solvedState';
@@ -109,7 +109,7 @@ export function compareInjects(
     })),
   ).toEqual(
     expected.writes.map(({ path, value, declaration, source }) => ({
-      target: { segments: parseStandardPointer(path) },
+      target: { segments: parsePointerSegments(path) },
       value,
       declaration,
       source,
