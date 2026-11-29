@@ -24,24 +24,6 @@ export function compareInjects(
   input: Parameters<typeof inject>,
 ): ReturnType<typeof inject> {
   const [fields, projection, reference] = input;
-  const captured = recordHandlerReturns(fields, projection);
-  const checks: (() => void)[] = [];
-  const injects = readInjectAttachments(
-    input,
-    captured.calls,
-    (key, value, context, originalValue, originalContext) => {
-      checks.push(() => {
-        const expected = captured.calls.get(key);
-        expect(value).toEqual(expected?.input);
-        expect(withoutCallableIdentity(context)).toEqual(
-          withoutCallableIdentity(expected?.context),
-        );
-        expect(context).not.toBe(originalContext);
-        if (originalValue !== null && typeof originalValue === 'object')
-          expect(value).not.toBe(originalValue);
-      });
-    },
-  );
   const prior = readBaseline(fields, reference.seen);
   const current = readBaseline(
     fields,
@@ -51,6 +33,32 @@ export function compareInjects(
         reading,
       ]),
     ),
+  );
+  const captured = recordHandlerReturns(fields, projection);
+  const checks: (() => void)[] = [];
+  const injects = readInjectAttachments(
+    input,
+    captured.calls,
+    (key, instance, value, context, originalContext) => {
+      checks.push(() => {
+        const expected = captured.calls.get(key);
+        expect(value).toEqual(expected?.input);
+        expect(withoutCallableIdentity(context)).toEqual(
+          withoutCallableIdentity(expected?.context),
+        );
+        expect(context).not.toBe(originalContext);
+        expect(
+          context.context,
+          'Handler form context must be detached',
+        ).not.toBe(originalContext.context);
+        const originalValue = current.fields.get(instance)?.output;
+        if (originalValue !== null && typeof originalValue === 'object')
+          expect(
+            value,
+            'Handler input must be detached from the solved field output',
+          ).not.toBe(originalValue);
+      });
+    },
   );
   const view: SolvedView = {
     ...current,

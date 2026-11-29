@@ -2,8 +2,12 @@ import { expect } from 'vitest';
 
 import { handlerContext } from '../../../../__tests__/step-reference/handlerContext';
 import type { inject } from '../../../../__tests__/step-reference/inject';
-import { readProjection } from '../../../../__tests__/step-reference/readProjection';
-import type { InjectAttachment } from '../../../types/solvedState';
+import type { InstanceId } from '../../../types/address';
+import type { ModelValue } from '../../../types/modelData';
+import type {
+  HandlerContext,
+  InjectAttachment,
+} from '../../../types/solvedState';
 import type { HandlerCall } from './observeHandler';
 import { readHandlerContext } from './readHandlerContext';
 
@@ -19,10 +23,10 @@ export function readInjectAttachments(
   calls: ReadonlyMap<string, HandlerCall>,
   compareCall: (
     key: string,
-    value: unknown,
-    context: unknown,
-    originalValue: unknown,
-    originalContext: unknown,
+    instance: InstanceId,
+    value: ModelValue,
+    context: HandlerContext,
+    originalContext: HandlerContext,
   ) => void,
 ): InjectAttachment[] {
   return fields.flatMap((field) => {
@@ -30,7 +34,6 @@ export function readInjectAttachments(
     if (!projection.bySlot.get(slot.id)?.isLive) return [];
     const handlers = projection.selected.get(slot.id)?.handlers;
     if (!handlers?.length) return [];
-    const originalValue = readProjection(projection, field.path);
     const originalContext = handlerContext(
       field,
       projection,
@@ -51,7 +54,7 @@ export function readInjectAttachments(
           context,
           handler(value, invocationContext) {
             const key = `${slot.instance}:${order}`;
-            compareCall(key, value, invocationContext, originalValue, context);
+            compareCall(key, slot.instance, value, invocationContext, context);
             const called = calls.get(key);
             expect(
               called,
