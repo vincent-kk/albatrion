@@ -11,6 +11,7 @@ import { writeSource } from './writeSource';
  * @param memory - Keys updated at this write boundary.
  * @param allocate - Allocator used if a formula supplies a whole array.
  * @param lineage - Reaction ancestry of the write that opened this Solve.
+ * @param automatic - Whether formula results can replace held sources.
  */
 export function advanceDerived(
   fields: Field[],
@@ -18,6 +19,7 @@ export function advanceDerived(
   memory: State['memory'],
   allocate: () => number,
   lineage: Lineage,
+  automatic: 'on' | 'off' = 'on',
 ): void {
   for (const field of fields) {
     const { slot } = field;
@@ -32,6 +34,7 @@ export function advanceDerived(
       continue;
     }
     memory.keys.set(slot.id, computed.key);
+    if (automatic === 'off') continue;
     if (field.children.length === 0 && !isArrayTemplate(field.template)) {
       slot.raw = computed.value;
       continue;

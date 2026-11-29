@@ -236,6 +236,8 @@ export interface State {
   context: FormContext;
   /** Raw input that supplies resets in scopes without array snapshot alignment. */
   loadSnapshot: Value;
+  /** Form-wide automatic write default, inherited by later operations. */
+  disableAutomaticWrites?: boolean;
 }
 
 /** An addressed write with whole replacement as the default. */
@@ -249,14 +251,23 @@ export interface Write {
 }
 
 /** A single operation, including order-sensitive array edits. */
-export type Settlement =
+export type Settlement = (
   | Write
-  | { kind: 'load'; value: Value; context?: FormContext }
+  | {
+      kind: 'load';
+      value: Value;
+      context?: FormContext;
+      disableAutomaticWrites?: boolean;
+    }
   | { kind: 'context'; value: FormContext }
   | { kind: 'reset'; path: string }
   | { kind: 'push'; path: string; value: Value }
   | { kind: 'remove'; path: string; index: number }
-  | { kind: 'swap'; path: string; first: number; second: number };
+  | { kind: 'swap'; path: string; first: number; second: number }
+) & {
+  /** Write-specific override of the form default. */
+  automatic?: 'on' | 'off';
+};
 
 /** A settlement or a group of settlements sharing one delivery boundary. */
 export type Operation =

@@ -38,6 +38,8 @@ export interface SolveContext {
   whole: ReadonlySet<string>;
   /** Form context for the reserved expression input. */
   context: FormContext;
+  /** Suppressed formulas advance dependency keys using the held values. */
+  automatic?: 'on' | 'off';
   /** Raw loaded and defaulted entries protected for the duration of the load. */
   loadInitial?: Pick<
     ReturnType<typeof initialSources>,
@@ -205,11 +207,12 @@ export function solve(fields: Field[], context: SolveContext): Solved {
       const load = context.loadInitial;
       const ownsInitial = load?.owns(field.path);
       const givesDefault =
+        context.automatic !== 'off' &&
         load &&
         !ownsInitial &&
         projection.selected.get(instance)?.defaultValue !== undefined;
       let formula: Value;
-      if (!givesDefault && isStale) {
+      if (context.automatic !== 'off' && !givesDefault && isStale) {
         const { expression } = rule.derived;
         const schemaPath = expression.schemaPath ?? field.template.schemaPath;
         try {

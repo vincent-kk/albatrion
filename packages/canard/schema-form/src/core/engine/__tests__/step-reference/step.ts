@@ -114,6 +114,11 @@ function settle(
   const template = compileSchema(schema);
   const shuffle = permutation(seed);
   const isLoad = 'kind' in operation && operation.kind === 'load';
+  const disableAutomaticWrites =
+    (isLoad ? operation.disableAutomaticWrites : undefined) ??
+    previous?.disableAutomaticWrites;
+  const automatic =
+    operation.automatic ?? (disableAutomaticWrites ? 'off' : 'on');
   const context =
     'kind' in operation && operation.kind === 'context'
       ? formContext(operation.value)
@@ -225,6 +230,7 @@ function settle(
       failedReadings: first.projection.readings,
       context,
       loadSnapshot,
+      disableAutomaticWrites,
     };
     return {
       state,
@@ -242,6 +248,7 @@ function settle(
     gateDecisions: previousGates,
     context,
     loadSnapshot,
+    disableAutomaticWrites,
   });
 
   let last = first;
@@ -249,13 +256,17 @@ function settle(
     let choice = chooseNextDefault(last);
     while (choice) {
       const { field, orderPeers } = choice;
+      memory.marks.add(field.slot.id);
+      if (automatic === 'off') {
+        choice = chooseNextDefault(last);
+        continue;
+      }
       const selected = last.projection.selected.get(field.slot.id);
       const value = selected?.defaultValue;
       const declaration = selected?.defaultOrder ?? field.template.order;
       const charge = reactionCharge(field, declaration, counts);
       if (charge.count > 50)
         return fallback({ kind: 'default', members: [charge.member] });
-      memory.marks.add(field.slot.id);
       const supplied = loadInitial?.defaultEntries(field.path, value);
       const input = loadInitial
         ? loadInitial.defaultWrite(
@@ -279,6 +290,7 @@ function settle(
       }
       choice = chooseNextDefault(last);
     }
+    if (automatic === 'off') break;
     const callStart = calls.length;
     const layer = inject(fields, last.projection, {
       seen,
@@ -306,7 +318,15 @@ function settle(
     if (last.error) return fallback(last.error);
   }
 
-  retire(fields, last.projection, startByInstance, caller, memory, allocate);
+  retire(
+    fields,
+    last.projection,
+    startByInstance,
+    caller,
+    memory,
+    allocate,
+    automatic,
+  );
   pruneCapacity(listFields(template, sources));
   const committed = last.projection.readings;
   for (const [path, reading] of project(
@@ -323,6 +343,7 @@ function settle(
     gateDecisions: previousGates,
     context,
     loadSnapshot,
+    disableAutomaticWrites,
   };
   return { state, readings: committed, calls, ...failureReports() };
 
@@ -409,6 +430,7 @@ function settle(
         whole,
         context,
         loadInitial,
+        automatic,
         shuffle,
         undecidedDirectStartsLive: switches.undecidedDirectStartsLive,
         trace,
@@ -434,7 +456,14 @@ function settle(
     }
     prior = indexReadings(solved.projection.readings);
     previousGates = solved.gateDecisions;
-    advanceDerived(fields, solved.projection, memory, allocate, lineage);
+    advanceDerived(
+      fields,
+      solved.projection,
+      memory,
+      allocate,
+      lineage,
+      automatic,
+    );
     pruneCapacity(fields);
     fields = listFields(template, sources);
     refreshSources(template, sources, solved.projection.readings);

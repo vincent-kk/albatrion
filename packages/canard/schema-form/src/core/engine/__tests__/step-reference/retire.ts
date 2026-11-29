@@ -12,6 +12,7 @@ import { writeSource } from './writeSource';
  * @param caller - Original slots after applying the caller's writes.
  * @param memory - Commit memory, pruned to live instances.
  * @param allocate - Allocator for inactive replacements of arrays.
+ * @param automatic - Whether the operation applies inactive replacement values.
  */
 export function retire(
   fields: Field[],
@@ -20,6 +21,7 @@ export function retire(
   caller: Map<number, Slot>,
   memory: State['memory'],
   allocate: () => number,
+  automatic: 'on' | 'off',
 ): void {
   const live = new Set<number>();
   for (const field of fields) {
@@ -45,7 +47,7 @@ export function retire(
     }
   }
   const treated: string[] = [];
-  for (const field of fields) {
+  for (const field of automatic === 'on' ? fields : []) {
     const { slot } = field;
     if (live.has(slot.id) || !start.get(slot.instance)?.isLive) continue;
     if (treated.some((path) => atOrBelow(path, field.path))) continue;
