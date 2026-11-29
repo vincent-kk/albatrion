@@ -3,11 +3,24 @@ import Ajv from 'ajv';
 import Ajv2019 from 'ajv/dist/2019.js';
 import { describe, expect, it } from 'vitest';
 
+import { transformErrors } from '../utils/transformErrors';
 import { ajvValidatorPlugin } from '../validatorPlugin';
 
 describe('FRAGMENT-020 FRAGMENT-053 rejectedKey', () => {
+  it('keeps a false property issue on its value', () => {
+    const [issue] = transformErrors([
+      {
+        keyword: 'false schema',
+        dataPath: '/x',
+        schemaPath: '#/properties/x/false schema',
+        params: {},
+      },
+    ]);
+    expect(issue.dataPath).toBe('/x');
+    expect(issue).not.toHaveProperty('rejectedKey');
+  });
+
   it.each([
-    [{ type: 'object', properties: { x: false } }, { x: 1 }, 'x'],
     [{ type: 'object', additionalProperties: false }, { x: 1 }, 'x'],
     [{ type: 'object', propertyNames: { pattern: '^a' } }, { x: 1 }, 'x'],
     [{ type: 'object', not: { required: ['x'] } }, { x: 1 }, 'x'],

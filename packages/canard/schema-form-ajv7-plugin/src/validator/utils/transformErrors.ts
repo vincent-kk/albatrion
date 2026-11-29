@@ -3,8 +3,6 @@ import type { ErrorObject } from 'ajv';
 
 import type { Dictionary } from '@aileron/declare';
 
-import { isChildSchemaPath } from './isChildSchemaPath';
-
 /** Escape tilde before slash when a required-property name needs encoding. */
 const TILDE = /~/g;
 /** Escape slash after tilde when encoding a required-property name. */
@@ -31,14 +29,8 @@ export const transformErrors = (
   const result = new Array<ValidationIssue>(errors.length);
   for (let i = 0, l = errors.length; i < l; i++) {
     const ajvError = errors[i];
-    let dataPath = transformDataPath(ajvError);
+    const dataPath = transformDataPath(ajvError);
     let rejectedKey: string | undefined;
-    if (ajvError.keyword === 'false schema' && dataPath && isChildSchemaPath(ajvError.schemaPath)) {
-      const lastSlash = dataPath.lastIndexOf('/');
-      rejectedKey = dataPath.slice(lastSlash + 1)
-        .replace(/~1/g, '/').replace(/~0/g, '~');
-      dataPath = dataPath.slice(0, lastSlash);
-    }
     if (ajvError.keyword === 'additionalProperties' && 'additionalProperty' in ajvError.params)
       rejectedKey = String(ajvError.params.additionalProperty);
     if (ajvError.keyword === 'unevaluatedProperties' && 'unevaluatedProperty' in ajvError.params)
