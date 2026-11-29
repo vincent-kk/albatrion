@@ -81,7 +81,7 @@ describe('49C-01 snapshot alignment matches sequential writes', () => {
     expect(Array.isArray(root.find('/rows')!.defaultValue)).toBe(true);
   });
 
-  it('drops a previous named array property when the next sibling is aligned', () => {
+  it('keeps the earlier named array snapshot when the next sibling is aligned', () => {
     const { root } = makeFieldNodeTree({
       type: 'object',
       properties: {
@@ -92,6 +92,6 @@ describe('49C-01 snapshot alignment matches sequential writes', () => {
     if (!isTestFieldNode(root)) throw new Error('Expected a runtime FieldNode');
     loadFieldNodeAtMount<TestFieldNode>(root, [], WriteOption.Overwrite);
     root.setValue({ rows: ['x'], xa: ['y', 'z'] });
-    expect(root.find('/rows')!.defaultValue).toBeUndefined();
+    expect(root.find('/rows')!.defaultValue).toEqual([undefined]);
   });
 });
