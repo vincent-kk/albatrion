@@ -99,14 +99,17 @@ export const lateWriterEntries: readonly RequirementEntry[] = [
     scene: {
       id: 'requirements/edited-derived-target-before-an-appearing-inject',
       origin:
-        'attacker scene B3: a caller write that the injectTo of an appearing node undoes must not replace an edited derived value or fire an unsetValue',
+        'A caller write changes a formula and a conditional clear before a newly attached injection restores their dependency',
       schema: {
         type: 'object',
         properties: {
           k: { type: 'boolean' },
           m: { type: 'string' },
           t: { type: 'string', controls: { derived: '../m' } },
-          y: { type: 'string', controls: { unsetValue: "../m === 'mid'" } },
+          y: {
+            type: ['string', 'null'],
+            controls: { derived: "../m === 'mid' ? null : undefined" },
+          },
           s: {
             type: 'string',
             default: 'x',

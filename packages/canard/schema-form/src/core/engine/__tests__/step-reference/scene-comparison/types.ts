@@ -16,8 +16,7 @@ export type Classification =
   | 'differs'
   | 'error as expected'
   | 'error differs'
-  | 'outside'
-  | 'unset';
+  | 'outside';
 
 /** A single supported reading compared with its target. */
 export interface Difference {
@@ -33,8 +32,8 @@ export interface Difference {
 
 /** Comparison results for one executable schema and mode. */
 export interface Comparison {
-  /** Classification before wrapping an unsetValue scene. */
-  classification: Exclude<Classification, 'unset'>;
+  /** Comparison class for the scene and mode. */
+  classification: Classification;
   /** Observations with no corresponding reference channel. */
   unanswered: string[];
   /** Supported observations whose values differ. */

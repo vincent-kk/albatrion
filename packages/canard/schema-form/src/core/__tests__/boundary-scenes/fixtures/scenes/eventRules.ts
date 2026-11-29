@@ -1,6 +1,6 @@
 import { ABSENT, type BoundaryScene } from '../types';
 
-/** Event rules: `injectTo` and `unsetValue` evaluated on a state the settlement does not end in. */
+/** Event rules: injections and conditional clears evaluated on a state the settlement does not end in. */
 export const eventRuleScenes: readonly BoundaryScene[] = [
   {
     id: 'event-rules/same-value-reset-fires-once',
@@ -70,15 +70,15 @@ export const eventRuleScenes: readonly BoundaryScene[] = [
   {
     id: 'event-rules/unset-on-stale-derived',
     origin:
-      'critique A2: an unsetValue fires on the stale value of a derived field',
+      'A conditional clear reads another field after its formula is solved',
     schema: {
       type: 'object',
       properties: {
         a: { type: 'number' },
         d: { type: 'number', controls: { derived: '0 - ../a' } },
         keep: {
-          type: 'string',
-          controls: { unsetValue: '../a > 0 && ../d > 0' },
+          type: ['string', 'null'],
+          controls: { derived: '../a > 0 && ../d > 0 ? null : undefined' },
         },
       },
     },
@@ -124,16 +124,16 @@ export const eventRuleScenes: readonly BoundaryScene[] = [
   {
     id: 'event-rules/inject-source-cleared-in-same-settlement',
     origin:
-      'settlement evaluation E2a: an unsetValue clears the source of an injectTo in the same settlement',
+      'An injection reads a source cleared by a formula in the same operation',
     schema: {
       type: 'object',
       properties: {
         s: {
-          type: 'string',
+          type: ['string', 'null'],
           controls: {
-            unsetValue: '../s === "bad"',
+            derived: '../s === "bad" || ../s === null ? null : undefined',
             injectTo: (value: unknown) => ({
-              '../mirror': value === undefined ? 'none' : value,
+              '../mirror': value == null ? 'none' : value,
             }),
           },
         },

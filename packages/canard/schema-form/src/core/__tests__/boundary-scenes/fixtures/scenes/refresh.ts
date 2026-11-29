@@ -4,12 +4,16 @@ import type { BoundaryScene } from '../types';
 export const refreshScenes: readonly BoundaryScene[] = [
   {
     id: 'refresh/typed-value-cleared-by-unset-rule',
-    origin:
-      'settlement evaluation E9a and design section 6 item 10: typing D into a field whose rule clears D',
+    origin: 'An input types D and a rule clears the same field',
     schema: {
       type: 'object',
       properties: {
-        x: { type: 'string', controls: { unsetValue: '../x === "D"' } },
+        x: {
+          type: ['string', 'null'],
+          controls: {
+            injectTo: (value: unknown) => (value === 'D' ? { '/x': null } : {}),
+          },
+        },
       },
     },
     load: { x: 'a' },
@@ -18,8 +22,7 @@ export const refreshScenes: readonly BoundaryScene[] = [
     modes: ['sequential'],
     state: 'known',
     expected: { 'value /x': undefined, 'refresh /x': true },
-    difference:
-      'the unset rule clears the typed value without a Refresh, so the input keeps showing D',
+    difference: 'The input needs a Refresh when a rule replaces D with null',
     known: { sequential: { 'value /x': undefined, 'refresh /x': false } },
   },
   {

@@ -225,17 +225,17 @@ export const settlementScenes: readonly BoundaryScene[] = [
   {
     id: 'settlement/value-rule-write-to-middle-pass-node',
     origin:
-      'acceptance line "middle-pass write": an unsetValue fires on a node present only in a middle pass',
+      'A conditional clear targets a field that exits during the operation',
     schema: {
       type: 'object',
       properties: {
         a: { type: 'number' },
         d: { type: 'number', controls: { derived: '0 - ../a' } },
         t: {
-          type: 'string',
+          type: ['string', 'null'],
           controls: {
             active: '!(../a > 0 && ../d < 0)',
-            unsetValue: '../a > 0',
+            derived: '../a > 0 ? null : undefined',
           },
         },
       },

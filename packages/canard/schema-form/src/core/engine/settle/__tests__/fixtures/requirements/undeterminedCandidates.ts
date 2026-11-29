@@ -14,30 +14,4 @@ export const undeterminedCandidateEntries: readonly RequirementEntry[] = [
     line: 'derived write on a node present only in a middle pass',
     scene: findCatalogScene('settlement/derived-write-to-middle-pass-node'),
   },
-  {
-    line: 'unsetValue fires again on a fresh load',
-    scene: {
-      id: 'requirements/unset-fires-again-on-a-fresh-load',
-      origin:
-        'settlement oracle, reduced one-direction mismatch: a field written after its unsetValue fired is cleared by a fresh load whose condition holds',
-      schema: {
-        type: 'object',
-        properties: {
-          a: { type: 'string' },
-          y: { type: 'string', controls: { unsetValue: "../a === 'a'" } },
-        },
-      },
-      load: { a: 'b' },
-      steps: [
-        { set: '/a', value: 'a' },
-        { set: '/y', value: 'v' },
-        { note: 'live' },
-        { reload: { a: 'a', y: 'v' } },
-      ],
-      probes: ['value /y'],
-      modes: ['sequential'],
-      state: 'expected',
-      expected: { 'live: value /y': 'v', 'value /y': undefined },
-    },
-  },
 ];

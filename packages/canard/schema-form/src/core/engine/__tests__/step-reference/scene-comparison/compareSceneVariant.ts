@@ -13,10 +13,10 @@ import { readScene } from './readScene';
 import type { Comparison, Difference } from './types';
 
 /**
- * Compare one schema variant with the scene's supported target readings.
+ * Compare one scene schema with the scene's supported target readings.
  * @param scene - Authored source and expected or pinned observations.
  * @param mode - Mode listed in the scene.
- * @param schema - Original or stripped schema.
+ * @param schema - Authored schema.
  * @param log - Values logged by the fixture callbacks.
  * @param switches - Reference interpretation options.
  * @returns Class, readings and diagnostic differences.

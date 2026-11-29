@@ -19,8 +19,10 @@ export const stagedRuleEntries: readonly RequirementEntry[] = [
             controls: { active: '../d1 === 0 || ../d2 === 1' },
           },
           z: {
-            type: 'string',
-            controls: { unsetValue: '../a === 1 && ../x === undefined' },
+            type: ['string', 'null'],
+            controls: {
+              derived: '../a === 1 && ../x === undefined ? null : undefined',
+            },
           },
         },
       },

@@ -101,7 +101,7 @@ export const intermediateEffectEntries: readonly RequirementEntry[] = [
     scene: {
       id: 'requirements/unset-on-a-fill-an-inject-replaces',
       origin:
-        'second design evaluation M5 (scene UNSET): an unsetValue fires on a filled value that an injectTo replaces in the same settlement',
+        'A field reacts to a newly given default that an injection replaces',
       schema: (log) => ({
         type: 'object',
         properties: {
@@ -120,9 +120,9 @@ export const intermediateEffectEntries: readonly RequirementEntry[] = [
             controls: { active: "../s === 'go'" },
           },
           y: {
-            type: 'string',
+            type: ['string', 'null'],
             default: 'Y',
-            controls: { unsetValue: "../t === 'mid'" },
+            controls: { derived: "../t === 'mid' ? null : undefined" },
           },
         },
       }),
@@ -139,7 +139,7 @@ export const intermediateEffectEntries: readonly RequirementEntry[] = [
     scene: {
       id: 'requirements/unset-source-of-a-leaving-node',
       origin:
-        'second design evaluation M4 (scene EXIT): an unsetValue clears a node that leaves in the same settlement, and the node returns',
+        'An injection makes a field leave, its departure clears the source, and the field returns',
       schema: {
         type: 'object',
         properties: {
@@ -153,7 +153,7 @@ export const intermediateEffectEntries: readonly RequirementEntry[] = [
           x: {
             type: 'string',
             controls: {
-              unsetValue: '../flag === true',
+              unsetOnInactive: true,
               active: '../g !== true',
             },
           },

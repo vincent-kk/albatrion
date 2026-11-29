@@ -16,8 +16,8 @@ export const sharedItemDeclarationEntries: readonly RequirementEntry[] = [
         properties: {
           s: { type: 'number' },
           y: {
-            type: 'string',
-            controls: { unsetValue: '../items/1/out === 1' },
+            type: ['string', 'null'],
+            controls: { derived: '../items/1/out === 1 ? null : undefined' },
           },
           items: {
             type: 'array',

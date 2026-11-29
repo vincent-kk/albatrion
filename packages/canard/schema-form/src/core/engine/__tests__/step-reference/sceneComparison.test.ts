@@ -12,10 +12,8 @@ it('classifies every requirement and boundary scene in each authored mode', () =
   };
   const actual = catalogue.flatMap((entry) =>
     entry.scene.modes.map((mode) => {
-      const { classification, stripped } = classifyScene(entry, mode, switches);
-      const row = [entry.file, entry.line, mode, classification];
-      if (stripped) row.push(stripped.classification);
-      return row.join(' | ');
+      const { classification } = classifyScene(entry, mode, switches);
+      return [entry.file, entry.line, mode, classification].join(' | ');
     }),
   );
   expect(actual).toEqual(expectedClasses);

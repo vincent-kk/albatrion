@@ -1,4 +1,4 @@
-/** Baseline classes in catalogue order, including the stripped class where applicable. */
+/** Expected comparison classes in authored catalogue order. */
 export const expectedClasses = `
 requirements/budgetErrors.ts | node flips its own presence | sequential | error differs
 requirements/budgetErrors.ts | participants of a presence loop | sequential | error as expected
@@ -23,10 +23,10 @@ requirements/defaultChoices.ts | C1 load | fresh | same
 requirements/defaultChoices.ts | M3 | sequential | same
 requirements/defaultsAfterWholeWrites.ts | order attack M2 | sequential | differs
 requirements/defaultsAfterWholeWrites.ts | pass attack P9 | sequential | same
-requirements/eventRuleChains.ts | pass attack P6 | sequential | unset | same
+requirements/eventRuleChains.ts | pass attack P6 | sequential | same
 requirements/eventRuleChains.ts | pass attack P12 | sequential | same
 requirements/eventRuleChains.ts | model audit F2 | sequential | differs
-requirements/eventRuleChains.ts | order attack M4 | sequential | unset | same
+requirements/eventRuleChains.ts | order attack M4 | sequential | same
 requirements/intermediateEffects.ts | D | sequential | differs
 requirements/intermediateEffects.ts | D | fresh | differs
 requirements/intermediateEffects.ts | X1 | sequential | same
@@ -44,13 +44,13 @@ requirements/intermediateEffects.ts | X2 | fresh | same
 requirements/intermediateEffects.ts | X3 | sequential | same
 requirements/intermediateEffects.ts | X3 | fresh | same
 requirements/intermediateEffects.ts | GAP-1 | sequential | same
-requirements/intermediateEffects.ts | middle-pass write | sequential | unset | same
+requirements/intermediateEffects.ts | middle-pass write | sequential | same
 requirements/intermediateEffects.ts | H2 | sequential | differs
-requirements/intermediateEffects.ts | M5 | sequential | unset | same
-requirements/intermediateEffects.ts | M4 | sequential | unset | same
+requirements/intermediateEffects.ts | M5 | sequential | differs
+requirements/intermediateEffects.ts | M4 | sequential | differs
 requirements/lateWriters.ts | B1 | sequential | same
 requirements/lateWriters.ts | B2 | sequential | same
-requirements/lateWriters.ts | B3 | sequential | unset | differs
+requirements/lateWriters.ts | B3 | sequential | differs
 requirements/leaveAndReturn.ts | order attack C8 | sequential | same
 requirements/leaveAndReturn.ts | pass attack P3 | sequential | same
 requirements/parentChildDefaults.ts | model attack C11-A | sequential | same
@@ -71,25 +71,24 @@ requirements/parentChildDefaults.ts | An object takes its default before a child
 requirements/parentChildDefaults.ts | A child injects a value supplied by its object default | sequential | same
 requirements/parentChildDefaults.ts | A child injects a value supplied by its object default | fresh | same
 requirements/rankAcrossWaves.ts | order attack M9 | sequential | same
-requirements/rankAcrossWaves.ts | order attack M10 | sequential | unset | differs
 requirements/rewrittenDerivedTargets.ts | pass attack P5 | sequential | same
 requirements/rewrittenDerivedTargets.ts | pass attack P5 | fresh | same
-requirements/ruleKindOrder.ts | order attack M1 | sequential | unset | same
+requirements/ruleKindOrder.ts | order attack M1 | sequential | differs
 requirements/ruleKindOrder.ts | order attack M3 | sequential | differs
-requirements/ruleKindOrder.ts | order attack M8 | sequential | unset | same
+requirements/ruleKindOrder.ts | order attack M8 | sequential | differs
 requirements/ruleKindOrder.ts | order attack N5 | sequential | same
-requirements/ruleKindOrder.ts | pass attack P1 | sequential | unset | same
+requirements/ruleKindOrder.ts | pass attack P1 | sequential | same
 requirements/ruleKindOrder.ts | pass attack P2 | sequential | same
 requirements/ruleKindOrder.ts | model attack C3 | sequential | same
-requirements/ruleKindOrder.ts | model audit F1 | sequential | unset | same
-requirements/sharedItemDeclarations.ts | pass attack P7 | sequential | unset | same
-requirements/stagedRules.ts | stage attack F1 | sequential | unset | same
+requirements/ruleKindOrder.ts | model audit F1 | sequential | same
+requirements/sharedItemDeclarations.ts | pass attack P7 | sequential | differs
+requirements/stagedRules.ts | stage attack F1 | sequential | same
 requirements/stagedRules.ts | stage attack F3 | sequential | same
 requirements/stagedRules.ts | stage attack F4 | sequential | same
 requirements/stagedRules.ts | stage attack F5 | sequential | same
 requirements/termination.ts | order attack M5B | sequential | same
 requirements/termination.ts | order attack M6 | sequential | same
-requirements/termination.ts | order attack M7 | sequential | unset | same
+requirements/termination.ts | order attack M7 | sequential | same
 requirements/termination.ts | order attack M11 | sequential | error differs
 requirements/termination.ts | pass attack P13 | sequential | error differs
 requirements/termination.ts | model audit F3 | sequential | error differs
@@ -103,7 +102,6 @@ requirements/termination.ts | B6 | sequential | same
 requirements/undeterminedCandidates.ts | P4: a child gate reads a sibling the root primes out | sequential | same
 requirements/undeterminedCandidates.ts | P4: a child gate reads a sibling the root primes out | fresh | same
 requirements/undeterminedCandidates.ts | derived write on a node present only in a middle pass | sequential | same
-requirements/undeterminedCandidates.ts | unsetValue fires again on a fresh load | sequential | unset | differs
 scenes/batchedWrites.ts | batched-writes/untouched-union-keeps-its-value | sequential | same
 scenes/batchedWrites.ts | batched-writes/untouched-union-keeps-its-value | batch | same
 scenes/batchedWrites.ts | batched-writes/untouched-omit-empty-item | sequential | same
@@ -149,11 +147,11 @@ scenes/derivedOrder.ts | derived-order/rule-dropped-by-a-later-pass | fresh | sa
 scenes/eventRules.ts | event-rules/same-value-reset-fires-once | sequential | same
 scenes/eventRules.ts | event-rules/inject-from-a-middle-pass-node | sequential | same
 scenes/eventRules.ts | event-rules/inject-from-a-middle-pass-node | fresh | same
-scenes/eventRules.ts | event-rules/unset-on-stale-derived | sequential | unset | same
-scenes/eventRules.ts | event-rules/unset-on-stale-derived | fresh | unset | same
+scenes/eventRules.ts | event-rules/unset-on-stale-derived | sequential | same
+scenes/eventRules.ts | event-rules/unset-on-stale-derived | fresh | same
 scenes/eventRules.ts | event-rules/inject-from-a-revived-node | sequential | same
-scenes/eventRules.ts | event-rules/inject-source-cleared-in-same-settlement | sequential | unset | differs
-scenes/eventRules.ts | event-rules/inject-source-cleared-in-same-settlement | fresh | unset | differs
+scenes/eventRules.ts | event-rules/inject-source-cleared-in-same-settlement | sequential | differs
+scenes/eventRules.ts | event-rules/inject-source-cleared-in-same-settlement | fresh | differs
 scenes/fills.ts | fills/default-chosen-by-a-filled-default | sequential | same
 scenes/fills.ts | fills/default-chosen-by-a-filled-default | fresh | same
 scenes/fills.ts | fills/chain-of-gated-defaults | sequential | same
@@ -168,7 +166,7 @@ scenes/itemGates.ts | item-gates/outer-item-declares-at-depth-two | fresh | outs
 scenes/itemGates.ts | item-gates/active-fragment-declares-at-depth-two | sequential | outside
 scenes/itemGates.ts | item-gates/active-fragment-declares-at-depth-two | fresh | outside
 scenes/itemGates.ts | item-gates/item-level-if-on-the-item-itself | sequential | outside
-scenes/refresh.ts | refresh/typed-value-cleared-by-unset-rule | sequential | unset | differs
+scenes/refresh.ts | refresh/typed-value-cleared-by-unset-rule | sequential | differs
 scenes/refresh.ts | refresh/narrowed-union-input-keeps-typed-text | sequential | same
 scenes/settlement.ts | settlement/derived-null-satisfies-if-at-load | sequential | differs
 scenes/settlement.ts | settlement/derived-null-satisfies-if-at-load | fresh | differs
@@ -182,7 +180,7 @@ scenes/settlement.ts | settlement/stale-derived-switches-on-a-loop | sequential 
 scenes/settlement.ts | settlement/stale-derived-switches-on-a-loop | fresh | same
 scenes/settlement.ts | settlement/root-gate-reads-value-derived-in-same-pass | sequential | same
 scenes/settlement.ts | settlement/root-gate-reads-value-derived-in-same-pass | fresh | same
-scenes/settlement.ts | settlement/value-rule-write-to-middle-pass-node | sequential | unset | same
+scenes/settlement.ts | settlement/value-rule-write-to-middle-pass-node | sequential | same
 scenes/settlement.ts | settlement/derived-write-to-middle-pass-node | sequential | same
 scenes/settlement.ts | settlement/item-gate-reads-later-gated-sibling-as-absent | sequential | same
 scenes/settlement.ts | settlement/item-gate-reads-later-gated-sibling-as-absent | fresh | same

@@ -132,7 +132,10 @@ export const terminationEntries: readonly RequirementEntry[] = [
               injectTo: () => ({ '/k': 1 }),
             },
           },
-          y: { type: 'string', controls: { unsetValue: '../a === 99' } },
+          y: {
+            type: ['string', 'null'],
+            controls: { derived: '../a === 99 ? null : undefined' },
+          },
           b1: {
             type: 'number',
             controls: { derived: '../k === 0 || ../b2 === 1 ? 1 : 0' },

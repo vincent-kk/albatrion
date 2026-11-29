@@ -2,7 +2,7 @@ import type { RequirementEntry } from './types';
 
 /**
  * Family 7 of the settlement requirement sheet: rules of different kinds (a fill, a `derived` value, an
- * `unsetValue`, an `injectTo`) act in one settlement where one of them reads or writes what another changes later.
+ * a conditional clear, an `injectTo`) act in one settlement where one of them reads or writes what another changes later.
  * The required readings are the state in which every rule saw the final values of what it reads (frame invariant S2).
  */
 export const ruleKindOrderEntries: readonly RequirementEntry[] = [
@@ -11,7 +11,7 @@ export const ruleKindOrderEntries: readonly RequirementEntry[] = [
     scene: {
       id: 'requirements/inject-of-an-item-a-derived-array-creates',
       origin:
-        'attack on the dependency-order model M1: the injectTo of an item a derived array creates writes back the value a derived reader and an unsetValue read first',
+        'attack on the dependency-order model M1: the injectTo of an item a derived array creates writes back the value a derived reader and a conditional clear read first',
       schema: {
         type: 'object',
         properties: {
@@ -20,8 +20,10 @@ export const ruleKindOrderEntries: readonly RequirementEntry[] = [
           summary: { type: 'number' },
           t: { type: 'number', controls: { derived: '../summary' } },
           y: {
-            type: 'string',
-            controls: { unsetValue: '../bonus === 1 && ../summary === 0' },
+            type: ['string', 'null'],
+            controls: {
+              derived: '../bonus === 1 && ../summary === 0 ? null : undefined',
+            },
           },
           full: {
             type: 'array',
@@ -147,7 +149,7 @@ export const ruleKindOrderEntries: readonly RequirementEntry[] = [
     scene: {
       id: 'requirements/inject-whose-target-a-derived-source-decides',
       origin:
-        'attack on the dependency-order model M8, with the target chosen by the source value instead of a context read: the injectTo reaches its target after a derived reader and an unsetValue acted on the caller write',
+        'attack on the dependency-order model M8, with the target chosen by the source value instead of a context read: the injectTo reaches its target after a derived reader and a conditional clear act on the caller write',
       schema: {
         type: 'object',
         properties: {
@@ -164,7 +166,10 @@ export const ruleKindOrderEntries: readonly RequirementEntry[] = [
           m: { type: 'string' },
           unused: { type: 'string' },
           t: { type: 'string', controls: { derived: '../m' } },
-          y: { type: 'string', controls: { unsetValue: "../m === 'mid'" } },
+          y: {
+            type: ['string', 'null'],
+            controls: { derived: "../m === 'mid' ? null : undefined" },
+          },
         },
       },
       load: { a: 0, m: 'x', y: 'Y' },
@@ -227,7 +232,7 @@ export const ruleKindOrderEntries: readonly RequirementEntry[] = [
     scene: {
       id: 'requirements/unset-before-a-later-inject-supplies-the-target',
       origin:
-        'attack on the consistent-pass model P1: an unsetValue clears a value that an injectTo behind a derived value replaces later in the settlement',
+        'attack on the consistent-pass model P1: A conditional clear runs before an injection triggered by a derived value replaces the target',
       schema: {
         type: 'object',
         properties: {
@@ -242,8 +247,11 @@ export const ruleKindOrderEntries: readonly RequirementEntry[] = [
             },
           },
           t: {
-            type: 'string',
-            controls: { unsetValue: "../k === true && ../t === 'BAD'" },
+            type: ['string', 'null'],
+            controls: {
+              derived:
+                "../k === true && (../t === 'BAD' || ../t === null) ? null : undefined",
+            },
           },
         },
       },
@@ -344,7 +352,7 @@ export const ruleKindOrderEntries: readonly RequirementEntry[] = [
     scene: {
       id: 'requirements/unset-on-a-value-an-inject-replaces',
       origin:
-        'audit of the proposal model F1: an unsetValue clears a value that an injectTo of the same write replaces',
+        'audit of the proposal model F1: A conditional clear and an injection from the same operation target the same field',
       schema: {
         type: 'object',
         properties: {
@@ -357,9 +365,10 @@ export const ruleKindOrderEntries: readonly RequirementEntry[] = [
             },
           },
           t: {
-            type: 'string',
+            type: ['string', 'null'],
             controls: {
-              unsetValue: "../mode === 'strict' && ../t === 'BAD'",
+              derived:
+                "../mode === 'strict' && (../t === 'BAD' || ../t === null) ? null : undefined",
             },
           },
         },

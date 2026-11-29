@@ -11,14 +11,14 @@ const HOPS = Array.from({ length: 51 }, (_, index) => index + 1);
 const STEPS = Array.from({ length: 200 }, (_, index) => index + 1);
 
 /**
- * A stage of the six-stage chain: `t_k` is cleared while its gate flag `g_k` is 0, `d_k` turns 1 once the stage
+ * A stage of the six-stage chain: `t_k` is hidden while its gate flag `g_k` is 0, `d_k` turns 1 once the stage
  * before has its flag and kept `t`, and its `injectTo` sets `g_k`. Stage 1 is driven by the `injectTo` of `a`.
  */
 const stageProperties = (stage: number): Record<string, AuthoredSchema> => ({
   [`g${stage}`]: { type: 'number' },
   [`t${stage}`]: {
     type: 'string',
-    controls: { unsetValue: `../a === 1 && ../g${stage} === 0` },
+    controls: { active: `!(../a === 1 && ../g${stage} === 0)` },
   },
   ...(stage === 1
     ? {}
@@ -45,7 +45,7 @@ export const eventRuleChainEntries: readonly RequirementEntry[] = [
     scene: {
       id: 'requirements/six-stage-chain-of-injects-and-unsets',
       origin:
-        'attack on the consistent-pass model P6: six stages where each injectTo sets the flag that keeps the next stage from being cleared',
+        'attack on the consistent-pass model P6: Each injection restores a reading that the next stage needs',
       schema: {
         type: 'object',
         properties: {
@@ -194,7 +194,7 @@ export const eventRuleChainEntries: readonly RequirementEntry[] = [
     scene: {
       id: 'requirements/fifty-one-derived-steps-inside-one-object',
       origin:
-        'attack on the dependency-order model M4: 51 derived steps inside one object, authored in reverse, with an unsetValue that reads the first two',
+        'attack on the dependency-order model M4: 51 derived steps inside one object, authored in reverse, with a conditional clear that reads the first two',
       schema: {
         type: 'object',
         properties: {
@@ -203,8 +203,10 @@ export const eventRuleChainEntries: readonly RequirementEntry[] = [
             type: 'object',
             properties: {
               y: {
-                type: 'string',
-                controls: { unsetValue: '../c1 === 1 && ../c2 === 0' },
+                type: ['string', 'null'],
+                controls: {
+                  derived: '../c1 === 1 && ../c2 === 0 ? null : undefined',
+                },
               },
               ...Object.fromEntries(
                 [...HOPS].reverse().map((hop) => [
