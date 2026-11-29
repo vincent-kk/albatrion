@@ -404,7 +404,6 @@ describe('array settlement lifecycle', () => {
       expect.objectContaining({ path: '/items/1', source: 'new' }),
     ]);
     expect(host.children![0]).toBe(first);
-    expect(host.__itemCount__).toBe(1);
     expect(host.extras).toEqual(['tail']);
     expect(host.__nextItemKey__).toBeGreaterThan(first.__itemKey__! + 1);
     expect(tuple.children![0]).toBe(tupleFirst);

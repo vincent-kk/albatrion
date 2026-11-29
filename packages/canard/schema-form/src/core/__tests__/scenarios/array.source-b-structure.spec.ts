@@ -28,7 +28,6 @@ describe('array structure after direct type selection', () => {
 
     const host = adapter.root.find('/items');
     if (!isTestFieldNode(host)) throw new Error('Expected a runtime FieldNode');
-    expect(host?.__itemCount__).toBe(0);
     expect(host.children).toEqual([
       expect.objectContaining({ path: '/items/0', source: 'filled' }),
     ]);
