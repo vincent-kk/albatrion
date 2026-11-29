@@ -146,6 +146,47 @@ export function invariantForms(): ProbeForm[] {
       operations: [{ path: '/arr', value: [0] }],
     })),
     {
+      name: 'equal-whole-write-over-derived',
+      schema: {
+        type: 'object',
+        properties: {
+          rate: number,
+          leaf: {
+            ...number,
+            controls: {
+              injectTo: (value: unknown) =>
+                value === 1 ? { '../box/a': 2 } : undefined,
+            },
+          },
+          whole: {
+            ...string,
+            controls: {
+              injectTo(value: unknown, context: HandlerContext) {
+                if (value === 'same' && isRecord(context.rootValue))
+                  return { '../box': context.rootValue.box };
+                if (value === 'staged') return { '../box': { a: 2, d: 99 } };
+                return undefined;
+              },
+            },
+          },
+          box: {
+            type: 'object',
+            properties: {
+              a: number,
+              d: { ...number, controls: { derived: '../../rate * 2' } },
+            },
+          },
+        },
+      },
+      data: { rate: 1, leaf: 0, box: { a: 0, d: 2 } },
+      operations: [
+        { path: '/box/d', value: 99 },
+        { path: '/box', value: { a: 0, d: 99 } },
+        { path: '/whole', value: 'same' },
+        { path: '', merge: true, value: { leaf: 1, whole: 'staged' } },
+      ],
+    },
+    {
       name: 'transient-default-retirement',
       schema: {
         type: 'object',
