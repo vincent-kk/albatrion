@@ -89,9 +89,9 @@ Passing `true` for `disabled` returns empty errors and no visibility without cha
 
 ## Show feedback for values without an input
 
-Read `node.nestedValueErrors` on the nearest live branch for issues whose first missing path segment has no field definition. Use each issue's full `dataPath` to identify the affected value, and subscribe to `FieldNodeEventType.UpdateNestedValueError` to refresh custom feedback. The default renderers omit this list.
+Read `node.unboundErrors` on the nearest live branch for issues whose first missing path segment has no field definition. Use each issue's full `dataPath` to identify the affected value, and subscribe to `FieldNodeEventType.UpdateUnboundError` to refresh custom feedback. The default renderers omit this list.
 
-An AJV `false schema` issue uses the rejected value's path. Look in `errors` on its live field, on a terminal node editing the enclosing value, or on the live branch one segment above an absent child. This last rule applies even to a defined child that is currently inactive. A deeper issue follows the ordinary nested-value rule. For `propertyNames`, read the rejected name from `rejectedKey` on the issue at the containing object's path.
+An AJV `false schema` issue uses the rejected value's path. Look in `errors` on its live field, on a terminal node editing the enclosing value, or on the live branch one segment above an absent child. This last rule applies even to a defined child that is currently inactive. A deeper issue follows the ordinary rule for unbound issues. For `propertyNames`, read the rejected name from `rejectedKey` on the issue at the containing object's path.
 
 ## Check the result the reader will see
 

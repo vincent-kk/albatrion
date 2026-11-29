@@ -26,9 +26,9 @@
 
 ## Acceptance Criteria
 
-### surface-nested-value-errors — 중첩 값 오류 읽기와 알림
+### surface-unbound-errors — 필드에 연결되지 않은 오류 읽기와 알림
 
-`nestedValueErrors`는 [검증 계약](../engine/validation/DETAIL.md#validate-043--첫-미마운트-위치의-정의-여부로-오류를-배정합니다)에 따라 배정된 외부 오류와 검증기 오류를 이 순서대로 돌려주는 읽기 전용 목록입니다. 목록의 항목이 같은 동안 참조를 재사용하고 비어 있으면 공용 빈 목록을 돌려줍니다. 목록이 바뀔 때 `UpdateNestedValueError` 사건을 발행합니다. 이 목록은 노드 자신의 `errors`와 독립적이며 전체 오류 목록과 검증 판정은 그대로 유지합니다.
+`unboundErrors`는 [검증 계약](../engine/validation/DETAIL.md#validate-043--첫-미마운트-위치의-정의-여부로-오류를-배정합니다)에 따라 배정된 외부 오류와 검증기 오류를 이 순서대로 돌려주는 읽기 전용 목록입니다. 목록의 항목이 같은 동안 참조를 재사용하고 비어 있으면 공용 빈 목록을 돌려줍니다. 목록이 바뀔 때 `UpdateUnboundError` 사건을 발행합니다. 이 목록은 노드 자신의 `errors`와 독립적이며 전체 오류 목록과 검증 판정은 그대로 유지합니다.
 
 ### surface-members — 겉면의 단일 책임
 
