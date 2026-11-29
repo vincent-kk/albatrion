@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
-import { ValidationMode } from '@/schema-form/core/engine';
+import { ValidationMode } from '@/schema-form/core/engine/types/state';
 import { FieldNodeEventType } from '@/schema-form/core/surface';
 
 it('delivers effective schema and child membership changes as field event bits', () => {
