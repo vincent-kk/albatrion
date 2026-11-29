@@ -674,7 +674,7 @@ describe('per-node branch sources', () => {
       WriteOption.Overwrite,
     );
     expect(root.__childrenByName__?.g?.__childrenByName__?.leaf?.source).toBe(
-      'D',
+      'L',
     );
   });
 
