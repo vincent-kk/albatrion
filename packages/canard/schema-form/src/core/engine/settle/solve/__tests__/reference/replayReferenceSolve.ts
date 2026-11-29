@@ -3,10 +3,13 @@ import { clone } from '@winglet/common-utils/object';
 
 import { compileCondition } from '../../../../__tests__/step-reference/compileCondition';
 import type { ConditionProvider } from '../../../../__tests__/step-reference/compileCondition';
-import { compileSchema } from '../../../../__tests__/step-reference/compileSchema';
 import { listFields } from '../../../../__tests__/step-reference/listFields';
 import { solveOccurrenceLayout } from '../../../../__tests__/step-reference/settleInput/solveOccurrenceLayout';
-import type { Schema, State } from '../../../../__tests__/step-reference/types';
+import type {
+  DeclarationFailure,
+  Schema,
+  State,
+} from '../../../../__tests__/step-reference/types';
 import type { ModelData } from '../../../types/modelData';
 import type { SolveInput } from '../../../types/solve';
 import { makeSolveInput } from '../makeSolveInput';
@@ -29,7 +32,7 @@ export const replayReferenceSolve = (
   facts: FirstSolveFacts,
   provider: ConditionProvider = compileCondition,
 ) => {
-  const template = compileSchema(schema, provider);
+  const { template } = facts;
   const before = listFields(template, state.sources);
   const incoming = makeSolveInput(schema, undefined);
   const { sources, byReferenceSlot } = bindReferenceSources(
@@ -62,10 +65,7 @@ export const replayReferenceSolve = (
   };
   const raw = clone(state.sources);
   let nextInstance = state.nextInstance;
-  const failures = new Map<
-    string,
-    { path: string; schemaPath: string; target?: number }
-  >();
+  const failures = new Map<string, DeclarationFailure & { target?: number }>();
   const solution = solveOccurrenceLayout(
     template,
     raw,
@@ -77,10 +77,10 @@ export const replayReferenceSolve = (
       loadInitial: facts.loadInitial,
       automatic: state.disableAutomaticWrites ? 'off' : 'on',
       shuffle: (elements) => [...elements],
-      recordFailure: ({ instance, path, schemaPath }, target) => {
+      recordFailure: (failure, target) => {
+        const { instance, schemaPath } = failure;
         failures.set(JSON.stringify([instance, schemaPath, target]), {
-          path,
-          schemaPath,
+          ...failure,
           target,
         });
       },

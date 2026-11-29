@@ -1,3 +1,4 @@
+import type { PropertyDeclaration } from '../../../blueprint';
 import type { BoundDerived } from './boundDerived';
 import type { BoundGate } from './boundGate';
 
@@ -10,6 +11,8 @@ export type Equation =
       readonly rule: BoundGate;
       /** Addresses of the fields that can change when the register changes. */
       readonly targets: ReadonlySet<string>;
+      /** First affected target's authored contribution for occurrence reports. */
+      readonly reportingDeclaration: PropertyDeclaration;
       /** Direct targets whose raw channel can change with the register. */
       readonly rawTargets: ReadonlySet<string>;
     }

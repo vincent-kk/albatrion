@@ -28,6 +28,7 @@ export const applyEquation = (
     return {
       changed,
       fact: outcome && {
+        reportingDeclaration: equation.reportingDeclaration,
         pointer: rule.host,
         declaration: rule.gate.schemaPath,
         target: rule.rawTarget,
@@ -44,6 +45,7 @@ export const applyEquation = (
   return {
     changed,
     fact: result.evaluation && {
+      reportingDeclaration: rule.declaration,
       pointer: rule.pointer,
       declaration: rule.expression.schemaPath,
       error: result.evaluation.error,

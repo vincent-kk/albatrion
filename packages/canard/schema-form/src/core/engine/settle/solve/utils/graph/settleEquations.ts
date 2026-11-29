@@ -3,6 +3,7 @@ import type { EquationFact } from '../../types/equationFact';
 import type { EquationResult } from '../../types/equationResult';
 import type { LoopCharge } from '../../types/loopCharge';
 import type { RecursiveDemand } from '../../types/recursiveDemand';
+import { compareDeclarations } from '../selection/compareDeclarations';
 import { growArrayLayout } from './growArrayLayout';
 import { growRecursiveLayout } from './growRecursiveLayout';
 import { settleLayout } from './settleLayout';
@@ -53,7 +54,12 @@ export const settleEquations = (
       );
     const result = {
       ...next,
-      outcomes: [...outcomes.values()],
+      outcomes: [...outcomes.values()].sort((left, right) =>
+        compareDeclarations(
+          left.reportingDeclaration,
+          right.reportingDeclaration,
+        ),
+      ),
       demands: recursivePositions,
     };
     if (result.exhausted.length > 0) return result;

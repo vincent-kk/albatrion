@@ -73,6 +73,7 @@ vi.mock(
             disableAutomaticWrites: input.automatic === 'off',
           },
           {
+            template: input.template,
             whole: work.whole,
             writes: pending.get(input.sources) ?? [],
             loadInitial,

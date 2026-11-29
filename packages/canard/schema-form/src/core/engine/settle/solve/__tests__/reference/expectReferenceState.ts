@@ -12,6 +12,7 @@ import { expectBudgetMembers } from './expectBudgetMembers';
 import type { FirstSolveFacts } from './firstSolveFacts';
 import { isBoundReferencePlace } from './isBoundReferencePlace';
 import { observeReferenceAdvances } from './observeReferenceAdvances';
+import { observeReferenceFailures } from './observeReferenceFailures';
 import { observeReferenceFields } from './observeReferenceFields';
 import { observeSolvedFields } from './observeSolvedFields';
 import { replayReferenceSolve } from './replayReferenceSolve';
@@ -66,22 +67,20 @@ export const expectReferenceState = (
     observeSolvedFields(projection),
     label + ' live field readings and settings',
   ).toEqual(expected);
-  const failedOccurrences = actual.evaluations.flatMap(
-    ({ declaration, error }) =>
-      error ? [JSON.stringify([error.details.path, declaration])] : [],
-  );
   expect(
-    [...new Set(failedOccurrences)].sort(),
-    label + ' failed declarations',
-  ).toEqual(
-    [
-      ...new Set(
-        failures.map(({ path, schemaPath }) =>
-          JSON.stringify([path, schemaPath]),
-        ),
-      ),
-    ].sort(),
-  );
+    actual.evaluations.flatMap(({ declaration, error, target }) =>
+      error
+        ? [
+            [
+              error.details.path,
+              declaration,
+              target?.path.reduce<string>(appendSegment, ''),
+            ],
+          ]
+        : [],
+    ),
+    label + ' ordered failure occurrences and targets',
+  ).toEqual(observeReferenceFailures(failures, before, after));
   if (actual.kind !== 'solved') {
     expect(
       actual.failure.kind === 'lineage' ? 'materialize' : 'solve',

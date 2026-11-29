@@ -1,3 +1,4 @@
+import type { PropertyDeclaration } from '../../../../blueprint';
 import type { BoundGate } from '../../types/boundGate';
 import type { ProjectedField } from '../../types/projectedField';
 import type { ProjectionState } from '../../types/projectionState';
@@ -10,6 +11,8 @@ import { hasValueFacet } from '../selection/hasValueFacet';
 export interface GateTargets {
   /** Concrete invocation, shared between its selected declarations. */
   readonly occurrence: BoundGate;
+  /** First target contribution for ordered occurrence reports. */
+  readonly reportingDeclaration?: PropertyDeclaration;
   /** Current addresses possibly affected by its decision. */
   readonly targets: ReadonlySet<string>;
   /** Target admissions, projection masks or formula choices affecting a raw read. */
@@ -28,7 +31,12 @@ export const collectGates = (
 ): GateTargets[] => {
   const gates = new Map<
     string,
-    { occurrence: BoundGate; targets: Set<string>; rawTargets: Set<string> }
+    {
+      occurrence: BoundGate;
+      targets: Set<string>;
+      rawTargets: Set<string>;
+      reportingDeclaration?: PropertyDeclaration;
+    }
   >();
   const pending = [root];
   for (const field of pending) {
@@ -48,6 +56,15 @@ export const collectGates = (
             (declaration.role === 'declaration' || hasValueFacet(declaration))
           ) {
             entry.targets.add(field.pointer);
+            if (
+              (field.pointer !== occurrence.host ||
+                declaration.scope === 'node' ||
+                hasValueFacet(declaration)) &&
+              (!entry.reportingDeclaration ||
+                compareDeclarations(declaration, entry.reportingDeclaration) <
+                  0)
+            )
+              entry.reportingDeclaration = declaration;
             if (canChangeRaw(field, declaration, gate))
               entry.rawTargets.add(field.pointer);
           }

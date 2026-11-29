@@ -16,11 +16,12 @@ export const collectEquations = (
   root: ProjectedField,
 ): Equation[] => {
   const equations: Equation[] = collectGates(state, root).map(
-    ({ occurrence, targets, rawTargets }) => ({
+    ({ occurrence, targets, rawTargets, reportingDeclaration }) => ({
       kind: 'gate',
       rule: occurrence,
       targets,
       rawTargets,
+      reportingDeclaration: reportingDeclaration ?? occurrence.declaration,
     }),
   );
   for (const rule of collectDerived(state, root))

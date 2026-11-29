@@ -1,3 +1,4 @@
+import { compileSchema } from '../../../../__tests__/step-reference/compileSchema';
 import type { step } from '../../../../__tests__/step-reference/step';
 import { comparisonSchema } from './comparisonSchema';
 import { expectReferenceState } from './expectReferenceState';
@@ -12,6 +13,9 @@ export const compareStep =
   (reference: typeof step): typeof step =>
   (schema, before, operation, switches, seed, trace) => {
     const analyzed = comparisonSchema(schema);
+    const provider = switches?.conditionProvider;
+    const annotated =
+      analyzed !== schema ? compileSchema(analyzed, provider) : undefined;
     const label = JSON.stringify(
       'kind' in operation ? operation.kind : operation.path,
     );
@@ -21,9 +25,9 @@ export const compareStep =
         expectReferenceState(
           analyzed,
           incoming,
-          facts,
+          annotated ? { ...facts, template: annotated } : facts,
           'reference ' + label,
-          switches?.conditionProvider,
+          provider,
         ),
     );
   };
