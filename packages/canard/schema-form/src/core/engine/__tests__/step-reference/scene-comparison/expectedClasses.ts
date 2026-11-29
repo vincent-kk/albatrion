@@ -96,7 +96,7 @@ requirements/termination.ts | model audit F3 | sequential | error differs
 requirements/termination.ts | order attack N4 | sequential | error differs
 requirements/termination.ts | B9 | sequential | same
 requirements/termination.ts | pass attack P10 | sequential | differs
-requirements/termination.ts | model attack C1 | sequential | error differs
+requirements/termination.ts | model attack C1 | sequential | error as expected
 requirements/termination.ts | B4 | sequential | same
 requirements/termination.ts | B5 | sequential | same
 requirements/termination.ts | B6 | sequential | same

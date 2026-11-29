@@ -227,7 +227,7 @@ export function collectSchemaDeclarations(
                 expression: {
                   paths: [append('.', discriminator)],
                   run: ([value]: unknown[]) =>
-                    tags.some((tag) => same(tag, value)),
+                    tags.some((tag) => tag === value),
                 },
               },
             ]

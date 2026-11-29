@@ -51,3 +51,20 @@ export const scopedFieldControls = {
     },
   ],
 };
+
+/** A selected declaration can supply an occurrence independently of an inactive sibling. */
+export const alternativeAdmission = {
+  type: 'object',
+  properties: {
+    label: {
+      type: 'string',
+      controls: { active: false, default: 'base' },
+    },
+  },
+  allOf: [
+    {
+      controls: { active: true },
+      properties: { label: { type: 'string', default: 'alternative' } },
+    },
+  ],
+};

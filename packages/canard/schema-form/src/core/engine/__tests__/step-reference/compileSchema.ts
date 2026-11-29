@@ -162,16 +162,20 @@ export function compileSchema(
         (condition) => !known.includes(condition),
       ),
     }));
-    const base = template.itemFolds
-      ? undefined
-      : runtime.find(
-          (entry) =>
-            !entry.fragment &&
-            !entry.controlGroup &&
-            entry.conditions.every(
-              ({ depth: host, kind }) => host === depth && kind === 'active',
-            ),
-        );
+    const firstShape = runtime.find(
+      ({ fragment, controlGroup, reference }) =>
+        !fragment && !controlGroup && !reference,
+    );
+    const base =
+      firstShape &&
+      !template.itemFolds &&
+      (firstShape.conditions.length === 0 ||
+        (shapes.length === 1 &&
+          firstShape.conditions.every(
+            ({ depth: host, kind }) => host === depth && kind === 'active',
+          )))
+        ? firstShape
+        : undefined;
     template.isBase = base !== undefined;
     if (base) {
       template.schema = base.schema;

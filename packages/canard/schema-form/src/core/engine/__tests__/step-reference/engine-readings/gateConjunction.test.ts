@@ -3,7 +3,11 @@ import { expect, it } from 'vitest';
 import { loadFieldNodeAtMount } from '../../../settle/loadFieldNodeAtMount/loadFieldNodeAtMount';
 import { WriteOption } from '../../../types/value';
 import { createTestTree } from '../../fixtures/createTestTree';
-import { nestedConjunction, scopedFieldControls } from '../nestedConjunction';
+import {
+  alternativeAdmission,
+  nestedConjunction,
+  scopedFieldControls,
+} from '../nestedConjunction';
 
 it.each([
   [true, true, 2],
@@ -52,6 +56,12 @@ it('keeps the original declaration live when an additional declaration is inacti
   });
   loadFieldNodeAtMount(root, { flag: true }, WriteOption.Overwrite);
   expect(root.__outputValue__).toEqual({ flag: true });
+});
+
+it('admits a field from its alternative when the base declaration is inactive', () => {
+  const { root } = createTestTree(alternativeAdmission);
+  loadFieldNodeAtMount(root, {}, WriteOption.Overwrite);
+  expect(root.__outputValue__).toEqual({ label: 'alternative' });
 });
 
 it.each([

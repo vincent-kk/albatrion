@@ -13,6 +13,20 @@ it.each(['$ref', 'discriminator', 'virtual', 'context', 'reset'])(
   },
 );
 
+it.each(['oneOf', 'anyOf'])(
+  'accepts an empty %s declaration list beside a field type',
+  (keyword) => {
+    const result = play(
+      {
+        type: 'object',
+        properties: { p: { type: 'string', [keyword]: [] } },
+      },
+      { p: 'stored' },
+    );
+    expect(result.readings.get('/p')?.output).toBe('stored');
+  },
+);
+
 it('ignores field validation and leaves an unavailable condition inactive', () => {
   const schema = {
     required: ['missing'],

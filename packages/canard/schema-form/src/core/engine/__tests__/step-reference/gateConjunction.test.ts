@@ -1,6 +1,10 @@
 import { expect, it } from 'vitest';
 
-import { nestedConjunction, scopedFieldControls } from './nestedConjunction';
+import {
+  alternativeAdmission,
+  nestedConjunction,
+  scopedFieldControls,
+} from './nestedConjunction';
 import { play } from './play';
 
 it.each([
@@ -20,6 +24,14 @@ it.each([
     });
   },
 );
+
+it('selects an active declaration even when the original declaration is inactive', () => {
+  const result = play(alternativeAdmission, {});
+  expect(result.readings.get('/label')).toMatchObject({
+    isLive: true,
+    output: 'alternative',
+  });
+});
 
 it.each([
   [true, true],
