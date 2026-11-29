@@ -175,7 +175,12 @@ it.each(['default', 'unsetOnInactive', 'inactiveValue', 'onInactive'] as const)(
         on: false,
         o: undefined,
         closeAgain: 'closed',
-        retained: { '/o/y': 'new' },
+        retained: {
+          '/o/y':
+            policy === 'onInactive' && form === 'one Merge'
+              ? 'resolved'
+              : 'new',
+        },
         resolverCalls: policy === 'onInactive' ? 1 : 0,
         diagnostics: [],
       });
@@ -349,7 +354,13 @@ it.each(['leaf', 'container'] as const)(
             root.find('/o/y')!.onInactive(() => 'resolved');
           write(root);
           expect(root.inactiveValues, `${target}, ${policy}, ${form}`).toEqual([
-            { path: '/o/y', value: 'new' },
+            {
+              path: '/o/y',
+              value:
+                policy === 'onInactive' && form === 'one Merge'
+                  ? 'resolved'
+                  : 'new',
+            },
           ]);
         }
   },
