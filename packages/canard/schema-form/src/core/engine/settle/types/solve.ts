@@ -89,6 +89,20 @@ export interface SolveInput {
    * can read frozen sources lazily over records. Solve uses keyed reads.
    */
   readonly sources: ReadonlyMap<string, FieldSource>;
+  /**
+   * Resolve the stable slot for a binding at its current address without
+   * enumerating the store. Multiple property templates at an address share a
+   * slot, while different item folds at one array position have distinct slots.
+   * @param path - Current token address, empty for the root
+   * @param template - Selected or provisional template at this address
+   * @param parentSlot - Owning binding, absent at the root
+   * @returns Stable slot for this binding, including an unmaterialized slot
+   */
+  readonly resolveSourceSlot: (
+    path: FieldPath,
+    template: FieldSource['template'],
+    parentSlot?: string,
+  ) => string;
   /** Working keys and flags immediately before evaluation. */
   readonly memory: MemoryByInstance;
   /** Lifetimes live in the preceding solution, empty on first mount or within a reset scope. */
