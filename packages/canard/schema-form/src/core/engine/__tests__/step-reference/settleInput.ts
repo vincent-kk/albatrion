@@ -111,7 +111,6 @@ export function settleInput(
   const work: SettlementWork = {
     fields: listFields(template, sources),
     prior: startByInstance,
-    previousGates: baseline?.gateDecisions,
     whole: new Set(),
     lineage: new Map(),
   };
@@ -152,7 +151,7 @@ export function settleInput(
     solveContext: {
       keys: memory.keys,
       recordFailure,
-      recordSuccess: clearFailure,
+      clearFailure,
       context,
       loadInitial,
       automatic,
@@ -211,12 +210,6 @@ export function settleInput(
       memory.keys.delete(id);
       memory.marks.delete(id);
     }
-    if (work.previousGates)
-      work.previousGates = new Map(
-        [...work.previousGates].filter(
-          ([key]) => !scopedSlots.has(Number(key.split(':', 1)[0])),
-        ),
-      );
     isEffective = applyInputWrites(
       work,
       writeContext,
@@ -284,7 +277,6 @@ export function settleInput(
       memory:
         resetPath === undefined || !baseline ? memory : clone(baseline.memory),
       committed: baseline?.committed ?? new Map<string, Reading>(),
-      gateDecisions: baseline?.gateDecisions,
       failedReadings: first.projection.readings,
       context,
       loadSnapshot: readAlignedSnapshot(
@@ -310,7 +302,6 @@ export function settleInput(
     nextInstance,
     memory,
     committed: first.projection.readings,
-    gateDecisions: work.previousGates,
     context,
     loadSnapshot: readAlignedSnapshot(
       template,
@@ -390,7 +381,7 @@ export function settleInput(
       calls,
       context,
       recordFailure,
-      recordSuccess: clearFailure,
+      clearFailure,
       shuffle: seed === 0 ? undefined : shuffle,
     });
     if (layer.error) return fallback(layer.error);
@@ -441,7 +432,6 @@ export function settleInput(
     nextInstance,
     memory,
     committed,
-    gateDecisions: work.previousGates,
     context,
     loadSnapshot: readAlignedSnapshot(
       template,

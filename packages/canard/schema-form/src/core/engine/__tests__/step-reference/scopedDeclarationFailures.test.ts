@@ -33,7 +33,7 @@ it('keeps a failed self-typing gate when a different target succeeds', () => {
       },
     },
   });
-  expect(changed.readings.get('/p')?.output).toBe(2);
+  expect(changed.readings.get('/p')?.output).toBe('2');
   expect(changed.failures).toEqual([
     expect.objectContaining({
       path: '',
@@ -46,6 +46,38 @@ it('keeps a failed self-typing gate when a different target succeeds', () => {
     value: { permit: () => true },
   });
   expect(recovered.failures).toBeUndefined();
+});
+
+it('reports one authored fragment condition when it throws for two targets', () => {
+  const result = step(
+    {
+      allOf: [
+        {
+          controls: { active: '@.boom()' },
+          properties: { p: { default: 'x' }, q: { default: 'y' } },
+        },
+      ],
+    },
+    undefined,
+    {
+      kind: 'load',
+      value: {},
+      context: {
+        boom() {
+          throw new Error('fragment failed');
+        },
+      },
+    },
+  );
+  expect(result.readings.get('')?.output).toEqual({});
+  expect(result.failures).toEqual([
+    expect.objectContaining({
+      kind: 'gate',
+      path: '',
+      schemaPath: '#/allOf/0/controls/active',
+      cause: new Error('fragment failed'),
+    }),
+  ]);
 });
 
 it('points a nested conjunction failure to the clause that threw', () => {

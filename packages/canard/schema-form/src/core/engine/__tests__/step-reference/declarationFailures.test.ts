@@ -3,7 +3,7 @@ import { expect, it } from 'vitest';
 import { step } from './step';
 import type { Schema } from './types';
 
-it('starts a throwing gate off, retains its last decision, and retries on a later operation', () => {
+it('turns a throwing gate off and applies the ordinary departure policy', () => {
   const schema: Schema = {
     properties: {
       gate: { type: 'string' },
@@ -18,7 +18,8 @@ it('starts a throwing gate off, retains its last decision, and retries on a late
     value: { gate: 'fail', branch: 'held' },
     context: {
       permit: (value: unknown) => {
-        if (value === 'fail') throw new Error('gate failure');
+        if (value === 'fail' || value === 'still fails')
+          throw new Error('gate failure');
         return value === 'on';
       },
     },
@@ -39,10 +40,25 @@ it('starts a throwing gate off, retains its last decision, and retries on a late
   expect(admitted.failures).toBeUndefined();
 
   const thrown = step(schema, admitted.state, { path: '/gate', value: 'fail' });
-  expect(thrown.readings.get('/branch')?.output).toBe('held');
+  expect(thrown.readings.get('/branch')).toMatchObject({
+    isLive: false,
+    output: undefined,
+    keptSource: 'replacement',
+  });
   expect(thrown.failures).toEqual([expect.objectContaining(report)]);
 
-  const closed = step(schema, thrown.state, { path: '/gate', value: 'off' });
+  const again = step(schema, thrown.state, {
+    path: '/gate',
+    value: 'still fails',
+  });
+  expect(again.readings.get('/branch')).toMatchObject({
+    isLive: false,
+    output: undefined,
+    keptSource: 'replacement',
+  });
+  expect(again.failures).toEqual([expect.objectContaining(report)]);
+
+  const closed = step(schema, again.state, { path: '/gate', value: 'off' });
   expect(closed.readings.get('/branch')).toMatchObject({
     isLive: false,
     keptSource: 'replacement',
@@ -125,6 +141,9 @@ it('keeps a failed formula and drops a failed callback while successful declarat
       schemaPath: '#/properties/computed/controls/derived',
     }),
   ]);
+  expect(
+    [...thrown.state.memory.keys.values()].map(({ inputs }) => inputs),
+  ).toContainEqual([loaded.state.context, 'first']);
   const next = step(schema, thrown.state, { path: '/input', value: 'next' });
   expect(next.failures).toBeUndefined();
   expect(next.readings.get('')?.output).toEqual({

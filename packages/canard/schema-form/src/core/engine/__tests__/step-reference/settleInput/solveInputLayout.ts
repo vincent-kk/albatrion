@@ -17,7 +17,7 @@ interface Input {
   /** Current source tree. */
   sources: Slot;
   /** Solver settings shared by layout passes. */
-  solveContext: Omit<SolveContext, 'previous' | 'previousGates' | 'whole'>;
+  solveContext: Omit<SolveContext, 'previous' | 'whole'>;
   /** First-solve instance readings, used for the lifetime boundary. */
   startByInstance: Map<number, Reading>;
   /** Slots already assigned a revived identity. */
@@ -62,7 +62,6 @@ export function solveInputLayout(work: SettlementWork, input: Input): Solved {
     {
       ...solveContext,
       previous: work.prior,
-      previousGates: work.previousGates,
       whole: work.whole,
     },
     allocate,
@@ -90,7 +89,6 @@ export function solveInputLayout(work: SettlementWork, input: Input): Solved {
     }
   }
   work.prior = indexReadings(solved.projection.readings);
-  work.previousGates = solved.gateDecisions;
   advanceDerived(
     work.fields,
     solved.projection,

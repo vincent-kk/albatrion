@@ -26,6 +26,8 @@ export interface Computed {
   value: Value;
   /** Whether the formula supplies a base for this object's children. */
   isFormula: boolean;
+  /** A failed evaluation preserves the held value and comparison key. */
+  didThrow?: true;
 }
 
 /** Gate and formula slots owned by a single Solve. */

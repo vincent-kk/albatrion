@@ -33,6 +33,7 @@ export function advanceDerived(
       memory.keys.delete(slot.id);
       continue;
     }
+    if (computed.didThrow) continue;
     memory.keys.set(slot.id, computed.key);
     if (automatic === 'off') continue;
     if (field.children.length === 0 && !isArrayTemplate(field.template)) {

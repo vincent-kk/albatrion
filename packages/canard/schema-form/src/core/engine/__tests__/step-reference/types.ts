@@ -211,14 +211,6 @@ export interface Key {
   inputs: Value[];
 }
 
-/** Last successful selection of a gate occurrence. */
-export interface GateDecision {
-  /** Selected branch of the gate. */
-  branch: 0 | 1;
-  /** Observed admissions keyed by the authored predicate's path. */
-  admissions: Map<string, boolean>;
-}
-
 /** The published interpretation of one field. */
 export interface Reading {
   /** Runtime field instance ID. */
@@ -258,8 +250,6 @@ export interface State {
   };
   /** Previous commit's readings. */
   committed: Map<string, Reading>;
-  /** Previous solved gate decisions, keyed by slot and declaration. */
-  gateDecisions?: Map<string, GateDecision>;
   /** Recovery memory for the last complete failed sweep, separate from the successful baseline. */
   failedReadings?: Map<string, Reading>;
   /** Context used by this commit's gates and rules. */

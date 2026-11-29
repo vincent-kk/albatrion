@@ -2,7 +2,7 @@ import { listFields } from '../listFields';
 import type { Projection } from '../project';
 import { resetInteractions } from '../resetInteractions';
 import type { Reading, Result, Template } from '../types';
-import type { createFailureTracker } from './createFailureTracker';
+import type { FailureTracker } from './createFailureTracker';
 
 /**
  * Publish only the interaction effects of the chosen commit.
@@ -19,7 +19,7 @@ export function finishInteractionCommit(
   result: Result,
   projection: Projection,
   start: ReadonlyMap<number, Reading>,
-  diagnostics: ReturnType<typeof createFailureTracker>,
+  diagnostics: FailureTracker,
   loadCovers?: (path: string) => boolean,
 ): Result {
   const interactionResets = resetInteractions(

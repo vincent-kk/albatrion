@@ -1,15 +1,8 @@
 import type { Projection } from './project';
 import { readAddress } from './readAddress';
 import { readProjection } from './readProjection';
-import type { DeclarationFailure, Field, Reading, State } from './types';
-
-/** Record evaluations from the commit alongside earlier declaration effects. */
-interface Diagnostics {
-  /** Retain the thrown error with the authored occurrence. */
-  recordFailure: (failure: DeclarationFailure) => void;
-  /** Clear an earlier report for that occurrence. */
-  clearFailure: (instance: number, schemaPath: string) => void;
-}
+import type { FailureTracker } from './settleInput/createFailureTracker';
+import type { Field, Reading, State } from './types';
 
 /**
  * Evaluate attached interaction controls against the final commit and rebase their edges.
@@ -26,7 +19,7 @@ export function resetInteractions(
   projection: Projection,
   state: State,
   before: ReadonlyMap<number, Reading>,
-  diagnostics: Diagnostics,
+  diagnostics: FailureTracker,
   loadCovers?: (path: string) => boolean,
 ): number[] {
   const previous = state.memory.interactionPredicates;

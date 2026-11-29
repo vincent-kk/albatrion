@@ -7,7 +7,7 @@ import { settlementScenes } from '../../../../__tests__/boundary-scenes/fixtures
 import { ABSENT } from '../../../../__tests__/boundary-scenes/fixtures/types';
 import { runSceneSteps } from '../../../../__tests__/boundary-scenes/fixtures/utils/runSceneSteps';
 
-it('drops a branch on its first throw and when a previously true gate throws', async () => {
+it('stores the exited source without applying a departure policy when the gate keeps throwing', async () => {
   const scene = {
     schema: {
       type: 'object',
@@ -25,7 +25,8 @@ it('drops a branch on its first throw and when a previously true gate throws', a
     load: { gate: 'fail', branch: 'held' },
     context: {
       permit: (value: unknown) => {
-        if (value === 'fail') throw new Error('gate failure');
+        if (value === 'fail' || value === 'still fails')
+          throw new Error('gate failure');
         return value === 'on';
       },
     },
@@ -34,6 +35,8 @@ it('drops a branch on its first throw and when a previously true gate throws', a
       { set: '/gate', value: 'on' },
       { note: 'successful gate' },
       { set: '/gate', value: 'fail' },
+      { note: 'failed departure' },
+      { set: '/gate', value: 'still fails' },
     ],
     probes: ['find /branch', 'inactive /branch', 'thrown', 'reports'],
     modes: ['sequential'],
@@ -44,15 +47,19 @@ it('drops a branch on its first throw and when a previously true gate throws', a
   expect(observation).toMatchObject({
     'failed load: find /branch': false,
     'successful gate: find /branch': true,
+    'failed departure: find /branch': false,
+    'failed departure: inactive /branch': ['held'],
     'find /branch': false,
     'inactive /branch': ['held'],
     thrown: [
       `load ${FormErrorCode.ExpressionThrew}`,
       `3 ${FormErrorCode.ExpressionThrew}`,
+      `5 ${FormErrorCode.ExpressionThrew}`,
     ],
   });
   expect(observation.reports).toEqual([
     `error ${FormErrorCode.ExpressionThrew} load`,
+    `error ${FormErrorCode.ExpressionThrew} write`,
     `error ${FormErrorCode.ExpressionThrew} write`,
   ]);
 });
