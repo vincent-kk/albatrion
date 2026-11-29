@@ -17,7 +17,7 @@ export const transformErrors = (errors: readonly ErrorObject[], root?: unknown):
     const ajvError = errors[i];
     const rejectedKey = getRejectedKey(ajvError, root);
     result[i] = {
-      dataPath: transformDataPath(ajvError, rejectedKey),
+      dataPath: transformDataPath(ajvError),
       schemaPath: ajvError.schemaPath,
       keyword: ajvError.keyword,
       message: ajvError.message,

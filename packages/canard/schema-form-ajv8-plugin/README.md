@@ -130,6 +130,8 @@ The guard instance retains the bound dialect, formats and keywords with
 
 #### **`compile(jsonSchema)`**
 
+When AJV reports `false schema`, `dataPath` points to the rejected value and `rejectedKey` is omitted. When AJV reports an offending property name while evaluating `propertyNames`, `dataPath` points to the containing object and `rejectedKey` carries the name.
+
 - **Purpose**: Creates a validator function from the provided JSON Schema
 - **Returns**: A validator factory function that can validate data against the schema
 - **Features**: Automatic `ValidationIssue` conversion and a root `dataPath` of `''`

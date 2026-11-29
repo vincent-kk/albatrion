@@ -8,7 +8,7 @@
 
 전체 검증 결과는 성공 시 `null`이고 실패 시 호출별 순서를 유지하는 `ValidationIssue[]`입니다. 선택한 AJV 인스턴스의 생성자가 제공하는 `ValidationError`를 issue로 변환합니다. 다른 AJV 사본이 만든 오류를 포함한 실행 예외는 같은 값으로 전달합니다. 검증 메타데이터는 AJV가 컴파일한 스키마를 따릅니다.
 
-오류의 데이터 위치는 JSON Pointer입니다. 실제 자식에 놓인 false 스키마만 부모 위치와 거부된 키로 바꾸며, 현재 값에 적용된 false는 해당 위치에 남깁니다. 단일 키 `not.required`는 native 주소가 가리키는 확인 가능한 스키마에서만 키를 얻습니다. `propertyNames`의 내부 오류에도 AJV가 제공한 원래 키를 전달합니다.
+오류의 데이터 위치는 JSON Pointer입니다. AJV가 `false schema`로 보고하면 거부된 값의 경로를 유지합니다. `propertyNames`를 평가하며 속성 이름을 보고한 오류는 호스트 경로와 `rejectedKey`를 받습니다. 스키마 주소만 보고 거부된 키를 추정하면 참조 대상의 이름을 실제 입력 주소로 오해할 수 있습니다. 단일 키 `not.required`는 native 주소가 가리키는 확인 가능한 스키마에서만 키를 얻습니다.
 
 세 방언의 기본 인스턴스는 가드와 튜플 컴파일에도 `strict: false`를 사용합니다. 바인딩한 인스턴스의 엄격 옵션은 앱이 정합니다. 전체 검증은 사적 루트 사본에 비동기 모드를 사용합니다. 앱이 등록한 동일 주소와 앱의 동기 참조는 유지합니다. 앱은 별도 참조 자원의 marker를 선언합니다. 이름이 있는 루트도 AJV가 반환한 원래 스키마 경로를 유지합니다.
 
@@ -24,7 +24,7 @@
 
 - 호출이 겹쳐도 각 검증이 자기 issue 순서와 위치를 유지합니다.
 - 세 방언에서 선택한 AJV의 `ValidationError`는 issue가 됩니다. 다른 AJV 사본의 오류와 일반 실행 예외는 같은 객체로 거부하며 비동기 성공값의 truthiness는 검증 결과를 바꾸지 않습니다.
-- 직접 자식과 값 수준 false, 인코딩된 `not.required`, `propertyNames`를 구별합니다.
+- `false schema`의 값 경로와 `propertyNames`의 호스트 경로를 구별하고, 인코딩된 `not.required`의 키를 보존합니다.
 
 ### native-guards — 동기 조건의 원래 문맥
 

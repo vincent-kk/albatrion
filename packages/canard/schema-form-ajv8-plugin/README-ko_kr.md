@@ -124,6 +124,8 @@ registerPlugin(plugin);
 
 #### **`compile(jsonSchema)`**
 
+AJV가 `false schema`를 보고하면 `dataPath`는 거부된 값을 가리키고 `rejectedKey`는 생략합니다. `propertyNames`를 평가하다가 거부된 속성 이름을 보고하면 `dataPath`는 그 속성을 담은 객체를 가리키고 `rejectedKey`는 해당 이름을 담습니다.
+
 - **목적**: 제공된 JSON Schema로부터 validator 함수를 생성합니다
 - **반환값**: 스키마에 대해 데이터를 검증할 수 있는 validator factory 함수
 - **기능**: 자동 오류 변환, 상세한 검증 메시지, 성능 최적화

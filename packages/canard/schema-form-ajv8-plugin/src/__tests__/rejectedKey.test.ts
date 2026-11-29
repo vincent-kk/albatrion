@@ -71,20 +71,22 @@ describe('ValidationIssue.rejectedKey', () => {
   });
 
   it.each([
-    ['properties', plugin, { properties: { x: false } }, { x: 1 }, '', 'x'],
-    ['patternProperties', plugin, { patternProperties: { '^x': false } }, { xa: 1 }, '', 'xa'],
-    ['properties, for a property named items', plugin, { properties: { items: false } }, { items: 1 }, '', 'items'],
-    ['properties of a single items schema', plugin, { properties: { a: { type: 'array', items: { type: 'object', properties: { x: false } } } } }, { a: [{ x: 1 }] }, '/a/0', 'x'],
-    ['single items of a field named items', plugin, { properties: { items: { type: 'array', items: false } } }, { items: [1] }, '/items', '0'],
-    ['a single items schema', plugin, { properties: { a: { type: 'array', items: false } } }, { a: [1] }, '/a', '0'],
-    ['a tuple items entry', plugin, { properties: { a: { type: 'array', items: [false], minItems: 1, additionalItems: false } } }, { a: [1] }, '/a', '0'],
-    ['a prefixItems entry', plugin2020, { properties: { a: { type: 'array', prefixItems: [false], minItems: 1, items: false } } }, { a: [1] }, '/a', '0'],
-  ])('rejects the child key of a false schema under %s', async (_, entry, schema, data, dataPath, rejectedKey) => {
+    ['properties', plugin, { properties: { x: false } }, { x: 1 }, '/x'],
+    ['patternProperties', plugin, { patternProperties: { '^x': false } }, { xa: 1 }, '/xa'],
+    ['properties, for a property named items', plugin, { properties: { items: false } }, { items: 1 }, '/items'],
+    ['properties of a single items schema', plugin, { properties: { a: { type: 'array', items: { type: 'object', properties: { x: false } } } } }, { a: [{ x: 1 }] }, '/a/0/x'],
+    ['single items of a field named items', plugin, { properties: { items: { type: 'array', items: false } } }, { items: [1] }, '/items/0'],
+    ['a single items schema', plugin, { properties: { a: { type: 'array', items: false } } }, { a: [1] }, '/a/0'],
+    ['a tuple items entry', plugin, { properties: { a: { type: 'array', items: [false], minItems: 1, additionalItems: false } } }, { a: [1] }, '/a/0'],
+    ['a prefixItems entry', plugin2020, { properties: { a: { type: 'array', prefixItems: [false], minItems: 1, items: false } } }, { a: [1] }, '/a/0'],
+  ])('keeps the path of the value rejected by a false schema under %s', async (_, entry, schema, data, dataPath) => {
     const issues = await entry.validator.compile({ type: 'object', ...schema } as unknown as JSONSchema)(data);
-    expect(issues?.find((issue) => issue.keyword === 'false schema')).toMatchObject({ dataPath, rejectedKey });
+    const issue = issues?.find(({ keyword }) => keyword === 'false schema');
+    expect(issue).toMatchObject({ dataPath });
+    expect(issue).not.toHaveProperty('rejectedKey');
   });
 
-  it('unescapes JSON Pointer segments of property names that contain a slash or a tilde', async () => {
+  it('keeps escaped JSON Pointer segments for property names containing slash or tilde', async () => {
     const schema = {
       type: 'object',
       properties: { 'a/b~c': { type: 'object', not: { required: ['x'] } }, 'd/e~f': false },
@@ -92,7 +94,7 @@ describe('ValidationIssue.rejectedKey', () => {
     const issues = await validate(schema, { 'a/b~c': { x: 1 }, 'd/e~f': 1 });
     expect(issues?.map((issue) => [issue.keyword, issue.dataPath, issue.rejectedKey])).toEqual([
       ['not', '/a~1b~0c', 'x'],
-      ['false schema', '', 'd/e~f'],
+      ['false schema', '/d~1e~0f', undefined],
     ]);
   });
 

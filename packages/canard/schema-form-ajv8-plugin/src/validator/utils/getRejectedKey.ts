@@ -2,8 +2,6 @@ import type { ErrorObject } from 'ajv';
 
 import type { Dictionary } from '@aileron/declare';
 
-import { isChildSchemaPath } from './isChildSchemaPath';
-
 /**
  * Resolves an authored subschema from an AJV fragment path.
  * @param root - Authored root supplied to error transformation.
@@ -35,8 +33,6 @@ export const getRejectedKey = (error: ErrorObject, root: unknown): string | unde
   }
   if (error.keyword === 'propertyNames')
     return typeof error.params.propertyName === 'string' ? error.params.propertyName : undefined;
-  if (error.keyword === 'false schema' && error.instancePath && isChildSchemaPath(error.schemaPath))
-    return error.instancePath?.split('/').at(-1)?.replace(/~1/g, '/').replace(/~0/g, '~');
   if (error.keyword !== 'not') return undefined;
   const schema = schemaAtPath(root, error.schemaPath);
   if (typeof schema !== 'object' || schema === null) return undefined;
