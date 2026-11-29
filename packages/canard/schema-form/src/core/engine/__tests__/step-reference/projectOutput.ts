@@ -21,7 +21,7 @@ export function projectOutput(
     output = value.slice(0, end);
   }
   const isContainer = Array.isArray(output) || isRecord(output);
-  return (facets.omitEmpty ?? isContainer) &&
+  return (facets.omitEmpty ?? true) &&
     isEmpty(output) &&
     !(isRoot && isContainer)
     ? undefined

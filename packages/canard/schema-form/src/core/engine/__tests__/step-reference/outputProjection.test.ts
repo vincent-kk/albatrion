@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 
+import { play } from './play';
 import { step } from './step';
 import type { Schema } from './types';
 
@@ -179,4 +180,38 @@ it('hidden raw inputs are absent and derived overrides are interpreted', () => {
   expect(d2.readings.get('/p')?.types).toEqual(['number']);
   expect(d2.readings.get('/p')?.output).toBe(99);
   expect(d2.readings.get('/p')?.keptSource).toBe('99');
+});
+
+it('omits empty strings by default and keeps an empty value when requested', () => {
+  const text = { type: 'string' };
+  const output = (schema: Schema, value: unknown) =>
+    play(schema, value).readings.get('')?.output;
+  expect(
+    output(
+      {
+        properties: { text, n: { ...text, nullable: true } },
+      },
+      { text: '', n: '' },
+    ),
+  ).toEqual({});
+  expect(
+    output({ properties: { arr: { items: text } } }, { arr: [''] }),
+  ).toEqual({ arr: [null] });
+  expect(
+    output(
+      {
+        items: { properties: { name: text } },
+        options: { omitTrailingEmpty: true },
+      },
+      [{ name: 'a' }, { name: '' }],
+    ),
+  ).toEqual([{ name: 'a' }]);
+  expect(
+    output(
+      {
+        properties: { text: { ...text, options: { omitEmpty: false } } },
+      },
+      { text: '' },
+    ),
+  ).toEqual({ text: '' });
 });
