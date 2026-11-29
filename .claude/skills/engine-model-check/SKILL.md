@@ -34,12 +34,17 @@ Read `MODEL.md` sections "Principle" and "Change permissions" first. Then answer
 
 ## 4. Run, and read the result
 
-Run the reference's tests and the probe (commands in `packages/canard/schema-form/CLAUDE.md`). Read:
+From the repository root, run the reference and the probe in both projects.
+
+```sh
+yarn workspace @canard/schema-form test --run --project unit src/core/engine/__tests__/step-reference src/core/engine/__tests__/differential-probe --testTimeout 120000
+yarn workspace @canard/schema-form test:verify --run --project verify-unit src/core/engine/__tests__/step-reference src/core/engine/__tests__/differential-probe --testTimeout 120000
+```
 
 - **The pinned table of requirement lines and boundary scenes** (`step-reference/scene-comparison/`). Every row that moves is a consumer-visible change and needs a reason; rows that pin the old behavior change with the owner's agreement.
 - **The properties on generated forms**: determinism under any evaluation order, termination, replay from the whole state, load and reload, declaration order, batch equals its sequence. An unexplained difference is a finding: fix the definition; never widen a detector to make it pass.
 - **The mutation check.** A property counts only while breaking the reference makes it fail. Extend the generators so that they produce forms that use the change, and report the proportion that do.
-- **The proofs.** `MODEL.md`'s table "proof dependencies" names, for the sections the change touched, the theorems that must be argued again. A changed definition without a re-examined proof leaves that property "tested only": say so in `MODEL.md`.
+- **The proofs.** The "Definitions each proof depends on" section in `MODEL.md` names the theorems to re-examine for each changed definition. If a proof has yet to be re-examined, mark the property "tested only" in `MODEL.md`.
 
 What this gives before any engine code exists: whether the change is consistent with everything else, which existing behaviors move, and which limits it brings (a new cause of reload difference, a new place where the declaration order decides, a new loop).
 
