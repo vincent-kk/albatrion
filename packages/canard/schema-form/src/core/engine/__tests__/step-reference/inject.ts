@@ -76,7 +76,9 @@ export function inject(
     const reading = projection.bySlot.get(field.slot.id);
     if (!reading?.isLive) return [];
     const previous = context.seen.get(field.slot.instance);
-    const value = readProjection(projection, field.path);
+    const value = field.template.virtualMembers
+      ? reading.value
+      : readProjection(projection, field.path);
     const previousValue = field.template.virtualMembers
       ? previous?.value
       : previous?.output;

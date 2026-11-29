@@ -20,7 +20,6 @@ import type {
   Result,
   Value,
 } from './types';
-import { withVirtualDependencies } from './withVirtualDependencies';
 
 /** Operation context held constant during a single Solve. */
 export interface SolveContext {
@@ -91,9 +90,8 @@ export function solve(
   };
   let projection = project(fields, effects);
 
-  const dependencies = withVirtualDependencies(rules, fields);
   const graph = components(
-    dependencies,
+    rules,
     fields,
     context.automatic === 'off' ? undefined : context.loadInitial?.covers,
   );
@@ -141,11 +139,11 @@ export function solve(
       projection,
       error: { kind: 'solve', members },
     };
-    context.trace?.(solveFacts(dependencies, graph, swept, result));
+    context.trace?.(solveFacts(rules, graph, swept, result));
     return result;
   }
   const result = { effects, projection };
-  context.trace?.(solveFacts(dependencies, graph, swept, result));
+  context.trace?.(solveFacts(rules, graph, swept, result));
   return result;
 
   /**

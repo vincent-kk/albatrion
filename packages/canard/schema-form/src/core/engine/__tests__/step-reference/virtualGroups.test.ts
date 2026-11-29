@@ -4,17 +4,20 @@ import { play } from './play';
 import { step } from './step';
 import type { Schema } from './types';
 
-it('reads a virtual group in a condition, a formula, and its handler without exporting it', () => {
+it('reads a virtual address as absent in conditions, formulas, and watches while its handler receives the tuple', () => {
   const receive = vi.fn((_value: unknown) => undefined);
   const schema: Schema = {
     properties: {
       witness: {
         type: 'boolean',
-        controls: { active: '../pair/1 === "derived"' },
+        controls: { active: '../pair/1 === undefined' },
       },
       formula: {
         type: 'string',
-        controls: { derived: '(../pair).join("+")' },
+        controls: {
+          derived: '../pair === undefined ? "absent" : "present"',
+          watch: ['../pair/1'],
+        },
       },
       left: { type: 'string' },
       right: { type: 'string', controls: { derived: '../seed' } },
@@ -29,7 +32,7 @@ it('reads a virtual group in a condition, a formula, and its handler without exp
   const loaded = play(schema, { witness: true, left: 'left', seed: 'derived' });
   expect(loaded.readings.get('')?.output).toEqual({
     witness: true,
-    formula: 'left+derived',
+    formula: 'absent',
     left: 'left',
     right: 'derived',
     seed: 'derived',
@@ -47,9 +50,14 @@ it('reads a virtual group in a condition, a formula, and its handler without exp
       jsonSchema: expect.objectContaining({ type: 'virtual' }),
     }),
   );
-  const changed = step(schema, loaded.state, { path: '/seed', value: 'next' });
-  expect(changed.readings.get('/formula')?.output).toBe('left+next');
-  expect(changed.readings.get('/witness')?.isLive).toBe(false);
+  const edited = step(schema, loaded.state, {
+    path: '/formula',
+    value: 'manual',
+  });
+  const changed = step(schema, edited.state, { path: '/seed', value: 'next' });
+  expect(changed.readings.get('/formula')?.output).toBe('manual');
+  expect(changed.readings.get('/witness')?.isLive).toBe(true);
+  expect(changed.readings.get('/pair')?.value).toEqual(['left', 'next']);
   expect(changed.calls.map(({ value }) => value)).toEqual([['left', 'next']]);
 });
 

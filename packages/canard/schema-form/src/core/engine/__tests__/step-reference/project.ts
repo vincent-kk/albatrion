@@ -69,8 +69,6 @@ export interface Projection {
   arraySizes: Map<number, number>;
   /** Selected declarations supplying provisional shape, keyed by slot. */
   shapeDemands: Map<number, MaterializationDemand>;
-  /** Addresses of source-less tuple views at this layout. */
-  virtualPaths: Set<string>;
 }
 
 /** Unconstrained schema admits each JSON kind. */
@@ -179,7 +177,6 @@ export function project(fields: Field[], effects: Effects): Projection {
     raw: new Map(),
     arraySizes: new Map(),
     shapeDemands: new Map(),
-    virtualPaths: new Set(),
   };
   for (const { instance, result } of effects.computed.values()) {
     if (selected.get(instance)?.derived?.order === result.key.declaration)
@@ -196,7 +193,6 @@ export function project(fields: Field[], effects: Effects): Projection {
       reading !== projection.readings.get(field.path)
     )
       continue;
-    projection.virtualPaths.add(field.path);
     if (!reading?.isLive) continue;
     const owner = field.parent.path;
     reading.value = field.template.virtualMembers.map((member) => {
