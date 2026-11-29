@@ -6,6 +6,7 @@ import { blueprint } from '../../blueprint/blueprint';
 import type { BlueprintDiagnostic } from '../../blueprint/types/blueprint';
 import { OutsideReferenceError } from './OutsideReferenceError';
 import { compileSchema } from './compileSchema';
+import { defaultPlacements } from './defaultPlacements';
 import { annotateGeneratedSchema } from './front-end-parity/annotateGeneratedSchema';
 import type { DeclarationObservation } from './front-end-parity/declarationObservation';
 import { parityCases } from './front-end-parity/parityCases';
@@ -92,4 +93,20 @@ it('compares declaration kinds, targets, dependency lists and order across gener
   }
   expect([...observedUnsetForms].sort()).toEqual([...unsetForms].sort());
   expect(differences).toEqual([]);
+});
+
+it('detects a child control group moved after its competing declarations', () => {
+  const schema = defaultPlacements('fields', 'fragment');
+  const expected = readBlueprintDeclarations(blueprint(schema)).get('/value');
+  const compiled = compileSchema(schema);
+  expect(readReferenceDeclarations(compiled).get('/value')).toEqual(expected);
+
+  const group = compiled.properties
+    .get('value')
+    ?.declarations.find(({ controlGroup }) => controlGroup);
+  if (!group) throw new Error('Missing child control group');
+  group.rank = [99];
+  expect(
+    same(readReferenceDeclarations(compiled).get('/value'), expected),
+  ).toBe(false);
 });

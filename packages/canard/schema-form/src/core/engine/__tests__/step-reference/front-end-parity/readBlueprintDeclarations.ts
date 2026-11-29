@@ -12,9 +12,15 @@ import { isRecord } from '../isRecord';
 import { readAddress } from '../readAddress';
 import { ancestorAddress } from './ancestorAddress';
 import type {
+  DeclarationObservation,
   GateObservation,
   OccurrenceDeclarations,
 } from './declarationObservation';
+import {
+  type BlueprintControlGroup,
+  readBlueprintControlGroups,
+} from './readBlueprintControlGroups';
+import { readControlSettings } from './readControlSettings';
 import { readShapeSettings } from './readShapeSettings';
 import { referenceShapeKey } from './referenceShapeKey';
 
@@ -48,8 +54,13 @@ export function readBlueprintDeclarations(
    * Address all candidate data at one field or list edge.
    * @param candidates - Folds and their occurrence declarations.
    * @param target - Actual path under the currently visited host.
+   * @param groups - Child-directed groups addressing this occurrence.
    */
-  function visit(candidates: NodeDeclarations[], target: string): void {
+  function visit(
+    candidates: NodeDeclarations[],
+    target: string,
+    groups: BlueprintControlGroup[] = [],
+  ): void {
     const current = candidates
       .flatMap(({ declarations }) => [...declarations])
       .sort(
@@ -57,20 +68,40 @@ export function readBlueprintDeclarations(
       );
     observations.set(
       target,
-      current.map((entry) => ({
-        source: entry.schemaPath,
-        kind: entry.role + (entry.context === 'declaration' ? ':hint' : ''),
-        settings: readShapeSettings(
-          isRecord(entry.schema) ? entry.schema : {},
-          target,
-          entry.scope === 'fragment',
-          (group) =>
-            expressions
-              .get(entry.schemaPath + group)
-              ?.dependencies.map((read) => readAddress(target, read)) ?? [],
-        ),
-        gates: entry.gates.map((gate) => observeGate(gate, target, entry.path)),
-      })),
+      [
+        ...current.map((entry) => ({
+          order: entry.order,
+          collectionOrder: entry.id,
+          observation: {
+            source: entry.schemaPath,
+            kind: entry.role + (entry.context === 'declaration' ? ':hint' : ''),
+            settings: readShapeSettings(
+              isRecord(entry.schema) ? entry.schema : {},
+              target,
+              entry.scope === 'fragment',
+              () =>
+                expressionReads(
+                  append(append(entry.schemaPath, 'controls'), 'derived'),
+                  target,
+                ),
+            ),
+            gates: entry.gates.map((gate) =>
+              observeGate(gate, target, entry.path),
+            ),
+          },
+        })),
+        ...groups.map((group) => ({
+          order: group.owner.order,
+          collectionOrder: group.owner.id,
+          observation: observeGroup(group, target),
+        })),
+      ]
+        .sort(
+          (a, b) =>
+            comparePosition([...a.order], [...b.order]) ||
+            a.collectionOrder - b.collectionOrder,
+        )
+        .map(({ observation }) => observation),
     );
     const keys = current.flatMap((entry) => {
       if (entry.role !== 'declaration' || !isRecord(entry.schema)) return [];
@@ -102,9 +133,60 @@ export function readBlueprintDeclarations(
         next.set('*', entries);
       }
     }
-    for (const [name, entries] of next) visit(entries, append(target, name));
+    const childGroups = current.flatMap(readBlueprintControlGroups);
+    for (const [name, entries] of next)
+      visit(
+        entries,
+        append(target, name),
+        childGroups.filter(({ targetName }) => targetName === name),
+      );
     for (const { node } of novel) ancestors.delete(node);
     for (const key of opened) references.delete(key);
+  }
+
+  /**
+   * Observe a child-directed contribution and its owner-relative controls.
+   * @param group - Group reconstructed from its authored blueprint declaration.
+   * @param target - Child occurrence receiving the contribution.
+   * @returns Settings and conjunction at the child position.
+   */
+  function observeGroup(
+    group: BlueprintControlGroup,
+    target: string,
+  ): DeclarationObservation {
+    const { owner, source, controls } = group;
+    const host = ancestorAddress(target, 1);
+    const gates = owner.gates.map((gate) =>
+      observeGate(gate, host, owner.path),
+    );
+    if (controls.active !== undefined)
+      gates.push({
+        kind: 'active ' + append(source, 'active'),
+        negated: false,
+        reads: expressionReads(append(source, 'active'), host),
+      });
+    return {
+      source,
+      kind: 'group',
+      settings: readControlSettings(controls, target, () =>
+        expressionReads(append(source, 'derived'), host),
+      ),
+      gates,
+    };
+  }
+
+  /**
+   * Bind the blueprint expression's ordered reads at the owning occurrence.
+   * @param source - Schema position of the expression.
+   * @param host - Rebound data address of the owning scope.
+   * @returns Ordered dependency addresses.
+   */
+  function expressionReads(source: string, host: string): string[] {
+    return (
+      expressions
+        .get(source)
+        ?.dependencies.map((read) => readAddress(host, read)) ?? []
+    );
   }
 
   /**

@@ -50,6 +50,14 @@ export function parityCases(): ParityCase[] {
     { name: 'nested conjunction', schema: nestedConjunction },
     { name: 'scoped fields', schema: scopedFieldControls },
     {
+      name: 'node and fields defaults',
+      schema: defaultPlacements('node', 'fields'),
+    },
+    {
+      name: 'node and fragment defaults',
+      schema: defaultPlacements('node', 'fragment'),
+    },
+    {
       name: 'fields and fragment defaults',
       schema: defaultPlacements('fields', 'fragment'),
     },

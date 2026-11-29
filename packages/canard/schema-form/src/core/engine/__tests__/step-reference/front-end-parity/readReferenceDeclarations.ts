@@ -5,12 +5,14 @@ import type {
   CompiledTemplate,
   ScopedCondition,
 } from '../compileSchema/compiledTemplate';
+import { isRecord } from '../isRecord';
 import { readAddress } from '../readAddress';
 import { ancestorAddress } from './ancestorAddress';
 import type {
   GateObservation,
   OccurrenceDeclarations,
 } from './declarationObservation';
+import { readControlSettings } from './readControlSettings';
 import { readShapeSettings } from './readShapeSettings';
 import { referenceShapeKey } from './referenceShapeKey';
 
@@ -43,26 +45,30 @@ export function readReferenceDeclarations(
     observations.set(
       target,
       template.declarations
-        .filter(({ controlGroup }) => !controlGroup)
         .slice()
         .sort((a, b) => comparePosition(a.rank, b.rank))
         .map((entry) => ({
           source: entry.schemaPath,
-          kind:
-            (entry.fragment || entry.reference ? 'overlay' : 'declaration') +
-            (entry.declarationOnly ? ':hint' : ''),
-          settings: readShapeSettings(
-            entry.schema,
-            target,
-            entry.fragment === true,
-            (group, controls) => {
-              const key = group.slice(group.lastIndexOf('/') + 1);
-              if (typeof controls[key] !== 'string') return [];
-              return compileExpression(controls[key], key).paths.map((read) =>
-                readAddress(target, read),
-              );
-            },
-          ),
+          kind: entry.controlGroup
+            ? 'group'
+            : (entry.fragment || entry.reference ? 'overlay' : 'declaration') +
+              (entry.declarationOnly ? ':hint' : ''),
+          settings: entry.controlGroup
+            ? readControlSettings(
+                isRecord(entry.schema.controls) ? entry.schema.controls : {},
+                target,
+                () =>
+                  derivedReads(
+                    entry.schema.controls,
+                    ancestorAddress(target, 1),
+                  ),
+              )
+            : readShapeSettings(
+                entry.schema,
+                target,
+                entry.fragment === true,
+                () => derivedReads(entry.schema.controls, target),
+              ),
           gates: entry.conditions.map((condition) =>
             observeGate(condition, target, boundDepth),
           ),
@@ -92,6 +98,19 @@ export function readReferenceDeclarations(
     ancestors.delete(template);
     for (const key of opened) references.delete(key);
   }
+}
+
+/**
+ * Resolve the reference compiler's formula reads in the controlling scope.
+ * @param controls - Potential owner of a formula.
+ * @param host - Occurrence from which relative dependency paths start.
+ * @returns Reads in the expression compiler's registration order.
+ */
+function derivedReads(controls: unknown, host: string): string[] {
+  if (!isRecord(controls) || typeof controls.derived !== 'string') return [];
+  return compileExpression(controls.derived, 'derived').paths.map((read) =>
+    readAddress(host, read),
+  );
 }
 
 /**
