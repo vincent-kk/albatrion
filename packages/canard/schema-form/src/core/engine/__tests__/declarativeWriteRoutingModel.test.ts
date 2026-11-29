@@ -271,6 +271,15 @@ const exit = (policy: Policy, value: string | undefined): Expected =>
         ? {}
         : { retained: value };
 
+/** Sources retained under the outer object after its gate closes. */
+const outerSources = (y: string | undefined, z: string): Expected => ({
+  live: 'y0',
+  outer: {
+    ...(y === undefined ? {} : { '/outer/y': y }),
+    '/outer/z': z,
+  },
+});
+
 const model = (
   dimension: Dimension,
   policy: Policy,
@@ -286,7 +295,11 @@ const model = (
     return { live: String(live) };
   }
   if (dimension === 'exitRepeated')
-    return { retained: caller, closedAgain: 'closed', reopenedAgain: '' };
+    return {
+      ...(isMerge ? exit(policy, caller) : { retained: caller }),
+      closedAgain: 'closed',
+      reopenedAgain: '',
+    };
   if (dimension === 'exitRepeatedAndCancelled')
     return { live: caller, closedAgain: 'closed', reopenedAgain: 'open' };
   if (dimension === 'liveWholeExit' || dimension === 'omissionThenName')
@@ -297,20 +310,15 @@ const model = (
     return exit(policy, named);
   }
   if (dimension === 'resetDetached') return exit(policy, caller);
-  // A later batch member preserves the hidden y when the whole write names only z.
+  // Merge closes the outer object and applies its departure policy in the same settlement.
+  // In a batch the later whole write preserves the hidden y when it names only z.
   if (dimension === 'reverseRank')
-    return {
-      live: 'y0',
-      outer:
-        named !== undefined
-          ? { '/outer/y': named, '/outer/z': 'hz' }
-          : isMerge
-            ? { '/outer/z': 'hz' }
-            : { '/outer/y': 'low', '/outer/z': 'hz' },
-    };
-  // The refused reset keeps the whole mark minus the key the later Merge names, written after the
-  // barrier's exit policy, so y keeps the caller value under every policy and z the later value.
-  return { live: 'y0', outer: { '/outer/y': caller, '/outer/z': 'lateZ' } };
+    return outerSources(
+      isMerge ? exit(policy, named ?? 'oy').retained : (named ?? 'low'),
+      'hz',
+    );
+  // The Merge closes the edited object and the held reset has no live target.
+  return outerSources(exit(policy, caller).retained, 'lateZ');
 };
 
 const observe = (root: Root, dimension: Dimension): Expected => {

@@ -11,8 +11,8 @@ import { WriteOption } from '../types/value';
  * when the write is applied. A live node is written, a node leaving in the settlement (or below one)
  * keeps the value after its exit policy, a node whose exit the settlement cancels is written live,
  * and any other inactive address keeps the value in its slot after every caller value and lower
- * winner of the settlement. Each case states its expected value and also compares one batch and one
- * Merge write with the same calls in sequence, where no rule observes an intermediate state.
+ * winner of the settlement. A batch follows the same calls in sequence. One Merge applies
+ * the departure policy at its single commit boundary.
  */
 
 type Root = ReturnType<typeof nodeFromJSONSchema>;
@@ -72,7 +72,7 @@ const set =
   (root: Root): void =>
     root.find(path)!.setValue(value);
 
-describe('a named value wins over an onInactive listener of the leaving node (WRITE-079)', () => {
+describe('applies the onInactive listener at the operation that closes the gate (WRITE-079)', () => {
   const listen = (path: string, result: unknown) => (root: Root) => {
     root.find(path)!.onInactive(() => result);
   };
@@ -157,11 +157,16 @@ describe('a named value wins over an onInactive listener of the leaving node (WR
     );
     expect(result.sequence.retained).toMatchObject(named);
     expect(result.batch).toEqual(result.sequence);
-    expect(result.merge).toEqual(result.sequence);
+    expect(result.merge).toEqual({
+      value: { on: false, src: 'new' },
+      retained: Object.fromEntries(
+        Object.keys(named).map((path) => [path, 'listener']),
+      ),
+    });
   });
 });
 
-describe('a higher winner whose live target leaves after the lower winner keeps its value (WRITE-079)', () => {
+describe('applies departure policies to a target written by competing rules (WRITE-079)', () => {
   const layered = (policy: Record<string, unknown>): AuthoredSchema => ({
     type: 'object',
     properties: {
@@ -181,11 +186,24 @@ describe('a higher winner whose live target leaves after the lower winner keeps 
     },
   });
   it.each([
-    { policy: 'default', controls: {} },
-    { policy: 'unsetOnInactive', controls: { unsetOnInactive: true } },
-    { policy: 'inactiveValue', controls: { inactiveValue: 'resolved' } },
-    { policy: 'onInactive', controls: {}, listener: 'listener' },
-  ])('$policy', ({ controls, listener }) => {
+    { policy: 'default', controls: {}, retained: { '/object/p': 'high' } },
+    {
+      policy: 'unsetOnInactive',
+      controls: { unsetOnInactive: true },
+      retained: {},
+    },
+    {
+      policy: 'inactiveValue',
+      controls: { inactiveValue: 'resolved' },
+      retained: { '/object/p': 'resolved' },
+    },
+    {
+      policy: 'onInactive',
+      controls: {},
+      listener: 'listener',
+      retained: { '/object/p': 'listener' },
+    },
+  ])('$policy', ({ controls, listener, retained }) => {
     const result = runModes(
       layered(controls),
       { object: { on: true, x: 'x0', p: 'p0' } },
@@ -197,7 +215,10 @@ describe('a higher winner whose live target leaves after the lower winner keeps 
     );
     expect(result.sequence.retained).toEqual({ '/object/p': 'high' });
     expect(result.batch).toEqual(result.sequence);
-    expect(result.merge).toEqual(result.sequence);
+    expect(result.merge).toEqual({
+      value: { low: 'l', object: { on: false, x: 'x1' }, high: 'h' },
+      retained,
+    });
   });
 });
 
