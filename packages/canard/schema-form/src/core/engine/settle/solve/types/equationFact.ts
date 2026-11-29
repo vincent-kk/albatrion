@@ -1,0 +1,15 @@
+import type { SchemaFormError } from '@/schema-form/errors';
+
+import type { DeclarationKey } from '../../types/address';
+
+/** Latest attempted evaluation of one authored occurrence in this calculation. */
+export interface EquationFact {
+  /** Authored condition or expression identity. */
+  readonly declaration: DeclarationKey;
+  /** Data occurrence that owns the invocation. */
+  readonly pointer: string;
+  /** Exact type target when the condition ran separately for that field. */
+  readonly target?: string;
+  /** Provider or expression failure, when the invocation threw. */
+  readonly error?: SchemaFormError;
+}

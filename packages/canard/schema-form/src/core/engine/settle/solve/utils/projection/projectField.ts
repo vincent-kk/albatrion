@@ -12,6 +12,7 @@ import type { FieldSource } from '../../../types/sourceState';
 import type { ModelObject } from '../../types/modelObject';
 import type { ProjectedField } from '../../types/projectedField';
 import type { ProjectionState } from '../../types/projectionState';
+import { readSelectedControl } from '../selection/readSelectedControl';
 import { readSelectedOptions } from '../selection/readSelectedOptions';
 import { readSelectedTypes } from '../selection/readSelectedTypes';
 import { selectDeclarations } from '../selection/selectDeclarations';
@@ -37,7 +38,12 @@ export const projectField = (
   state: ProjectionState,
   template: BlueprintNode,
   path: FieldPath,
-  parent?: { source: FieldSource; pointer: string; isLive: boolean },
+  parent?: {
+    source: FieldSource;
+    pointer: string;
+    isLive: boolean;
+    isFormula: boolean;
+  },
   supplied?: ModelValue,
   entry?: BlueprintChildEntry,
 ): ProjectedField => {
@@ -71,7 +77,25 @@ export const projectField = (
     )
       ? effectiveSchema
       : {};
-  const raw = template.kind === 'virtual' ? undefined : source.value;
+  const computed = state.computed.get(source.slot);
+  const applied =
+    isLive &&
+    computed?.key.declaration ===
+      readSelectedControl(selected, 'derived')?.schemaPath
+      ? computed
+      : undefined;
+  const isFormula = applied?.isFormula ?? parent?.isFormula ?? false;
+  const raw =
+    template.kind === 'virtual'
+      ? undefined
+      : applied
+        ? applied.value
+        : parent?.isFormula
+          ? supplied
+          : source.value;
+  const assemblySource = isFormula
+    ? { ...source, array: undefined, extras: undefined }
+    : source;
   const object = isPlainObject<ModelObject>(raw) ? raw : undefined;
   const array = isArray(raw) ? raw : undefined;
   const isObjectBranch =
@@ -90,7 +114,7 @@ export const projectField = (
             state,
             child.node,
             [...path, child.name],
-            { source, pointer, isLive: isLive && isObjectBranch },
+            { source, pointer, isLive: isLive && isObjectBranch, isFormula },
             object && hasOwnProperty(object, child.name)
               ? object[child.name]
               : undefined,
@@ -99,7 +123,7 @@ export const projectField = (
         )
       : [];
   if (template.strategy === 'branch' && template.kind !== 'virtual') {
-    const length = source.array?.length ?? array?.length ?? 0;
+    const length = assemblySource.array?.length ?? array?.length ?? 0;
     for (const { entry: child, position } of readArrayBindings(
       template,
       length,
@@ -109,7 +133,7 @@ export const projectField = (
           state,
           child.node,
           [...path, position],
-          { source, pointer, isLive: isLive && isArrayBranch },
+          { source, pointer, isLive: isLive && isArrayBranch, isFormula },
           array?.[position],
           child,
         ),
@@ -121,10 +145,10 @@ export const projectField = (
         children,
         choices.propertyOrder,
         object,
-        source.extras,
+        assemblySource.extras,
       )
     : isArrayBranch
-      ? assembleArray(template, source, array, children)
+      ? assembleArray(template, assemblySource, array, children)
       : interpretFieldSource(raw, types, path);
   const output = isLive
     ? projectValue(value, choices, path.length === 0)

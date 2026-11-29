@@ -1,0 +1,21 @@
+import type { BoundDerived } from './boundDerived';
+import type { BoundGate } from './boundGate';
+
+/** One bound equation contributing selection or a held-formula reading. */
+export type Equation =
+  | {
+      /** Condition register. */
+      readonly kind: 'gate';
+      /** Bound invocation and compiled inputs. */
+      readonly rule: BoundGate;
+      /** Addresses of the fields that can change when the register changes. */
+      readonly targets: ReadonlySet<string>;
+    }
+  | {
+      /** Formula register. */
+      readonly kind: 'derived';
+      /** Bound formula and its authored watch dependencies. */
+      readonly rule: BoundDerived;
+      /** The field whose raw source a proposal may replace. */
+      readonly targets: ReadonlySet<string>;
+    };

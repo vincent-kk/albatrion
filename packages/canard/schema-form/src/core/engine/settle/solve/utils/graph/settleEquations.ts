@@ -1,27 +1,27 @@
 import type { SolveInput } from '../../../types/solve';
-import type { BoundGate } from '../../types/boundGate';
-import type { ConditionResult } from '../../types/conditionResult';
+import type { Equation } from '../../types/equation';
+import type { EquationFact } from '../../types/equationFact';
+import type { EquationResult } from '../../types/equationResult';
 import type { ProjectionState } from '../../types/projectionState';
 import { projectField } from '../projection/projectField';
-import { evaluateCondition } from '../selection/evaluateCondition';
-import type { ConditionOutcome } from '../selection/evaluateCondition';
-import { collectGates } from './collectGates';
-import { gateDependencies } from './gateDependencies';
+import { applyEquation } from './applyEquation';
+import { collectEquations } from './collectEquations';
+import { equationDependencies } from './equationDependencies';
 import { stronglyConnected } from './stronglyConnected';
 
-/** Complete sweep limit for a condition component. */
+/** Complete sweep limit for a declaration component. */
 const SWEEP_CAP = 50;
 
 /**
- * Resolve condition invocations in dependency order.
+ * Resolve authored equations with each component's predecessors complete.
  * @param input - Fixed blueprint, sources and operation context
- * @returns Completed projection and evaluations, or the diagnostic sweep
+ * @returns Last complete projection and the evaluations that produced it
  */
-export const settleConditions = (input: SolveInput): ConditionResult => {
-  const decisions = new Map<string, boolean | undefined>();
+export const settleEquations = (input: SolveInput): EquationResult => {
   const state: ProjectionState = {
     input,
-    decisions,
+    decisions: new Map(),
+    computed: new Map(),
     expressions: new Map(
       input.blueprint.expressions.map((expression) => [
         expression.schemaPath,
@@ -30,11 +30,11 @@ export const settleConditions = (input: SolveInput): ConditionResult => {
     ),
   };
   let root = projectField(state, input.blueprint.root, []);
-  const gates = collectGates(state, root);
-  const edges = gateDependencies(gates);
-  const outcomes = new Map<number, ConditionOutcome>();
+  const equations = collectEquations(state, root);
+  const edges = equationDependencies(equations);
+  const outcomes = new Map<number, EquationFact>();
   const blocked = new Set<number>();
-  const exhausted: BoundGate[] = [];
+  const exhausted: Equation[] = [];
   for (const component of stronglyConnected(edges)) {
     if (
       component.some((member) =>
@@ -51,11 +51,9 @@ export const settleConditions = (input: SolveInput): ConditionResult => {
     for (let sweep = 0; sweep < cap; sweep++) {
       changed = false;
       for (const member of component) {
-        const { occurrence } = gates[member];
-        const outcome = evaluateCondition(state, occurrence, root);
-        if (outcome) outcomes.set(member, outcome);
-        if (decisions.get(occurrence.key) === outcome?.value) continue;
-        decisions.set(occurrence.key, outcome?.value);
+        const evaluation = applyEquation(state, equations[member], root);
+        if (evaluation.fact) outcomes.set(member, evaluation.fact);
+        if (!evaluation.changed) continue;
         root = projectField(state, input.blueprint.root, []);
         changed = true;
       }
@@ -64,15 +62,16 @@ export const settleConditions = (input: SolveInput): ConditionResult => {
     if (isLoop && changed) {
       for (const member of component) {
         blocked.add(member);
-        exhausted.push(gates[member].occurrence);
+        exhausted.push(equations[member]);
       }
     }
   }
   return {
     root,
-    outcomes: gates.flatMap(({ occurrence }, index) => {
-      const outcome = outcomes.get(index);
-      return outcome ? [{ occurrence, error: outcome.error }] : [];
+    computed: state.computed,
+    outcomes: equations.flatMap((_, index) => {
+      const fact = outcomes.get(index);
+      return fact ? [fact] : [];
     }),
     exhausted,
   };

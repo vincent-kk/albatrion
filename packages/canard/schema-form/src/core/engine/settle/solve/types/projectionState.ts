@@ -1,5 +1,6 @@
 import type { BlueprintExpression } from '../../../blueprint';
 import type { SolveInput } from '../../types/solve';
+import type { DerivedResult } from './derivedResult';
 
 /** Registers and compiled expression index local to one solution. */
 export interface ProjectionState {
@@ -8,5 +9,7 @@ export interface ProjectionState {
   /** Active expressions indexed by their authored locations. */
   readonly expressions: ReadonlyMap<string, BlueprintExpression>;
   /** Decided conditions, with missing or undefined decisions suppressing both branches. */
-  readonly decisions: ReadonlyMap<string, boolean | undefined>;
+  readonly decisions: Map<string, boolean | undefined>;
+  /** Held-formula registers for the selected declarations of this invocation. */
+  readonly computed: Map<string, DerivedResult>;
 }

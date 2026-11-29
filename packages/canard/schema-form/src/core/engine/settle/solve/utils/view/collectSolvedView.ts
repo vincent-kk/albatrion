@@ -24,6 +24,7 @@ export const collectSolvedView = (
   lineageAdvances: readonly LineageAdvance[];
   nextInstance: InstanceId;
   instancesByPath: ReadonlyMap<string, InstanceId>;
+  instancesBySlot: ReadonlyMap<string, InstanceId>;
 } => {
   const fields = new Map<InstanceId, FieldReading>();
   const lineageAdvances: LineageAdvance[] = [];
@@ -97,5 +98,6 @@ export const collectSolvedView = (
     lineageAdvances,
     nextInstance,
     instancesByPath,
+    instancesBySlot,
   };
 };

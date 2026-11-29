@@ -1,0 +1,16 @@
+import type { SchemaFormError } from '@/schema-form/errors';
+
+import type { DerivedKey } from '../../types/fieldMemory';
+import type { ModelValue } from '../../types/modelData';
+
+/** Local evaluation register for a selected formula. */
+export interface DerivedResult {
+  /** Occurrence key and published dependency tuple for this value. */
+  readonly key: DerivedKey;
+  /** Proposed value or retained raw source when no defined proposal applies. */
+  readonly value: ModelValue;
+  /** Whether the formula supplies a new base for its descendants. */
+  readonly isFormula: boolean;
+  /** Present when the call attempted this declaration. */
+  readonly evaluation?: { readonly error?: SchemaFormError };
+}

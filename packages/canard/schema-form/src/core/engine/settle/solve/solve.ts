@@ -1,6 +1,8 @@
 import type { Solve } from '../types/solve';
-import { settleConditions } from './utils/graph/settleConditions';
-import { collectConditionEvaluations } from './utils/view/collectConditionEvaluations';
+import { settleEquations } from './utils/graph/settleEquations';
+import { collectDerivedAdvances } from './utils/view/collectDerivedAdvances';
+import { collectEquationEvaluations } from './utils/view/collectEquationEvaluations';
+import { collectExhaustedMembers } from './utils/view/collectExhaustedMembers';
 import { collectSolvedView } from './utils/view/collectSolvedView';
 
 /**
@@ -9,10 +11,19 @@ import { collectSolvedView } from './utils/view/collectSolvedView';
  * @returns Completed readings and the facts produced by their calculation
  */
 export const solve: Solve = (input) => {
-  const { root, outcomes, exhausted } = settleConditions(input);
-  const { view, lineageAdvances, nextInstance, instancesByPath } =
-    collectSolvedView(input, root);
-  const evaluations = collectConditionEvaluations(outcomes, instancesByPath);
+  const { root, outcomes, computed, exhausted } = settleEquations(input);
+  const {
+    view,
+    lineageAdvances,
+    nextInstance,
+    instancesByPath,
+    instancesBySlot,
+  } = collectSolvedView(input, root);
+  const evaluations = collectEquationEvaluations(
+    outcomes,
+    instancesByPath,
+    root,
+  );
   if (exhausted.length > 0) {
     return {
       kind: 'budget',
@@ -20,18 +31,7 @@ export const solve: Solve = (input) => {
       evaluations,
       failure: {
         kind: 'loop',
-        members: exhausted.flatMap(({ host, gate }) => {
-          const instance = instancesByPath.get(host);
-          return instance === undefined
-            ? []
-            : [
-                {
-                  instance,
-                  declaration: gate.schemaPath,
-                  schemaPath: gate.schemaPath,
-                },
-              ];
-        }),
+        members: collectExhaustedMembers(exhausted, instancesByPath),
       },
     };
   }
@@ -41,6 +41,11 @@ export const solve: Solve = (input) => {
     lineageAdvances,
     nextInstance,
     evaluations,
-    derivedAdvance: [],
+    derivedAdvance: collectDerivedAdvances(
+      input,
+      root,
+      computed,
+      instancesBySlot,
+    ),
   };
 };
