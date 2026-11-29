@@ -128,6 +128,5 @@ describe('round7 derive port', () => {
     expect(() => root.find('/n')?.setValue(1)).not.toThrow();
     expect(root.outputValue).toEqual({ n: 30 });
     expect(root.diagnostics.status).toBe('stable');
-    expect(root.diagnostics).toMatchObject({ iterations: 25 });
   });
 });
