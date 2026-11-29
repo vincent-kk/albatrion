@@ -20,9 +20,10 @@ export function projectOutput(
       end--;
     output = value.slice(0, end);
   }
-  return facets.omitEmpty &&
+  const isContainer = Array.isArray(output) || isRecord(output);
+  return (facets.omitEmpty ?? isContainer) &&
     isEmpty(output) &&
-    !(isRoot && (Array.isArray(output) || isRecord(output)))
+    !(isRoot && isContainer)
     ? undefined
     : output;
 }

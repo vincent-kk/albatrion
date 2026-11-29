@@ -6,6 +6,7 @@ import { keptSource } from './keptSource';
 import { project } from './project';
 import type { Contribution, Effects, Projection } from './project';
 import { readAddress } from './readAddress';
+import { readFormOutput } from './readFormOutput';
 import { same } from './same';
 import { solveFacts } from './solveFacts';
 import type { TraceListener } from './traceTypes';
@@ -228,7 +229,7 @@ export function solve(fields: Field[], context: SolveContext): Solved {
   function read(path: string): Value {
     return path === '@'
       ? context.context
-      : projection.readings.get(path)?.output;
+      : readFormOutput(projection.readings.get('')?.output, path);
   }
 
   /**

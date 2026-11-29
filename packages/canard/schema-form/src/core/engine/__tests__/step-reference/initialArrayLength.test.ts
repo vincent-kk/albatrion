@@ -26,7 +26,10 @@ it('fills an array default before the defaults of its existing item fields', () 
   ]) {
     const loaded = play(schema, data);
     expect(loaded.error).toBeUndefined();
-    expect(loaded.readings.get('/rows')?.output).toEqual(rows);
+    expect(loaded.readings.get('/rows')?.output).toEqual(
+      rows.length === 0 ? undefined : rows,
+    );
+    expect(loaded.readings.get('/rows')?.keptSource).toEqual(rows);
   }
 });
 
@@ -58,10 +61,11 @@ it('protects zero length installed by data or an array default against whole and
       },
     };
     const supplied = play(schema, { t: true, rows: [] });
-    expect(supplied.readings.get('/rows')?.output).toEqual([]);
+    expect(supplied.readings.get('/rows')?.output).toBeUndefined();
+    expect(supplied.readings.get('/rows')?.keptSource).toEqual([]);
     expect(supplied.calls).toHaveLength(1);
     const filled = play(schema, { t: true });
-    expect(filled.readings.get('/rows')?.output).toEqual(rows.default);
+    expect(filled.readings.get('/rows')?.keptSource).toEqual(rows.default);
   }
 });
 
@@ -141,10 +145,8 @@ it('a recomputed enclosing formula cannot extend its initialized descendant list
   };
   const loaded = play(schema, {});
   expect(loaded.error).toBeUndefined();
-  expect(loaded.readings.get('')?.output).toEqual({
-    box: { rows: [] },
-    go: true,
-  });
+  expect(loaded.readings.get('')?.output).toEqual({ go: true });
+  expect(loaded.readings.get('/box/rows')?.keptSource).toEqual([]);
   const edited = step(schema, loaded.state, { path: '/go', value: false });
   expect(edited.readings.get('/box/rows')?.output).toEqual([1]);
 });

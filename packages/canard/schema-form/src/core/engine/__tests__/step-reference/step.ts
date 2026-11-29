@@ -466,11 +466,19 @@ function pendingDefaults(
     const reading = solved.projection.readings.get(field.path);
     const computed = solved.projection.computed.get(field.slot.id);
     const value =
-      field.template.properties.size > 0
+      field.template.properties.size > 0 ||
+      field.template.base.types?.includes('object') ||
+      (!isArrayTemplate(field.template) &&
+        field.template.base.types?.includes('array'))
         ? computed
           ? computed.value
           : solved.projection.base.get(field.slot.id)
-        : reading?.value;
+        : isArrayTemplate(field.template) &&
+            solved.projection.base.get(field.slot.id) === undefined &&
+            Array.isArray(reading?.value) &&
+            reading.value.length === 0
+          ? computed?.value
+          : reading?.value;
     return (
       (value === undefined ||
         (isLoad && (isRecord(value) || Array.isArray(value)))) &&

@@ -44,7 +44,11 @@ const decisions: readonly {
     schema: {
       properties: {
         a: { controls: { injectTo: 'v => ({"../box":null})' } },
-        box: { type: ['object', 'null'], properties: { x: {} } },
+        box: {
+          type: ['object', 'null'],
+          properties: { x: {} },
+          options: { omitEmpty: false },
+        },
       },
     },
     data: { a: 1, box: {} },

@@ -2,6 +2,7 @@ import { expect, it } from 'vitest';
 
 import { generateClaimForm } from './claims/generateClaimForm';
 import { runClaimForm } from './claims/runClaimForm';
+import { isRecord } from './isRecord';
 import { selectGeneratedSeeds } from './selectGeneratedSeeds';
 
 /** Reloads with a saved checkpoint and a refill that sends another value to it. */
@@ -33,18 +34,32 @@ const savedCheckpoints: Readonly<Record<number, readonly number[]>> = {
 it.each([0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330, 360, 390])(
   'preserves reload values and explains declaration-order differences for forms beginning at %i',
   (start) => {
-    const seeds = selectGeneratedSeeds(start, Math.min(start + 30, 420), (seed) => {
-      const { features, reloadShape } = generateClaimForm(seed);
-      return [
-        ...(features ?? []),
-        ...(reloadShape ? [reloadShape] : []),
-        ...(savedCheckpoints[seed] ? ['saved checkpoint ' + seed] : []),
-      ];
-    });
+    const seeds = selectGeneratedSeeds(
+      start,
+      Math.min(start + 30, 420),
+      (seed) => {
+        const { features, reloadShape } = generateClaimForm(seed);
+        return [
+          ...(features ?? []),
+          ...(reloadShape ? [reloadShape] : []),
+          ...(savedCheckpoints[seed] ? ['saved checkpoint ' + seed] : []),
+        ];
+      },
+    );
     for (const seed of seeds) {
+      const omittedContainerOperations = new Set<number>();
       const { fresh, order, hasLoop, source, c9 } = runClaimForm(
         seed,
         (operation, saved, reload) => {
+          if (
+            [...saved.readings.values()].some(
+              ({ isLive, value, output }) =>
+                isLive &&
+                output === undefined &&
+                (Array.isArray(value) || isRecord(value)),
+            )
+          )
+            omittedContainerOperations.add(operation);
           if (!savedCheckpoints[seed]?.includes(operation)) return;
           const message =
             'saved checkpoint, form ' + seed + ', operation ' + operation;
@@ -58,7 +73,8 @@ it.each([0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330, 360, 390])(
       expect(source, 'C5 raw source, form ' + seed).toEqual([]);
       expect(
         c9.filter(
-          ({ causes }) =>
+          ({ causes, operation }) =>
+            !omittedContainerOperations.has(operation) &&
             !causes.includes('hidden source') &&
             !causes.includes('stored union source not carried by the load'),
         ),

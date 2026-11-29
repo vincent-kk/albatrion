@@ -107,6 +107,9 @@ export function project(fields: Field[], effects: Effects): Projection {
   }
   const root = fields[0];
   if (root) visit(root, true);
+  for (const field of fields)
+    if (projection.readings.get(field.path)?.output === undefined)
+      projection.raw.delete(field.slot.id);
   return projection;
 
   /**
@@ -146,7 +149,9 @@ export function project(fields: Field[], effects: Effects): Projection {
     const derived = isLive ? projection.computed.get(id) : undefined;
     const input = derived ? derived.value : base;
     const acceptsObject =
-      types.includes('object') && field.template.properties.size > 0;
+      types.includes('object') &&
+      (field.template.properties.size > 0 ||
+        types.every((type) => type === 'object' || type === 'null'));
     const acceptsArray = types.includes('array') && hasArray;
     const fitsObject = input === undefined || isRecord(input);
     const fitsArray = input === undefined || Array.isArray(input);
@@ -189,61 +194,37 @@ export function project(fields: Field[], effects: Effects): Projection {
             ([name]) => !field.template.properties.has(name),
           )
         : [];
-      const entries = [...extras];
       const outputs = [...extras];
       for (const [index, child] of children.entries()) {
         const { name } = field.children[index];
-        if (child.isLive && child.value !== undefined)
-          entries.push([name, child.value]);
         if (child.output !== undefined) outputs.push([name, child.output]);
       }
-      if (isRecord(input) || entries.length > 0)
-        value = Object.fromEntries(entries);
-      else value = undefined;
-      output =
-        isRecord(input) || outputs.length > 0
-          ? Object.fromEntries(outputs)
-          : undefined;
-    } else if (
-      acceptsArray &&
-      fitsArray &&
-      (Array.isArray(input) || fixed > 0)
-    ) {
-      const valueCount = children.reduce(
-        (length, child, index) =>
-          child.isLive && child.value !== undefined
-            ? Math.max(length, index + 1)
-            : length,
-        count,
-      );
+      value = output = Object.fromEntries(outputs);
+    } else if (acceptsArray && fitsArray) {
       const outputCount = children.reduce(
         (length, child, index) =>
           child.output !== undefined ? Math.max(length, index + 1) : length,
         count,
       );
-      if (Array.isArray(input) || valueCount > 0)
-        value = Array.from({ length: valueCount }, (_, index) =>
-          index < children.length
-            ? ((children[index].isLive ? children[index].value : undefined) ??
-              null)
-            : Array.isArray(input)
-              ? (input[index] ?? null)
-              : null,
-        );
-      if (Array.isArray(input) || outputCount > 0)
-        output = Array.from({ length: outputCount }, (_, index) =>
-          index < children.length
-            ? (children[index].output ?? null)
-            : Array.isArray(input)
-              ? (input[index] ?? null)
-              : null,
-        );
+      value = output = Array.from({ length: outputCount }, (_, index) =>
+        index < children.length
+          ? (children[index].output ?? emptyPosition(children[index].types))
+          : Array.isArray(input)
+            ? (input[index] ?? null)
+            : null,
+      );
+    } else if (
+      input === undefined &&
+      types.includes('array') &&
+      types.every((type) => type === 'array' || type === 'null')
+    ) {
+      value = output = [];
     }
     reading.value = canonicalValue(value);
     reading.output = isLive
       ? canonicalValue(projectOutput(output, facets, !field.parent))
       : undefined;
-    if (isLive && (!facets.omitEmpty || reading.output !== undefined))
+    if (isLive)
       projection.raw.set(
         id,
         inherited || derived ? input : keptSource(field.slot, true),
@@ -252,10 +233,11 @@ export function project(fields: Field[], effects: Effects): Projection {
       const length = Array.isArray(reading.output) ? reading.output.length : 0;
       for (const [index, child] of children.entries()) {
         if (index >= length) suppressOutput(field.children[index]);
-        else if (child.output === undefined) child.output = null;
+        else if (child.output === undefined && Array.isArray(reading.output))
+          child.output = reading.output[index];
       }
     }
-    if (isLive && facets.omitEmpty && reading.output === undefined)
+    if (isLive && reading.output === undefined)
       for (const child of field.children) suppressOutput(child);
     return reading;
   }
@@ -270,4 +252,17 @@ export function project(fields: Field[], effects: Effects): Projection {
     projection.raw.delete(field.slot.id);
     for (const child of field.children) suppressOutput(child);
   }
+}
+
+/**
+ * Supply the empty value of the selected kind for a position that still exists.
+ * @param types - Current allowed kinds of the item.
+ * @returns Empty container for an unambiguous container type, or null.
+ */
+function emptyPosition(types: readonly Kind[]): Value {
+  const kinds = types.filter((type) => type !== 'null');
+  if (kinds.length !== 1) return null;
+  if (kinds[0] === 'object') return {};
+  if (kinds[0] === 'array') return [];
+  return null;
 }

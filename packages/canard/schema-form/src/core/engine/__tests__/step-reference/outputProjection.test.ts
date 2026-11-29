@@ -58,7 +58,7 @@ it('trimming a position hides its output at the item path', () => {
   });
   expect(result.readings.get('/hasBlankSlot')?.isLive).toBe(false);
   expect(result.readings.get('/arr/0')?.output).toBeUndefined();
-  expect(result.readings.get('')?.output).toEqual({ arr: [] });
+  expect(result.readings.get('')?.output).toEqual({});
 
   const derivedSuffix = {
     properties: {
@@ -89,7 +89,7 @@ it('trimming a position hides its output at the item path', () => {
       schedule,
     );
     expect(settled.error).toBeUndefined();
-    expect(settled.readings.get('')?.output).toEqual({ arr: [] });
+    expect(settled.readings.get('')?.output).toEqual({});
   }
 });
 

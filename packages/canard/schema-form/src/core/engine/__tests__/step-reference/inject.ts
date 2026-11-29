@@ -5,6 +5,7 @@ import { isRecord } from './isRecord';
 import { pointer } from './pointer';
 import type { Projection } from './project';
 import { reactionCharge } from './reactionCharge';
+import { readFormOutput } from './readFormOutput';
 import { same } from './same';
 import type { Emission } from './traceTypes';
 import type {
@@ -70,17 +71,20 @@ export function inject(
     const reading = projection.readings.get(field.path);
     if (!reading?.isLive) return [];
     const previous = context.seen.get(field.slot.instance);
+    const value = readFormOutput(
+      projection.readings.get('')?.output,
+      field.path,
+    );
     return (projection.selected.get(field.slot.id)?.handlers ?? []).flatMap(
       (handler) => {
         const isNewAttachment = !previous?.handlers?.includes(handler.order);
-        if (!isNewAttachment && same(previous?.output, reading.output))
-          return [];
+        if (!isNewAttachment && same(previous?.output, value)) return [];
         return [
           {
             field,
             handler,
             charge: reactionCharge(field, handler.order, context.counts),
-            value: reading.output,
+            value,
           },
         ];
       },

@@ -44,7 +44,7 @@ it('accepts nullable and field validation keywords while projecting authored emp
     value: '',
     output: undefined,
   });
-  expect(result.readings.get('')?.value).toEqual(['a', '', null]);
+  expect(result.readings.get('')?.value).toEqual(['a', null, null]);
   expect(result.readings.get('')?.output).toEqual(['a']);
 });
 
