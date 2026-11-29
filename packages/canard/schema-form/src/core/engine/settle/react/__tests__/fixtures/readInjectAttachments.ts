@@ -4,8 +4,8 @@ import { handlerContext } from '../../../../__tests__/step-reference/handlerCont
 import type { inject } from '../../../../__tests__/step-reference/inject';
 import { readProjection } from '../../../../__tests__/step-reference/readProjection';
 import type { InjectAttachment } from '../../../types/solvedState';
+import type { HandlerCall } from './observeHandler';
 import { readHandlerContext } from './readHandlerContext';
-import type { HandlerCall } from './recordHandlerReturns';
 
 /**
  * Bind reference selected handlers to an independent adapter invocation.

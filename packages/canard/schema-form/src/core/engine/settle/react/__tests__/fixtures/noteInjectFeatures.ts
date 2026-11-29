@@ -2,7 +2,7 @@ import { atOrBelow } from '../../../../__tests__/step-reference/atOrBelow';
 import type { inject } from '../../../../__tests__/step-reference/inject';
 import type { Call } from '../../../../__tests__/step-reference/types';
 import { formCoverage } from './formCoverage';
-import type { HandlerCall } from './recordHandlerReturns';
+import type { HandlerCall } from './observeHandler';
 
 /**
  * Record concrete attachment and write witnesses from the interpreter's layer.
