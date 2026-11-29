@@ -1,0 +1,63 @@
+import type { ModelValue } from '../../../types/modelData';
+import type {
+  FieldReading,
+  HandlerContext,
+  InjectAttachment,
+  SolvedView,
+} from '../../../types/solvedState';
+import { makeReactionView } from './makeReactionView';
+
+/**
+ * Attach ordered test handlers to one live field in one immutable observation.
+ * @param output - Published reading supplied to each handler.
+ * @param handlers - Authored callbacks stored in their declaration order.
+ * @param overrides - Optional metadata channels shared by the layer.
+ * @param value - Local field value, which may differ from its published reading.
+ * @returns The field reading and its attached authored declarations.
+ */
+export function makeInjectionView(
+  output: ModelValue,
+  handlers: readonly InjectAttachment['handler'][],
+  overrides: Partial<HandlerContext> = {},
+  value = output,
+): SolvedView {
+  const context: HandlerContext = {
+    dataPath: '/source',
+    schemaPath: '#/properties/source',
+    jsonSchema: {},
+    parentValue: { source: output },
+    parentJSONSchema: {},
+    rootValue: { source: output },
+    rootJSONSchema: {},
+    context: {},
+    ...overrides,
+  };
+  const injects = handlers.map((handler, order) => ({
+    rule: {
+      instance: 1,
+      declaration: String(order),
+      schemaPath: `#/properties/source/allOf/${order}/controls/injectTo`,
+    },
+    order: [order],
+    preorder: order,
+    arrayPositions: [],
+    handler,
+    context,
+  }));
+  const reading: FieldReading = {
+    instance: 1,
+    path: ['source'],
+    types: ['object'],
+    value,
+    output,
+    injectDeclarations: injects.map(({ rule }) => rule.declaration),
+    departure: { hasOwnSetting: false, declaration: 'source' },
+    context,
+  };
+  return makeReactionView({
+    output: context.rootValue,
+    context: context.context,
+    fields: new Map([[1, reading]]),
+    injects,
+  });
+}

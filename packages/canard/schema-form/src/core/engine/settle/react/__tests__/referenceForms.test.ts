@@ -9,9 +9,11 @@ await import(
   '../../../__tests__/step-reference/arrayIdentityAndRuleBudgets.test'
 );
 await import('../../../__tests__/step-reference/automaticWrites.test');
+await import('../../../__tests__/step-reference/batchSceneObservation.test');
 await import('../../../__tests__/step-reference/batchSettlement.test');
 await import('../../../__tests__/step-reference/boundaries.test');
 await import('../../../__tests__/step-reference/budget.test');
+await import('../../../__tests__/step-reference/callerOperations.test');
 await import('../../../__tests__/step-reference/commit.test');
 await import('../../../__tests__/step-reference/declarationFailures.test');
 await import('../../../__tests__/step-reference/declarationOrder.test');
@@ -22,6 +24,9 @@ await import('../../../__tests__/step-reference/defaultPlacement.test');
 await import(
   '../../../__tests__/step-reference/defaultsAndWriteBaselines.test'
 );
+await import('../../../__tests__/step-reference/departureSettingsByField.test');
+await import('../../../__tests__/step-reference/detachedSubtreeReset.test');
+await import('../../../__tests__/step-reference/edgeObservation.test');
 await import('../../../__tests__/step-reference/emptyLeafSources.test');
 await import('../../../__tests__/step-reference/equalReactionWrite.test');
 await import('../../../__tests__/step-reference/exitPolicies.test');
@@ -34,12 +39,17 @@ await import('../../../__tests__/step-reference/initialArrayLength.test');
 await import('../../../__tests__/step-reference/initialObjectPlaces.test');
 await import('../../../__tests__/step-reference/initializationDecisions.test');
 await import('../../../__tests__/step-reference/interactionReset.test');
+await import('../../../__tests__/step-reference/itemFoldLoop.test');
 await import('../../../__tests__/step-reference/itemFolds.test');
 await import('../../../__tests__/step-reference/liveRuleAttachment.test');
 await import('../../../__tests__/step-reference/nullAncestorInjection.test');
 await import('../../../__tests__/step-reference/presentControlSettings.test');
+await import('../../../__tests__/step-reference/referenceTemplates.test');
 await import(
   '../../../__tests__/step-reference/relativePointerExpressions.test'
+);
+await import(
+  '../../../__tests__/step-reference/reloadAndDeclarationOrder.test'
 );
 await import('../../../__tests__/step-reference/reloadOrdinaryForms.test');
 await import('../../../__tests__/step-reference/reloadProjection.test');
