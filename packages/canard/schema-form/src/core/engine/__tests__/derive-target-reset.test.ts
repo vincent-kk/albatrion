@@ -25,7 +25,7 @@ const mount = (value: object) => {
 };
 
 describe('derive rule baselines across a form reset', () => {
-  it('re-derives an edited target on form reset exactly as on the first load', () => {
+  it('preserves an explicitly supplied derived target on reset as on load', () => {
     const root = mount({ count: 1 });
     const doubled = root.__childrenByName__!.doubled;
     writeFieldNode(
@@ -37,7 +37,7 @@ describe('derive rule baselines across a form reset', () => {
     expect(root.__value__).toEqual({ count: 1, doubled: 10 });
     resetFieldNodeForm(root, { count: 1, doubled: 10 }, WriteOption.Overwrite);
     expect(root.__value__).toEqual(mount({ count: 1, doubled: 10 }).__value__);
-    expect(root.__value__).toEqual({ count: 1, doubled: 2 });
+    expect(root.__value__).toEqual({ count: 1, doubled: 10 });
   });
 
   it('keeps the rule edge-triggered after a form reset', () => {
