@@ -1,0 +1,120 @@
+import type { FormWarningCode, SchemaFormError } from '@/schema-form/errors';
+
+import type { ArrayOperation } from '../../record';
+import type { WriteOption } from '../../types/value';
+import type { FieldPath, InstanceId } from './address';
+import type { ModelData, ModelValue } from './modelData';
+import type { BudgetFailure, DeclarationEvaluation } from './settlementFailure';
+import type { PublishedReadings } from './solvedState';
+import type { Write, WriteTarget } from './write';
+
+/** Caller write with its resolved mode and original delivery options. */
+type CallerWrite = Extract<
+  Write,
+  { readonly origin: { readonly kind: 'caller' } }
+>;
+
+/** One normalized entry into the operation, including one member of a batch. */
+export type SettlementInput =
+  | {
+      /** Install a caller value, resolving held targets against their current lifetimes. */
+      readonly kind: 'write';
+      /** Mode, target, raw input and originating call. */
+      readonly write: CallerWrite;
+    }
+  | {
+      /** Evaluate a caller updater once against the presently readable local value. */
+      readonly kind: 'update';
+      /** Address or live instance whose current value is supplied to the updater. */
+      readonly target: WriteTarget;
+      /**
+       * Compute the raw write at entry.
+       * @param value - Currently readable value at the resolved target
+       * @returns Caller input to install using the selected write option
+       */
+      readonly update: (value: ModelValue) => unknown;
+      /** Merge and automatic-write options of this member. */
+      readonly option: WriteOption;
+    }
+  | {
+      /** Edit array membership or a position under the array's declared policy. */
+      readonly kind: 'array';
+      /** Address or live identity of the affected array. */
+      readonly target: WriteTarget;
+      /** Requested array verb, with a valid index when the verb takes one. */
+      readonly operation: Readonly<ArrayOperation>;
+      /** Automatic-write option of this member. */
+      readonly option: WriteOption;
+    }
+  | {
+      /** Replace the context and settle its dependent declarations. */
+      readonly kind: 'context';
+      /** Acyclic context with pure function leaves. */
+      readonly context: Readonly<Record<string, ModelData>>;
+      /** Automatic-write option of this member. */
+      readonly option: WriteOption;
+    }
+  | {
+      /** Initialize the full form from supplied raw data. */
+      readonly kind: 'load';
+      /** Select first mount or public form reset. */
+      readonly scope: 'mount' | 'formReset';
+      /** Whole-form caller input, including absent initial data. */
+      readonly value: unknown;
+      /** Context supplied for this load, if it changes at the same boundary. */
+      readonly context?: Readonly<Record<string, ModelData>>;
+      /** Automatic-write option of this member. */
+      readonly option: WriteOption;
+    }
+  | {
+      /** Reload one subtree or the members of a virtual target from the aligned snapshot. */
+      readonly kind: 'reset';
+      /** Address or live lifetime, including a virtual group or the root. */
+      readonly target: WriteTarget;
+      /** Automatic-write option of this member. */
+      readonly option: WriteOption;
+    };
+
+/** A surviving declaration failure or the budget error at one ordered boundary. */
+type SettlementReport =
+  | {
+      /** Latest failed evaluation of an occurrence with no later success in this operation. */
+      readonly kind: 'declaration';
+      /** Failed occurrence including its scoped error. */
+      readonly evaluation: DeclarationEvaluation & {
+        readonly error: SchemaFormError;
+      };
+    }
+  | {
+      /** Budget exhaustion that selected a rollback checkpoint. */
+      readonly kind: 'budget';
+      /** Declaration, participants or array expansion that exhausted the budget. */
+      readonly failure: BudgetFailure;
+    };
+
+/** One operation's result consumed by the edge, before any delivery or feedback. */
+export type SettlementOutcome =
+  | {
+      /** The operation installed a commit or published its failure diagnostic. */
+      readonly kind: 'settled';
+      /** Source and memory checkpoint used for this publication. */
+      readonly checkpoint: 'final' | 'firstSolved' | 'callerOnly';
+      /** Endpoint compared by the edge, including diagnostic readings on first-Solve failure. */
+      readonly published: PublishedReadings;
+      /** Surviving failures in report order, with the terminating budget error when present. */
+      readonly reports: readonly SettlementReport[];
+      /** Cleared live identities for comparison after the enclosing batch. */
+      readonly clearedInteractions: readonly InstanceId[];
+      /** Array verb's synchronous return, when this entry has one. */
+      readonly arrayResult?: unknown;
+    }
+  | {
+      /** The held lifetime is retired, so the operation leaves the current endpoint unchanged. */
+      readonly kind: 'refused';
+      /** Retired identity from the held reference in this mount. */
+      readonly instance: InstanceId;
+      /** Last address of the retired lifetime for the warning. */
+      readonly path: FieldPath;
+      /** Warning mapped to the public transport by the edge. */
+      readonly code: typeof FormWarningCode.DetachedNodeWrite;
+    };
