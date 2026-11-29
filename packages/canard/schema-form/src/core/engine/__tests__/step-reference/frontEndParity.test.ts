@@ -4,7 +4,6 @@ import { FormErrorCode } from '@/schema-form/errors';
 
 import { blueprint } from '../../blueprint/blueprint';
 import type { BlueprintDiagnostic } from '../../blueprint/types/blueprint';
-import { OutsideReferenceError } from './OutsideReferenceError';
 import { compileSchema } from './compileSchema';
 import { defaultPlacements } from './defaultPlacements';
 import { annotateGeneratedSchema } from './front-end-parity/annotateGeneratedSchema';
@@ -14,8 +13,6 @@ import { readBlueprintDeclarations } from './front-end-parity/readBlueprintDecla
 import { readReferenceDeclarations } from './front-end-parity/readReferenceDeclarations';
 import { isRecord } from './isRecord';
 import { same } from './same';
-import { expectedClasses } from './scene-comparison/expectedClasses';
-import { stripUnsetValue } from './scene-comparison/stripUnsetValue';
 
 /** A mismatch at a concrete field or a parameterized item occurrence. */
 interface Difference {
@@ -28,14 +25,6 @@ interface Difference {
   /** Independent reference record. */
   reference?: DeclarationObservation[];
 }
-
-/** Catalogue forms classified `unset`; they author `unsetValue`, which the reference rejects. */
-const unsetForms = new Set(
-  expectedClasses.flatMap((row) => {
-    const [file, line, , classification] = row.split(' | ');
-    return classification === 'unset' ? [file + ' | ' + line] : [];
-  }),
-);
 
 it('records the engine’s missing root kind for each unannotated reference generator seed', () => {
   const forms = parityCases().filter(({ generated }) => generated);
@@ -71,23 +60,12 @@ it('records the engine’s missing root kind for each unannotated reference gene
  */
 it('compares declaration kinds, targets, dependency lists and order across generated forms and scenes', () => {
   const differences: Difference[] = [];
-  const observedUnsetForms: string[] = [];
   for (const { name, schema, generated } of parityCases()) {
     if (!isRecord(schema)) throw new TypeError('Invalid fixture ' + name);
     const authored = generated ? annotateGeneratedSchema(schema) : schema;
     const analysis = blueprint(authored);
-    const hasRemovedControl = unsetForms.has(name);
-    if (hasRemovedControl) {
-      expect(() => compileSchema(authored), name).toThrow(
-        new OutsideReferenceError('unsetValue'),
-      );
-      observedUnsetForms.push(name);
-    }
-    const referenceSchema = hasRemovedControl
-      ? stripUnsetValue(authored).schema
-      : authored;
     const expected = readBlueprintDeclarations(analysis);
-    const actual = readReferenceDeclarations(compileSchema(referenceSchema));
+    const actual = readReferenceDeclarations(compileSchema(authored));
     for (const path of new Set([...expected.keys(), ...actual.keys()]))
       if (!same(actual.get(path), expected.get(path)))
         differences.push({
@@ -97,7 +75,6 @@ it('compares declaration kinds, targets, dependency lists and order across gener
           engine: expected.get(path),
         });
   }
-  expect([...observedUnsetForms].sort()).toEqual([...unsetForms].sort());
   expect(differences).toEqual([]);
 });
 
