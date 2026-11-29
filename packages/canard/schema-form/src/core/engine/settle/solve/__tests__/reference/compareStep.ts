@@ -1,0 +1,25 @@
+import type { step } from '../../../../__tests__/step-reference/step';
+import { comparisonSchema } from './comparisonSchema';
+import { expectReferenceState } from './expectReferenceState';
+
+/**
+ * Lift every raw state produced by an existing reference test into the engine comparison.
+ * @param reference - Original reference step, without module mocks
+ * @returns A reference step that also compares both Solve implementations
+ */
+export const compareStep =
+  (reference: typeof step): typeof step =>
+  (schema, before, operation, switches, seed, trace) => {
+    const result = reference(schema, before, operation, switches, seed, trace);
+    const analyzed = comparisonSchema(schema);
+    const label = JSON.stringify(
+      'kind' in operation ? operation.kind : operation.path,
+    );
+    expectReferenceState(
+      analyzed,
+      result.state,
+      'reference ' + label,
+      switches?.conditionProvider,
+    );
+    return result;
+  };

@@ -1,0 +1,104 @@
+import { expect } from 'vitest';
+
+import { appendSegment } from '@/schema-form/helpers/jsonPointer';
+
+import type { ConditionProvider } from '../../../../__tests__/step-reference/compileCondition';
+import type { Schema, State } from '../../../../__tests__/step-reference/types';
+import { solve } from '../../solve';
+import { expectBudgetMembers } from './expectBudgetMembers';
+import { observeReferenceAdvances } from './observeReferenceAdvances';
+import { observeReferenceFields } from './observeReferenceFields';
+import { observeSolvedFields } from './observeSolvedFields';
+import { replayReferenceSolve } from './replayReferenceSolve';
+
+/**
+ * Compare complete solutions for a source state obtained exclusively through the reference.
+ * @param schema - Authored schema independently compiled by both sides
+ * @param state - Raw store, identities and incoming working keys
+ * @param label - Exact generated form and operation for replay
+ * @param provider - Optional shared condition provider
+ * @param isLoad - Whether the raw snapshot is already installed with load protection
+ */
+export const expectReferenceState = (
+  schema: Schema,
+  state: State,
+  label: string,
+  provider?: ConditionProvider,
+  isLoad = false,
+): void => {
+  const { input, solution, before, after, failures } = replayReferenceSolve(
+    schema,
+    state,
+    provider,
+    isLoad,
+  );
+  const actual = solve(input);
+  const projection = actual.kind === 'solved' ? actual.view : actual.diagnostic;
+  expect(actual.kind, label + ' solution kind').toBe(
+    solution.error ? 'budget' : 'solved',
+  );
+  expect(projection.output, label + ' published output').toEqual(
+    solution.projection.readings.get('')?.output,
+  );
+  const expected = observeReferenceFields(after, solution.projection);
+  expect(projection.fields.size, label + ' live lifetime count').toBe(
+    Object.keys(expected).length,
+  );
+  expect(
+    observeSolvedFields(projection),
+    label + ' live field readings and settings',
+  ).toEqual(expected);
+  const failedOccurrences = actual.evaluations.flatMap(
+    ({ declaration, error }) =>
+      error ? [JSON.stringify([error.details.path, declaration])] : [],
+  );
+  expect(
+    [...new Set(failedOccurrences)].sort(),
+    label + ' failed declarations',
+  ).toEqual(
+    [
+      ...new Set(
+        failures.map(({ path, schemaPath }) =>
+          JSON.stringify([path, schemaPath]),
+        ),
+      ),
+    ].sort(),
+  );
+  if (actual.kind !== 'solved') {
+    expect(
+      actual.failure.kind === 'lineage' ? 'materialize' : 'solve',
+      label + ' budget class',
+    ).toBe(solution.error?.kind);
+    if (!solution.error) throw new Error('Reference budget has no failure');
+    expectBudgetMembers(input, actual, solution.error, after, label);
+    return;
+  }
+  const knownInstances = new Set(before.map(({ slot }) => slot.instance));
+  expect(
+    actual.lineageAdvances
+      .flatMap((advance) =>
+        advance.kind === 'created'
+          ? [advance.instance.source.path.reduce<string>(appendSegment, '')]
+          : [],
+      )
+      .sort(),
+    label + ' created places',
+  ).toEqual(
+    after
+      .filter(({ slot }) => !knownInstances.has(slot.instance))
+      .map(({ path }) => path)
+      .sort(),
+  );
+  const actualAdvances = Object.fromEntries(
+    actual.derivedAdvance.map(({ instance, ...advance }) => [
+      projection.fields.get(instance)?.context.dataPath ??
+        [...input.sources.values()]
+          .find((source) => source.instance === instance)
+          ?.path.reduce<string>(appendSegment, ''),
+      advance,
+    ]),
+  );
+  expect(actualAdvances, label + ' derived advances').toEqual(
+    observeReferenceAdvances(after, state, solution.projection),
+  );
+};
