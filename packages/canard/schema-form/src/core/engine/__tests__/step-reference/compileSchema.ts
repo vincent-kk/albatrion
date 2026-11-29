@@ -1,11 +1,9 @@
-import { hasOwnProperty } from '@winglet/common-utils/lib';
-
 import { OutsideReferenceError } from './OutsideReferenceError';
 import { append } from './append';
 import { bindWatches } from './bindWatches';
 import { comparePosition } from './comparePosition';
 import { type ConditionProvider, compileCondition } from './compileCondition';
-import { compileExpression } from './compileExpression';
+import { bindFields } from './compileSchema/bindFields';
 import { branchTypeHint } from './compileSchema/branchTypeHint';
 import { collectSchemaDeclarations } from './compileSchema/collectSchemaDeclarations';
 import { compileFacets } from './compileSchema/compileFacets';
@@ -15,6 +13,7 @@ import type {
   ScopedCondition,
 } from './compileSchema/compiledTemplate';
 import { conjoinConditions } from './compileSchema/conjoinConditions';
+import { fragmentControls } from './compileSchema/fragmentControls';
 import { itemFoldKey } from './compileSchema/itemFoldKey';
 import { localReferences } from './compileSchema/localReferences';
 import { rebaseRead } from './compileSchema/rebaseRead';
@@ -398,114 +397,6 @@ export function compileSchema(
 }
 
 /**
- * Collect controls of a fragment for each declared direct child.
- * @param declaration - Fragment owning the corresponding property declaration.
- * @param depth - Data depth of the owning fragment.
- * @returns Child-addressed controls when specified.
- */
-function fragmentControls(
-  declaration: SchemaDeclaration,
-  depth: number,
-): SchemaDeclaration | undefined {
-  if (!declaration.fragment) return;
-  const controls = schemaRecord(declaration.schema.controls ?? {}, 'controls');
-  const { active, ...settings } = controls;
-  if (!Object.keys(settings).length) return;
-  validateChildControls(settings);
-  return controlGroup(
-    declaration,
-    settings,
-    append(declaration.schemaPath, 'controls'),
-    depth,
-  );
-}
-
-/**
- * Bind fields entries to matching children and carry any scoped admissions.
- * @param declaration - Owner of the field groups.
- * @param properties - Child contributions, including fragment-introduced fields.
- * @param depth - Depth of the owning object.
- */
-function bindFields(
-  declaration: SchemaDeclaration,
-  properties: Map<ChildName, SchemaDeclaration[]>,
-  depth: number,
-): void {
-  const controls = schemaRecord(declaration.schema.controls ?? {}, 'controls');
-  if (controls.fields === undefined) return;
-  if (declaration.fragment || !Array.isArray(controls.fields))
-    throw new OutsideReferenceError('fields');
-  for (const [index, item] of controls.fields.entries()) {
-    const entry = schemaRecord(item, 'fields');
-    const path = append(
-      append(
-        append(append(declaration.schemaPath, 'controls'), 'fields'),
-        String(index),
-      ),
-      'controls',
-    );
-    const values = schemaRecord(entry.controls ?? {}, 'controls');
-    validateChildControls(values);
-    if (!Array.isArray(entry.targets))
-      throw new OutsideReferenceError('targets');
-    for (const name of entry.targets) {
-      if (typeof name !== 'string') throw new OutsideReferenceError('targets');
-      const inputs = properties.get(name);
-      if (!inputs) throw new OutsideReferenceError('targets');
-      if (hasOwnProperty(values, 'active'))
-        for (const child of inputs) {
-          if (child.controlGroup) continue;
-          child.conditions = [
-            ...child.conditions,
-            {
-              kind: 'active',
-              schemaPath: append(path, 'active'),
-              depth,
-              expression: compileExpression(values.active, 'active'),
-              appliesWhen: declaration.conditions,
-            },
-          ];
-        }
-      inputs.push(controlGroup(declaration, values, path, depth));
-    }
-  }
-}
-
-/**
- * Compile child-directed settings in the owning object's expression scope.
- * @param owner - Slot contribution that owns the controls.
- * @param controls - Child controls already checked for legal names.
- * @param schemaPath - Original controls location.
- * @param depth - Original expression host depth.
- * @returns A synthetic contribution ordered at its actual authored owner.
- */
-function controlGroup(
-  owner: SchemaDeclaration,
-  controls: Schema,
-  schemaPath: string,
-  depth: number,
-): SchemaDeclaration {
-  const gates = hasOwnProperty(controls, 'active')
-    ? [
-        ...owner.conditions,
-        {
-          kind: 'active' as const,
-          schemaPath: append(schemaPath, 'active'),
-          depth,
-          expression: compileExpression(controls.active, 'active'),
-        },
-      ]
-    : owner.conditions;
-  return {
-    schema: { controls },
-    schemaPath,
-    rank: owner.rank,
-    conditions: gates,
-    controlGroup: true,
-  };
-}
-
-/**
  * Decode a structural child and preserve the guards carried by its author.
  * @param owner - Enclosing contribution.
  * @param keyword - Properties or positional schema keyword.
@@ -528,22 +419,4 @@ function childInput(
     conditions: owner.conditions,
     declarationOnly: owner.declarationOnly,
   };
-}
-
-/**
- * Reject controls outside the directly addressed child vocabulary.
- * @param controls - Values written in a fragment or fields clause.
- */
-function validateChildControls(controls: Schema): void {
-  for (const name of Object.keys(controls))
-    if (
-      ![
-        'active',
-        'default',
-        'derived',
-        'inactiveValue',
-        'unsetOnInactive',
-      ].includes(name)
-    )
-      throw new OutsideReferenceError(name);
 }
