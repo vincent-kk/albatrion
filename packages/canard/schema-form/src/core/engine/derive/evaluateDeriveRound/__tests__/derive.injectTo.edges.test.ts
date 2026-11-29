@@ -392,7 +392,7 @@ describe('injectTo edge boundaries', () => {
     ).toBe(true);
   });
 
-  it('SETTLE-043 active kind watch extends only the live target dependency tuple', () => {
+  it('SETTLE-043 all authored kind watches contribute to the derived dependencies', () => {
     const { root } = createTestTree({
       type: 'object',
       controls: {
@@ -430,7 +430,7 @@ describe('injectTo edge boundaries', () => {
       FieldNodeWriteKind.Input,
       WriteOption.Overwrite,
     );
-    expect(target.source).toBe(99);
+    expect(target.source).toBe(10);
     writeFieldNode(
       root.__childrenByName__!.b,
       'C',
