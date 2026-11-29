@@ -82,9 +82,9 @@ export const differenceRegistry: Readonly<
     witness: { form: 'supplied-derived', operation: 0 },
   },
   'one-read-rule': {
-    forms: 1,
+    forms: 2,
     signature:
-      'a236fb405a2586234bdbd03ad3a0f619eeca24b9ce3d7580f0e8a55076564d9b',
+      '803c959e150ef6ab3223c31647b6f6a895fe40abd8f2c5df9a13cccc3cc4c80d',
     witness: { form: 'trimmed-condition', operation: 0 },
   },
   'recursive-reference-admission': {

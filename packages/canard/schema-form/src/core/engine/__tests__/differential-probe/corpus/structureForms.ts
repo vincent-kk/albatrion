@@ -27,6 +27,25 @@ export function structureForms(seed: number): ProbeForm[] {
   ];
   return [
     {
+      name: 'typing-gate-reads-its-own-source',
+      schema: {
+        type: 'object',
+        properties: { p: { type: ['string', 'number'] } },
+        allOf: [
+          {
+            if: { properties: { p: { const: String(seed + 1) } } },
+            then: { properties: { p: { type: 'number' } } },
+            else: { properties: { p: { type: 'string' } } },
+          },
+        ],
+      },
+      data: { p: String(seed + 1) },
+      operations: [
+        { kind: 'reload-output' },
+        { kind: 'load', value: { p: seed + 1 } },
+      ],
+    },
+    {
       name: 'schema-metadata',
       schema: { type: 'string', description: 'An authored annotation' },
       data: 'visible',

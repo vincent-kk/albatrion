@@ -37,6 +37,26 @@ export function classifyStateRules(
   )
     return 'one-read-rule';
 
+  const readsOwnUnion = fragments.some(({ if: guard, then: branch }) => {
+    const reads = isRecord(guard) && guard.properties;
+    const narrows = isRecord(branch) && branch.properties;
+    return (
+      isRecord(reads) &&
+      isRecord(reads.p) &&
+      typeof reads.p.const === 'string' &&
+      isRecord(narrows) &&
+      isRecord(narrows.p) &&
+      narrows.p.type === 'number'
+    );
+  });
+  if (
+    isLoad &&
+    isArray(field('p').type) &&
+    readsOwnUnion &&
+    (onPath('/p') || difference.path === '')
+  )
+    return 'one-read-rule';
+
   if (
     onPath('/branch') &&
     writePath === '/mode' &&
