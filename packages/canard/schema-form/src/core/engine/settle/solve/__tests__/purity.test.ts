@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 
 import { fieldNodeFactory } from '../../../../surface';
+import type { SolveInput } from '../../types/solve';
 import type { FieldSource } from '../../types/sourceState';
 import { solve } from '../solve';
 import { calculateSolution } from '../utils/graph/calculateSolution';
@@ -63,4 +64,35 @@ it('produces equal observations under two independent-component orders', () => {
   expect(stronglyConnected(edges, true)).toEqual([[1], [0], [2]]);
   const input = freezeSolveInput(makeSolveInput(form, { seed: 5 }));
   expect(calculateSolution(input, true)).toEqual(solve(input));
+});
+
+it('gets the same solution when deterministic slot lookups are counted and replayed', () => {
+  const input = makeSolveInput(form, { seed: 5 });
+  const expected = solve(input);
+  const lookups = new Map<string, string>();
+  let calls = 0;
+  const resolveSourceSlot: SolveInput['resolveSourceSlot'] = (
+    ...parameters
+  ) => {
+    const key = JSON.stringify(parameters);
+    const slot = input.resolveSourceSlot(...parameters);
+    expect(input.resolveSourceSlot(...parameters)).toBe(slot);
+    expect(lookups.get(key) ?? slot).toBe(slot);
+    lookups.set(key, slot);
+    calls++;
+    return slot;
+  };
+  expect(solve({ ...input, resolveSourceSlot })).toEqual(expected);
+  expect(calls).toBeGreaterThan(lookups.size);
+  expect(
+    solve({
+      ...input,
+      resolveSourceSlot: (...parameters) => {
+        const slot = lookups.get(JSON.stringify(parameters));
+        if (slot === undefined)
+          throw new Error('Solve requested an unrecorded binding');
+        return slot;
+      },
+    }),
+  ).toEqual(expected);
 });

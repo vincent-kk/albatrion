@@ -96,6 +96,8 @@ export interface SolveInput {
    * Resolve the stable slot for a binding at its current address without
    * enumerating the store. Multiple property templates at an address share a
    * slot, while different item folds at one array position have distinct slots.
+   * The lookup must be deterministic and free of side effects. All answers
+   * are fixed for the duration of this Solve, including provisional bindings.
    * @param path - Current token address, empty for the root
    * @param template - Selected or provisional template at this address
    * @param parentSlot - Owning binding, absent at the root
