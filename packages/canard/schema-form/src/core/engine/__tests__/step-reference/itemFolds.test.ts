@@ -28,6 +28,23 @@ it('selects the wildcard fold independently for the existing array position', ()
   expect(restored.readings.get('/list/0')?.output).toBe(7);
 });
 
+it('forgets inactive item sources inside a reset subtree', () => {
+  const changed = play(
+    itemFolds,
+    { numeric: true, list: ['7', '8'] },
+    { path: '/list/0', value: 9 },
+  );
+  const reset = step(itemFolds, changed.state, {
+    kind: 'batch',
+    writes: [
+      { path: '/numeric', value: false },
+      { kind: 'reset', path: '/list' },
+      { path: '/numeric', value: true },
+    ],
+  });
+  expect(reset.readings.get('/list')?.output).toEqual([null, null]);
+});
+
 it('gives an items tuple fixed positions and additionalItems a list tail', () => {
   const result = play(
     {

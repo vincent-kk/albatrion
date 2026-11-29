@@ -13,6 +13,7 @@ import { initialSources } from './initialSources';
 import { inject } from './inject';
 import type { ReactionWrite } from './inject';
 import { isArrayTemplate } from './isArrayTemplate';
+import type { FoldedSlot } from './itemFoldState';
 import { keptSource } from './keptSource';
 import { listFields } from './listFields';
 import { permutation } from './permutation';
@@ -201,14 +202,12 @@ export function settleInput(
   } else if (resetPath !== undefined) {
     if (!resetTarget || !baseline?.committed.get(resetPath)?.isLive)
       throw new OutsideReferenceError('reset: missing live field ' + resetPath);
-    const scopedSlots = new Set(
-      work.fields
-        .filter(({ path }) => atOrBelow(resetPath, path))
-        .map(({ slot }) => slot.id),
-    );
-    for (const id of scopedSlots) {
-      memory.keys.delete(id);
-      memory.marks.delete(id);
+    for (const { path, slot } of work.fields) {
+      if (!atOrBelow(resetPath, path)) continue;
+      const folded: FoldedSlot = slot;
+      delete folded.itemFold;
+      memory.keys.delete(slot.id);
+      memory.marks.delete(slot.id);
     }
     isEffective = applyInputWrites(
       work,
