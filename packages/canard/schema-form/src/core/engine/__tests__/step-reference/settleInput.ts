@@ -1,0 +1,471 @@
+import { clone } from '@winglet/common-utils/object';
+
+import { OutsideReferenceError } from './OutsideReferenceError';
+import { atOrBelow } from './atOrBelow';
+import { compileSchema } from './compileSchema';
+import { copyWriteInput } from './copyWriteInput';
+import { createSlot } from './createSlot';
+import { editArray } from './editArray';
+import { editLoadSnapshot } from './editLoadSnapshot';
+import { formContext } from './formContext';
+import { indexReadings } from './indexReadings';
+import { initialSources } from './initialSources';
+import { inject } from './inject';
+import type { ReactionWrite } from './inject';
+import { isArrayTemplate } from './isArrayTemplate';
+import { keptSource } from './keptSource';
+import { listFields } from './listFields';
+import { permutation } from './permutation';
+import { pointer } from './pointer';
+import { project } from './project';
+import { pruneCapacity } from './pruneCapacity';
+import { reactionCharge } from './reactionCharge';
+import { readResetValue } from './readResetValue';
+import { retire } from './retire';
+import { same } from './same';
+import type { SettlementWork } from './settleInput/SettlementWork';
+import { applyInputWrites } from './settleInput/applyInputWrites';
+import { chooseNextDefault } from './settleInput/chooseNextDefault';
+import { createFailureTracker } from './settleInput/createFailureTracker';
+import { finishInteractionCommit } from './settleInput/finishInteractionCommit';
+import { readAlignedSnapshot } from './settleInput/readAlignedSnapshot';
+import { refreshSources } from './settleInput/refreshSources';
+import { solveInputLayout } from './settleInput/solveInputLayout';
+import type { TraceListener } from './traceTypes';
+import type {
+  Call,
+  Reading,
+  Result,
+  Schema,
+  Settlement,
+  State,
+  Switches,
+} from './types';
+
+/**
+ * Settle and commit a single input before delivering its edge.
+ * @param schema - Form declarations in the step model subset.
+ * @param previous - State at the call site.
+ * @param operation - One input, including a load or structural edit.
+ * @param switches - Diagnostic initial admission policy.
+ * @param seed - Permutes compatible Solve work and rule collection.
+ * @param trace - Optional observation of reaction layers.
+ * @returns Committed state, calls, and any settlement error.
+ */
+export function settleInput(
+  schema: Schema,
+  previous: State | undefined,
+  operation: Settlement,
+  switches: Switches,
+  seed: number,
+  trace?: TraceListener,
+): Result {
+  const template = compileSchema(schema);
+  const shuffle = permutation(seed);
+  const isLoad = 'kind' in operation && operation.kind === 'load';
+  const disableAutomaticWrites =
+    (isLoad ? operation.disableAutomaticWrites : undefined) ??
+    previous?.disableAutomaticWrites;
+  const automatic =
+    operation.automatic ?? (disableAutomaticWrites ? 'off' : 'on');
+  const context =
+    'kind' in operation && operation.kind === 'context'
+      ? formContext(operation.value)
+      : isLoad && operation.context !== undefined
+        ? formContext(operation.context)
+        : (previous?.context ?? {});
+  const baseline = isLoad ? undefined : previous;
+  let loadSnapshot = isLoad
+    ? copyWriteInput(operation.value, template)
+    : baseline?.loadSnapshot;
+  const resetPath =
+    'kind' in operation && operation.kind === 'reset'
+      ? pointer('', operation.path)
+      : undefined;
+  let nextInstance = baseline?.nextInstance ?? 0;
+  /**
+   * Allocate a fresh occurrence identity from operation-owned state.
+   * @returns Identity distinct from every earlier occurrence in this history.
+   */
+  const allocate = () => nextInstance++;
+  const sources = baseline
+    ? structuredClone(baseline.sources)
+    : createSlot(template, allocate, new Map());
+  const start =
+    resetPath === undefined
+      ? (baseline?.committed ?? new Map<string, Reading>())
+      : new Map(
+          [...(baseline?.committed ?? [])].filter(
+            ([path]) => !atOrBelow(resetPath, path),
+          ),
+        );
+  const startByInstance = indexReadings(start);
+  const memory: State['memory'] = baseline
+    ? clone(baseline.memory)
+    : { keys: new Map(), marks: new Set() };
+  const calls: Call[] = [];
+  const {
+    recordFailure,
+    clearFailure,
+    reports: failureReports,
+  } = createFailureTracker();
+  const counts = new Map<string, number>();
+  const refreshed = new Set<number>();
+  const work: SettlementWork = {
+    fields: listFields(template, sources),
+    prior: startByInstance,
+    previousGates: baseline?.gateDecisions,
+    whole: new Set(),
+    lineage: new Map(),
+  };
+  const resetTarget =
+    resetPath === undefined
+      ? undefined
+      : work.fields.find(({ path }) => path === resetPath);
+  const resetValue = resetTarget
+    ? readResetValue(resetTarget, loadSnapshot)
+    : undefined;
+  const loadInitial = isLoad
+    ? initialSources(template, loadSnapshot)
+    : resetPath === undefined
+      ? undefined
+      : initialSources(template, resetValue, resetPath);
+  const snapshotCounts = new Map(
+    work.fields
+      .filter((field) => isArrayTemplate(field.template))
+      .map(({ slot }) => [slot.id, slot.itemCount ?? 0]),
+  );
+  let seen = startByInstance;
+  const writeContext = {
+    template,
+    sources,
+    start,
+    failedReadings: baseline?.failedReadings,
+    loadInitial,
+    allocate,
+  };
+  const layoutContext = {
+    template,
+    sources,
+    startByInstance,
+    refreshed,
+    memory,
+    allocate,
+    automatic,
+    solveContext: {
+      keys: memory.keys,
+      recordFailure,
+      recordSuccess: clearFailure,
+      context,
+      loadInitial,
+      automatic,
+      shuffle,
+      undecidedDirectStartsLive: switches.undecidedDirectStartsLive,
+      trace,
+    },
+  };
+
+  const kind = 'kind' in operation ? operation.kind : undefined;
+  let isEffective: boolean;
+  let warnsDetached = false;
+  if (!('kind' in operation))
+    isEffective = applyInputWrites(work, writeContext, [operation], 'caller');
+  else if (operation.kind === 'load')
+    isEffective = applyInputWrites(
+      work,
+      writeContext,
+      [{ path: '', value: loadSnapshot }],
+      'load',
+    );
+  else if (operation.kind === 'context')
+    isEffective = !same(baseline?.context ?? {}, context);
+  else if (operation.kind === 'setHeld') {
+    const target = [...start].find(
+      ([, reading]) =>
+        reading.isLive && reading.instance === operation.instance,
+    );
+    warnsDetached = target === undefined;
+    isEffective =
+      target !== undefined &&
+      applyInputWrites(
+        work,
+        writeContext,
+        [{ path: target[0], value: operation.value }],
+        'caller',
+      );
+  } else if (operation.kind === 'update') {
+    const path = pointer('', operation.path);
+    const currentValue = (baseline?.failedReadings ?? start).get(path)?.value;
+    isEffective = applyInputWrites(
+      work,
+      writeContext,
+      [{ path, value: operation.update(structuredClone(currentValue)) }],
+      'caller',
+    );
+  } else if (resetPath !== undefined) {
+    if (!resetTarget || !baseline?.committed.get(resetPath)?.isLive)
+      throw new OutsideReferenceError('reset: missing live field ' + resetPath);
+    for (const { path, slot } of work.fields) {
+      if (!atOrBelow(resetPath, path)) continue;
+      memory.keys.delete(slot.id);
+      memory.marks.delete(slot.id);
+    }
+    isEffective = applyInputWrites(
+      work,
+      writeContext,
+      [{ path: resetPath, value: resetValue }],
+      'reset',
+    );
+  } else if (
+    operation.kind === 'push' ||
+    operation.kind === 'insert' ||
+    operation.kind === 'remove'
+  ) {
+    const path = pointer('', operation.path);
+    const array = work.fields.find((field) => field.path === path);
+    const root = work.fields[0];
+    if (!array || !root) throw new OutsideReferenceError(operation.kind);
+    const previousCount = Math.max(
+      array.slot.itemCount ?? 0,
+      array.template.prefixItems?.length ?? 0,
+    );
+    const edit =
+      operation.kind === 'remove'
+        ? operation
+        : {
+            ...operation,
+            value: copyWriteInput(operation.value, array.template.items),
+          };
+    isEffective = editArray(root, array, edit, {
+      before: start,
+      allocate,
+      lineage: new Map(),
+    });
+    if (isEffective) {
+      loadSnapshot = editLoadSnapshot(
+        template,
+        loadSnapshot,
+        array,
+        edit,
+        previousCount,
+      );
+      snapshotCounts.set(array.slot.id, array.slot.itemCount ?? 0);
+    }
+    work.fields = listFields(template, sources);
+  } else throw new OutsideReferenceError(String(kind));
+  if (!isEffective && baseline)
+    return {
+      state: clone(baseline),
+      readings: structuredClone(baseline.failedReadings ?? start),
+      calls,
+      ...(warnsDetached ? { warnings: ['detached-write'] } : {}),
+    };
+  const callerSources = structuredClone(sources);
+  const caller = new Map(
+    listFields(template, callerSources).map((field) => [
+      field.slot.id,
+      field.slot,
+    ]),
+  );
+  const callerNext = nextInstance;
+  const first = solveInputLayout(work, layoutContext);
+  if (first.error) {
+    refreshSources(template, callerSources, first.projection.readings, false);
+    const state = {
+      sources: callerSources,
+      nextInstance: callerNext,
+      memory:
+        resetPath === undefined || !baseline ? memory : clone(baseline.memory),
+      committed: baseline?.committed ?? new Map<string, Reading>(),
+      gateDecisions: work.previousGates,
+      failedReadings: first.projection.readings,
+      context,
+      loadSnapshot: readAlignedSnapshot(
+        template,
+        loadSnapshot,
+        snapshotCounts,
+        callerSources,
+        first.projection.readings,
+        loadInitial !== undefined,
+      ),
+      disableAutomaticWrites,
+    };
+    return {
+      state,
+      readings: first.projection.readings,
+      calls,
+      error: first.error,
+      ...failureReports(),
+    };
+  }
+  const firstState: State = clone({
+    sources,
+    nextInstance,
+    memory,
+    committed: first.projection.readings,
+    gateDecisions: work.previousGates,
+    context,
+    loadSnapshot: readAlignedSnapshot(
+      template,
+      loadSnapshot,
+      snapshotCounts,
+      sources,
+      first.projection.readings,
+      loadInitial !== undefined,
+    ),
+    disableAutomaticWrites,
+  });
+
+  const checkpoint = {
+    state: firstState,
+    readings: firstState.committed,
+    calls,
+  };
+  let last = first;
+  for (;;) {
+    let choice = chooseNextDefault(
+      work.fields,
+      last,
+      startByInstance,
+      memory.marks,
+      loadInitial,
+    );
+    while (choice) {
+      const { field, orderPeers } = choice;
+      memory.marks.add(field.slot.id);
+      if (automatic === 'off') {
+        choice = chooseNextDefault(
+          work.fields,
+          last,
+          startByInstance,
+          memory.marks,
+          loadInitial,
+        );
+        continue;
+      }
+      const selected = last.projection.selected.get(field.slot.id);
+      const value = selected?.defaultValue;
+      const declaration = selected?.defaultOrder ?? field.template.order;
+      const charge = reactionCharge(field, declaration, counts);
+      if (charge.count > 50)
+        return fallback({ kind: 'default', members: [charge.member] });
+      const load = loadInitial?.covers(field.path) ? loadInitial : undefined;
+      const supplied = load?.defaultEntries(field.path, value);
+      const input = load
+        ? load.defaultWrite(field.path, supplied, keptSource(field.slot, true))
+        : value;
+      const write = {
+        path: field.path,
+        value: input,
+        declaration,
+        source: field.path,
+        lineage: charge.spend(),
+      };
+      if (applyInputWrites(work, writeContext, [write], 'default')) {
+        load?.recordDefault(field.path, supplied);
+        trace?.({ kind: 'default', path: field.path, orderPeers });
+        last = solveInputLayout(work, layoutContext);
+        if (last.error) return fallback(last.error);
+      }
+      choice = chooseNextDefault(
+        work.fields,
+        last,
+        startByInstance,
+        memory.marks,
+        loadInitial,
+      );
+    }
+    if (automatic === 'off') break;
+    const callStart = calls.length;
+    const layer = inject(work.fields, last.projection, {
+      seen,
+      counts,
+      calls,
+      context,
+      recordFailure,
+      recordSuccess: clearFailure,
+      shuffle: seed === 0 ? undefined : shuffle,
+    });
+    if (layer.error) return fallback(layer.error);
+    const appliedAtLoad: ReactionWrite[] | undefined =
+      loadInitial && trace ? [] : undefined;
+    const changed = applyInputWrites(
+      work,
+      writeContext,
+      layer.writes,
+      'inject',
+      appliedAtLoad,
+    );
+    if (trace && calls.length > callStart)
+      trace({
+        kind: 'inject',
+        calls: calls.slice(callStart),
+        writes: layer.writes,
+        appliedAtLoad,
+      });
+    if (!changed) break;
+    seen = indexReadings(last.projection.readings);
+    last = solveInputLayout(work, layoutContext);
+    if (last.error) return fallback(last.error);
+  }
+
+  retire(
+    work.fields,
+    last.projection,
+    startByInstance,
+    caller,
+    memory,
+    allocate,
+    automatic,
+    baseline,
+    switches.inactiveResolvers,
+  );
+  pruneCapacity(listFields(template, sources));
+  const committed = last.projection.readings;
+  for (const [path, reading] of project(
+    listFields(template, sources),
+    last.effects,
+  ).readings)
+    if (!committed.has(path)) committed.set(path, reading);
+  refreshSources(template, sources, committed);
+  const state = {
+    sources,
+    nextInstance,
+    memory,
+    committed,
+    gateDecisions: work.previousGates,
+    context,
+    loadSnapshot: readAlignedSnapshot(
+      template,
+      loadSnapshot,
+      snapshotCounts,
+      sources,
+      committed,
+      loadInitial !== undefined,
+    ),
+    disableAutomaticWrites,
+  };
+  return finishInteractionCommit(
+    template,
+    { state, readings: committed, calls, ...failureReports() },
+    last.projection,
+    startByInstance,
+    loadInitial?.covers,
+  );
+
+  /**
+   * Discard all post-caller settlement writes, retaining diagnostic calls.
+   * @param error - Budget exhaustion reported in a later step.
+   * @returns The first solved state and the operation's diagnostics.
+   */
+  function fallback(error: NonNullable<Result['error']>): Result {
+    const result = { ...checkpoint, error, ...failureReports() };
+    return finishInteractionCommit(
+      template,
+      result,
+      first.projection,
+      startByInstance,
+      loadInitial?.covers,
+    );
+  }
+}

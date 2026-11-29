@@ -1,0 +1,133 @@
+import { copyWriteInput } from '../copyWriteInput';
+import { expandVirtualWrite } from '../expandVirtualWrite';
+import type { initialSources } from '../initialSources';
+import type { ReactionWrite } from '../inject';
+import { isArrayTemplate } from '../isArrayTemplate';
+import { keptSource } from '../keptSource';
+import { listFields } from '../listFields';
+import { mergeTargets } from '../mergeTargets';
+import { mergeValue } from '../mergeValue';
+import { pointer } from '../pointer';
+import { same } from '../same';
+import { templateAtPath } from '../templateAtPath';
+import type { Reading, Slot, Template, Write } from '../types';
+import { workingOutput } from '../workingOutput';
+import { writeSource } from '../writeSource';
+import type { SettlementWork } from './SettlementWork';
+
+/** Fixed write resources for a single settlement. */
+interface Input {
+  /** Form schema used for storage and value comparison. */
+  template: Template;
+  /** Settlement-owned mutable source tree. */
+  sources: Slot;
+  /** Working liveness before the first solve. */
+  start: Map<string, Reading>;
+  /** Displayed readings of a failed solve, if still being recovered. */
+  failedReadings?: Map<string, Reading>;
+  /** Load protection for addressed writes in the scope. */
+  loadInitial?: ReturnType<typeof initialSources>;
+  /** Allocates newly created field occurrences. */
+  allocate: () => number;
+}
+
+/**
+ * Apply eligible writes in order, refreshing the comparison view between them.
+ * @param work - Mutable fields, whole writes, and lineage of this settlement.
+ * @param input - Resources fixed throughout the settlement.
+ * @param writes - Caller/default input or ordered handler emissions.
+ * @param origin - Source and load policy for this layer.
+ * @param appliedAtLoad - Collect effective writes after load protection and equality checks.
+ * @returns Whether the layer opened another Solve.
+ */
+export function applyInputWrites(
+  work: SettlementWork,
+  input: Input,
+  writes: readonly (Write | ReactionWrite)[],
+  origin: 'caller' | 'load' | 'default' | 'inject' | 'reset',
+  appliedAtLoad?: ReactionWrite[],
+): boolean {
+  const { template, sources, start, failedReadings, loadInitial, allocate } =
+    input;
+  if (writes.length === 0) return false;
+  const before = work.current?.projection.readings ?? start;
+  const presented = work.current ? before : (failedReadings ?? before);
+  const working = workingOutput(template, presented.get('')?.output);
+  const layer =
+    origin === 'inject'
+      ? new Map(
+          listFields(template, structuredClone(sources)).map((field) => [
+            field.slot.id,
+            field.slot,
+          ]),
+        )
+      : undefined;
+  let changed = false;
+  work.lineage = new Map();
+  for (const write of writes.flatMap((entry) =>
+    expandVirtualWrite(template, entry),
+  )) {
+    const path = pointer('', write.path);
+    const output = working.read(path);
+    const input = copyWriteInput(write.value, templateAtPath(template, path));
+    const value =
+      origin === 'inject' && loadInitial
+        ? loadInitial.fill(path, input)
+        : input;
+    if (origin === 'inject' && value === undefined) continue;
+    const isMerge = 'merge' in write && write.merge === true;
+    const next = isMerge ? mergeValue(output, value) : value;
+    if (origin !== 'reset' && same(output, next)) {
+      const unapplied =
+        !work.current && failedReadings
+          ? work.fields.find((field) => field.path === path)
+          : undefined;
+      if (!unapplied) continue;
+      const raw = keptSource(unapplied.slot, true);
+      if (same(raw, isMerge ? mergeValue(raw, value) : value)) continue;
+    }
+    const targets = isMerge ? mergeTargets(path, value) : [path];
+    const patch = isMerge ? workingOutput(template, value) : undefined;
+    for (const target of targets) {
+      const field = work.fields.find((field) => field.path === target);
+      const replacement = patch ? patch.read(target.slice(path.length)) : next;
+      if (
+        origin !== 'load' &&
+        (origin === 'reset' ||
+          !same(presented.get(target)?.output, replacement)) &&
+        (!field ||
+          field.template.properties.size > 0 ||
+          isArrayTemplate(field.template))
+      )
+        work.whole.add(target);
+    }
+    const inherited =
+      'lineage' in write ? write.lineage : new Map<number, number>();
+    for (const [rule, count] of inherited)
+      work.lineage.set(rule, Math.max(work.lineage.get(rule) ?? 0, count));
+    writeSource(
+      sources,
+      template,
+      { path, value: structuredClone(value) },
+      {
+        before,
+        allocate,
+        layer,
+        defaultMode:
+          origin === 'default'
+            ? loadInitial?.covers(path)
+              ? 'initial'
+              : 'fill'
+            : undefined,
+        isMerge,
+        lineage: inherited,
+      },
+    );
+    if (appliedAtLoad && 'lineage' in write)
+      appliedAtLoad.push({ ...write, value });
+    changed = true;
+    work.fields = listFields(template, sources);
+    working.write(path, next);
+  }
+  return changed;
+}

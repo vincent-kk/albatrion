@@ -1,0 +1,94 @@
+import { advanceDerived } from '../advanceDerived';
+import { indexReadings } from '../indexReadings';
+import { listFields } from '../listFields';
+import { pruneCapacity } from '../pruneCapacity';
+import type { SolveContext, Solved } from '../solve';
+import { solveLayout } from '../solveLayout';
+import type { Reading, Slot, State, Template } from '../types';
+import type { SettlementWork } from './SettlementWork';
+import { refreshSources } from './refreshSources';
+
+/** Stable inputs used across every Solve of a settlement. */
+interface Input {
+  /** Form schema and declared topology. */
+  template: Template;
+  /** Current source tree. */
+  sources: Slot;
+  /** Solver settings shared by layout passes. */
+  solveContext: Omit<SolveContext, 'previous' | 'previousGates' | 'whole'>;
+  /** First-solve instance readings, used for the lifetime boundary. */
+  startByInstance: Map<number, Reading>;
+  /** Slots already assigned a revived identity. */
+  refreshed: Set<number>;
+  /** Keys advanced by successful derived calculations. */
+  memory: State['memory'];
+  /** Allocates new or revived lifetimes. */
+  allocate: () => number;
+  /** Whether this operation materializes automatic writes. */
+  automatic: 'on' | 'off';
+}
+
+/**
+ * Solve the current layout and advance derived memory on success.
+ * @param work - Current settlement layout and previous Solve.
+ * @param input - Stable solver inputs and operation-owned storage.
+ * @returns Result of state-type computation before change-type effects.
+ */
+export function solveInputLayout(work: SettlementWork, input: Input): Solved {
+  const {
+    template,
+    sources,
+    solveContext,
+    allocate,
+    refreshed,
+    startByInstance,
+    memory,
+    automatic,
+  } = input;
+  work.fields = listFields(template, sources);
+  const solved = solveLayout(
+    template,
+    sources,
+
+    {
+      ...solveContext,
+      previous: work.prior,
+      previousGates: work.previousGates,
+      whole: work.whole,
+    },
+    allocate,
+    work.lineage,
+  );
+  if (solved.error) return solved;
+  work.fields = listFields(template, sources);
+  for (const field of work.fields) {
+    const reading = solved.projection.readings.get(field.path);
+    const initial = startByInstance.get(field.slot.instance);
+    if (
+      reading?.isLive &&
+      initial &&
+      !initial.isLive &&
+      !refreshed.has(field.slot.id)
+    ) {
+      refreshed.add(field.slot.id);
+      reading.instance = field.slot.instance = allocate();
+      field.slot.lineage = new Map(work.lineage);
+    }
+  }
+  work.prior = indexReadings(solved.projection.readings);
+  work.previousGates = solved.gateDecisions;
+  advanceDerived(
+    work.fields,
+    solved.projection,
+    memory,
+    allocate,
+    work.lineage,
+    automatic,
+  );
+  pruneCapacity(work.fields);
+  work.fields = listFields(template, sources);
+  refreshSources(template, sources, solved.projection.readings);
+  work.whole = new Set();
+  work.current = solved;
+  return solved;
+}
