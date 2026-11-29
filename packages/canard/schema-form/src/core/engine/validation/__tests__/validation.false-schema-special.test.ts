@@ -1,11 +1,58 @@
-import { it } from 'vitest';
+import { assert, expect, it } from 'vitest';
 
+import { readFieldNodeErrors } from '../utils/read/readFieldNodeErrors';
+import { routeValidationIssues } from '../utils/route/routeValidationIssues';
+import { runFieldNodeValidation } from '../utils/run/runFieldNodeValidation';
+import { createRoutingTree } from './fixtures/createRoutingTree';
 import { expectFalseSchemaPlacement } from './fixtures/expectFalseSchemaPlacement';
 import { referenceScopeValidators } from './fixtures/routeOracle/referenceScopeValidators';
 
 /** Configurations whose dialect accepts boolean schemas. */
 const validators = referenceScopeValidators.filter(
   ({ name }) => !name.startsWith('ajv6-draft-04'),
+);
+
+it.each(
+  referenceScopeValidators.filter(({ dialect }) => dialect === '2020-12'),
+)(
+  'keeps native tuple overflow in the array host’s errors under $name',
+  async (config) => {
+    const value = { list: ['ok', 'extra'] };
+    const root = createRoutingTree({
+      jsonSchema: {
+        type: 'object',
+        properties: {
+          list: {
+            type: 'array',
+            prefixItems: [{ type: 'string' }],
+            items: false,
+          },
+        },
+      },
+      defaultValue: value,
+      validator: config.create(),
+    });
+    expect(root.__outputValue__).toEqual(value);
+    const list = root.children?.find(({ path }) => path === '/list');
+    assert.isDefined(list);
+    expect(list.children?.map(({ path }) => path)).toEqual(['/list/0']);
+
+    const issues = await runFieldNodeValidation(root);
+    assert.isNotNull(issues);
+    assert.isDefined(issues);
+    expect(
+      issues.map(({ keyword, dataPath, rejectedKey, details }) => [
+        keyword,
+        dataPath,
+        rejectedKey,
+        details,
+      ]),
+    ).toEqual([['items', '/list', undefined, { limit: 1 }]]);
+    routeValidationIssues([root], issues);
+    expect(readFieldNodeErrors(list)).toEqual(issues);
+    expect(readFieldNodeErrors(root)).toEqual([]);
+    expect(list.nestedValueErrors ?? []).toEqual([]);
+  },
 );
 
 it.each(validators)(
