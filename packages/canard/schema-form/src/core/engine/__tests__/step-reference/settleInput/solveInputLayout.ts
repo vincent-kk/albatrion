@@ -94,6 +94,7 @@ export function solveInputLayout(work: SettlementWork, input: Input): Solved {
       reading.instance = field.slot.instance = allocate();
       field.slot.lineage = new Map(work.lineage);
     }
+    if (reading?.isLive) work.liveDuringSolve.add(field.slot.instance);
   }
   work.prior = indexReadings(solved.projection.readings);
   advanceDerived(

@@ -7,6 +7,8 @@ export interface SettlementWork {
   fields: Field[];
   /** Most recent successful Solve indexed by lifetime. */
   prior: Map<number, Reading>;
+  /** Lifetimes live in at least one completed Solve of this settlement. */
+  liveDuringSolve: Set<number>;
   /** Effective whole-ancestor writes since the prior Solve. */
   whole: Set<string>;
   /** Current layer's carried budget charges. */

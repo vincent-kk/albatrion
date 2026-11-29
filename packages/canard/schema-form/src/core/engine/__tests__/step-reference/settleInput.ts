@@ -127,6 +127,7 @@ export function settleInput(
   const work: SettlementWork = {
     fields: listFields(template, sources),
     prior: startByInstance,
+    liveDuringSolve: new Set(),
     whole: new Set(),
     lineage: new Map(),
   };
@@ -456,12 +457,13 @@ export function settleInput(
     work.fields,
     last.projection,
     startByInstance,
+    work.liveDuringSolve,
     caller,
     memory,
     allocate,
     automatic,
     baseline,
-    switches.inactiveResolvers,
+    switches,
     recordFailure,
   );
   pruneCapacity(listFields(template, sources));

@@ -10,7 +10,7 @@ import type { Call, Operation, Result, Schema, State, Switches } from './types';
  * @param schema - Form declarations in the step model subset.
  * @param previous - Prior commit whose context is retained by a reload with no explicit context.
  * @param operation - Caller write, ordered batch, array edit, reset, context change, or load.
- * @param switches - Initial admission policy and optional predicate provider.
+ * @param switches - Interpretation options, including the commit policy for never-live writes.
  * @param seed - Permutes only compatible Solve work and rule collection.
  * @param trace - Optional observation of the settled effects and reaction layers.
  * @returns Committed view and state, the handler log, and any budget error.
