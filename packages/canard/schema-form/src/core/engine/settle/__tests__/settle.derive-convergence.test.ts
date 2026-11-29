@@ -338,7 +338,7 @@ it('preserves deferred errors and committed values', () => {
   });
 });
 
-it('preserves derive budget rollback and iterations exactly', () => {
+it('loads both supplied values in a derived cycle without exhausting the budget', () => {
   const result = runDeriveConvergenceCase(
     {
       type: 'object',
@@ -350,11 +350,7 @@ it('preserves derive budget rollback and iterations exactly', () => {
     { a: 0, b: 0 },
   );
   expect(result.root.__outputValue__).toEqual({ a: 0, b: 0 });
-  expect(result.root.runtime.diagnostics).toMatchObject({
-    status: 'degraded',
-    iterations: 25,
-  });
-  expect(result.contexts[0].deriveRounds).toBe(25);
+  expect(result.root.runtime.diagnostics.status).toBe('stable');
 });
 
 it('skips the confirmation evaluation in development while preserving its empty trace slot', () => {

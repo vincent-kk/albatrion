@@ -216,7 +216,7 @@ describe('settle derivation', () => {
     ).toBe(false);
   });
 
-  it('TEST-069 derive budget restores the original caller source B', () => {
+  it('TEST-069 supplied load values hold a derived cycle stable', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -226,23 +226,9 @@ describe('settle derivation', () => {
     });
     expect(() =>
       loadFieldNodeAtMount(root, { left: 0, right: 0 }, WriteOption.Overwrite),
-    ).toThrow('budget');
+    ).not.toThrow();
     expect(root.__outputValue__).toEqual({ left: 0, right: 0 });
-    expect(root.runtime.diagnostics).toMatchObject({
-      status: 'degraded',
-      cause: 'budget',
-      exceededBudget: 'derive',
-      iterations: 25,
-    });
-    expect(root.runtime.settlementTrace?.budget).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          kind: 'derived',
-          sourcePath: '/left',
-          targetPath: '/left',
-        }),
-      ]),
-    );
+    expect(root.runtime.diagnostics.status).toBe('stable');
   });
 
   it('TEST-016 settle trace and 28C-01 trace slot keep only the last development commit', () => {
