@@ -1,0 +1,64 @@
+import type { EquationFact } from '../../types/equationFact';
+import type { EquationResult } from '../../types/equationResult';
+import type { LoopCharge } from '../../types/loopCharge';
+import type { ProjectionState } from '../../types/projectionState';
+import { projectField } from '../projection/projectField';
+import { collectEquations } from './collectEquations';
+import { equationDependencies } from './equationDependencies';
+import { settleComponent } from './settleComponent';
+import { stronglyConnected } from './stronglyConnected';
+
+/**
+ * Run one fixed layout, solving each component after its predecessors.
+ * @param state - Fresh registers and the current projection capacity
+ * @param budget - Invocation-local changed-evaluation charges
+ * @returns Complete readings or diagnostic sweeps of the exhausted components
+ */
+export const settleLayout = (
+  state: ProjectionState,
+  budget: Map<string, LoopCharge>,
+): EquationResult => {
+  let root = projectField(state, state.input.blueprint.root, []);
+  const equations = collectEquations(state, root);
+  const edges = equationDependencies(equations, root);
+  const facts = new Map<string, EquationFact>();
+  const blocked = new Set<number>();
+  const exhausted = new Set<number>();
+  for (const component of stronglyConnected(edges)) {
+    if (
+      component.some((member) =>
+        edges[member].some((writer) => blocked.has(writer)),
+      )
+    ) {
+      for (const member of component) blocked.add(member);
+      continue;
+    }
+    const members = component.map((ordinal) => equations[ordinal]);
+    const isLoop =
+      component.length > 1 || edges[component[0]].includes(component[0]);
+    const result = settleComponent(
+      state,
+      root,
+      members,
+      isLoop ? budget : undefined,
+    );
+    root = result.root;
+    for (const [key, fact] of result.facts) facts.set(key, fact);
+    if (result.exhausted)
+      for (const member of component) {
+        blocked.add(member);
+        exhausted.add(member);
+      }
+  }
+  return {
+    root,
+    computed: state.computed,
+    equations,
+    edges,
+    outcomes: equations.flatMap(({ rule }) => {
+      const fact = facts.get(rule.key);
+      return fact ? [fact] : [];
+    }),
+    exhausted: equations.filter((_, index) => exhausted.has(index)),
+  };
+};

@@ -9,6 +9,7 @@ import type { FieldPath } from '../../../types/address';
 import type { ModelValue } from '../../../types/modelData';
 import type { HandlerContext } from '../../../types/solvedState';
 import type { FieldSource } from '../../../types/sourceState';
+import type { FormulaOrigin } from '../../types/arrayProjection';
 import type { ModelObject } from '../../types/modelObject';
 import type { ProjectedField } from '../../types/projectedField';
 import type { ProjectionState } from '../../types/projectionState';
@@ -42,7 +43,7 @@ export const projectField = (
     source: FieldSource;
     pointer: string;
     isLive: boolean;
-    isFormula: boolean;
+    origin?: FormulaOrigin;
   },
   supplied?: ModelValue,
   entry?: BlueprintChildEntry,
@@ -84,20 +85,31 @@ export const projectField = (
       readSelectedControl(selected, 'derived')?.schemaPath
       ? computed
       : undefined;
-  const isFormula = applied?.isFormula ?? parent?.isFormula ?? false;
+  const origin = applied
+    ? applied.isFormula
+      ? { pointer, declaration: applied.key.declaration }
+      : undefined
+    : parent?.origin;
   const raw =
     template.kind === 'virtual'
       ? undefined
       : applied
         ? applied.value
-        : parent?.isFormula
+        : parent?.origin
           ? supplied
           : source.value;
-  const assemblySource = isFormula
+  const assemblySource = origin
     ? { ...source, array: undefined, extras: undefined }
     : source;
   const object = isPlainObject<ModelObject>(raw) ? raw : undefined;
   const array = isArray(raw) ? raw : undefined;
+  const installedLength =
+    source.array?.length ?? (isArray(source.value) ? source.value.length : 0);
+  const boundLength = Math.max(
+    installedLength,
+    state.arrayPositions.get(source.slot) ?? 0,
+  );
+  const requestedLength = assemblySource.array?.length ?? array?.length ?? 0;
   const isObjectBranch =
     template.strategy === 'branch' &&
     types.includes('object') &&
@@ -114,7 +126,7 @@ export const projectField = (
             state,
             child.node,
             [...path, child.name],
-            { source, pointer, isLive: isLive && isObjectBranch, isFormula },
+            { source, pointer, isLive: isLive && isObjectBranch, origin },
             object && hasOwnProperty(object, child.name)
               ? object[child.name]
               : undefined,
@@ -123,17 +135,25 @@ export const projectField = (
         )
       : [];
   if (template.strategy === 'branch' && template.kind !== 'virtual') {
-    const length = assemblySource.array?.length ?? array?.length ?? 0;
+    const admitted = Math.max(
+      requestedLength,
+      template.prefixItems?.length ?? 0,
+    );
     for (const { entry: child, position } of readArrayBindings(
       template,
-      length,
+      boundLength,
     ))
       children.push(
         projectField(
           state,
           child.node,
           [...path, position],
-          { source, pointer, isLive: isLive && isArrayBranch, isFormula },
+          {
+            source,
+            pointer,
+            isLive: isLive && isArrayBranch && position < admitted,
+            origin,
+          },
           array?.[position],
           child,
         ),
@@ -156,6 +176,10 @@ export const projectField = (
   return {
     pointer,
     template,
+    array:
+      isLive && isArrayBranch
+        ? { boundLength, requestedLength, origin }
+        : undefined,
     isLive,
     declarations,
     selected,

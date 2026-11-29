@@ -6,6 +6,7 @@ import type {
 import type { ModelValue } from '../../types/modelData';
 import type { HandlerContext } from '../../types/solvedState';
 import type { FieldSource } from '../../types/sourceState';
+import type { ArrayProjection } from './arrayProjection';
 
 /** An admitted field and the results of reading its subtree. */
 export interface ProjectedField {
@@ -13,6 +14,8 @@ export interface ProjectedField {
   readonly pointer: string;
   /** Blueprint used for this candidate's shape and placeholder kind. */
   readonly template: BlueprintNode;
+  /** Requested item extent and its binding capacity for an admitted array. */
+  readonly array?: ArrayProjection;
   /** Whether this binding is admitted in the working projection. */
   readonly isLive: boolean;
   /** All declarations at the bound occurrence, including inactive alternatives. */

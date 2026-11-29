@@ -23,8 +23,10 @@ export const assembleArray = (
 ): readonly ModelValue[] => {
   let count = source.array?.length ?? input?.length ?? 0;
   const selected = new Map<number, ProjectedField>();
+  const bound = new Set<number>();
   for (const child of children) {
     const index = child.source.path.at(-1);
+    if (typeof index === 'number') bound.add(index);
     if (!child.isLive || typeof index !== 'number' || selected.has(index))
       continue;
     selected.set(index, child);
@@ -34,20 +36,32 @@ export const assembleArray = (
     source.array?.rawExtras.map(({ index, value }) => [index, value]),
   );
   const extras: ModelValue[] = [];
-  for (let index = 0; index < count; index++)
-    if (getItemEntries(template, index).length === 0)
+  const pending: [
+    string,
+    { blueprintNode: BlueprintNode; __outputValue__: ModelValue },
+  ][] = [];
+  for (let index = 0; index < count; index++) {
+    const candidate = getItemEntries(template, index)[0]?.node;
+    if (!candidate)
       extras.push(rawExtras.has(index) ? rawExtras.get(index) : input?.[index]);
+    else if (!bound.has(index))
+      pending.push([
+        String(index),
+        { blueprintNode: candidate, __outputValue__: input?.[index] ?? null },
+      ]);
+  }
   const result = assembleArrayValue({
     blueprintNode: template,
     source: input,
     extras,
     __itemCount__: count,
-    __childrenByName__: Object.fromEntries(
-      [...selected].map(([index, child]) => [
+    __childrenByName__: Object.fromEntries([
+      ...pending,
+      ...[...selected].map(([index, child]) => [
         String(index),
         { blueprintNode: child.template, __outputValue__: child.output },
       ]),
-    ),
+    ]),
   });
   if (!isArray(result))
     throw new Error(

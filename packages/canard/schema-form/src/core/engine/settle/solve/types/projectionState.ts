@@ -12,4 +12,6 @@ export interface ProjectionState {
   readonly decisions: Map<string, boolean | undefined>;
   /** Held-formula registers for the selected declarations of this invocation. */
   readonly computed: Map<string, DerivedResult>;
+  /** Capacities discovered from previous complete layouts of this calculation. */
+  readonly arrayPositions: ReadonlyMap<string, number>;
 }

@@ -11,7 +11,8 @@ import { collectSolvedView } from './utils/view/collectSolvedView';
  * @returns Completed readings and the facts produced by their calculation
  */
 export const solve: Solve = (input) => {
-  const { root, outcomes, computed, exhausted } = settleEquations(input);
+  const { root, outcomes, computed, exhausted, arrayFailure } =
+    settleEquations(input);
   const {
     view,
     lineageAdvances,
@@ -24,6 +25,26 @@ export const solve: Solve = (input) => {
     instancesByPath,
     root,
   );
+  if (arrayFailure) {
+    const origin = arrayFailure.array?.origin;
+    const schemaPath = origin?.declaration ?? arrayFailure.schemaPath;
+    return {
+      kind: 'budget',
+      diagnostic: view,
+      evaluations,
+      failure: {
+        kind: 'arrayExpansion',
+        path: arrayFailure.source.path,
+        formula: {
+          instance:
+            instancesByPath.get(origin?.pointer ?? arrayFailure.pointer) ??
+            input.nextInstance,
+          declaration: schemaPath,
+          schemaPath,
+        },
+      },
+    };
+  }
   if (exhausted.length > 0) {
     return {
       kind: 'budget',

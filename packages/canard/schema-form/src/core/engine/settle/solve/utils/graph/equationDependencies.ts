@@ -1,15 +1,21 @@
 import type { Equation } from '../../types/equation';
+import type { ProjectedField } from '../../types/projectedField';
 import { isAtOrBelow } from '../selection/isAtOrBelow';
+import { collectTrimmedArrays } from './collectTrimmedArrays';
+import { hasTrailingReadInfluence } from './hasTrailingReadInfluence';
 
 /**
  * Find each predecessor that could change a read, declaration or inherited base.
  * @param equations - Bound writers and readers in declaration order
+ * @param root - Current layout, including arrays that may trim their suffix
  * @returns Reader-to-writer relation indexed by the same equation ordinals
  */
 export const equationDependencies = (
   equations: readonly Equation[],
-): number[][] =>
-  equations.map((reader) =>
+  root: ProjectedField,
+): number[][] => {
+  const trimmed = collectTrimmedArrays(root);
+  return equations.map((reader) =>
     equations.flatMap((writer, index) => {
       for (const target of writer.targets) {
         if (
@@ -25,7 +31,9 @@ export const equationDependencies = (
               (reader.kind === 'gate' && reader.rule.rawTarget === path
                 ? isAtOrBelow(target, path) &&
                   (target !== path || writer.kind === 'derived')
-                : isAtOrBelow(target, path) || isAtOrBelow(path, target)),
+                : isAtOrBelow(target, path) ||
+                  isAtOrBelow(path, target) ||
+                  hasTrailingReadInfluence(path, target, trimmed)),
           )
         )
           return [index];
@@ -36,3 +44,4 @@ export const equationDependencies = (
         : [];
     }),
   );
+};
