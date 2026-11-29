@@ -21,7 +21,7 @@ afterEach(() => vi.restoreAllMocks());
 
 describe('tuple source-slot candidate ownership', () => {
   it.each([1, 2] as const)(
-    'depth %s entering candidate prefers its retained source over tuple replay',
+    'depth %s keeps the same child source through kind selection and tuple movement',
     (depth) => {
       const { root } = createDispatchTree(replayTupleSchema(depth));
       dispatchMount(root, {
@@ -32,7 +32,7 @@ describe('tuple source-slot candidate ownership', () => {
       const names = depth === 1 ? ['v'] : ['box', 'v'];
       const instance = getDispatchNode(list, '0');
       dispatchSetValue(getDispatchNode(root, 'kind'), 'number');
-      expect(getDispatchNode(instance, ...names).source).toBe(37);
+      expect(getDispatchNode(instance, ...names).source).toBe('live');
       dispatchSetValue(getDispatchNode(root, 'kind'), 'string');
       expect(
         readRetainedSlotSource(root, '/list/0/' + names.join('/'), 'number'),
@@ -42,9 +42,9 @@ describe('tuple source-slot candidate ownership', () => {
       const moved = getDispatchNode(list, '1');
       expect(instance.isDetached).toBe(true);
       expect(moved).not.toBe(instance);
-      expect(getDispatchNode(moved, ...names).source).toBe(37);
+      expect(getDispatchNode(moved, ...names).source).toBe('live');
       expect(moved.__value__).toEqual(
-        depth === 1 ? { v: 37 } : { box: { v: 37 } },
+        depth === 1 ? { v: 'live' } : { box: { v: 'live' } },
       );
       expect(moved.__outputValue__).toEqual(moved.__value__);
     },
@@ -156,7 +156,7 @@ describe('tuple source-slot candidate ownership', () => {
   );
 
   it.each(['insert', 'remove'] as const)(
-    '%s carries several already-latent candidates through record recreation',
+    '%s carries a stored child through record recreation and kind selection',
     (operation) => {
       const { root } = createDispatchTree(tupleSchema(true));
       dispatchMount(root, {
@@ -188,7 +188,9 @@ describe('tuple source-slot candidate ownership', () => {
         source === 0 ? 'first' : 'second',
       );
       dispatchSetValue(getDispatchNode(root, 'kind'), 'number');
-      expect(getDispatchNode(list, '' + destination, 'v').source).toBe(37);
+      expect(getDispatchNode(list, '' + destination, 'v').source).toBe(
+        source === 0 ? 'first' : 'second',
+      );
     },
   );
 
