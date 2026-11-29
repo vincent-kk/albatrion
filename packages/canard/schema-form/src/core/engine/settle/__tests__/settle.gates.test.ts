@@ -88,7 +88,7 @@ describe('settle gate calculation', () => {
     expect(root.__outputValue__).toEqual({ flag: false });
   });
 
-  it('CONTROLS-080 hides extras below a host omitted by projection', () => {
+  it('CONTROLS-080 reads an opaque field written below a null object', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -112,13 +112,13 @@ describe('settle gate calculation', () => {
       FieldNodeWriteKind.CallerPartial,
       WriteOption.Merge,
     );
-    expect(root.__childrenByName__?.user?.source).toBeNull();
+    expect(root.__childrenByName__?.user?.source).toEqual({ mode: 'on' });
     expect(root.__childrenByName__?.user?.extras).toEqual({ mode: 'on' });
-    expect(root.__childrenByName__?.probe).toBeUndefined();
-    expect(root.__outputValue__).toEqual({ user: null });
+    expect(root.__childrenByName__?.probe?.value).toBe('D');
+    expect(root.__outputValue__).toEqual({ user: { mode: 'on' }, probe: 'D' });
   });
 
-  it('CONTROLS-080 withholds host extras from an if predicate when source is null', () => {
+  it('CONTROLS-080 an if predicate reads the object created by a Merge', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -146,11 +146,11 @@ describe('settle gate calculation', () => {
       FieldNodeWriteKind.CallerPartial,
       WriteOption.Merge,
     );
-    expect(root.__childrenByName__?.user?.source).toBeNull();
+    expect(root.__childrenByName__?.user?.source).toEqual({ enabled: true });
     expect(root.__childrenByName__?.user?.extras).toEqual({ enabled: true });
     expect(
-      root.__childrenByName__?.user?.__childrenByName__?.guarded,
-    ).toBeUndefined();
+      root.__childrenByName__?.user?.__childrenByName__?.guarded?.isActive,
+    ).toBe(true);
   });
 
   it('28C-03 context slot supplies @ independently of host extras', () => {
