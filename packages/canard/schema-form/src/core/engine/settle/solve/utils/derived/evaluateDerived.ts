@@ -12,7 +12,11 @@ import { findProjectedField } from '../projection/findProjectedField';
 import { readOutput } from '../projection/readOutput';
 import { isAtOrBelow } from '../selection/isAtOrBelow';
 import { readSelectedControl } from '../selection/readSelectedControl';
+import { readSelectedDefault } from '../selection/readSelectedDefault';
+import { fillProtectedValue } from '../source/fillProtectedValue';
+import { isLoadScope } from '../source/isLoadScope';
 import { isModelValue } from '../source/isModelValue';
+import { readProtectedValue } from '../source/readProtectedValue';
 
 /**
  * Evaluate the winning stale formula with incoming memory held fixed.
@@ -50,13 +54,34 @@ export const evaluateDerived = (
       const pointer = path.reduce<string>(appendSegment, '');
       return pointer !== field.pointer && isAtOrBelow(pointer, field.pointer);
     });
+  const load = isLoadScope(input.load, field.source.path)
+    ? input.load
+    : undefined;
+  const protectedValue = readProtectedValue(load, field.source.path);
+  const defersToDefault =
+    !input.disableAutomaticWrites &&
+    load !== undefined &&
+    protectedValue === undefined &&
+    readSelectedDefault(field.selected)?.value !== undefined;
+  if (defersToDefault) return { ...held, value: protectedValue };
   if (!stale || input.disableAutomaticWrites) return held;
   try {
     const proposal: unknown = rule.expression.evaluate(
       rule.arguments.map(read),
     );
-    return proposal !== undefined && isModelValue(proposal)
-      ? { key, value: proposal, isFormula: true, evaluation: {} }
+    const value =
+      protectedValue === undefined && isModelValue(proposal)
+        ? load && proposal !== undefined
+          ? fillProtectedValue(
+              load,
+              field.source.path,
+              proposal,
+              field.template,
+            )
+          : proposal
+        : undefined;
+    return value !== undefined
+      ? { key, value, isFormula: true, evaluation: {} }
       : { ...held, evaluation: {} };
   } catch (cause) {
     return {

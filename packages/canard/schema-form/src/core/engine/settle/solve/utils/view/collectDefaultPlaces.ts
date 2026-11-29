@@ -5,20 +5,27 @@ import type {
   DefaultPlace,
   LatentDefaultPlace,
 } from '../../../types/solvedState';
+import type { LoadProtection } from '../../../types/sourceState';
 import type { ProjectedField } from '../../types/projectedField';
+import { readOutput } from '../projection/readOutput';
 import { readSelectedDefault } from '../selection/readSelectedDefault';
+import { fillProtectedValue } from '../source/fillProtectedValue';
+import { isLoadScope } from '../source/isLoadScope';
 import { isModelValue } from '../source/isModelValue';
+import { readProtectedValue } from '../source/readProtectedValue';
 import { isEmptyDefaultPlace } from './isEmptyDefaultPlace';
 
 /**
  * Identify selected and potential default-capable slots for the reaction chooser.
  * @param root - Complete field layout, including latent alternatives
  * @param instances - Canonical lifetime bindings by stable slot
+ * @param load - Optional protected scope for compound default fills
  * @returns Selected fillable places and latent alternatives
  */
 export const collectDefaultPlaces = (
   root: ProjectedField,
   instances: ReadonlyMap<string, InstanceId>,
+  load?: LoadProtection,
 ): { selected: DefaultPlace[]; latent: LatentDefaultPlace[] } => {
   const selected: DefaultPlace[] = [];
   const potential = new Map<string, LatentDefaultPlace>();
@@ -28,7 +35,7 @@ export const collectDefaultPlaces = (
     pending.push(...field.children);
     const { slot, path } = field.source;
     const instance = instances.get(slot);
-    const isEmpty = isEmptyDefaultPlace(field);
+    const isEmpty = isEmptyDefaultPlace(field, load);
     if (
       field.declarations.some(
         (declaration) =>
@@ -51,6 +58,14 @@ export const collectDefaultPlaces = (
     )
       continue;
     const schemaPath = choice.schemaPath;
+    const isLoading = load !== undefined && isLoadScope(load, path);
+    const filled = isLoading
+      ? fillProtectedValue(load, path, choice.value, field.template)
+      : choice.value;
+    const published = readOutput(root.output, field.pointer);
+    const isEffective =
+      !equals(filled, published) &&
+      (!isLoading || !equals(filled, readProtectedValue(load, path)));
     seen.add(slot);
     selected.push({
       rule: { instance, declaration: schemaPath, schemaPath },
@@ -60,7 +75,7 @@ export const collectDefaultPlaces = (
       order: candidate.order,
       preorder: candidate.id,
       arrayPositions: path.filter((token) => typeof token === 'number'),
-      isEffective: !equals(choice.value, field.output),
+      isEffective,
     });
   }
   return { selected, latent: [...potential.values()] };

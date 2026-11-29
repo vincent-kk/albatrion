@@ -149,7 +149,7 @@ export const collectSolvedView = (
   }
   let defaults: ReturnType<typeof collectDefaultPlaces> | undefined;
   const getDefaults = () =>
-    (defaults ??= collectDefaultPlaces(root, instancesBySlot));
+    (defaults ??= collectDefaultPlaces(root, instancesBySlot, input.load));
   return {
     view: {
       context: input.context,
