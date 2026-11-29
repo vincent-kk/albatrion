@@ -87,6 +87,12 @@ Consequently `errorMessage` can be the first child's message when a different ch
 The hook does not exclude inactive or hidden children; check `isActive` and `isVisible` on each child yourself if they must be absent.
 Passing `true` for `disabled` returns empty errors and no visibility without changing the form's errors or validation; switching it back to `false` shows eligible messages at once, without waiting for pending validation.
 
+## Show feedback for values without an input
+
+Read `node.nestedValueErrors` on the nearest live branch for issues whose first missing path segment has no field definition. Use each issue's full `dataPath` to identify the affected value, and subscribe to `FieldNodeEventType.UpdateNestedValueError` to refresh custom feedback. The default renderers omit this list.
+
+An AJV `false schema` issue uses the rejected value's path. Look in `errors` on its live field, on a terminal node editing the enclosing value, or on the live branch one segment above an absent child. This last rule applies even to a defined child that is currently inactive. A deeper issue follows the ordinary nested-value rule. For `propertyNames`, read the rejected name from `rejectedKey` on the issue at the containing object's path.
+
 ## Check the result the reader will see
 
 Check configured keyword copy, missing-locale fallback, and a keyword using default copy.
