@@ -92,12 +92,23 @@ export function project(fields: Field[], effects: Effects): Projection {
     for (const { instance, facets, isLive } of contributions) {
       const target = selected.get(instance);
       if (target) {
-        const { handlers, interactionRules, types, schema, defaultOrder, defaultValue, ...settings } = facets;
+        const {
+          handlers,
+          interactionRules,
+          types,
+          schema,
+          defaultOrder,
+          defaultValue,
+          derived,
+          ...settings
+        } = facets;
         if (types)
           target.types = target.types
             ? intersectTypes(target.types, types)
             : types;
         Object.assign(target, settings);
+        if (derived && derived.order > (target.derived?.order ?? -1))
+          target.derived = derived;
         if (
           defaultOrder !== undefined &&
           defaultOrder > (target.defaultOrder ?? -1)

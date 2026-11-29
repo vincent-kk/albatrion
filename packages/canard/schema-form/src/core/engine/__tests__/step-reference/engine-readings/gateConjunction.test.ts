@@ -1,0 +1,73 @@
+import { expect, it } from 'vitest';
+
+import { loadFieldNodeAtMount } from '../../../settle/loadFieldNodeAtMount/loadFieldNodeAtMount';
+import { WriteOption } from '../../../types/value';
+import { createTestTree } from '../../fixtures/createTestTree';
+import { nestedConjunction, scopedFieldControls } from '../nestedConjunction';
+
+it.each([
+  [true, true, 2],
+  [true, false, '2'],
+  [false, true, '2'],
+] as const)(
+  'conjoins the outer if and inner active on the deep declaration (%s, %s)',
+  (enabled, ready, value) => {
+    const { root, blueprint } = createTestTree(nestedConjunction);
+    const leaf = blueprint.nodes.find(
+      ({ path }) => path === '/box/inner/value',
+    );
+    expect(
+      leaf?.declarations.map(({ gates }) =>
+        gates.map(({ kind, hostPath }) => [kind, hostPath]),
+      ),
+    ).toEqual([
+      [],
+      [
+        ['if', ''],
+        ['active', '/box'],
+      ],
+    ]);
+    loadFieldNodeAtMount(
+      root,
+      { enabled, box: { ready, inner: { value: '2' } } },
+      WriteOption.Overwrite,
+    );
+    expect(root.__outputValue__).toEqual({
+      enabled,
+      box: { ready, inner: { value } },
+    });
+  },
+);
+
+it('keeps the original declaration live when an additional declaration is inactive', () => {
+  const { root } = createTestTree({
+    type: 'object',
+    properties: { flag: { type: 'boolean' } },
+    allOf: [
+      {
+        controls: { active: true },
+        properties: { flag: { controls: { active: false } } },
+      },
+    ],
+  });
+  loadFieldNodeAtMount(root, { flag: true }, WriteOption.Overwrite);
+  expect(root.__outputValue__).toEqual({ flag: true });
+});
+
+it.each([
+  [true, true],
+  [false, false],
+])(
+  'requires the owner’s gate before a fields active gate can admit a child (%s)',
+  (enabled, isLive) => {
+    const { root } = createTestTree(scopedFieldControls);
+    loadFieldNodeAtMount(
+      root,
+      { enabled, box: { label: 'x' } },
+      WriteOption.Overwrite,
+    );
+    expect(
+      root.__childrenByName__?.box?.__childrenByName__?.label !== undefined,
+    ).toBe(isLive);
+  },
+);

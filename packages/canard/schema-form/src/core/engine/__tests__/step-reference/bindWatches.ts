@@ -6,7 +6,8 @@ import type { Facets, Template } from './types';
  * @param overlays - Facets contributed to this target by its parent's gates.
  */
 export function bindWatches(template: Template, overlays: Facets[] = []): void {
-  const contributions = [template.base, ...overlays];
+  const ownOverlays = template.gates.flatMap(({ branches }) => branches.flat()).filter(({ target }) => target === template).map(({ facets }) => facets);
+  const contributions = [template.base, ...overlays, ...ownOverlays];
   const watches = contributions.flatMap(({ watch }) => watch ?? []);
   if (watches.length > 0)
     for (const { derived } of contributions)
@@ -15,13 +16,11 @@ export function bindWatches(template: Template, overlays: Facets[] = []): void {
           ...new Set([...derived.expression.paths, ...watches]),
         ];
   const patches = template.gates.flatMap(({ branches }) => branches.flat());
-  for (const child of template.properties.values())
+  const children = [...template.properties.values(), ...(template.prefixItems ?? [])];
+  if (template.items) children.push(template.items);
+  for (const child of children)
     bindWatches(
       child,
-      patches
-        .filter(({ target }) => child === target)
-        .map(({ facets }) => facets),
+      patches.filter(({ target }) => child === target).map(({ facets }) => facets),
     );
-  for (const child of template.prefixItems ?? []) bindWatches(child);
-  if (template.items) bindWatches(template.items);
 }

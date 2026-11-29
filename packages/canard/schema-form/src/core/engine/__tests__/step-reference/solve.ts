@@ -265,21 +265,30 @@ export function solve(fields: Field[], context: SolveContext): Solved {
     const { field, order, condition } = rule;
     const key = field.slot.id + ':' + order;
     const previous = gateDecisions.get(key) ?? context.previousGates?.get(key);
-    const schemaPath = condition.schemaPath ?? field.template.schemaPath;
     let branch: 0 | 1;
     let isRetained = false;
     try {
-      branch = condition.run(inputs.slice(0, condition.paths.length)) ? 0 : 1;
-      context.recordSuccess?.(field.slot.instance, schemaPath);
-    } catch (cause) {
-      context.recordFailure?.({
-        kind: 'gate',
-        path: field.path,
-        instance: field.slot.instance,
-        declaration: order,
-        schemaPath,
-        cause,
-      });
+      const target = rule.branches[0][0]?.field ?? field;
+      branch = condition.run(inputs.slice(0, condition.paths.length), (run, schemaPath, hostClimb) => {
+        let host = target;
+        for (let step = 0; step < hostClimb && host.parent; step++) host = host.parent;
+        try {
+          const value = run();
+          context.recordSuccess?.(host.slot.instance, schemaPath);
+          return value;
+        } catch (cause) {
+          context.recordFailure?.({
+            kind: 'gate',
+            path: host.path,
+            instance: host.slot.instance,
+            declaration: order,
+            schemaPath,
+            cause,
+          });
+          throw cause;
+        }
+      }) ? 0 : 1;
+    } catch {
       if (!previous)
         return field.template.active?.order === order
           ? [{ instance: field.slot.id, facets: {}, isLive: false }]
@@ -290,7 +299,9 @@ export function solve(fields: Field[], context: SolveContext): Solved {
     const admissions = new Map(previous?.admissions);
     const contributions = rule.branches[branch].map((patch) => {
       const { active, field: target } = patch;
-      let isLive = patch.isLive ?? (target.template.isBase ? undefined : true);
+      let isLive =
+        patch.isLive ??
+        (patch.admitsField !== false && !target.template.isBase ? true : undefined);
       if (active) {
         const schemaPath = active.schemaPath ?? target.template.schemaPath;
         isLive = admissions.get(schemaPath) ?? false;

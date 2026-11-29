@@ -138,8 +138,8 @@ scenes/batchedWrites.ts | batched-writes/out-of-range-remove-in-a-batch | fresh 
 scenes/batchedWrites.ts | batched-writes/find-sees-the-last-commit | batch | differs
 scenes/childConsistency.ts | child-consistency/if-turned-off-two-levels-up | sequential | outside
 scenes/childConsistency.ts | child-consistency/if-turned-off-two-levels-up | fresh | outside
-scenes/childConsistency.ts | child-consistency/omit-empty-two-levels-below-gate | sequential | outside
-scenes/childConsistency.ts | child-consistency/omit-empty-two-levels-below-gate | fresh | outside
+scenes/childConsistency.ts | child-consistency/omit-empty-two-levels-below-gate | sequential | differs
+scenes/childConsistency.ts | child-consistency/omit-empty-two-levels-below-gate | fresh | differs
 scenes/derivedOrder.ts | derived-order/chain-reads-round-start-value | sequential | same
 scenes/derivedOrder.ts | derived-order/chain-reads-round-start-value | fresh | same
 scenes/derivedOrder.ts | derived-order/shape-decided-by-stale-derived | sequential | same
@@ -169,7 +169,7 @@ scenes/itemGates.ts | item-gates/active-fragment-declares-at-depth-two | sequent
 scenes/itemGates.ts | item-gates/active-fragment-declares-at-depth-two | fresh | outside
 scenes/itemGates.ts | item-gates/item-level-if-on-the-item-itself | sequential | outside
 scenes/refresh.ts | refresh/typed-value-cleared-by-unset-rule | sequential | unset | differs
-scenes/refresh.ts | refresh/narrowed-union-input-keeps-typed-text | sequential | outside
+scenes/refresh.ts | refresh/narrowed-union-input-keeps-typed-text | sequential | same
 scenes/settlement.ts | settlement/derived-null-satisfies-if-at-load | sequential | outside
 scenes/settlement.ts | settlement/derived-null-satisfies-if-at-load | fresh | outside
 scenes/settlement.ts | settlement/stale-derived-satisfies-gate-on-write | sequential | same

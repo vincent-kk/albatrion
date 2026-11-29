@@ -28,14 +28,14 @@ it('a typing selector reads the current formula result', () => {
     kind: 'load',
     value: { a: 2, flag: true },
   });
-  expect(loaded.readings.get('')?.output).toEqual({ a: 2, p: 2 });
-  expect(loaded.readings.get('/flag')?.isLive).toBe(false);
+  expect(loaded.readings.get('')?.output).toEqual({ a: 2, p: 2, flag: true });
+  expect(loaded.readings.get('/flag')?.isLive).toBe(true);
   const initial = step(schema, undefined, {
     kind: 'load',
     value: { a: 1, flag: true },
   });
   const written = step(schema, initial.state, { path: '/a', value: 2 });
-  expect(written.readings.get('')?.output).toEqual({ a: 2, p: 2 });
+  expect(written.readings.get('')?.output).toEqual({ a: 2, p: 2, flag: true });
 });
 
 it('trimming a position hides its output at the item path', () => {

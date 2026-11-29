@@ -1,6 +1,11 @@
 import { comparePosition } from './comparePosition';
+import {
+  REPEATED_ITEM,
+  type TargetOverlay,
+  isTargetOverlay,
+} from './compileSchema/targetOverlay';
 import { readAddress } from './readAddress';
-import type { Derived, Expression, Facets, Field, Overlay } from './types';
+import type { Derived, Expression, Facets, Field } from './types';
 
 /** One runtime contribution made by a gate. */
 export interface Patch {
@@ -12,6 +17,8 @@ export interface Patch {
   active?: Expression;
   /** Admission result forced by a direct active declaration. */
   isLive?: boolean;
+  /** Indicates whether selecting this contribution may admit a new field. */
+  admitsField?: boolean;
 }
 
 /** Runtime declaration evaluated against a Solve projection. */
@@ -78,46 +85,17 @@ export function declarations(fields: Field[]): Declaration[] {
     if (template.base.derived)
       result.push(derive(field, template.base.derived));
     for (const gate of template.gates) {
-      const yes = bind(field, gate.branches[0]);
-      const no = bind(field, gate.branches[1]);
-      const patches = [...yes, ...no];
-      const reads = gate.condition.paths.map((path) =>
-        readAddress(field.path, path),
-      );
-      const rawConditionInputs = new Map<number, Field>();
-      for (const [index, path] of reads.entries()) {
-        const target = patches.find(
-          (patch) => patch.facets.types && patch.field.path === path,
+      const overlay = gate.branches[0][0];
+      if (!overlay || !isTargetOverlay(overlay)) continue;
+      for (const patch of bind(field, overlay))
+        result.push(
+          ...targetDeclarations(
+            gate.order,
+            gate.condition,
+            patch,
+            overlay.ownerClimb,
+          ),
         );
-        if (target) rawConditionInputs.set(index, target.field);
-      }
-      for (const patch of patches)
-        for (const path of patch.active?.paths ?? [])
-          reads.push(readAddress(patch.field.path, path));
-      for (const patch of patches)
-        if (patch.facets.derived)
-          result.push(derive(patch.field, patch.facets.derived));
-      result.push({
-        kind: 'gate',
-        field,
-        order: gate.order,
-        condition: gate.condition,
-        branches: [yes, no],
-        reads,
-        rawConditionInputs,
-        changes: patches
-          .filter(
-            (patch) =>
-              patch.active ||
-              patch.facets.types ||
-              patch.facets.nullable !== undefined ||
-              patch.facets.omitEmpty !== undefined ||
-              patch.facets.omitTrailingEmpty !== undefined ||
-              patch.facets.derived ||
-              !patch.field.template.isBase,
-          )
-          .map((patch) => patch.field),
-      });
     }
   }
   return result.sort(
@@ -127,20 +105,69 @@ export function declarations(fields: Field[]): Declaration[] {
 }
 
 /**
- * Address a host selector's overlays within this one runtime host.
- * @param host - Gate occurrence.
- * @param overlays - Destinations by template identity.
- * @returns Patches with concrete fields when those slots exist.
+ * Address the target relative to one runtime parent.
+ * @param host - Occurrence that supplies the named edge.
+ * @param overlay - Authored contribution bound to that edge.
+ * @returns Patches for existing occurrences on that edge.
  */
-function bind(host: Field, overlays: Overlay[]): Patch[] {
-  const result: Patch[] = [];
-  for (const overlay of overlays) {
-    const field = host.children.find(
-      (child) => child.template === overlay.target,
-    );
-    if (field)
-      result.push({ field, facets: overlay.facets, active: overlay.active });
-  }
+function bind(host: Field, overlay: TargetOverlay): Patch[] {
+  const { target, targetName, facets, admitsField } = overlay;
+  const fields =
+    targetName === null
+      ? [host]
+      : host.children.filter(
+          (child) =>
+            child.template === target &&
+            (targetName === REPEATED_ITEM || child.name === targetName),
+        );
+  return fields.map((field) => ({ field, facets, admitsField }));
+}
+
+/**
+ * Bind one target's conjunction and optional formula to a concrete occurrence.
+ * @param order - Rank of the authored contribution.
+ * @param condition - The conjunction reading paths relative to its target.
+ * @param patch - Settings selected when that conjunction holds.
+ * @param ownerClimb - Steps from the target to the first condition's host.
+ * @returns Gate and any selected formula it can attach.
+ */
+function targetDeclarations(
+  order: number,
+  condition: Expression,
+  patch: Patch,
+  ownerClimb: number,
+): Declaration[] {
+  const { field, facets } = patch;
+  let owner = field;
+  for (let step = 0; step < ownerClimb && owner.parent; step++)
+    owner = owner.parent;
+  const reads = condition.paths.map((path) => readAddress(field.path, path));
+  const rawConditionInputs = new Map<number, Field>();
+  if (facets.types)
+    for (const [index, path] of reads.entries())
+      if (path === field.path) rawConditionInputs.set(index, field);
+  const changes =
+    facets.types ||
+    facets.nullable !== undefined ||
+    facets.omitEmpty !== undefined ||
+    facets.omitTrailingEmpty !== undefined ||
+    facets.derived ||
+    (patch.admitsField && !field.template.isBase)
+      ? [field]
+      : [];
+  const result: Declaration[] = [
+    {
+      kind: 'gate',
+      field: owner,
+      order,
+      condition,
+      branches: [[patch], []],
+      reads,
+      rawConditionInputs,
+      changes,
+    },
+  ];
+  if (facets.derived) result.push(derive(field, facets.derived));
   return result;
 }
 

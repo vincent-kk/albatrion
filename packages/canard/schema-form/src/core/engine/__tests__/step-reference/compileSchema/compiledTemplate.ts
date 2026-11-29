@@ -1,0 +1,45 @@
+import type { Expression, Schema, Template } from '../types';
+
+/** One condition with the depth of the occurrence that supplies its view. */
+export interface ScopedCondition {
+  /** Kind reported by the schema front end. */
+  kind: 'active' | 'if' | 'discriminator';
+  /** Authored guard location. */
+  schemaPath: string;
+  /** Data-host depth where the expression's authored pointers start. */
+  depth: number;
+  /** Pure predicate on its registered reads. */
+  expression: Expression;
+  /** Whether the condition selects the complementary branch. */
+  isNegated?: boolean;
+  /** Conditions that must hold before this condition can admit its declaration. */
+  appliesWhen?: readonly ScopedCondition[];
+}
+
+/** A schema contribution before its facets are assembled for Solve. */
+export interface SchemaDeclaration {
+  /** Source record of this contribution. */
+  schema: Schema;
+  /** Authored location, with JSON Pointer escaping. */
+  schemaPath: string;
+  /** Keyword/index vector shared by controls at this authored position. */
+  rank: number[];
+  /** Conditions on this declaration, including ancestors. */
+  conditions: readonly ScopedCondition[];
+  /** Non-field controls supplied by a group that addresses this child. */
+  controlGroup?: boolean;
+  /** Fragment constraints belong to the host, while its controls address children. */
+  fragment?: boolean;
+}
+
+/** A reference template with the authored declarations available for inspection. */
+export interface CompiledTemplate extends Template {
+  /** Declarations for this slot, including conditional, inactive contributions. */
+  declarations: SchemaDeclaration[];
+  /** Statically named compiled children. */
+  properties: Map<string, CompiledTemplate>;
+  /** Compiled tuple positions. */
+  prefixItems?: CompiledTemplate[];
+  /** Compiled wildcard item schema. */
+  items?: CompiledTemplate;
+}

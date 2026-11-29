@@ -53,7 +53,10 @@ export interface Expression {
   /** Dependencies in compiler registration order. */
   paths: readonly string[];
   /** Evaluate against the projected snapshot. */
-  run: (inputs: Value[]) => Value;
+  run: (
+    inputs: Value[],
+    evaluate?: (run: () => Value, schemaPath: string, hostClimb: number) => Value,
+  ) => Value;
 }
 
 /** A computed declaration, identified by its document position. */
