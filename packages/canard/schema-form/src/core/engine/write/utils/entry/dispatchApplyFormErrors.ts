@@ -60,9 +60,8 @@ export const dispatchApplyFormErrors = <Self extends FieldNodeRecord<Self>>(
       dispatchSetExternalErrors(root, errors);
       for (const [node, group] of own) dispatchSetExternalErrors(node, group);
       if (priorGroups) {
-        for (const [node, group] of priorGroups)
-          if (!own.has(node) && runtime.nodeErrors?.get(node) === group)
-            dispatchSetExternalErrors(node, EMPTY_ARRAY);
+        for (const node of priorGroups.keys())
+          if (!own.has(node)) dispatchSetExternalErrors(node, EMPTY_ARRAY);
       } else {
         for (const issue of previous) {
           const destination = findDestination(issue.dataPath);
