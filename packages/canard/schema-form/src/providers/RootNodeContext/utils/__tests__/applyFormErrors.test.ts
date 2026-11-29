@@ -19,7 +19,7 @@ const makeRoot = () =>
     deferMountValidation: true,
   });
 
-it('walks repeated error paths once, keeps issue order and clears retired paths', () => {
+it('resolves repeated field paths once, keeps issue order and clears retired recipients', () => {
   const root = makeRoot();
   const a = root.find('/a');
   const b = root.find('/b');
@@ -39,12 +39,12 @@ it('walks repeated error paths once, keeps issue order and clears retired paths'
     { dataPath: '', message: 'root' },
   ];
   applyFormErrors(root, previous);
-  const parse = vi.spyOn(pointer, 'parsePointer');
+  const parse = vi.spyOn(pointer, 'parsePointerSegments');
   applyFormErrors(root, errors, previous);
   const walked = parse.mock.calls.map(([path]) => path);
   parse.mockRestore();
 
-  expect(walked).toEqual(['/a', '/b', '/missing', '/retired']);
+  expect(walked).toEqual(['/a', '/b', '/missing', '', '/missing', '']);
   expect(root.errors).toBe(errors);
   expect(root.nestedValueErrors).toEqual([errors[3]]);
   expect(a.errors).toEqual([errors[0], errors[2]]);

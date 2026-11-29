@@ -7,7 +7,7 @@ import type { PendingFormErrorRecord } from '../../../../../errors';
 import type { FieldNodeRecord } from '../../../record';
 import { indexFieldNodeWarning } from '../../../record';
 import { assertFieldNodeWritable, disposeFieldNodeTree } from '../../../settle';
-import { rebuildRootExternalErrors } from '../entry/utils/propagateExternalErrorsToRoot';
+import { rebuildRootExternalErrors } from '../entry/utils/rebuildRootExternalErrors';
 import { dedupeWarningRecord } from '../report/dedupeWarningRecord';
 import { readReferenceOnlySchemaPaths } from '../report/readReferenceOnlySchemaPaths';
 import { captureChainError } from './captureChainError';

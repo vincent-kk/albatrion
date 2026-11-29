@@ -4,17 +4,17 @@ import type { FieldNodeRecord } from '../../../record';
 import {
   type ValidationIssue,
   type ValidationIssueDestination,
-  walkValidationIssuePath,
 } from '../../../validation';
 import { dispatchBatch } from './dispatchBatch';
 import { dispatchSetExternalErrors } from './dispatchSetExternalErrors';
 import { replaceNestedExternalErrors } from './utils/replaceNestedExternalErrors';
+import { resolveExternalErrorDestination } from './utils/resolveExternalErrorDestination';
 
 /**
  * Apply one Form-prop error list to the root and its live recipients in one wave.
  * @param root - Live root that owns the full external list.
  * @param errors - Current Form-prop list.
- * @param previous - Previous list whose retired own-error recipients must be cleared.
+ * @param previous - Previous prop list for a root without recorded Form-prop recipients.
  * @param origin - Binding phase controlling the outer delivery origin.
  */
 export const dispatchApplyFormErrors = <Self extends FieldNodeRecord<Self>>(
@@ -28,14 +28,14 @@ export const dispatchApplyFormErrors = <Self extends FieldNodeRecord<Self>>(
     ValidationIssueDestination<Self> | null
   >();
   /**
-   * Reuse a walk for repeated paths across both prop lists during this application.
+   * Reuse a destination for repeated paths across both prop lists during this application.
    * @param path - Error data pointer.
-   * @returns Its live destination, or null when the walk cannot assign the issue.
+   * @returns Its live destination, or null when no live node owns the issue.
    */
   const findDestination = (path: string) => {
     let destination = destinations.get(path);
     if (destination === undefined) {
-      destination = walkValidationIssuePath(root, path);
+      destination = resolveExternalErrorDestination(root, path);
       destinations.set(path, destination);
     }
     return destination;
@@ -52,19 +52,28 @@ export const dispatchApplyFormErrors = <Self extends FieldNodeRecord<Self>>(
     if (group) group.push(issue);
     else groups.set(node, [issue]);
   }
-  const retired = new Set<Self>();
-  for (const issue of previous) {
-    const destination = findDestination(issue.dataPath);
-    if (!destination || destination.kind === 'nested') continue;
-    const { node } = destination;
-    if (node !== root && !own.has(node)) retired.add(node);
-  }
   dispatchBatch(
     root,
     () => {
+      const runtime = root.runtime;
+      const priorGroups = runtime.formExternalErrorGroups;
       dispatchSetExternalErrors(root, errors);
       for (const [node, group] of own) dispatchSetExternalErrors(node, group);
-      for (const node of retired) dispatchSetExternalErrors(node, EMPTY_ARRAY);
+      if (priorGroups) {
+        for (const [node, group] of priorGroups)
+          if (!own.has(node) && runtime.nodeErrors?.get(node) === group)
+            dispatchSetExternalErrors(node, EMPTY_ARRAY);
+      } else {
+        for (const issue of previous) {
+          const destination = findDestination(issue.dataPath);
+          if (destination && destination.kind !== 'nested') {
+            const { node } = destination;
+            if (node !== root && !own.has(node))
+              dispatchSetExternalErrors(node, EMPTY_ARRAY);
+          }
+        }
+      }
+      runtime.formExternalErrorGroups = own;
       replaceNestedExternalErrors(root, nested);
     },
     origin,

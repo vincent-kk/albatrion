@@ -29,6 +29,7 @@ export const clearFieldNodeFormErrors = <Self extends FieldNodeRecord<Self>>(
       if (child.__parent__ === node) pending.push(child);
   }
   runtime.nodeErrors?.clear();
+  runtime.formExternalErrorGroups?.clear();
   const nestedChanged =
     runtime.nestedValueValidationChangedNodes ?? new Set<Self>();
   for (const node of runtime.nestedValueExternalErrors?.keys() ?? EMPTY_ARRAY)

@@ -441,6 +441,7 @@ export const markCommitDeliveries = <Self extends FieldNodeRecord<Self>>(
       runtime.queuedNonSettleEvents?.delete(node);
       runtime.validationErrors?.delete(node);
       runtime.nodeErrors?.delete(node);
+      runtime.formExternalErrorGroups?.delete(node);
       if (runtime.externalContributions?.has(node))
         (runtime.pendingExternalErrorNodes ??= new Set()).add(node);
       runtime.combinedErrors?.delete(node);
