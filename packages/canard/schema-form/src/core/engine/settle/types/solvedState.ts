@@ -1,16 +1,26 @@
-import type { PropertyDeclaration, SchemaTypeName } from '../../blueprint';
-import type { InjectToContext } from '../../types/controls';
+import type {
+  BlueprintExpression,
+  PropertyDeclaration,
+  SchemaTypeName,
+} from '../../blueprint';
+import type {
+  InactiveValueResolver,
+  InjectToContext,
+} from '../../types/controls';
 import type {
   DeclarationKey,
   FieldPath,
   InstanceId,
   RuleInstance,
 } from './address';
-import type { ModelData, ModelValue, PureFunction } from './modelData';
+import type { ModelData, ModelValue } from './modelData';
+
+/** Boolean schema or acyclic authored keywords with immutable values. */
+type ModelSchema = boolean | Readonly<Record<string, ModelData>>;
 
 /** Read-only context of this exact solved observation, including effective metadata. */
 export type HandlerContext = Omit<
-  Readonly<InjectToContext<ModelData>>,
+  Readonly<InjectToContext<ModelSchema>>,
   'context' | 'parentValue' | 'rootValue'
 > & {
   /** Emitted parent reading, or null at the root. */
@@ -41,10 +51,14 @@ export interface InjectAttachment {
 export interface DepartureSettings {
   /** Own setting exists even if it supplies neither a clear nor a replacement. */
   readonly hasOwnSetting: boolean;
+  /** Authored contribution identifying this setting, or the base anchor when absent. */
+  readonly declaration: DeclarationKey;
   /** Selected unset control, ready to evaluate against the preceding commit if needed. */
-  readonly unsetOnInactive?: boolean | PureFunction;
+  readonly unsetOnInactive?: boolean | BlueprintExpression;
   /** Selected replacement value or compiled resolver. */
-  readonly inactiveValue?: ModelValue | PureFunction;
+  readonly inactiveValue?: ModelValue | InactiveValueResolver<ModelValue>;
+  /** Authored replacement key when its selected contribution differs from the setting anchor. */
+  readonly inactiveValueDeclaration?: DeclarationKey;
 }
 
 /** Per-lifetime reading sufficient for delivery, reaction comparison and departures. */
@@ -71,33 +85,19 @@ export interface FieldReading {
   readonly context: HandlerContext;
 }
 
-/**
- * Frozen public readings. Missing lifetime entries are inactive, even at a reused address.
- * @typeParam Fields - Lifetime-indexed role view or identity-ordered replay snapshot.
- */
-export interface PublishedReadings<
-  Fields extends
-    | ReadonlyMap<InstanceId, FieldReading>
-    | readonly FieldReading[] = ReadonlyMap<InstanceId, FieldReading>,
-> {
+/** Frozen public readings. Missing lifetime entries are inactive, even at a reused address. */
+export interface PublishedReadings {
   /** Root output captured independently of subsequent calculation. */
   readonly output: ModelValue;
   /**
    * Live readings with frozen values. A map can be a lazy adapter over versioned
    * records. Consumers use keyed reads and make no assumption about materialization.
    */
-  readonly fields: Fields;
+  readonly fields: ReadonlyMap<InstanceId, FieldReading>;
 }
 
-/**
- * Previous successful commit, previous Solve, or the state a layer last read.
- * @typeParam Fields - Lifetime-indexed role view or identity-ordered replay snapshot.
- */
-export interface SolvedBaseline<
-  Fields extends
-    | ReadonlyMap<InstanceId, FieldReading>
-    | readonly FieldReading[] = ReadonlyMap<InstanceId, FieldReading>,
-> extends PublishedReadings<Fields> {
+/** Previous successful commit or the completed solution a layer last read. */
+export interface SolvedBaseline extends PublishedReadings {
   /** Form context at this boundary, including the context of a field that later leaves. */
   readonly context: Readonly<Record<string, ModelData>>;
 }
@@ -162,7 +162,7 @@ export interface SolvedView extends SolvedBaseline {
   /** Attached reset predicates with their solved occurrence binding. */
   readonly resetInteraction: readonly {
     readonly rule: RuleInstance;
-    readonly predicate: boolean | PureFunction;
+    readonly predicate: boolean | BlueprintExpression;
     readonly context: HandlerContext;
   }[];
 }

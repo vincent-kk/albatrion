@@ -1,15 +1,39 @@
-import type { BlueprintOptions } from '../../blueprint';
+import type { BlueprintExpression, BlueprintOptions } from '../../blueprint';
 import type { FieldNodeRecord } from '../../record';
 import type { DeclarationKey, InstanceId } from './address';
 import type { ExitResolver } from './commit';
 import type { FieldMemory } from './fieldMemory';
 import type { ModelData, ModelValue } from './modelData';
 import type {
+  DepartureSettings,
   FieldReading,
   PublishedReadings,
   SolvedBaseline,
 } from './solvedState';
 import type { FieldSource } from './sourceState';
+
+/** Replay reading that represents a compiled departure expression by its authored inputs. */
+type FormStateReading = Omit<FieldReading, 'departure'> & {
+  /** Selected departure settings with compiler-created function identities erased. */
+  readonly departure: Omit<DepartureSettings, 'unsetOnInactive'> & {
+    /** Authored expression address and read paths, or a literal unset option. */
+    readonly unsetOnInactive?:
+      | boolean
+      | Pick<BlueprintExpression, 'schemaPath' | 'dependencies'>;
+  };
+};
+
+/**
+ * Materialized public readings for whole-state comparison.
+ * @typeParam Reading - Role reading whose lifetime map is serialized in identity order
+ */
+type FormStateReadings<Reading extends PublishedReadings> = Omit<
+  Reading,
+  'fields'
+> & {
+  /** Frozen rows ordered by mount-local lifetime identity. */
+  readonly fields: readonly FormStateReading[];
+};
 
 /** All model state at a public boundary, detached from runtime containers and live records. */
 export interface FormState {
@@ -44,9 +68,9 @@ export interface FormState {
     readonly value: FieldMemory;
   }[];
   /** Last successful baseline. It stays fixed when a first Solve fails. */
-  readonly baseline: SolvedBaseline<readonly FieldReading[]>;
+  readonly baseline: FormStateReadings<SolvedBaseline>;
   /** Diagnostic public readings only at a failed-first-solve boundary. */
-  readonly diagnostic?: PublishedReadings<readonly FieldReading[]>;
+  readonly diagnostic?: FormStateReadings<PublishedReadings>;
 }
 
 /**

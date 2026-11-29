@@ -7,12 +7,19 @@ export type ModelValue =
   | readonly ModelValue[]
   | { readonly [key: string]: ModelValue };
 
-/** An authored function supplied under the model's purity requirement. */
-export type PureFunction = (...parameters: never[]) => unknown;
+/** Callable leaf of authored schema or context data, with its authored parameter types. */
+interface ModelFunctionSignature {
+  /**
+   * Invoke a pure function with that function's declared inputs.
+   * @param parameters - Acyclic arguments supplied by the consuming declaration
+   * @returns The function's authored result
+   */
+  invoke(...parameters: ModelData[]): unknown;
+}
 
 /** Acyclic configuration or context data with pure functions at leaves. */
 export type ModelData =
   | ModelScalar
-  | PureFunction
+  | ModelFunctionSignature['invoke']
   | readonly ModelData[]
   | { readonly [key: string]: ModelData };

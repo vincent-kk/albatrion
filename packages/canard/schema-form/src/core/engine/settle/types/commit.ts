@@ -1,9 +1,9 @@
+import type { InactiveValueResolver } from '../../types/controls';
 import type { FieldPath, InstanceId } from './address';
 import type { MemoryByInstance } from './fieldMemory';
 import type { ModelValue } from './modelData';
 import type { DeclarationEvaluation } from './settlementFailure';
 import type {
-  HandlerContext,
   PublishedReadings,
   SolvedBaseline,
   SolvedView,
@@ -15,7 +15,7 @@ export interface ExitResolver {
   /** Lifetime that owns the registration. */
   readonly instance: InstanceId;
   /** A defined result replaces the kept source. Reads are from the last commit. */
-  readonly resolver: (value: ModelValue, context: HandlerContext) => ModelValue;
+  readonly resolver: InactiveValueResolver<ModelValue>;
 }
 
 /** Scoped store edit owned by commit, with the policy that permits it. */
