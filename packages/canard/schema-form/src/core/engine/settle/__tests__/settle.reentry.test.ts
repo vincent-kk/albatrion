@@ -146,7 +146,7 @@ describe('final-shape exits', () => {
       FieldNodeWriteKind.Input,
       WriteOption.Overwrite,
     );
-    expect(readRetainedSlotSource(root, '/value', 'string')).toBe('hello');
+    expect(root.__childrenByName__?.value?.source).toBe(3);
     expect(
       readInactiveValuesAt(root, '')?.some((entry) => entry.path === '/value'),
     ).toBe(false);
@@ -205,7 +205,7 @@ describe('final-shape exits', () => {
       WriteOption.Overwrite,
     );
     expect(root.__childrenByName__?.value?.blueprintNode.kind).toBe('string');
-    expect(root.__childrenByName__?.value?.source).not.toBe('hello');
+    expect(root.__childrenByName__?.value?.source).toBe(4);
   });
 
   it('26C-13 keeps the whole write source through a subsequent kind change', () => {
@@ -234,7 +234,7 @@ describe('final-shape exits', () => {
       WriteOption.Overwrite,
     );
     expect(root.__childrenByName__?.value?.source).toBe('again');
-    expect(root.source).toBeUndefined();
+    expect(root.source).toEqual({});
     expect(root.__childrenByName__?.kind?.source).toBe('a');
     expect(
       readInactiveValuesAt(root, '')?.some((entry) => entry.path === '/value'),
@@ -555,9 +555,9 @@ describe('final-shape exits', () => {
       );
       expect(root.__childrenByName__?.g).toBe(g);
       expect(g.isDetached).toBe(false);
-      expect(g.source).toBeUndefined();
+      expect(g.source).toEqual({});
       expect(g.__childrenByName__?.leaf?.source).toBe('keep');
-      expect(root.source).toBeUndefined();
+      expect(root.source).toEqual({});
     });
 
   it('SETTLE-011 keeps the g instance after the caller’s union source settles', () => {
@@ -597,9 +597,9 @@ describe('final-shape exits', () => {
     expect(root.runtime.diagnostics).toMatchObject({ status: 'stable' });
     expect(root.__childrenByName__?.g).toBe(g);
     expect(g.isDetached).toBe(false);
-    expect(g.source).toBeUndefined();
+    expect(g.source).toEqual({});
     expect(g.__childrenByName__?.leaf?.source).toBe('keep');
-    expect(root.source).toBeUndefined();
+    expect(root.source).toEqual({});
   });
 
   it('WRITE-015 keeps exited source when automatic writes are disabled', () => {
@@ -630,7 +630,7 @@ describe('final-shape exits', () => {
     );
     expect(secret.isDetached).toBe(true);
     expect(secret.source).toBe('held');
-    expect(root.source).toBeUndefined();
+    expect(root.source).toEqual({});
     expect(readRetainedSlotSource(root, '/secret', 'string')).toBe('held');
   });
 

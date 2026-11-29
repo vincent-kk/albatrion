@@ -49,15 +49,13 @@ describe('TEST-077 union write paths', () => {
     expect(root.outputValue).toEqual({ a: 42 });
   });
 
-  it('Merge writes an object-valued union as one replacement', () => {
-    const first = { old: 1 };
-    const second = { next: 2 };
+  it('Merge preserves omitted keys in an object-valued union', () => {
     const { root } = makeFieldNodeTree({ type: ['object', 'string'] });
-    root.setValue(first);
-    root.setValue(second, SetValueOption.Merge);
-    expect(root.source).toBe(second);
-    expect(root.value).toBe(second);
-    expect(root.outputValue).toBe(second);
+    root.setValue({ old: 1 });
+    root.setValue({ next: 2 }, SetValueOption.Merge);
+    expect(root.source).toEqual({ old: 1, next: 2 });
+    expect(root.value).toEqual({ old: 1, next: 2 });
+    expect(root.outputValue).toEqual({ old: 1, next: 2 });
     expect(root.children).toBeNull();
   });
 

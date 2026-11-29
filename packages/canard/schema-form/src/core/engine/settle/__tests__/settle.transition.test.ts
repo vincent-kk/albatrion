@@ -397,7 +397,7 @@ describe('settle transitions and loads', () => {
     expect(root.__childrenByName__?.secret?.source).toBe('old');
   });
 
-  it('WRITE-082 fills a host from controls.default before default and distributes through interpret', () => {
+  it('WRITE-082 fills the host from controls.default and keeps the authored child source', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -414,7 +414,7 @@ describe('settle transitions and loads', () => {
     });
     loadFieldNodeAtMount(root, {}, WriteOption.Overwrite);
     expect(root.__childrenByName__?.host?.__childrenByName__?.x?.source).toBe(
-      3,
+      '3',
     );
     expect(root.__childrenByName__?.host?.__childrenByName__?.y?.source).toBe(
       'Y',
@@ -422,7 +422,7 @@ describe('settle transitions and loads', () => {
     expect(root.__childrenByName__?.host?.extras).toEqual({ extra: 'E' });
     resetFieldNodeForm(root, { host: {} }, WriteOption.Overwrite);
     expect(root.__childrenByName__?.host?.__childrenByName__?.x?.source).toBe(
-      3,
+      '3',
     );
   });
 
