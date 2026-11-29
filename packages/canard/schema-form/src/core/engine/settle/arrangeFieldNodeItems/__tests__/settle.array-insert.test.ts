@@ -246,7 +246,7 @@ describe('array insert', () => {
         );
         expect(inserted.result).toBe(1);
         expect(inserted.root.__value__).toEqual(['x']);
-        expect(inserted.root.source).toBeUndefined();
+        expect(inserted.root.source).toEqual(['x']);
         expect(inserted.root.runtime.misfitPaths.size).toBe(0);
         expect(inserted.root.__outputValue__).toEqual(
           pushed.root.__outputValue__,
