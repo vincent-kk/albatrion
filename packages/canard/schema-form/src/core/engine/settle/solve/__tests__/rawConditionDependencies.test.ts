@@ -199,3 +199,25 @@ it('settles a containing array’s selected omission before reading its item raw
     ).toEqual(reference.readings.get('/arr/0')?.types);
   }
 });
+
+it('reads raw only for the type target of a shared selector', () => {
+  const schema = {
+    type: 'object',
+    properties: { p: { type: ['string', 'number'] } },
+    allOf: [
+      {
+        controls: { active: 'typeof ./p === "string"' },
+        properties: { p: { type: 'number' }, q: { type: 'string' } },
+      },
+    ],
+  };
+  const source = { p: '2', q: 'x' };
+  const expected = step(schema, undefined, { kind: 'load', value: source });
+  const actual = solve(makeSolveInput(schema, source));
+  expect(expected.readings.get('')?.output).toEqual({ p: 2 });
+  if (actual.kind !== 'solved') throw new Error('Expected complete solution');
+  expect(actual.view.output).toEqual(expected.readings.get('')?.output);
+  expect(
+    [...actual.view.fields.values()].map(({ context }) => context.dataPath),
+  ).not.toContain('/q');
+});
