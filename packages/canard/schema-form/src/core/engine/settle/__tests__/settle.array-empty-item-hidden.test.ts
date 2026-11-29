@@ -157,7 +157,7 @@ describe('hidden array item positions and settlements without the fill', () => {
       ['x', 'D', null],
     ],
   ] as const)(
-    'shows %s as a fresh load of what the positions hold',
+    'shows %s when reopening the original positions and on a fresh load',
     (_change, level, shown, emptiedFirst, change, held, output) => {
       const schema = gatedList(level);
       const tree = mountPublicTree(
@@ -171,43 +171,44 @@ describe('hidden array item positions and settlements without the fill', () => {
       }
       tree.at('/flag').setValue(true);
       const fresh = mountPublicTree(schema, { flag: true, list: held });
-      expect(tree.root.outputValue).toEqual({ flag: true, list: output });
+      const reopened = held.map((value) => value ?? null);
+      expect(tree.root.outputValue).toEqual({ flag: true, list: reopened });
       expect(fresh.root.outputValue).toEqual({ flag: true, list: output });
-      expect(readSources(tree)).toEqual(output);
+      expect(readSources(tree)).toEqual(reopened);
       expect(readSources(fresh)).toEqual(output);
     },
   );
 
-  it('shows a position emptied before its array or enclosing object hid as the default after undefined arrived for it through the visible parent under either write option, and keeps or replaces it with the array as a Merge gives the enclosing object a plain object or undefined', () => {
+  it('keeps the previously emptied position empty when a caller writes through its hidden parent', () => {
     const { Merge, Overwrite } = SetValueOption;
     const writes = [
       [
         'array',
         Overwrite,
         { flag: false, list: [undefined] },
-        { list: ['D'] },
-        ['D'],
+        { list: [null] },
+        [null],
       ],
       [
         'array',
         Merge,
         { flag: false, list: [undefined] },
-        { list: ['D'] },
-        ['D'],
+        { list: [null] },
+        [null],
       ],
       [
         'branch',
         Overwrite,
         { flag: false, branch: { list: [undefined] } },
-        { branch: { list: ['D'] } },
-        ['D'],
+        { branch: { list: [null] } },
+        [null],
       ],
       [
         'branch',
         Merge,
         { flag: false, branch: { list: [undefined] } },
-        { branch: { list: ['D'] } },
-        ['D'],
+        { branch: { list: [null] } },
+        [null],
       ],
       [
         'branch',
@@ -254,7 +255,7 @@ describe('hidden array item positions and settlements without the fill', () => {
     );
   });
 
-  it('discards an emptied item that leaves with unsetOnInactive, so its re-entry takes the default', () => {
+  it('clears the positions on departure and leaves them empty on reentry', () => {
     const tree = mountPublicTree(gatedList('item', { unsetOnInactive: true }), {
       flag: true,
       list: ['x', 'y'],
@@ -262,7 +263,7 @@ describe('hidden array item positions and settlements without the fill', () => {
     tree.at('/list/1').setValue(undefined);
     tree.at('/flag').setValue(false);
     tree.at('/flag').setValue(true);
-    expect(tree.root.outputValue).toEqual({ flag: true, list: ['D', 'D'] });
+    expect(tree.root.outputValue).toEqual({ flag: true, list: [null, null] });
   });
 
   it('keeps a position created by a write without automatic writes empty, before and after re-entry', () => {
