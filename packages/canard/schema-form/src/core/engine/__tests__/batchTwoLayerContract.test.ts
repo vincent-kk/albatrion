@@ -408,18 +408,19 @@ describe('subtree reset ends a mark segment (EVENT-013)', () => {
     expect(runCalls(calls, true, on)).toEqual(expected);
   });
 
-  it('an inert detached reset preserves the completed write in a batch', () => {
+  it('a detached reference does not settle the pending marks', () => {
     const root = create(true);
     const detached = root.find('/object/list/0')!;
     const list = root.find('/object/list');
     if (isArrayNode(list)) list.clear();
+    const before = observe(root).object;
     let committed: unknown;
     root.batch(() => {
       inject({ x: 'auto' })(root);
       detached.resetSubtree();
       committed = observe(root).object;
     });
-    expect(committed).toEqual({ x: 'auto' });
+    expect(committed).toEqual(before);
     expect(observe(root)).toEqual({ object: { x: 'auto' }, retained: [] });
   });
 });

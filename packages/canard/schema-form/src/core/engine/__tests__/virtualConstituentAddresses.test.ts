@@ -382,7 +382,7 @@ it('resetting a virtual group with an array constituent agrees with resetting th
   expect(observe('/g')).toEqual(observe('/a'));
 });
 
-it('a detached virtual group reset leaves a completed batch write visible', () => {
+it('a detached virtual group reset preserves the committed read and pending caller write (EVENT-013)', () => {
   const root = create(
     {
       type: 'object',
@@ -400,7 +400,7 @@ it('a detached virtual group reset leaves a completed batch write visible', () =
   root.batch(() => {
     field.setValue('pending');
     group.resetSubtree();
-    expect(field.value).toBe('pending');
+    expect(field.value).toBe('new');
   });
   expect(field.value).toBe('pending');
 });
