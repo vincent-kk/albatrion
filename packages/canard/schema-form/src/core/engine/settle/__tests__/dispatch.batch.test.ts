@@ -322,15 +322,15 @@ describe('dispatcher batch', () => {
     },
   );
 
-  it('26C-10 clears latent source under a root write inside a batch', () => {
+  it('keeps an inactive field source omitted by a root write inside a batch', () => {
     const { root } = hideVat(noteSchema);
     dispatchBatch(root, () => {
       dispatchSetValue(getDispatchChild(root, 'note'), 'x');
       dispatchSetValue(root, { company: false });
     });
-    expect(hasRetainedSlotOwnSource(root, '/vat', 'string')).toBe(false);
+    expect(hasRetainedSlotOwnSource(root, '/vat', 'string')).toBe(true);
     dispatchSetValue(getDispatchChild(root, 'company'), true);
-    expect(root.__outputValue__).toEqual({ company: true });
+    expect(root.__outputValue__).toEqual({ company: true, vat: 'VAT-9' });
   });
 
   it('191C-01 keeps latent source under a shallow Merge batch', () => {
