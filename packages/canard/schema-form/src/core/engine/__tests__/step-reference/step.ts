@@ -176,13 +176,13 @@ function settle(
         : (previous?.context ?? {});
   const baseline = isLoad ? undefined : previous;
   let loadSnapshot = isLoad
-    ? structuredClone(operation.value)
+    ? copyWriteInput(operation.value, template)
     : baseline?.loadSnapshot;
   const resetPath =
     'kind' in operation && operation.kind === 'reset'
       ? pointer('', operation.path)
       : undefined;
-  let nextInstance = baseline?.nextInstance ?? 0;
+  let nextInstance = previous?.nextInstance ?? 0;
   /**
    * Allocate a fresh occurrence identity from operation-owned state.
    * @returns Identity distinct from every earlier occurrence in this history.
@@ -216,7 +216,7 @@ function settle(
     ? readResetValue(resetTarget, loadSnapshot)
     : undefined;
   const loadInitial = isLoad
-    ? initialSources(template, operation.value)
+    ? initialSources(template, loadSnapshot)
     : resetPath === undefined
       ? undefined
       : initialSources(template, resetValue, resetPath);
@@ -239,7 +239,7 @@ function settle(
   else if (operation.kind === 'composedBatch')
     isEffective = apply(operation.writes, 'caller');
   else if (operation.kind === 'load')
-    isEffective = apply([{ path: '', value: operation.value }], 'load');
+    isEffective = apply([{ path: '', value: loadSnapshot }], 'load');
   else if (operation.kind === 'context')
     isEffective = !same(baseline?.context ?? {}, context);
   else if (operation.kind === 'setHeld') {

@@ -42,7 +42,33 @@ it('commits the reactions to an intermediate value that a later write restores',
   expect(composed.readings.get('')?.output).toEqual({ a: 0, b: 0 });
 });
 
-it('reads the committed writes and array edits inside a batch', () => {
+it('reads a new scalar value at its call inside a batch', () => {
+  const schema = {
+    type: 'object',
+    properties: { a: { type: 'number' } },
+  } as const;
+  const { readings } = readScene(
+    {
+      id: 'batch-sees-scalar-write',
+      origin: 'The note reads the completed write.',
+      schema,
+      load: { a: 0 },
+      steps: [{ set: '/a', value: 1 }, { note: 'inside' }],
+      probes: ['value /a'],
+      modes: ['batch'],
+      state: 'expected',
+      expected: {},
+    },
+    'batch',
+    schema,
+    [],
+    {},
+  );
+  expect(readings['inside: value /a']).toBe(1);
+  expect(readings['value /a']).toBe(1);
+});
+
+it('reads an edit to the newly pushed item inside a batch', () => {
   const schema = { type: 'array', items: { type: 'number' } } as const;
   const { readings } = readScene(
     {
@@ -51,13 +77,12 @@ it('reads the committed writes and array edits inside a batch', () => {
       schema,
       load: [0],
       steps: [
-        { set: '/0', value: 3 },
-        { note: 'after write' },
         { push: '', value: 1 },
+        { note: 'after push' },
         { set: '/1', value: 2 },
-        { note: 'after push and write' },
+        { note: 'after write' },
       ],
-      probes: ['value '],
+      probes: ['value /1', 'value '],
       modes: ['batch'],
       state: 'expected',
       expected: {},
@@ -68,9 +93,12 @@ it('reads the committed writes and array edits inside a batch', () => {
     {},
   );
   expect(readings).toEqual({
-    'after write: value ': [3],
-    'after push and write: value ': [3, 2],
-    'value ': [3, 2],
+    'after push: value /1': 1,
+    'after push: value ': [0, 1],
+    'after write: value /1': 2,
+    'after write: value ': [0, 2],
+    'value /1': 2,
+    'value ': [0, 2],
     thrown: [],
   });
 });
