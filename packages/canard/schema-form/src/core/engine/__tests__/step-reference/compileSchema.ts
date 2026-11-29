@@ -1,3 +1,5 @@
+import { hasOwnProperty } from '@winglet/common-utils/lib';
+
 import { OutsideReferenceError } from './OutsideReferenceError';
 import { append } from './append';
 import { comparePosition } from './comparePosition';
@@ -190,6 +192,7 @@ export function compileSchema(
         numbered.push({
           rank: entry.rank,
           assign: () => {
+            template.baseOrder = next();
             template.base = compileFacets(
               entry.schema,
               next,
@@ -362,7 +365,7 @@ export function compileSchema(
         if (
           parent &&
           parent !== target &&
-          (facets.types || facets.omitTrailingEmpty !== undefined)
+          (facets.types || hasOwnProperty(facets, 'omitTrailingEmpty'))
         )
           parent.gates.push(gate);
       },

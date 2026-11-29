@@ -1,3 +1,5 @@
+import { hasOwnProperty } from '@winglet/common-utils/lib';
+
 import type { Projection } from '../project';
 import type { Field, State } from '../types';
 
@@ -14,9 +16,14 @@ export function readDepartureSettings(
   let settings: State['departureSettings'];
   for (const { slot } of fields) {
     if (!projection.bySlot.get(slot.id)?.isLive) continue;
-    const { inactiveValue, inactiveValuePath, unsetOnInactive } =
-      projection.selected.get(slot.id) ?? {};
-    if (inactiveValue === undefined && unsetOnInactive === undefined) continue;
+    const selected = projection.selected.get(slot.id);
+    if (
+      !selected ||
+      (!hasOwnProperty(selected, 'inactiveValue') &&
+        !hasOwnProperty(selected, 'unsetOnInactive'))
+    )
+      continue;
+    const { inactiveValue, inactiveValuePath, unsetOnInactive } = selected;
     (settings ??= new Map()).set(slot.instance, {
       inactiveValue,
       inactiveValuePath,

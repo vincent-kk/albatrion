@@ -121,7 +121,7 @@ function reads(
         affectsRaw(patch, reader.field.path) ||
         (deferToDefaults?.(reader.field.path) &&
           patch.field === reader.field &&
-          patch.facets.defaultValue !== undefined),
+          patch.facets.defaultOrder !== undefined),
     ),
   );
 }

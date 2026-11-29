@@ -19,7 +19,7 @@ export function defaultDependencies(
       return rule.kind === 'gate'
         ? rule.branches
             .flat()
-            .filter((patch) => patch.facets.defaultValue !== undefined)
+            .filter((patch) => patch.facets.defaultOrder !== undefined)
             .map(({ field }) => field.path)
         : [];
     });

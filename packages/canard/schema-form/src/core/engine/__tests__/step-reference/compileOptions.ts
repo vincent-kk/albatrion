@@ -12,11 +12,12 @@ export function compileOptions(
 ): Pick<Facets, 'omitEmpty' | 'omitTrailingEmpty'> {
   if (!isRecord(input)) throw new OutsideReferenceError('options');
   const result: Pick<Facets, 'omitEmpty' | 'omitTrailingEmpty'> = {};
-  for (const [name, value] of Object.entries(input)) {
+  for (const name of Object.getOwnPropertyNames(input)) {
+    const value = input[name];
     if (name === 'virtual' && isRecord(value)) continue;
     if (
       (name !== 'omitEmpty' && name !== 'omitTrailingEmpty') ||
-      typeof value !== 'boolean'
+      (typeof value !== 'boolean' && value !== undefined)
     )
       throw new OutsideReferenceError('options.' + name);
     result[name] = value;

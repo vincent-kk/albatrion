@@ -152,6 +152,8 @@ export interface Template {
   isBase: boolean;
   /** Controls authored directly on the field. */
   base: Facets;
+  /** Authored position of the base contribution among the field's overlays. */
+  baseOrder?: number;
   /** Admission predicate on the base field. */
   active?: { expression: Expression; order: number };
   /** Statically addressed object children. */

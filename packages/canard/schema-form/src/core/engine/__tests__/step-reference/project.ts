@@ -1,3 +1,5 @@
+import { hasOwnProperty } from '@winglet/common-utils/lib';
+
 import { append } from './append';
 import { canonicalValue } from './canonicalValue';
 import { isArrayLeaf } from './isArrayLeaf';
@@ -21,6 +23,8 @@ import type {
 export interface Contribution {
   /** Target occurrence ID. */
   instance: number;
+  /** Authored order of the contribution, shared by its concrete occurrences. */
+  order: number;
   /** Facets supplied when the gate selected this branch. */
   facets: Facets;
   /** Selected liveness, when the declaration sets it. */
@@ -90,6 +94,9 @@ const allKinds: readonly Kind[] = [
  */
 export function project(fields: Field[], effects: Effects): Projection {
   const selected = new Map<number, Facets>();
+  const templates = new Map(
+    fields.map(({ slot, template }) => [slot.id, template]),
+  );
   const lives = new Map<number, boolean>();
   const admissions = new Map<number, MaterializationDemand>();
   for (const field of fields) {
@@ -105,33 +112,32 @@ export function project(fields: Field[], effects: Effects): Projection {
   }
   const gates = [...effects.gates].sort(([left], [right]) => left - right);
   for (const [, contributions] of gates) {
-    for (const { instance, facets, isLive, admission } of contributions) {
+    for (const {
+      instance,
+      order,
+      facets,
+      isLive,
+      admission,
+    } of contributions) {
       const target = selected.get(instance);
       if (target) {
-        const {
-          handlers,
-          interactionRules,
-          types,
-          schema,
-          defaultOrder,
-          defaultValue,
-          derived,
-          ...settings
-        } = facets;
+        const { handlers, interactionRules, types, schema, ...settings } =
+          facets;
         if (types)
           target.types = target.types
             ? intersectTypes(target.types, types)
             : types;
-        Object.assign(target, settings);
-        if (derived && derived.order > (target.derived?.order ?? -1))
-          target.derived = derived;
-        if (
-          defaultOrder !== undefined &&
-          defaultOrder > (target.defaultOrder ?? -1)
-        ) {
-          target.defaultOrder = defaultOrder;
-          target.defaultValue = defaultValue;
-        }
+        const template = templates.get(instance);
+        Object.assign(
+          target,
+          template && order < (template.baseOrder ?? -1)
+            ? Object.fromEntries(
+                Object.entries(settings).filter(
+                  ([name]) => !hasOwnProperty(template.base, name),
+                ),
+              )
+            : settings,
+        );
         if (schema) {
           const controls = asRecord(schema.controls);
           const options = asRecord(schema.options);

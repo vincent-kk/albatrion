@@ -311,7 +311,7 @@ export function solve(
         : 1;
     } catch {
       return field.template.active?.order === order
-        ? [{ instance: field.slot.id, facets: {}, isLive: false }]
+        ? [{ instance: field.slot.id, order, facets: {}, isLive: false }]
         : [];
     }
     return rule.branches[branch].map((patch) => {
@@ -344,6 +344,7 @@ export function solve(
       }
       return {
         instance: target.slot.id,
+        order,
         facets: patch.facets,
         isLive,
         ...(isLive

@@ -1,3 +1,5 @@
+import { hasOwnProperty } from '@winglet/common-utils/lib';
+
 import { comparePosition } from './comparePosition';
 import { isTargetOverlay } from './compileSchema/targetOverlay';
 import { readAddress } from './readAddress';
@@ -127,9 +129,9 @@ function targetDeclarations(
   const changes =
     facets.types ||
     facets.nullable !== undefined ||
-    facets.omitEmpty !== undefined ||
-    facets.omitTrailingEmpty !== undefined ||
-    facets.derived ||
+    hasOwnProperty(facets, 'omitEmpty') ||
+    hasOwnProperty(facets, 'omitTrailingEmpty') ||
+    hasOwnProperty(facets, 'derived') ||
     (patch.admitsField && !field.template.isBase)
       ? [field]
       : [];

@@ -34,7 +34,8 @@ export function compileFacets(
     Object.assign(result, compileOptions(schema.options));
   const controls = schema.controls ?? {};
   if (!isRecord(controls)) throw new OutsideReferenceError('controls');
-  for (const [key, value] of Object.entries(controls)) {
+  for (const key of Object.getOwnPropertyNames(controls)) {
+    const value = controls[key];
     switch (key) {
       case 'active':
       case 'fields':
@@ -54,13 +55,16 @@ export function compileFacets(
         result.watch = value;
         break;
       case 'derived':
-        result.derived = {
-          order: next(),
-          expression: {
-            ...compileExpression(value, key),
-            schemaPath: append(controlsPath, 'derived'),
-          },
-        };
+        result.derived =
+          value === undefined
+            ? undefined
+            : {
+                order: next(),
+                expression: {
+                  ...compileExpression(value, key),
+                  schemaPath: append(controlsPath, 'derived'),
+                },
+              };
         break;
       case 'injectTo': {
         const handlerOrder = next();
@@ -101,7 +105,7 @@ export function compileFacets(
         break;
       case 'unsetOnInactive':
         result.unsetOnInactive =
-          typeof value === 'boolean'
+          typeof value === 'boolean' || value === undefined
             ? value
             : {
                 ...compileExpression(value, key),
