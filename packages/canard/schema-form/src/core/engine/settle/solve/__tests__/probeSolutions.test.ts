@@ -10,13 +10,17 @@ import { recordFirstReferenceSolves } from './reference/recordFirstReferenceSolv
 
 const { step } = await import('../../../__tests__/step-reference/step');
 
-it('compares the first three raw states on every supported multi-write probe form', () => {
+it('compares loads and effective writes from every pinned probe form', () => {
   const provider = ajvConditionProvider();
-  const tested: string[] = [];
+  const loaded: string[] = [];
+  let compared = 0;
   const mismatches: string[] = [];
-  for (const form of generateCorpus(false)) {
-    const operations = form.operations?.slice(0, 2);
-    if (!operations || operations.length < 2 || form.bindEngine) continue;
+  const forms = generateCorpus(false);
+  for (const form of forms) {
+    const operations = form.operations?.slice(0, 2) ?? [];
+    const { description, ...structuralSchema } = form.schema;
+    const oracleSchema =
+      form.name === 'schema-metadata' ? structuralSchema : form.schema;
     let state: State | undefined;
     let saved: unknown;
     const first = {
@@ -39,17 +43,27 @@ it('compares the first three raw states on every supported multi-write probe for
       try {
         const result = recordFirstReferenceSolves(
           () =>
-            step(form.schema, state, referenceOperation, {
+            step(oracleSchema, state, referenceOperation, {
               conditionProvider: provider,
             }),
-          (incoming, facts) =>
-            expectReferenceState(
+          (incoming, facts) => {
+            const { actual } = expectReferenceState(
               form.schema,
               incoming,
               facts,
               `probe ${form.name} operation ${index}`,
               provider,
-            ),
+            );
+            if (index === 0) loaded.push(form.name);
+            if (form.name === 'schema-metadata') {
+              if (actual.kind !== 'solved')
+                throw new Error('Expected complete schema metadata solution');
+              expect(
+                [...actual.view.fields.values()][0]?.context.jsonSchema,
+              ).toMatchObject({ description });
+            }
+            compared++;
+          },
         );
         state = result.state;
         saved = result.readings.get('')?.output;
@@ -58,8 +72,11 @@ it('compares the first three raw states on every supported multi-write probe for
         break;
       }
     }
-    tested.push(form.name);
   }
-  expect(tested.length).toBeGreaterThan(0);
   expect(mismatches).toEqual([]);
+  expect(loaded).toEqual(forms.map(({ name }) => name));
+  console.log(
+    'PROBE_FIRST_SOLVE_COVERAGE',
+    JSON.stringify({ loads: loaded.length, compared }),
+  );
 });
