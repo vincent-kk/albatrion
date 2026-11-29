@@ -109,6 +109,49 @@ it('replaces and clears Form errors below terminals and at paths with no live fi
   expect(root?.find('/p')?.unboundErrors).toEqual([]);
 });
 
+it.each([
+  { path: '/p/a', field: '/p/a' },
+  { path: '/t/a', field: '/t' },
+])(
+  'replaces consumer-set errors on $field after the Form delivered an error at $path',
+  ({ path, field }) => {
+    const ref = createRef<FormHandle>();
+    const issues = [{ dataPath: path, message: 'initial Form error' }];
+    const replacement = [{ dataPath: path, message: 'next Form error' }];
+    const consumer = [{ dataPath: field, message: 'consumer error' }];
+    const form = (errors: FormProps['errors']) => (
+      <Form
+        ref={ref}
+        jsonSchema={schema}
+        defaultValue={value}
+        errors={errors}
+        validationMode={ValidationMode.None}
+      >
+        <span />
+      </Form>
+    );
+
+    const view = render(form(issues));
+    const root = ref.current?.node;
+    const node = root?.find(field);
+    assert(node);
+    expect(node.errors).toEqual(issues);
+
+    act(() => node.setExternalErrors(consumer));
+    expect(node.errors).toEqual(consumer);
+    expect(root?.errors).toEqual(consumer);
+    expect(root?.globalErrors).toEqual(consumer);
+
+    view.rerender(form(replacement));
+    expect(node.errors).toEqual(replacement);
+
+    act(() => node.setExternalErrors(consumer));
+    expect(node.errors).toEqual(consumer);
+    view.rerender(form([]));
+    expect(node.errors).toEqual([]);
+  },
+);
+
 it('clears the original wildcard recipient after an item is inserted before it', () => {
   const ref = createRef<FormHandle>();
   const issues = [{ dataPath: '/list/*/a', message: 'wildcard error' }];
