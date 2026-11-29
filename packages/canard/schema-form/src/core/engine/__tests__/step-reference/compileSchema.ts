@@ -167,6 +167,8 @@ export function compileSchema(schema: Schema): Template {
         );
       if (key === 'controls') {
         const controls = requireRecord(value, key);
+        if (hasOwnProperty(controls, 'fields'))
+          bindFields(template, controls.fields, rank);
         declarations.push({
           rank,
           assign: () => {
@@ -180,7 +182,13 @@ export function compileSchema(schema: Schema): Template {
         });
       }
       if (key === 'type') template.base.types = types(value);
-      if (key === 'default')
+      if (
+        key === 'default' &&
+        !hasOwnProperty(
+          requireRecord(schema.controls ?? {}, 'controls'),
+          'default',
+        )
+      )
         declarations.push({
           rank,
           assign: () => {
@@ -250,13 +258,91 @@ export function compileSchema(schema: Schema): Template {
       ];
     } else {
       allow(entry, ['controls', 'properties']);
-      allow(requireRecord(entry.controls, 'controls'), ['active']);
+      const controls = requireRecord(entry.controls, 'controls');
+      allow(controls, ['active', 'default']);
+      const children = overlays(
+        host,
+        { properties: entry.properties ?? {} },
+        rank,
+        schemaPath,
+      );
       result.branches = [
-        overlays(host, { properties: entry.properties ?? {} }, rank, schemaPath),
+        [
+          ...children.flatMap(({ target }) =>
+            hasOwnProperty(controls, 'default')
+              ? [contribute(target, { controls }, rank, schemaPath, false)]
+              : [],
+          ),
+          ...children,
+        ],
         [],
       ];
     }
     return result;
+  }
+
+  /**
+   * Bind a parent's control groups in their collection order at its rank.
+   * @param host - The object authoring the groups.
+   * @param input - Authored controls.fields entries.
+   * @param rank - Rank of the parent declaration.
+   */
+  function bindFields(host: Template, input: Value, rank: number[]): void {
+    if (!Array.isArray(input)) throw new OutsideReferenceError('fields');
+    for (const item of input) {
+      const entry = requireRecord(item, 'fields');
+      allow(entry, ['targets', 'controls']);
+      const controls = requireRecord(entry.controls ?? {}, 'controls');
+      allow(controls, ['default']);
+      if (!Array.isArray(entry.targets))
+        throw new OutsideReferenceError('targets');
+      const targets = entry.targets.map((name) => {
+        if (typeof name !== 'string')
+          throw new OutsideReferenceError('targets');
+        const child = host.properties.get(name);
+        if (!child) throw new OutsideReferenceError('targets');
+        return contribute(child, { controls }, rank, host.schemaPath, false);
+      });
+      const group: Gate = {
+        order: -1,
+        condition: { paths: [], run: () => true },
+        branches: [targets, []],
+      };
+      declarations.push({
+        rank,
+        assign: () => {
+          group.order = order++;
+        },
+      });
+      host.gates.push(group);
+    }
+  }
+
+  /**
+   * Schedule one set of settings for numbering at its authored rank.
+   * @param target - Addressed template.
+   * @param input - Contribution supplied by an authored declaration.
+   * @param rank - Keyword and index vector of its author.
+   * @param schemaPath - Authored pointer fragment.
+   * @param includeSchema - Whether these facets contribute authored metadata.
+   * @returns An overlay populated when the ordered declarations are assigned.
+   */
+  function contribute(
+    target: Template,
+    input: Schema,
+    rank: number[],
+    schemaPath: string,
+    includeSchema: boolean,
+  ): Overlay {
+    const overlay: Overlay = { target, facets: {} };
+    declarations.push({
+      rank,
+      assign: () => {
+        overlay.facets = facets(input, () => order++, schemaPath);
+        if (includeSchema) overlay.facets.schema = input;
+      },
+    });
+    return overlay;
   }
 
   /**
@@ -290,17 +376,8 @@ export function compileSchema(schema: Schema): Template {
         target = field({}, structure({}, false, patchPath), [...rank, 0, index]);
         host.properties.set(name, target);
       }
-      const result: Overlay = {
-        target,
-        facets: {},
-        active: active(requireRecord(patch.controls ?? {}, 'controls'), patchPath),
-      };
-      declarations.push({
-        rank: [...rank, 0, index],
-        assign: () => {
-          result.facets = { ...facets(patch, () => order++, patchPath), schema: patch };
-        },
-      });
+      const result = contribute(target, patch, [...rank, 0, index], patchPath, true);
+      result.active = active(requireRecord(patch.controls ?? {}, 'controls'), patchPath);
       return result;
     });
   }
@@ -341,6 +418,11 @@ function facets(
   for (const [key, value] of Object.entries(controls)) {
     switch (key) {
       case 'active':
+      case 'fields':
+        break;
+      case 'default':
+        result.defaultValue = value;
+        result.defaultOrder = next();
         break;
       case 'watch':
         if (typeof value === 'string') break;
