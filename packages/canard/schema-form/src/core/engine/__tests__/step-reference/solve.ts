@@ -28,10 +28,17 @@ export interface SolveContext {
   previous: Map<number, Reading>;
   /** Previous solved gate decisions, consulted only when evaluation throws. */
   previousGates?: ReadonlyMap<string, GateDecision>;
-  /** Report a thrown declaration at the operation boundary. */
-  recordFailure?: (failure: DeclarationFailure) => void;
-  /** Clear a previous report after this declaration evaluates successfully. */
-  recordSuccess?: (instance: number, schemaPath: string) => void;
+  /** Report a thrown declaration, with the target lifetime for a gate clause. */
+  recordFailure?: (
+    failure: DeclarationFailure,
+    targetInstance?: number,
+  ) => void;
+  /** Clear a previous report for the same declaration occurrence. */
+  recordSuccess?: (
+    instance: number,
+    schemaPath: string,
+    targetInstance?: number,
+  ) => void;
   /** Keys from the previous successful Solve. */
   keys: ReadonlyMap<number, Key>;
   /** Effective whole ancestor writes relevant to this Solve. */
@@ -263,31 +270,44 @@ export function solve(fields: Field[], context: SolveContext): Solved {
     inputs: Value[],
   ): Contribution[] {
     const { field, order, condition } = rule;
-    const key = field.slot.id + ':' + order;
+    const target = rule.branches[0][0]?.field ?? field;
+    const key = target.slot.id + ':' + order;
     const previous = gateDecisions.get(key) ?? context.previousGates?.get(key);
     let branch: 0 | 1;
     let isRetained = false;
     try {
-      const target = rule.branches[0][0]?.field ?? field;
-      branch = condition.run(inputs.slice(0, condition.paths.length), (run, schemaPath, hostClimb) => {
-        let host = target;
-        for (let step = 0; step < hostClimb && host.parent; step++) host = host.parent;
-        try {
-          const value = run();
-          context.recordSuccess?.(host.slot.instance, schemaPath);
-          return value;
-        } catch (cause) {
-          context.recordFailure?.({
-            kind: 'gate',
-            path: host.path,
-            instance: host.slot.instance,
-            declaration: order,
-            schemaPath,
-            cause,
-          });
-          throw cause;
-        }
-      }) ? 0 : 1;
+      branch = condition.run(
+        inputs.slice(0, condition.paths.length),
+        (run, schemaPath, hostClimb) => {
+          let host = target;
+          for (let step = 0; step < hostClimb && host.parent; step++)
+            host = host.parent;
+          try {
+            const value = run();
+            context.recordSuccess?.(
+              host.slot.instance,
+              schemaPath,
+              target.slot.instance,
+            );
+            return value;
+          } catch (cause) {
+            context.recordFailure?.(
+              {
+                kind: 'gate',
+                path: host.path,
+                instance: host.slot.instance,
+                declaration: order,
+                schemaPath,
+                cause,
+              },
+              target.slot.instance,
+            );
+            throw cause;
+          }
+        },
+      )
+        ? 0
+        : 1;
     } catch {
       if (!previous)
         return field.template.active?.order === order
@@ -301,7 +321,9 @@ export function solve(fields: Field[], context: SolveContext): Solved {
       const { active, field: target } = patch;
       let isLive =
         patch.isLive ??
-        (patch.admitsField !== false && !target.template.isBase ? true : undefined);
+        (patch.admitsField !== false && !target.template.isBase
+          ? true
+          : undefined);
       if (active) {
         const schemaPath = active.schemaPath ?? target.template.schemaPath;
         isLive = admissions.get(schemaPath) ?? false;

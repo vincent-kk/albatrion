@@ -26,7 +26,10 @@ export function conjoinConditions(
    */
   function bind(
     clauses: readonly ScopedCondition[],
-  ): ((inputs: Value[], evaluate: Parameters<Expression['run']>[1]) => boolean)[] {
+  ): ((
+    inputs: Value[],
+    evaluate: Parameters<Expression['run']>[1],
+  ) => boolean)[] {
     return clauses.map((clause) => {
       const offset = paths.length;
       for (const path of clause.expression.paths)
@@ -40,7 +43,9 @@ export function conjoinConditions(
         const value = evaluate
           ? evaluate(run, clause.schemaPath, depth - clause.depth)
           : run();
-        return value !== undefined && Boolean(value) !== (clause.isNegated ?? false);
+        return (
+          value !== undefined && Boolean(value) !== (clause.isNegated ?? false)
+        );
       };
     });
   }

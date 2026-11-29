@@ -16,6 +16,7 @@ import { conjoinConditions } from './compileSchema/conjoinConditions';
 import { fragmentControls } from './compileSchema/fragmentControls';
 import { itemFoldKey } from './compileSchema/itemFoldKey';
 import { localReferences } from './compileSchema/localReferences';
+import { readVirtualGroups } from './compileSchema/readVirtualGroups';
 import { rebaseRead } from './compileSchema/rebaseRead';
 import { schemaRecord } from './compileSchema/schemaRecord';
 import {
@@ -134,7 +135,11 @@ export function compileSchema(
     ) {
       const kinds = shapes.flatMap(({ schema }) => {
         const hint = branchTypeHint(schema);
-        const types = compileFacets(hint, next).types;
+        const types = compileFacets(
+          hint,
+          next,
+          append(source.schemaPath, 'controls'),
+        ).types;
         if (types) return itemFoldKey(types);
         if (schema.properties !== undefined) return 'object';
         if (schema.items !== undefined || schema.prefixItems !== undefined)
@@ -177,7 +182,7 @@ export function compileSchema(
         : undefined;
     template.isBase = base !== undefined;
     if (base) {
-      template.schema = base.schema;
+      template.schema = declarations[runtime.indexOf(base)].schema;
       template.schemaPath = base.schemaPath;
     }
     for (const entry of runtime) {
@@ -185,7 +190,11 @@ export function compileSchema(
         numbered.push({
           rank: entry.rank,
           assign: () => {
-            template.base = compileFacets(entry.schema, next, entry.schemaPath);
+            template.base = compileFacets(
+              entry.schema,
+              next,
+              append(entry.schemaPath, 'controls'),
+            );
             if (entry.conditions.length)
               template.active = {
                 expression: conjoinConditions(entry.conditions, depth),
@@ -280,7 +289,14 @@ export function compileSchema(
       if (key === REPEATED_ITEM) template.items = child;
       else template.properties.set(key, child);
     }
-    bindVirtualGroups(template, declarations, depth);
+    for (const { name, schema, members, input } of readVirtualGroups(
+      template,
+    )) {
+      const view = build([input], depth + 1, template);
+      view.schema = schema;
+      view.virtualMembers = members;
+      template.properties.set(name, view);
+    }
     if (tuple.size) {
       if (template.properties.size)
         throw new OutsideReferenceError('prefixItems');
@@ -292,50 +308,6 @@ export function compileSchema(
     }
     building.delete(key);
     return template;
-  }
-
-  /**
-   * Bind source-less sibling views to the base declaration which authors them.
-   * @param template - The object exposing the virtual addresses.
-   * @param declarations - The object's authored contributions.
-   * @param depth - Depth of the object exposing the views.
-   */
-  function bindVirtualGroups(
-    template: CompiledTemplate,
-    declarations: SchemaDeclaration[],
-    depth: number,
-  ): void {
-    for (const declaration of declarations) {
-      if (declaration.controlGroup) continue;
-      const options = declaration.schema.options;
-      if (!isRecord(options) || !hasOwnProperty(options, 'virtual')) continue;
-      if (declaration.schema !== template.schema || declaration.fragment)
-        throw new OutsideReferenceError('overlay options.virtual');
-      for (const [name, input] of Object.entries(record(options.virtual, 'options.virtual'))) {
-        const group = record(input, 'options.virtual');
-        const { fields, controls = {} } = group;
-        if (
-          Object.keys(group).some((key) => key !== 'fields' && key !== 'controls') ||
-          !Array.isArray(fields) ||
-          !fields.every((member) => typeof member === 'string') ||
-          fields.some((member) => !template.properties.has(member) || template.properties.get(member)?.virtualMembers) ||
-          template.properties.has(name)
-        )
-          throw new OutsideReferenceError('options.virtual.' + name);
-        if (Object.keys(record(controls, 'controls')).some((key) => key !== 'active' && key !== 'injectTo'))
-          throw new OutsideReferenceError('options.virtual.' + name + '.controls');
-        const schemaPath = append(declaration.schemaPath + '/options/virtual', name);
-        const view = build([{
-          schema: { controls },
-          schemaPath,
-          rank: [...declaration.rank, 0, template.properties.size],
-          conditions: [],
-        }], depth + 1, template, name);
-        view.schema = group;
-        view.virtualMembers = fields;
-        template.properties.set(name, view);
-      }
-    }
   }
 
   /**
@@ -358,7 +330,9 @@ export function compileSchema(
         const facets = compileFacets(
           fragment ? { ...schema, controls: {} } : schema,
           next,
-          entry.schemaPath,
+          entry.controlGroup
+            ? entry.schemaPath
+            : append(entry.schemaPath, 'controls'),
         );
         if (entry.controlGroup && facets.derived) {
           const { expression } = facets.derived;

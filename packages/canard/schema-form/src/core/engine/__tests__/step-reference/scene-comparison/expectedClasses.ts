@@ -138,8 +138,8 @@ scenes/batchedWrites.ts | batched-writes/out-of-range-remove-in-a-batch | fresh 
 scenes/batchedWrites.ts | batched-writes/find-sees-the-last-commit | batch | differs
 scenes/childConsistency.ts | child-consistency/if-turned-off-two-levels-up | sequential | outside
 scenes/childConsistency.ts | child-consistency/if-turned-off-two-levels-up | fresh | outside
-scenes/childConsistency.ts | child-consistency/omit-empty-two-levels-below-gate | sequential | differs
-scenes/childConsistency.ts | child-consistency/omit-empty-two-levels-below-gate | fresh | differs
+scenes/childConsistency.ts | child-consistency/omit-empty-two-levels-below-gate | sequential | same
+scenes/childConsistency.ts | child-consistency/omit-empty-two-levels-below-gate | fresh | same
 scenes/derivedOrder.ts | derived-order/chain-reads-round-start-value | sequential | same
 scenes/derivedOrder.ts | derived-order/chain-reads-round-start-value | fresh | same
 scenes/derivedOrder.ts | derived-order/shape-decided-by-stale-derived | sequential | same

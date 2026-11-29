@@ -1,6 +1,7 @@
 import { hasOwnProperty } from '@winglet/common-utils/lib';
 
 import { OutsideReferenceError } from '../OutsideReferenceError';
+import { append } from '../append';
 import { compileExpression } from '../compileExpression';
 import { compileOptions } from '../compileOptions';
 import { isRecord } from '../isRecord';
@@ -10,13 +11,13 @@ import type { Facets, Kind, Schema, Value } from '../types';
  * Decode controls and selectable field metadata.
  * @param schema - A field's settings, excluding structure.
  * @param next - Sequence allocator for rule identities.
- * @param schemaPath - Authored pointer fragment for these settings.
+ * @param controlsPath - Authored pointer fragment of this contribution’s controls.
  * @returns Changing facets in authored order.
  */
 export function compileFacets(
   schema: Schema,
   next: () => number,
-  schemaPath: string,
+  controlsPath: string,
 ): Facets {
   const result: Facets = {};
   if (hasOwnProperty(schema, 'type')) result.types = types(schema.type);
@@ -38,6 +39,10 @@ export function compileFacets(
       case 'fields':
       case 'discriminator':
         break;
+      case 'default':
+        result.defaultValue = value;
+        result.defaultOrder = next();
+        break;
       case 'watch':
         if (typeof value === 'string') break;
         if (
@@ -52,7 +57,7 @@ export function compileFacets(
           order: next(),
           expression: {
             ...compileExpression(value, key),
-            schemaPath: schemaPath + '/controls/derived',
+            schemaPath: append(controlsPath, 'derived'),
           },
         };
         break;
@@ -70,7 +75,7 @@ export function compileFacets(
         result.handlers = [
           {
             order: handlerOrder,
-            schemaPath: schemaPath + '/controls/injectTo',
+            schemaPath: append(controlsPath, 'injectTo'),
             run: (input, context) => run(input, context),
           },
         ];
@@ -78,7 +83,7 @@ export function compileFacets(
       }
       case 'inactiveValue':
         result.inactiveValue = value;
-        result.inactiveValuePath = schemaPath + '/controls/inactiveValue';
+        result.inactiveValuePath = append(controlsPath, 'inactiveValue');
         break;
       case 'resetInteraction':
         result.interactionRules = [
@@ -88,7 +93,7 @@ export function compileFacets(
               ...(typeof value === 'boolean'
                 ? { paths: [], run: () => value }
                 : compileExpression(value, key)),
-              schemaPath: schemaPath + '/controls/resetInteraction',
+              schemaPath: append(controlsPath, 'resetInteraction'),
             },
           },
         ];
@@ -103,7 +108,6 @@ export function compileFacets(
   }
   return result;
 }
-
 
 /**
  * Validate a kind list without normalizing its document order.

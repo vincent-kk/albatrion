@@ -1,20 +1,24 @@
 import type { DeclarationFailure, Result } from '../types';
 
 /**
- * Track reports until an operation ends or an occurrence next succeeds.
+ * Track reports by authored occurrence and, for a gate, its declaration target.
  * @returns An operation-local recorder, clearer and ordered report reader.
  */
 export function createFailureTracker() {
   const failures = new Map<string, DeclarationFailure>();
   return {
-    recordFailure(failure: DeclarationFailure): void {
+    recordFailure(failure: DeclarationFailure, targetInstance?: number): void {
       failures.set(
-        JSON.stringify([failure.instance, failure.schemaPath]),
+        JSON.stringify([failure.instance, failure.schemaPath, targetInstance]),
         failure,
       );
     },
-    clearFailure(instance: number, schemaPath: string): void {
-      failures.delete(JSON.stringify([instance, schemaPath]));
+    clearFailure(
+      instance: number,
+      schemaPath: string,
+      targetInstance?: number,
+    ): void {
+      failures.delete(JSON.stringify([instance, schemaPath, targetInstance]));
     },
     reports(): Pick<Result, 'failures'> {
       const ordered = [...failures.values()].sort(

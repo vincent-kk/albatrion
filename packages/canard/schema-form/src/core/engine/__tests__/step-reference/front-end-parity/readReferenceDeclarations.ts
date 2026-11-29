@@ -90,7 +90,7 @@ export function readReferenceDeclarations(
     for (const key of opened) references.add(key);
     ancestors.set(template, depth);
     for (const [name, child] of template.properties)
-      visit(child, append(target, name), depth + 1);
+      if (!child.virtualMembers) visit(child, append(target, name), depth + 1);
     template.prefixItems?.forEach((child, index) =>
       visit(child, append(target, String(index)), depth + 1),
     );

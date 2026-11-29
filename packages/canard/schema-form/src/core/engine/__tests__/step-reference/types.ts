@@ -57,7 +57,11 @@ export interface Expression {
   /** Evaluate against the projected snapshot. */
   run: (
     inputs: Value[],
-    evaluate?: (run: () => Value, schemaPath: string, hostClimb: number) => Value,
+    evaluate?: (
+      run: () => Value,
+      schemaPath: string,
+      hostClimb: number,
+    ) => Value,
   ) => Value;
 }
 

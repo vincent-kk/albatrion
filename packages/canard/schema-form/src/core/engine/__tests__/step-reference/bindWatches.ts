@@ -1,33 +1,39 @@
-import type { Facets, Template } from './types';
+import type { Template } from './types';
 
 /**
- * Subscribe every potential derived declaration to its target's authored watches.
- * @param template - The compiled form with all base and fragment settings bound.
- * @param overlays - Facets contributed to this target by its parent's gates.
+ * Subscribe potential derived declarations to their target's authored watches.
+ * @param root - Fully bound template graph, which may share recursive nodes.
  */
-export function bindWatches(
-  template: Template,
-  overlays: Facets[] = [],
-  visited = new Set<Template>(),
-): void {
-  if (visited.has(template)) return;
-  visited.add(template);
-  const ownOverlays = template.gates.flatMap(({ branches }) => branches.flat()).filter(({ target }) => target === template).map(({ facets }) => facets);
-  const contributions = [template.base, ...overlays, ...ownOverlays];
-  const watches = contributions.flatMap(({ watch }) => watch ?? []);
-  if (watches.length > 0)
-    for (const { derived } of contributions)
-      if (derived)
-        derived.expression.paths = [
-          ...new Set([...derived.expression.paths, ...watches]),
-        ];
-  const patches = template.gates.flatMap(({ branches }) => branches.flat());
-  const children = [...template.properties.values(), ...(template.prefixItems ?? [])];
-  if (template.items) children.push(template.items);
-  for (const child of children)
-    bindWatches(
-      child,
-      patches.filter(({ target }) => child === target).map(({ facets }) => facets),
-      visited,
-    );
+export function bindWatches(root: Template): void {
+  const visited = new Set<Template>();
+  visit(root);
+
+  /**
+   * Bind all authored contributions at one template before walking its edges.
+   * @param template - A field that may have base and overlay watch declarations.
+   */
+  function visit(template: Template): void {
+    if (visited.has(template)) return;
+    visited.add(template);
+    const contributions = [
+      template.base,
+      ...template.gates.flatMap(({ branches }) =>
+        branches
+          .flat()
+          .flatMap(({ target, facets }) =>
+            target === template ? [facets] : [],
+          ),
+      ),
+    ];
+    const watches = contributions.flatMap(({ watch }) => watch ?? []);
+    if (watches.length > 0)
+      for (const { derived } of contributions)
+        if (derived)
+          derived.expression.paths = [
+            ...new Set([...derived.expression.paths, ...watches]),
+          ];
+    for (const child of template.properties.values()) visit(child);
+    for (const child of template.prefixItems ?? []) visit(child);
+    if (template.items) visit(template.items);
+  }
 }

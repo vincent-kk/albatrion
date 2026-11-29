@@ -118,6 +118,7 @@ export function readBlueprintDeclarations(
     for (const { node } of novel) {
       ancestors.add(node);
       for (const entry of node.childEntries) {
+        if (entry.node.kind === 'virtual') continue;
         const entries = next.get(entry.name) ?? [];
         entries.push(entry);
         next.set(entry.name, entries);

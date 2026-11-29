@@ -1,5 +1,5 @@
-import type { CompiledTemplate } from '../compileSchema/compiledTemplate';
 import { advanceDerived } from '../advanceDerived';
+import type { CompiledTemplate } from '../compileSchema/compiledTemplate';
 import { indexReadings } from '../indexReadings';
 import { listFields } from '../listFields';
 import { pruneCapacity } from '../pruneCapacity';
@@ -71,7 +71,10 @@ export function solveInputLayout(work: SettlementWork, input: Input): Solved {
   if (solved.error) return solved;
   work.fields = listFields(template, sources);
   for (const field of work.fields) {
-    if (beforeFolds?.has(field.slot.id) && beforeFolds.get(field.slot.id) !== field.slot.instance)
+    if (
+      beforeFolds?.has(field.slot.id) &&
+      beforeFolds.get(field.slot.id) !== field.slot.instance
+    )
       memory.marks.delete(field.slot.id);
     const reading = solved.projection.readings.get(field.path);
     const initial = startByInstance.get(field.slot.instance);
