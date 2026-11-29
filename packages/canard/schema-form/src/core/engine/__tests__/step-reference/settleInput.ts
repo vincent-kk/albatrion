@@ -31,6 +31,7 @@ import { createFailureTracker } from './settleInput/createFailureTracker';
 import { editLoadSnapshot } from './settleInput/editLoadSnapshot';
 import { finishInteractionCommit } from './settleInput/finishInteractionCommit';
 import { readAlignedSnapshot } from './settleInput/readAlignedSnapshot';
+import { readDepartureSettings } from './settleInput/readDepartureSettings';
 import { refreshSources } from './settleInput/refreshSources';
 import { solveInputLayout } from './settleInput/solveInputLayout';
 import type { TraceListener } from './traceTypes';
@@ -285,6 +286,7 @@ export function settleInput(
       memory:
         resetPath === undefined || !baseline ? memory : clone(baseline.memory),
       committed: baseline?.committed ?? new Map<string, Reading>(),
+      departureSettings: baseline?.departureSettings,
       failedReadings: first.projection.readings,
       context,
       loadSnapshot: readAlignedSnapshot(
@@ -310,6 +312,7 @@ export function settleInput(
     nextInstance,
     memory,
     committed: first.projection.readings,
+    departureSettings: readDepartureSettings(work.fields, first.projection),
     context,
     loadSnapshot: readAlignedSnapshot(
       template,
@@ -444,6 +447,7 @@ export function settleInput(
     nextInstance,
     memory,
     committed,
+    departureSettings: readDepartureSettings(work.fields, last.projection),
     context,
     loadSnapshot: readAlignedSnapshot(
       template,

@@ -250,6 +250,11 @@ export interface State {
   };
   /** Previous commit's readings. */
   committed: Map<string, Reading>;
+  /** Exit settings selected for live instances in the last successful commit. */
+  departureSettings?: Map<
+    number,
+    Pick<Facets, 'inactiveValue' | 'inactiveValuePath' | 'unsetOnInactive'>
+  >;
   /** Recovery memory for the last complete failed sweep, separate from the successful baseline. */
   failedReadings?: Map<string, Reading>;
   /** Context used by this commit's gates and rules. */

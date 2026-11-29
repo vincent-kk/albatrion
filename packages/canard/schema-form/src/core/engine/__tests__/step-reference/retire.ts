@@ -71,7 +71,7 @@ export function retire(
     const { slot } = field;
     if (live.has(slot.id) || !start.get(slot.instance)?.isLive) continue;
     if (treated.some((path) => atOrBelow(path, field.path))) continue;
-    const facets = snapshot.selected.get(slot.id);
+    const facets = before?.departureSettings?.get(slot.instance);
     const inactiveValue = facets?.unsetOnInactive
       ? undefined
       : resolveInactiveSource(
