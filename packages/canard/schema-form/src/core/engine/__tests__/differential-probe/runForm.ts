@@ -1,0 +1,104 @@
+import { clone } from '@winglet/common-utils/object';
+import { getValue } from '@winglet/json/pointer';
+
+import { OutsideReferenceError } from '../step-reference/OutsideReferenceError';
+import { same } from '../step-reference/same';
+import type { State } from '../step-reference/types';
+import { compareBoundary } from './comparison/compareBoundary';
+import { createEngine } from './engine/createEngine';
+import { readPaths } from './engine/readPaths';
+import { runBoundary } from './engine/runBoundary';
+import type { spySettlement } from './engine/spySettlement';
+import { stepOperation } from './reference/stepOperation';
+import type { Difference, ProbeForm, ProbeOperation } from './types';
+
+/**
+ * Replay a form through both entry points while retaining the first rejection.
+ * @param form - Generated or focused authored workload.
+ * @param spies - Operation-scoped engine instrumentation owned by the test.
+ * @returns Differences and number of attempted public operations.
+ */
+export function runForm(
+  form: ProbeForm,
+  spies: ReturnType<typeof spySettlement>,
+) {
+  const differences: Difference[] = [];
+  const operations: ProbeOperation[] = [
+    { kind: 'load', value: form.data, context: form.context },
+    ...(form.operations ?? []),
+  ];
+  let previous: State | undefined;
+  let count = 0;
+  const work: ReturnType<typeof spies.read>[] = [];
+  const engine = createEngine(form);
+  try {
+    for (const operation of operations) {
+      const before = count ? readPaths(engine.root) : new Map();
+      const saved = clone(engine.root.outputValue);
+      form.bindEngine?.(engine.root);
+      engine.watch(engine.root);
+      for (const { node } of before.values()) engine.watch(node);
+      spies.begin();
+      const actual = runBoundary(engine, operation, count === 0, clone(saved));
+      const observedWork = spies.read();
+      work.push(observedWork);
+      form.bindEngine?.(undefined);
+      const started = performance.now();
+      const { result, intermediate } = stepOperation(
+        form,
+        previous,
+        operation,
+        saved,
+      );
+      if (performance.now() - started > 2000)
+        throw new Error(
+          'Reference operation exceeded time guard: ' + form.name,
+        );
+      const after = readPaths(engine.root);
+      differences.push(
+        ...compareBoundary(
+          count,
+          engine,
+          actual,
+          before,
+          after,
+          previous,
+          result,
+          intermediate,
+          observedWork.handlers,
+        ),
+      );
+      if ('kind' in operation && operation.kind === 'reload-output') {
+        if (!same(saved, engine.root.outputValue))
+          differences.push({
+            operation: count,
+            channel: 'saved output',
+            path: '',
+            engine: clone(engine.root.outputValue),
+            reference: saved,
+          });
+        for (const [path, { node }] of after) {
+          if (node.strategy !== 'terminal') continue;
+          const value = path === '' ? saved : getValue(saved, path);
+          if (value !== undefined && !same(node.source, value))
+            differences.push({
+              operation: count,
+              channel: 'saved source',
+              path,
+              engine: clone(node.source),
+              reference: value,
+            });
+        }
+      }
+      previous = result.state;
+      count++;
+    }
+    return { differences, operations: count, work };
+  } catch (error) {
+    if (!(error instanceof OutsideReferenceError)) throw error;
+    return { differences, operations: count + 1, outside: error.keyword, work };
+  } finally {
+    form.bindEngine?.(undefined);
+    for (const unwatch of engine.listeners.values()) unwatch();
+  }
+}

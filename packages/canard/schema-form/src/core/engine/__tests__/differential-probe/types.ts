@@ -1,0 +1,57 @@
+import type { FieldNode } from '@/schema-form/core/surface';
+
+import type { FormContext, Schema, Settlement } from '../step-reference/types';
+
+/** Caller actions that settle at one boundary. */
+export type Action =
+  | Settlement
+  | { kind: 'input'; path: string; value: unknown }
+  | { kind: 'clear'; path: string };
+
+/** Engine or reference input at a public delivery boundary. */
+export type ProbeOperation =
+  | Action
+  | { kind: 'batch'; writes: readonly Action[] }
+  | { kind: 'reload-output' };
+
+/** Same authored input and workload for both executions. */
+export interface ProbeForm {
+  /** Stable input identifier used to replay a failure. */
+  name: string;
+  /** Declarations passed unchanged to both executions. */
+  schema: Schema;
+  /** Initial data used at mount. */
+  data: unknown;
+  /** Initial form context, including fixture callbacks. */
+  context?: FormContext;
+  /** Ordered operations after mount. */
+  operations?: readonly ProbeOperation[];
+  /** Supplies the imperative callback witness with an engine-only entry. */
+  bindEngine?: (root: FieldNode | undefined) => void;
+}
+
+/** Per-address observations shared by both paths. */
+export interface PathReading {
+  /** Value returned through the node's own getter. */
+  value: unknown;
+  /** Effective types in declaration order. */
+  types: readonly unknown[];
+  /** Output emitted from this occurrence. */
+  output: unknown;
+}
+
+/** One independently comparable discrepancy. */
+export interface Difference {
+  /** Index in the operation log, including the initial load. */
+  operation: number;
+  /** Channel being compared. */
+  channel: string;
+  /** Affected occurrence, or root for form-wide observations. */
+  path: string;
+  /** Address of the getter when a nested value identifies the discrepancy. */
+  readAt?: string;
+  /** Engine observation. */
+  engine: unknown;
+  /** Model observation. */
+  reference: unknown;
+}

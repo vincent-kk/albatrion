@@ -1,0 +1,169 @@
+import { clone } from '@winglet/common-utils/object';
+
+import { observeEdge } from '../../step-reference/observeEdge';
+import { same } from '../../step-reference/same';
+import type { Result, State } from '../../step-reference/types';
+import type { createEngine } from '../engine/createEngine';
+import { readDiagnostics } from '../engine/readDiagnostics';
+import { readEdge } from '../engine/readEdge';
+import type { readPaths } from '../engine/readPaths';
+import type { runBoundary } from '../engine/runBoundary';
+import type { Difference } from '../types';
+import { isComparableSource } from './isComparableSource';
+import { valueDifferences } from './valueDifferences';
+
+/**
+ * Compare one published result and every consumer-observable path channel.
+ * @param index - Boundary index in the operation log.
+ * @param engine - Mounted engine and observers.
+ * @param engineBoundary - Engine batch reads and throwable.
+ * @param before - Subscribable engine occurrences at operation entry.
+ * @param after - Engine paths after delivery.
+ * @param previous - Previous reference commit.
+ * @param result - Current reference result.
+ * @param intermediate - Reference outputs read across batch member boundaries.
+ * @param handlerCounts - Actual handler invocations grouped by addressed path.
+ * @returns Observed differences, including named failures.
+ */
+export function compareBoundary(
+  index: number,
+  engine: ReturnType<typeof createEngine>,
+  engineBoundary: ReturnType<typeof runBoundary>,
+  before: ReturnType<typeof readPaths>,
+  after: ReturnType<typeof readPaths>,
+  previous: State | undefined,
+  result: Result,
+  intermediate: unknown[],
+  handlerCounts: Readonly<Record<string, number>>,
+): Difference[] {
+  const differences: Difference[] = [];
+  const referenceOutput = result.readings.get('')?.output;
+  const compare = (
+    channel: string,
+    path: string,
+    actual: unknown,
+    expected: unknown,
+  ) => {
+    if (!same(actual, expected))
+      differences.push({
+        operation: index,
+        path,
+        channel,
+        engine: actual,
+        reference: expected,
+      });
+  };
+  differences.push(
+    ...valueDifferences(
+      index,
+      'output',
+      '',
+      after.get('')?.output,
+      referenceOutput,
+    ),
+  );
+  compare('batch output', '', engineBoundary.intermediate, intermediate);
+  const inactive = new Map(
+    engine.root.inactiveValues.map(({ path, value }) => [path, clone(value)]),
+  );
+  const paths = new Set([
+    ...after.keys(),
+    ...result.readings.keys(),
+    ...inactive.keys(),
+  ]);
+  for (const path of paths) {
+    const actual = after.get(path);
+    const expected = result.readings.get(path);
+    compare('live', path, actual !== undefined, expected?.isLive === true);
+    if (actual && expected?.isLive) {
+      differences.push(
+        ...valueDifferences(index, 'value', path, actual.value, expected.value),
+      );
+      if (actual.node.type !== 'virtual')
+        compare('types', path, actual.types, expected.types);
+    } else if (
+      !actual &&
+      !expected?.isLive &&
+      isComparableSource(path, inactive, result.readings)
+    ) {
+      compare(
+        'inactive source',
+        path,
+        inactive.get(path),
+        expected?.keptSource,
+      );
+    }
+  }
+  const diagnostics = [
+    ...(result.errors ?? (result.error ? [result.error] : [])).map(
+      ({ members }) => ({
+        kind: 'budget',
+        members: members.map(({ path, schemaPath }) => ({ path, schemaPath })),
+      }),
+    ),
+    ...(result.failures ?? []).map(({ path, schemaPath }) => ({
+      kind: 'declaration',
+      members: [{ path, schemaPath }],
+    })),
+  ];
+  compare(
+    'failure',
+    '',
+    readDiagnostics(engine.reports, engineBoundary.error),
+    diagnostics,
+  );
+  const calls = new Map<string, number>();
+  for (const { path } of result.calls)
+    calls.set(path, (calls.get(path) ?? 0) + 1);
+  for (const path of new Set([...Object.keys(handlerCounts), ...calls.keys()]))
+    compare(
+      'handler count',
+      path,
+      handlerCounts[path] ?? 0,
+      calls.get(path) ?? 0,
+    );
+  const actualEdge = readEdge(engine, before, after);
+  for (const event of engine.deliveries) {
+    const committed = after.get(event.path);
+    if (event.reading && committed?.node === event.node)
+      compare('edge reads committed', event.path, event.reading, [
+        committed.value,
+        committed.output,
+      ]);
+  }
+  const expectedEdge = observeEdge(previous, result);
+  const subscribable = new Set(before.keys());
+  if (index === 0) subscribable.add('');
+  for (const channel of ['values', 'types', 'liveness'] as const) {
+    if (index === 0 && channel === 'liveness') continue;
+    const observed = actualEdge[channel];
+    const expected = expectedEdge[channel].filter((path) =>
+      channel !== 'liveness' ? subscribable.has(path) : path !== '',
+    );
+    for (const path of new Set([...observed, ...expected]))
+      if ((channel === 'liveness' && path !== '') || subscribable.has(path))
+        compare(
+          'edge ' + channel,
+          path,
+          observed.has(path),
+          expected.includes(path),
+        );
+  }
+  compare(
+    'onChange count',
+    '',
+    engine.changes.length,
+    expectedEdge.onChangeCount,
+  );
+  if (engine.changes.length === 1 && expectedEdge.onChangeCount)
+    differences.push(
+      ...valueDifferences(
+        index,
+        'onChange value',
+        '',
+        engine.changes[0],
+        referenceOutput,
+      ),
+    );
+  return differences;
+}
