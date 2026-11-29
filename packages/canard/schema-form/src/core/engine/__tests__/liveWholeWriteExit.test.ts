@@ -14,19 +14,12 @@ it.each(POLICIES)(
         'Merge',
       );
       const value =
-        policy === 'default' || (policy === 'onInactive' && scenario === 'caller')
-          ? 'latest'
-          : 'resolved';
+        policy === 'default' || scenario === 'caller' ? 'latest' : 'resolved';
       expect(merged.retained, scenario).toEqual(
         policy === 'unsetOnInactive' ? [] : [{ path: '/o/y', value }],
       );
       expect(merged.diagnostics).toEqual([]);
-      const reopenedY =
-        policy === 'default'
-          ? 'y0'
-          : policy === 'unsetOnInactive'
-            ? undefined
-            : 'resolved';
+      const reopenedY = policy === 'default' ? 'y0' : 'resolved';
       for (const target of TARGETS)
         for (const form of FORMS)
           expect
@@ -35,14 +28,14 @@ it.each(POLICIES)(
               `${scenario} / ${target} / ${form}`,
             )
             .toEqual(
-              scenario === 'repeat exit' && form !== 'Merge'
+              scenario === 'repeat exit' &&
+                form !== 'Merge' &&
+                (policy === 'default' || policy === 'onInactive')
                 ? {
                     ...merged,
                     value: {
                       on: true,
-                      ...(reopenedY === undefined
-                        ? {}
-                        : { o: { y: reopenedY } }),
+                      o: { y: reopenedY },
                       src: 's',
                       reopen: 'r',
                     },

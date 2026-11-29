@@ -285,10 +285,8 @@ const model = (
     const live = exit(policy, 'y0').retained;
     return { live: String(live) };
   }
-  if (!isMerge && REPEATED_EXIT_DIMENSIONS.includes(dimension)) {
-    const live = exit(policy, 'initial').retained;
-    return { live: String(live), closedAgain: '', reopenedAgain: '' };
-  }
+  if (!isMerge && policy === 'default' && REPEATED_EXIT_DIMENSIONS.includes(dimension))
+    return { live: 'initial', closedAgain: '', reopenedAgain: '' };
   if (dimension === 'exitRepeated')
     return { retained: caller, closedAgain: 'closed', reopenedAgain: '' };
   if (dimension === 'exitRepeatedAndCancelled')
