@@ -41,6 +41,8 @@ export type CommitInput =
       readonly baseline: SolvedBaseline;
       /** Selected complete solution, including reset predicates. */
       readonly solved: SolvedView;
+      /** Slots live in at least one completed solution through the selected checkpoint. */
+      readonly completedLiveSlots: ReadonlySet<string>;
       /** Working keys, marks and interaction flags at the selected checkpoint. */
       readonly memory: MemoryByInstance;
       /**
