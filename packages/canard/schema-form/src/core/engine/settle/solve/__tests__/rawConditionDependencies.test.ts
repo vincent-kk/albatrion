@@ -81,3 +81,121 @@ it('does not evaluate an inner condition when its enclosing clause is off', () =
   expect(reference.failures).toBeUndefined();
   expect(actual.evaluations.filter(({ error }) => error)).toEqual([]);
 });
+
+it('settles trailing omission before a raw type selector at an earlier position', () => {
+  const schema = {
+    type: 'object',
+    properties: {
+      t: { type: 'boolean' },
+      arr: {
+        type: 'array',
+        options: { omitTrailingEmpty: true },
+        prefixItems: [{ type: ['string', 'null'] }, { type: 'string' }],
+        allOf: [
+          {
+            controls: { active: './0 === null' },
+            prefixItems: [{ type: 'null' }],
+          },
+          {
+            prefixItems: [
+              {},
+              {
+                type: 'string',
+                controls: { derived: '../../t === true ? "x" : ""' },
+              },
+            ],
+          },
+        ],
+      },
+    },
+  };
+  const source = { t: false, arr: [null, 'x'] };
+  const loaded = step(schema, undefined, {
+    kind: 'load',
+    value: { ...source, t: true },
+  });
+  const reference = step(schema, loaded.state, { path: '/t', value: false });
+  const input = makeSolveInput(schema, source);
+  const expected = reference.readings.get('/arr/0')?.types;
+  expect(expected).toEqual(['string', 'null']);
+  for (const reversed of [false, true]) {
+    const actual = calculateSolution(input, reversed);
+    if (actual.kind !== 'solved') throw new Error('Expected complete solution');
+    expect(
+      [...actual.view.fields.values()].find(
+        ({ context }) => context.dataPath === '/arr/0',
+      )?.types,
+    ).toEqual(expected);
+  }
+});
+
+it('settles an exact target’s empty value option before reading its raw value', () => {
+  const schema = {
+    type: 'object',
+    properties: {
+      p: { type: ['string', 'number'] },
+      keep: { type: 'boolean' },
+    },
+    allOf: [
+      {
+        controls: { active: './p === ""' },
+        properties: { p: { type: 'string' } },
+      },
+      {
+        controls: { active: './keep' },
+        properties: { p: { options: { omitEmpty: false } } },
+      },
+    ],
+  };
+  const source = { p: '', keep: true };
+  const reference = step(schema, undefined, { kind: 'load', value: source });
+  expect(reference.readings.get('/p')?.types).toEqual(['string']);
+  const input = makeSolveInput(schema, source);
+  for (const reversed of [false, true]) {
+    const actual = calculateSolution(input, reversed);
+    if (actual.kind !== 'solved') throw new Error('Expected complete solution');
+    expect(
+      [...actual.view.fields.values()].find(
+        ({ context }) => context.dataPath === '/p',
+      )?.types,
+    ).toEqual(reference.readings.get('/p')?.types);
+  }
+});
+
+it('settles a containing array’s selected omission before reading its item raw', () => {
+  const schema = {
+    type: 'object',
+    properties: {
+      trim: { type: 'boolean' },
+      arr: {
+        type: 'array',
+        prefixItems: [{ type: ['string', 'null'] }],
+        allOf: [
+          {
+            controls: { active: './0 === null' },
+            prefixItems: [{ type: 'null' }],
+          },
+        ],
+      },
+    },
+    allOf: [
+      {
+        controls: { active: './trim' },
+        properties: { arr: { options: { omitTrailingEmpty: true } } },
+      },
+    ],
+  };
+  const source = { trim: true, arr: [null] };
+  const reference = step(schema, undefined, { kind: 'load', value: source });
+  expect(reference.readings.get('/arr/0')?.types).toEqual(['string', 'null']);
+  const input = makeSolveInput(schema, source);
+  for (const reversed of [false, true]) {
+    const actual = calculateSolution(input, reversed);
+    if (actual.kind !== 'solved') throw new Error('Expected complete solution');
+    expect(
+      [...actual.view.fields.values()].find(
+        ({ context }) => context.dataPath === '/arr/0',
+      )?.types,
+    ).toEqual(reference.readings.get('/arr/0')?.types);
+  }
+});
