@@ -1,0 +1,47 @@
+import type { SchemaFormError } from '@/schema-form/errors';
+
+import type {
+  DeclarationKey,
+  FieldPath,
+  InstanceId,
+  RuleInstance,
+} from './address';
+
+/** One evaluation occurrence. A later success clears only the same key's error. */
+export interface DeclarationEvaluation {
+  /** Authored declaration or condition-clause key. */
+  readonly declaration: DeclarationKey;
+  /** The field or host lifetime that owns the evaluation. */
+  readonly instance: InstanceId;
+  /** Target when the condition is evaluated separately for each target. */
+  readonly target?: {
+    readonly path: FieldPath;
+    readonly slot: string;
+    readonly instance?: InstanceId;
+  };
+  /** Latest failure, or absent to clear the occurrence's previous failure. */
+  readonly error?: SchemaFormError;
+}
+
+/** Exhaustion before an attempted action. Published error vocabulary is mapped at the edge. */
+export type BudgetFailure =
+  | {
+      /** The first changed evaluation that exceeds a loop member's allowance. */
+      readonly kind: 'loop';
+      /** Members of the exhausted component in authored order. */
+      readonly members: readonly RuleInstance[];
+    }
+  | {
+      /** The first expansion that exceeds an array occurrence's allowance. */
+      readonly kind: 'arrayExpansion';
+      /** Supplying formula, bound to the occurrence that reached the limit. */
+      readonly formula: RuleInstance;
+      /** Array occurrence whose position discovery exhausted the limit. */
+      readonly path: FieldPath;
+    }
+  | {
+      /** The first attempted 51st charge for an occurrence's lineage. */
+      readonly kind: 'lineage';
+      /** Repeated authored declaration and the involved lifetimes. */
+      readonly members: readonly RuleInstance[];
+    };

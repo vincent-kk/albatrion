@@ -1,0 +1,97 @@
+import type { FieldPath, InstanceId } from './address';
+import type { MemoryByInstance } from './fieldMemory';
+import type { ModelValue } from './modelData';
+import type { DeclarationEvaluation } from './settlementFailure';
+import type {
+  HandlerContext,
+  PublishedReadings,
+  SolvedBaseline,
+  SolvedView,
+} from './solvedState';
+import type { FieldSource } from './sourceState';
+
+/** Departure resolver whose registration follows the field lifetime. */
+export interface ExitResolver {
+  /** Lifetime that owns the registration. */
+  readonly instance: InstanceId;
+  /** A defined result replaces the kept source. Reads are from the last commit. */
+  readonly resolver: (value: ModelValue, context: HandlerContext) => ModelValue;
+}
+
+/** Scoped store edit owned by commit, with the policy that permits it. */
+export interface CommitSourceEdit {
+  /** Store binding and the exact source to persist at that binding. */
+  readonly source: FieldSource;
+  /** Reason that restricts this edit to a commit rule. */
+  readonly reason: 'restoreCallerSource' | 'departure' | 'emptyItem';
+}
+
+/** Exactly one commit outcome. The operation has already selected its checkpoint. */
+export type CommitInput =
+  | {
+      /** A completed solution, including the first-solution checkpoint. */
+      readonly kind: 'solved';
+      /** Last successful commit, retained independently of working records. */
+      readonly baseline: SolvedBaseline;
+      /** Selected complete solution, including reset predicates. */
+      readonly solved: SolvedView;
+      /** Working keys, marks and interaction flags at the selected checkpoint. */
+      readonly memory: MemoryByInstance;
+      /** Store at the selected checkpoint after applying its derived advances. */
+      readonly sources: readonly FieldSource[];
+      /** Store immediately after the caller input, before automatic rules. */
+      readonly callerSources: readonly FieldSource[];
+      /** Resolver registrations in authored or registration order. */
+      readonly resolvers: readonly ExitResolver[];
+      /** Scope of any load for this commit. */
+      readonly loadScopes: readonly FieldPath[];
+      /** Effective input option controlling departure replacements. */
+      readonly disableAutomaticWrites: boolean;
+    }
+  | {
+      /** The operation has already restored caller-only sources and incoming memory. */
+      readonly kind: 'firstSolveFailed';
+      /** Last complete sweep, published until a later successful commit. */
+      readonly diagnostic: PublishedReadings;
+    };
+
+/** Persistence owned by commit. Ordinary source writes are handled by the operation. */
+export type CommitChanges =
+  | {
+      /** Always replaces the last successful baseline and clears any diagnostic view. */
+      readonly kind: 'solved';
+      /** Stored last successful baseline for the next operation. */
+      readonly baseline: SolvedBaseline;
+      /** Committed memory with inactive keys and marks forgotten. */
+      readonly memory: MemoryByInstance;
+      /** Exact store edits selected by the permitted commit rules. */
+      readonly sources: readonly CommitSourceEdit[];
+    }
+  | {
+      /** Publishes diagnostic readings while preserving the last successful baseline and memory. */
+      readonly kind: 'firstSolveFailed';
+      /** Stored diagnostic view used by the edge and public reads. */
+      readonly diagnostic: PublishedReadings;
+    };
+
+/** Output forwarded to the edge after the commit has stored its fields. */
+export interface CommitResult {
+  /** Public endpoint for value, output, type and liveness comparisons. */
+  readonly published: PublishedReadings;
+  /** Clears to map by identity to final paths at the enclosing batch or feedback edge. */
+  readonly clearedInteractions: readonly InstanceId[];
+  /** Outcomes from evaluating commit predicates and resolvers. */
+  readonly evaluations: readonly DeclarationEvaluation[];
+}
+
+/**
+ * Apply and store the selected commit rules.
+ * @param input - Completed settlement checkpoint or failed-first-solve diagnostic
+ * @param storeCommit - Capability restricted to storing commit fields and permitted source edits
+ * @returns A committed public endpoint and facts the edge needs for later delivery
+ * @remarks The engine test "only commit rules can edit sources during commit" guards the adapter.
+ */
+export type Commit = (
+  input: CommitInput,
+  storeCommit: (changes: CommitChanges) => void,
+) => CommitResult;

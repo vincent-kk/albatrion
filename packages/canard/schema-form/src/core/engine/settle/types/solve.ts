@@ -1,0 +1,122 @@
+import type { Blueprint } from '../../blueprint';
+import type {
+  DeclarationKey,
+  FieldPath,
+  InstanceId,
+  RuleInstance,
+} from './address';
+import type { DerivedKey, MemoryByInstance } from './fieldMemory';
+import type { ModelData, ModelValue } from './modelData';
+import type { BudgetFailure, DeclarationEvaluation } from './settlementFailure';
+import type {
+  PublishedReadings,
+  SolvedBaseline,
+  SolvedView,
+} from './solvedState';
+import type { FieldSource, LoadProtection } from './sourceState';
+
+/** One operation's inherited and spent counts; entries use the lifetime and authored key. */
+export interface LineageCounts {
+  /** Mount-local identity, which can be retired within this operation. */
+  readonly instance: InstanceId;
+  /** Counts remain available after a temporary departure. */
+  readonly counts: ReadonlyMap<DeclarationKey, number>;
+}
+
+/** A newly allocated lifetime and the causes whose count maxima it inherits. */
+export interface CreatedInstance {
+  /** Installed slot with a canonically allocated identity. */
+  readonly source: FieldSource & { readonly instance: InstanceId };
+  /** Causative effective writes, identified by the operation's write ordinals. */
+  readonly writeOrdinals: readonly number[];
+  /** Materializations or formula proposals that contributed inherited lineage. */
+  readonly demands: readonly RuleInstance[];
+}
+
+/** Advance of a held formula's memory and optional source, applied by the operation. */
+export interface DerivedAdvance {
+  /** Field lifetime whose key or raw source changes. */
+  readonly instance: InstanceId;
+  /** Undefined clears the key. A throwing evaluation emits no advance for its held key. */
+  readonly key: DerivedKey | undefined;
+  /** Present only for a defined effective source proposal; null is a valid value. */
+  readonly value?: Exclude<ModelValue, undefined>;
+}
+
+/** Result of one Solve, including evaluation updates in order for occurrence failure tracking. */
+export type SolveResult = Readonly<{
+  /** Evaluation outcomes, including successful attempts that clear earlier failures. */
+  readonly evaluations: readonly DeclarationEvaluation[];
+}> &
+  (
+    | {
+        /** A completed solution may be passed to reactions. */
+        readonly kind: 'solved';
+        /** Complete view for reactions and commit. */
+        readonly view: SolvedView;
+        /** Lifetimes with changed computed readings, shape or selection, including exits. */
+        readonly changed: readonly InstanceId[];
+        /** Effective formula results and memory advances for the completed solution. */
+        readonly derivedAdvance: readonly DerivedAdvance[];
+        /** Ordered lineage changes. A recursive demand is charged before its resulting creation. */
+        readonly lineageAdvances: readonly (
+          | { readonly kind: 'created'; readonly instance: CreatedInstance }
+          | { readonly kind: 'charged'; readonly demand: RuleInstance }
+        )[];
+        /** Next free mount-local identity after the completed solve. */
+        readonly nextInstance: InstanceId;
+      }
+    | {
+        /** A failed solve cannot be passed to reactions as a complete solution. */
+        readonly kind: 'budget';
+        /** Cause and participants of the exhausted allowance. */
+        readonly failure: BudgetFailure;
+        /** Last complete sweep, for the public boundary if the first Solve failed. */
+        readonly diagnostic: PublishedReadings;
+      }
+  );
+
+/** Read-only data and pure providers sufficient to evaluate one solution. */
+export interface SolveInput {
+  /** Canonical compiled declarations and pure evaluators for this mounted schema. */
+  readonly blueprint: Blueprint;
+  /** Current form context, including authored pure functions. */
+  readonly context: Readonly<Record<string, ModelData>>;
+  /** The installed store after this step's writes. */
+  readonly sources: readonly FieldSource[];
+  /** Working keys and flags immediately before evaluation. */
+  readonly memory: MemoryByInstance;
+  /** Previous complete solution. An empty observation is used at first mount. */
+  readonly previous: SolvedBaseline;
+  /** Next mount-local identity before discovery. */
+  readonly nextInstance: InstanceId;
+  /** Effective whole-write scopes that invalidate descendant formula keys. */
+  readonly invalidatedAncestors: readonly FieldPath[];
+  /** Working writes covering new places, including paths with no live node yet. */
+  readonly provenance: readonly {
+    /** Working scope stamped by this effective write. */
+    readonly path: FieldPath;
+    /** Write ordinal used when returning a newly installed lifetime. */
+    readonly writeOrdinal: number;
+    /** Actual supplied positions that do not incur a recursive declaration charge. */
+    readonly suppliedPaths: readonly FieldPath[];
+    /** Counts inherited from this write, allowing discovery within this Solve to charge correctly. */
+    readonly inheritedCounts: ReadonlyMap<DeclarationKey, number>;
+  }[];
+  /** Inherited and locally spent counts before Solve tests a recursive demand. */
+  readonly lineage: readonly LineageCounts[];
+  /** Scoped load anchors, when this operation is a load. */
+  readonly load?: LoadProtection;
+  /** Effective input mode, with comparison keys still advancing when writes are off. */
+  readonly disableAutomaticWrites: boolean;
+  /** Optional pure schema predicate. Its absence admits neither branch of an if. */
+  readonly predicate?: (condition: ModelData, value: ModelValue) => boolean;
+}
+
+/**
+ * Calculate one complete solution or the last sweep at exhaustion.
+ * @param input - Installed store, working memory and previous solution from one mount
+ * @returns The computed view and its advances, or the diagnostic sweep and budget cause
+ * @remarks The engine test "Solve leaves installed sources untouched" guards record adapters.
+ */
+export type Solve = (input: SolveInput) => SolveResult;

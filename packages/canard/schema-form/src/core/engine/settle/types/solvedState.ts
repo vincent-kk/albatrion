@@ -1,0 +1,129 @@
+import type { PropertyDeclaration, SchemaTypeName } from '../../blueprint';
+import type { InjectToContext } from '../../types/controls';
+import type {
+  DeclarationKey,
+  FieldPath,
+  InstanceId,
+  RuleInstance,
+} from './address';
+import type { ModelData, ModelValue, PureFunction } from './modelData';
+
+/** Read-only context of this exact solved observation, including effective metadata. */
+export type HandlerContext = Omit<
+  Readonly<InjectToContext<ModelData>>,
+  'context' | 'parentValue' | 'rootValue'
+> & {
+  /** Emitted parent reading, or null at the root. */
+  readonly parentValue: ModelValue;
+  /** Emitted root reading of the same completed solution. */
+  readonly rootValue: ModelValue;
+  /** Form context of the same solution, detached before a user call. */
+  readonly context: Readonly<Record<string, ModelData>>;
+};
+
+/** One attached authored handler with its declaration order and snapped argument metadata. */
+export interface InjectAttachment {
+  /** Instance and authored declaration that identify this firing. */
+  readonly rule: RuleInstance;
+  /** Lexicographic authored rank rebound to the occurrence. */
+  readonly order: PropertyDeclaration['order'];
+  /** Collection preorder breaks ties in authored rank. */
+  readonly preorder: PropertyDeclaration['id'];
+  /** Nested array positions break ties for repeated instances of an authored rule. */
+  readonly arrayPositions: readonly number[];
+  /** Synchronous pure handler. Pass an isolated snapshot of every data argument. */
+  readonly handler: (value: ModelValue, context: HandlerContext) => unknown;
+  /** Value metadata, schema and form context from the same solved state. */
+  readonly context: HandlerContext;
+}
+
+/** Settings chosen for a field in the corresponding solved state. */
+export interface DepartureSettings {
+  /** Own setting exists even if it supplies neither a clear nor a replacement. */
+  readonly hasOwnSetting: boolean;
+  /** Selected unset control, ready to evaluate against the preceding commit if needed. */
+  readonly unsetOnInactive?: boolean | PureFunction;
+  /** Selected replacement value or compiled resolver. */
+  readonly inactiveValue?: ModelValue | PureFunction;
+}
+
+/** Per-lifetime reading sufficient for delivery, reaction comparison and departures. */
+export interface FieldReading {
+  /** Stable lookup key within this mount, even if the path changed. */
+  readonly instance: InstanceId;
+  /** Parent lifetime in this observation, used for inherited departures. */
+  readonly parent?: InstanceId;
+  /** Absolute data address in this observation. */
+  readonly path: FieldPath;
+  /** Selected authored contributions by canonical occurrence. */
+  readonly declarations: readonly DeclarationKey[];
+  /** Effective accepted types, including null where selected. */
+  readonly types: readonly SchemaTypeName[];
+  /** Local reading, including a virtual group's tuple. */
+  readonly value: ModelValue;
+  /** Reading of this path in the root output, absent for omitted and virtual addresses. */
+  readonly output: ModelValue;
+  /** Attached injection occurrence keys, even if the handlers returned no writes. */
+  readonly injectDeclarations: readonly DeclarationKey[];
+  /** Last selected settings with explicit presence, needed only while live. */
+  readonly departure: DepartureSettings;
+  /** Schema and value metadata required if this lifetime departs. */
+  readonly context: HandlerContext;
+}
+
+/** Frozen public readings. Missing lifetime entries are inactive, even at a reused address. */
+export interface PublishedReadings {
+  /** Root output captured independently of subsequent calculation. */
+  readonly output: ModelValue;
+  /** All live per-instance readings of this boundary. */
+  readonly fields: readonly FieldReading[];
+}
+
+/** Previous successful commit, previous Solve, or the state a layer last read. */
+export interface SolvedBaseline extends PublishedReadings {
+  /** Form context at this boundary, including the context of a field that later leaves. */
+  readonly context: Readonly<Record<string, ModelData>>;
+}
+
+/** Candidate from the current selection, with a place the operation can fill. */
+export interface DefaultPlace {
+  /** Declaring rule and the field lifetime whose mark is consumed. */
+  readonly rule: RuleInstance;
+  /** Active field address. */
+  readonly path: FieldPath;
+  /** Defined winning value. Presence without a value does not create a candidate. */
+  readonly value: Exclude<ModelValue, undefined>;
+  /** Declaration rank rebound to this occurrence. */
+  readonly order: PropertyDeclaration['order'];
+  /** Stable order for equal ranks. */
+  readonly preorder: PropertyDeclaration['id'];
+  /** Nested array position vector for repeated instances. */
+  readonly arrayPositions: readonly number[];
+}
+
+/** Default-choice edge after binding actual paths, including latent default-capable places. */
+export interface DefaultDependency {
+  /** Default or ancestor selection that can wait on the prerequisite. */
+  readonly waiting: FieldPath;
+  /** Field whose default can change that selection through the solve read relation. */
+  readonly prerequisite: FieldPath;
+}
+
+/**
+ * Complete solution projected as data. It exposes neither mutable records nor write callbacks.
+ * The engine test "reactions cannot mutate the solved view" checks runtime aliases.
+ */
+export interface SolvedView extends SolvedBaseline {
+  /** Defaults with fillable places under this solution's load protection. */
+  readonly defaultPlaces: readonly DefaultPlace[];
+  /** Default-choice dependencies with latent places and selector influences included. */
+  readonly defaultDependencies: readonly DefaultDependency[];
+  /** Live attachments in this solution, including virtual fields. */
+  readonly injects: readonly InjectAttachment[];
+  /** Attached reset predicates with their solved occurrence binding. */
+  readonly resetInteraction: readonly {
+    readonly rule: RuleInstance;
+    readonly predicate: boolean | PureFunction;
+    readonly context: HandlerContext;
+  }[];
+}
