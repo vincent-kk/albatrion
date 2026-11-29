@@ -130,26 +130,30 @@ export function compileSchema(
       ({ fragment, controlGroup, reference }) =>
         !fragment && !controlGroup && !reference,
     );
-    if (
-      isItem &&
-      shapes.length > 1 &&
-      shapes.every(({ conditions }) => conditions.length > 0)
-    ) {
-      const kinds = shapes.flatMap(({ schema }) => {
-        const hint = branchTypeHint(schema);
-        const types = compileFacets(
-          hint,
-          next,
-          append(source.schemaPath, 'controls'),
-        ).types;
-        if (types) return itemFoldKey(types);
-        if (schema.properties !== undefined) return 'object';
-        if (schema.items !== undefined || schema.prefixItems !== undefined)
-          return 'array';
-        return [];
-      });
-      const folds = [...new Set(kinds)];
-      if (folds.length > 1) {
+    if (isItem) {
+      const kinds = [...shapes]
+        .sort((left, right) => comparePosition(left.rank, right.rank))
+        .map(({ schema }) => {
+          const hint = branchTypeHint(schema);
+          const types = compileFacets(
+            hint,
+            next,
+            append(source.schemaPath, 'controls'),
+          ).types;
+          if (types) return itemFoldKey(types);
+          if (schema.properties !== undefined) return 'object';
+          if (schema.items !== undefined || schema.prefixItems !== undefined)
+            return 'array';
+          return undefined;
+        });
+      const first = kinds[0];
+      template.inactiveItemKind =
+        first === 'object' || first === 'array' ? first : 'leaf';
+      const folds = [...new Set(kinds.filter((kind) => kind !== undefined))];
+      if (
+        folds.length > 1 &&
+        shapes.every(({ conditions }) => conditions.length > 0)
+      ) {
         template.itemFolds = folds;
         hasItemFolds = true;
       }

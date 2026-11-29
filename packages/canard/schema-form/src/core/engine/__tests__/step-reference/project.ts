@@ -1,6 +1,7 @@
 import { hasOwnProperty } from '@winglet/common-utils/lib';
 
 import { append } from './append';
+import { arrayItemTemplate } from './arrayItemTemplate';
 import { canonicalValue } from './canonicalValue';
 import { isArrayLeaf } from './isArrayLeaf';
 import { isArrayTemplate } from './isArrayTemplate';
@@ -16,6 +17,7 @@ import type {
   Kind,
   MaterializationDemand,
   Reading,
+  Template,
   Value,
 } from './types';
 
@@ -339,7 +341,12 @@ export function project(fields: Field[], effects: Effects): Projection {
         const child = items.get(index);
         if (!child) return Array.isArray(input) ? (input[index] ?? null) : null;
         return child.output === undefined
-          ? emptyPosition(child.types)
+          ? emptyPosition(
+              child.types,
+              child.isLive
+                ? undefined
+                : arrayItemTemplate(field.template, index)?.inactiveItemKind,
+            )
           : child.output;
       });
     } else if (input === undefined && emptyArray) {
@@ -387,13 +394,17 @@ export function project(fields: Field[], effects: Effects): Projection {
 /**
  * Supply the empty value of the selected kind for a position that still exists.
  * @param types - Current allowed kinds of the item.
+ * @param inactiveKind - First authored candidate's kind when no candidate is live.
  * @returns Empty container for an unambiguous container type, or null.
  */
-function emptyPosition(types: readonly Kind[]): Value {
+function emptyPosition(
+  types: readonly Kind[],
+  inactiveKind: Template['inactiveItemKind'],
+): Value {
   const kinds = types.filter((type) => type !== 'null');
-  if (kinds.length !== 1) return null;
-  if (kinds[0] === 'object') return {};
-  if (kinds[0] === 'array') return [];
+  const kind = inactiveKind ?? (kinds.length === 1 ? kinds[0] : 'leaf');
+  if (kind === 'object') return {};
+  if (kind === 'array') return [];
   return null;
 }
 

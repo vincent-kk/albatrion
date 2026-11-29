@@ -160,6 +160,8 @@ export interface Template {
   properties: Map<string, Template>;
   /** Fixed positional schemas, present even without a supplied array. */
   prefixItems?: Template[];
+  /** Placeholder kind of the first authored candidate at an item position. */
+  inactiveItemKind?: 'object' | 'array' | 'leaf';
   /** Template used for list positions after the fixed prefix. */
   items?: Template;
   /** Selectors declared at the current host, applied in authored order. */
