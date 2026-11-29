@@ -416,6 +416,15 @@ export function step(
       if (origin === 'inject' && value === undefined) continue;
       const isMerge = 'merge' in write && write.merge === true;
       const next = isMerge ? mergeValue(output, value) : value;
+      if (origin !== 'reset' && same(output, next)) {
+        const unapplied =
+          !current && baseline?.failedReadings
+            ? fields.find((field) => field.path === path)
+            : undefined;
+        if (!unapplied) continue;
+        const raw = keptSource(unapplied.slot, true);
+        if (same(raw, isMerge ? mergeValue(raw, value) : value)) continue;
+      }
       const targets = isMerge ? mergeTargets(path, value) : [path];
       const patch = isMerge ? workingOutput(template, value) : undefined;
       for (const target of targets) {
@@ -432,15 +441,6 @@ export function step(
             isArrayTemplate(field.template))
         )
           whole.add(target);
-      }
-      if (origin !== 'reset' && same(output, next)) {
-        const unapplied =
-          !current && baseline?.failedReadings
-            ? fields.find((field) => field.path === path)
-            : undefined;
-        if (!unapplied) continue;
-        const raw = keptSource(unapplied.slot, true);
-        if (same(raw, isMerge ? mergeValue(raw, value) : value)) continue;
       }
       const inherited =
         'lineage' in write ? write.lineage : new Map<number, number>();

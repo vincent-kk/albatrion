@@ -46,7 +46,7 @@ it('a failed first Solve preserves the successful comparison baseline', () => {
   expect(rewritten.readings.get('/p')?.keptSource).toBe(42);
 });
 
-it('whole-write staleness is independent of earlier leaf writes', () => {
+it('drops an equal whole write before invalidating its derived descendants', () => {
   const one: Schema = {
     type: 'number',
     controls: {
@@ -83,11 +83,14 @@ it('whole-write staleness is independent of earlier leaf writes', () => {
       ],
     },
   ];
-  for (const schema of [schemaA, schemaB]) {
+  for (const { schema, derived } of [
+    { schema: schemaA, derived: 10 },
+    { schema: schemaB, derived: 999 },
+  ]) {
     let result: Result | undefined;
     for (const operation of ops)
       result = step(schema, result?.state, operation);
-    expect(result?.readings.get('/box')?.output).toEqual({ a: 2, c: 10 });
+    expect(result?.readings.get('/box')?.output).toEqual({ a: 2, c: derived });
   }
 });
 
