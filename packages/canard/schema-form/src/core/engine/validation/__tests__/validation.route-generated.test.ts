@@ -239,7 +239,7 @@ const pinnedExtraNested: Readonly<Record<string, number>> = {
   'ajv8-2020-separate': 5,
 };
 
-it('delivers every real issue at an undefined position to the nearest node and pins extra nested issues by validator configuration', async () => {
+it('delivers every reported truth issue at an undefined position and pins extra nested issues by validator configuration', async () => {
   const extraByConfig: Record<string, number> = {};
   for (const config of routeOracleValidators) {
     const { nestedDifferences } = await observe(config);
