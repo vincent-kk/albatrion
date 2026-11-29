@@ -3,8 +3,12 @@ import { createRef } from 'react';
 import { act, cleanup, render } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
 
-import { Form, ValidationMode, isArrayNode } from '../../../../index';
-import type { FormHandle, JSONSchema } from '../../../../index';
+import { Form } from '@/schema-form/components/Form';
+import type { FormHandle } from '@/schema-form/components/Form';
+import { isArrayNode } from '@/schema-form/core/surface';
+import type { JSONSchema } from '@/schema-form/types';
+
+import { ValidationMode } from '../../types/state';
 
 afterEach(cleanup);
 
