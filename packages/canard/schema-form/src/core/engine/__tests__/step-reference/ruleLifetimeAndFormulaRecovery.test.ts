@@ -3,6 +3,30 @@ import { expect, it } from 'vitest';
 import { play } from './play';
 import { step } from './step';
 
+it('recomputes a formula after fifty-one independent defaults without a reaction charge', () => {
+  const properties = Object.fromEntries(
+    Array.from({ length: 51 }, (_, index) => [
+      'p' + index,
+      { type: 'number', default: 1 },
+    ]),
+  );
+  const result = play(
+    {
+      properties: {
+        inputs: { type: 'object', properties },
+        d: {
+          type: 'number',
+          controls: { derived: 'Object.keys(../inputs ?? {}).length' },
+        },
+      },
+    },
+    {},
+  );
+  expect(result.error).toBeUndefined();
+  expect(result.failures).toBeUndefined();
+  expect(result.readings.get('/d')?.output).toBe(51);
+});
+
 it('lineage does not charge a different declaration', () => {
   const properties = Object.fromEntries(
     Array.from({ length: 51 }, (_, index) => [

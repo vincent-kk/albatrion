@@ -25,6 +25,50 @@ it('observes the net changed paths and root delivery of a batch', () => {
   expect(observeEdge(after.state, after).onChangeCount).toBe(0);
 });
 
+it('delivers the diagnostic sweep as the published end of a batch', () => {
+  const schema = {
+    properties: {
+      p: { type: ['string', 'number'] },
+      copy: { type: ['string', 'number'], controls: { derived: '../p' } },
+    },
+    allOf: [
+      {
+        controls: { active: './copy === "42"' },
+        properties: { p: { type: 'number' } },
+      },
+    ],
+  };
+  const before = play(schema, { p: 'hi' });
+  const after = step(schema, before.state, {
+    kind: 'batch',
+    writes: [{ path: '/p', value: '42' }],
+  });
+  expect(before.readings.get('')?.output).toEqual({ p: 'hi', copy: 'hi' });
+  expect(after.error?.kind).toBe('solve');
+  expect(after.state.committed).toEqual(before.readings);
+  expect(after.state.failedReadings).toEqual(after.readings);
+  expect(after.readings.get('')?.output).toEqual({ p: '42', copy: 42 });
+  for (const path of ['/p', '/copy']) {
+    expect(before.readings.get(path)).toMatchObject({
+      value: 'hi',
+      isLive: true,
+      types: ['string', 'number'],
+    });
+    expect(after.readings.get(path)).toMatchObject({
+      value: path === '/p' ? '42' : 42,
+      isLive: true,
+      types: ['string', 'number'],
+    });
+  }
+  expect(observeEdge(before.state, after)).toEqual({
+    values: ['', '/p', '/copy'],
+    liveness: [],
+    types: [],
+    interactionResets: [],
+    onChangeCount: 1,
+  });
+});
+
 it('observes liveness and type changes without a root output change', () => {
   const schema = {
     properties: {
