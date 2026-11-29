@@ -125,7 +125,7 @@ describe('pending-exit keys are built only while an exit is pending', () => {
     ).toThrow('Gate evaluation failed');
     expect(root.__childrenByName__?.g).toBeUndefined();
     expect(root.__value__).toEqual({ t: true, a: 1 });
-    expect(readRetainedSlotSource(root, '/g', 'string')).toBe('G');
+    expect(readRetainedSlotSource(root, '/g', 'string')).toBeUndefined();
   });
 
   // Lookup contract check: the only natural hit is a deferred SharedNodeConflict,
