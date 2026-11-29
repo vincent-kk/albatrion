@@ -1,9 +1,9 @@
 import { fillScenes } from '@/schema-form/core/__tests__/boundary-scenes/fixtures/scenes/fills';
+import { rewrittenDerivedTargetEntries } from '@/schema-form/core/engine/settle/__tests__/fixtures/requirements/rewrittenDerivedTargets';
 import type { FieldNode } from '@/schema-form/core/surface';
 
 import { defaultPlacements } from '../../step-reference/defaultPlacements';
 import { liveRuleSchema } from '../../step-reference/liveRuleSchema';
-import { rewrittenDerivedTargetEntries } from '../../step-reference/scene-comparison/requirement-snapshot/rewrittenDerivedTargets';
 import type { ProbeForm } from '../types';
 
 /** Number used as a field in focused forms. */
@@ -59,7 +59,7 @@ export function settlementForms(seed: number): ProbeForm[] {
       data: { input: seed, result: 90 },
       operations: [
         { path: '/input', value: seed + 2 },
-        { kind: 'reset', path: '' },
+        { kind: 'form-reset', value: { input: seed, result: 90 } },
       ],
     },
     {

@@ -79,6 +79,7 @@ export function runForm(
           result,
           intermediate,
           observedWork.handlers,
+          form.identityPaths,
         ),
       );
       if ('kind' in operation && operation.kind === 'reload-output') {

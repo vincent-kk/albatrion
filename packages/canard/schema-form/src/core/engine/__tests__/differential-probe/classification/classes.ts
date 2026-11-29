@@ -15,6 +15,7 @@ export const deliberateClasses = [
   'throw-changes-nothing',
   'union-view',
   'whole-write-keeps-hidden',
+  'write-creates-null-ancestor',
 ] as const;
 
 /** Findings about today's engine with an independent executable witness. */
@@ -22,11 +23,11 @@ export const engineDefectClasses = [
   'handler-mutates-shared-input',
   'recursive-reference-admission',
   'tuple-omits-declared-position',
+  'virtual-handler-reads-absent',
 ] as const;
 
 /** All classes that a comparable observation can inhabit. */
 export type DifferenceClass =
   | (typeof deliberateClasses)[number]
   | (typeof engineDefectClasses)[number]
-  | 'reference-hole'
   | 'unregistered';

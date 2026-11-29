@@ -13,13 +13,8 @@ import type { Action } from '../types';
  * Submit one action through a public node or the Form binding.
  * @param root - Mounted engine root.
  * @param action - Action from the probe workload.
- * @param snapshot - Latest whole-form load input for form reset.
  */
-export function applyAction(
-  root: FieldNode,
-  action: Action,
-  snapshot: unknown,
-): void {
+export function applyAction(root: FieldNode, action: Action): void {
   const option =
     'automatic' in action
       ? action.automatic === 'off'
@@ -29,7 +24,7 @@ export function applyAction(
           : undefined
       : undefined;
   if ('kind' in action) {
-    if (action.kind === 'load') {
+    if (action.kind === 'load' || action.kind === 'form-reset') {
       reloadFieldNodeForm(root, action.value, option);
       return;
     }
@@ -53,8 +48,7 @@ export function applyAction(
   }
   switch (action.kind) {
     case 'reset':
-      if (path === '') reloadFieldNodeForm(root, snapshot, option);
-      else node.resetSubtree();
+      node.resetSubtree();
       return;
     case 'input':
       writeFieldNodeInput(node, action.value, option);

@@ -93,12 +93,6 @@ export const differenceRegistry: Readonly<
       '8d94332e736fe49ffbe926d3b2801993b862ec4b377336dfb3c1e55b587798ef',
     witness: { form: 'recursive-reference', operation: 0 },
   },
-  'reference-hole': {
-    forms: 6,
-    signature:
-      'db6097390670fed502ec48c857b1ffee382170da3bedae58a622b0804e77b5d6',
-    witness: { form: 'inactive-array-null', operation: 1 },
-  },
   'rules-after-defaults': {
     forms: 1,
     signature:
@@ -118,16 +112,28 @@ export const differenceRegistry: Readonly<
     witness: { form: 'fixed-tuple', operation: 0 },
   },
   'union-view': {
+    forms: 3,
+    signature:
+      'fa85eab8b2ee7b0cf09132076b48b276f74a8215240f708ddf2cacd3f5ab0405',
+    witness: { form: 'union-source', operation: 1 },
+  },
+  'virtual-handler-reads-absent': {
     forms: 1,
     signature:
-      'aa9e8269f0145361b82dce1095cee8c4842a09f5e372075ab985331a33084b9d',
-    witness: { form: 'union-source', operation: 1 },
+      'a90fd37fcb0fc01847ed857ede41e853631cdabab0f2613d2621110abf24a6f1',
+    witness: { form: 'virtual-handler-tuple', operation: 0 },
   },
   'whole-write-keeps-hidden': {
     forms: 1,
     signature:
       'c2630b29af7bf72b7d4e279b62d56bedebf586f0b9e5cfd8b0e3e574962421fd',
     witness: { form: 'whole-write-omits-hidden', operation: 2 },
+  },
+  'write-creates-null-ancestor': {
+    forms: 1,
+    signature:
+      'cc1c1f07beba8bb773b15601fd0905190fbaa01c4d5a63d99e0745c682b20c84',
+    witness: { form: 'automatic-write-under-null', operation: 1 },
   },
 };
 

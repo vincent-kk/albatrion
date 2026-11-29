@@ -5,6 +5,7 @@ import type { FormContext, Schema, Settlement } from '../step-reference/types';
 /** Caller actions that settle at one boundary. */
 export type Action =
   | Settlement
+  | { kind: 'form-reset'; value: unknown }
   | { kind: 'input'; path: string; value: unknown }
   | { kind: 'clear'; path: string };
 
@@ -26,6 +27,8 @@ export interface ProbeForm {
   context?: FormContext;
   /** Ordered operations after mount. */
   operations?: readonly ProbeOperation[];
+  /** Addresses whose lifetime is observable across consecutive live boundaries. */
+  identityPaths?: readonly string[];
   /** Supplies the imperative callback witness with an engine-only entry. */
   bindEngine?: (root: FieldNode | undefined) => void;
 }

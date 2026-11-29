@@ -30,7 +30,10 @@ export function inspectForm(form: ProbeForm, difference: Difference) {
   const writePath =
     operation && 'path' in operation ? operation.path : undefined;
   const isLoad =
-    action === 'load' || action === 'reset' || action === 'reload-output';
+    action === 'load' ||
+    action === 'form-reset' ||
+    action === 'reset' ||
+    action === 'reload-output';
   const load = isRecord(form.data) ? form.data : {};
   const fragments = isArray(root.allOf) ? root.allOf.filter(isRecord) : [];
   const onPath = (name: string) =>

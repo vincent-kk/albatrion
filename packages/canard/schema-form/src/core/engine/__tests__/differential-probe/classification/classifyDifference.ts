@@ -2,6 +2,8 @@ import type { Difference, ProbeForm } from '../types';
 import type { DifferenceClass } from './classes';
 import { classifyKnownLimit } from './classifyKnownLimit';
 import { inspectForm } from './inspectForm';
+import { classifyConditionalKinds } from './rules/classifyConditionalKinds';
+import { classifyContainerWrites } from './rules/classifyContainerWrites';
 import { classifyInitialDefaults } from './rules/classifyInitialDefaults';
 import { classifyLoadProtection } from './rules/classifyLoadProtection';
 import { classifyStateRules } from './rules/classifyStateRules';
@@ -22,6 +24,8 @@ export function classifyDifference(
     classifyKnownLimit(evidence, difference) ??
     classifyWriteHistory(evidence, difference) ??
     classifyInitialDefaults(evidence) ??
+    classifyContainerWrites(evidence, difference) ??
+    classifyConditionalKinds(evidence) ??
     classifyStateRules(evidence, difference) ??
     classifyLoadProtection(evidence, difference) ??
     'unregistered'

@@ -7,6 +7,8 @@ import type { Action } from '../types';
  * @returns The equivalent reference operation.
  */
 export function referenceAction(action: Action): Settlement {
+  if ('kind' in action && action.kind === 'form-reset')
+    return { kind: 'load', value: action.value };
   if ('kind' in action && action.kind === 'input')
     return { path: action.path, value: action.value };
   if ('kind' in action && action.kind === 'clear')

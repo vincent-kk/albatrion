@@ -35,11 +35,11 @@ export function runBoundary(
     else if ('kind' in operation && operation.kind === 'batch')
       root.batch(() => {
         for (const action of operation.writes) {
-          applyAction(root, action, root.defaultValue);
+          applyAction(root, action);
           intermediate.push(clone(root.outputValue));
         }
       });
-    else applyAction(root, operation, root.defaultValue);
+    else applyAction(root, operation);
   } catch (cause) {
     error = cause;
   }

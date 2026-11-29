@@ -23,6 +23,7 @@ import { valueDifferences } from './valueDifferences';
  * @param result - Current reference result.
  * @param intermediate - Reference outputs read across batch member boundaries.
  * @param handlerCounts - Actual handler invocations grouped by addressed path.
+ * @param identityPaths - Addresses whose consecutive live occurrences are compared.
  * @returns Observed differences, including named failures.
  */
 export function compareBoundary(
@@ -35,6 +36,7 @@ export function compareBoundary(
   result: Result,
   intermediate: unknown[],
   handlerCounts: Readonly<Record<string, number>>,
+  identityPaths?: readonly string[],
 ): Difference[] {
   const differences: Difference[] = [];
   const referenceOutput = result.readings.get('')?.output;
@@ -82,6 +84,19 @@ export function compareBoundary(
       );
       if (actual.node.type !== 'virtual')
         compare('types', path, actual.types, expected.types);
+      if (identityPaths?.includes(path)) {
+        const priorEngine = before.get(path);
+        const priorModel = (
+          previous?.failedReadings ?? previous?.committed
+        )?.get(path);
+        if (priorEngine && priorModel?.isLive)
+          compare(
+            'same instance',
+            path,
+            priorEngine.node === actual.node,
+            priorModel.instance === expected.instance,
+          );
+      }
     } else if (
       !actual &&
       !expected?.isLive &&

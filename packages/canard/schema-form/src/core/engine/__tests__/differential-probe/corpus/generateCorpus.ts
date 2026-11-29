@@ -2,8 +2,10 @@ import { annotateGeneratedSchema } from '../../step-reference/front-end-parity/a
 import { generateForm } from '../../step-reference/generateForm';
 import { selectGeneratedSeeds } from '../../step-reference/selectGeneratedSeeds';
 import type { ProbeForm } from '../types';
+import { containerForms } from './containerForms';
 import { departureForms } from './departureForms';
 import { invariantForms } from './invariantForms';
+import { projectionForms } from './projectionForms';
 import { routeForms } from './routeForms';
 import { settlementForms } from './settlementForms';
 import { structureForms } from './structureForms';
@@ -32,6 +34,8 @@ export function generateCorpus(expanded: boolean): ProbeForm[] {
     ...routeForms(1),
     ...invariantForms(),
     ...departureForms(),
+    ...containerForms(),
+    ...projectionForms(),
   ];
   for (const seed of seeds) {
     const form = generateForm(seed);

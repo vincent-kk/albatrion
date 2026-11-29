@@ -75,7 +75,10 @@ export function structureForms(seed: number): ProbeForm[] {
         { kind: 'insert', path: '/list', index: 0, value: 0 },
         { kind: 'remove', path: '/list', index: 1 },
         { kind: 'reset', path: '/box' },
-        { kind: 'reset', path: '' },
+        {
+          kind: 'form-reset',
+          value: { scalar: seed, list: [2, 3], box: { a: 4, b: 5 } },
+        },
         { kind: 'clear', path: '/list' },
         { kind: 'context', value: { revision: 1 } },
         {

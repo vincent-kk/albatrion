@@ -1,3 +1,5 @@
+import { getValue } from '@winglet/json/pointer';
+
 import { type FieldNode, FieldNodeEventType } from '@/schema-form/core/surface';
 
 import { same } from '../../step-reference/same';
@@ -37,26 +39,36 @@ export function readEdge(
       const previous = left?.children ?? [];
       for (const removed of previous)
         if (!event.children.includes(removed)) membership.add(removed);
-      for (const added of event.children)
-        if (!previous.includes(added)) membership.add(added);
+      for (const child of event.children)
+        if (
+          !previous.includes(child) ||
+          before.get(child)?.node !== after.get(child)?.node
+        )
+          membership.add(child);
     }
   }
+  const previousOutput = before.get('')?.output;
+  const committedOutput = after.get('')?.output;
   for (const path of new Set([...before.keys(), ...after.keys()])) {
-    if (
-      before.has(path) !== after.has(path) &&
-      [...membership].some(
-        (child) => path === child || path.startsWith(child + '/'),
-      )
-    )
-      liveness.add(path);
-  }
-  for (const [path, left] of before) {
+    const left = before.get(path);
     const right = after.get(path);
+    const structural = [...membership].some(
+      (child) => path === child || path.startsWith(child + '/'),
+    );
+    if (structural && Boolean(left) !== Boolean(right)) liveness.add(path);
+    if (!left) continue;
+    const replaced =
+      right &&
+      left.node !== right.node &&
+      (structural || movement.has(left.node) || movement.has(right.node));
+    if (replaced && !same(left.types, right.types)) types.add(path);
     if (
-      (liveness.has(path) ||
-        (left.node !== right?.node &&
-          (movement.has(left.node) || (right && movement.has(right.node))))) &&
-      (!same(left.value, right?.value) || !same(left.output, right?.output))
+      (liveness.has(path) || replaced || movement.has(left.node)) &&
+      (!same(left.value, right?.value) ||
+        !same(
+          getValue(previousOutput, path),
+          right && getValue(committedOutput, path),
+        ))
     )
       value.add(path);
   }
