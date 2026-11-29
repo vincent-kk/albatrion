@@ -211,7 +211,7 @@ scenes/settlement.ts | settlement/root-gate-throws-on-a-grandchild-a-later-sibli
 scenes/settlement.ts | settlement/root-gate-throws-on-a-grandchild-a-later-sibling-admits-b-f-sub-type-before-gate | sequential | same
 scenes/settlement.ts | settlement/root-gate-throws-on-a-grandchild-a-later-sibling-admits-b-sub-f-type-before-gate | sequential | same
 scenes/settlement.ts | settlement/root-gate-throws-when-the-grandchild-stays-absent | sequential | error as expected
-scenes/settlement.ts | settlement/derived-reevaluates-successfully-after-a-default | sequential | differs
+scenes/settlement.ts | settlement/derived-reevaluates-successfully-after-a-default | sequential | same
 scenes/supportLimits.ts | support-limits/embedded-draft-changes-identifier-key | sequential | outside
 scenes/supportLimits.ts | support-limits/field-flips-its-own-presence | sequential | error differs
 scenes/supportLimits.ts | support-limits/error-names-the-loop-participants | sequential | error as expected

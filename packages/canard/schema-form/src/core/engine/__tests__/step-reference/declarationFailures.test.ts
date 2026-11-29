@@ -107,7 +107,7 @@ it('keeps a failed formula and drops a failed callback while successful declarat
   });
 });
 
-it('reports one failure even when later default steps rerun the same declaration', () => {
+it('clears the failure when later default steps let the same gate succeed', () => {
   const schema: Schema = {
     properties: {
       first: { default: 'a' },
@@ -125,16 +125,40 @@ it('reports one failure even when later default steps rerun the same declaration
       },
     },
   });
-  expect(result.failures).toEqual([
-    expect.objectContaining({
-      kind: 'gate',
-      path: '/branch',
-      schemaPath: '#/properties/branch/controls/active',
-    }),
-  ]);
+  expect(result.failures).toBeUndefined();
   expect(result.readings.get('')?.output).toEqual({
     first: 'a',
     second: 'b',
     branch: 'held',
   });
+});
+
+it('reports the last cause of a declaration that fails again after a default', () => {
+  const result = step(
+    {
+      properties: {
+        input: { default: 'filled' },
+        branch: { controls: { active: '@.permit(../input)' } },
+      },
+    },
+    undefined,
+    {
+      kind: 'load',
+      value: {},
+      context: {
+        permit: (value: unknown) => {
+          throw new Error(
+            value === undefined ? 'missing input' : 'filled input',
+          );
+        },
+      },
+    },
+  );
+  expect(result.failures).toEqual([
+    expect.objectContaining({
+      kind: 'gate',
+      schemaPath: '#/properties/branch/controls/active',
+      cause: new Error('filled input'),
+    }),
+  ]);
 });

@@ -241,6 +241,7 @@ export function step(
       calls,
       context,
       recordFailure,
+      recordSuccess: clearFailure,
       shuffle: seed === 0 ? undefined : shuffle,
     });
     if (layer.error) return fallback(layer.error);
@@ -281,12 +282,20 @@ export function step(
   return { state, readings: committed, calls, ...failureReports() };
 
   /**
-   * Record at most one error for each declaration occurrence in this operation.
+   * Record the latest failing evaluation of a declaration occurrence.
    * @param failure - The exception and its authored location.
    */
   function recordFailure(failure: DeclarationFailure): void {
-    const key = JSON.stringify([failure.instance, failure.schemaPath]);
-    if (!failures.has(key)) failures.set(key, failure);
+    failures.set(failureKey(failure.instance, failure.schemaPath), failure);
+  }
+
+  /**
+   * Clear the report after a successful evaluation in this operation.
+   * @param instance - Lifetime identity of the evaluated field.
+   * @param schemaPath - Authored location of the evaluated declaration.
+   */
+  function clearFailure(instance: number, schemaPath: string): void {
+    failures.delete(failureKey(instance, schemaPath));
   }
 
   /**
@@ -350,6 +359,7 @@ export function step(
         previous: prior,
         previousGates,
         recordFailure,
+        recordSuccess: clearFailure,
         keys: memory.keys,
         whole,
         context,
@@ -498,6 +508,16 @@ export function step(
       ...failureReports(),
     };
   }
+}
+
+/**
+ * Address the report shared by successive evaluations of one declaration.
+ * @param instance - Lifetime identity of the evaluated field.
+ * @param schemaPath - Authored location of the evaluated declaration.
+ * @returns A key for the operation-local reports.
+ */
+function failureKey(instance: number, schemaPath: string): string {
+  return JSON.stringify([instance, schemaPath]);
 }
 
 /**

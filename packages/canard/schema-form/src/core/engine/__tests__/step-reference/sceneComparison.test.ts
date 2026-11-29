@@ -1,8 +1,6 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { expect, it } from 'vitest';
 
-import { FormErrorCode } from '@/schema-form/errors';
-
 import { catalogue } from './scene-comparison/catalogue';
 import { classifyScene } from './scene-comparison/classifyScene';
 import { expectedClasses } from './scene-comparison/expectedClasses';
@@ -42,7 +40,7 @@ it('classifies every requirement and boundary scene in each authored mode', () =
   expect(actual).toEqual(expectedClasses);
 });
 
-it('publishes the recovered formula and its earlier error on the same load edge', () => {
+it('publishes the recovered formula without its superseded failure', () => {
   const entry = catalogue.find(({ line }) =>
     line.endsWith('/derived-reevaluates-successfully-after-a-default'),
   );
@@ -50,8 +48,8 @@ it('publishes the recovered formula and its earlier error on the same load edge'
   expect(classifyScene(entry, 'sequential').comparison.readings).toEqual({
     'value /a': 'B',
     'value /b': 'B',
-    thrown: [`load ${FormErrorCode.ExpressionThrew}`],
-    reports: [`error ${FormErrorCode.ExpressionThrew} load`],
-    status: 'degraded',
+    thrown: [],
+    reports: [],
+    status: 'stable',
   });
 });

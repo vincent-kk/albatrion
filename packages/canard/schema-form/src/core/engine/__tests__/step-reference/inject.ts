@@ -38,6 +38,8 @@ interface Context {
   context: FormContext;
   /** Report a callback exception without poisoning other callbacks in this layer. */
   recordFailure?: (failure: DeclarationFailure) => void;
+  /** Clear a previous report after this handler returns successfully. */
+  recordSuccess?: (instance: number, schemaPath: string) => void;
   /** Optional schedule for the actual handler calls. */
   shuffle?: <T>(elements: readonly T[]) => T[];
 }
@@ -122,6 +124,7 @@ export function inject(
       });
       continue;
     }
+    context.recordSuccess?.(charge.member.instance, handler.schemaPath);
     const emitted = entries(returned);
     for (const [index, [path, input]] of emitted.entries())
       if (input !== undefined)

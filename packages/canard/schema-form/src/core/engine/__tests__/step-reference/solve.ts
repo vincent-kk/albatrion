@@ -30,6 +30,8 @@ export interface SolveContext {
   previousGates?: ReadonlyMap<string, GateDecision>;
   /** Report a thrown declaration at the operation boundary. */
   recordFailure?: (failure: DeclarationFailure) => void;
+  /** Clear a previous report after this declaration evaluates successfully. */
+  recordSuccess?: (instance: number, schemaPath: string) => void;
   /** Keys from the previous successful Solve. */
   keys: ReadonlyMap<number, Key>;
   /** Effective whole ancestor writes relevant to this Solve. */
@@ -207,20 +209,23 @@ export function solve(fields: Field[], context: SolveContext): Solved {
         !ownsInitial &&
         projection.selected.get(instance)?.defaultValue !== undefined;
       let formula: Value;
-      if (!givesDefault && isStale)
+      if (!givesDefault && isStale) {
+        const { expression } = rule.derived;
+        const schemaPath = expression.schemaPath ?? field.template.schemaPath;
         try {
-          formula = rule.derived.expression.run(inputs);
+          formula = expression.run(inputs);
+          context.recordSuccess?.(field.slot.instance, schemaPath);
         } catch (cause) {
           context.recordFailure?.({
             kind: 'derived',
             path: field.path,
             instance: field.slot.instance,
             declaration: rule.order,
-            schemaPath:
-              rule.derived.expression.schemaPath ?? field.template.schemaPath,
+            schemaPath,
             cause,
           });
         }
+      }
       const computed = ownsInitial ? undefined : formula;
       const value =
         computed !== undefined && load
@@ -255,17 +260,19 @@ export function solve(fields: Field[], context: SolveContext): Solved {
     const { field, order, condition } = rule;
     const key = field.slot.id + ':' + order;
     const previous = gateDecisions.get(key) ?? context.previousGates?.get(key);
+    const schemaPath = condition.schemaPath ?? field.template.schemaPath;
     let branch: 0 | 1;
     let isRetained = false;
     try {
       branch = condition.run(inputs.slice(0, condition.paths.length)) ? 0 : 1;
+      context.recordSuccess?.(field.slot.instance, schemaPath);
     } catch (cause) {
       context.recordFailure?.({
         kind: 'gate',
         path: field.path,
         instance: field.slot.instance,
         declaration: order,
-        schemaPath: condition.schemaPath ?? field.template.schemaPath,
+        schemaPath,
         cause,
       });
       if (!previous) return [];
@@ -289,6 +296,7 @@ export function solve(fields: Field[], context: SolveContext): Solved {
               ),
             );
             admissions.set(schemaPath, isLive);
+            context.recordSuccess?.(target.slot.instance, schemaPath);
           } catch (cause) {
             context.recordFailure?.({
               kind: 'gate',
