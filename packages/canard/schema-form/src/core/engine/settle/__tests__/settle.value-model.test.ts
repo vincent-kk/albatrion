@@ -95,7 +95,7 @@ describe('per-node branch sources', () => {
       root.__childrenByName__?.target?.__childrenByName__?.note?.source,
     ).toBeUndefined();
   });
-  it('VALUE-002/004 keeps an object host empty and its extra keys separately', () => {
+  it('VALUE-002/004 keeps opaque keys in the object source across writes', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -109,7 +109,7 @@ describe('per-node branch sources', () => {
       FieldNodeWriteKind.Input,
       WriteOption.Overwrite,
     );
-    expect(root.source).toBeUndefined();
+    expect(root.source).toEqual({ z: 1 });
     expect(root.extras).toEqual({ z: 1 });
     expect(sourceAt(root, '/a')).toBe('y');
     writeFieldNode(
@@ -124,7 +124,7 @@ describe('per-node branch sources', () => {
       FieldNodeWriteKind.CallerPartial,
       WriteOption.Merge,
     );
-    expect(root.source).toBeUndefined();
+    expect(root.source).toEqual({ z: 1 });
     expect(root.extras).toEqual({ z: 1 });
   });
 
@@ -151,9 +151,9 @@ describe('per-node branch sources', () => {
     expect(Object.keys(root.extras ?? {})).toEqual(['z', 'm', 'q']);
     expect(Object.keys(root.__outputValue__ ?? {})).toEqual([
       'a',
-      'z',
       'm',
       'q',
+      'z',
     ]);
     const extras = root.extras;
     writeFieldNode(
@@ -414,7 +414,7 @@ describe('per-node branch sources', () => {
     expect(root.runtime.settlementScratch?.writtenInputs.size).toBe(0);
   });
 
-  it('WRITE-013/Q1 keeps null until a child emits and holds extras beside it', () => {
+  it('WRITE-013/Q1 creates an object on Merge and fills its missing sibling', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -448,14 +448,14 @@ describe('per-node branch sources', () => {
       FieldNodeWriteKind.CallerPartial,
       WriteOption.Merge,
     );
-    expect(user.source).toBeNull();
+    expect(user.source).toEqual({});
     writeFieldNode(
       user,
       { z: 1 },
       FieldNodeWriteKind.CallerPartial,
       WriteOption.Merge,
     );
-    expect(user.source).toBeNull();
+    expect(user.source).toEqual({ z: 1 });
     expect(user.extras).toEqual({ z: 1 });
     writeFieldNode(
       user.__childrenByName__!.name,
@@ -463,8 +463,8 @@ describe('per-node branch sources', () => {
       FieldNodeWriteKind.Input,
       WriteOption.Overwrite,
     );
-    expect(user.source).toBeUndefined();
-    expect(user.__childrenByName__?.sibling?.source).toBeUndefined();
+    expect(user.source).toEqual({ z: 1 });
+    expect(user.__childrenByName__?.sibling?.source).toBe('D');
     expect(root.__outputValue__).toEqual({
       user: { name: 'N', sibling: 'D', z: 1 },
     });
@@ -816,7 +816,7 @@ describe('per-node branch sources', () => {
       FieldNodeWriteKind.CallerPartial,
       WriteOption.Merge,
     );
-    expect(readRetainedSlotSource(root, '/g', 'object')).toBeNull();
+    expect(readRetainedSlotSource(root, '/g', 'object')).toEqual({});
     writeFieldNode(
       root,
       { g: { leaf: 'shown' } },
