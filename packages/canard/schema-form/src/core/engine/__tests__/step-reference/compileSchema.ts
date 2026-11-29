@@ -3,6 +3,7 @@ import { hasOwnProperty } from '@winglet/common-utils/lib';
 import { OutsideReferenceError } from './OutsideReferenceError';
 import { append } from './append';
 import { bindWatches } from './bindWatches';
+import { comparePosition } from './comparePosition';
 import { compileCondition } from './compileCondition';
 import { compileExpression } from './compileExpression';
 import { compileOptions } from './compileOptions';
@@ -59,6 +60,7 @@ const validationKeywords = [
  * @returns A template tree without any operation state or engine nodes.
  */
 export function compileSchema(schema: Schema): Template {
+  const declarations: { rank: number[]; assign: () => void }[] = [];
   let order = 0;
 
   /**
@@ -133,53 +135,59 @@ export function compileSchema(schema: Schema): Template {
   }
 
   /**
-   * Compile declarations in text order, independent of the order of target binding.
+   * Collect field declarations and their keyword/index rank before numbering.
    * @param input - One field schema in the properties or items tree.
    * @param template - Prepared field and its child slots.
+   * @param rank - Authored declaration path as keyword ranks and child indices.
    * @returns Fully compiled field template.
    */
-  function field(input: Value, template: Template): Template {
+  function field(input: Value, template: Template, rank: number[]): Template {
     const schema = requireRecord(input, 'schema');
-    template.order = order++;
+    declarations.push({
+      rank,
+      assign: () => {
+        template.order = order++;
+      },
+    });
     for (const [key, value] of Object.entries(schema)) {
       if (validationKeywords.includes(key)) continue;
       if (!fieldKeywords.includes(key)) throw new OutsideReferenceError(key);
       if (key === 'properties') {
         const properties = requireRecord(value, key);
-        for (const [name, child] of template.properties)
-          if (child.isBase && !child.virtualMembers)
-            field(properties[name], child);
+        Object.entries(properties).forEach(([name, child], index) => {
+          const target = template.properties.get(name);
+          if (target && !target.virtualMembers) field(child, target, [...rank, 0, index]);
+        });
       }
-      if (key === 'items' && template.items) field(value, template.items);
+      if (key === 'items' && template.items)
+        field(value, template.items, [...rank, 0, 0]);
       if (key === 'prefixItems' && Array.isArray(value))
         template.prefixItems?.forEach((item, index) =>
-          field(value[index], item),
+          field(value[index], item, [...rank, 0, index]),
         );
       if (key === 'controls') {
         const controls = requireRecord(value, key);
-        for (const [name, setting] of Object.entries(controls)) {
-          if (name === 'active') {
-            const expression = {
-              ...compileExpression(setting, name),
-              schemaPath: template.schemaPath + '/controls/active',
-            };
-            template.active = { expression, order: order++ };
-          } else
+        declarations.push({
+          rank,
+          assign: () => {
+            const expression = active(controls, template.schemaPath);
+            if (expression) template.active = { expression, order: order++ };
             Object.assign(
               template.base,
-              facets(
-                { controls: { [name]: setting } },
-                () => order++,
-                template.schemaPath,
-              ),
+              facets({ controls }, () => order++, template.schemaPath),
             );
-        }
+          },
+        });
       }
       if (key === 'type') template.base.types = types(value);
-      if (key === 'default') {
-        template.base.defaultValue = value;
-        template.base.defaultOrder = order++;
-      }
+      if (key === 'default')
+        declarations.push({
+          rank,
+          assign: () => {
+            template.base.defaultValue = value;
+            template.base.defaultOrder = order++;
+          },
+        });
       if (key === 'nullable' || key === 'options')
         Object.assign(
           template.base,
@@ -193,14 +201,13 @@ export function compileSchema(schema: Schema): Template {
               'active',
               'injectTo',
             ]);
-            field({ controls }, child);
+            field({ controls }, child, [...rank, 0, template.properties.size]);
           }
       if (key === 'allOf') {
         if (!Array.isArray(value)) throw new OutsideReferenceError(key);
-        for (const [index, entry] of value.entries())
-          template.gates.push(
-            gate(template, entry, template.schemaPath + '/allOf/' + index),
-          );
+        value.forEach((entry, index) =>
+          template.gates.push(gate(template, entry, [...rank, 1, index], template.schemaPath + '/allOf/' + index)),
+        );
       }
     }
     for (const [name, group] of template.properties)
@@ -218,58 +225,54 @@ export function compileSchema(schema: Schema): Template {
    * Bind one host selector to the fields that receive its overlays.
    * @param host - Field carrying the allOf.
    * @param input - The gated schema entry.
+   * @param rank - Authored rank of the allOf entry.
    * @param schemaPath - Authored pointer fragment for the gate.
    * @returns Selector with the true and false contribution lists.
    */
-  function gate(host: Template, input: Value, schemaPath: string): Gate {
+  function gate(host: Template, input: Value, rank: number[], schemaPath: string): Gate {
     const entry = requireRecord(input, 'allOf');
-    const gateOrder = order++;
+    const condition = hasOwnProperty(entry, 'if')
+      ? { ...compileCondition(entry.if), schemaPath: schemaPath + '/if' }
+      : active(requireRecord(entry.controls ?? {}, 'controls'), schemaPath);
+    if (!condition) throw new OutsideReferenceError('allOf');
+    const result: Gate = { order: -1, condition, branches: [[], []] };
+    declarations.push({
+      rank,
+      assign: () => {
+        result.order = order++;
+      },
+    });
     if (hasOwnProperty(entry, 'if')) {
       allow(entry, ['if', 'then', 'else']);
-      return {
-        order: gateOrder,
-        condition: {
-          ...compileCondition(entry.if),
-          schemaPath: schemaPath + '/if',
-        },
-        branches: [
-          overlays(host, entry.then ?? {}, schemaPath + '/then'),
-          overlays(host, entry.else ?? {}, schemaPath + '/else'),
-        ],
-      };
-    }
-    allow(entry, ['controls', 'properties']);
-    const controls = requireRecord(entry.controls, 'controls');
-    allow(controls, ['active']);
-    const condition = active(controls, schemaPath);
-    if (!condition) throw new OutsideReferenceError('allOf');
-    return {
-      order: gateOrder,
-      condition,
-      branches: [
-        overlays(host, { properties: entry.properties ?? {} }, schemaPath),
+      result.branches = [
+        overlays(host, entry.then ?? {}, [...rank, 2, 0], schemaPath + '/then'),
+        overlays(host, entry.else ?? {}, [...rank, 2, 1], schemaPath + '/else'),
+      ];
+    } else {
+      allow(entry, ['controls', 'properties']);
+      allow(requireRecord(entry.controls, 'controls'), ['active']);
+      result.branches = [
+        overlays(host, { properties: entry.properties ?? {} }, rank, schemaPath),
         [],
-      ],
-    };
+      ];
+    }
+    return result;
   }
 
   /**
    * Bind each property patch to a template, admitting gate-only fields as needed.
    * @param host - Template whose property keys the branch addresses.
    * @param input - The branch schema containing the property patches.
+   * @param rank - Rank shared by the branch's own settings.
    * @param schemaPath - Authored pointer fragment for the branch.
    * @returns Facets and target predicates in authored order.
    */
-  function overlays(
-    host: Template,
-    input: Value,
-    schemaPath: string,
-  ): Overlay[] {
+  function overlays(host: Template, input: Value, rank: number[], schemaPath: string): Overlay[] {
     const branch = requireRecord(input, 'then');
     allow(branch, ['properties']);
     return Object.entries(
       requireRecord(branch.properties ?? {}, 'properties'),
-    ).map(([name, value]) => {
+    ).map(([name, value], index) => {
       const patch = requireRecord(value, 'properties');
       if (isRecord(patch.options) && hasOwnProperty(patch.options, 'virtual'))
         throw new OutsideReferenceError('overlay options.virtual');
@@ -284,23 +287,29 @@ export function compileSchema(schema: Schema): Template {
       let target = host.properties.get(name);
       const patchPath = append(schemaPath + '/properties', name);
       if (!target) {
-        target = field({}, structure({}, false, patchPath));
+        target = field({}, structure({}, false, patchPath), [...rank, 0, index]);
         host.properties.set(name, target);
       }
-      return {
+      const result: Overlay = {
         target,
-        facets: { ...facets(patch, () => order++, patchPath), schema: patch },
-        active: active(
-          requireRecord(patch.controls ?? {}, 'controls'),
-          patchPath,
-        ),
+        facets: {},
+        active: active(requireRecord(patch.controls ?? {}, 'controls'), patchPath),
       };
+      declarations.push({
+        rank: [...rank, 0, index],
+        assign: () => {
+          result.facets = { ...facets(patch, () => order++, patchPath), schema: patch };
+        },
+      });
+      return result;
     });
   }
 
-  const template = field(schema, structure(schema, true, '#'));
-  bindWatches(template);
-  return template;
+  const root = field(schema, structure(schema, true, '#'), []);
+  declarations.sort((a, b) => comparePosition(a.rank, b.rank));
+  for (const { assign } of declarations) assign();
+  bindWatches(root);
+  return root;
 }
 
 /**

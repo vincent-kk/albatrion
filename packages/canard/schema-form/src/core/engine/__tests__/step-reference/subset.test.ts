@@ -107,8 +107,8 @@ it('accepts a gate authored before the structure it overlays', () => {
       ],
     },
   );
-  expect(result.calls.map(({ path }) => path)).toEqual(['/n', '/m']);
-  expect(result.readings.get('/out')?.output).toBe('base');
+  expect(result.calls.map(({ path }) => path)).toEqual(['/m', '/n']);
+  expect(result.readings.get('/out')?.output).toBe('gate');
 });
 
 it('treats escaped pointer tokens as single property names', () => {
