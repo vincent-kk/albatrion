@@ -40,7 +40,7 @@ export function generateCorpus(expanded: boolean): ProbeForm[] {
     ...projectionForms(),
   ];
   for (const seed of seeds) {
-    const form = generateForm(seed);
+    const form = generateForm(seed, expanded && seed % 3 === 2);
     const [first, ...rest] = form.operations;
     if (
       !first ||

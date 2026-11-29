@@ -27,9 +27,10 @@ interface Form {
 /**
  * Generate a bounded form with independently varied declarations, topology and operations.
  * @param seed - Controls authored facets, structure, policy and caller inputs.
+ * @param gateInjectionTarget - Gate the overlapping writers' target by the existing mode.
  * @returns Schema and workload for permutation and termination checks.
  */
-export function generateForm(seed: number): Form {
+export function generateForm(seed: number, gateInjectionTarget = false): Form {
   if (seed >= 360) return generateOpaqueObjectForm(seed);
   if (seed >= 300) return generateArrayForm(seed);
   let random = Math.imul(seed + 1, 0x9e3779b9) >>> 0;
@@ -118,7 +119,13 @@ export function generateForm(seed: number): Form {
         injectTo: 'v => ({ "../target/leaf": Number(v ?? 0) + 10 })',
       },
     };
-    properties.target = { properties: { leaf: {} } };
+    properties.target = {
+      properties: {
+        leaf: gateInjectionTarget
+          ? { controls: { active: '../../mode === true' } }
+          : {},
+      },
+    };
     load.one = next(9) + 1;
     load.two = next(9) + 1;
     operations.push({
