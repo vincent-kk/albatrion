@@ -3,7 +3,8 @@ export const expectedClasses = `
 requirements/budgetErrors.ts | node flips its own presence | sequential | error as expected
 requirements/budgetErrors.ts | participants of a presence loop | sequential | error as expected
 requirements/budgetErrors.ts | H1 | sequential | error as expected
-requirements/budgetErrors.ts | loop without a fixed point | sequential | error differs
+requirements/budgetErrors.ts | loop without a fixed point | sequential | error as expected
+requirements/budgetErrors.ts | diagnostic fields of a derived loop | sequential | outside
 requirements/budgetErrors.ts | conditions that negate each other | sequential | error as expected
 requirements/budgetErrors.ts | unreachable fixed point | sequential | error as expected
 requirements/chainLengths.ts | chain gate 26 | sequential | same
@@ -126,8 +127,8 @@ scenes/batchedWrites.ts | batched-writes/merge-reads-a-non-enumerable-declared-k
 scenes/batchedWrites.ts | batched-writes/merge-reads-a-non-enumerable-declared-key | batch | same
 scenes/batchedWrites.ts | batched-writes/null-host-released-by-a-union-child | sequential | same
 scenes/batchedWrites.ts | batched-writes/null-host-released-by-a-union-child | batch | same
-scenes/batchedWrites.ts | batched-writes/null-host-kept-by-an-inactive-candidate-merge | sequential | differs
-scenes/batchedWrites.ts | batched-writes/null-host-kept-by-an-inactive-candidate-merge | batch | differs
+scenes/batchedWrites.ts | batched-writes/null-host-kept-by-an-inactive-candidate-merge | sequential | same
+scenes/batchedWrites.ts | batched-writes/null-host-kept-by-an-inactive-candidate-merge | batch | same
 scenes/batchedWrites.ts | batched-writes/context-change-after-marks | sequential | same
 scenes/batchedWrites.ts | batched-writes/context-change-after-marks | batch | same
 scenes/batchedWrites.ts | batched-writes/out-of-range-remove-in-a-batch | sequential | differs
