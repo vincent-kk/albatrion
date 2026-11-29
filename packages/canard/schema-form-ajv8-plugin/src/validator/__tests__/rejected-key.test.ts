@@ -21,10 +21,11 @@ describe('FRAGMENT-020 VALIDATE-043 FRAGMENT-053 rejected keys', () => {
     expect(result[0]).toMatchObject({ dataPath: '', rejectedKey: 'extra' });
   });
 
-  it('routes a false property schema to its host', () => {
+  it('keeps a false property issue on its value', () => {
     const schema = { properties: { forbidden: false } };
     const result = transformErrors([issue('false schema', '/forbidden', '#/properties/forbidden', {})], schema);
-    expect(result[0]).toMatchObject({ dataPath: '', rejectedKey: 'forbidden' });
+    expect(result[0].dataPath).toBe('/forbidden');
+    expect(result[0]).not.toHaveProperty('rejectedKey');
   });
 
   it('reports a single not-required key but leaves an ambiguous pair on the host', () => {
