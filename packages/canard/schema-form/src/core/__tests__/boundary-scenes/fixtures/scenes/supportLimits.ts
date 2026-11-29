@@ -9,14 +9,6 @@ const LOAD_BUDGET_ERROR = {
   status: 'degraded',
 };
 
-/** What a load that settles reports on the same channels. */
-const SETTLED = {
-  thrown: [],
-  reports: [],
-  status: 'stable',
-  budget: undefined,
-};
-
 /** A field active only while it is absent, with a default that makes it present. */
 const selfPresenceFlip = {
   type: 'object',

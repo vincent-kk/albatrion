@@ -114,7 +114,7 @@ describe('settle gate calculation', () => {
     );
     expect(root.__childrenByName__?.user?.source).toEqual({ mode: 'on' });
     expect(root.__childrenByName__?.user?.extras).toEqual({ mode: 'on' });
-    expect(root.__childrenByName__?.probe?.value).toBe('D');
+    expect(root.__childrenByName__?.probe?.__value__).toBe('D');
     expect(root.__outputValue__).toEqual({ user: { mode: 'on' }, probe: 'D' });
   });
 
