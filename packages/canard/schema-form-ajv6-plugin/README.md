@@ -94,6 +94,8 @@ AJV6 defaults to `$id`; `schemaId: 'id'` or `'auto'` also treats draft-04 `id` a
 
 #### **`compile(jsonSchema)`**
 
+When AJV reports `false schema`, `dataPath` points to the rejected value and `rejectedKey` is omitted. When AJV reports an offending property name while evaluating `propertyNames`, `dataPath` points to the containing object and `rejectedKey` carries the name.
+
 - **Purpose**: Creates a validator function from the provided JSON Schema
 - **Returns**: A validator factory function that can validate data against the schema
 - **Features**: Automatic error transformation, detailed validation messages, performance optimization

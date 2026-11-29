@@ -2,11 +2,24 @@ import type { JSONSchema } from '@canard/schema-form';
 import Ajv from 'ajv';
 import { describe, expect, it } from 'vitest';
 
+import { transformDataPath } from '../utils/transformDataPath';
 import { ajvValidatorPlugin } from '../validatorPlugin';
 
 describe('FRAGMENT-020 FRAGMENT-053 rejectedKey', () => {
+  it('keeps a false property issue on its value', () => {
+    const [issue] = transformDataPath([
+      {
+        keyword: 'false schema',
+        dataPath: '.x',
+        schemaPath: '#/properties/x/false schema',
+        params: {},
+      },
+    ]);
+    expect(issue.dataPath).toBe('/x');
+    expect(issue).not.toHaveProperty('rejectedKey');
+  });
+
   it.each([
-    [{ type: 'object', properties: { x: false } }, { x: 1 }, 'x'],
     [{ type: 'object', additionalProperties: false }, { x: 1 }, 'x'],
     [{ type: 'object', propertyNames: { pattern: '^a' } }, { x: 1 }, 'x'],
     [{ type: 'object', not: { required: ['x'] } }, { x: 1 }, 'x'],

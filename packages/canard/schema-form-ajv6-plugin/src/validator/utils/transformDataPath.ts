@@ -4,7 +4,6 @@ import type { ErrorObject } from 'ajv';
 
 import type { Dictionary } from '@aileron/declare';
 
-import { isChildSchemaPath } from './isChildSchemaPath';
 import type { SchemaResource } from './schemaPath/collectSchemaResources';
 import { localizeSchemaPath } from './schemaPath/localizeSchemaPath';
 
@@ -25,16 +24,9 @@ export const transformDataPath = (errors: ErrorObject[], root?: object, errorDat
         convertedDataPath += `/${missingProperty.replace(/~/g, '~0').replace(/\//g, '~1')}`;
     }
     const path = ajvError.schemaPath;
-    const routed = ajvError.keyword === 'not' || ajvError.keyword === 'false schema';
-    const local = routed && getResources && !path.startsWith('#/')
+    const local = ajvError.keyword === 'not' && getResources && !path.startsWith('#/')
       ? localizeSchemaPath(path, getResources())
       : undefined;
-    if (ajvError.keyword === 'false schema' && convertedDataPath && isChildSchemaPath(local?.path ?? path)) {
-      const lastSlash = convertedDataPath.lastIndexOf('/');
-      rejectedKey = convertedDataPath.slice(lastSlash + 1)
-        .replace(/~1/g, '/').replace(/~0/g, '~');
-      convertedDataPath = convertedDataPath.slice(0, lastSlash);
-    }
     if (ajvError.keyword === 'additionalProperties' && 'additionalProperty' in ajvError.params)
       rejectedKey = String(ajvError.params.additionalProperty);
     if (ajvError.keyword === 'unevaluatedProperties' && 'unevaluatedProperty' in ajvError.params)
