@@ -71,6 +71,10 @@ export interface FieldReading {
   readonly path: FieldPath;
   /** Effective accepted types, including null where selected. */
   readonly types: readonly SchemaTypeName[];
+  /** True when the selected intersection is empty and static types supply the reading. */
+  readonly hasTypeConflict?: true;
+  /** Authored declarations selected at this occurrence, in declaration order. */
+  readonly selectedDeclarations?: readonly DeclarationKey[];
   /** Local reading, including a virtual group's tuple. */
   readonly value: ModelValue;
   /** Published reading consumed by reactions, absent for omitted and virtual addresses. */
