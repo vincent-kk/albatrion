@@ -4,10 +4,12 @@ import {
   type WrittenIssueDifference,
   compareWrittenIssues,
 } from './fixtures/routeOracle/compareWrittenIssues';
+import { generateRouteCase } from './fixtures/routeOracle/generateRouteCase';
 import {
   type GeneratedRouting,
   observeGeneratedRouting,
 } from './fixtures/routeOracle/observeGeneratedRouting';
+import { observeRouting } from './fixtures/routeOracle/observeRouting';
 import {
   ROUTE_INGREDIENTS,
   type RouteIngredient,
@@ -252,3 +254,21 @@ it('delivers every real issue at an undefined position to the nearest node and p
   }
   expect(extraByConfig).toStrictEqual(pinnedExtraNested);
 }, 120_000);
+
+it.each(routeOracleValidators.filter(({ dialect }) => dialect === '2020-12'))(
+  'does not require delivery of an oracle-only issue under $name',
+  async (config) => {
+    const { schema, value } = generateRouteCase(36087, config.dialect);
+    const { truth, written, nestedPlacement } = await observeRouting(
+      schema,
+      value,
+      config,
+    );
+
+    expect(truth).toContain('/d/0/oneOf/e1 pattern {"pattern":"^y"}');
+    expect(
+      written.some((issue) => issue.startsWith('["/d/0/oneOf/e1","pattern",')),
+    ).toBe(false);
+    expect(nestedPlacement).toEqual({ missing: [], extra: [] });
+  },
+);
