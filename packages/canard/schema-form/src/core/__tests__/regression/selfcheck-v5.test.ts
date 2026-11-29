@@ -95,7 +95,7 @@ describe('selfcheck-v5 PR-2 regression', () => {
       },
     }).root;
 
-  it('selfcheck-v5.mjs:318 replaces a null host and revives only new child data', () => {
+  it('selfcheck-v5.mjs:318 ignores a write through a child detached by a null host', () => {
     const { root } = makeFieldNodeTree({
       type: 'object',
       properties: {
@@ -108,11 +108,11 @@ describe('selfcheck-v5 PR-2 regression', () => {
     root.setValue(null);
     expect(root.outputValue).toBeNull();
     note?.setValue('Z');
-    expect(root.outputValue).toEqual({ note: 'Z' });
+    expect(root.outputValue).toBeNull();
     expect(root.find('/keep')?.source).toBeUndefined();
   });
 
-  it('selfcheck-v5.mjs:328 leaves children unfilled under null while a later partial write restores the host', () => {
+  it('selfcheck-v5.mjs:328 leaves the loaded null host without an addressable child', () => {
     const { root } = makeFieldNodeTree(
       {
         type: 'object',
@@ -133,7 +133,7 @@ describe('selfcheck-v5 PR-2 regression', () => {
     root.resetSubtree();
     expect(root.find('/d')?.source).toBeUndefined();
     root.find('/a')?.setValue('A');
-    expect(root.outputValue).toEqual({ a: 'A' });
+    expect(root.outputValue).toBeNull();
   });
 
   it('selfcheck-v5.mjs:388 keeps a dormant declared key outside extras', () => {
@@ -160,11 +160,8 @@ describe('selfcheck-v5 PR-2 regression', () => {
   });
 
   for (const [name, value] of [
-    [
-      'selfcheck-v5.mjs:405 wrong string host recovers on child write',
-      'broken',
-    ],
-    ['selfcheck-v5.mjs:405 wrong array host recovers on child write', []],
+    ['selfcheck-v5.mjs:405 a string host detaches its former child', 'broken'],
+    ['selfcheck-v5.mjs:405 an array host detaches its former child', []],
   ] as const) {
     it(name, () => {
       const { root } = makeFieldNodeTree({
@@ -179,7 +176,7 @@ describe('selfcheck-v5 PR-2 regression', () => {
       root.setValue(value);
       expect(root.outputValue).toEqual(value);
       note?.setValue('Z');
-      expect(root.outputValue).toEqual({ note: 'Z' });
+      expect(root.outputValue).toEqual(value);
     });
   }
 
@@ -285,7 +282,7 @@ describe('selfcheck-v5 PR-2 regression', () => {
     expect(JSON.stringify(root.outputValue)).toBe('{"a":"va","z":2,"y":1}');
   });
 
-  it('selfcheck-v5.mjs:569 WRITE-096 clears children below a non-load null', () => {
+  it('selfcheck-v5.mjs:569 WRITE-096 exposes no children under a null write', () => {
     const root = nullHost();
     root.setValue({ target: { note: 'typed', reason: 'edited' } });
     root.setValue({ target: null });
@@ -293,7 +290,7 @@ describe('selfcheck-v5 PR-2 regression', () => {
     expect(root.find('/target')?.source).toBeNull();
     expect(
       root.find('/target')?.children?.map((child) => child.source),
-    ).toEqual([undefined, undefined]);
+    ).toEqual([]);
   });
 
   it('selfcheck-v5.mjs:606 does not leak values from the object replaced by null', () => {

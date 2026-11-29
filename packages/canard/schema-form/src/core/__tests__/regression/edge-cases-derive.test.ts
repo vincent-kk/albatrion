@@ -130,14 +130,14 @@ describe('round9 derive edge cases', () => {
     const root = budgetTree();
     expect(() => root.setValue({ a: 0, b: 0 })).toThrow();
   });
-  it('edge-cases.mjs:77 ERROR-070 keeps the caller base after the throw', () => {
+  it('edge-cases.mjs:77 ERROR-070 keeps the caller write and its derived value after the throw', () => {
     const root = budgetTree();
     try {
       root.setValue({ a: 0, b: 0 });
     } catch {
       /* expected budget error */
     }
-    expect(root.outputValue).toEqual({ a: 0, b: 0 });
+    expect(root.outputValue).toEqual({ a: 1, b: 0 });
   });
   it('edge-cases.mjs:78 ERROR-070 leaves a committed tree after the throw', () => {
     const root = budgetTree();

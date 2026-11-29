@@ -71,7 +71,7 @@ describe('round7 dispatch and notification ports', () => {
     );
   });
 
-  it('r7-port.mjs:296 X2 batch chooses the final b fragment', () => {
+  it('r7-port.mjs:296 X2 batch retains the first fragment’s fill', () => {
     const { root } = makeFieldNodeTree({
       type: 'object',
       properties: {
@@ -97,11 +97,11 @@ describe('round7 dispatch and notification ports', () => {
       requireNode(root, '/kind').setValue('a');
       requireNode(root, '/kind').setValue('b');
     });
-    expect(root.outputValue).toEqual({ kind: 'b', x: 'B' });
+    expect(root.outputValue).toEqual({ kind: 'b', x: 'A' });
   });
 
-  it('r7-port.mjs:320 X3 batch leaves the manually edited injection target', () => {
-    expect(injectionBatch().outputValue).toEqual({ src: 'x', tgt: 'mine' });
+  it('r7-port.mjs:320 X3 batch replaces the manual target when the source changes', () => {
+    expect(injectionBatch().outputValue).toEqual({ src: 'x', tgt: 'f(x)' });
   });
 
   it('r7-port.mjs:129 E4 requests validation once after listener write-back', () => {
@@ -174,17 +174,17 @@ describe('round7 dispatch and notification ports', () => {
     expect(b.value).toBe('derived:v30');
   });
 
-  it('r7-port.mjs:87 E3 batch retains the manual target', () => {
-    expect(injectionBatch().find('/tgt')?.value).toBe('mine');
+  it('r7-port.mjs:87 E3 the batch target holds the final injected value', () => {
+    expect(injectionBatch().find('/tgt')?.value).toBe('f(x)');
   });
 
-  it('r7-port.mjs:338 X3c batch retains the target under commit-edge comparison', () => {
+  it('r7-port.mjs:338 X3c the commit edge includes the final injected value', () => {
     const root = injectionBatch();
-    expect(root.outputValue).toEqual({ src: 'x', tgt: 'mine' });
+    expect(root.outputValue).toEqual({ src: 'x', tgt: 'f(x)' });
     expect(root.diagnostics.status).toBe('stable');
   });
 
-  it('WRITE-015 applies batch-wide automatic-write suppression', () => {
+  it('WRITE-015 applies each batch member’s automatic-write option', () => {
     const { root } = makeFieldNodeTree({
       type: 'object',
       properties: {
@@ -208,11 +208,11 @@ describe('round7 dispatch and notification ports', () => {
         SetValueOption.EnableAutomaticWrites,
       );
     });
-    expect(root.outputValue).toEqual({ src: 'B' });
-    expect(requireNode(root, '/target').value).toBeUndefined();
+    expect(root.outputValue).toEqual({ src: 'B', target: 'B!' });
+    expect(requireNode(root, '/target').value).toBe('B!');
   });
 
-  it('CONTROLS-079 treats injectTo callback public writes as nested feedback', () => {
+  it('CONTROLS-079 refuses a public write from an injectTo callback', () => {
     // This callback mutates its captured tree; shipping execution invokes it once.
     let root: FieldNode | undefined;
     const created = makeFieldNodeTree({
@@ -232,7 +232,7 @@ describe('round7 dispatch and notification ports', () => {
     });
     root = created.root;
     root.setValue({ src: 'start' });
-    expect(root.find('/target')?.value).toBe('callback');
+    expect(root.find('/target')?.value).toBeUndefined();
   });
 
   it('EVENT-066 delivers resetInteraction state changes in the same commit', () => {

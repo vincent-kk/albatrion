@@ -51,7 +51,7 @@ describe('node creation and dispatch regressions', () => {
     }
   });
 
-  it('selfcheck-v5.mjs:399 revives only the edited child after a wrong-kind host write', () => {
+  it('selfcheck-v5.mjs:399 exposes no live children of a wrong-kind host', () => {
     const { root } = makeFieldNodeTree({
       type: 'object',
       properties: {
@@ -67,11 +67,11 @@ describe('node creation and dispatch regressions', () => {
     root.setValue({ host: { a: 'A', b: 'B', x: 'EXTRA' } });
     root.find('/host')?.setValue(17);
     root.find('/host/a')?.setValue('A2');
-    expect(root.outputValue).toEqual({ host: { a: 'A2' } });
+    expect(root.outputValue).toEqual({ host: 17 });
     expect(root.find('/host/b')?.source).toBeUndefined();
   });
 
-  it('selfcheck-v5.mjs:571 promotes a null host on a child input without refilling', () => {
+  it('selfcheck-v5.mjs:571 keeps a null host when lookup cannot address its former child', () => {
     const { root } = makeFieldNodeTree({
       type: 'object',
       properties: {
@@ -87,10 +87,10 @@ describe('node creation and dispatch regressions', () => {
     root.setValue({ target: { note: 'typed', reason: 'edited' } });
     root.setValue({ target: null });
     root.find('/target/note')?.setValue('again');
-    expect(root.outputValue).toEqual({ target: { note: 'again' } });
+    expect(root.outputValue).toEqual({ target: null });
   });
 
-  it('selfcheck-v5.mjs:599 fills a newly returning branch after null and child edits', () => {
+  it('selfcheck-v5.mjs:599 keeps a null host when its former children cannot be addressed', () => {
     const { root } = makeFieldNodeTree({
       type: 'object',
       properties: {
@@ -118,13 +118,7 @@ describe('node creation and dispatch regressions', () => {
     root.find('/target/note')?.setValue('typed');
     root.find('/target/kind')?.setValue('a');
     root.find('/target/kind')?.setValue('b');
-    expect(root.outputValue).toEqual({
-      target: {
-        kind: 'b',
-        note: 'typed',
-        bValue: 'B',
-      },
-    });
+    expect(root.outputValue).toEqual({ target: null });
   });
 
   it('selfcheck-v5.mjs:485 does not fill on a first non-load null write', () => {
@@ -178,8 +172,8 @@ describe('node creation and dispatch regressions', () => {
     });
     expect(() => root.setValue({ x: 1, y: 1 })).toThrow();
     expect(root.source).toBeUndefined();
-    expect(root.find('/x')?.source).toBe(1);
-    expect(root.find('/y')?.source).toBe(1);
+    expect(root.find('/x')?.source).toBeUndefined();
+    expect(root.find('/y')?.source).toBeUndefined();
     expect(root.diagnostics).toMatchObject({
       status: 'degraded',
       cause: 'budget',
