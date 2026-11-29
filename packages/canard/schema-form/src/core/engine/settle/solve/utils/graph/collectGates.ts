@@ -3,6 +3,7 @@ import type { ProjectedField } from '../../types/projectedField';
 import type { ProjectionState } from '../../types/projectionState';
 import { bindGate } from '../selection/bindGate';
 import { compareDeclarations } from '../selection/compareDeclarations';
+import { hasValueFacet } from '../selection/hasValueFacet';
 
 /** Unique condition invocation and the output addresses its decision influences. */
 export interface GateTargets {
@@ -39,7 +40,8 @@ export const collectGates = (
             entry = { occurrence, targets: new Set() };
             gates.set(occurrence.key, entry);
           }
-          entry.targets.add(field.pointer);
+          if (declaration.role === 'declaration' || hasValueFacet(declaration))
+            entry.targets.add(field.pointer);
         }
       }
   }

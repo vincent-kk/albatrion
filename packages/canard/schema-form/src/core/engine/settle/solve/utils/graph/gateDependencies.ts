@@ -13,8 +13,10 @@ export const gateDependencies = (gates: readonly GateTargets[]): number[][] =>
       reader.reads.some(
         (path) =>
           path !== '@' &&
-          [...targets].some(
-            (target) => isAtOrBelow(target, path) || isAtOrBelow(path, target),
+          [...targets].some((target) =>
+            reader.rawTarget === path
+              ? target !== path && isAtOrBelow(target, path)
+              : isAtOrBelow(target, path) || isAtOrBelow(path, target),
           ),
       )
         ? [index]

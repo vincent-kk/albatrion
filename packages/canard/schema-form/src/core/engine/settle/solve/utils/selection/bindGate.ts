@@ -4,6 +4,7 @@ import {
 } from '@/schema-form/helpers/jsonPointer';
 
 import type { BlueprintGate, PropertyDeclaration } from '../../../../blueprint';
+import { collectIfGateReadNames } from '../../../utils/gates/predicates/collectIfGateReadNames';
 import type { BoundGate } from '../../types/boundGate';
 import type { ProjectionState } from '../../types/projectionState';
 import { isAtOrBelow } from './isAtOrBelow';
@@ -30,19 +31,32 @@ export const bindGate = (
       host = resolvePointer(host, '..');
   } else host = gate.hostPath;
   const expression = state.expressions.get(gate.schemaPath);
+  const names: string[] = [];
+  const ifNames =
+    gate.kind === 'if' && collectIfGateReadNames(gate.condition, names, false)
+      ? names
+      : undefined;
   const reads =
     gate.kind === 'active'
       ? (expression?.dependencies.map((read) => resolvePointer(host, read)) ??
         [])
       : gate.kind === 'discriminator'
         ? [appendSegment(host, gate.condition.propertyName)]
-        : [host];
+        : (ifNames?.map((name) => appendSegment(host, name)) ?? [host]);
+  const rawTarget =
+    typeof declaration.schema === 'object' &&
+    declaration.schema.type !== undefined &&
+    reads.includes(target)
+      ? target
+      : undefined;
   return {
-    key: JSON.stringify([gate.kind, gate.schemaPath, host]),
+    key: JSON.stringify([gate.kind, gate.schemaPath, host, rawTarget]),
     gate,
     host,
     expression,
     reads,
+    rawTarget,
+    ifNames,
     declaration,
     prerequisites: (gate.appliesWhen ?? []).map((prerequisite) =>
       bindGate(state, prerequisite, declaration, target),

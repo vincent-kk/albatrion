@@ -21,6 +21,10 @@ export interface ProjectedField {
   readonly schema: HandlerContext['jsonSchema'];
   /** Allowed JSON kinds after selection. */
   readonly types: readonly SchemaTypeName[];
+  /** Empty intersection falls back to the static types. */
+  readonly hasTypeConflict: boolean;
+  /** Admitted input before interpretation and composition. */
+  readonly raw: ModelValue;
   /** Interpreted value before applying the field's projection options. */
   readonly value: ModelValue;
   /** Value supplied to the parent, including absence. */

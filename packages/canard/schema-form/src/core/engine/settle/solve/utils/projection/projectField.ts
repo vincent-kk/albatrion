@@ -17,7 +17,7 @@ import type { ModelObject } from '../../types/modelObject';
 import type { ProjectedField } from '../../types/projectedField';
 import type { ProjectionState } from '../../types/projectionState';
 import { readSelectedOptions } from '../selection/readSelectedOptions';
-import { readTemplateTypes } from '../selection/readTemplateTypes';
+import { readSelectedTypes } from '../selection/readSelectedTypes';
 import { selectDeclarations } from '../selection/selectDeclarations';
 import { readFieldSource } from '../source/readFieldSource';
 import { assembleObject } from './assembleObject';
@@ -56,12 +56,12 @@ export const projectField = (
   const isLive =
     (parent?.isLive ?? true) &&
     selected.some(({ role }) => role === 'declaration');
-  const types = readTemplateTypes(template);
   const effective = mergeEffectiveSchema(
     template,
     selected.map(({ id }) => id),
     { mode: 'runtime' },
   );
+  const types = readSelectedTypes(template, effective);
   const choices = readSelectedOptions(selected);
   const effectiveSchema = effective.schema;
   const schema =
@@ -116,6 +116,8 @@ export const projectField = (
     selected,
     source,
     types,
+    hasTypeConflict: effective.hasTypeConflict,
+    raw,
     schemaPath: template.schemaPath,
     schema,
     children,

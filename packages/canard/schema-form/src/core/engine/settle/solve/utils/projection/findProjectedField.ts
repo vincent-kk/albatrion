@@ -1,0 +1,22 @@
+import type { ProjectedField } from '../../types/projectedField';
+
+/**
+ * Locate the admitted occurrence at a data pointer.
+ * @param root - Working tree including latent candidates
+ * @param pointer - Address of the admitted occurrence
+ * @returns Live field at the address, if any
+ */
+export const findProjectedField = (
+  root: ProjectedField,
+  pointer: string,
+): ProjectedField | undefined => {
+  const pending = [root];
+  while (pending.length > 0) {
+    const field = pending.pop();
+    if (!field?.isLive) continue;
+    if (field.pointer === pointer) return field;
+    if (pointer.startsWith(field.pointer + '/'))
+      pending.push(...field.children);
+  }
+  return undefined;
+};

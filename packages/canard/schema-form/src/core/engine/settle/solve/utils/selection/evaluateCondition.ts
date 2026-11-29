@@ -2,11 +2,13 @@ import { isPlainObject } from '@winglet/common-utils/filter';
 
 import { FormErrorCode, SchemaFormError } from '@/schema-form/errors';
 
-import type { ModelData, ModelValue } from '../../../types/modelData';
+import type { ModelData } from '../../../types/modelData';
 import type { BoundGate } from '../../types/boundGate';
+import type { ProjectedField } from '../../types/projectedField';
 import type { ProjectionState } from '../../types/projectionState';
 import { readOutput } from '../projection/readOutput';
 import { isGateSelected } from './isGateSelected';
+import { readConditionInput } from './readConditionInput';
 
 /** Condition register outcome from one actual evaluation. */
 export interface ConditionOutcome {
@@ -20,13 +22,13 @@ export interface ConditionOutcome {
  * Invoke one condition with the currently published inputs at its occurrence.
  * @param state - Current working projection state
  * @param occurrence - Bound condition invocation
- * @param output - Current publication
+ * @param root - Current projection and publication
  * @returns Latest result, or undefined if prerequisites suppress evaluation
  */
 export const evaluateCondition = (
   state: ProjectionState,
   occurrence: BoundGate,
-  output: ModelValue,
+  root: ProjectedField,
 ): ConditionOutcome | undefined => {
   if (!occurrence.prerequisites.every((gate) => isGateSelected(state, gate)))
     return undefined;
@@ -42,12 +44,25 @@ export const evaluateCondition = (
       return {
         value: state.input.predicate?.(
           condition,
-          readOutput(output, occurrence.host),
+          occurrence.ifNames?.length === undefined
+            ? readOutput(root.output, occurrence.host)
+            : Object.fromEntries(
+                occurrence.ifNames.flatMap((name, index) => {
+                  const value = readConditionInput(
+                    root,
+                    occurrence,
+                    occurrence.reads[index],
+                  );
+                  return value === undefined ? [] : [[name, value]];
+                }),
+              ),
         ),
       };
     }
     const values = occurrence.reads.map((path) =>
-      path === '@' ? state.input.context : readOutput(output, path),
+      path === '@'
+        ? state.input.context
+        : readConditionInput(root, occurrence, path),
     );
     if (gate.kind === 'discriminator')
       return {

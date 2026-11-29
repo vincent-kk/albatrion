@@ -52,7 +52,7 @@ export const settleConditions = (input: SolveInput): ConditionResult => {
       changed = false;
       for (const member of component) {
         const { occurrence } = gates[member];
-        const outcome = evaluateCondition(state, occurrence, root.output);
+        const outcome = evaluateCondition(state, occurrence, root);
         if (outcome) outcomes.set(member, outcome);
         if (decisions.get(occurrence.key) === outcome?.value) continue;
         decisions.set(occurrence.key, outcome?.value);
