@@ -5,10 +5,10 @@ import type { DefaultDependency } from '../../../types/solvedState';
 import { readFieldPath } from './readFieldPath';
 
 /**
- * Bind the reference Solve graph's default read paths to prospective slots.
+ * Bind the reference's transitive Solve reads to direct waits between default slots.
  * @param fields - Projection layout used to read the reference prerequisites.
- * @param selections - Reference selectors and their Solve dependencies.
- * @returns Direct wait edges before adding ancestor constraints.
+ * @param selections - Reference selectors and their transitive declaration dependencies.
+ * @returns Slot edges before computing ancestor waits or the closure through pending defaults.
  */
 export function readDefaultDependencies(
   fields: Field[],
