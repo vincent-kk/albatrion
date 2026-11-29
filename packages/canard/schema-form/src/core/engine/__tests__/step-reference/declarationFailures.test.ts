@@ -50,6 +50,34 @@ it('starts a throwing gate off, retains its last decision, and retries on a late
   expect(closed.failures).toBeUndefined();
 });
 
+it('turns an undecided direct gate off when its first evaluation throws', () => {
+  const result = step(
+    { properties: { branch: { controls: { active: '@.permit()' } } } },
+    undefined,
+    {
+      kind: 'load',
+      value: { branch: 'held' },
+      context: {
+        permit: () => {
+          throw new Error('no decision');
+        },
+      },
+    },
+    { undecidedDirectStartsLive: true },
+  );
+  expect(result.readings.get('/branch')).toMatchObject({
+    isLive: false,
+    output: undefined,
+    keptSource: 'held',
+  });
+  expect(result.failures).toEqual([
+    expect.objectContaining({
+      kind: 'gate',
+      schemaPath: '#/properties/branch/controls/active',
+    }),
+  ]);
+});
+
 it('keeps a failed formula and drops a failed callback while successful declarations decide', () => {
   const schema: Schema = {
     properties: {

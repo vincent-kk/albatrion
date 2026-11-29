@@ -275,7 +275,10 @@ export function solve(fields: Field[], context: SolveContext): Solved {
         schemaPath,
         cause,
       });
-      if (!previous) return [];
+      if (!previous)
+        return field.template.active?.order === order
+          ? [{ instance: field.slot.id, facets: {}, isLive: false }]
+          : [];
       branch = previous.branch;
       isRetained = true;
     }
