@@ -67,6 +67,33 @@ export function settleInput(
   seed: number,
   trace?: TraceListener,
 ): Result {
+  const hasHeldTarget =
+    'kind' in operation &&
+    (operation.kind === 'setHeld' || operation.kind === 'resetHeld');
+  const heldPath =
+    hasHeldTarget && previous
+      ? [...previous.committed].find(
+          ([, reading]) =>
+            reading.isLive && reading.instance === operation.instance,
+        )?.[0]
+      : undefined;
+  if (hasHeldTarget && heldPath === undefined && previous)
+    return unchangedResult(previous, true);
+
+  const resetsSubtree =
+    'kind' in operation &&
+    (operation.kind === 'reset' || operation.kind === 'resetHeld');
+  const resetPath = resetsSubtree
+    ? operation.kind === 'reset'
+      ? pointer('', operation.path)
+      : heldPath
+    : undefined;
+  if (resetsSubtree) {
+    if (!previous) throw new OutsideReferenceError('reset: no form state');
+    if (resetPath === undefined || !previous.committed.get(resetPath)?.isLive)
+      return unchangedResult(previous);
+  }
+
   const template = compileSchema(schema, switches.conditionProvider);
   const shuffle = permutation(seed);
   const isLoad = 'kind' in operation && operation.kind === 'load';
@@ -85,10 +112,6 @@ export function settleInput(
   let loadSnapshot = isLoad
     ? copyWriteInput(operation.value, template)
     : baseline?.loadSnapshot;
-  const resetPath =
-    'kind' in operation && operation.kind === 'reset'
-      ? pointer('', operation.path)
-      : undefined;
   const resetTargets =
     resetPath === undefined
       ? undefined
@@ -197,7 +220,6 @@ export function settleInput(
 
   const kind = 'kind' in operation ? operation.kind : undefined;
   let isEffective: boolean;
-  let warnsDetached = false;
   if (!('kind' in operation))
     isEffective = applyInputWrites(work, writeContext, [operation], 'caller');
   else if (loadWrites)
@@ -205,17 +227,12 @@ export function settleInput(
   else if (operation.kind === 'context')
     isEffective = !same(baseline?.context ?? {}, context);
   else if (operation.kind === 'setHeld') {
-    const target = [...start].find(
-      ([, reading]) =>
-        reading.isLive && reading.instance === operation.instance,
-    );
-    warnsDetached = target === undefined;
     isEffective =
-      target !== undefined &&
+      heldPath !== undefined &&
       applyInputWrites(
         work,
         writeContext,
-        [{ path: target[0], value: operation.value }],
+        [{ path: heldPath, value: operation.value }],
         'caller',
       );
   } else if (operation.kind === 'update') {
@@ -227,9 +244,7 @@ export function settleInput(
       [{ path, value: operation.update(structuredClone(currentValue)) }],
       'caller',
     );
-  } else if (resetPath !== undefined && resetWrites) {
-    if (!baseline?.committed.get(resetPath)?.isLive)
-      throw new OutsideReferenceError('reset: missing live field ' + resetPath);
+  } else if (resetWrites) {
     for (const { path, slot } of work.fields) {
       if (!loadInitial?.covers(path)) continue;
       const folded: FoldedSlot = slot;
@@ -285,13 +300,7 @@ export function settleInput(
     }
     work.fields = listFields(template, sources);
   } else throw new OutsideReferenceError(String(kind));
-  if (!isEffective && baseline)
-    return {
-      state: clone(baseline),
-      readings: structuredClone(baseline.failedReadings ?? start),
-      calls,
-      ...(warnsDetached ? { warnings: ['detached-write'] } : {}),
-    };
+  if (!isEffective && baseline) return unchangedResult(baseline);
   const callerSources = structuredClone(sources);
   const caller = new Map(
     listFields(template, callerSources).map((field) => [
@@ -517,4 +526,19 @@ export function settleInput(
       loadInitial?.covers,
     );
   }
+}
+
+/**
+ * Preserve the public boundary when an input has no effect.
+ * @param state - Incoming successful commit and any published recovery readings.
+ * @param detached - Whether the input addressed a missing held lifetime.
+ * @returns An independent result with no calls or effects.
+ */
+function unchangedResult(state: State, detached = false): Result {
+  return {
+    state: clone(state),
+    readings: structuredClone(state.failedReadings ?? state.committed),
+    calls: [],
+    ...(detached ? { warnings: ['detached-write'] } : {}),
+  };
 }

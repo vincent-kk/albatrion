@@ -32,7 +32,7 @@ export function applyAction(root: FieldNode, action: Action): void {
       setContext(root, action.value);
       return;
     }
-    if (action.kind === 'setHeld')
+    if (action.kind === 'setHeld' || action.kind === 'resetHeld')
       throw new Error('Expected a path-addressed probe action');
   }
   const path = action.path;

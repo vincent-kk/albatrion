@@ -303,6 +303,11 @@ export type Settlement = (
   | { kind: 'context'; value: FormContext }
   | { kind: 'reset'; path: string }
   | {
+      kind: 'resetHeld';
+      /** Lifetime whose current subtree is reloaded. */
+      instance: number;
+    }
+  | {
       kind: 'setHeld';
       /** Lifetime in this mount's identity supply. */
       instance: number;
