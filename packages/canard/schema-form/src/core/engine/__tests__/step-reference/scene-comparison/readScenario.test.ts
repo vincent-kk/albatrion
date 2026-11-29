@@ -45,3 +45,24 @@ it('compares the conditional clear and its protected reset value', () => {
     'same',
   ]);
 });
+
+it('loads the scenario input on a form reset after extending its array', () => {
+  const readings = readScenario({
+    name: 'form-reset-after-array-growth',
+    schema: { type: 'array', items: { type: 'string' } },
+    initialValue: ['original'],
+    steps: [
+      { action: 'push', path: '', value: 'new' },
+      {
+        action: 'resetSubtree',
+        path: '',
+        expect: { outputValue: ['original', 'new'] },
+      },
+      { action: 'reset', expect: { outputValue: ['original'] } },
+    ],
+  });
+  expect(readings.map(({ classification }) => classification)).toEqual([
+    'same',
+    'same',
+  ]);
+});

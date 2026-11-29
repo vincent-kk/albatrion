@@ -58,7 +58,13 @@ export function readScenario(
     const before = previous;
     if (previous && isRecord(schema)) {
       try {
-        previous = applyScenarioStep(schema, previous, action, switches);
+        previous = applyScenarioStep(
+          schema,
+          previous,
+          action,
+          scenario.initialValue,
+          switches,
+        );
       } catch (error) {
         if (!(error instanceof OutsideReferenceError)) throw error;
         outside = error.keyword;

@@ -5,13 +5,14 @@ import type { FormScenarioStep } from '@aileron/schema-form-scenarios';
 import { OutsideReferenceError } from '../OutsideReferenceError';
 import { append } from '../append';
 import { step } from '../step';
-import type { Result, Schema, Switches } from '../types';
+import type { Result, Schema, Switches, Value } from '../types';
 
 /**
  * Apply an authored scenario step at the model's public boundary.
  * @param schema - Authored schema used for every operation of the mount.
  * @param previous - Completed reference result before the action.
  * @param action - Operation from the shared scenario's data.
+ * @param initialValue - Caller-supplied form data used by a public reset.
  * @param switches - Model interpretation options, including the condition provider.
  * @returns The completed reference result for the action.
  */
@@ -19,6 +20,7 @@ export function applyScenarioStep(
   schema: Schema,
   previous: Result,
   action: FormScenarioStep,
+  initialValue: Value,
   switches: Switches,
 ): Result {
   const { state } = previous;
@@ -26,7 +28,7 @@ export function applyScenarioStep(
     case 'batch':
       return action.steps.reduce(
         (current, member) =>
-          applyScenarioStep(schema, current, member, switches),
+          applyScenarioStep(schema, current, member, initialValue, switches),
         previous,
       );
     case 'submit':
@@ -36,8 +38,8 @@ export function applyScenarioStep(
         schema,
         state,
         {
-          kind: 'reset',
-          path: '',
+          kind: 'load',
+          value: initialValue,
           automatic: action.automaticWrites === 'disabled' ? 'off' : undefined,
         },
         switches,
