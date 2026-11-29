@@ -167,7 +167,7 @@ function compareAuthored(
  * @returns Pairs in the handler's own order.
  */
 function entries(value: Value): [string, Value][] {
-  if (value === undefined) return [];
+  if (value === null || value === undefined) return [];
   if (isRecord(value)) return Object.entries(value);
   if (!Array.isArray(value)) throw new OutsideReferenceError('injectTo');
   return value.map((pair) => {
