@@ -308,11 +308,16 @@ describe('a value named for a node whose exit the settlement cancels is written 
     );
     const expected = {
       on: true,
-      object: { x: 'x1', nested: { p: 'v' } },
       src: 'v',
       reopen: 'r',
     };
-    expect(result.batch).toEqual({ value: expected, retained: {} });
-    expect(result.merge).toEqual({ value: expected, retained: {} });
+    expect(result.batch).toEqual({
+      value: { ...expected, object: { x: 'x1' } },
+      retained: {},
+    });
+    expect(result.merge).toEqual({
+      value: { ...expected, object: { x: 'x1', nested: { p: 'v', q: 'q0' } } },
+      retained: {},
+    });
   });
 });

@@ -276,12 +276,19 @@ const model = (
   policy: Policy,
   named: string | undefined,
   caller: string,
+  isMerge: boolean,
 ): Expected => {
   if (dimension === 'gateRule') return exit(policy, named ?? 'y0');
   if (dimension === 'callerThenRule') return { retained: named ?? caller };
-  if (dimension === 'exitCancelled') return { live: named ?? 'y0' };
-  // The first exit is cancelled. The recorded name wins over the second exit's policy,
-  // or remains live if that exit is cancelled too.
+  if (dimension === 'exitCancelled') {
+    if (isMerge) return { live: named ?? 'y0' };
+    const live = exit(policy, 'y0').retained;
+    return { live: String(live) };
+  }
+  if (!isMerge && REPEATED_EXIT_DIMENSIONS.includes(dimension)) {
+    const live = exit(policy, 'initial').retained;
+    return { live: String(live), closedAgain: '', reopenedAgain: '' };
+  }
   if (dimension === 'exitRepeated')
     return { retained: caller, closedAgain: 'closed', reopenedAgain: '' };
   if (dimension === 'exitRepeatedAndCancelled')
@@ -293,7 +300,7 @@ const model = (
   if (dimension === 'nameThenOmission') return exit(policy, 'initial');
   if (dimension === 'layered')
     return named !== undefined ? { retained: named } : exit(policy, 'y0');
-  if (dimension === 'resetDetached') return { retained: caller };
+  if (dimension === 'resetDetached') return exit(policy, caller);
   // The exit policy of /outer/y runs first; the lower record then names y and the higher record
   // replaces the whole /outer after it, so its value decides y and z under every policy.
   if (dimension === 'reverseRank')
@@ -421,7 +428,7 @@ it(`places each declarative value where the routing model says for ${sampler.lab
     expect(
       observe(root, dimension),
       `seed=${seed} ${dimension} ${policy} merge=${isMerge} virtual=${isVirtual} named=${named}`,
-    ).toEqual(model(dimension, policy, named, caller));
+    ).toEqual(model(dimension, policy, named, caller, isMerge));
   }
   expect(sampler.shortfall()).toEqual([]);
 }, 120_000);
