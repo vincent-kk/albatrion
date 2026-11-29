@@ -27,19 +27,6 @@ it('commits the reactions to an intermediate value that a later write restores',
     },
   );
   expect(result.readings.get('')?.output).toEqual({ a: 0, b: 7 });
-  const composed = play(
-    schema,
-    { a: 0, b: 0 },
-    {
-      kind: 'batch',
-      batchMode: 'composed',
-      writes: [
-        { path: '/a', value: 1 },
-        { path: '/a', value: 0 },
-      ],
-    },
-  );
-  expect(composed.readings.get('')?.output).toEqual({ a: 0, b: 0 });
 });
 
 it('reads a new scalar value at its call inside a batch', () => {

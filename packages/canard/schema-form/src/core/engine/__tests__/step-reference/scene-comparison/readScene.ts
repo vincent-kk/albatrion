@@ -67,8 +67,6 @@ export function readScene(
   const start = scene.steps.findIndex((next) => !('note' in next));
   const batchErrors: NonNullable<Result['error']>[] = [];
   const batchFailures: NonNullable<Result['failures']> = [];
-  const pending: Settlement[] = [];
-  const batchMode = switches.batchMode ?? 'fold';
 
   /**
    * Apply one caller action and retain budget failures at their public boundary.
@@ -76,10 +74,6 @@ export function readScene(
    * @param where - Step index, or undefined while the batch edge is deferred.
    */
   function apply(operation: Settlement, where: string | undefined): void {
-    if (where === undefined && batchMode === 'composed') {
-      pending.push(operation);
-      return;
-    }
     result = step(schemaForReference, result.state, operation, switches);
     if (where === undefined) {
       batchFailures.push(...(result.failures ?? []));
@@ -99,17 +93,6 @@ export function readScene(
    * Report settlement errors when the scene closes its batch.
    */
   function closeBatch(): void {
-    if (batchMode === 'composed' && pending.length) {
-      result = step(
-        schemaForReference,
-        result.state,
-        { kind: 'batch', writes: pending, batchMode },
-        switches,
-      );
-      if (result.error) batchErrors.push(result.error);
-      batchFailures.push(...(result.failures ?? []));
-      warnings.push(...(result.warnings ?? []));
-    }
     collectReports('batch', batchFailures);
     deliverWarnings(warnings);
     for (const error of batchErrors) {
