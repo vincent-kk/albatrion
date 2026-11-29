@@ -128,8 +128,8 @@ export interface SolveInput {
   readonly load?: LoadProtection;
   /** Effective input mode, with comparison keys still advancing when writes are off. */
   readonly disableAutomaticWrites: boolean;
-  /** Optional pure schema predicate. Its absence admits neither branch of an if. */
-  readonly predicate?: (condition: ModelData, value: ModelValue) => boolean;
+  /** Pure schema predicate; an unavailable provider or clause admits neither branch. */
+  readonly predicate?: (condition: ModelData, value: ModelValue) => boolean | undefined;
 }
 
 /**
