@@ -216,7 +216,13 @@ describe('hidden array item positions and settlements without the fill', () => {
         { branch: { list: [null] } },
         [null],
       ],
-      ['branch', Merge, { flag: false, branch: undefined }, {}, []],
+      [
+        'branch',
+        Merge,
+        { flag: false, branch: undefined },
+        { branch: { list: [null] } },
+        [null],
+      ],
     ] as const;
     const observe = ([level, option, write]: (typeof writes)[number]) => {
       const isBranch = level === 'branch';
@@ -294,10 +300,10 @@ describe('hidden array item positions and settlements without the fill', () => {
     expect(() =>
       tree.root.setValue({ a: 0, b: 0, flag: true, list: ['x', undefined] }),
     ).toThrow(/budget/);
-    expect(readSources(tree)).toEqual(['x', null]);
+    expect(readSources(tree)).toEqual(['x', undefined]);
     tree.at('/flag').setValue(false);
     tree.at('/flag').setValue(true);
-    expect(readSources(tree)).toEqual(['x', null]);
+    expect(readSources(tree)).toEqual(['x', undefined]);
     expect(tree.at('/list').outputValue).toEqual(['x', null]);
   });
 

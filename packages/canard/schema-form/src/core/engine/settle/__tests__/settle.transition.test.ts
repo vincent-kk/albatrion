@@ -246,7 +246,7 @@ describe('settle transitions and loads', () => {
     expect(root.__outputValue__).toEqual({ user: null });
   });
 
-  it('VALUE-036 a loaded null object leaves its children unfilled exactly like a written null', () => {
+  it('VALUE-036 creates a null object on a child write and fills the missing sibling', () => {
     const tree = () =>
       createTestTree({
         type: 'object',
@@ -281,7 +281,9 @@ describe('settle transitions and loads', () => {
         FieldNodeWriteKind.Input,
         WriteOption.Overwrite,
       );
-      expect(root.__outputValue__).toEqual({ account: { first: 'typed' } });
+      expect(root.__outputValue__).toEqual({
+        account: { first: 'typed', second: 'sibling' },
+      });
     }
   });
 

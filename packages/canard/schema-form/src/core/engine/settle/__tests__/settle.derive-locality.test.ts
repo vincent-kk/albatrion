@@ -12,7 +12,7 @@ import { writeFieldNode } from '../utils/write/writeFieldNode';
 
 // filid:contract settle-derive-locality
 describe('derive rule locality', () => {
-  it('FRAGMENT-050 reactivated shared declaration takes a baseline without firing', () => {
+  it('FRAGMENT-050 reactivated shared declaration recomputes its field', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -56,7 +56,7 @@ describe('derive rule locality', () => {
       WriteOption.Overwrite,
     );
     observed.push(root.__childrenByName__?.x?.source);
-    expect(observed).toEqual(['T1', 'manual', 'manual', 'manual']);
+    expect(observed).toEqual(['', 'manual', 'manual', 'T1']);
   });
 
   it.each([

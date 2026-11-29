@@ -139,7 +139,7 @@ describe('90C-01 같은 전이 라운드의 호스트 채움 자손', () => {
       }),
     ).toThrow(
       expect.objectContaining({
-        code: 'SCHEMA_FORM_ERROR.RECURSIVE_SHAPE_DIVERGED',
+        code: 'SCHEMA_FORM_ERROR.BUDGET_EXCEEDED',
       }),
     );
   });

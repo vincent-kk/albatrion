@@ -302,7 +302,7 @@ describe('array settlement lifecycle', () => {
     ]);
   });
 
-  it('35C-05 restores automatic array structure after Source-B budget fallback', () => {
+  it('35C-05 fills the array after interpreting the caller’s union source', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -331,13 +331,15 @@ describe('array settlement lifecycle', () => {
         FieldNodeWriteKind.CallerReplace,
         WriteOption.Overwrite,
       ),
-    ).toThrow();
+    ).not.toThrow();
     expect(root.runtime.diagnostics).toMatchObject({
       cause: 'budget',
       exceededBudget: 'transition',
     });
-    expect(root.__childrenByName__?.items?.__itemCount__).toBe(0);
-    expect(root.__childrenByName__?.items?.children).toEqual([]);
+    expect(root.__childrenByName__?.items?.__itemCount__).toBe(1);
+    expect(root.__childrenByName__?.items?.children).toEqual([
+      expect.objectContaining({ path: '/items/0', source: 'filled' }),
+    ]);
     expect(root.__childrenByName__?.items?.__nextItemKey__).toBeGreaterThan(0);
   });
 
@@ -414,7 +416,7 @@ describe('array settlement lifecycle', () => {
     expect(tuple.extras).toEqual(['extra']);
   });
 
-  it('35C-05 restores an automatically removed item without detached reads, so its next departure captures them', () => {
+  it('35C-05 detaches the item removed by an automatic write', () => {
     const inject = vi.fn(() => ({ '../items': [{ name: 'x' }] }));
     const { root } = createTestTree({
       type: 'object',
@@ -462,14 +464,14 @@ describe('array settlement lifecycle', () => {
     const name = item.__childrenByName__!.name;
     expect(() =>
       write({ a: 0, flag: true, items: [{ name: 'x' }, { name: 'y' }] }),
-    ).toThrow();
+    ).not.toThrow();
     expect(inject).toHaveBeenCalled();
     expect(root.runtime.diagnostics).toMatchObject({
       cause: 'budget',
       exceededBudget: 'transition',
     });
-    expect(host.children![1]).toBe(item);
-    expect(item.isDetached).toBe(false);
+    expect(host.children![1]).toBeUndefined();
+    expect(item.isDetached).toBe(true);
     expect(item.__detachedReads__).toBeUndefined();
     expect(name.__detachedReads__).toBeUndefined();
     write({

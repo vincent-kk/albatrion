@@ -129,7 +129,7 @@ describe('same-name union fold selection', () => {
       expect(root.__childrenByName__?.shared?.blueprintNode).toBe(
         variants[index].node,
       );
-      expect(root.__childrenByName__?.shared).not.toBe(original);
+      expect(root.__childrenByName__?.shared).toBe(original);
       expect(root.runtime.diagnostics.status).toBe('stable');
       expect(() =>
         writeFieldNode(
@@ -146,7 +146,7 @@ describe('same-name union fold selection', () => {
     },
   );
 
-  it('FRAGMENT-049 replaces a live later fold with the first active fold and reports conflict', () => {
+  it('FRAGMENT-049 keeps the field when its active type lists intersect', () => {
     const { root, blueprint } = createUnionFoldTree();
     loadFieldNodeAtMount(
       root,
@@ -165,15 +165,12 @@ describe('same-name union fold selection', () => {
     } catch (error) {
       conflict = error;
     }
-    expect(conflict).toMatchObject({
-      code: 'SCHEMA_FORM_ERROR.SHARED_NODE_CONFLICT',
-      message: 'Active declarations conflict at /shared',
-    });
+    expect(conflict).toBeUndefined();
     expect(root.__childrenByName__?.shared?.blueprintNode).toBe(
       blueprint.root.childEntries.find((entry) => entry.name === 'shared')
         ?.node,
     );
-    expect(root.__childrenByName__?.shared).not.toBe(later);
+    expect(root.__childrenByName__?.shared).toBe(later);
     expect(
       root.children?.filter((child) => child.name === 'shared'),
     ).toHaveLength(1);

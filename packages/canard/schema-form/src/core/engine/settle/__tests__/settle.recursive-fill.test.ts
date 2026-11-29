@@ -129,8 +129,8 @@ describe('92C-01 원본 없는 재귀 사슬', () => {
       ),
     ).toThrow(
       expect.objectContaining({
-        code: 'SCHEMA_FORM_ERROR.RECURSIVE_SHAPE_DIVERGED',
-        message: expect.stringContaining('Recursive shape diverged at '),
+        code: 'SCHEMA_FORM_ERROR.BUDGET_EXCEEDED',
+        message: expect.stringContaining('/rows' + '/0/next'.repeat(51)),
       }),
     );
     expect(root.runtime.diagnostics).toMatchObject({

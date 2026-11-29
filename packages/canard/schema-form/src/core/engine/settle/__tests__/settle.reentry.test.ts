@@ -126,7 +126,7 @@ describe('final-shape exits', () => {
       expect(root.runtime.diagnostics.status).toBe('stable');
     });
 
-  it('26C-13 keeps the exited kind source through input writes only', () => {
+  it('26C-13 keeps the last input source through kind changes', () => {
     const { root } = createTestTree(alternateKinds[0].schema);
     loadFieldNodeAtMount(
       root,
@@ -157,7 +157,7 @@ describe('final-shape exits', () => {
       WriteOption.Overwrite,
     );
     expect(root.__childrenByName__?.value?.blueprintNode.kind).toBe('string');
-    expect(root.__childrenByName__?.value?.source).toBe('hello');
+    expect(root.__childrenByName__?.value?.source).toBe(3);
     expect(
       readInactiveValuesAt(root, '')?.some((entry) => entry.path === '/value'),
     ).toBe(false);
@@ -208,7 +208,7 @@ describe('final-shape exits', () => {
     expect(root.__childrenByName__?.value?.source).not.toBe('hello');
   });
 
-  it('26C-13 replaces every kind at a path covered by a whole write', () => {
+  it('26C-13 keeps the whole write source through a subsequent kind change', () => {
     const { root } = createTestTree(alternateKinds[0].schema);
     loadFieldNodeAtMount(
       root,
@@ -248,10 +248,10 @@ describe('final-shape exits', () => {
     );
     expect(root.__childrenByName__?.value?.blueprintNode.kind).toBe('number');
     expect(root.__childrenByName__?.value?.source).not.toBe(3);
-    expect(root.__childrenByName__?.value?.source).toBeUndefined();
+    expect(root.__childrenByName__?.value?.source).toBe('again');
   });
 
-  it('VALUE-025 enters an other-kind node from its own latent or absent', () => {
+  it('VALUE-025 keeps the source when a field enters another kind', () => {
     const { root } = createTestTree(alternateKinds[0].schema);
     loadFieldNodeAtMount(
       root,
@@ -265,7 +265,7 @@ describe('final-shape exits', () => {
       WriteOption.Overwrite,
     );
     expect(root.__childrenByName__?.value?.blueprintNode.kind).toBe('number');
-    expect(root.__childrenByName__?.value?.source).toBeUndefined();
+    expect(root.__childrenByName__?.value?.source).toBe('hello');
     expect(root.runtime.misfitPaths.has('/value')).toBe(false);
     expect(
       readInactiveValuesAt(root, '')?.some((entry) => entry.path === '/value'),
@@ -283,7 +283,7 @@ describe('final-shape exits', () => {
     expect(hasRetainedSlotOwnSource(root, '/value', 'number')).toBe(false);
   });
 
-  it('VALUE-025 enters a nested other-kind node from its own latent or absent', () => {
+  it('VALUE-025 keeps the source when a nested field enters another kind', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: { outer: alternateKinds[0].schema },
@@ -301,7 +301,7 @@ describe('final-shape exits', () => {
       WriteOption.Overwrite,
     );
     expect(outer.__childrenByName__?.value?.blueprintNode.kind).toBe('number');
-    expect(outer.__childrenByName__?.value?.source).toBeUndefined();
+    expect(outer.__childrenByName__?.value?.source).toBe('hello');
     expect(root.runtime.misfitPaths.has('/outer/value')).toBe(false);
     expect(
       readInactiveValuesAt(root, '')?.some(
@@ -400,7 +400,7 @@ describe('final-shape exits', () => {
     );
     expect(root.__childrenByName__?.value).toBeUndefined();
     expect(readInactiveValuesAt(root, '')).toEqual([
-      { path: '/value', value: '2' },
+      { path: '/value', value: 2 },
     ]);
   });
 
@@ -458,7 +458,7 @@ describe('final-shape exits', () => {
     expect(readInactiveValuesAt(root, '')).toEqual([]);
     resetFieldNodeForm(root, { kind: 'none', value: 3 }, WriteOption.Overwrite);
     expect(readInactiveValuesAt(root, '')).toEqual([
-      { path: '/value', value: '3' },
+      { path: '/value', value: 3 },
     ]);
   });
 
@@ -560,7 +560,7 @@ describe('final-shape exits', () => {
       expect(root.source).toBeUndefined();
     });
 
-  it('SETTLE-011 keeps the previous g instance after Source B restores the final shape', () => {
+  it('SETTLE-011 keeps the g instance after the caller’s union source settles', () => {
     const base = schema(true);
     const { root } = createTestTree({
       ...base,
@@ -593,7 +593,7 @@ describe('final-shape exits', () => {
         FieldNodeWriteKind.CallerReplace,
         WriteOption.Overwrite,
       ),
-    ).toThrow();
+    ).not.toThrow();
     expect(root.runtime.diagnostics).toMatchObject({ cause: 'budget' });
     expect(root.__childrenByName__?.g).toBe(g);
     expect(g.isDetached).toBe(false);

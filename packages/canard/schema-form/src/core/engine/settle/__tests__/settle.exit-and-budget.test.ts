@@ -357,7 +357,7 @@ describe('settle exits and budgets', () => {
     expect(former.extras).toEqual({ extra: 'E' });
   });
 
-  it('SETTLE-011 and ERROR-204 retain degraded diagnostics until form load', () => {
+  it('SETTLE-011 and ERROR-204 settle the type selectors reading the caller’s union source', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -381,7 +381,7 @@ describe('settle exits and budgets', () => {
         FieldNodeWriteKind.CallerReplace,
         WriteOption.Overwrite,
       ),
-    ).toThrow();
+    ).not.toThrow();
     expect(root.__childrenByName__?.a?.source).toBe(0);
     expect(root.runtime.misfitPaths.has('/a')).toBe(true);
     expect(root.runtime.diagnostics).toMatchObject({
@@ -528,7 +528,7 @@ describe('settle exits and budgets', () => {
     ).toThrow();
     expect(unstable.runtime.settlementScratch?.isInUse).toBe(false);
     expect(unstable.runtime.settlementScratch?.enteredNodes.size).toBe(0);
-    expect(unstable.__outputValue__).toEqual({ a: true, b: true });
+    expect(unstable.__outputValue__).toEqual({});
     expect(unstable.runtime.settlementScratch?.changedNodes.size).toBe(0);
   });
 });

@@ -80,7 +80,7 @@ describe('BLUEPRINT-030 recursive array item expansion', () => {
       loadFieldNodeAtMount(root, [{}], WriteOption.Overwrite),
     ).toThrow(
       expect.objectContaining({
-        code: 'SCHEMA_FORM_ERROR.RECURSIVE_SHAPE_DIVERGED',
+        code: 'SCHEMA_FORM_ERROR.BUDGET_EXCEEDED',
       }),
     );
     expect(root.runtime.diagnostics).toMatchObject({
