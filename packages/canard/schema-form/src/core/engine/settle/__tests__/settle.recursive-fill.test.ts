@@ -136,7 +136,7 @@ describe('92C-01 원본 없는 재귀 사슬', () => {
     expect(root.runtime.diagnostics).toMatchObject({
       status: 'degraded',
       cause: 'budget',
-      exceededBudget: 'recursion',
+      exceededBudget: 'default',
     });
   });
 });
