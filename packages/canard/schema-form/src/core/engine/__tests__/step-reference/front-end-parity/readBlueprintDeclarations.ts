@@ -1,3 +1,4 @@
+// Parity evidence imports the engine's settlement if-read helper to compare static dependencies without running settlement.
 import type { Blueprint } from '../../../blueprint/types/blueprint';
 import type {
   BlueprintGate,
