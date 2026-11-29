@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 
 import { observeBoundaryScene } from '@/schema-form/core/__tests__/boundary-scenes/fixtures/utils/observeBoundaryScene';
 
-import { loadFieldNodeAtMount } from '../../../settle/loadFieldNodeAtMount/loadFieldNodeAtMount';
+import { loadFieldNodeAtMount } from '../../../settle';
 import { WriteOption } from '../../../types/value';
 import { createTestTree } from '../../fixtures/createTestTree';
 import { predicateForm } from '../predicateForm';

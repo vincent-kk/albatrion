@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 
-import { blueprint } from '../../../blueprint/blueprint';
+import { blueprint } from '../../../blueprint';
 
 it('collects declarations at property, tuple, list and fragment rank paths', () => {
   const analysis = blueprint({

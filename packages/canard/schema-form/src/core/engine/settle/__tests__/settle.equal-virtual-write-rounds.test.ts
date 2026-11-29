@@ -2,7 +2,7 @@ import { expect, it, vi } from 'vitest';
 
 import { makeFieldNodeTree } from '@/schema-form/core/__tests__/makeFieldNodeTree';
 
-import * as settlement from '../../../settle/utils/settlement/createSettlementContext';
+import * as settlement from '../utils/settlement/createSettlementContext';
 
 it.each([
   { target: '/pair', value: ['left', 'right'], rounds: 1 },
