@@ -44,6 +44,10 @@ export interface CompiledTemplate extends Template {
   declarations: SchemaDeclaration[];
   /** Whether a structural path returns to a template on the current chain. */
   isRecursive?: true;
+  /** At least one reachable item position has distinct structural candidates. */
+  hasItemFolds?: true;
+  /** Distinct kind folds available at an item without a static shape owner. */
+  itemFolds?: readonly string[];
   /** Statically named compiled children. */
   properties: Map<string, CompiledTemplate>;
   /** Compiled tuple positions. */

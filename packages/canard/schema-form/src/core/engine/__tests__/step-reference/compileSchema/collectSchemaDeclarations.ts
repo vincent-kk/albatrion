@@ -18,6 +18,7 @@ const fieldKeywords = [
   'properties',
   'items',
   'prefixItems',
+  'additionalItems',
   'controls',
   'allOf',
   'if',

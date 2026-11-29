@@ -3,7 +3,6 @@ import { hasOwnProperty } from '@winglet/common-utils/lib';
 import { append } from '../append';
 import { isRecord } from '../isRecord';
 import { same } from '../same';
-import type { Schema } from '../types';
 import type { ReferenceTarget, localReferences } from './localReferences';
 
 /**

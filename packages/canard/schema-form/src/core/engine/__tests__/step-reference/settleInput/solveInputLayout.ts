@@ -1,18 +1,19 @@
+import type { CompiledTemplate } from '../compileSchema/compiledTemplate';
 import { advanceDerived } from '../advanceDerived';
 import { indexReadings } from '../indexReadings';
 import { listFields } from '../listFields';
 import { pruneCapacity } from '../pruneCapacity';
 import type { SolveContext, Solved } from '../solve';
 import { solveLayout } from '../solveLayout';
-import { solveRecursiveLayout } from '../solveRecursiveLayout';
-import type { Reading, Slot, State, Template } from '../types';
+import { solveOccurrenceLayout } from '../solveOccurrenceLayout';
+import type { Reading, Slot, State } from '../types';
 import type { SettlementWork } from './SettlementWork';
 import { refreshSources } from './refreshSources';
 
 /** Stable inputs used across every Solve of a settlement. */
 interface Input {
   /** Form schema and declared topology. */
-  template: Template;
+  template: CompiledTemplate;
   /** Current source tree. */
   sources: Slot;
   /** Solver settings shared by layout passes. */
@@ -47,7 +48,13 @@ export function solveInputLayout(work: SettlementWork, input: Input): Solved {
     automatic,
   } = input;
   work.fields = listFields(template, sources);
-  const settleLayout = 'isRecursive' in template && template.isRecursive ? solveRecursiveLayout : solveLayout;
+  const beforeFolds = template.hasItemFolds
+    ? new Map(work.fields.map(({ slot }) => [slot.id, slot.instance]))
+    : undefined;
+  const settleLayout =
+    template.isRecursive || template.hasItemFolds
+      ? solveOccurrenceLayout
+      : solveLayout;
   const solved = settleLayout(
     template,
     sources,
@@ -64,6 +71,8 @@ export function solveInputLayout(work: SettlementWork, input: Input): Solved {
   if (solved.error) return solved;
   work.fields = listFields(template, sources);
   for (const field of work.fields) {
+    if (beforeFolds?.has(field.slot.id) && beforeFolds.get(field.slot.id) !== field.slot.instance)
+      memory.marks.delete(field.slot.id);
     const reading = solved.projection.readings.get(field.path);
     const initial = startByInstance.get(field.slot.instance);
     if (

@@ -15,6 +15,7 @@ import type {
   ScopedCondition,
 } from './compileSchema/compiledTemplate';
 import { conjoinConditions } from './compileSchema/conjoinConditions';
+import { itemFoldKey } from './compileSchema/itemFoldKey';
 import { localReferences } from './compileSchema/localReferences';
 import { rebaseRead } from './compileSchema/rebaseRead';
 import { schemaRecord } from './compileSchema/schemaRecord';
@@ -48,6 +49,7 @@ export function compileSchema(
   const numbered: NumberedDeclaration[] = [];
   const building = new Map<string, CompiledTemplate>();
   let isRecursive = false;
+  let hasItemFolds = false;
   let references: ReturnType<typeof localReferences> | undefined;
   const resolveReference = (reference: string, path: string) =>
     (references ??= localReferences(schema))(reference, path);
@@ -67,6 +69,7 @@ export function compileSchema(
   numbered.sort((a, b) => comparePosition(a.rank, b.rank));
   for (const { assign } of numbered) assign();
   if (isRecursive) root.isRecursive = true;
+  if (hasItemFolds) root.hasItemFolds = true;
   bindWatches(root);
   return root;
 
@@ -76,6 +79,7 @@ export function compileSchema(
    * @param depth - Data depth of the slot being compiled.
    * @param parent - Immediate owner of this field's gate bindings.
    * @param known - Conditions already guaranteed by the admission of an enclosing field.
+   * @param isItem - This is a repeated or fixed positional item place.
    * @returns A template reused for occurrences at the same compiled edge.
    */
   function build(
@@ -83,6 +87,7 @@ export function compileSchema(
     depth: number,
     parent?: CompiledTemplate,
     known: readonly ScopedCondition[] = [],
+    isItem = false,
   ): CompiledTemplate {
     const key = JSON.stringify(inputs.map(({ schemaPath }) => schemaPath));
     const recursive = building.get(key);
@@ -123,6 +128,26 @@ export function compileSchema(
       ({ fragment, controlGroup, reference }) =>
         !fragment && !controlGroup && !reference,
     );
+    if (
+      isItem &&
+      shapes.length > 1 &&
+      shapes.every(({ conditions }) => conditions.length > 0)
+    ) {
+      const kinds = shapes.flatMap(({ schema }) => {
+        const hint = branchTypeHint(schema);
+        const types = compileFacets(hint, next).types;
+        if (types) return itemFoldKey(types);
+        if (schema.properties !== undefined) return 'object';
+        if (schema.items !== undefined || schema.prefixItems !== undefined)
+          return 'array';
+        return [];
+      });
+      const folds = [...new Set(kinds)];
+      if (folds.length > 1) {
+        template.itemFolds = folds;
+        hasItemFolds = true;
+      }
+    }
     const runtime = declarations.map((entry) => ({
       ...entry,
       schema: entry.declarationOnly
@@ -137,14 +162,16 @@ export function compileSchema(
         (condition) => !known.includes(condition),
       ),
     }));
-    const base = runtime.find(
-      (entry) =>
-        !entry.fragment &&
-        !entry.controlGroup &&
-        entry.conditions.every(
-          ({ depth: host, kind }) => host === depth && kind === 'active',
-        ),
-    );
+    const base = template.itemFolds
+      ? undefined
+      : runtime.find(
+          (entry) =>
+            !entry.fragment &&
+            !entry.controlGroup &&
+            entry.conditions.every(
+              ({ depth: host, kind }) => host === depth && kind === 'active',
+            ),
+        );
     template.isBase = base !== undefined;
     if (base) {
       template.schema = base.schema;
@@ -197,24 +224,40 @@ export function compileSchema(
           });
         } else inputs.push(input);
       }
-      const { prefixItems, items } = declaration.schema;
-      if (prefixItems !== undefined) {
-        if (!Array.isArray(prefixItems))
+      const { prefixItems, items, additionalItems } = declaration.schema;
+      const positions =
+        prefixItems ?? (Array.isArray(items) ? items : undefined);
+      if (positions !== undefined) {
+        if (!Array.isArray(positions))
           throw new OutsideReferenceError('prefixItems');
-        prefixItems.forEach((child, index) => {
+        const keyword = prefixItems === undefined ? 'items' : 'prefixItems';
+        positions.forEach((child, index) => {
           const inputs = tuple.get(index) ?? [];
           inputs.push(
-            childInput(declaration, 'prefixItems', index, String(index), child),
+            childInput(declaration, keyword, index, String(index), child),
           );
           tuple.set(index, inputs);
         });
       }
-      if (items !== undefined && items !== false) {
+      const tail = Array.isArray(items) && prefixItems === undefined;
+      const wildcard = tail ? additionalItems : items;
+      if (
+        wildcard !== undefined &&
+        typeof wildcard !== 'boolean' &&
+        !Array.isArray(wildcard)
+      ) {
         const inputs = properties.get(REPEATED_ITEM) ?? [];
         inputs.push({
-          schema: schemaRecord(items, 'items'),
-          schemaPath: append(declaration.schemaPath, 'items'),
-          rank: [...declaration.rank, 0, 0],
+          schema: schemaRecord(wildcard, tail ? 'additionalItems' : 'items'),
+          schemaPath: append(
+            declaration.schemaPath,
+            tail ? 'additionalItems' : 'items',
+          ),
+          rank: [
+            ...declaration.rank,
+            0,
+            tail && Array.isArray(items) ? items.length : 0,
+          ],
           conditions: declaration.conditions,
           declarationOnly: declaration.declarationOnly,
         });
@@ -224,7 +267,13 @@ export function compileSchema(
     for (const declaration of declarations)
       bindFields(declaration, properties, depth);
     for (const [key, inputs] of properties) {
-      const child = build(inputs, depth + 1, template, childKnown);
+      const child = build(
+        inputs,
+        depth + 1,
+        template,
+        childKnown,
+        key === REPEATED_ITEM,
+      );
       if (key === REPEATED_ITEM) template.items = child;
       else template.properties.set(key, child);
     }
@@ -234,7 +283,9 @@ export function compileSchema(
         throw new OutsideReferenceError('prefixItems');
       template.prefixItems = [...tuple]
         .sort(([a], [b]) => a - b)
-        .map(([, inputs]) => build(inputs, depth + 1, template, childKnown));
+        .map(([, inputs]) =>
+          build(inputs, depth + 1, template, childKnown, true),
+        );
     }
     building.delete(key);
     return template;

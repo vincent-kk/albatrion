@@ -8,6 +8,7 @@ import { fillMissing } from './fillMissing';
 import { isArrayTemplate } from './isArrayTemplate';
 import { isRecord } from './isRecord';
 import { mergeValue } from './mergeValue';
+import { recordItemFoldWrite } from './recordItemFoldWrite';
 import type { Lineage, Reading, Slot, Template, Value, Write } from './types';
 
 /** Snapshot and allocation context for a source write. */
@@ -50,6 +51,7 @@ export function writeSource(
       throw new OutsideReferenceError(
         'write below virtual group: ' + write.path,
       );
+    recordItemFoldWrite(slot);
     if ('pendingChildren' in slot)
       createSlot(template, context.allocate, context.lineage, slot);
     const name = token.replace(/~1/g, '/').replace(/~0/g, '~');
@@ -108,6 +110,7 @@ function replace(
     (!isRecord(slot.raw) || !isRecord(value))
   )
     return;
+  recordItemFoldWrite(slot);
   if ('pendingChildren' in slot && (isRecord(value) || Array.isArray(value)))
     createSlot(template, context.allocate, context.lineage, slot);
   if (isArrayTemplate(template)) {
