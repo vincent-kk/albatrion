@@ -11,7 +11,7 @@ import {
   readRetainedSlotSource,
 } from './fixtures/readRetainedSlotSource';
 
-it('keeps declared off-write payload out of the host source and inactive host value', () => {
+it('retains the complete array source when the caller writes to it while inactive', () => {
   const { root } = createDispatchTree({
     type: 'object',
     properties: {
@@ -30,13 +30,12 @@ it('keeps declared off-write payload out of the host source and inactive host va
   dispatchSetValue(root, { open: false, list: [7, 'tail'] });
   expect(root.__outputValue__).toEqual({ open: false });
   expect(readRetainedSlotSource(root, '/list', 'array')).toEqual([
-    undefined,
+    7,
     'tail',
   ]);
   expect(readRetainedSlotSource(root, '/list/0', 'number')).toBe(7);
   expect(readInactiveValuesAt(root, '')).toEqual([
-    { path: '/list', value: [undefined, 'tail'] },
-    { path: '/list/0', value: 7 },
+    { path: '/list', value: [7, 'tail'] },
   ]);
 });
 
@@ -73,9 +72,7 @@ it('replaces nested off-write array scope on a partial parent write', () => {
   dispatchSetValue(root, { host: { list: [8] } }, WriteOption.Merge);
   expect(hasRetainedSlotOwnSource(root, '/host/list/1', 'number')).toBe(false);
   expect(readRetainedSlotSource(root, '/host/list/0', 'number')).toBe(8);
-  expect(readRetainedSlotSource(root, '/host/list', 'array')).toEqual([
-    undefined,
-  ]);
+  expect(readRetainedSlotSource(root, '/host/list', 'array')).toEqual([8]);
   dispatchSetValue(getDispatchNode(root, 'a'), true);
   dispatchSetValue(getDispatchNode(root, 'open'), true);
   expect(root.__outputValue__).toEqual({
@@ -112,7 +109,7 @@ it.each([
   { keyword: 'prefixItems', layout: 'array', reversed: true, bFirst: false },
   { keyword: 'prefixItems', layout: 'array', reversed: true, bFirst: true },
 ])(
-  '$keyword $layout binds an off-write at write time, reversed=$reversed B-first=$bFirst',
+  '$keyword $layout interprets an inactive source on entry, reversed=$reversed B-first=$bFirst',
   ({ keyword, layout, reversed, bFirst }) => {
     const gate = layout === 'direct' ? '../' : '../../';
     const declarations: BlueprintSchema[] = (['number', 'string'] as const).map(
@@ -170,15 +167,16 @@ it.each([
       dispatchSetValue(getDispatchNode(root, b ? 'a' : 'b'), false);
       dispatchSetValue(getDispatchNode(root, b ? 'b' : 'a'), true);
       dispatchSetValue(getDispatchNode(root, 'open'), true);
-      const shown = b === reversed ? value : undefined;
+      const shown = b ? '7' : 7;
+      const item = b === bFirst ? shown : null;
       const expected =
         layout === 'direct'
-          ? [shown ?? null]
+          ? [item]
           : layout === 'object'
-            ? [shown === undefined ? {} : { v: shown }]
-            : [[shown ?? null]];
+            ? [{ v: shown }]
+            : [[item]];
       expect(getDispatchNode(root, 'list').__outputValue__).toEqual(expected);
-      if (shown === undefined)
+      if (b !== reversed)
         expect(readRetainedSlotSource(root, path, kind)).toBe(value);
     }
   },
@@ -220,14 +218,14 @@ it.each([false, true])(
     dispatchSetValue(getDispatchNode(root, reversed ? 'a' : 'b'), true);
     dispatchSetValue(getDispatchNode(root, 'open'), true);
     expect(getDispatchNode(root, 'list').__outputValue__).toEqual([
-      null,
+      reversed ? 7 : '7',
       ...tail,
     ]);
     expect(getDispatchNode(root, 'list').__itemCount__).toBe(3);
     dispatchSetValue(getDispatchNode(root, reversed ? 'a' : 'b'), false);
     dispatchSetValue(getDispatchNode(root, reversed ? 'b' : 'a'), true);
     expect(getDispatchNode(root, 'list').__outputValue__).toEqual([
-      reversed ? '7' : 7,
+      null,
       ...tail,
     ]);
   },
