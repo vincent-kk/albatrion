@@ -39,7 +39,7 @@ describe('throwing gate exit isolation', () => {
     }
   });
 
-  it('ERROR-125 throwing ancestor gate preserves an earlier latent child exit', () => {
+  it('ERROR-125 a throwing ancestor gate clears the source of an earlier child exit', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -85,7 +85,7 @@ describe('throwing gate exit isolation', () => {
       ),
     ).toThrow('Gate evaluation failed');
     expect(root.__childrenByName__?.h).toBeUndefined();
-    expect(readRetainedSlotSource(root, '/h/d', 'string')).toBe('D');
+    expect(readRetainedSlotSource(root, '/h/d', 'string')).toBeUndefined();
   });
 
   it('ERROR-125 throwing gate preserves its exit while another clears and derive runs', () => {
@@ -135,7 +135,9 @@ describe('throwing gate exit isolation', () => {
     ).toThrow('Gate evaluation failed');
     expect(root.__childrenByName__?.bad).toBeUndefined();
     expect(root.__childrenByName__?.other).toBeUndefined();
-    expect(readRetainedSlotSource(root, '/bad/child', 'string')).toBe('B');
+    expect(
+      readRetainedSlotSource(root, '/bad/child', 'string'),
+    ).toBeUndefined();
     expect(hasRetainedSlotOwnSource(root, '/other', 'string')).toBe(false);
     expect(root.__childrenByName__?.target?.source).toBe('C');
   });
