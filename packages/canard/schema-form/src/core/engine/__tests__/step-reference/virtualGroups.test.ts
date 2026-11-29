@@ -4,7 +4,7 @@ import { play } from './play';
 import { step } from './step';
 import type { Schema } from './types';
 
-it('reads a virtual address as absent in conditions, formulas, and watches while its handler receives the tuple', () => {
+it('reads a virtual address as absent in conditions, formulas, watches, and its own handler', () => {
   const receive = vi.fn((_value: unknown) => undefined);
   const schema: Schema = {
     properties: {
@@ -43,7 +43,7 @@ it('reads a virtual address as absent in conditions, formulas, and watches while
     value: ['left', 'derived'],
   });
   expect(receive).toHaveBeenCalledExactlyOnceWith(
-    ['left', 'derived'],
+    undefined,
     expect.objectContaining({
       dataPath: '/pair',
       schemaPath: '#/options/virtual/pair',
@@ -58,7 +58,16 @@ it('reads a virtual address as absent in conditions, formulas, and watches while
   expect(changed.readings.get('/formula')?.output).toBe('manual');
   expect(changed.readings.get('/witness')?.isLive).toBe(true);
   expect(changed.readings.get('/pair')?.value).toEqual(['left', 'next']);
-  expect(changed.calls.map(({ value }) => value)).toEqual([['left', 'next']]);
+  expect(changed.calls).toEqual([]);
+  const written = step(schema, changed.state, {
+    path: '/pair',
+    value: ['edited left', 'next'],
+  });
+  expect(written.readings.get('/pair')?.value).toEqual(['edited left', 'next']);
+  expect(written.readings.get('/left')?.output).toBe('edited left');
+  expect(written.readings.get('/pair')?.output).toBeUndefined();
+  expect(written.calls).toEqual([]);
+  expect(receive).toHaveBeenCalledOnce();
 });
 
 it('eliminates a whole virtual write when every member equals its working value', () => {

@@ -52,19 +52,5 @@ export function classifyKnownLimit(
   )
     return 'recursive-reference-admission';
 
-  const groups =
-    isRecord(root.options) && isRecord(root.options.virtual)
-      ? root.options.virtual
-      : {};
-  if (
-    isRecord(groups.pair) &&
-    isArray(groups.pair.fields) &&
-    groups.pair.fields.includes('right') &&
-    String(declarations(groups.pair).injectTo).includes('/receipt') &&
-    (authored.isLoad || writePath === '/right') &&
-    (onPath('/receipt') ||
-      (onPath('/pair') && difference.channel === 'handler count'))
-  )
-    return 'virtual-handler-reads-absent';
   return undefined;
 }

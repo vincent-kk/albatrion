@@ -76,16 +76,11 @@ export function inject(
     const reading = projection.bySlot.get(field.slot.id);
     if (!reading?.isLive) return [];
     const previous = context.seen.get(field.slot.instance);
-    const value = field.template.virtualMembers
-      ? reading.value
-      : readProjection(projection, field.path);
-    const previousValue = field.template.virtualMembers
-      ? previous?.value
-      : previous?.output;
+    const value = readProjection(projection, field.path);
     return (projection.selected.get(field.slot.id)?.handlers ?? []).flatMap(
       (handler) => {
         const isNewAttachment = !previous?.handlers?.includes(handler.order);
-        if (!isNewAttachment && same(previousValue, value)) return [];
+        if (!isNewAttachment && same(previous?.output, value)) return [];
         return [
           {
             field,

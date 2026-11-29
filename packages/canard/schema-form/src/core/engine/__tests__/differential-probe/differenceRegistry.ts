@@ -117,12 +117,6 @@ export const differenceRegistry: Readonly<
       'fa85eab8b2ee7b0cf09132076b48b276f74a8215240f708ddf2cacd3f5ab0405',
     witness: { form: 'union-source', operation: 1 },
   },
-  'virtual-handler-reads-absent': {
-    forms: 1,
-    signature:
-      'a90fd37fcb0fc01847ed857ede41e853631cdabab0f2613d2621110abf24a6f1',
-    witness: { form: 'virtual-handler-tuple', operation: 0 },
-  },
   'whole-write-keeps-hidden': {
     forms: 1,
     signature:

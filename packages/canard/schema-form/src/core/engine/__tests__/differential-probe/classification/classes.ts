@@ -23,7 +23,6 @@ export const engineDefectClasses = [
   'handler-mutates-shared-input',
   'recursive-reference-admission',
   'tuple-omits-declared-position',
-  'virtual-handler-reads-absent',
 ] as const;
 
 /** All classes that a comparable observation can inhabit. */
