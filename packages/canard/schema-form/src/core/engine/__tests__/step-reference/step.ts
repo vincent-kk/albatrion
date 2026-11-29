@@ -319,11 +319,19 @@ export function step(
       loadInitial !== undefined,
     );
     const candidates = pending.filter(({ path, slot }) => {
-      if (!solved.projection.readings.get(path)?.isLive) return false;
+      const reading = solved.projection.readings.get(path);
+      if (!reading?.isLive) return false;
       const value = solved.projection.selected.get(slot.id)?.defaultValue;
-      return loadInitial
-        ? loadInitial.defaultEntries(path, value) !== undefined
-        : value !== undefined;
+      if (value === undefined) return false;
+      if (!loadInitial) return !same(reading.output, value);
+      const supplied = loadInitial.defaultEntries(path, value);
+      return (
+        supplied !== undefined &&
+        !same(
+          reading.output,
+          loadInitial.defaultWrite(path, supplied, keptSource(slot, true)),
+        )
+      );
     });
     return chooseDefault(fields, candidates, pending);
   }

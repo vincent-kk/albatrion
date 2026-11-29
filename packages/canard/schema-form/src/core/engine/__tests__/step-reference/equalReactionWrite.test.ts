@@ -35,3 +35,19 @@ it.each([true, false])(
     });
   },
 );
+
+it('does not mark an empty default that equals the computed container output', () => {
+  const result = play(
+    {
+      properties: {
+        box: { type: 'object', default: {}, options: { omitEmpty: false } },
+      },
+    },
+    {},
+  );
+  expect(result.readings.get('/box')).toMatchObject({
+    output: {},
+    keptSource: undefined,
+  });
+  expect(result.state.memory.marks.size).toBe(0);
+});
