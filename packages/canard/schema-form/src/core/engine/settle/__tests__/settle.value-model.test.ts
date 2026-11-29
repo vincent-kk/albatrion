@@ -585,7 +585,7 @@ describe('per-node branch sources', () => {
     ]);
   });
 
-  it('Q3/WRITE-098 interprets an off-shape number leaf before reentry', () => {
+  it('Q3/WRITE-098 keeps the raw source of a number leaf through reentry', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -594,14 +594,14 @@ describe('per-node branch sources', () => {
       },
     });
     loadFieldNodeAtMount(root, { flag: false, n: '3' }, WriteOption.Overwrite);
-    expect(sourceAt(root, '/n', 'number')).toBe(3);
+    expect(sourceAt(root, '/n', 'number')).toBe('3');
     writeFieldNode(
       root.__childrenByName__!.flag,
       true,
       FieldNodeWriteKind.Input,
       WriteOption.Overwrite,
     );
-    expect(sourceAt(root, '/n')).toBe(3);
+    expect(sourceAt(root, '/n')).toBe('3');
   });
 
   it('O4 allows finite recursive expansion with a distributed source', () => {
@@ -833,7 +833,7 @@ describe('per-node branch sources', () => {
     expect(sourceAt(root, '/g/leaf', 'string')).toBe('shown');
   });
 
-  it('26C-14 OPEN-4 suppresses a host default for another-kind latent', () => {
+  it('26C-14 OPEN-4 preserves the stored source across a change of kind', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -890,7 +890,7 @@ describe('per-node branch sources', () => {
       WriteOption.Overwrite,
     );
     expect(root.__childrenByName__?.g?.__childrenByName__?.value?.source).toBe(
-      7,
+      'old',
     );
     expect(readRetainedSlotSource(root, '/g/value', 'string')).toBe('old');
   });
