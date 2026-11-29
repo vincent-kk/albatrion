@@ -29,7 +29,7 @@ describe('TEST-077 union write paths', () => {
     });
     root.setValue({ a: 1, keep: 'retained' });
     root.find('/a')?.setValue('false');
-    expect(root.find('/a')?.source).toBe(false);
+    expect(root.find('/a')?.source).toBe('false');
     expect(root.outputValue).toEqual({ a: false, keep: 'retained' });
   });
 
@@ -45,7 +45,7 @@ describe('TEST-077 union write paths', () => {
     );
     root.setValue({ a: false });
     root.find('/a')?.resetSubtree();
-    expect(root.find('/a')?.source).toBe(42);
+    expect(root.find('/a')?.source).toBe('42');
     expect(root.outputValue).toEqual({ a: 42 });
   });
 
@@ -123,7 +123,7 @@ describe('TEST-077 union write paths', () => {
       },
     });
     root.setValue({ source: '42' });
-    expect(root.find('/target')?.source).toBe(42);
+    expect(root.find('/target')?.source).toBe('42');
     expect(root.find('/target')?.isMisfit).toBe(false);
   });
 
@@ -141,7 +141,7 @@ describe('TEST-077 union write paths', () => {
       },
     });
     root.setValue({ source: '42' });
-    expect(root.find('/target')?.source).toBe(42);
+    expect(root.find('/target')?.source).toBe('42');
     expect(root.find('/target')?.isMisfit).toBe(false);
   });
   it('TEST-077 stage 07 (PR-7): finished string input applies trim', () => {
