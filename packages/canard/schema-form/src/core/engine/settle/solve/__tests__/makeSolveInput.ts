@@ -13,7 +13,7 @@ export const makeSolveInput = (
   schema: BlueprintSchema,
   value: ModelValue,
 ): SolveInput => {
-  const compiled = blueprint(schema);
+  const compiled = blueprint(schema, { deferRecursiveShape: true });
   const rootSlot = 'root';
   return {
     blueprint: compiled,
@@ -34,11 +34,7 @@ export const makeSolveInput = (
       const name = path.at(-1);
       return name === undefined
         ? rootSlot
-        : JSON.stringify([
-            parentSlot,
-            name,
-            typeof name === 'number' ? template : null,
-          ]);
+        : `${parentSlot}/${JSON.stringify([name, typeof name === 'number' ? template : null])}`;
     },
     memory: new Map(),
     previouslyLiveInstances: new Set(),

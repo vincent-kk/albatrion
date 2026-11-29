@@ -118,6 +118,8 @@ export interface BlueprintCacheEntry {
 
 /** Explicit dependencies and diagnostics; no process-global cache is used. */
 export interface BlueprintOptions {
+  /** Leave recursive shape discovery to a consumer that bounds materialization by lineage. */
+  readonly deferRecursiveShape?: boolean;
   /** Return a renderer's terminal decision; undefined leaves earlier hints intact. */
   readonly isTerminal?: Fn<[schema: BlueprintSchema], Optional<boolean>>;
   /** Identify opaque renderer values without importing renderer implementation code. */

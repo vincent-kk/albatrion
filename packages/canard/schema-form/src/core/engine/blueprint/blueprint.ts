@@ -31,8 +31,9 @@ export const blueprint = (
   schema: BlueprintSchema,
   options: BlueprintOptions = DEFAULT_BLUEPRINT_OPTIONS,
 ): Blueprint => {
+  const cache = options.deferRecursiveShape ? undefined : options.cache;
   const entries =
-    typeof schema === 'object' ? options.cache?.get(schema) : undefined;
+    typeof schema === 'object' ? cache?.get(schema) : undefined;
   const cached = entries?.find(
     (entry) =>
       entry.isTerminal === options.isTerminal &&
@@ -85,7 +86,8 @@ export const blueprint = (
     ],
     $.Root,
   );
-  if (context.hasTemplateRecursion) validateShape(context);
+  if (context.hasTemplateRecursion && !options.deferRecursiveShape)
+    validateShape(context);
   if (context.hasChildTargets) validateChildTargets(context);
   markCandidateDescendants(context.nodes);
   markKeepDescendants(context.nodes);
@@ -167,7 +169,7 @@ export const blueprint = (
       Object.freeze(expressions);
     Object.freeze(result);
   }
-  if (typeof schema === 'object' && options.cache) {
+  if (typeof schema === 'object' && cache) {
     const entry: BlueprintCacheEntry = {
       blueprint: result,
       isTerminal: options.isTerminal,
@@ -179,7 +181,7 @@ export const blueprint = (
       options.collect,
       collectBlueprintWarnings,
     );
-    options.cache.set(schema, entries ? [...entries, entry] : [entry]);
+    cache.set(schema, entries ? [...entries, entry] : [entry]);
   } else collectBlueprintWarnings(result, options.collect);
   return result;
 };

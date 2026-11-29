@@ -1,6 +1,7 @@
 import type { BlueprintExpression } from '../../../blueprint';
 import type { SolveInput } from '../../types/solve';
 import type { DerivedResult } from './derivedResult';
+import type { RecursiveDemand } from './recursiveDemand';
 
 /** Registers and compiled expression index local to one solution. */
 export interface ProjectionState {
@@ -14,4 +15,6 @@ export interface ProjectionState {
   readonly computed: Map<string, DerivedResult>;
   /** Capacities discovered from previous complete layouts of this calculation. */
   readonly arrayPositions: ReadonlyMap<string, number>;
+  /** Recursive positions approved by this calculation's lineage checks. */
+  readonly recursivePositions: ReadonlyMap<string, RecursiveDemand>;
 }

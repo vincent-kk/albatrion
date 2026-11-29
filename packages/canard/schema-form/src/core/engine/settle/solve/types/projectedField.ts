@@ -6,7 +6,8 @@ import type {
 import type { ModelValue } from '../../types/modelData';
 import type { HandlerContext } from '../../types/solvedState';
 import type { FieldSource } from '../../types/sourceState';
-import type { ArrayProjection } from './arrayProjection';
+import type { ArrayProjection, FormulaOrigin } from './arrayProjection';
+import type { RecursiveDemand } from './recursiveDemand';
 
 /** An admitted field and the results of reading its subtree. */
 export interface ProjectedField {
@@ -16,6 +17,10 @@ export interface ProjectedField {
   readonly template: BlueprintNode;
   /** Requested item extent and its binding capacity for an admitted array. */
   readonly array?: ArrayProjection;
+  /** Formula proposal supplying this field or an enclosing shape. */
+  readonly origin?: FormulaOrigin;
+  /** Deferred recursive expansion requested by an admitted declaration. */
+  readonly recursion?: RecursiveDemand;
   /** Whether this binding is admitted in the working projection. */
   readonly isLive: boolean;
   /** All declarations at the bound occurrence, including inactive alternatives. */

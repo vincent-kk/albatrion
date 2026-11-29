@@ -2,7 +2,9 @@ import type { SolveInput } from '../../../types/solve';
 import type { EquationFact } from '../../types/equationFact';
 import type { EquationResult } from '../../types/equationResult';
 import type { LoopCharge } from '../../types/loopCharge';
+import type { RecursiveDemand } from '../../types/recursiveDemand';
 import { growArrayLayout } from './growArrayLayout';
+import { growRecursiveLayout } from './growRecursiveLayout';
 import { settleLayout } from './settleLayout';
 
 /**
@@ -18,6 +20,7 @@ export const settleEquations = (input: SolveInput): EquationResult => {
     ]),
   );
   const arrayPositions = new Map<string, number>();
+  const recursivePositions = new Map<string, RecursiveDemand>();
   const expansions = new Map<string, number>();
   const budget = new Map<string, LoopCharge>();
   const outcomes = new Map<string, EquationFact>();
@@ -27,6 +30,7 @@ export const settleEquations = (input: SolveInput): EquationResult => {
         input,
         expressions,
         arrayPositions,
+        recursivePositions,
         decisions: new Map(),
         computed: new Map(),
       },
@@ -37,10 +41,22 @@ export const settleEquations = (input: SolveInput): EquationResult => {
         JSON.stringify([fact.pointer, fact.declaration, fact.target]),
         fact,
       );
-    const result = { ...next, outcomes: [...outcomes.values()] };
+    const result = {
+      ...next,
+      outcomes: [...outcomes.values()],
+      demands: recursivePositions,
+    };
     if (result.exhausted.length > 0) return result;
     const growth = growArrayLayout(result.root, arrayPositions, expansions);
     if (growth.exhausted) return { ...result, arrayFailure: growth.exhausted };
-    if (!growth.changed) return result;
+    if (growth.changed) continue;
+    const recursion = growRecursiveLayout(
+      input,
+      result.root,
+      recursivePositions,
+    );
+    if (recursion.exhausted)
+      return { ...result, lineageFailure: recursion.exhausted };
+    if (!recursion.changed) return result;
   }
 };

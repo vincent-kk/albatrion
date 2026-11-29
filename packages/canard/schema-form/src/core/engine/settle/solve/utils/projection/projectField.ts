@@ -23,6 +23,7 @@ import { assembleObject } from './assembleObject';
 import { interpretFieldSource } from './interpretFieldSource';
 import { projectValue } from './projectValue';
 import { readArrayBindings } from './readArrayBindings';
+import { readRecursiveDemand } from './readRecursiveDemand';
 import { readVirtualTuples } from './readVirtualTuples';
 
 /**
@@ -44,6 +45,7 @@ export const projectField = (
     pointer: string;
     isLive: boolean;
     origin?: FormulaOrigin;
+    ancestors: ReadonlySet<number>;
   },
   supplied?: ModelValue,
   entry?: BlueprintChildEntry,
@@ -119,22 +121,41 @@ export const projectField = (
     types.includes('array') &&
     !isObjectBranch &&
     (raw === undefined || array !== undefined);
-  const children: ProjectedField[] =
-    template.strategy === 'branch' && template.kind !== 'virtual'
-      ? template.childEntries.map((child) =>
-          projectField(
-            state,
-            child.node,
-            [...path, child.name],
-            { source, pointer, isLive: isLive && isObjectBranch, origin },
-            object && hasOwnProperty(object, child.name)
-              ? object[child.name]
-              : undefined,
-            child,
-          ),
-        )
-      : [];
-  if (template.strategy === 'branch' && template.kind !== 'virtual') {
+  const suppliedValue = parent?.origin
+    ? state.input.sources.get(source.slot)?.value
+    : source.value;
+  const hasSuppliedShape =
+    suppliedValue !== null && typeof suppliedValue === 'object';
+  const isDeferred =
+    parent?.ancestors.has(template.id) &&
+    !hasSuppliedShape &&
+    !state.recursivePositions.has(source.slot);
+  const ancestors = new Set(parent?.ancestors).add(template.id);
+  const discoverChildren =
+    template.strategy === 'branch' &&
+    template.kind !== 'virtual' &&
+    !isDeferred;
+  const children: ProjectedField[] = discoverChildren
+    ? template.childEntries.map((child) =>
+        projectField(
+          state,
+          child.node,
+          [...path, child.name],
+          {
+            source,
+            pointer,
+            isLive: isLive && isObjectBranch,
+            origin,
+            ancestors,
+          },
+          object && hasOwnProperty(object, child.name)
+            ? object[child.name]
+            : undefined,
+          child,
+        ),
+      )
+    : [];
+  if (discoverChildren) {
     const admitted = Math.max(
       requestedLength,
       template.prefixItems?.length ?? 0,
@@ -153,6 +174,7 @@ export const projectField = (
             pointer,
             isLive: isLive && isArrayBranch && position < admitted,
             origin,
+            ancestors,
           },
           array?.[position],
           child,
@@ -176,6 +198,11 @@ export const projectField = (
   return {
     pointer,
     template,
+    origin,
+    recursion:
+      isLive && isDeferred && (isObjectBranch || isArrayBranch)
+        ? readRecursiveDemand(source, selected, origin)
+        : undefined,
     array:
       isLive && isArrayBranch
         ? { boundLength, requestedLength, origin }
