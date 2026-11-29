@@ -29,7 +29,7 @@ export const collectDerived = (
       const key = JSON.stringify([source.slot, setting.schemaPath]);
       if (rules.has(key)) continue;
       const args = expression.dependencies.map((read) =>
-        resolvePointer(pointer, read),
+        resolvePointer(declaration.controlHost ?? pointer, read),
       );
       rules.set(key, {
         key,

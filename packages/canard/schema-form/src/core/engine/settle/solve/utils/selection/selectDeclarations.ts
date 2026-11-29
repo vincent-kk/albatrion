@@ -1,4 +1,4 @@
-import type { PropertyDeclaration } from '../../../../blueprint';
+import type { BoundDeclaration } from '../../types/boundDeclaration';
 import type { ProjectionState } from '../../types/projectionState';
 import { bindGate } from './bindGate';
 import { compareDeclarations } from './compareDeclarations';
@@ -13,9 +13,9 @@ import { isGateSelected } from './isGateSelected';
  */
 export const selectDeclarations = (
   state: ProjectionState,
-  declarations: readonly PropertyDeclaration[],
+  declarations: readonly BoundDeclaration[],
   path: string,
-): PropertyDeclaration[] =>
+): BoundDeclaration[] =>
   declarations
     .filter(
       (declaration) =>

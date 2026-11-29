@@ -1,10 +1,14 @@
 import type { InstanceId, RuleInstance } from '../../../types/address';
 import type { SolveInput, SolveResult } from '../../../types/solve';
 import type { FieldReading, SolvedView } from '../../../types/solvedState';
+import type { EquationResult } from '../../types/equationResult';
 import type { ProjectedField } from '../../types/projectedField';
-import type { RecursiveDemand } from '../../types/recursiveDemand';
 import { readOutput } from '../projection/readOutput';
 import { isWithinPath } from '../source/isWithinPath';
+import { collectAttachments } from './collectAttachments';
+import { collectDefaultDependencies } from './collectDefaultDependencies';
+import { collectDefaultPlaces } from './collectDefaultPlaces';
+import { readDepartureSettings } from './readDepartureSettings';
 
 /** Ordered allocation and charge facts returned with a completed solution. */
 type LineageAdvance = Extract<
@@ -15,14 +19,12 @@ type LineageAdvance = Extract<
 /**
  * Attach canonical identities and metadata to the projected tree.
  * @param input - Incoming instance supply and working form context
- * @param root - Complete projected tree with admitted and latent fields
- * @param demands - Deferred recursive requests spent before allocating their children
+ * @param solution - Complete projection, graph and charged recursive requests
  * @returns Published solution and canonical allocation facts
  */
 export const collectSolvedView = (
   input: SolveInput,
-  root: ProjectedField,
-  demands?: ReadonlyMap<string, RecursiveDemand>,
+  solution: EquationResult,
 ): {
   view: SolvedView;
   lineageAdvances: readonly LineageAdvance[];
@@ -30,7 +32,15 @@ export const collectSolvedView = (
   instancesByPath: ReadonlyMap<string, InstanceId>;
   instancesBySlot: ReadonlyMap<string, InstanceId>;
 } => {
+  const { root, demands } = solution;
   const fields = new Map<InstanceId, FieldReading>();
+  const expressions = new Map(
+    input.blueprint.expressions.map((expression) => [
+      expression.schemaPath,
+      expression,
+    ]),
+  );
+  const readAttachments: (() => ReturnType<typeof collectAttachments>)[] = [];
   const lineageAdvances: LineageAdvance[] = [];
   const instancesByPath = new Map<string, InstanceId>();
   const instancesBySlot = new Map<string, InstanceId>();
@@ -95,6 +105,9 @@ export const collectSolvedView = (
         },
       });
     }
+    let attachments: ReturnType<typeof collectAttachments> | undefined;
+    const getAttachments = () =>
+      (attachments ??= collectAttachments(field, reading, expressions));
     const reading: FieldReading = {
       instance,
       parent: parent?.instance,
@@ -107,8 +120,10 @@ export const collectSolvedView = (
         field.template.kind === 'virtual'
           ? undefined
           : readOutput(root.output, field.pointer),
-      departure: { hasOwnSetting: false, declaration: field.schemaPath },
-      injectDeclarations: [],
+      departure: readDepartureSettings(field, expressions),
+      get injectDeclarations() {
+        return getAttachments().injects.map(({ rule }) => rule.declaration);
+      },
       context: {
         dataPath: field.pointer,
         schemaPath: field.schemaPath,
@@ -120,7 +135,10 @@ export const collectSolvedView = (
         context: input.context,
       },
     };
-    if (field.isLive) fields.set(instance, reading);
+    if (field.isLive) {
+      fields.set(instance, reading);
+      readAttachments.push(getAttachments);
+    }
     for (let index = field.children.length - 1; index >= 0; index--) {
       pending.push({
         field: field.children[index],
@@ -129,16 +147,29 @@ export const collectSolvedView = (
       });
     }
   }
+  let defaults: ReturnType<typeof collectDefaultPlaces> | undefined;
+  const getDefaults = () =>
+    (defaults ??= collectDefaultPlaces(root, instancesBySlot));
   return {
     view: {
       context: input.context,
       output: root.output,
       fields,
-      defaultPlaces: [],
-      latentDefaultPlaces: [],
-      defaultDependencies: [],
-      injects: [],
-      resetInteraction: [],
+      get defaultPlaces() {
+        return getDefaults().selected;
+      },
+      get latentDefaultPlaces() {
+        return getDefaults().latent;
+      },
+      get defaultDependencies() {
+        return collectDefaultDependencies(solution, getDefaults().latent);
+      },
+      get injects() {
+        return readAttachments.flatMap((read) => read().injects);
+      },
+      get resetInteraction() {
+        return readAttachments.flatMap((read) => read().resets);
+      },
     },
     lineageAdvances,
     nextInstance,

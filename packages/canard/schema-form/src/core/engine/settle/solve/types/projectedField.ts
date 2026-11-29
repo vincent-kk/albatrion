@@ -1,12 +1,9 @@
-import type {
-  BlueprintNode,
-  PropertyDeclaration,
-  SchemaTypeName,
-} from '../../../blueprint';
+import type { BlueprintNode, SchemaTypeName } from '../../../blueprint';
 import type { ModelValue } from '../../types/modelData';
 import type { HandlerContext } from '../../types/solvedState';
 import type { FieldSource } from '../../types/sourceState';
 import type { ArrayProjection, FormulaOrigin } from './arrayProjection';
+import type { BoundDeclaration } from './boundDeclaration';
 import type { RecursiveDemand } from './recursiveDemand';
 
 /** An admitted field and the results of reading its subtree. */
@@ -24,9 +21,9 @@ export interface ProjectedField {
   /** Whether this binding is admitted in the working projection. */
   readonly isLive: boolean;
   /** All declarations at the bound occurrence, including inactive alternatives. */
-  readonly declarations: readonly PropertyDeclaration[];
+  readonly declarations: readonly BoundDeclaration[];
   /** Eligible contributions in authored order. */
-  readonly selected: readonly PropertyDeclaration[];
+  readonly selected: readonly BoundDeclaration[];
   /** Existing or provisional store slot, including its raw source. */
   readonly source: FieldSource;
   /** Authored location of the template for this occurrence. */

@@ -11,22 +11,16 @@ import { collectSolvedView } from './utils/view/collectSolvedView';
  * @returns Completed readings and the facts produced by their calculation
  */
 export const solve: Solve = (input) => {
-  const {
-    root,
-    outcomes,
-    computed,
-    exhausted,
-    arrayFailure,
-    demands,
-    lineageFailure,
-  } = settleEquations(input);
+  const solution = settleEquations(input);
+  const { root, outcomes, computed, exhausted, arrayFailure, lineageFailure } =
+    solution;
   const {
     view,
     lineageAdvances,
     nextInstance,
     instancesByPath,
     instancesBySlot,
-  } = collectSolvedView(input, root, demands);
+  } = collectSolvedView(input, solution);
   const evaluations = collectEquationEvaluations(
     outcomes,
     instancesByPath,

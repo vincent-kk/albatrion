@@ -10,9 +10,11 @@ import type { ModelValue } from '../../../types/modelData';
 import type { HandlerContext } from '../../../types/solvedState';
 import type { FieldSource } from '../../../types/sourceState';
 import type { FormulaOrigin } from '../../types/arrayProjection';
+import type { BoundDeclaration } from '../../types/boundDeclaration';
 import type { ModelObject } from '../../types/modelObject';
 import type { ProjectedField } from '../../types/projectedField';
 import type { ProjectionState } from '../../types/projectionState';
+import { readChildControlDeclarations } from '../selection/readChildControlDeclarations';
 import { readSelectedControl } from '../selection/readSelectedControl';
 import { readSelectedOptions } from '../selection/readSelectedOptions';
 import { readSelectedTypes } from '../selection/readSelectedTypes';
@@ -46,6 +48,7 @@ export const projectField = (
     isLive: boolean;
     origin?: FormulaOrigin;
     ancestors: ReadonlySet<number>;
+    declarations: readonly BoundDeclaration[];
   },
   supplied?: ModelValue,
   entry?: BlueprintChildEntry,
@@ -60,7 +63,19 @@ export const projectField = (
   const name = path.at(-1);
   const pointer =
     name === undefined ? '' : appendSegment(parent?.pointer ?? '', name);
-  const declarations = entry?.declarations ?? template.declarations;
+  const own = entry?.declarations ?? template.declarations;
+  const declarations =
+    parent && name !== undefined
+      ? [
+          ...own,
+          ...readChildControlDeclarations(
+            parent.declarations,
+            parent.pointer,
+            own,
+            name,
+          ),
+        ]
+      : own;
   const selected = selectDeclarations(state, declarations, pointer);
   const isLive =
     (parent?.isLive ?? true) &&
@@ -147,6 +162,7 @@ export const projectField = (
             isLive: isLive && isObjectBranch,
             origin,
             ancestors,
+            declarations,
           },
           object && hasOwnProperty(object, child.name)
             ? object[child.name]
@@ -175,6 +191,7 @@ export const projectField = (
             isLive: isLive && isArrayBranch && position < admitted,
             origin,
             ancestors,
+            declarations,
           },
           array?.[position],
           child,
