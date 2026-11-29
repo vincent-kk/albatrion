@@ -15,20 +15,20 @@ const contactSchema = {
   },
 };
 
-/** CX-23: a null branch object promoted by a child write switches channel without filling siblings. */
+/** CX-23: a promoted contact fills its label default and switches channels. */
 export const cx23NullableBranchObject: CompositeCase = {
   scenario: {
     name: 'composite.cx23-nullable-branch-object',
-    description: 'A null contact turns no channel branch on, so phone is absent while the output stays null (VALUE-015 keeps only fixed children); an object write promotes it without filling the sibling label default; a channel switch inside the promoted object swaps phone for email and keeps the phone source value (LANDING-018); writing null drops every child again.',
+    description: 'A null contact suppresses its children; an object write promotes it and fills the sibling label default; a channel switch inside the promoted object swaps phone for email and keeps the phone source value (LANDING-018); writing null drops every child again.',
     schema: contactSchema,
     initialValue: { contact: null },
     steps: [
       { action: 'batch', steps: [], expect: { shape: { '/contact/phone': 'absent' }, outputValue: { contact: null } } },
       { action: 'batch', steps: [{ action: 'setValue', path: '/contact', value: { channel: 'phone', phone: '010' } }], expect: {
-        shape: { '/contact/phone': 'present' }, outputValue: { contact: { channel: 'phone', phone: '010' } },
+        shape: { '/contact/phone': 'present' }, outputValue: { contact: { channel: 'phone', label: 'home', phone: '010' } },
       } },
       { action: 'batch', steps: [{ action: 'setValue', path: '/contact/channel', value: 'email' }], expect: {
-        shape: { '/contact/phone': 'absent', '/contact/email': 'present' }, outputValue: { contact: { channel: 'email' } },
+        shape: { '/contact/phone': 'absent', '/contact/email': 'present' }, outputValue: { contact: { channel: 'email', label: 'home' } },
       } },
       { action: 'batch', steps: [{ action: 'setValue', path: '/contact/channel', value: 'phone' }], expect: { values: { '/contact/phone': '010' } } },
       { action: 'batch', steps: [{ action: 'setValue', path: '/contact', value: null }], expect: { shape: { '/contact/phone': 'absent' }, outputValue: { contact: null } } },

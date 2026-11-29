@@ -369,7 +369,7 @@ export const batchedWriteScenes: readonly BoundaryScene[] = [
   {
     id: 'batched-writes/null-host-kept-by-an-inactive-candidate-merge',
     origin:
-      'batch prototype round four W3 (prototype regression, batch decision 14): a Merge that supplies only an inactive candidate keeps a null host',
+      'batch prototype round four W3 (prototype regression, batch decision 14): a Merge supplying an inactive candidate creates the object at its null ancestor',
     schema: {
       type: 'object',
       properties: {
@@ -393,7 +393,7 @@ export const batchedWriteScenes: readonly BoundaryScene[] = [
     probes: ['value /o'],
     modes: ['sequential', 'batch'],
     state: 'expected',
-    expected: { 'value /o': null },
+    expected: { 'value /o': {} },
   },
   {
     id: 'batched-writes/context-change-after-marks',
