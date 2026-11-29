@@ -67,7 +67,8 @@ export type SceneStep =
  * `log` (values the schema callbacks received after the load), `updater` (values `append` updaters received),
  * `thrown` (`<where> <code or message>` of thrown errors), `reports` (`<level> <code> <origin>` of every
  * delivered record), `status` and `budget` (the root diagnostics), `names <path>` (whether the details of the last
- * thrown error name the path).
+ * thrown error name the path), `iterations` (the root diagnostics' passes of an exceeded budget),
+ * `participants` (the authored declarations and node paths named in the last budget error).
  */
 export interface BoundarySceneBase {
   /** Stable `<area>/<what-it-guards>`; never reused for another scene. */
@@ -75,7 +76,9 @@ export interface BoundarySceneBase {
   /** What reported the scene, in one line. */
   origin: string;
   /** The authored schema; a function receives the log that the `log` probe reads. */
-  schema: BlueprintSchema | ((log: (value: unknown) => void) => BlueprintSchema);
+  schema:
+    | BlueprintSchema
+    | ((log: (value: unknown) => void) => BlueprintSchema);
   /** The load snapshot of the mount. */
   load: unknown;
   /** The form context at the mount. */

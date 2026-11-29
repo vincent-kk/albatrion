@@ -38,17 +38,8 @@ export const eventRuleScenes: readonly BoundaryScene[] = [
     steps: [{ reset: '/other' }],
     probes: ['log', 'value /mark', 'refresh /osum'],
     modes: ['sequential'],
-    state: 'known',
+    state: 'expected',
     expected: { log: [2], 'value /mark': undefined, 'refresh /osum': false },
-    difference:
-      'the reset to the same value fires the rule again with the raw string before the typed value',
-    known: {
-      sequential: {
-        log: ['2', 2],
-        'value /mark': 'saw-string',
-        'refresh /osum': true,
-      },
-    },
   },
   {
     id: 'event-rules/inject-from-a-middle-pass-node',
@@ -73,14 +64,8 @@ export const eventRuleScenes: readonly BoundaryScene[] = [
     steps: [{ set: '/a', value: 1 }],
     probes: ['value /x', 'value /log'],
     modes: ['sequential', 'fresh'],
-    state: 'known',
+    state: 'expected',
     expected: { 'value /x': ABSENT, 'value /log': undefined },
-    difference:
-      'x fires its injectTo although it exists only in a middle pass of the settlement',
-    known: {
-      sequential: { 'value /x': ABSENT, 'value /log': 'x-was-here' },
-      fresh: { 'value /x': ABSENT, 'value /log': 'x-was-here' },
-    },
   },
   {
     id: 'event-rules/unset-on-stale-derived',
@@ -101,13 +86,8 @@ export const eventRuleScenes: readonly BoundaryScene[] = [
     steps: [{ set: '/a', value: 1 }],
     probes: ['value /d', 'value /keep'],
     modes: ['sequential', 'fresh'],
-    state: 'known',
+    state: 'expected',
     expected: { 'value /d': -1, 'value /keep': 'saved' },
-    difference: 'the unsetValue fires on the stale value of d and clears keep',
-    known: {
-      sequential: { 'value /d': -1, 'value /keep': undefined },
-      fresh: { 'value /d': -1, 'value /keep': undefined },
-    },
   },
   {
     id: 'event-rules/inject-from-a-revived-node',
@@ -138,13 +118,8 @@ export const eventRuleScenes: readonly BoundaryScene[] = [
     ],
     probes: ['value /x', 'value /log', 'log'],
     modes: ['sequential'],
-    state: 'known',
+    state: 'expected',
     expected: { 'value /x': 'v', 'value /log': '', log: [] },
-    difference:
-      'x leaves and returns within one settlement and fires its injectTo as a new node',
-    known: {
-      sequential: { 'value /x': 'v', 'value /log': 'fired:v', log: ['v'] },
-    },
   },
   {
     id: 'event-rules/inject-source-cleared-in-same-settlement',

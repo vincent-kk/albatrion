@@ -67,13 +67,23 @@ export const supportLimitScenes: readonly BoundaryScene[] = [
     schema: selfPresenceFlip,
     load: {},
     steps: [],
-    probes: ['thrown', 'reports', 'status', 'budget', 'source /x'],
+    probes: [
+      'thrown',
+      'reports',
+      'status',
+      'budget',
+      'source /x',
+      'names /x',
+      'names /y',
+    ],
     modes: ['sequential'],
     state: 'expected',
     expected: {
       ...LOAD_BUDGET_ERROR,
       budget: 'hostWheel',
       'source /x': undefined,
+      'names /x': true,
+      'names /y': false,
     },
   },
   {
@@ -85,11 +95,8 @@ export const supportLimitScenes: readonly BoundaryScene[] = [
     steps: [],
     probes: ['names /x', 'names /y'],
     modes: ['sequential'],
-    state: 'known',
+    state: 'expected',
     expected: { 'names /x': true, 'names /y': false },
-    difference:
-      'the budget error names only the root path, not the field whose presence kept flipping',
-    known: { sequential: { 'names /x': false, 'names /y': false } },
   },
   {
     id: 'support-limits/self-reader-through-a-derived-copy',
