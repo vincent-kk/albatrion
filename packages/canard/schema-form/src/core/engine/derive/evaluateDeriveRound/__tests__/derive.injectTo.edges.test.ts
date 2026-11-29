@@ -320,7 +320,7 @@ describe('injectTo edge boundaries', () => {
     expect(root.runtime.diagnostics.cause).toBe('writeShape');
   });
 
-  it('29C-01 SETTLE-005 fill re-enters derive so a born source fires again with its default', () => {
+  it('29C-01 SETTLE-005 injectTo first reads the filled source', () => {
     const injectTo = vi.fn((value: unknown) => ({ '../t': `from-${value}` }));
     const { root } = createTestTree({
       type: 'object',
@@ -330,10 +330,7 @@ describe('injectTo edge boundaries', () => {
       },
     });
     loadFieldNodeAtMount(root, {}, WriteOption.Overwrite);
-    expect(injectTo.mock.calls.map(([value]) => value)).toEqual([
-      undefined,
-      'C',
-    ]);
+    expect(injectTo.mock.calls.map(([value]) => value)).toEqual(['C']);
     expect(root.__childrenByName__?.t?.source).toBe('from-C');
   });
 
