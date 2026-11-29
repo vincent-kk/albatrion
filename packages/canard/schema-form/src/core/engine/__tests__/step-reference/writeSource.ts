@@ -51,7 +51,8 @@ export function writeSource(
   let slot = root;
   let template = schema;
   let path = '';
-  for (const token of write.path.slice(1).split('/')) {
+  const tokens = write.path.slice(1).split('/');
+  for (const [offset, token] of tokens.entries()) {
     if (template.virtualMembers)
       throw new OutsideReferenceError(
         'write below virtual group: ' + write.path,
@@ -72,6 +73,16 @@ export function writeSource(
       const index = Number(name);
       if (!Number.isSafeInteger(index) || index >= 2 ** 32 - 1)
         throw new OutsideReferenceError('path: ' + write.path);
+      const raw: Value[] = Array.isArray(slot.raw) ? slot.raw : [];
+      slot.raw = raw;
+      slot.itemCount = Math.max(slot.itemCount ?? 0, index + 1);
+      childTemplate = arrayItemTemplate(template, index);
+      if (!childTemplate) {
+        if (offset !== tokens.length - 1)
+          throw new OutsideReferenceError('path: ' + write.path);
+        raw[index] = write.value;
+        return;
+      }
       const items = arraySlots(slot);
       for (let indexToAdd = items.size; indexToAdd <= index; indexToAdd++) {
         const item = arrayItemTemplate(template, indexToAdd);
@@ -81,10 +92,7 @@ export function writeSource(
           createSlot(item, context.allocate, context.lineage),
         );
       }
-      slot.raw = [];
-      slot.itemCount = Math.max(slot.itemCount ?? 0, index + 1);
       child = items.get(name);
-      childTemplate = arrayItemTemplate(template, index);
     } else if (named) {
       if (slot.itemChildren) slot.raw = slot.objectSource ??= {};
       else if (!isRecord(slot.raw)) slot.raw = {};
@@ -136,7 +144,8 @@ function replace(
     const fixed = template.prefixItems?.length ?? 0;
     const items = arraySlots(slot);
     if (Array.isArray(value)) {
-      slot.raw = [];
+      const raw: Value[] = [];
+      slot.raw = raw;
       slot.itemCount = value.length;
       const next = new Map<string, Slot>(
         context.preserveChildSources ? items : undefined,
@@ -146,7 +155,10 @@ function replace(
         : context;
       for (let index = 0; index < Math.max(fixed, value.length); index++) {
         const item = arrayItemTemplate(template, index);
-        if (!item) throw new OutsideReferenceError('prefixItems: list tail');
+        if (!item) {
+          raw[index] = value[index];
+          continue;
+        }
         const name = String(index);
         const target = append(path, name);
         const existing = items.get(name);

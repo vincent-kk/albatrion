@@ -177,7 +177,7 @@ export interface Slot {
   id: number;
   /** Logical lifetime, renewed when a committed inactive field appears. */
   instance: number;
-  /** Own raw value, object presence and extras, or array presence. */
+  /** Own raw value or a container's presence and opaque extras. */
   raw: Value;
   /** Source array length, separate from trial slots created by Solve. */
   itemCount?: number;

@@ -27,7 +27,7 @@ export function retainDepartureContainers(
         if (!retained.has(child)) continue;
         if (items && child.itemIndex !== undefined) {
           if (slot.raw !== undefined && !Array.isArray(slot.raw)) continue;
-          slot.raw = [];
+          slot.raw ??= [];
           slot.itemCount = Math.max(slot.itemCount ?? 0, child.itemIndex + 1);
         } else if (
           !items &&

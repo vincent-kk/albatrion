@@ -6,9 +6,12 @@ import type {
 import { ABSENT } from '@/schema-form/core/__tests__/boundary-scenes/fixtures/types';
 
 import { OutsideReferenceError } from '../OutsideReferenceError';
+import { append } from '../append';
+import { compileSchema } from '../compileSchema';
 import { isRecord } from '../isRecord';
 import { same } from '../same';
 import { step } from '../step';
+import { templateAtPath } from '../templateAtPath';
 import type { Result, Switches } from '../types';
 import { applyScenarioStep } from './applyScenarioStep';
 
@@ -42,6 +45,7 @@ export function readScenario(
   let outside: string | undefined;
   const readings: ScenarioReading[] = [];
   const { schema } = scenario;
+  let layout: ReturnType<typeof compileSchema> | undefined;
   try {
     if (!isRecord(schema)) throw new OutsideReferenceError('schema');
     previous = step(
@@ -80,7 +84,8 @@ export function readScenario(
       }
       const separator = probe.indexOf(' ');
       const kind = separator < 0 ? probe : probe.slice(0, separator);
-      const node = previous.readings.get(probe.slice(separator + 1));
+      const path = probe.slice(separator + 1);
+      const node = previous.readings.get(path);
       let reference: unknown;
       switch (kind) {
         case 'shape':
@@ -92,6 +97,47 @@ export function readScenario(
         case 'outputValue':
           reference = previous.readings.get('')?.output;
           break;
+        case 'extras': {
+          if (isRecord(schema))
+            layout ??= compileSchema(schema, switches.conditionProvider);
+          const template =
+            layout && templateAtPath(layout, path, previous.readings);
+          const prefix = template?.prefixItems;
+          if (!prefix || template.items) {
+            readings.push({
+              ...base,
+              classification: 'outside',
+              outside: kind,
+            });
+            continue;
+          }
+          const raw = node?.keptSource;
+          reference =
+            Array.isArray(raw) && raw.length > prefix.length
+              ? raw.slice(prefix.length)
+              : undefined;
+          break;
+        }
+        case 'result': {
+          if (action.action === 'push') {
+            const raw = previous.readings.get(action.path)?.keptSource;
+            reference = Array.isArray(raw) ? raw.length : 0;
+            break;
+          }
+          if (action.action === 'remove' || action.action === 'pop') {
+            const raw = before.readings.get(action.path)?.keptSource;
+            const entries = Array.isArray(raw) ? raw : [];
+            const index =
+              action.action === 'pop' ? entries.length - 1 : action.index;
+            const removed = before.readings.get(
+              append(action.path, String(index)),
+            );
+            reference = removed?.isLive ? removed.value : entries[index];
+            break;
+          }
+          readings.push({ ...base, classification: 'outside', outside: kind });
+          continue;
+        }
         case 'identity': {
           const prior =
             typeof expected === 'string'

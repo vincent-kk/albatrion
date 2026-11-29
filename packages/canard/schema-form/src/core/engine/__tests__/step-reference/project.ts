@@ -339,7 +339,12 @@ export function project(fields: Field[], effects: Effects): Projection {
       }
       value = output = Array.from({ length: outputCount }, (_, index) => {
         const child = items.get(index);
-        if (!child) return Array.isArray(input) ? (input[index] ?? null) : null;
+        if (!child) {
+          const source = Array.isArray(input) ? input[index] : undefined;
+          return arrayItemTemplate(field.template, index)
+            ? (source ?? null)
+            : source;
+        }
         return child.output === undefined
           ? emptyPosition(
               child.types,

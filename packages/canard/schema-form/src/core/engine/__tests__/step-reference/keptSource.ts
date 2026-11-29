@@ -20,14 +20,18 @@ export function keptSource(
     (raw === undefined || Array.isArray(raw) || isRecord(raw))
   ) {
     if (selected === 'object') raw = slot.objectSource;
-    else if (selected === 'array')
-      raw = slot.itemCount === undefined ? undefined : [];
+    else if (selected === 'array') {
+      if (slot.itemCount === undefined) raw = undefined;
+      else if (!Array.isArray(raw)) raw = [];
+    }
   }
-  if (Array.isArray(raw) && slot.itemCount !== undefined)
+  if (Array.isArray(raw) && slot.itemCount !== undefined) {
+    const extras = raw;
     return Array.from({ length: slot.itemCount }, (_, index) => {
       const child = arraySlots(slot).get(String(index));
-      return child ? keptSource(child, true) : undefined;
+      return child ? keptSource(child, true) : extras[index];
     });
+  }
   if (!includeChildren || !isRecord(raw)) return raw;
   const entries = [...Object.entries(raw)];
   for (const [name, child] of slot.children) {

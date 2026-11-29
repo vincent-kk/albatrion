@@ -230,6 +230,8 @@ scenes/validationRouting.ts | validation-routing/root-union-repeated-by-nested-i
 scenes/validationRouting.ts | validation-routing/two-unions-fit-a-separately-compiled-location | sequential | outside
 scenes/validationRouting.ts | validation-routing/false-union-branch-without-fragment | sequential | outside
 scenes/validationRouting.ts | validation-routing/false-property-names-in-unselected-reference | sequential | outside
+scenarios/array | array.extra-becomes-node | sequential | same
+scenarios/array | array.extras-tail | sequential | same
 `
   .trim()
   .split('\n');

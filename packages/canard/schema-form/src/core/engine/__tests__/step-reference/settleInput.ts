@@ -1,6 +1,7 @@
 import { clone } from '@winglet/common-utils/object';
 
 import { OutsideReferenceError } from './OutsideReferenceError';
+import { arrayItemTemplate } from './arrayItemTemplate';
 import { atOrBelow } from './atOrBelow';
 import { compileSchema } from './compileSchema';
 import { createSlot } from './createSlot';
@@ -248,23 +249,30 @@ export function settleInput(
     const array = fieldAtPath(work.fields, path, start.get(path));
     const root = work.fields[0];
     if (!array || !root) throw new OutsideReferenceError(operation.kind);
-    const previousCount = Math.max(
-      array.slot.itemCount ?? 0,
-      array.template.prefixItems?.length ?? 0,
-    );
     const edit =
       operation.kind === 'remove'
         ? operation
         : {
             ...operation,
-            value: copyWriteInput(operation.value, array.template.items),
+            value: copyWriteInput(
+              operation.value,
+              operation.kind === 'insert'
+                ? arrayItemTemplate(array.template, operation.index)
+                : array.template.items,
+            ),
           };
-    isEffective = editArray(root, array, edit, {
-      before: start,
-      allocate,
-      lineage: new Map(),
-    });
-    if (isEffective) {
+    const previousCount = editArray(
+      root,
+      array,
+      edit,
+      { before: start, allocate, lineage: new Map() },
+      (id) => {
+        memory.keys.delete(id);
+        memory.marks.delete(id);
+      },
+    );
+    isEffective = previousCount !== undefined;
+    if (previousCount !== undefined) {
       loadSnapshot = editLoadSnapshot(
         template,
         loadSnapshot,
@@ -297,8 +305,7 @@ export function settleInput(
     const state = {
       sources: callerSources,
       nextInstance: callerNext,
-      memory:
-        resetPath === undefined || !baseline ? memory : clone(baseline.memory),
+      memory: baseline ? clone(baseline.memory) : memory,
       committed: baseline?.committed ?? new Map<string, Reading>(),
       departureSettings: baseline?.departureSettings,
       failedReadings: first.projection.readings,

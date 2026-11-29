@@ -1,4 +1,3 @@
-import { OutsideReferenceError } from './OutsideReferenceError';
 import { append } from './append';
 import { arraySlots } from './arraySlots';
 import { createSlot } from './createSlot';
@@ -39,8 +38,7 @@ export function solveLayout(
       const items = field.template.items;
       const requested = result.projection.arraySizes.get(field.slot.id) ?? 0;
       const slots = arraySlots(field.slot);
-      if (requested <= slots.size) continue;
-      if (!items) throw new OutsideReferenceError('prefixItems: list tail');
+      if (!items || requested <= slots.size) continue;
       const count = (expansions.get(field.slot.id) ?? 0) + 1;
       if (count > 50) {
         for (let owner = field; ; owner = owner.parent) {

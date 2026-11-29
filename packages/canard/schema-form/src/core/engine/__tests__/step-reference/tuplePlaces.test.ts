@@ -130,11 +130,95 @@ it('resets fixed positions by their address in the last load', () => {
   expect(tail.readings.get('/tup')?.output).toEqual(['z', 1, 7]);
 });
 
-it('rejects data beyond a tuple with no list tail', () => {
+it('keeps raw extras beyond a tuple prefix without instantiating them', () => {
   const schema = {
     properties: { tup: { prefixItems: [{ type: 'number' }], items: false } },
   };
-  expect(() => play(schema, { tup: [1, 2] })).toThrow(
-    new OutsideReferenceError('prefixItems: list tail'),
+  const loaded = play(schema, { tup: [1, { retained: 2 }, undefined, null] });
+  expect(loaded.readings.get('/tup')?.keptSource).toEqual([
+    1,
+    { retained: 2 },
+    undefined,
+    null,
+  ]);
+  expect(loaded.readings.get('/tup')?.output).toEqual([
+    1,
+    { retained: 2 },
+    undefined,
+    null,
+  ]);
+  expect(loaded.readings.has('/tup/1')).toBe(false);
+  const modified = step(schema, loaded.state, {
+    path: '/tup/2',
+    value: ['opaque'],
+  });
+  expect(modified.readings.get('/tup')?.output).toEqual([
+    1,
+    { retained: 2 },
+    ['opaque'],
+    null,
+  ]);
+  expect(modified.readings.has('/tup/2')).toBe(false);
+});
+
+it('rebinds a promoted extra to a fresh lifetime at its fixed position', () => {
+  const schema = {
+    prefixItems: [{ type: 'string' }, { type: 'number' }],
+    items: false,
+  };
+  const loaded = play(schema, ['a', '2', '3', 'tail']);
+  const previous = loaded.readings.get('/1');
+  if (!previous) throw new Error('expected the original fixed position');
+  const removed = step(schema, loaded.state, {
+    kind: 'remove',
+    path: '',
+    index: 0,
+  });
+  expect(removed.readings.get('')?.output).toEqual(['2', 3, 'tail']);
+  expect(removed.readings.get('/1')).toMatchObject({
+    isLive: true,
+    value: 3,
+    keptSource: '3',
+  });
+  expect(removed.readings.get('/1')?.instance).not.toBe(previous.instance);
+  expect(removed.state.sources.children.get('1')?.id).toBe(
+    loaded.state.sources.children.get('1')?.id,
   );
+  expect(removed.readings.has('/2')).toBe(false);
+  const rejected = step(schema, removed.state, {
+    kind: 'setHeld',
+    instance: previous.instance,
+    value: 99,
+  });
+  expect(rejected.warnings).toEqual(['detached-write']);
+  const edited = step(schema, removed.state, { path: '/1', value: 8 });
+  const reset = step(schema, edited.state, { kind: 'reset', path: '/1' });
+  expect(reset.readings.get('/1')).toMatchObject({ keptSource: '3', value: 3 });
+});
+
+it('inserts into a raw tail in array order without allocating a field', () => {
+  const schema = { prefixItems: [{ type: 'number' }] };
+  const before = play(schema, [1, 'second', 'last']);
+  const inserted = step(schema, before.state, {
+    kind: 'insert',
+    path: '',
+    index: 1,
+    value: 'inserted',
+  });
+  expect(inserted.readings.get('')?.output).toEqual([
+    1,
+    'inserted',
+    'second',
+    'last',
+  ]);
+  expect(inserted.readings.get('/0')?.instance).toBe(
+    before.readings.get('/0')?.instance,
+  );
+  expect([...inserted.readings.keys()]).toEqual(['', '/0']);
+  const removed = step(schema, inserted.state, {
+    kind: 'remove',
+    path: '',
+    index: 2,
+  });
+  expect(removed.readings.get('')?.output).toEqual([1, 'inserted', 'last']);
 });
