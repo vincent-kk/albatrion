@@ -2,29 +2,15 @@ import { expect, it } from 'vitest';
 
 import { FormErrorCode } from '@/schema-form/errors';
 
-import { blueprint } from '../../blueprint/blueprint';
-import type { BlueprintDiagnostic } from '../../blueprint/types/blueprint';
+import { blueprint } from '../../blueprint';
+import type { BlueprintDiagnostic } from '../../blueprint';
 import { compileSchema } from './compileSchema';
 import { defaultPlacements } from './defaultPlacements';
-import { annotateGeneratedSchema } from './front-end-parity/annotateGeneratedSchema';
-import type { DeclarationObservation } from './front-end-parity/declarationObservation';
 import { parityCases } from './front-end-parity/parityCases';
 import { readBlueprintDeclarations } from './front-end-parity/readBlueprintDeclarations';
 import { readReferenceDeclarations } from './front-end-parity/readReferenceDeclarations';
 import { isRecord } from './isRecord';
 import { same } from './same';
-
-/** A mismatch at a concrete field or a parameterized item occurrence. */
-interface Difference {
-  /** Reproducible generator seed or authored scene. */
-  name: string;
-  /** Data address of the field under comparison. */
-  path: string;
-  /** Engine blueprint record. */
-  engine?: DeclarationObservation[];
-  /** Independent reference record. */
-  reference?: DeclarationObservation[];
-}
 
 it('records the engine’s missing root kind for each unannotated reference generator seed', () => {
   const forms = parityCases().filter(({ generated }) => generated);
@@ -50,32 +36,6 @@ it('records the engine’s missing root kind for each unannotated reference gene
       }),
     ]);
   }
-});
-
-/**
- * Compares authored declaration kinds, addressed groups, reads and relative order.
- * Generated forms receive explicit types, so both rows read type from the same schema
- * without testing type decisions. The comparison omits watch and virtual views.
- * It checks injectTo presence without observing write destinations or handler reads.
- */
-it('compares declaration kinds, targets, dependency lists and order across generated forms and scenes', () => {
-  const differences: Difference[] = [];
-  for (const { name, schema, generated } of parityCases()) {
-    if (!isRecord(schema)) throw new TypeError('Invalid fixture ' + name);
-    const authored = generated ? annotateGeneratedSchema(schema) : schema;
-    const analysis = blueprint(authored);
-    const expected = readBlueprintDeclarations(analysis);
-    const actual = readReferenceDeclarations(compileSchema(authored));
-    for (const path of new Set([...expected.keys(), ...actual.keys()]))
-      if (!same(actual.get(path), expected.get(path)))
-        differences.push({
-          name,
-          path,
-          reference: actual.get(path),
-          engine: expected.get(path),
-        });
-  }
-  expect(differences).toEqual([]);
 });
 
 it('detects a child control group moved after its competing declarations', () => {

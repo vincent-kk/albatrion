@@ -1,12 +1,10 @@
-// Parity evidence imports the engine's settlement if-read helper to compare static dependencies without running settlement.
-import type { Blueprint } from '../../../blueprint/types/blueprint';
+import { getItemEntries } from '../../../blueprint';
 import type {
+  Blueprint,
   BlueprintGate,
   BlueprintNode,
   PropertyDeclaration,
-} from '../../../blueprint/types/node';
-import { getItemEntries } from '../../../blueprint/utils/itemEntry/getItemEntries';
-import { getIfGateReadNames } from '../../../settle/utils/gates/predicates/getIfGateReadNames';
+} from '../../../blueprint';
 import { append } from '../append';
 import { comparePosition } from '../comparePosition';
 import { isRecord } from '../isRecord';
@@ -36,10 +34,15 @@ interface NodeDeclarations {
 /**
  * Read the engine's compiled data without constructing any live nodes.
  * @param blueprint - Real analysis of the authored form.
+ * @param readIfGateNames - Optional settlement proof of a guard’s property reads.
  * @returns Ordered candidate declarations at every authored occurrence.
  */
 export function readBlueprintDeclarations(
   blueprint: Blueprint,
+  readIfGateNames?: (
+    condition: unknown,
+    blueprint: Blueprint,
+  ) => readonly string[] | undefined,
 ): OccurrenceDeclarations {
   const expressions = new Map(
     blueprint.expressions.map((entry) => [entry.schemaPath, entry]),
@@ -207,7 +210,7 @@ export function readBlueprintDeclarations(
     const host = ancestorAddress(target, climb);
     const reads =
       gate.kind === 'if'
-        ? (getIfGateReadNames(gate.condition, blueprint)?.map((name) =>
+        ? (readIfGateNames?.(gate.condition, blueprint)?.map((name) =>
             append('.', name),
           ) ?? ['.'])
         : gate.kind === 'discriminator'
