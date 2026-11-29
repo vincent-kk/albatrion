@@ -1,10 +1,10 @@
 import type { FormErrorRecord } from '@/schema-form/errors';
 
-import { ValidationMode } from '../../../../engine';
+import { ValidationMode, blueprint } from '../../../../engine';
 import {
   type FieldNode,
   FieldNodeEventType,
-  buildFieldNodeTree,
+  fieldNodeFactory,
   mountFieldNode,
 } from '../../../../surface';
 import { createTestValidator } from '../../../fixtures/createTestValidator';
@@ -40,7 +40,10 @@ export interface SceneRun {
  * @returns The run, ready for steps
  */
 export const startSceneRun = (
-  scene: Pick<BoundarySceneBase, 'schema' | 'context' | 'hold' | 'validates'>,
+  scene: Pick<
+    BoundarySceneBase,
+    'schema' | 'context' | 'hold' | 'validates' | 'validator'
+  >,
   load: unknown,
 ): SceneRun => {
   let isLoaded = false;
@@ -52,19 +55,22 @@ export const startSceneRun = (
           if (isLoaded) log.push(value);
         })
       : scene.schema;
-  const root = buildFieldNodeTree({
-    jsonSchema: schema,
-    defaultValue: load,
-    validationMode: scene.validates
-      ? ValidationMode.OnRequest
-      : ValidationMode.None,
-    validator: createTestValidator(),
-    context: scene.context,
-    errorReporter: {
-      hasConsumer: () => true,
-      report: (record) => reports.push(record),
+  const root = fieldNodeFactory(
+    blueprint(schema),
+    {
+      diagnostics: { status: 'stable' },
+      loadSnapshot: load,
+      validationMode: scene.validates
+        ? ValidationMode.OnRequest
+        : ValidationMode.None,
+      context: scene.context,
+      errorReporter: {
+        hasConsumer: () => true,
+        report: (record) => reports.push(record),
+      },
     },
-  });
+    scene.validator ?? createTestValidator(),
+  );
   const run: SceneRun = {
     root,
     heldNodes: {},
