@@ -10,6 +10,8 @@ export interface GateRedecideForm {
   load: unknown;
   /** The root value every declaration order must read after the load. */
   value: unknown;
+  /** An independent snapshot that must settle to its own value on a fresh load. */
+  freshSnapshot?: Record<string, unknown>;
   /** Required effective type lists, by path. */
   types?: Readonly<Record<string, unknown>>;
 }
@@ -398,6 +400,7 @@ const suppliedValue: GateRedecideForm = {
   },
   load: { o: { qty: 1 } },
   value: { o: { qty: 1, n: 1 } },
+  freshSnapshot: { t: { total: 'six' }, o: { qty: 6, n: 1 } },
 };
 
 /** Forms whose settled readings must not depend on the order of sibling properties. */
