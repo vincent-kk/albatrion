@@ -69,13 +69,11 @@ export interface FieldReading {
   readonly parent?: InstanceId;
   /** Absolute data address in this observation. */
   readonly path: FieldPath;
-  /** Selected authored contributions by canonical occurrence. */
-  readonly declarations: readonly DeclarationKey[];
   /** Effective accepted types, including null where selected. */
   readonly types: readonly SchemaTypeName[];
   /** Local reading, including a virtual group's tuple. */
   readonly value: ModelValue;
-  /** Reading of this path in the root output, absent for omitted and virtual addresses. */
+  /** Published reading consumed by reactions, absent for omitted and virtual addresses. */
   readonly output: ModelValue;
   /** Attached injection occurrence keys, even if the handlers returned no writes. */
   readonly injectDeclarations: readonly DeclarationKey[];

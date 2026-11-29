@@ -8,11 +8,7 @@ import type {
 import type { DerivedKey, MemoryByInstance } from './fieldMemory';
 import type { ModelData, ModelValue } from './modelData';
 import type { BudgetFailure, DeclarationEvaluation } from './settlementFailure';
-import type {
-  PublishedReadings,
-  SolvedBaseline,
-  SolvedView,
-} from './solvedState';
+import type { PublishedReadings, SolvedView } from './solvedState';
 import type { FieldSource, LoadProtection } from './sourceState';
 
 /** One operation's inherited and spent counts; entries use the lifetime and authored key. */
@@ -89,8 +85,8 @@ export interface SolveInput {
   readonly sources: ReadonlyMap<string, FieldSource>;
   /** Working keys and flags immediately before evaluation. */
   readonly memory: MemoryByInstance;
-  /** Previous complete solution. An empty observation is used at first mount. */
-  readonly previous: SolvedBaseline;
+  /** Lifetimes live in the preceding solution, empty on first mount or within a reset scope. */
+  readonly previousLive: ReadonlySet<InstanceId>;
   /** Next mount-local identity before discovery. */
   readonly nextInstance: InstanceId;
   /** Effective whole-write scopes that invalidate descendant formula keys. */
@@ -118,7 +114,7 @@ export interface SolveInput {
 
 /**
  * Calculate one complete solution or the last sweep at exhaustion.
- * @param input - Installed store, working memory and previous solution from one mount
+ * @param input - Installed store, working memory and preceding liveness from one mount
  * @returns The computed view and its advances, or the diagnostic sweep and budget cause
  * @remarks The engine test "Solve leaves installed sources untouched" guards record adapters.
  */
