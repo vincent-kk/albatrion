@@ -1,5 +1,6 @@
 import { OutsideReferenceError } from './OutsideReferenceError';
 import { append } from './append';
+import { arraySlots } from './arraySlots';
 import { createSlot } from './createSlot';
 import { isArrayTemplate } from './isArrayTemplate';
 import type { ArrayEdit, Field } from './types';
@@ -23,7 +24,7 @@ export function editArray(
   if (!isArrayTemplate(array.template))
     throw new OutsideReferenceError(operation.kind);
   const fixed = array.template.prefixItems?.length ?? 0;
-  const items = [...array.slot.children.values()].slice(
+  const items = [...arraySlots(array.slot).values()].slice(
     0,
     Math.max(fixed, array.slot.itemCount ?? 0),
   );
@@ -48,9 +49,9 @@ export function editArray(
     );
   }
   array.slot.itemCount = items.length;
-  array.slot.children = new Map(
-    items.map((item, index) => [String(index), item]),
-  );
+  const next = new Map(items.map((item, index) => [String(index), item]));
+  if (array.slot.itemChildren) array.slot.itemChildren = next;
+  else array.slot.children = next;
   if (operation.kind !== 'remove')
     writeSource(
       root.slot,

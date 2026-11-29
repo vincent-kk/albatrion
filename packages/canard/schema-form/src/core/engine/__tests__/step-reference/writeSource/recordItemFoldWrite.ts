@@ -11,5 +11,7 @@ export function recordItemFoldWrite(slot: FoldedSlot): void {
       raw: structuredClone(slot.raw),
       children: structuredClone(slot.children),
       itemCount: slot.itemCount,
+      itemChildren: structuredClone(slot.itemChildren),
+      objectSource: structuredClone(slot.objectSource),
     };
 }

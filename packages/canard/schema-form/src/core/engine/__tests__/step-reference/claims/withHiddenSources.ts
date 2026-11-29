@@ -17,11 +17,13 @@ export function withHiddenSources(
   let hasHidden = false;
   for (const field of listFields(template, original.state.sources)) {
     const reading = original.readings.get(field.path);
+    const parent = field.parent && original.readings.get(field.parent.path);
     if (
       !reading ||
+      reading.instance !== field.slot.instance ||
       reading.isLive ||
-      !field.parent ||
-      !original.readings.get(field.parent.path)?.isLive
+      !parent?.isLive ||
+      parent.instance !== field.parent?.slot.instance
     )
       continue;
     const source = keptSource(field.slot, true);

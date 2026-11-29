@@ -1,3 +1,4 @@
+import { arraySlots } from './arraySlots';
 import { isArrayLeaf } from './isArrayLeaf';
 import { isArrayTemplate } from './isArrayTemplate';
 import type { Projection } from './project';
@@ -39,13 +40,14 @@ export function retire(
   const live = new Set<number>();
   for (const field of fields) {
     const { slot } = field;
-    const reading = snapshot.readings.get(field.path);
+    const reading = snapshot.bySlot.get(slot.id);
     if (reading?.isLive) {
       live.add(slot.id);
       if (
         slot.raw === undefined &&
-        Number(field.name) < (field.parent?.slot.itemCount ?? 0) &&
-        isArrayLeaf(field, reading.types)
+        field.itemIndex !== undefined &&
+        field.itemIndex < (field.parent?.slot.itemCount ?? 0) &&
+        isArrayLeaf(reading.types)
       )
         slot.raw = null;
       continue;
@@ -55,13 +57,18 @@ export function retire(
     slot.raw = original?.raw;
     if (isArrayTemplate(field.template)) {
       slot.itemCount = original?.itemCount;
-      slot.children =
-        original?.children ??
+      const items =
+        (original && arraySlots(original)) ??
         new Map(
-          [...slot.children].filter(
+          [...arraySlots(slot)].filter(
             ([key]) => Number(key) < (field.template.prefixItems?.length ?? 0),
           ),
         );
+      if (slot.itemChildren) {
+        slot.objectSource = original?.objectSource;
+        if (original) slot.children = original.children;
+        slot.itemChildren = items;
+      } else slot.children = items;
     }
   }
   if (automatic === 'on' && before)

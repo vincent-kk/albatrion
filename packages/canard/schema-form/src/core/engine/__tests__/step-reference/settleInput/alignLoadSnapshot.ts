@@ -1,6 +1,7 @@
 import { isArray } from '@winglet/common-utils/filter';
 
 import { isArrayTemplate } from '../isArrayTemplate';
+import { selectedContainer } from '../selectedContainer';
 import type { Field, Reading, Template, Value } from '../types';
 import { workingOutput } from '../workingOutput';
 
@@ -22,7 +23,13 @@ export function alignLoadSnapshot(
 ): Value {
   let view: ReturnType<typeof workingOutput> | undefined;
   for (const { path, slot, template: fieldTemplate } of fields) {
-    if (!isArrayTemplate(fieldTemplate) || !readings.get(path)?.isLive)
+    const reading = readings.get(path);
+    if (
+      !isArrayTemplate(fieldTemplate) ||
+      !reading?.isLive ||
+      reading.instance !== slot.instance ||
+      (slot.itemChildren && selectedContainer(reading.types) === 'object')
+    )
       continue;
     const count = slot.itemCount ?? 0;
     if (count === (counts.get(slot.id) ?? 0)) continue;

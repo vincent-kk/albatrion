@@ -1,3 +1,4 @@
+import { arraySlots } from './arraySlots';
 import { isArrayTemplate } from './isArrayTemplate';
 import type { Field } from './types';
 
@@ -12,7 +13,8 @@ export function pruneCapacity(fields: Field[]): void {
       field.slot.itemCount ?? 0,
       field.template.prefixItems?.length ?? 0,
     );
-    for (const [name] of field.slot.children)
-      if (Number(name) >= retained) field.slot.children.delete(name);
+    const items = arraySlots(field.slot);
+    for (const [name] of items)
+      if (Number(name) >= retained) items.delete(name);
   }
 }

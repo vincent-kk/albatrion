@@ -1,3 +1,4 @@
+import { fieldAtPath } from '../fieldAtPath';
 import type { initialSources } from '../initialSources';
 import type { ReactionWrite } from '../inject';
 import { isArrayTemplate } from '../isArrayTemplate';
@@ -65,11 +66,14 @@ export function applyInputWrites(
   let changed = false;
   work.lineage = new Map();
   for (const write of writes.flatMap((entry) =>
-    expandVirtualWrite(template, entry),
+    expandVirtualWrite(template, entry, before),
   )) {
     const path = pointer('', write.path);
     const output = working.read(path);
-    const input = copyWriteInput(write.value, templateAtPath(template, path));
+    const input = copyWriteInput(
+      write.value,
+      templateAtPath(template, path, before),
+    );
     const value =
       origin === 'inject' && loadInitial
         ? loadInitial.fill(path, input)
@@ -80,7 +84,7 @@ export function applyInputWrites(
     if (origin !== 'reset' && same(output, next)) {
       const unapplied =
         !work.current && failedReadings
-          ? work.fields.find((field) => field.path === path)
+          ? fieldAtPath(work.fields, path, failedReadings.get(path))
           : undefined;
       if (!unapplied) continue;
       const raw = keptSource(unapplied.slot, true);
@@ -89,7 +93,7 @@ export function applyInputWrites(
     const targets = isMerge ? mergeTargets(path, value) : [path];
     const patch = isMerge ? workingOutput(template, value) : undefined;
     for (const target of targets) {
-      const field = work.fields.find((field) => field.path === target);
+      const field = fieldAtPath(work.fields, target, before.get(target));
       const replacement = patch ? patch.read(target.slice(path.length)) : next;
       if (
         origin !== 'load' &&

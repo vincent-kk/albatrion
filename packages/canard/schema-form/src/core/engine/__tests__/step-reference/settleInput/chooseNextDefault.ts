@@ -2,6 +2,7 @@ import { chooseDefault } from '../chooseDefault';
 import type { initialSources } from '../initialSources';
 import { keptSource } from '../keptSource';
 import { same } from '../same';
+import { selectedContainer } from '../selectedContainer';
 import type { Solved } from '../solve';
 import type { Field, Reading } from '../types';
 import { pendingDefaults } from './pendingDefaults';
@@ -33,7 +34,7 @@ export function chooseNextDefault(
     loadInitial?.covers,
   );
   const candidates = pending.filter(({ path, slot }) => {
-    const reading = solved.projection.readings.get(path);
+    const reading = solved.projection.bySlot.get(slot.id);
     if (!reading?.isLive) return false;
     const value = solved.projection.selected.get(slot.id)?.defaultValue;
     if (value === undefined) return false;
@@ -43,7 +44,11 @@ export function chooseNextDefault(
       supplied !== undefined &&
       !same(
         reading.output,
-        loadInitial.defaultWrite(path, supplied, keptSource(slot, true)),
+        loadInitial.defaultWrite(
+          path,
+          supplied,
+          keptSource(slot, true, selectedContainer(reading.types)),
+        ),
       )
     );
   });

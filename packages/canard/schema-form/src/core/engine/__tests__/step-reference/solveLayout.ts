@@ -1,5 +1,6 @@
 import { OutsideReferenceError } from './OutsideReferenceError';
 import { append } from './append';
+import { arraySlots } from './arraySlots';
 import { createSlot } from './createSlot';
 import { listFields } from './listFields';
 import { solve } from './solve';
@@ -37,7 +38,8 @@ export function solveLayout(
     for (const field of fields) {
       const items = field.template.items;
       const requested = result.projection.arraySizes.get(field.slot.id) ?? 0;
-      if (requested <= field.children.length) continue;
+      const slots = arraySlots(field.slot);
+      if (requested <= slots.size) continue;
       if (!items) throw new OutsideReferenceError('prefixItems: list tail');
       const count = (expansions.get(field.slot.id) ?? 0) + 1;
       if (count > 50) {
@@ -63,7 +65,7 @@ export function solveLayout(
       expansions.set(field.slot.id, count);
       const demand = result.projection.shapeDemands.get(field.slot.id);
       const isRecursive = demand !== undefined && repeats(field, items);
-      for (let index = field.children.length; index < requested; index++) {
+      for (let index = slots.size; index < requested; index++) {
         const name = String(index);
         let itemLineage = lineage;
         if (isRecursive) {
@@ -78,7 +80,7 @@ export function solveLayout(
           if (charged.error) return { ...result, error: charged.error };
           itemLineage = charged.lineage;
         }
-        field.slot.children.set(name, createSlot(items, allocate, itemLineage));
+        slots.set(name, createSlot(items, allocate, itemLineage));
       }
       hasExpanded = true;
     }

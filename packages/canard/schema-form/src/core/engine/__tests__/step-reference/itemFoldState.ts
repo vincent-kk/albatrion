@@ -1,14 +1,10 @@
 import type { Slot } from './types';
 
 /** Retained sources for one item fold, apart from its live instance identity. */
-interface ItemFoldSource {
-  /** Before-interpretation value of this candidate. */
-  raw: Slot['raw'];
-  /** Authored child sources of this candidate. */
-  children: Slot['children'];
-  /** Repeated or fixed length when this candidate is an array. */
-  itemCount?: Slot['itemCount'];
-}
+type ItemFoldSource = Pick<
+  Slot,
+  'raw' | 'children' | 'itemCount' | 'itemChildren' | 'objectSource'
+>;
 
 /** Per-position sources of its independent candidate occurrences. */
 interface ItemFoldState {

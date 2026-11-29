@@ -1,5 +1,6 @@
 import { append } from './append';
 import { arrayItemTemplate } from './arrayItemTemplate';
+import { arraySlots } from './arraySlots';
 import { isArrayTemplate } from './isArrayTemplate';
 import type { Field, Slot, Template } from './types';
 
@@ -20,20 +21,23 @@ export function listFields(template: Template, root: Slot): Field[] {
    * @param slot - Instance with retained source.
    * @param name - Key in the parent's child map.
    * @param parent - Runtime parent when there is one.
+   * @param itemIndex - Its array position when reached through positional storage.
    */
   function visit(
     template: Template,
     slot: Slot,
     name: string,
     parent?: Field,
+    itemIndex?: number,
   ): void {
     const field: Field = {
       path: parent ? append(parent.path, name) : '',
       address: parent ? [...parent.address, name] : [],
       position:
-        parent && isArrayTemplate(parent.template)
-          ? [...parent.position, Number(name)]
+        parent && itemIndex !== undefined
+          ? [...parent.position, itemIndex]
           : (parent?.position ?? []),
+      itemIndex,
       name,
       slot,
       template,
@@ -42,11 +46,15 @@ export function listFields(template: Template, root: Slot): Field[] {
     };
     fields.push(field);
     parent?.children.push(field);
-    for (const [key, child] of slot.children) {
-      const childTemplate =
-        template.properties.get(key) ??
-        arrayItemTemplate(template, Number(key));
-      if (childTemplate) visit(childTemplate, child, key, field);
+    for (const [key, childTemplate] of template.properties) {
+      const child = slot.children.get(key);
+      if (child) visit(childTemplate, child, key, field);
+    }
+    if (!isArrayTemplate(template)) return;
+    for (const [key, child] of arraySlots(slot)) {
+      const index = Number(key);
+      const childTemplate = arrayItemTemplate(template, index);
+      if (childTemplate) visit(childTemplate, child, key, field, index);
     }
   }
 }

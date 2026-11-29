@@ -23,7 +23,7 @@ export function advanceDerived(
 ): void {
   for (const field of fields) {
     const { slot } = field;
-    const reading = snapshot.readings.get(field.path);
+    const reading = snapshot.bySlot.get(slot.id);
     const computed = snapshot.computed.get(slot.id);
     if (!reading?.isLive) {
       memory.keys.delete(slot.id);

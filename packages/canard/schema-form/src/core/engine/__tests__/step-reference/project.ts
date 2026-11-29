@@ -6,6 +6,7 @@ import { isRecord } from './isRecord';
 import { keptSource } from './keptSource';
 import { projectOutput } from './projectOutput';
 import { readInput } from './readInput';
+import { selectedContainer } from './selectedContainer';
 import type {
   Facets,
   Field,
@@ -54,6 +55,8 @@ export interface Effects {
 export interface Projection {
   /** Addressed readings, including inactive slots. */
   readings: Map<string, Reading>;
+  /** Readings for storage occurrences, including latent children at a shared address. */
+  bySlot: Map<number, Reading>;
   /** Selected facets keyed by instance. */
   selected: Map<number, Facets>;
   /** Latest value of the selected formula, if evaluated. */
@@ -169,6 +172,7 @@ export function project(fields: Field[], effects: Effects): Projection {
   }
   const projection: Projection = {
     readings: new Map(),
+    bySlot: new Map(),
     selected,
     computed: new Map(),
     base: new Map(),
@@ -184,9 +188,14 @@ export function project(fields: Field[], effects: Effects): Projection {
   const root = fields[0];
   if (root) visit(root, true);
   for (const field of fields) {
-    const reading = projection.readings.get(field.path);
+    const reading = projection.bySlot.get(field.slot.id);
     if (reading?.output === undefined) projection.raw.delete(field.slot.id);
-    if (!field.template.virtualMembers || !field.parent) continue;
+    if (
+      !field.template.virtualMembers ||
+      !field.parent ||
+      reading !== projection.readings.get(field.path)
+    )
+      continue;
     projection.virtualPaths.add(field.path);
     if (!reading?.isLive) continue;
     const owner = field.parent.path;
@@ -209,7 +218,7 @@ export function project(fields: Field[], effects: Effects): Projection {
     admitted: boolean,
     inherited?: { value: Value; demand?: MaterializationDemand },
   ): Reading {
-    const { id, raw } = field.slot;
+    const { id } = field.slot;
     const facets = selected.get(id) ?? {};
     const hasArray = isArrayTemplate(field.template);
     const hasObject =
@@ -225,11 +234,12 @@ export function project(fields: Field[], effects: Effects): Projection {
         ? [...declaredTypes, 'null']
         : declaredTypes;
     const isLive = admitted && (lives.get(id) ?? false);
-    const base = inherited
-      ? inherited.value
-      : hasArray
-        ? keptSource(field.slot)
-        : raw;
+    const kind = isLive ? selectedContainer(types) : undefined;
+    const emptyArray =
+      types.includes('array') &&
+      types.every((type) => type === 'array' || type === 'null');
+    const held = keptSource(field.slot, false, kind);
+    const base = inherited ? inherited.value : held;
     projection.base.set(id, base);
     const derived = isLive ? projection.computed.get(id) : undefined;
     const input = derived ? derived.value : base;
@@ -240,8 +250,8 @@ export function project(fields: Field[], effects: Effects): Projection {
     const acceptsArray = types.includes('array') && hasArray;
     const fitsObject = input === undefined || isRecord(input);
     const fitsArray = input === undefined || Array.isArray(input);
-    const admitsChildren =
-      isLive && ((acceptsObject && fitsObject) || (acceptsArray && fitsArray));
+    const readsObject = acceptsObject && fitsObject;
+    const readsItems = acceptsArray && fitsArray && !readsObject;
     const isDerivedBase =
       derived?.isFormula === true || inherited !== undefined;
     const formulaDemand = derived?.isFormula
@@ -258,7 +268,7 @@ export function project(fields: Field[], effects: Effects): Projection {
         : admissions.get(id);
     if (isLive && demand) projection.shapeDemands.set(id, demand);
     const count = acceptsArray && Array.isArray(input) ? input.length : 0;
-    if (isLive && acceptsArray) projection.arraySizes.set(id, count);
+    if (isLive && readsItems) projection.arraySizes.set(id, count);
     const reading: Reading = {
       instance: field.slot.instance,
       isLive,
@@ -268,20 +278,27 @@ export function project(fields: Field[], effects: Effects): Projection {
       omitTrailingEmpty: facets.omitTrailingEmpty,
       value: undefined,
       output: undefined,
-      keptSource: hasArray ? keptSource(field.slot) : raw,
+      keptSource: held,
       handlers: isLive
         ? facets.handlers?.map(({ order }) => order).sort((a, b) => a - b)
         : undefined,
     };
-    projection.readings.set(field.path, reading);
-    const children = field.children.map((child, index) => {
+    projection.bySlot.set(id, reading);
+    const addressed = projection.readings.get(field.path);
+    if (!addressed || isLive || (admitted && !addressed.isLive))
+      projection.readings.set(field.path, reading);
+    const children = field.children.map((child) => {
+      const childAdmitted =
+        child.itemIndex === undefined
+          ? readsObject
+          : readsItems && child.itemIndex < Math.max(fixed, count);
       const childValue =
         isRecord(input) || Array.isArray(input)
           ? Reflect.get(input, child.name)
           : undefined;
       return visit(
         child,
-        admitsChildren && (!acceptsArray || index < Math.max(fixed, count)),
+        isLive && childAdmitted,
         isDerivedBase
           ? { value: childValue, demand: formulaDemand }
           : undefined,
@@ -289,11 +306,11 @@ export function project(fields: Field[], effects: Effects): Projection {
     });
     if (field.template.virtualMembers) return reading;
     let value =
-      input === null && isArrayLeaf(field, types)
+      input === null && field.itemIndex !== undefined && isArrayLeaf(types)
         ? undefined
         : readInput(input, types);
     let output = value;
-    if (acceptsObject && fitsObject) {
+    if (readsObject) {
       const extras = isRecord(input)
         ? Object.entries(input).filter(
             ([name]) => !field.template.properties.has(name),
@@ -301,28 +318,29 @@ export function project(fields: Field[], effects: Effects): Projection {
         : [];
       const outputs = [...extras];
       for (const [index, child] of children.entries()) {
-        const { name } = field.children[index];
-        if (child.output !== undefined) outputs.push([name, child.output]);
+        const { name, itemIndex } = field.children[index];
+        if (itemIndex === undefined && child.output !== undefined)
+          outputs.push([name, child.output]);
       }
       value = output = Object.fromEntries(outputs);
-    } else if (acceptsArray && fitsArray) {
-      const outputCount = children.reduce(
-        (length, child, index) =>
-          child.output !== undefined ? Math.max(length, index + 1) : length,
-        count,
-      );
+    } else if (readsItems) {
+      const items = new Map<number, Reading>();
+      let outputCount = count;
+      for (const [index, child] of field.children.entries()) {
+        if (child.itemIndex === undefined) continue;
+        const item = children[index];
+        items.set(child.itemIndex, item);
+        if (item.output !== undefined)
+          outputCount = Math.max(outputCount, child.itemIndex + 1);
+      }
       value = output = Array.from({ length: outputCount }, (_, index) => {
-        const child = children[index];
+        const child = items.get(index);
         if (!child) return Array.isArray(input) ? (input[index] ?? null) : null;
         return child.output === undefined
           ? emptyPosition(child.types)
           : child.output;
       });
-    } else if (
-      input === undefined &&
-      types.includes('array') &&
-      types.every((type) => type === 'array' || type === 'null')
-    ) {
+    } else if (input === undefined && emptyArray) {
       value = output = [];
     }
     reading.value = canonicalValue(value);
@@ -332,14 +350,19 @@ export function project(fields: Field[], effects: Effects): Projection {
     if (isLive)
       projection.raw.set(
         id,
-        inherited || derived ? input : keptSource(field.slot, true),
+        inherited || derived ? input : keptSource(field.slot, true, kind),
       );
-    if (isLive && acceptsArray && Array.isArray(output)) {
+    if (isLive && readsItems && Array.isArray(output)) {
       const length = Array.isArray(reading.output) ? reading.output.length : 0;
-      for (const [index, child] of children.entries()) {
-        if (index >= length) suppressOutput(field.children[index]);
-        else if (child.output === undefined && Array.isArray(reading.output))
-          child.output = reading.output[index];
+      for (const [index, fieldChild] of field.children.entries()) {
+        const { itemIndex } = fieldChild;
+        if (itemIndex === undefined) continue;
+        if (itemIndex >= length) suppressOutput(fieldChild);
+        else if (
+          children[index].output === undefined &&
+          Array.isArray(reading.output)
+        )
+          children[index].output = reading.output[itemIndex];
       }
     }
     if (isLive && reading.output === undefined)
@@ -352,7 +375,7 @@ export function project(fields: Field[], effects: Effects): Projection {
    * @param field - Root of the suppressed subtree.
    */
   function suppressOutput(field: Field): void {
-    const reading = projection.readings.get(field.path);
+    const reading = projection.bySlot.get(field.slot.id);
     if (reading) reading.output = undefined;
     projection.raw.delete(field.slot.id);
     for (const child of field.children) suppressOutput(child);

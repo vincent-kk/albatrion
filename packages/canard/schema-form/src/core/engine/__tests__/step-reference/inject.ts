@@ -73,7 +73,7 @@ export function inject(
   context: Context,
 ): { writes: ReactionWrite[]; error?: Result['error'] } {
   const firing = fields.flatMap((field) => {
-    const reading = projection.readings.get(field.path);
+    const reading = projection.bySlot.get(field.slot.id);
     if (!reading?.isLive) return [];
     const previous = context.seen.get(field.slot.instance);
     const value = readProjection(projection, field.path);

@@ -43,7 +43,7 @@ export function solveOccurrenceLayout(
     const switched = fields.filter((field) =>
       switchItemFold(
         field,
-        result.projection.readings.get(field.path),
+        result.projection.bySlot.get(field.slot.id),
         allocate,
         lineage,
       ),
@@ -54,7 +54,7 @@ export function solveOccurrenceLayout(
       const { path, slot, parent } = field;
       if (
         !('pendingChildren' in slot) ||
-        !result.projection.readings.get(path)?.isLive
+        !result.projection.bySlot.get(slot.id)?.isLive
       )
         continue;
       const demand = result.projection.shapeDemands.get(slot.id);

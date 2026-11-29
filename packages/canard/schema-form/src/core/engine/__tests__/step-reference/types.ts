@@ -179,6 +179,10 @@ export interface Slot {
   itemCount?: number;
   /** Inside an object by key, inside an array by current position. */
   children: Map<string, Slot>;
+  /** Positional sources when this slot also has named property declarations. */
+  itemChildren?: Map<string, Slot>;
+  /** Object presence and extras retained separately from a mixed slot's array. */
+  objectSource?: Record<string, Value>;
   /** Reaction lineage at creation within this operation. */
   lineage: Lineage;
 }
@@ -193,6 +197,8 @@ export interface Field {
   address: string[];
   /** Index sequence of ancestor arrays. */
   position: number[];
+  /** Position in the parent array, absent for a named property. */
+  itemIndex?: number;
   /** Schema that gives this slot meaning. */
   template: Template;
   /** Storage and lifetime identity. */

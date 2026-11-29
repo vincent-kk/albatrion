@@ -1,3 +1,5 @@
+import { arraySlots } from './arraySlots';
+import { isArrayTemplate } from './isArrayTemplate';
 import type { Lineage, Slot, Template } from './types';
 
 /** A finite placeholder at repetition of a shape on the current template chain. */
@@ -44,11 +46,14 @@ export function createSlot(
     }
     delete slot.pendingChildren;
     parents.add(shape);
+    if (shape.properties.size > 0 && isArrayTemplate(shape))
+      slot.itemChildren ??= new Map();
     for (const [name, child] of shape.properties)
       if (!slot.children.has(name)) slot.children.set(name, populate(child));
+    const items = arraySlots(slot);
     shape.prefixItems?.forEach((item, index) => {
       const name = String(index);
-      if (!slot.children.has(name)) slot.children.set(name, populate(item));
+      if (!items.has(name)) items.set(name, populate(item));
     });
     parents.delete(shape);
     return slot;

@@ -5,6 +5,7 @@ import { atOrBelow } from './atOrBelow';
 import { compileSchema } from './compileSchema';
 import { createSlot } from './createSlot';
 import { editArray } from './editArray';
+import { fieldAtPath } from './fieldAtPath';
 import { formContext } from './formContext';
 import { indexReadings } from './indexReadings';
 import { initialSources } from './initialSources';
@@ -22,6 +23,7 @@ import { reactionCharge } from './reactionCharge';
 import { readResetValue } from './readResetValue';
 import { retire } from './retire';
 import { same } from './same';
+import { selectedContainer } from './selectedContainer';
 import type { SettlementWork } from './settleInput/SettlementWork';
 import { applyInputWrites } from './settleInput/applyInputWrites';
 import { chooseNextDefault } from './settleInput/chooseNextDefault';
@@ -89,7 +91,11 @@ export function settleInput(
   const resetTargets =
     resetPath === undefined
       ? undefined
-      : expandVirtualWrite(template, { path: resetPath, value: undefined });
+      : expandVirtualWrite(
+          template,
+          { path: resetPath, value: undefined },
+          baseline?.committed,
+        );
   let nextInstance = baseline?.nextInstance ?? 0;
   /**
    * Allocate a fresh occurrence identity from operation-owned state.
@@ -123,18 +129,31 @@ export function settleInput(
     whole: new Set(),
     lineage: new Map(),
   };
+  const shadowed = new Set(
+    work.fields
+      .filter(
+        ({ path, slot }) =>
+          start.has(path) && !startByInstance.has(slot.instance),
+      )
+      .map(({ slot }) => slot.id),
+  );
   const resetWrites = resetTargets?.map(({ path }) => {
-    const target = work.fields.find((field) => field.path === path);
+    const target = fieldAtPath(
+      work.fields,
+      path,
+      baseline?.committed.get(path),
+    );
     return { path, value: target && readResetValue(target, loadSnapshot) };
   });
   const loadWrites = isLoad ? [{ path: '', value: loadSnapshot }] : undefined;
   const initialWrites = loadWrites ?? resetWrites;
   const loadInitial = initialWrites && initialSources(template, initialWrites);
   const existingPositions = new Set<number>();
-  for (const { slot, parent, name } of work.fields)
+  for (const { slot, parent, itemIndex } of work.fields)
     if (
       parent?.slot.itemCount !== undefined &&
-      Number(name) < parent.slot.itemCount
+      itemIndex !== undefined &&
+      itemIndex < parent.slot.itemCount
     )
       existingPositions.add(slot.id);
   const snapshotCounts = new Map(
@@ -155,6 +174,7 @@ export function settleInput(
     template,
     sources,
     startByInstance,
+    shadowed,
     refreshed,
     memory,
     allocate,
@@ -212,6 +232,9 @@ export function settleInput(
       if (!loadInitial?.covers(path)) continue;
       const folded: FoldedSlot = slot;
       delete folded.itemFold;
+      slot.raw = undefined;
+      delete slot.itemCount;
+      delete slot.objectSource;
       memory.keys.delete(slot.id);
       memory.marks.delete(slot.id);
     }
@@ -222,7 +245,7 @@ export function settleInput(
     operation.kind === 'remove'
   ) {
     const path = pointer('', operation.path);
-    const array = work.fields.find((field) => field.path === path);
+    const array = fieldAtPath(work.fields, path, start.get(path));
     const root = work.fields[0];
     if (!array || !root) throw new OutsideReferenceError(operation.kind);
     const previousCount = Math.max(
@@ -354,7 +377,17 @@ export function settleInput(
       const load = loadInitial?.covers(field.path) ? loadInitial : undefined;
       const supplied = load?.defaultEntries(field.path, value);
       const input = load
-        ? load.defaultWrite(field.path, supplied, keptSource(field.slot, true))
+        ? load.defaultWrite(
+            field.path,
+            supplied,
+            keptSource(
+              field.slot,
+              true,
+              selectedContainer(
+                last.projection.bySlot.get(field.slot.id)?.types,
+              ),
+            ),
+          )
         : value;
       const write = {
         path: field.path,

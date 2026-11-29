@@ -20,6 +20,8 @@ interface Input {
   solveContext: Omit<SolveContext, 'previous' | 'whole'>;
   /** First-solve instance readings, used for the lifetime boundary. */
   startByInstance: Map<number, Reading>;
+  /** Stored candidates whose addresses belonged to another field at the last commit. */
+  shadowed: ReadonlySet<number>;
   /** Slots already assigned a revived identity. */
   refreshed: Set<number>;
   /** Keys advanced by successful derived calculations. */
@@ -46,6 +48,7 @@ export function solveInputLayout(work: SettlementWork, input: Input): Solved {
     allocate,
     refreshed,
     startByInstance,
+    shadowed,
     memory,
     counts,
     automatic,
@@ -74,17 +77,17 @@ export function solveInputLayout(work: SettlementWork, input: Input): Solved {
   if (solved.error) return solved;
   work.fields = listFields(template, sources);
   for (const field of work.fields) {
-    if (
+    const switchedFold =
       beforeFolds?.has(field.slot.id) &&
-      beforeFolds.get(field.slot.id) !== field.slot.instance
-    )
-      memory.marks.delete(field.slot.id);
-    const reading = solved.projection.readings.get(field.path);
+      beforeFolds.get(field.slot.id) !== field.slot.instance;
+    if (switchedFold) memory.marks.delete(field.slot.id);
+    const reading = solved.projection.bySlot.get(field.slot.id);
     const initial = startByInstance.get(field.slot.instance);
     if (
       reading?.isLive &&
-      initial &&
-      !initial.isLive &&
+      !initial?.isLive &&
+      (initial !== undefined ||
+        (shadowed.has(field.slot.id) && !switchedFold)) &&
       !refreshed.has(field.slot.id)
     ) {
       refreshed.add(field.slot.id);

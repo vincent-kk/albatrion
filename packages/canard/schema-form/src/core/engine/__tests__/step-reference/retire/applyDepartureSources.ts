@@ -34,7 +34,8 @@ export function applyDepartureSources(
   const writes = new Map<Field, { value: Value }>();
   for (const field of fields) {
     const { parent, slot } = field;
-    if (live.has(slot.id) || !start.get(slot.instance)?.isLive) continue;
+    const previous = start.get(slot.instance);
+    if (live.has(slot.id) || !previous?.isLive) continue;
     const own = ownDeparture(
       before,
       field,
@@ -55,12 +56,12 @@ export function applyDepartureSources(
       field.template,
       { path: '', value: action.value },
       {
-        before: new Map(),
+        before: new Map([['', previous]]),
         allocate,
         lineage: new Map(),
         preserveChildSources: true,
       },
     );
   }
-  if (writes.size > 0) retainDepartureContainers(fields, writes);
+  if (writes.size > 0) retainDepartureContainers(fields, writes, start);
 }

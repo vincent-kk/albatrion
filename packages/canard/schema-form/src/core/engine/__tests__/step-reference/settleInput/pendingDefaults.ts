@@ -24,7 +24,7 @@ export function pendingDefaults(
   return fields.filter((field) => {
     const isLoading = loadCovers?.(field.path);
     if (!isLoading && existingPositions.has(field.slot.id)) return false;
-    const reading = solved.projection.readings.get(field.path);
+    const reading = solved.projection.bySlot.get(field.slot.id);
     const computed = solved.projection.computed.get(field.slot.id);
     const value =
       field.template.properties.size > 0 ||

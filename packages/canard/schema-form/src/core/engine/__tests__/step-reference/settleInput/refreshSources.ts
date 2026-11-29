@@ -1,5 +1,6 @@
 import { keptSource } from '../keptSource';
 import { listFields } from '../listFields';
+import { selectedContainer } from '../selectedContainer';
 import type { Reading, State } from '../types';
 
 /**
@@ -16,11 +17,16 @@ export function refreshSources(
   prune = true,
 ): void {
   const sources = new Map(
-    listFields(template, root).map((field) => [field.path, field.slot]),
+    listFields(template, root).map(({ slot }) => [slot.instance, slot]),
   );
   for (const [path, reading] of readings) {
-    const slot = sources.get(path);
-    if (slot) reading.keptSource = keptSource(slot);
+    const slot = sources.get(reading.instance);
+    if (slot)
+      reading.keptSource = keptSource(
+        slot,
+        false,
+        reading.isLive ? selectedContainer(reading.types) : undefined,
+      );
     else if (prune) readings.delete(path);
     else reading.keptSource = undefined;
   }

@@ -43,6 +43,8 @@ export function switchItemFold(
       raw: slot.raw,
       children: slot.children,
       itemCount: slot.itemCount,
+      itemChildren: slot.itemChildren,
+      objectSource: slot.objectSource,
     },
   );
   if (!pending) {
@@ -50,6 +52,8 @@ export function switchItemFold(
     slot.raw = source?.raw;
     slot.children = source?.children ?? new Map();
     slot.itemCount = source?.itemCount;
+    slot.itemChildren = source?.itemChildren;
+    slot.objectSource = source?.objectSource;
     if (!source) createSlot(template, allocate, lineage, slot);
   }
   fold.retained.delete(key);

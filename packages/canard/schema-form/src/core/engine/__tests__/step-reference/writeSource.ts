@@ -3,11 +3,13 @@ import { hasOwnProperty } from '@winglet/common-utils/lib';
 import { OutsideReferenceError } from './OutsideReferenceError';
 import { append } from './append';
 import { arrayItemTemplate } from './arrayItemTemplate';
+import { arraySlots } from './arraySlots';
 import { createSlot } from './createSlot';
 import { fillMissing } from './fillMissing';
 import { isArrayTemplate } from './isArrayTemplate';
 import { isRecord } from './isRecord';
 import { mergeValue } from './mergeValue';
+import { selectedContainer } from './selectedContainer';
 import type { Lineage, Reading, Slot, Template, Value, Write } from './types';
 import { recordItemFoldWrite } from './writeSource/recordItemFoldWrite';
 
@@ -48,6 +50,7 @@ export function writeSource(
   }
   let slot = root;
   let template = schema;
+  let path = '';
   for (const token of write.path.slice(1).split('/')) {
     if (template.virtualMembers)
       throw new OutsideReferenceError(
@@ -57,35 +60,42 @@ export function writeSource(
     if ('pendingChildren' in slot)
       createSlot(template, context.allocate, context.lineage, slot);
     const name = token.replace(/~1/g, '/').replace(/~0/g, '~');
-    if (isArrayTemplate(template) && /^(0|[1-9][0-9]*)$/.test(name)) {
+    const named = template.properties.get(name);
+    const kind = selectedContainer(context.before.get(path)?.types);
+    const useItems =
+      isArrayTemplate(template) &&
+      /^(0|[1-9][0-9]*)$/.test(name) &&
+      (!named || kind === 'array' || (!kind && Array.isArray(slot.raw)));
+    let child: Slot | undefined;
+    let childTemplate: Template | undefined;
+    if (useItems) {
       const index = Number(name);
       if (!Number.isSafeInteger(index) || index >= 2 ** 32 - 1)
         throw new OutsideReferenceError('path: ' + write.path);
-      for (
-        let indexToAdd = slot.children.size;
-        indexToAdd <= index;
-        indexToAdd++
-      ) {
+      const items = arraySlots(slot);
+      for (let indexToAdd = items.size; indexToAdd <= index; indexToAdd++) {
         const item = arrayItemTemplate(template, indexToAdd);
         if (!item) throw new OutsideReferenceError('prefixItems: list tail');
-        slot.children.set(
+        items.set(
           String(indexToAdd),
           createSlot(item, context.allocate, context.lineage),
         );
       }
       slot.raw = [];
       slot.itemCount = Math.max(slot.itemCount ?? 0, index + 1);
-    } else if (template.properties.has(name)) {
-      if (!isRecord(slot.raw)) slot.raw = {};
+      child = items.get(name);
+      childTemplate = arrayItemTemplate(template, index);
+    } else if (named) {
+      if (slot.itemChildren) slot.raw = slot.objectSource ??= {};
+      else if (!isRecord(slot.raw)) slot.raw = {};
+      child = slot.children.get(name);
+      childTemplate = named;
     } else throw new OutsideReferenceError('path: ' + write.path);
-    const child = slot.children.get(name);
-    const childTemplate =
-      template.properties.get(name) ??
-      arrayItemTemplate(template, Number(name));
     if (!child || !childTemplate)
       throw new OutsideReferenceError('path: ' + write.path);
     slot = child;
     template = childTemplate;
+    path = append(path, name);
   }
   replace(slot, template, write.path, write.value, context);
 }
@@ -115,13 +125,21 @@ function replace(
   recordItemFoldWrite(slot);
   if ('pendingChildren' in slot && (isRecord(value) || Array.isArray(value)))
     createSlot(template, context.allocate, context.lineage, slot);
-  if (isArrayTemplate(template)) {
+  const kind = selectedContainer(context.before.get(path)?.types);
+  if (
+    isArrayTemplate(template) &&
+    (!slot.itemChildren ||
+      Array.isArray(value) ||
+      (!isRecord(value) &&
+        (kind === 'array' || (!kind && Array.isArray(slot.raw)))))
+  ) {
     const fixed = template.prefixItems?.length ?? 0;
+    const items = arraySlots(slot);
     if (Array.isArray(value)) {
       slot.raw = [];
       slot.itemCount = value.length;
       const next = new Map<string, Slot>(
-        context.preserveChildSources ? slot.children : undefined,
+        context.preserveChildSources ? items : undefined,
       );
       const itemContext = context.isMerge
         ? { ...context, isMerge: false }
@@ -131,7 +149,7 @@ function replace(
         if (!item) throw new OutsideReferenceError('prefixItems: list tail');
         const name = String(index);
         const target = append(path, name);
-        const existing = slot.children.get(name);
+        const existing = items.get(name);
         const child =
           existing ?? createSlot(item, context.allocate, context.lineage);
         if (context.preserveChildSources && existing) continue;
@@ -143,15 +161,16 @@ function replace(
         else if (!context.defaultMode) omit(child, item, target, childContext);
         next.set(name, child);
       }
-      slot.children = next;
+      if (slot.itemChildren) slot.itemChildren = next;
+      else slot.children = next;
     } else {
       slot.raw = context.isMerge ? mergeValue(slot.raw, value) : value;
       slot.itemCount = undefined;
       if (context.preserveChildSources) return;
-      for (const [name, child] of slot.children) {
+      for (const [name, child] of items) {
         const index = Number(name);
         const item = template.prefixItems?.[index];
-        if (!item) slot.children.delete(name);
+        if (!item) items.delete(name);
         else if (!context.defaultMode)
           omit(child, item, append(path, name), context);
       }
@@ -166,13 +185,16 @@ function replace(
   const extras = Object.fromEntries(
     Object.entries(keys).filter(([name]) => !template.properties.has(name)),
   );
+  const previous = slot.itemChildren ? slot.objectSource : slot.raw;
   slot.raw = isRecord(value)
     ? context.defaultMode === 'fill'
-      ? fillMissing(slot.raw, extras, { shallow: true })
+      ? fillMissing(previous, extras, { shallow: true })
       : context.isMerge
-        ? mergeValue(slot.raw, extras)
+        ? mergeValue(previous, extras)
         : extras
     : value;
+  if (slot.itemChildren)
+    slot.objectSource = isRecord(slot.raw) ? slot.raw : undefined;
   if (context.preserveChildSources) return;
   for (const [name, child] of slot.children) {
     const childTemplate = template.properties.get(name);
@@ -199,14 +221,23 @@ function omit(
   path: string,
   context: WriteContext,
 ): void {
-  const isLive = context.before.get(path)?.isLive ?? true;
+  const previous = context.before.get(path);
+  const isLive =
+    !previous || (previous.isLive && previous.instance === slot.instance);
   if (isLive) {
     slot.raw = undefined;
-    if (isArrayTemplate(template)) {
+    if (
+      isArrayTemplate(template) &&
+      (!slot.itemChildren ||
+        selectedContainer(context.before.get(path)?.types) !== 'object')
+    ) {
       slot.itemCount = undefined;
-      for (const name of slot.children.keys())
+      const items = arraySlots(slot);
+      for (const name of items.keys())
         if (Number(name) >= (template.prefixItems?.length ?? 0))
-          slot.children.delete(name);
+          items.delete(name);
+    } else {
+      delete slot.objectSource;
     }
   } else {
     const original = context.layer?.get(slot.id);
@@ -215,6 +246,8 @@ function omit(
       if (isArrayTemplate(template)) {
         slot.itemCount = original.itemCount;
         slot.children = original.children;
+        slot.itemChildren = original.itemChildren;
+        slot.objectSource = original.objectSource;
         return;
       }
     }
@@ -223,6 +256,10 @@ function omit(
     const schema =
       template.properties.get(name) ??
       arrayItemTemplate(template, Number(name));
+    if (schema) omit(child, schema, append(path, name), context);
+  }
+  for (const [name, child] of slot.itemChildren ?? []) {
+    const schema = arrayItemTemplate(template, Number(name));
     if (schema) omit(child, schema, append(path, name), context);
   }
 }

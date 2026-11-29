@@ -26,7 +26,7 @@ export function resetInteractions(
   const next = new Map<number, Map<number, boolean>>();
   const resets: number[] = [];
   for (const { path, slot, template } of fields) {
-    if (!projection.readings.get(path)?.isLive) continue;
+    if (!projection.bySlot.get(slot.id)?.isLive) continue;
     const rules = projection.selected.get(slot.id)?.interactionRules;
     if (!rules?.length) continue;
     const predicates = new Map<number, boolean>();

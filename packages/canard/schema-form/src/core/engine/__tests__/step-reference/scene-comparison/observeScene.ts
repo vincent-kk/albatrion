@@ -84,7 +84,8 @@ export function observeScene(
         readings[key] = node !== undefined;
         break;
       case 'inactive': {
-        const slot = sourceAt(result.state.sources, argument);
+        const slot =
+          field && sourceAt(result.state.sources, argument, field.instance);
         const source =
           slot && field && !field.isLive ? keptSource(slot, true) : undefined;
         readings[key] = source !== undefined ? [source] : [];
@@ -133,13 +134,21 @@ export function observeScene(
  * Find a source slot using the fixture's absolute JSON Pointer.
  * @param root - Committed source tree.
  * @param path - Pointer with escaped property names.
+ * @param instance - Selected lifetime if two kinds declare the same address.
  * @returns Storage slot when present.
  */
-function sourceAt(root: Slot, path: string): Slot | undefined {
+function sourceAt(
+  root: Slot,
+  path: string,
+  instance: number,
+): Slot | undefined {
   const tokens = path === '' ? [] : path.slice(1).split('/');
-  return tokens.reduce<Slot | undefined>(
-    (slot, token) =>
-      slot?.children.get(token.replace(/~1/g, '/').replace(/~0/g, '~')),
-    root,
-  );
+  let candidates = [root];
+  for (const token of tokens) {
+    const key = token.replace(/~1/g, '/').replace(/~0/g, '~');
+    candidates = candidates
+      .flatMap((slot) => [slot.children.get(key), slot.itemChildren?.get(key)])
+      .filter((slot) => slot !== undefined);
+  }
+  return candidates.find((slot) => slot.instance === instance);
 }

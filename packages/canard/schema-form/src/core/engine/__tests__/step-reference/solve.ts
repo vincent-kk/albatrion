@@ -8,6 +8,7 @@ import type { Computed, Contribution, Effects, Projection } from './project';
 import { readAddress } from './readAddress';
 import { readProjection } from './readProjection';
 import { same } from './same';
+import { selectedContainer } from './selectedContainer';
 import { solveFacts } from './solveFacts';
 import type { TraceListener } from './traceTypes';
 import type {
@@ -193,10 +194,15 @@ export function solve(
       if (same(next, effects.gates.get(index))) return false;
       effects.gates.set(index, next);
     } else {
-      const isLive = projection.readings.get(field.path)?.isLive === true;
+      const reading = projection.bySlot.get(instance);
+      const isLive = reading?.isLive === true;
       const selected = projection.selected.get(instance)?.derived?.order;
       const isSelected = isLive && selected === rule.order;
-      const held = keptSource(field.slot, true);
+      const held = keptSource(
+        field.slot,
+        true,
+        selectedContainer(reading?.types),
+      );
       if (isLoop && exceeded(index, [isSelected, held, inputs]))
         return 'exhausted';
       if (!isSelected) return false;

@@ -12,8 +12,8 @@ export function readDepartureSettings(
   projection: Projection,
 ): State['departureSettings'] {
   let settings: State['departureSettings'];
-  for (const { path, slot } of fields) {
-    if (!projection.readings.get(path)?.isLive) continue;
+  for (const { slot } of fields) {
+    if (!projection.bySlot.get(slot.id)?.isLive) continue;
     const { inactiveValue, inactiveValuePath, unsetOnInactive } =
       projection.selected.get(slot.id) ?? {};
     if (inactiveValue === undefined && unsetOnInactive === undefined) continue;
