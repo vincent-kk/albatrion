@@ -92,7 +92,7 @@ export function project(fields: Field[], effects: Effects): Projection {
     for (const { instance, facets, isLive } of contributions) {
       const target = selected.get(instance);
       if (target) {
-        const { handlers, types, schema, ...settings } = facets;
+        const { handlers, interactionRules, types, schema, ...settings } = facets;
         if (types)
           target.types = target.types
             ? intersectTypes(target.types, types)
@@ -124,6 +124,11 @@ export function project(fields: Field[], effects: Effects): Projection {
         }
         if (handlers)
           target.handlers = [...(target.handlers ?? []), ...handlers];
+        if (interactionRules)
+          target.interactionRules = [
+            ...(target.interactionRules ?? []),
+            ...interactionRules,
+          ];
       }
       if (isLive !== undefined) lives.set(instance, isLive);
     }

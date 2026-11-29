@@ -19,6 +19,7 @@ it('observes the net changed paths and root delivery of a batch', () => {
     values: ['', '/b'],
     liveness: [],
     types: [],
+    interactionResets: [],
     onChangeCount: 1,
   });
   expect(observeEdge(after.state, after).onChangeCount).toBe(0);
@@ -47,6 +48,7 @@ it('observes liveness and type changes without a root output change', () => {
     values: [],
     liveness: ['/box/extra'],
     types: ['/box/n'],
+    interactionResets: [],
     onChangeCount: 0,
   });
 });
@@ -62,6 +64,7 @@ it('observes the final output of a listener chain from its original boundary', (
     values: ['', '/a', '/b'],
     liveness: [],
     types: [],
+    interactionResets: [],
     onChangeCount: 1,
   });
 });

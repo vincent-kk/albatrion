@@ -9,6 +9,8 @@ interface Edge {
   liveness: string[];
   /** Paths live at both boundaries with different effective type lists. */
   types: string[];
+  /** Current live paths cleared by an interaction rule anywhere in this boundary. */
+  interactionResets: string[];
   /** Root change deliveries requested by the difference in output. */
   onChangeCount: 0 | 1;
 }
@@ -29,11 +31,14 @@ export function observeEdge(before: State | undefined, after: Result): Edge {
   const values: string[] = [];
   const liveness: string[] = [];
   const types: string[] = [];
+  const interactionResets: string[] = [];
+  const cleared = new Set(after.interactionResets);
   for (const path of paths) {
     const left = liveReading(previous?.get(path));
     const right = liveReading(current.get(path));
     if (Boolean(left) !== Boolean(right)) liveness.push(path);
     if (left && right && !same(left.types, right.types)) types.push(path);
+    if (right && cleared.has(right.instance)) interactionResets.push(path);
     if (!same(left?.value, right?.value) || !same(left?.output, right?.output))
       values.push(path);
   }
@@ -41,6 +46,7 @@ export function observeEdge(before: State | undefined, after: Result): Edge {
     values,
     liveness,
     types,
+    interactionResets,
     onChangeCount: same(previous?.get('')?.output, current.get('')?.output)
       ? 0
       : 1,

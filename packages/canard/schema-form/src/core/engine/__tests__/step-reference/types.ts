@@ -61,6 +61,9 @@ export interface Derived {
   expression: Expression;
 }
 
+/** Commit-time interaction predicate identified by its declaration order. */
+export type InteractionRule = Pick<Derived, 'order' | 'expression'>;
+
 /** A change-type declaration shared by instances of a template. */
 export interface Handler {
   /** Authored location of the callback declaration. */
@@ -93,6 +96,8 @@ export interface Facets {
   watch?: readonly string[];
   /** Reactions this declaration attaches to the field. */
   handlers?: readonly Handler[];
+  /** Interaction-only predicates evaluated at the commit. */
+  interactionRules?: readonly InteractionRule[];
   /** Replacement kept when a committed field leaves. */
   inactiveValue?: Value;
   /** Whether a departing field loses its source. */
@@ -231,7 +236,12 @@ export interface State {
   /** Next identity to allocate for this form. */
   nextInstance: number;
   /** Memory keyed by lifetime identity. */
-  memory: { keys: Map<number, Key>; marks: Set<number> };
+  memory: {
+    keys: Map<number, Key>;
+    marks: Set<number>;
+    /** Last committed reset predicate values by lifetime and declaration. */
+    interactionPredicates?: Map<number, Map<number, boolean>>;
+  };
   /** Previous commit's readings. */
   committed: Map<string, Reading>;
   /** Previous solved gate decisions, keyed by slot and declaration. */
@@ -341,4 +351,6 @@ export interface Result {
   errors?: NonNullable<Result['error']>[];
   /** Non-fatal diagnostics reported at the same edge as the operation. */
   warnings?: 'detached-write'[];
+  /** Lives whose interaction flags cleared during the settlement or batch. */
+  interactionResets?: number[];
 }

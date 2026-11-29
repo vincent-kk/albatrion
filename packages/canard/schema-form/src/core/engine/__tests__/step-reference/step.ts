@@ -25,9 +25,11 @@ import { mergeValue } from './mergeValue';
 import { permutation } from './permutation';
 import { pointer } from './pointer';
 import { project } from './project';
+import type { Projection } from './project';
 import { pruneCapacity } from './pruneCapacity';
 import { reactionCharge } from './reactionCharge';
 import { readResetValue } from './readResetValue';
+import { resetInteractions } from './resetInteractions';
 import { retire } from './retire';
 import { same } from './same';
 import type { Solved } from './solve';
@@ -105,6 +107,7 @@ export function step(
   const errors: NonNullable<Result['error']>[] = [];
   const failures: NonNullable<Result['failures']> = [];
   const warnings: NonNullable<Result['warnings']> = [];
+  const interactionResets: number[] = [];
   let result = previous
     ? {
         state: clone(previous),
@@ -119,6 +122,8 @@ export function step(
     if (next.error) errors.push(next.error);
     if (next.failures) failures.push(...next.failures);
     if (next.warnings) warnings.push(...next.warnings);
+    if (next.interactionResets)
+      interactionResets.push(...next.interactionResets);
   }
   if (!result) throw new OutsideReferenceError('batch: no form state');
   return {
@@ -127,6 +132,7 @@ export function step(
     ...(errors.length ? { error: errors.at(-1), errors } : {}),
     ...(failures.length ? { failures } : {}),
     ...(warnings.length ? { warnings } : {}),
+    ...(interactionResets.length ? { interactionResets } : {}),
   };
 }
 
@@ -440,7 +446,10 @@ function settle(
     loadSnapshot: alignedSnapshot(sources, committed),
     disableAutomaticWrites,
   };
-  return { state, readings: committed, calls, ...failureReports() };
+  return settleInteractions(
+    { state, readings: committed, calls, ...failureReports() },
+    last.projection,
+  );
 
   /**
    * Record the latest failing evaluation of a declaration occurrence.
@@ -474,6 +483,23 @@ function settle(
               a.schemaPath.localeCompare(b.schemaPath),
           ),
         };
+  }
+
+  /**
+   * Publish only the interaction effects of the chosen commit.
+   * @param result - Chosen stored and solved state.
+   * @param projection - Its selected runtime rules.
+   * @returns The commit with any interaction clears for the edge.
+   */
+  function settleInteractions(result: Result, projection: Projection): Result {
+    const interactionResets = resetInteractions(
+      listFields(template, result.state.sources),
+      projection,
+      result.state,
+      startByInstance,
+      loadInitial?.covers,
+    );
+    return interactionResets.length ? { ...result, interactionResets } : result;
   }
 
   /**
@@ -691,13 +717,10 @@ function settle(
    * @returns The first solved state and the operation's diagnostics.
    */
   function fallback(error: NonNullable<Result['error']>): Result {
-    return {
-      state: firstState,
-      readings: firstState.committed,
-      calls,
-      error,
-      ...failureReports(),
-    };
+    return settleInteractions(
+      { state: firstState, readings: firstState.committed, calls, error, ...failureReports() },
+      first.projection,
+    );
   }
 }
 

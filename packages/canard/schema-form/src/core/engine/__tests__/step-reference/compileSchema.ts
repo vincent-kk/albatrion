@@ -374,6 +374,17 @@ function facets(
       case 'inactiveValue':
         result.inactiveValue = value;
         break;
+      case 'resetInteraction':
+        result.interactionRules = [
+          {
+            order: next(),
+            expression:
+              typeof value === 'boolean'
+                ? { paths: [], run: () => value }
+                : compileExpression(value, key),
+          },
+        ];
+        break;
       case 'unsetOnInactive':
         if (typeof value !== 'boolean') throw new OutsideReferenceError(key);
         result.unsetOnInactive = value;
