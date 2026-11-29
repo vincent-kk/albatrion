@@ -71,7 +71,7 @@ describe('union.entry-two-step', () => {
           expect(root.__childrenByName__?.a?.__schema__.schema).toMatchObject({
             type: ['boolean'],
           });
-          expect(root.__childrenByName__?.a?.source).toBe(false);
+          expect(root.__childrenByName__?.a?.source).toBe(0);
           expect(root.runtime.misfitPaths.has('/a')).toBe(false);
         }
         expect(root.__outputValue__).toEqual(expected.outputValue);
@@ -80,10 +80,10 @@ describe('union.entry-two-step', () => {
     expect(result.executedSteps).toBe(2);
     const loaded = createTestTree(schema).root;
     loadFieldNodeAtMount(loaded, { kind: 'flag', a: 0 }, WriteOption.Overwrite);
-    expect(loaded.__childrenByName__?.a?.source).toBe(false);
+    expect(loaded.__childrenByName__?.a?.source).toBe(0);
   });
 
-  it('WRITE-099 repeats interpretation from original 0 until the feedback reaches string', async () => {
+  it('WRITE-099 interprets 0 as false when the type selectors read the caller source', async () => {
     const schema: BlueprintSchema = {
       type: 'object',
       properties: {
@@ -101,14 +101,14 @@ describe('union.entry-two-step', () => {
       ],
     };
     const scenario: FormScenario = {
-      name: 'WRITE-099 convergent feedback',
+      name: 'WRITE-099 numeric source selects boolean',
       schema,
       steps: [
         {
           action: 'setValue',
           path: '',
           value: { a: 0 },
-          expect: { outputValue: { a: '0' } },
+          expect: { outputValue: { a: false } },
         },
       ],
     };
@@ -126,16 +126,16 @@ describe('union.entry-two-step', () => {
       assert: (expected) => {
         expect(root.__outputValue__).toEqual(expected.outputValue);
         expect(root.__childrenByName__?.a?.__schema__.schema).toMatchObject({
-          type: ['string'],
+          type: ['boolean'],
         });
-        expect(root.__childrenByName__?.a?.source).toBe('0');
+        expect(root.__childrenByName__?.a?.source).toBe(0);
         expect(root.runtime.misfitPaths.has('/a')).toBe(false);
       },
     });
     expect(result.executedSteps).toBe(1);
   });
 
-  it('WRITE-099 nonconvergent feedback commits static Source B with diagnostics', async () => {
+  it('WRITE-099 interprets 0 as text when the type selectors read the caller source', async () => {
     const schema: BlueprintSchema = {
       type: 'object',
       properties: {
@@ -153,14 +153,14 @@ describe('union.entry-two-step', () => {
       ],
     };
     const scenario: FormScenario = {
-      name: 'WRITE-099 nonconvergent feedback',
+      name: 'WRITE-099 numeric source selects text',
       schema,
       steps: [
         {
           action: 'setValue',
           path: '',
           value: { a: 0 },
-          expect: { outputValue: { a: 0 } },
+          expect: { outputValue: { a: '0' } },
         },
       ],
     };
@@ -175,7 +175,7 @@ describe('union.entry-two-step', () => {
               FieldNodeWriteKind.CallerReplace,
               WriteOption.Overwrite,
             ),
-          ).toThrow();
+          ).not.toThrow();
       },
       assert: (expected) => {
         expect(root.__outputValue__).toEqual(expected.outputValue);
