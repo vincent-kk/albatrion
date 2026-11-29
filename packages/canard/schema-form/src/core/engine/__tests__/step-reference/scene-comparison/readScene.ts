@@ -53,7 +53,7 @@ export function readScene(
     switches,
   );
   let lastError: Result['error'] = result.error;
-  if (lastError) thrown.push('load ' + lastError.kind);
+  if (lastError) recordBudget('load', lastError);
   collectReports('load');
   log.length = 0;
   const held = new Map(
@@ -84,7 +84,7 @@ export function readScene(
       deliverWarnings(result.warnings);
       if (result.error) {
         lastError = result.error;
-        thrown.push(where + ' ' + result.error.kind);
+        recordBudget(where, result.error);
       }
     }
   }
@@ -97,7 +97,7 @@ export function readScene(
     deliverWarnings(warnings);
     for (const error of batchErrors) {
       lastError = error;
-      thrown.push('batch ' + error.kind);
+      recordBudget('batch', error);
     }
   }
 
@@ -143,7 +143,7 @@ export function readScene(
     thrown.length = 0;
     reports.length = 0;
     lastError = result.error;
-    if (result.error) thrown.push('fresh ' + result.error.kind);
+    if (result.error) recordBudget('fresh', result.error);
     collectReports('fresh');
   }
   observeScene(
@@ -163,6 +163,19 @@ export function readScene(
   );
   if (!hasOwnProperty(readings, 'thrown')) readings.thrown = thrown;
   return { readings, unanswered };
+
+  /**
+   * Record a budget failure on both the phase and public report channels.
+   * @param where - Fixture origin attached to this edge.
+   * @param error - Reference budget diagnostic reported by this operation.
+   */
+  function recordBudget(
+    where: string,
+    error: NonNullable<Result['error']>,
+  ): void {
+    thrown.push(`${where} ${error.kind}`);
+    reports.push(`error ${FormErrorCode.BudgetExceeded} ${where}`);
+  }
 
   /**
    * Observe declaration failures after the operation's state is readable.

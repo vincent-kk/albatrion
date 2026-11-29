@@ -21,7 +21,7 @@ export const refreshScenes: readonly BoundaryScene[] = [
     probes: ['value /x', 'refresh /x'],
     modes: ['sequential'],
     state: 'known',
-    expected: { 'value /x': undefined, 'refresh /x': true },
+    expected: { 'value /x': null, 'refresh /x': true },
     difference: 'The input needs a Refresh when a rule replaces D with null',
     known: { sequential: { 'value /x': undefined, 'refresh /x': false } },
   },

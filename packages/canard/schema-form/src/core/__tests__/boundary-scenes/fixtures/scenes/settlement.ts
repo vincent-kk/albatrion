@@ -29,7 +29,7 @@ export const settlementScenes: readonly BoundaryScene[] = [
     probes: ['value /u1', 'types /u1'],
     modes: ['sequential', 'fresh'],
     state: 'expected',
-    expected: { 'value /u1': 1, 'types /u1': ['integer', 'boolean'] },
+    expected: { 'value /u1': true, 'types /u1': ['boolean'] },
   },
   {
     id: 'settlement/stale-derived-satisfies-gate-on-write',

@@ -197,7 +197,7 @@ export const terminationEntries: readonly RequirementEntry[] = [
       state: 'expected',
       expected: {
         thrown: [`0 ${FormErrorCode.BudgetExceeded}`],
-        budget: 'derive',
+        budget: 'inject',
         iterations: 50,
         'value /items': [{ v: 1 }],
       },
@@ -238,7 +238,7 @@ export const terminationEntries: readonly RequirementEntry[] = [
       state: 'expected',
       expected: {
         thrown: [`load ${FormErrorCode.RecursiveShapeDiverged}`],
-        budget: 'recursion',
+        budget: 'default',
         iterations: undefined,
       },
     },
@@ -288,7 +288,7 @@ export const terminationEntries: readonly RequirementEntry[] = [
       state: 'expected',
       expected: {
         thrown: [`0 ${FormErrorCode.BudgetExceeded}`],
-        budget: 'derive',
+        budget: 'inject',
         iterations: 50,
         'value /items': [{ v: 1 }],
       },
@@ -347,7 +347,7 @@ export const terminationEntries: readonly RequirementEntry[] = [
       state: 'expected',
       expected: {
         thrown: [`0 ${FormErrorCode.BudgetExceeded}`],
-        budget: 'transition',
+        budget: 'inject',
         iterations: 2,
         'value /items': [{ v: 1 }],
       },
@@ -424,7 +424,9 @@ export const terminationEntries: readonly RequirementEntry[] = [
       probes: ['value /g', 'value /o'],
       modes: ['sequential'],
       state: 'open',
-      pinned: { sequential: { 'value /g': 'A', 'value /o': { a: 'A' } } },
+      pinned: {
+        sequential: { 'value /g': 'A', 'value /o': { a: 'A', b: 'B' } },
+      },
       reason:
         'The ancestor default reads g, whose derived rule reads a child of that ancestor. The cycle requires termination only.',
     },

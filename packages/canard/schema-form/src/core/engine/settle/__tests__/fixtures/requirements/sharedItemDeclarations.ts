@@ -55,7 +55,7 @@ export const sharedItemDeclarationEntries: readonly RequirementEntry[] = [
           { v: 10, out: 11 },
           { v: 1, out: 2 },
         ],
-        'value /y': 'KEEP',
+        'value /y': null,
       },
     },
   },

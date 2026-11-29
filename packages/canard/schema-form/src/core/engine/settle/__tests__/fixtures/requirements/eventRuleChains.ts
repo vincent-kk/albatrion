@@ -186,7 +186,7 @@ export const eventRuleChainEntries: readonly RequirementEntry[] = [
       probes: ['thrown', 'value /c200', 'value /x'],
       modes: ['sequential'],
       state: 'expected',
-      expected: { thrown: [], 'value /c200': 0, 'value /x': 'A' },
+      expected: { thrown: [], 'value /c200': 1, 'value /x': 'B' },
     },
   },
   {

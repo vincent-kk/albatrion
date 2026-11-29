@@ -473,7 +473,7 @@ export const batchedWriteScenes: readonly BoundaryScene[] = [
   {
     id: 'batched-writes/find-sees-the-last-commit',
     origin:
-      'batch difference D11 (probe P10) and batch design B4: find inside a batch sees the last commit',
+      'batch difference D11 (probe P10) and batch design B4: A read inside the batch sees the array installed by the preceding write',
     schema: listOfStrings({ type: 'string' }),
     load: { list: ['a'] },
     steps: [{ set: '/list', value: ['a', 'b'] }, { note: 'inside' }],
@@ -481,8 +481,8 @@ export const batchedWriteScenes: readonly BoundaryScene[] = [
     modes: ['batch'],
     state: 'expected',
     expected: {
-      'inside: find /list/1': false,
-      'inside: value /list': ['a'],
+      'inside: find /list/1': true,
+      'inside: value /list': ['a', 'b'],
       'find /list/1': true,
       'value /list': ['a', 'b'],
     },

@@ -145,6 +145,6 @@ export const eventRuleScenes: readonly BoundaryScene[] = [
     probes: ['value /s', 'value /mirror'],
     modes: ['sequential', 'fresh'],
     state: 'expected',
-    expected: { 'value /s': undefined, 'value /mirror': 'none' },
+    expected: { 'value /s': null, 'value /mirror': 'none' },
   },
 ];

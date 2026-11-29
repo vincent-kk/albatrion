@@ -1,3 +1,5 @@
+import { FormErrorCode } from '@/schema-form/errors';
+
 import { ABSENT, type BoundaryScene } from '../types';
 
 /** Union reading: what a union shows when a gate that reads it, directly or through another field, types it. */
@@ -131,7 +133,7 @@ export const unionReadingScenes: readonly BoundaryScene[] = [
     },
     load: { o: { sw: false, u: '2' }, x: 'X' },
     steps: [{ set: '/o/sw', value: true }],
-    probes: ['value /o/u', 'types /o/u', 'value /x', 'value /o/sw'],
+    probes: ['value /o/u', 'types /o/u', 'value /x', 'value /o/sw', 'thrown'],
     modes: ['sequential', 'fresh'],
     state: 'known',
     expected: {
@@ -139,6 +141,7 @@ export const unionReadingScenes: readonly BoundaryScene[] = [
       'types /o/u': ['string', 'number'],
       'value /x': ABSENT,
       'value /o/sw': false,
+      thrown: [`0 ${FormErrorCode.BudgetExceeded}`],
     },
     difference:
       'the settlement keeps the first narrowing: u stays typed number while holding a string and sw stays true',
@@ -148,6 +151,7 @@ export const unionReadingScenes: readonly BoundaryScene[] = [
         'types /o/u': ['number'],
         'value /x': ABSENT,
         'value /o/sw': true,
+        thrown: [],
       },
       fresh: {
         'value /o/u': 2,

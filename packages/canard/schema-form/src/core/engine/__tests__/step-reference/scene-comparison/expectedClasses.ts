@@ -1,11 +1,11 @@
 /** Expected comparison classes in authored catalogue order. */
 export const expectedClasses = `
-requirements/budgetErrors.ts | node flips its own presence | sequential | error differs
+requirements/budgetErrors.ts | node flips its own presence | sequential | error as expected
 requirements/budgetErrors.ts | participants of a presence loop | sequential | error as expected
 requirements/budgetErrors.ts | H1 | sequential | error as expected
 requirements/budgetErrors.ts | loop without a fixed point | sequential | error differs
-requirements/budgetErrors.ts | conditions that negate each other | sequential | error differs
-requirements/budgetErrors.ts | unreachable fixed point | sequential | error differs
+requirements/budgetErrors.ts | conditions that negate each other | sequential | error as expected
+requirements/budgetErrors.ts | unreachable fixed point | sequential | error as expected
 requirements/chainLengths.ts | chain gate 26 | sequential | same
 requirements/chainLengths.ts | chain gate 51 | sequential | same
 requirements/chainLengths.ts | chain default 26 | sequential | same
@@ -21,14 +21,14 @@ requirements/defaultChoices.ts | fill | fresh | same
 requirements/defaultChoices.ts | C1 load | sequential | same
 requirements/defaultChoices.ts | C1 load | fresh | same
 requirements/defaultChoices.ts | M3 | sequential | same
-requirements/defaultsAfterWholeWrites.ts | order attack M2 | sequential | differs
+requirements/defaultsAfterWholeWrites.ts | order attack M2 | sequential | same
 requirements/defaultsAfterWholeWrites.ts | pass attack P9 | sequential | same
 requirements/eventRuleChains.ts | pass attack P6 | sequential | same
 requirements/eventRuleChains.ts | pass attack P12 | sequential | same
-requirements/eventRuleChains.ts | model audit F2 | sequential | differs
+requirements/eventRuleChains.ts | model audit F2 | sequential | same
 requirements/eventRuleChains.ts | order attack M4 | sequential | same
-requirements/intermediateEffects.ts | D | sequential | differs
-requirements/intermediateEffects.ts | D | fresh | differs
+requirements/intermediateEffects.ts | D | sequential | same
+requirements/intermediateEffects.ts | D | fresh | same
 requirements/intermediateEffects.ts | X1 | sequential | same
 requirements/intermediateEffects.ts | X1 | fresh | same
 requirements/intermediateEffects.ts | X5 | sequential | same
@@ -45,12 +45,12 @@ requirements/intermediateEffects.ts | X3 | sequential | same
 requirements/intermediateEffects.ts | X3 | fresh | same
 requirements/intermediateEffects.ts | GAP-1 | sequential | same
 requirements/intermediateEffects.ts | middle-pass write | sequential | same
-requirements/intermediateEffects.ts | H2 | sequential | differs
-requirements/intermediateEffects.ts | M5 | sequential | differs
-requirements/intermediateEffects.ts | M4 | sequential | differs
+requirements/intermediateEffects.ts | H2 | sequential | same
+requirements/intermediateEffects.ts | M5 | sequential | same
+requirements/intermediateEffects.ts | M4 | sequential | same
 requirements/lateWriters.ts | B1 | sequential | same
 requirements/lateWriters.ts | B2 | sequential | same
-requirements/lateWriters.ts | B3 | sequential | differs
+requirements/lateWriters.ts | B3 | sequential | same
 requirements/leaveAndReturn.ts | order attack C8 | sequential | same
 requirements/leaveAndReturn.ts | pass attack P3 | sequential | same
 requirements/parentChildDefaults.ts | model attack C11-A | sequential | same
@@ -73,15 +73,15 @@ requirements/parentChildDefaults.ts | A child injects a value supplied by its ob
 requirements/rankAcrossWaves.ts | order attack M9 | sequential | same
 requirements/rewrittenDerivedTargets.ts | pass attack P5 | sequential | same
 requirements/rewrittenDerivedTargets.ts | pass attack P5 | fresh | same
-requirements/ruleKindOrder.ts | order attack M1 | sequential | differs
-requirements/ruleKindOrder.ts | order attack M3 | sequential | differs
-requirements/ruleKindOrder.ts | order attack M8 | sequential | differs
+requirements/ruleKindOrder.ts | order attack M1 | sequential | same
+requirements/ruleKindOrder.ts | order attack M3 | sequential | same
+requirements/ruleKindOrder.ts | order attack M8 | sequential | same
 requirements/ruleKindOrder.ts | order attack N5 | sequential | same
 requirements/ruleKindOrder.ts | pass attack P1 | sequential | same
 requirements/ruleKindOrder.ts | pass attack P2 | sequential | same
 requirements/ruleKindOrder.ts | model attack C3 | sequential | same
 requirements/ruleKindOrder.ts | model audit F1 | sequential | same
-requirements/sharedItemDeclarations.ts | pass attack P7 | sequential | differs
+requirements/sharedItemDeclarations.ts | pass attack P7 | sequential | same
 requirements/stagedRules.ts | stage attack F1 | sequential | same
 requirements/stagedRules.ts | stage attack F3 | sequential | same
 requirements/stagedRules.ts | stage attack F4 | sequential | same
@@ -89,12 +89,12 @@ requirements/stagedRules.ts | stage attack F5 | sequential | same
 requirements/termination.ts | order attack M5B | sequential | same
 requirements/termination.ts | order attack M6 | sequential | same
 requirements/termination.ts | order attack M7 | sequential | same
-requirements/termination.ts | order attack M11 | sequential | error differs
-requirements/termination.ts | pass attack P13 | sequential | error differs
-requirements/termination.ts | model audit F3 | sequential | error differs
-requirements/termination.ts | order attack N4 | sequential | error differs
+requirements/termination.ts | order attack M11 | sequential | error as expected
+requirements/termination.ts | pass attack P13 | sequential | error as expected
+requirements/termination.ts | model audit F3 | sequential | error as expected
+requirements/termination.ts | order attack N4 | sequential | error as expected
 requirements/termination.ts | B9 | sequential | same
-requirements/termination.ts | pass attack P10 | sequential | differs
+requirements/termination.ts | pass attack P10 | sequential | same
 requirements/termination.ts | model attack C1 | sequential | error as expected
 requirements/termination.ts | B4 | sequential | same
 requirements/termination.ts | B5 | sequential | same
@@ -133,7 +133,7 @@ scenes/batchedWrites.ts | batched-writes/context-change-after-marks | batch | sa
 scenes/batchedWrites.ts | batched-writes/out-of-range-remove-in-a-batch | sequential | differs
 scenes/batchedWrites.ts | batched-writes/out-of-range-remove-in-a-batch | batch | differs
 scenes/batchedWrites.ts | batched-writes/out-of-range-remove-in-a-batch | fresh | differs
-scenes/batchedWrites.ts | batched-writes/find-sees-the-last-commit | batch | differs
+scenes/batchedWrites.ts | batched-writes/find-sees-the-last-commit | batch | same
 scenes/childConsistency.ts | child-consistency/if-turned-off-two-levels-up | sequential | outside
 scenes/childConsistency.ts | child-consistency/if-turned-off-two-levels-up | fresh | outside
 scenes/childConsistency.ts | child-consistency/omit-empty-two-levels-below-gate | sequential | same
@@ -150,8 +150,8 @@ scenes/eventRules.ts | event-rules/inject-from-a-middle-pass-node | fresh | same
 scenes/eventRules.ts | event-rules/unset-on-stale-derived | sequential | same
 scenes/eventRules.ts | event-rules/unset-on-stale-derived | fresh | same
 scenes/eventRules.ts | event-rules/inject-from-a-revived-node | sequential | same
-scenes/eventRules.ts | event-rules/inject-source-cleared-in-same-settlement | sequential | differs
-scenes/eventRules.ts | event-rules/inject-source-cleared-in-same-settlement | fresh | differs
+scenes/eventRules.ts | event-rules/inject-source-cleared-in-same-settlement | sequential | same
+scenes/eventRules.ts | event-rules/inject-source-cleared-in-same-settlement | fresh | same
 scenes/fills.ts | fills/default-chosen-by-a-filled-default | sequential | same
 scenes/fills.ts | fills/default-chosen-by-a-filled-default | fresh | same
 scenes/fills.ts | fills/chain-of-gated-defaults | sequential | same
@@ -166,10 +166,10 @@ scenes/itemGates.ts | item-gates/outer-item-declares-at-depth-two | fresh | outs
 scenes/itemGates.ts | item-gates/active-fragment-declares-at-depth-two | sequential | outside
 scenes/itemGates.ts | item-gates/active-fragment-declares-at-depth-two | fresh | outside
 scenes/itemGates.ts | item-gates/item-level-if-on-the-item-itself | sequential | outside
-scenes/refresh.ts | refresh/typed-value-cleared-by-unset-rule | sequential | differs
+scenes/refresh.ts | refresh/typed-value-cleared-by-unset-rule | sequential | same
 scenes/refresh.ts | refresh/narrowed-union-input-keeps-typed-text | sequential | same
-scenes/settlement.ts | settlement/derived-null-satisfies-if-at-load | sequential | differs
-scenes/settlement.ts | settlement/derived-null-satisfies-if-at-load | fresh | differs
+scenes/settlement.ts | settlement/derived-null-satisfies-if-at-load | sequential | same
+scenes/settlement.ts | settlement/derived-null-satisfies-if-at-load | fresh | same
 scenes/settlement.ts | settlement/stale-derived-satisfies-gate-on-write | sequential | same
 scenes/settlement.ts | settlement/stale-derived-satisfies-gate-on-write | fresh | same
 scenes/settlement.ts | settlement/gate-reads-before-default-fill | sequential | same
@@ -211,16 +211,16 @@ scenes/settlement.ts | settlement/root-gate-throws-on-a-grandchild-a-later-sibli
 scenes/settlement.ts | settlement/root-gate-throws-when-the-grandchild-stays-absent | sequential | error as expected
 scenes/settlement.ts | settlement/derived-reevaluates-successfully-after-a-default | sequential | same
 scenes/supportLimits.ts | support-limits/embedded-draft-changes-identifier-key | sequential | outside
-scenes/supportLimits.ts | support-limits/field-flips-its-own-presence | sequential | error differs
+scenes/supportLimits.ts | support-limits/field-flips-its-own-presence | sequential | error as expected
 scenes/supportLimits.ts | support-limits/error-names-the-loop-participants | sequential | error as expected
-scenes/supportLimits.ts | support-limits/self-reader-through-a-derived-copy | sequential | error differs
-scenes/supportLimits.ts | support-limits/conditions-that-negate-each-other | sequential | error differs
-scenes/supportLimits.ts | support-limits/even-ring-of-typing-gates | sequential | error differs
+scenes/supportLimits.ts | support-limits/self-reader-through-a-derived-copy | sequential | error as expected
+scenes/supportLimits.ts | support-limits/conditions-that-negate-each-other | sequential | error as expected
+scenes/supportLimits.ts | support-limits/even-ring-of-typing-gates | sequential | error as expected
 scenes/unionReading.ts | union-reading/direct-self-reader | sequential | same
 scenes/unionReading.ts | union-reading/direct-self-reader | fresh | same
 scenes/unionReading.ts | union-reading/self-reader-switched-off-and-on | sequential | same
 scenes/unionReading.ts | union-reading/self-reader-switched-off-and-on | fresh | same
-scenes/unionReading.ts | union-reading/second-presented-change-in-one-settlement | sequential | differs
+scenes/unionReading.ts | union-reading/second-presented-change-in-one-settlement | sequential | error as expected
 scenes/unionReading.ts | union-reading/second-presented-change-in-one-settlement | fresh | same
 scenes/validationRouting.ts | validation-routing/recursive-item-branch-errors | sequential | outside
 scenes/validationRouting.ts | validation-routing/alias-chain-branch-errors | sequential | outside

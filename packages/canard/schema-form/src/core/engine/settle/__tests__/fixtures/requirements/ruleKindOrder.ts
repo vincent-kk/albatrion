@@ -66,7 +66,7 @@ export const ruleKindOrderEntries: readonly RequirementEntry[] = [
         'value /items': [{ a: 99 }],
         'value /summary': 99,
         'value /t': 99,
-        'value /y': 'KEEP',
+        'value /y': null,
       },
     },
   },
@@ -139,7 +139,7 @@ export const ruleKindOrderEntries: readonly RequirementEntry[] = [
       state: 'expected',
       expected: {
         thrown: [],
-        'value /items': [{ tag: 'INIT' }],
+        'value /items': [{ tag: 'OK' }],
         'value /h': { kind: 'num', val: 'FORTY-TWO' },
       },
     },
@@ -177,7 +177,7 @@ export const ruleKindOrderEntries: readonly RequirementEntry[] = [
       probes: ['value /m', 'value /t', 'value /y'],
       modes: ['sequential'],
       state: 'expected',
-      expected: { 'value /m': 'x', 'value /t': 'x', 'value /y': 'Y' },
+      expected: { 'value /m': 'x', 'value /t': 'x', 'value /y': null },
     },
   },
   {

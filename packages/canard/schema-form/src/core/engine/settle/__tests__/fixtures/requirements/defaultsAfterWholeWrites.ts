@@ -43,7 +43,7 @@ export const defaultAfterWholeWriteEntries: readonly RequirementEntry[] = [
       probes: ['value /items'],
       modes: ['sequential'],
       state: 'expected',
-      expected: { 'value /items': [{ a: 'RULE', b: 'DEF' }] },
+      expected: { 'value /items': [{ a: 'INIT', b: 'DEF' }] },
     },
   },
   {

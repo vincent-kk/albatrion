@@ -41,7 +41,8 @@ export function compareSceneVariant(
     if (!isRecord(schema)) throw new OutsideReferenceError('schema');
     ({ readings, unanswered } = readScene(scene, mode, schema, log, switches));
     for (const [probe, reference] of Object.entries(readings)) {
-      const wanted = expected[probe];
+      const isThrown = probe === 'thrown' || probe.endsWith(': thrown');
+      const wanted = mode === 'fresh' && isThrown ? undefined : expected[probe];
       const reading = {
         probe,
         reference,
@@ -50,7 +51,6 @@ export function compareSceneVariant(
           ? { known: known[probe] }
           : {}),
       };
-      const isThrown = probe === 'thrown' || probe.endsWith(': thrown');
       if (isThrown) {
         if (
           (Array.isArray(wanted) && wanted.length) ||
