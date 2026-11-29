@@ -30,7 +30,10 @@ export interface HandlerContext {
 /** Pure replacement of a departing instance's source from the previous commit. */
 export type InactiveResolver = (
   value: Value,
-  context: Pick<HandlerContext, 'dataPath' | 'parentValue' | 'rootValue' | 'context'>,
+  context: Pick<
+    HandlerContext,
+    'dataPath' | 'parentValue' | 'rootValue' | 'context'
+  >,
 ) => Value;
 
 /** JSON Schema kinds supported by the engine's interpretation table. */
@@ -100,6 +103,8 @@ export interface Facets {
   interactionRules?: readonly InteractionRule[];
   /** Replacement kept when a committed field leaves. */
   inactiveValue?: Value;
+  /** Authored address of the inactive-value declaration. */
+  inactiveValuePath?: string;
   /** Whether a departing field loses its source. */
   unsetOnInactive?: boolean;
 }
@@ -330,7 +335,7 @@ export interface DeclarationFailure extends Member {
   /** Expression or handler location in the authored schema. */
   schemaPath: string;
   /** Operation phase that evaluated the declaration. */
-  kind: 'gate' | 'derived' | 'inject';
+  kind: 'gate' | 'derived' | 'inject' | 'inactive' | 'resetInteraction';
   /** Original exception from the declaration. */
   cause: unknown;
 }

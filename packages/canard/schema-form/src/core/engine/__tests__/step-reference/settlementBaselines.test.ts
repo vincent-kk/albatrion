@@ -75,13 +75,7 @@ it('drops an equal whole write before invalidating its derived descendants', () 
   const ops: Operation[] = [
     { kind: 'load', value: { rate: 1, one: 0, two: 0, box: { a: 0, c: 10 } } },
     { path: '/box/c', value: 999 },
-    {
-      kind: 'batch',
-      writes: [
-        { path: '/one', value: 1 },
-        { path: '/two', value: 1 },
-      ],
-    },
+    { path: '', value: { one: 1, two: 1 }, merge: true },
   ];
   for (const { schema, derived } of [
     { schema: schemaA, derived: 10 },
@@ -127,11 +121,9 @@ it('later whole writes compare against newly written gated items', () => {
     value: { one: 0, two: 0, arr: [] },
   });
   const sInject = step(schema, s0.state, {
-    kind: 'batch',
-    writes: [
-      { path: '/one', value: 1 },
-      { path: '/two', value: 1 },
-    ],
+    path: '',
+    value: { one: 1, two: 1 },
+    merge: true,
   });
   const sBatch = step(schema, s0.state, {
     kind: 'batch',

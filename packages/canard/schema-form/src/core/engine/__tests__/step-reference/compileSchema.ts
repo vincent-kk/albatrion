@@ -373,15 +373,18 @@ function facets(
       }
       case 'inactiveValue':
         result.inactiveValue = value;
+        result.inactiveValuePath = schemaPath + '/controls/inactiveValue';
         break;
       case 'resetInteraction':
         result.interactionRules = [
           {
             order: next(),
-            expression:
-              typeof value === 'boolean'
+            expression: {
+              ...(typeof value === 'boolean'
                 ? { paths: [], run: () => value }
-                : compileExpression(value, key),
+                : compileExpression(value, key)),
+              schemaPath: schemaPath + '/controls/resetInteraction',
+            },
           },
         ];
         break;

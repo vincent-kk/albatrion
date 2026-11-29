@@ -3,7 +3,14 @@ import { isArrayLeaf } from './isArrayLeaf';
 import { isArrayTemplate } from './isArrayTemplate';
 import type { Projection } from './project';
 import { resolveInactiveSource } from './resolveInactiveSource';
-import type { Field, InactiveResolver, Reading, Slot, State } from './types';
+import type {
+  DeclarationFailure,
+  Field,
+  InactiveResolver,
+  Reading,
+  Slot,
+  State,
+} from './types';
 import { writeSource } from './writeSource';
 
 /**
@@ -17,6 +24,7 @@ import { writeSource } from './writeSource';
  * @param automatic - Whether the operation applies inactive replacement values.
  * @param before - Previous commit supplied to an exit resolver.
  * @param listeners - Form's instance-specific inactive resolvers.
+ * @param recordFailure - Operation-local callback for resolver failures.
  */
 export function retire(
   fields: Field[],
@@ -28,6 +36,7 @@ export function retire(
   automatic: 'on' | 'off',
   before: State | undefined,
   listeners: ReadonlyMap<number, readonly InactiveResolver[]> | undefined,
+  recordFailure: (failure: DeclarationFailure) => void,
 ): void {
   const live = new Set<number>();
   for (const field of fields) {
@@ -68,9 +77,11 @@ export function retire(
       ? undefined
       : resolveInactiveSource(
           before,
-          slot.instance,
+          field,
           facets?.inactiveValue,
+          facets?.inactiveValuePath,
           listeners?.get(slot.instance),
+          recordFailure,
         );
     if (facets?.unsetOnInactive || inactiveValue !== undefined) {
       writeSource(

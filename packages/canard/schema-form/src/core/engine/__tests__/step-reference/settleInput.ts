@@ -104,11 +104,8 @@ export function settleInput(
     ? clone(baseline.memory)
     : { keys: new Map(), marks: new Set() };
   const calls: Call[] = [];
-  const {
-    recordFailure,
-    clearFailure,
-    reports: failureReports,
-  } = createFailureTracker();
+  const failureTracker = createFailureTracker();
+  const { recordFailure, clearFailure } = failureTracker;
   const counts = new Map<string, number>();
   const refreshed = new Set<number>();
   const work: SettlementWork = {
@@ -205,11 +202,21 @@ export function settleInput(
   } else if (resetPath !== undefined) {
     if (!resetTarget || !baseline?.committed.get(resetPath)?.isLive)
       throw new OutsideReferenceError('reset: missing live field ' + resetPath);
-    for (const { path, slot } of work.fields) {
-      if (!atOrBelow(resetPath, path)) continue;
-      memory.keys.delete(slot.id);
-      memory.marks.delete(slot.id);
+    const scopedSlots = new Set(
+      work.fields
+        .filter(({ path }) => atOrBelow(resetPath, path))
+        .map(({ slot }) => slot.id),
+    );
+    for (const id of scopedSlots) {
+      memory.keys.delete(id);
+      memory.marks.delete(id);
     }
+    if (work.previousGates)
+      work.previousGates = new Map(
+        [...work.previousGates].filter(
+          ([key]) => !scopedSlots.has(Number(key.split(':', 1)[0])),
+        ),
+      );
     isEffective = applyInputWrites(
       work,
       writeContext,
@@ -277,7 +284,7 @@ export function settleInput(
       memory:
         resetPath === undefined || !baseline ? memory : clone(baseline.memory),
       committed: baseline?.committed ?? new Map<string, Reading>(),
-      gateDecisions: work.previousGates,
+      gateDecisions: baseline?.gateDecisions,
       failedReadings: first.projection.readings,
       context,
       loadSnapshot: readAlignedSnapshot(
@@ -295,7 +302,7 @@ export function settleInput(
       readings: first.projection.readings,
       calls,
       error: first.error,
-      ...failureReports(),
+      ...failureTracker.reports(),
     };
   }
   const firstState: State = clone({
@@ -419,6 +426,7 @@ export function settleInput(
     automatic,
     baseline,
     switches.inactiveResolvers,
+    recordFailure,
   );
   pruneCapacity(listFields(template, sources));
   const committed = last.projection.readings;
@@ -447,9 +455,10 @@ export function settleInput(
   };
   return finishInteractionCommit(
     template,
-    { state, readings: committed, calls, ...failureReports() },
+    { state, readings: committed, calls },
     last.projection,
     startByInstance,
+    failureTracker,
     loadInitial?.covers,
   );
 
@@ -459,12 +468,12 @@ export function settleInput(
    * @returns The first solved state and the operation's diagnostics.
    */
   function fallback(error: NonNullable<Result['error']>): Result {
-    const result = { ...checkpoint, error, ...failureReports() };
     return finishInteractionCommit(
       template,
-      result,
+      { ...checkpoint, error },
       first.projection,
       startByInstance,
+      failureTracker,
       loadInitial?.covers,
     );
   }

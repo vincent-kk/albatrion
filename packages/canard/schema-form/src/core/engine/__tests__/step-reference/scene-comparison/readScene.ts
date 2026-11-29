@@ -168,7 +168,10 @@ export function readScene(
    * Observe declaration failures after the operation's state is readable.
    * @param where - Fixture origin attached to this edge.
    */
-  function collectReports(where: string, failures = result.failures ?? []): void {
+  function collectReports(
+    where: string,
+    failures = result.failures ?? [],
+  ): void {
     if (failures.length === 0) return;
     thrown.push(
       where +

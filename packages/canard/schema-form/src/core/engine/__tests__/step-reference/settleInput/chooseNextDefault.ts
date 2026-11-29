@@ -21,7 +21,7 @@ export function chooseNextDefault(
   startByInstance: Map<number, Reading>,
   marks: Set<number>,
   loadInitial: ReturnType<typeof initialSources> | undefined,
-) {
+): ReturnType<typeof chooseDefault> {
   const pending = pendingDefaults(
     fields,
     solved,
