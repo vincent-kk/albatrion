@@ -13,7 +13,7 @@ import { writeFieldNode } from '../utils/write/writeFieldNode';
 
 // filid:contract settle-derive-selection
 describe('active derive declarations', () => {
-  it('FRAGMENT-050 shared node baseline only on depth-one if activation', () => {
+  it('FRAGMENT-050 a nested if attaches derived to a shared node immediately', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -52,7 +52,7 @@ describe('active derive declarations', () => {
       WriteOption.Overwrite,
     );
     expect(root.__childrenByName__?.H?.__childrenByName__?.x?.source).toBe(
-      'own',
+      'S1',
     );
   });
 
@@ -97,7 +97,7 @@ describe('active derive declarations', () => {
     expect(target.__state__[FieldNodeState.Touched]).toBe(true);
   });
 
-  it('FRAGMENT-050 shared node baseline only on depth-two if activation', () => {
+  it('FRAGMENT-050 a deeply nested if attaches derived to a shared node immediately', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -141,7 +141,7 @@ describe('active derive declarations', () => {
     expect(
       root.__childrenByName__?.G?.__childrenByName__?.H?.__childrenByName__?.x
         ?.source,
-    ).toBe('own');
+    ).toBe('S1');
   });
 
   it('SETTLE-003 non-root effective schema and selection match a fresh load on both flips', () => {
@@ -363,7 +363,7 @@ describe('active derive declarations', () => {
     expect(target.__state__[FieldNodeState.Touched]).toBe(true);
   });
 
-  it('FRAGMENT-050 shared node baseline only after inactive declaration reselects', () => {
+  it('FRAGMENT-050 an attached formula replaces the manual value and its last value survives detachment', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -398,7 +398,7 @@ describe('active derive declarations', () => {
       FieldNodeWriteKind.Input,
       WriteOption.Overwrite,
     );
-    expect(root.__childrenByName__?.target?.source).toBe('manual');
+    expect(root.__childrenByName__?.target?.source).toBe('B');
     writeFieldNode(
       root.__childrenByName__!.flag,
       false,
@@ -411,10 +411,10 @@ describe('active derive declarations', () => {
       FieldNodeWriteKind.Input,
       WriteOption.Overwrite,
     );
-    expect(root.__childrenByName__?.target?.source).toBe('manual');
+    expect(root.__childrenByName__?.target?.source).toBe('B');
   });
 
-  it('FRAGMENT-050 shared node baseline only for allOf derived, then source change fires', () => {
+  it('FRAGMENT-050 allOf derived reacts when attached and when its source changes', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -442,7 +442,7 @@ describe('active derive declarations', () => {
       FieldNodeWriteKind.Input,
       WriteOption.Overwrite,
     );
-    expect(root.__childrenByName__?.target?.source).toBe('manual');
+    expect(root.__childrenByName__?.target?.source).toBe('A');
     writeFieldNode(
       root.__childrenByName__!['source'],
       'B',
@@ -482,7 +482,7 @@ describe('active derive declarations', () => {
     expect(root.__childrenByName__?.target?.source).toBe('A');
   });
 
-  it('FRAGMENT-050 shared node baseline only for then derived, then source change fires', () => {
+  it('FRAGMENT-050 then derived reacts when attached and when its source changes', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -509,7 +509,7 @@ describe('active derive declarations', () => {
       FieldNodeWriteKind.Input,
       WriteOption.Overwrite,
     );
-    expect(root.__childrenByName__?.x?.source).toBe('own');
+    expect(root.__childrenByName__?.x?.source).toBe('S1');
     writeFieldNode(
       root.__childrenByName__!.s,
       'S2',
@@ -593,7 +593,7 @@ describe('active derive declarations', () => {
     expect(root.__childrenByName__?.target?.source).toBeUndefined();
   });
 
-  it('FRAGMENT-050 shared injectTo baseline only and newly entered source fires', () => {
+  it('FRAGMENT-050 injectTo reacts on attachment to shared and newly entered sources', () => {
     const injectTo = vi.fn((value: unknown) => ({
       '../output': `from-${value}`,
     }));
@@ -624,7 +624,7 @@ describe('active derive declarations', () => {
       FieldNodeWriteKind.Input,
       WriteOption.Overwrite,
     );
-    expect(shared.__childrenByName__?.output?.source).toBe('manual');
+    expect(shared.__childrenByName__?.output?.source).toBe('from-A');
     expect(injectTo).not.toHaveBeenCalled();
     writeFieldNode(
       shared.__childrenByName__!['source'],
@@ -669,7 +669,7 @@ describe('active derive declarations', () => {
 });
 
 describe('newly selected declaration baselines', () => {
-  it('FRAGMENT-050 same-length selection swap takes the new branch baseline', () => {
+  it('FRAGMENT-050 switching branches applies the newly selected formula', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -712,7 +712,7 @@ describe('newly selected declaration baselines', () => {
     const after = root.runtime.committedDeclarationIds?.get(key);
     expect(after?.length).toBe(before?.length);
     expect(after).not.toEqual(before);
-    expect(root.__childrenByName__?.x?.source).toBe('m');
+    expect(root.__childrenByName__?.x?.source).toBe('S1');
     writeFieldNode(
       root.__childrenByName__!.s,
       'S2',
@@ -722,7 +722,7 @@ describe('newly selected declaration baselines', () => {
     expect(root.__childrenByName__?.x?.source).toBe('S2');
   });
 
-  it('FRAGMENT-050 root if/then shared derived fires on its next source edge', () => {
+  it('FRAGMENT-050 root if/then derived reacts on attachment and source changes', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -748,7 +748,7 @@ describe('newly selected declaration baselines', () => {
       FieldNodeWriteKind.Input,
       WriteOption.Overwrite,
     );
-    expect(root.__childrenByName__?.x?.source).toBe('own');
+    expect(root.__childrenByName__?.x?.source).toBe('S1');
     writeFieldNode(
       root.__childrenByName__!.s,
       'S2',
@@ -765,7 +765,7 @@ describe('newly selected declaration baselines', () => {
     expect(root.__childrenByName__?.x?.source).toBe('S3');
   });
 
-  it('FRAGMENT-050 depth-one if/then shared derived fires on its next source edge', () => {
+  it('FRAGMENT-050 nested if/then derived reacts on attachment and source changes', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -800,7 +800,7 @@ describe('newly selected declaration baselines', () => {
       WriteOption.Overwrite,
     );
     expect(root.__childrenByName__?.H?.__childrenByName__?.x?.source).toBe(
-      'own',
+      'S1',
     );
     writeFieldNode(
       root.__childrenByName__!.H.__childrenByName__!.s,
@@ -813,7 +813,7 @@ describe('newly selected declaration baselines', () => {
     );
   });
 
-  it('FRAGMENT-050 allOf if/then shared derived fires on its next source edge', () => {
+  it('FRAGMENT-050 allOf if/then derived reacts on attachment and source changes', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -846,7 +846,7 @@ describe('newly selected declaration baselines', () => {
       FieldNodeWriteKind.Input,
       WriteOption.Overwrite,
     );
-    expect(root.__childrenByName__?.x?.source).toBe('own');
+    expect(root.__childrenByName__?.x?.source).toBe('S1');
     writeFieldNode(
       root.__childrenByName__!.s,
       'S2',
@@ -888,7 +888,7 @@ describe('newly selected declaration baselines', () => {
       FieldNodeWriteKind.Input,
       WriteOption.Overwrite,
     );
-    expect(root.__childrenByName__?.x?.source).toBe('own');
+    expect(root.__childrenByName__?.x?.source).toBe('S1');
     writeFieldNode(
       root.__childrenByName__!.s,
       'S2',
@@ -976,7 +976,7 @@ describe('newly selected declaration baselines', () => {
     expect(target.__state__[FieldNodeState.Touched]).toBe(false);
   });
 
-  it('FRAGMENT-050 if/then shared injectTo fires on its next source edge', () => {
+  it('FRAGMENT-050 if/then injectTo reacts on attachment and source changes', () => {
     const injectTo = vi.fn((value: unknown) => ({ '../out': `from-${value}` }));
     const { root } = createTestTree({
       type: 'object',
@@ -1003,7 +1003,7 @@ describe('newly selected declaration baselines', () => {
       FieldNodeWriteKind.Input,
       WriteOption.Overwrite,
     );
-    expect(root.__childrenByName__?.out?.source).toBe('manual');
+    expect(root.__childrenByName__?.out?.source).toBe('from-A');
     expect(injectTo).not.toHaveBeenCalled();
     writeFieldNode(
       root.__childrenByName__!.src,
