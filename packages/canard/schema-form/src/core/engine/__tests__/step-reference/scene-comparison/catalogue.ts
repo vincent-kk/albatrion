@@ -10,22 +10,22 @@ import { supportLimitScenes } from '@/schema-form/core/__tests__/boundary-scenes
 import { unionReadingScenes } from '@/schema-form/core/__tests__/boundary-scenes/fixtures/scenes/unionReading';
 import { validationRoutingScenes } from '@/schema-form/core/__tests__/boundary-scenes/fixtures/scenes/validationRouting';
 
-import { budgetErrorEntries } from './requirement-snapshot/budgetErrors';
-import { chainLengthEntries } from './requirement-snapshot/chainLengths';
-import { defaultChoiceEntries } from './requirement-snapshot/defaultChoices';
-import { defaultAfterWholeWriteEntries } from './requirement-snapshot/defaultsAfterWholeWrites';
-import { eventRuleChainEntries } from './requirement-snapshot/eventRuleChains';
-import { intermediateEffectEntries } from './requirement-snapshot/intermediateEffects';
-import { lateWriterEntries } from './requirement-snapshot/lateWriters';
-import { leaveAndReturnEntries } from './requirement-snapshot/leaveAndReturn';
-import { parentChildDefaultEntries } from './requirement-snapshot/parentChildDefaults';
-import { rankAcrossWaveEntries } from './requirement-snapshot/rankAcrossWaves';
-import { rewrittenDerivedTargetEntries } from './requirement-snapshot/rewrittenDerivedTargets';
-import { ruleKindOrderEntries } from './requirement-snapshot/ruleKindOrder';
-import { sharedItemDeclarationEntries } from './requirement-snapshot/sharedItemDeclarations';
-import { stagedRuleEntries } from './requirement-snapshot/stagedRules';
-import { terminationEntries } from './requirement-snapshot/termination';
-import { undeterminedCandidateEntries } from './requirement-snapshot/undeterminedCandidates';
+import { budgetErrorEntries } from '@/schema-form/core/engine/settle/__tests__/fixtures/requirements/budgetErrors';
+import { chainLengthEntries } from '@/schema-form/core/engine/settle/__tests__/fixtures/requirements/chainLengths';
+import { defaultChoiceEntries } from '@/schema-form/core/engine/settle/__tests__/fixtures/requirements/defaultChoices';
+import { defaultAfterWholeWriteEntries } from '@/schema-form/core/engine/settle/__tests__/fixtures/requirements/defaultsAfterWholeWrites';
+import { eventRuleChainEntries } from '@/schema-form/core/engine/settle/__tests__/fixtures/requirements/eventRuleChains';
+import { intermediateEffectEntries } from '@/schema-form/core/engine/settle/__tests__/fixtures/requirements/intermediateEffects';
+import { lateWriterEntries } from '@/schema-form/core/engine/settle/__tests__/fixtures/requirements/lateWriters';
+import { leaveAndReturnEntries } from '@/schema-form/core/engine/settle/__tests__/fixtures/requirements/leaveAndReturn';
+import { parentChildDefaultEntries } from '@/schema-form/core/engine/settle/__tests__/fixtures/requirements/parentChildDefaults';
+import { rankAcrossWaveEntries } from '@/schema-form/core/engine/settle/__tests__/fixtures/requirements/rankAcrossWaves';
+import { rewrittenDerivedTargetEntries } from '@/schema-form/core/engine/settle/__tests__/fixtures/requirements/rewrittenDerivedTargets';
+import { ruleKindOrderEntries } from '@/schema-form/core/engine/settle/__tests__/fixtures/requirements/ruleKindOrder';
+import { sharedItemDeclarationEntries } from '@/schema-form/core/engine/settle/__tests__/fixtures/requirements/sharedItemDeclarations';
+import { stagedRuleEntries } from '@/schema-form/core/engine/settle/__tests__/fixtures/requirements/stagedRules';
+import { terminationEntries } from '@/schema-form/core/engine/settle/__tests__/fixtures/requirements/termination';
+import { undeterminedCandidateEntries } from '@/schema-form/core/engine/settle/__tests__/fixtures/requirements/undeterminedCandidates';
 import type { CatalogueEntry } from './types';
 
 /** Requirement sheet lines and boundary scene records keyed by their source file. */

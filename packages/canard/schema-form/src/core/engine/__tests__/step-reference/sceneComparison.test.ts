@@ -1,33 +1,9 @@
-import { readFileSync, readdirSync } from 'node:fs';
 import { expect, it } from 'vitest';
 
 import { ajvConditionProvider } from './ajvConditionProvider';
 import { catalogue } from './scene-comparison/catalogue';
 import { classifyScene } from './scene-comparison/classifyScene';
 import { expectedClasses } from './scene-comparison/expectedClasses';
-import { normalizeRequirementSource } from './scene-comparison/normalizeRequirementSource';
-
-it('keeps the reference-owned requirement snapshot equal to the authored fixtures', () => {
-  const source = new URL(
-    '../../settle/__tests__/fixtures/requirements/',
-    import.meta.url,
-  );
-  const snapshot = new URL(
-    './scene-comparison/requirement-snapshot/',
-    import.meta.url,
-  );
-  const expected = readdirSync(source).filter(
-    (file) => file.endsWith('.ts') && file !== 'requirementFamilies.ts',
-  );
-  expect(readdirSync(snapshot).sort()).toEqual(expected.sort());
-  for (const file of expected)
-    expect(readFileSync(new URL(file, snapshot), 'utf8'), file).toBe(
-      normalizeRequirementSource(
-        file,
-        readFileSync(new URL(file, source), 'utf8'),
-      ),
-    );
-});
 
 it('classifies every requirement and boundary scene in each authored mode', () => {
   const switches = {
