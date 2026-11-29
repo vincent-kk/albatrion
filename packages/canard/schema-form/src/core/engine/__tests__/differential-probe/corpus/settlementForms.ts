@@ -1,5 +1,5 @@
 import { fillScenes } from '@/schema-form/core/__tests__/boundary-scenes/fixtures/scenes/fills';
-import { rewrittenDerivedTargetEntries } from '@/schema-form/core/engine/settle/__tests__/fixtures/requirements/rewrittenDerivedTargets';
+import { rewrittenDerivedTargetEntries } from '@/schema-form/core/engine/__tests__/fixtures/requirements/rewrittenDerivedTargets';
 import type { FieldNode } from '@/schema-form/core/surface';
 
 import { defaultPlacements } from '../../step-reference/defaultPlacements';

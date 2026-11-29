@@ -1,7 +1,7 @@
 import { ABSENT } from '@/schema-form/core/__tests__/boundary-scenes/fixtures/types';
 import { FormErrorCode } from '@/schema-form/errors';
 
-import type { InjectToContext } from '../../../../types/controls';
+import type { InjectToContext } from '../../../types/controls';
 import type { RequirementEntry } from './types';
 
 /**

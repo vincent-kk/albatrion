@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { REQUIREMENT_FAMILIES } from './fixtures/requirements/requirementFamilies';
+import { REQUIREMENT_FAMILIES } from '../../__tests__/fixtures/requirements/requirementFamilies';
 
 /**
  * The checked-in state of every line: `holds` (the scene reads the required readings), `open` (it reads today's

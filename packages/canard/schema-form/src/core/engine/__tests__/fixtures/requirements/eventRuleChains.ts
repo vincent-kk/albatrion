@@ -1,4 +1,4 @@
-import type { AuthoredSchema } from '../../../../types/jsonSchema';
+import type { AuthoredSchema } from '../../../types/jsonSchema';
 import type { RequirementEntry } from './types';
 
 /** Stage numbers of the six-stage chain. */

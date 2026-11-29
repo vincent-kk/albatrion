@@ -1,4 +1,4 @@
-import type { AuthoredSchema } from '../../../../types/jsonSchema';
+import type { AuthoredSchema } from '../../../types/jsonSchema';
 
 /**
  * The declaration kind a chain is made of.
