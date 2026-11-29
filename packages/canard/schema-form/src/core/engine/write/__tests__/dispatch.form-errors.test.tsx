@@ -1,7 +1,7 @@
 import { createRef } from 'react';
 
-import { cleanup, render } from '@testing-library/react';
-import { afterEach, expect, it } from 'vitest';
+import { act, cleanup, render } from '@testing-library/react';
+import { afterEach, assert, expect, it } from 'vitest';
 
 import { Form } from '@/schema-form/components/Form';
 import type { FormHandle, FormProps } from '@/schema-form/components/Form';
@@ -107,4 +107,37 @@ it('replaces and clears Form errors below terminals and at paths with no live fi
   expect(root?.errors).toEqual([]);
   expect(root?.find('/t')?.errors).toEqual([]);
   expect(root?.find('/p')?.nestedValueErrors).toEqual([]);
+});
+
+it('clears the original wildcard recipient after an item is inserted before it', () => {
+  const ref = createRef<FormHandle>();
+  const issues = [{ dataPath: '/list/*/a', message: 'wildcard error' }];
+  const form = (errors: FormProps['errors']) => (
+    <Form
+      ref={ref}
+      jsonSchema={schema}
+      defaultValue={value}
+      errors={errors}
+      validationMode={ValidationMode.None}
+    >
+      <span />
+    </Form>
+  );
+  const view = render(form(issues));
+  const root = ref.current?.node;
+  const list = root?.find('/list');
+  assert(list?.type === 'array');
+  const first = root?.find('/list/0/a');
+  expect(first?.errors).toEqual(issues);
+
+  act(() => {
+    list.insert(0, { a: 'new' });
+  });
+  expect(root?.find('/list/1/a')).toBe(first);
+  expect(first?.errors).toEqual(issues);
+  view.rerender(form([]));
+
+  expect(first?.errors).toEqual([]);
+  expect(root?.find('/list/0/a')?.errors).toEqual([]);
+  expect(root?.errors).toEqual([]);
 });
