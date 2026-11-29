@@ -31,9 +31,11 @@ export const blueprint = (
   schema: BlueprintSchema,
   options: BlueprintOptions = DEFAULT_BLUEPRINT_OPTIONS,
 ): Blueprint => {
-  const cache = options.deferRecursiveShape ? undefined : options.cache;
-  const entries =
-    typeof schema === 'object' ? cache?.get(schema) : undefined;
+  const cache =
+    options.deferRecursiveShape || options.bindUnionChildren
+      ? undefined
+      : options.cache;
+  const entries = typeof schema === 'object' ? cache?.get(schema) : undefined;
   const cached = entries?.find(
     (entry) =>
       entry.isTerminal === options.isTerminal &&

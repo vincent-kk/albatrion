@@ -16,12 +16,14 @@ import { throwBlueprintError } from '../../../utils/diagnostics/throwBlueprintEr
  * @param context - Injected renderer predicate and error consumer
  * @param kind - Static dispatch kind
  * @param declarations - Authored contributions in total order
+ * @param bindUnionChildren - Whether this union admits declared container children
  * @returns A stable terminal/branch strategy, or throws on inconsistent cases
  */
 export const resolveNodeStrategy = (
   context: AnalysisContext,
   kind: BlueprintNodeKind,
   declarations: readonly PropertyDeclaration[],
+  bindUnionChildren = false,
 ): NodeStrategy => {
   const count = filterArray(
     declarations,
@@ -34,7 +36,7 @@ export const resolveNodeStrategy = (
       (declaration.context === 'conjunction' ||
         (count === 1 && declaration.role === 'declaration')),
   );
-  if (kind !== 'object' && kind !== 'array') {
+  if (kind !== 'object' && kind !== 'array' && !bindUnionChildren) {
     const terminal = kind !== 'virtual';
     for (const declaration of relevant) {
       const options = readSchemaObject(declaration.schema).options;

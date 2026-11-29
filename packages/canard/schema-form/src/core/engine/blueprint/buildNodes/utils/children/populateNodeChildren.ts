@@ -98,6 +98,10 @@ export const populateNodeChildren = (
       return;
     }
   }
+  const unionKinds = isArray(node.schemaType) ? node.schemaType : [];
+  const bindProperties =
+    node.kind === 'object' || unionKinds.includes('object');
+  const bindItems = node.kind === 'array' || unionKinds.includes('array');
   const properties = new Map<string, { path: string; inputs: SchemaInput[] }>();
   const itemInputs: SchemaInput[] = [];
   const tuples = new Map<number, SchemaInput[]>();
@@ -153,7 +157,7 @@ export const populateNodeChildren = (
     };
 
     if (
-      node.kind === 'object' &&
+      bindProperties &&
       schema.properties &&
       typeof schema.properties === 'object'
     ) {
@@ -209,7 +213,7 @@ export const populateNodeChildren = (
           });
       }
     }
-    if (node.kind !== 'array') continue;
+    if (!bindItems) continue;
     const tuple =
       schema.prefixItems ?? (isArray(schema.items) ? schema.items : undefined);
     if (schema.prefixItems !== undefined && !isArray(schema.prefixItems))
@@ -341,5 +345,5 @@ export const populateNodeChildren = (
     }
     if (node.prefixItems) Object.freeze(node.prefixItems);
   }
-  if (node.kind === 'object') populateVirtualNodes(context, node);
+  if (bindProperties) populateVirtualNodes(context, node);
 };

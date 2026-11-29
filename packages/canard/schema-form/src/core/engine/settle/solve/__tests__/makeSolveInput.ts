@@ -13,7 +13,10 @@ export const makeSolveInput = (
   schema: BlueprintSchema,
   value: ModelValue,
 ): SolveInput => {
-  const compiled = blueprint(schema, { deferRecursiveShape: true });
+  const compiled = blueprint(schema, {
+    deferRecursiveShape: true,
+    bindUnionChildren: true,
+  });
   const rootSlot = 'root';
   return {
     blueprint: compiled,

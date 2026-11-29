@@ -79,6 +79,17 @@ export const buildNodes = (
       : schemaType === 'integer'
         ? 'number'
         : schemaType;
+    const bindUnionChildren =
+      context.options.bindUnionChildren === true &&
+      kind === 'union' &&
+      group.declarations.some(({ schema }) => {
+        if (typeof schema === 'boolean') return false;
+        return (
+          (nonNull.includes('object') && schema.properties !== undefined) ||
+          (nonNull.includes('array') &&
+            (schema.items !== undefined || schema.prefixItems !== undefined))
+        );
+      });
     const ownedDeclarations = [];
     const conjunctions = [];
     for (let item = 0; item < group.declarations.length; item++) {
@@ -87,7 +98,8 @@ export const buildNodes = (
         declaration.scope === 'fragment' &&
         declaration.context === 'declaration' &&
         kind !== 'object' &&
-        kind !== 'array'
+        kind !== 'array' &&
+        !bindUnionChildren
           ? {
               ...declaration,
               gates: [...declaration.gates],
@@ -110,7 +122,12 @@ export const buildNodes = (
       kind,
       schemaType,
       isNullable,
-      strategy: resolveNodeStrategy(context, kind, group.declarations),
+      strategy: resolveNodeStrategy(
+        context,
+        kind,
+        group.declarations,
+        bindUnionChildren,
+      ),
       declarations:
         process.env.NODE_ENV !== 'production'
           ? Object.freeze(ownedDeclarations)
