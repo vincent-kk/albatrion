@@ -86,7 +86,7 @@ AuthoredSchema의 options는 알려진 옵션 형에 소비자 Options 제네릭
 
 리소스 색인과 검증 라우팅은 문서 루트의 방언으로 식별자 키를 한 번 정합니다. 루트가 draft-04이면 `id`를, 그 밖에는 `$id`를 문서 전체에서 읽습니다. 키가 다르면 라우팅이 색인이 등록하거나 놓친 식별자를 알아보지 못해 오류를 잘못 숨길 수 있습니다.
 
-### 포인터 문법의 제한된 호출 계측
+### 포인터 문법과 차등 프로브의 제한된 호출 계측
 
 - 다음 여덟 시험은 `helpers/jsonPointer`의 내부 모듈 하나를 `vi.mock`으로 감싸 호출 수를 센다. 호출 수는 jsonPointer index로 나가지 않는 내부 함수의 일이고, 감싸기는 import 간선을 만들지 않으므로 파일마다 하나의 내부 모듈만 선언한다. 패턴이 아니라 파일 목록이며, 여기에 없는 시험은 같은 방식으로 내부를 감쌀 수 없다.
   - `utils/paths/__tests__/pointerSyntaxCache.test.ts`: 런타임 문법 캐시의 적중이 `utils/parsePointerSegments`를 다시 부르지 않음을 센다.
@@ -97,6 +97,26 @@ AuthoredSchema의 options는 알려진 옵션 형에 소비자 Options 제네릭
   - `settle/utils/dependencies/__tests__/getDependencyIndex.pointer-work.test.ts`: 의존 색인의 조회와 캐시 재충전이 부르는 `utils/parsePointerSegments` 횟수를 센다.
   - `blueprint/__tests__/blueprint.owned-inline-path-work.test.ts`: 자식 생산자의 이름 이스케이프 횟수를 `utils/formatSegment` 감싸기로 센다.
   - `settle/utils/gates/__tests__/getGateBudgetCap.pointer-work.test.ts`: 같은 gate의 예산 분류가 `utils/parsePointerSegments`를 한 번만 부르고 준비된 예산을 재사용함을 센다.
+
+- 다음 차등 프로브 파일은 각자 blueprint, derive, settle 또는 write의 내부 모듈 하나를 문자열 `vi.mock`으로 감싼다. 모듈의 실제 값을 사용해 연산 경계마다 호출, 반환 또는 공유 계측 값을 읽는다.
+  - `__tests__/differential-probe/engine/spySettlement/observeLoadStaticFirstTree.ts`: 정적 최초 로드 진입을 센다.
+  - `__tests__/differential-probe/engine/spySettlement/observeLoadFixedFirstTree.ts`: 고정 최초 로드 진입을 센다.
+  - `__tests__/differential-probe/engine/spySettlement/observeFinishSettlement.ts`: 정착의 스칼라 표시와 적용된 파생 라운드를 읽는다.
+  - `__tests__/differential-probe/engine/spySettlement/observeSelectLiteralTableChildren.ts`: 리터럴 표 선택 진입을 센다.
+  - `__tests__/differential-probe/engine/spySettlement/observeSelectPredicateTableChildren.ts`: 술어 표 선택 진입을 센다.
+  - `__tests__/differential-probe/engine/spySettlement/observeKeepsHostKeys.ts`: 분배에서 호스트 키 보존 판정의 반환값을 읽는다.
+  - `__tests__/differential-probe/engine/spySettlement/observeStaticSpec.ts`: 정적 입력 해석과 값 비교의 호출 순서를 읽는다.
+  - `__tests__/differential-probe/engine/spySettlement/observePrepareSourcePruner.ts`: 원본 정리 준비가 반환하는 함수를 읽는다.
+  - `__tests__/differential-probe/engine/spySettlement/observeDispatchSetValue.ts`: 가상 노드의 공개 값 쓰기 진입을 센다.
+  - `__tests__/differential-probe/engine/spySettlement/observeEvaluateDeriveRound.ts`: 실제로 평가한 파생 라운드를 센다.
+  - `__tests__/differential-probe/engine/spySettlement/observePrepareArrayAppend.ts`: 한 칸 추가의 정적 계획 반환을 읽는다.
+  - `__tests__/differential-probe/engine/spySettlement/observeApplyArraySplice.ts`: 배열 splice 적용 진입을 센다.
+  - `__tests__/differential-probe/engine/spySettlement/observeCompileBlueprintExpressions.ts`: 작성된 식의 스키마 경로별 실행을 센다.
+  - `__tests__/differential-probe/engine/spySettlement/observeCreateGatePredicate.ts`: 새로 실행한 gate 술어의 횟수를 센다.
+  - `__tests__/differential-probe/engine/spySettlement/observeEvaluateGate.ts`: 술어가 재실행되지 않는 gate 메모 적중을 읽는다.
+  - `__tests__/differential-probe/engine/spySettlement/observeEvaluateInjectTo.ts`: 함수 주입의 스키마 경로와 소스별 실행을 센다.
+  - `__tests__/differential-probe/engine/spySettlement/observeGateWheelEvaluation.ts`: gate wheel의 건너뛴 횟수를 읽는다.
+  - `__tests__/differential-probe/engine/spySettlement/observePruneInactiveSources.ts`: 원본 정리 준비가 반환한 함수와 실제 정리 함수의 동일성을 비교한다.
 
 ## Acceptance Criteria
 
