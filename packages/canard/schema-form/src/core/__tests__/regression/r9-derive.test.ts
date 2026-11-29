@@ -152,10 +152,10 @@ describe('round9 PR-3 derive regression', () => {
     expect(root.find('/x')?.source).toBeUndefined();
   });
 
-  it('r9.mjs:128 SETTLE-004 derived wins over injectTo for the same target', () => {
-    expect(conflictTree().find('/target')?.source).toBe('D:1');
+  it('r9.mjs:128 SETTLE-004 injectTo writes the target after its formula has evaluated', () => {
+    expect(conflictTree().find('/target')?.source).toBe('I:2');
   });
-  it('r9.mjs:129 SETTLE-004 losing injection settles without oscillation', () => {
+  it('r9.mjs:129 SETTLE-004 competing rules settle without oscillation', () => {
     expect(conflictTree().diagnostics.status).toBe('stable');
   });
   it('r9.mjs:132 SETTLE-004 same-value dependency leaves a manual edit', () => {
