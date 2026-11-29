@@ -5,10 +5,13 @@ import type { EquationResult } from '../../types/equationResult';
 import type { ProjectedField } from '../../types/projectedField';
 import { readOutput } from '../projection/readOutput';
 import { isWithinPath } from '../source/isWithinPath';
+import { canAllocateChildren } from './canAllocateChildren';
 import { collectAttachments } from './collectAttachments';
 import { collectDefaultDependencies } from './collectDefaultDependencies';
 import { collectDefaultPlaces } from './collectDefaultPlaces';
+import { preferredArrayAllocations } from './preferredArrayAllocations';
 import { readDepartureSettings } from './readDepartureSettings';
+import { readFieldSettings } from './readFieldSettings';
 
 /** Ordered allocation and charge facts returned with a completed solution. */
 type LineageAdvance = Extract<
@@ -48,7 +51,8 @@ export const collectSolvedView = (
     field: ProjectedField;
     parent?: FieldReading;
     inheritedDemands: readonly RuleInstance[];
-  }[] = [{ field: root, inheritedDemands: [] }];
+    canAllocate: boolean;
+  }[] = [{ field: root, inheritedDemands: [], canAllocate: true }];
   const charged = new Set<string>();
   let nextInstance = input.nextInstance;
   while (pending.length > 0) {
@@ -57,6 +61,8 @@ export const collectSolvedView = (
     const { field, parent } = current;
     const { source } = field;
     const existing = source.instance ?? instancesBySlot.get(source.slot);
+    if (existing === undefined && !field.isLive && !current.canAllocate)
+      continue;
     const instance = existing ?? nextInstance++;
     instancesBySlot.set(source.slot, instance);
     if (field.isLive || !instancesByPath.has(field.pointer))
@@ -115,6 +121,7 @@ export const collectSolvedView = (
       types: field.types,
       ...(field.hasTypeConflict ? { hasTypeConflict: true } : {}),
       selectedDeclarations: field.selected.map(({ schemaPath }) => schemaPath),
+      settings: readFieldSettings(field),
       value: field.value,
       output:
         field.template.kind === 'virtual'
@@ -139,11 +146,18 @@ export const collectSolvedView = (
       fields.set(instance, reading);
       readAttachments.push(getAttachments);
     }
+    const available = preferredArrayAllocations(field.children);
+    const mayAllocate = current.canAllocate && canAllocateChildren(field);
     for (let index = field.children.length - 1; index >= 0; index--) {
+      const child = field.children[index];
+      const item = child.source.path.at(-1);
       pending.push({
-        field: field.children[index],
+        field: child,
         parent: reading,
         inheritedDemands: causes,
+        canAllocate:
+          mayAllocate &&
+          (typeof item !== 'number' || available.get(item) === child),
       });
     }
   }

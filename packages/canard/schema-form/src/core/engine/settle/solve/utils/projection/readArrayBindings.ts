@@ -12,10 +12,12 @@ export const readArrayBindings = (
   length: number,
 ): readonly {
   readonly position: number;
-  readonly entry: BlueprintChildEntry;
+  readonly entries: readonly BlueprintChildEntry[];
 }[] =>
   Array.from(
     { length: Math.max(length, template.prefixItems?.length ?? 0) },
-    (_, position) =>
-      getItemEntries(template, position).map((entry) => ({ position, entry })),
-  ).flat();
+    (_, position) => ({
+      position,
+      entries: getItemEntries(template, position),
+    }),
+  );

@@ -11,6 +11,7 @@ import type { HandlerContext } from '../../../types/solvedState';
 import type { FieldSource } from '../../../types/sourceState';
 import type { FormulaOrigin } from '../../types/arrayProjection';
 import type { BoundDeclaration } from '../../types/boundDeclaration';
+import type { FoldProjection } from '../../types/foldProjection';
 import type { ModelObject } from '../../types/modelObject';
 import type { ProjectedField } from '../../types/projectedField';
 import type { ProjectionState } from '../../types/projectionState';
@@ -18,8 +19,10 @@ import { readChildControlDeclarations } from '../selection/readChildControlDecla
 import { readSelectedControl } from '../selection/readSelectedControl';
 import { readSelectedOptions } from '../selection/readSelectedOptions';
 import { readSelectedTypes } from '../selection/readSelectedTypes';
+import { restoreOwnGate } from '../selection/restoreOwnGate';
 import { selectDeclarations } from '../selection/selectDeclarations';
 import { readFieldSource } from '../source/readFieldSource';
+import { readFoldProjection } from '../source/readFoldProjection';
 import { assembleArray } from './assembleArray';
 import { assembleObject } from './assembleObject';
 import { interpretFieldSource } from './interpretFieldSource';
@@ -47,7 +50,9 @@ export const projectField = (
     pointer: string;
     isLive: boolean;
     origin?: FormulaOrigin;
-    ancestors: ReadonlySet<number>;
+    fold?: FoldProjection;
+    usesFoldInput?: boolean;
+    ancestors: ReadonlySet<string>;
     declarations: readonly BoundDeclaration[];
   },
   supplied?: ModelValue,
@@ -63,7 +68,9 @@ export const projectField = (
   const name = path.at(-1);
   const pointer =
     name === undefined ? '' : appendSegment(parent?.pointer ?? '', name);
-  const own = entry?.declarations ?? template.declarations;
+  const own = (entry?.declarations ?? template.declarations).map(
+    restoreOwnGate,
+  );
   const declarations =
     parent && name !== undefined
       ? [
@@ -84,6 +91,7 @@ export const projectField = (
     template,
     selected.map(({ id }) => id),
     { mode: 'runtime' },
+    state.schemaMemo,
   );
   const types = readSelectedTypes(template, effective);
   const choices = readSelectedOptions(selected);
@@ -112,12 +120,18 @@ export const projectField = (
       ? undefined
       : applied
         ? applied.value
-        : parent?.origin
+        : parent?.origin || parent?.usesFoldInput
           ? supplied
-          : source.value;
-  const assemblySource = origin
-    ? { ...source, array: undefined, extras: undefined }
-    : source;
+          : parent?.fold
+            ? parent.fold.value
+            : source.value;
+  const usesFoldInput =
+    parent?.usesFoldInput === true ||
+    (parent?.fold?.slot !== undefined && parent.fold.slot !== source.slot);
+  const assemblySource =
+    origin || usesFoldInput
+      ? { ...source, array: undefined, extras: undefined }
+      : source;
   const object = isPlainObject<ModelObject>(raw) ? raw : undefined;
   const array = isArray(raw) ? raw : undefined;
   const installedLength =
@@ -142,10 +156,10 @@ export const projectField = (
   const hasSuppliedShape =
     suppliedValue !== null && typeof suppliedValue === 'object';
   const isDeferred =
-    parent?.ancestors.has(template.id) &&
+    parent?.ancestors.has(template.schemaPath) &&
     !hasSuppliedShape &&
     !state.recursivePositions.has(source.slot);
-  const ancestors = new Set(parent?.ancestors).add(template.id);
+  const ancestors = new Set(parent?.ancestors).add(template.schemaPath);
   const discoverChildren =
     template.strategy === 'branch' &&
     template.kind !== 'virtual' &&
@@ -163,6 +177,7 @@ export const projectField = (
             origin,
             ancestors,
             declarations,
+            usesFoldInput,
           },
           object && hasOwnProperty(object, child.name)
             ? object[child.name]
@@ -176,27 +191,35 @@ export const projectField = (
       requestedLength,
       template.prefixItems?.length ?? 0,
     );
-    for (const { entry: child, position } of readArrayBindings(
+    for (const { entries, position } of readArrayBindings(
       template,
       boundLength,
-    ))
-      children.push(
-        projectField(
-          state,
-          child.node,
-          [...path, position],
-          {
-            source,
-            pointer,
-            isLive: isLive && isArrayBranch && position < admitted,
-            origin,
-            ancestors,
-            declarations,
-          },
-          array?.[position],
-          child,
-        ),
-      );
+    )) {
+      const supplied = array?.[position];
+      const fold = origin
+        ? undefined
+        : readFoldProjection(state, source, position, entries, supplied);
+      for (const child of entries)
+        children.push(
+          projectField(
+            state,
+            child.node,
+            [...path, position],
+            {
+              source,
+              pointer,
+              isLive: isLive && isArrayBranch && position < admitted,
+              origin,
+              ancestors,
+              declarations,
+              fold,
+              usesFoldInput,
+            },
+            fold ? fold.value : supplied,
+            child,
+          ),
+        );
+    }
   }
   const value = isObjectBranch
     ? assembleObject(
@@ -216,6 +239,7 @@ export const projectField = (
     pointer,
     template,
     origin,
+    fold: parent?.fold,
     recursion:
       isLive && isDeferred && (isObjectBranch || isArrayBranch)
         ? readRecursiveDemand(source, selected, origin)

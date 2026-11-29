@@ -49,6 +49,11 @@ export const bindGate = (
     reads.includes(target)
       ? target
       : undefined;
+  const previous = declaration.gates[declaration.gates.indexOf(gate) - 1];
+  const owner = gate.appliesWhen?.at(-1);
+  const prerequisites = [...new Set([previous, owner])].flatMap((clause) =>
+    clause ? [bindGate(state, clause, declaration, target)] : [],
+  );
   return {
     key: JSON.stringify([gate.kind, gate.schemaPath, host, rawTarget]),
     gate,
@@ -58,8 +63,6 @@ export const bindGate = (
     rawTarget,
     ifNames,
     declaration,
-    prerequisites: (gate.appliesWhen ?? []).map((prerequisite) =>
-      bindGate(state, prerequisite, declaration, target),
-    ),
+    prerequisites,
   };
 };

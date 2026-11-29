@@ -1,6 +1,7 @@
 import type { Equation } from '../../types/equation';
 import type { ProjectedField } from '../../types/projectedField';
 import { isAtOrBelow } from '../selection/isAtOrBelow';
+import { collectFoldPointers } from './collectFoldPointers';
 import { collectTrimmedArrays } from './collectTrimmedArrays';
 import { hasTrailingReadInfluence } from './hasTrailingReadInfluence';
 
@@ -15,6 +16,7 @@ export const equationDependencies = (
   root: ProjectedField,
 ): number[][] => {
   const trimmed = collectTrimmedArrays(root);
+  const folds = collectFoldPointers(root);
   return equations.map((reader) =>
     equations.flatMap((writer, index) => {
       for (const target of writer.targets) {
@@ -30,7 +32,10 @@ export const equationDependencies = (
               path !== '@' &&
               (reader.kind === 'gate' && reader.rule.rawTarget === path
                 ? isAtOrBelow(target, path) &&
-                  (target !== path || writer.kind === 'derived')
+                  (target !== path ||
+                    writer.kind === 'derived' ||
+                    writer.rawTargets.has(path) ||
+                    folds.has(path))
                 : isAtOrBelow(target, path) ||
                   isAtOrBelow(path, target) ||
                   hasTrailingReadInfluence(path, target, trimmed)),

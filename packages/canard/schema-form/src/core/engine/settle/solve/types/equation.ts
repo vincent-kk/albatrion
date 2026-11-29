@@ -10,6 +10,8 @@ export type Equation =
       readonly rule: BoundGate;
       /** Addresses of the fields that can change when the register changes. */
       readonly targets: ReadonlySet<string>;
+      /** Direct targets whose raw channel can change with the register. */
+      readonly rawTargets: ReadonlySet<string>;
     }
   | {
       /** Formula register. */

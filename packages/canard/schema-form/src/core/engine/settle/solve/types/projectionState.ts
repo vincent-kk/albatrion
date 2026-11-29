@@ -1,4 +1,7 @@
-import type { BlueprintExpression } from '../../../blueprint';
+import type {
+  BlueprintExpression,
+  mergeEffectiveSchema,
+} from '../../../blueprint';
 import type { SolveInput } from '../../types/solve';
 import type { DerivedResult } from './derivedResult';
 import type { RecursiveDemand } from './recursiveDemand';
@@ -9,12 +12,16 @@ export interface ProjectionState {
   readonly input: SolveInput;
   /** Active expressions indexed by their authored locations. */
   readonly expressions: ReadonlyMap<string, BlueprintExpression>;
+  /** Caller-owned hint memo, with no entries carried across Solve calls. */
+  readonly schemaMemo: NonNullable<Parameters<typeof mergeEffectiveSchema>[3]>;
   /** Decided conditions, with missing or undefined decisions suppressing both branches. */
   readonly decisions: Map<string, boolean | undefined>;
   /** Held-formula registers for the selected declarations of this invocation. */
   readonly computed: Map<string, DerivedResult>;
   /** Capacities discovered from previous complete layouts of this calculation. */
   readonly arrayPositions: ReadonlyMap<string, number>;
+  /** Selected store slot at each array position switched during this calculation. */
+  readonly folds: ReadonlyMap<string, string>;
   /** Recursive positions approved by this calculation's lineage checks. */
   readonly recursivePositions: ReadonlyMap<string, RecursiveDemand>;
 }

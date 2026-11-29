@@ -12,11 +12,13 @@ import { stronglyConnected } from './stronglyConnected';
  * Run one fixed layout, solving each component after its predecessors.
  * @param state - Fresh registers and the current projection capacity
  * @param budget - Invocation-local changed-evaluation charges
+ * @param reverseIndependent - Reverse traversal only between independent components
  * @returns Complete readings or diagnostic sweeps of the exhausted components
  */
 export const settleLayout = (
   state: ProjectionState,
   budget: Map<string, LoopCharge>,
+  reverseIndependent: boolean,
 ): EquationResult => {
   let root = projectField(state, state.input.blueprint.root, []);
   const equations = collectEquations(state, root);
@@ -24,7 +26,7 @@ export const settleLayout = (
   const facts = new Map<string, EquationFact>();
   const blocked = new Set<number>();
   const exhausted = new Set<number>();
-  for (const component of stronglyConnected(edges)) {
+  for (const component of stronglyConnected(edges, reverseIndependent)) {
     if (
       component.some((member) =>
         edges[member].some((writer) => blocked.has(writer)),

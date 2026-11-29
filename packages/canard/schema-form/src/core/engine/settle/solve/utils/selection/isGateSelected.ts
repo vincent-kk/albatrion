@@ -12,7 +12,7 @@ export const isGateSelected = (
   occurrence: BoundGate,
 ): boolean => {
   if (!occurrence.prerequisites.every((gate) => isGateSelected(state, gate)))
-    return true;
+    return false;
   return (
     state.decisions.get(occurrence.key) === (occurrence.gate.isNegated !== true)
   );
