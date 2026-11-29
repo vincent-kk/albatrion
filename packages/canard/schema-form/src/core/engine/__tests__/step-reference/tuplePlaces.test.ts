@@ -62,7 +62,7 @@ it('keeps absent prefix places addressable and emits null for a hole before a va
   expect(result.readings.get('/tup')?.output).toEqual([null, 1]);
   expect(result.readings.get('/tup/0')).toMatchObject({
     isLive: true,
-    keptSource: undefined,
+    keptSource: null,
     output: null,
   });
 });

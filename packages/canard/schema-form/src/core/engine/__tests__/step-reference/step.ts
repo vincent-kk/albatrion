@@ -389,6 +389,8 @@ function settle(
     memory,
     allocate,
     automatic,
+    baseline,
+    switches.inactiveResolvers,
   );
   pruneCapacity(listFields(template, sources));
   const committed = last.projection.readings;

@@ -1,7 +1,9 @@
 import { atOrBelow } from './atOrBelow';
+import { isArrayLeaf } from './isArrayLeaf';
 import { isArrayTemplate } from './isArrayTemplate';
 import type { Projection } from './project';
-import type { Field, Reading, Slot, State } from './types';
+import { resolveInactiveSource } from './resolveInactiveSource';
+import type { Field, InactiveResolver, Reading, Slot, State } from './types';
 import { writeSource } from './writeSource';
 
 /**
@@ -13,6 +15,8 @@ import { writeSource } from './writeSource';
  * @param memory - Commit memory, pruned to live instances.
  * @param allocate - Allocator for inactive replacements of arrays.
  * @param automatic - Whether the operation applies inactive replacement values.
+ * @param before - Previous commit supplied to an exit resolver.
+ * @param listeners - Form's instance-specific inactive resolvers.
  */
 export function retire(
   fields: Field[],
@@ -22,6 +26,8 @@ export function retire(
   memory: State['memory'],
   allocate: () => number,
   automatic: 'on' | 'off',
+  before: State | undefined,
+  listeners: ReadonlyMap<number, readonly InactiveResolver[]> | undefined,
 ): void {
   const live = new Set<number>();
   for (const field of fields) {
@@ -30,6 +36,12 @@ export function retire(
     slot.lineage = new Map();
     if (isLive) {
       live.add(slot.id);
+      if (
+        slot.raw === undefined &&
+        Number(field.name) < (field.parent?.slot.itemCount ?? 0) &&
+        isArrayLeaf(field)
+      )
+        slot.raw = null;
       continue;
     }
     if (start.get(slot.instance)?.isLive) continue;
@@ -52,13 +64,21 @@ export function retire(
     if (live.has(slot.id) || !start.get(slot.instance)?.isLive) continue;
     if (treated.some((path) => atOrBelow(path, field.path))) continue;
     const facets = snapshot.selected.get(slot.id);
-    if (facets?.unsetOnInactive || facets?.inactiveValue !== undefined) {
+    const inactiveValue = facets?.unsetOnInactive
+      ? undefined
+      : resolveInactiveSource(
+          before,
+          slot.instance,
+          facets?.inactiveValue,
+          listeners?.get(slot.instance),
+        );
+    if (facets?.unsetOnInactive || inactiveValue !== undefined) {
       writeSource(
         slot,
         field.template,
         {
           path: '',
-          value: facets.unsetOnInactive ? undefined : facets.inactiveValue,
+          value: inactiveValue,
         },
         { before: new Map(), allocate, lineage: new Map() },
       );

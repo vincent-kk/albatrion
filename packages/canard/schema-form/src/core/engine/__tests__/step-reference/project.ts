@@ -1,5 +1,6 @@
 import { append } from './append';
 import { canonicalValue } from './canonicalValue';
+import { isArrayLeaf } from './isArrayLeaf';
 import { isArrayTemplate } from './isArrayTemplate';
 import { isRecord } from './isRecord';
 import { keptSource } from './keptSource';
@@ -232,7 +233,10 @@ export function project(fields: Field[], effects: Effects): Projection {
       );
     });
     if (field.template.virtualMembers) return reading;
-    let value = readInput(input, types);
+    let value =
+      input === null && isArrayLeaf(field)
+        ? undefined
+        : readInput(input, types);
     let output = value;
     if (acceptsObject && fitsObject) {
       const extras = isRecord(input)

@@ -27,6 +27,12 @@ export interface HandlerContext {
   context: FormContext;
 }
 
+/** Pure replacement of a departing instance's source from the previous commit. */
+export type InactiveResolver = (
+  value: Value,
+  context: Pick<HandlerContext, 'dataPath' | 'parentValue' | 'rootValue' | 'context'>,
+) => Value;
+
 /** JSON Schema kinds supported by the engine's interpretation table. */
 export type Kind =
   | 'string'
@@ -283,6 +289,8 @@ export interface Switches {
   undecidedDirectStartsLive?: boolean;
   /** Batch entry to use when playing an authored scene. */
   batchMode?: BatchMode;
+  /** Form resolver registrations captured for this operation, by live instance identity. */
+  inactiveResolvers?: ReadonlyMap<number, readonly InactiveResolver[]>;
 }
 
 /** Authored declaration and runtime occurrence that used the budget. */
