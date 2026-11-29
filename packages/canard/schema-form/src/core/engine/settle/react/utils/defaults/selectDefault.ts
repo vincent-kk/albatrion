@@ -1,4 +1,5 @@
 import type { SelectDefault } from '../../../types/reactions';
+import { copyWriteValue } from '../values/copyWriteValue';
 import { buildDefaultWaits } from './buildDefaultWaits';
 import { chooseReadyDefault } from './chooseReadyDefault';
 import { isDefaultPending } from './isDefaultPending';
@@ -57,7 +58,7 @@ export const selectDefault: SelectDefault = (
   if (!place) return undefined;
   return {
     target: { path: place.path },
-    value: place.value,
+    value: copyWriteValue(place.value),
     mode: 'fill',
     origin: { kind: 'default', slot: place.slot, rule: place.rule },
   };

@@ -149,6 +149,30 @@ it('keeps declaration order when the adapter reverses independent places', () =>
   expect(after).toEqual(before);
 });
 
+it('gives the default writer its own copy of the selected value', () => {
+  const value = { nested: { amount: 1 } };
+  const view = makeReactionView({
+    defaultPlaces: [
+      {
+        rule: { instance: 1, declaration: 'source', schemaPath: '#' },
+        slot: 'source',
+        path: ['source'],
+        value,
+        order: [0],
+        preorder: 0,
+        arrayPositions: [],
+        isEffective: true,
+      },
+    ],
+  });
+  const write = selectDefault(view, makeReactionView(), new Set(), new Set());
+
+  expect(write?.value).toEqual(value);
+  expect(write?.value).not.toBe(value);
+  expect(Reflect.set(objectAt(write?.value, 'nested'), 'amount', 2)).toBe(true);
+  expect(value.nested.amount).toBe(1);
+});
+
 it('waits through an ineffective default without consuming its mark', () => {
   const paths = ['waiting', 'ineffective', 'prerequisite'];
   const defaultPlaces = paths.map(

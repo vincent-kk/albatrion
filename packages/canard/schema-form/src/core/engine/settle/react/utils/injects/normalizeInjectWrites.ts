@@ -2,7 +2,7 @@ import { resolveWriteSegments } from '@/schema-form/helpers/jsonPointer';
 
 import type { FieldPath, RuleInstance } from '../../../types/address';
 import type { InjectReturns } from '../../../types/reactions';
-import { copyInjectValue } from './copyInjectValue';
+import { copyWriteValue } from '../values/copyWriteValue';
 import { readInjectEntries } from './readInjectEntries';
 
 /**
@@ -18,7 +18,7 @@ export function normalizeInjectWrites(
   rule: RuleInstance,
 ): InjectReturns['writes'] {
   return readInjectEntries(returned).flatMap(({ pointer, value, index }) => {
-    const copy = copyInjectValue(value);
+    const copy = copyWriteValue(value);
     return copy === undefined
       ? []
       : [

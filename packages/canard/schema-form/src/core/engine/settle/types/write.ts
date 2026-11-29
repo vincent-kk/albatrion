@@ -44,7 +44,7 @@ export type Write = {
       };
     }
   | {
-      /** A selected, defined default that fills a field's empty place. */
+      /** The writer's own copy of the selected, defined default for a field's empty place. */
       readonly value: Exclude<ModelValue, undefined>;
       /** Defaults preserve protected portions and held descendant keys. */
       readonly mode: 'fill';
