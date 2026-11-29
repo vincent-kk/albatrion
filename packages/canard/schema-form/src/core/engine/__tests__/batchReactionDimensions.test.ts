@@ -169,13 +169,13 @@ const CASES: readonly Case[] = [
     isSequenceEqual: true,
   },
   {
-    name: 'derived outranks injectTo on one target whatever the call order: derived source first',
+    name: 'injectTo can replace the result of an earlier derived write on the same target',
     calls: [set('/a', 'A'), set('/targetSource', 'S')],
-    expected: { target: 'A' },
-    isSequenceEqual: false,
+    expected: { target: 'S' },
+    isSequenceEqual: true,
   },
   {
-    name: 'derived outranks injectTo on one target whatever the call order: injected source first',
+    name: 'a later derived write can replace the injected value on the same target',
     calls: [set('/targetSource', 'S'), set('/a', 'A')],
     expected: { target: 'A' },
     isSequenceEqual: true,

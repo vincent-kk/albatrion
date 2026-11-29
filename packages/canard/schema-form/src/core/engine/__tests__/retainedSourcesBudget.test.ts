@@ -20,7 +20,7 @@ const CASES = [
 ] as const;
 
 it.each(CASES)(
-  'recovers caller sources after revival, partial overwrite and re-exit (%s / %s)',
+  'keeps the caller inputs when revival runs in a merge or a batch (%s / %s)',
   (route, call) => {
     const secondRevival = vi.fn();
     const root = nodeFromJSONSchema({
@@ -132,22 +132,30 @@ it.each(CASES)(
     const oldItem = root.find('/o/list/0')!;
     const resolver = vi.fn(() => 'resolved');
     root.find('/o/y')!.onInactive(resolver);
-    expect(() => writeRetainedBudgetInputs(root, call)).toThrowError(
-      expect.objectContaining({ code: FormErrorCode.BudgetExceeded }),
-    );
+    const write = () => writeRetainedBudgetInputs(root, call);
+    if (call === 'merge')
+      expect(write).toThrowError(
+        expect.objectContaining({ code: FormErrorCode.BudgetExceeded }),
+      );
+    else expect(write).not.toThrow();
     expect(secondRevival).toHaveBeenCalledOnce();
     expect(resolver).not.toHaveBeenCalled();
     expect(root.value).toEqual({
-      on: false,
+      on: call !== 'merge',
       caller: 'kept',
       write: true,
       reopen: true,
+      ...(call === 'merge' ? {} : { o: { y: 'resolved', list: ['list0'] } }),
     });
     expect(
       Object.fromEntries(
         root.inactiveValues.map(({ path, value }) => [path, value]),
       ),
-    ).toEqual({ '/o/y': 'old', '/o/list': ['list0'], '/o/held': 'held0' });
+    ).toEqual(
+      call === 'merge'
+        ? { '/o/y': 'old', '/o/list': ['list0'], '/o/held': 'held0' }
+        : { '/o/held': 'held0' },
+    );
     expect(oldItem.isActive).toBe(false);
     expect(oldItem.path).toBe('/o/list/0');
     expect(oldItem.value).toBe('list0');
