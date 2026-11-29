@@ -85,13 +85,12 @@ const LEDGER = {
     'derived-order/parent-overwrite-recalculates-child',
     'derived-order/temporarily-absent-field-keeps-reader-result',
     'derived-order/shortened-chain-still-runs-surviving-rule',
-  ],
-  open: [
     'event-rules/first-injection-target-rebinds-second-target',
     'settlement/gate-reads-before-default-fill',
     'support-limits/conditions-that-negate-each-other',
     'support-limits/even-ring-of-typing-gates',
   ],
+  open: [],
   undecided: [
     'settlement/child-selected-ancestor-default-must-terminate',
     'settlement/self-reading-default-in-derived-chain-must-terminate',
