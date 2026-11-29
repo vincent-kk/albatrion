@@ -6,7 +6,7 @@ import { readFieldNodeInactiveValues } from '../utils/detached/readFieldNodeInac
 import * as policy from '../utils/slots/readSlotExitPolicy';
 import { getDispatchNode } from './fixtures/getDispatchNode';
 
-it('compacts live kept descendants in their original order', () => {
+it('keeps sources at their original array positions when the list reopens', () => {
   const { root } = createDispatchTree({
     type: 'object',
     properties: {
@@ -30,15 +30,17 @@ it('compacts live kept descendants in their original order', () => {
   });
   dispatchSetValue(getDispatchNode(root, 'open'), false);
   expect(readFieldNodeInactiveValues(root)).toEqual([
-    { path: '/list/0/keep', value: 12 },
-    { path: '/list/1/keep', value: 24 },
+    {
+      path: '/list',
+      value: [undefined, { keep: 12 }, undefined, { keep: 24 }],
+    },
   ]);
   dispatchSetValue(getDispatchNode(root, 'open'), true);
   expect(root.__outputValue__).toEqual({
     open: true,
-    list: [{ keep: 12 }, { keep: 24 }],
+    list: [{}, { keep: 12 }, {}, { keep: 24 }],
   });
-  expect(getDispatchNode(root, 'list').__itemCount__).toBe(2);
+  expect(getDispatchNode(root, 'list').children).toHaveLength(4);
 });
 
 it('restores scalar items that explicitly keep their own source, an empty item as its null', () => {
@@ -56,9 +58,7 @@ it('restores scalar items that explicitly keep their own source, an empty item a
   dispatchMount(root, { open: true, list: ['first', undefined, 'last'] });
   dispatchSetValue(getDispatchNode(root, 'open'), false);
   expect(readFieldNodeInactiveValues(root)).toEqual([
-    { path: '/list/0', value: 'first' },
-    { path: '/list/1', value: null },
-    { path: '/list/2', value: 'last' },
+    { path: '/list', value: ['first', null, 'last'] },
   ]);
   dispatchSetValue(getDispatchNode(root, 'open'), true);
   expect(root.__outputValue__).toEqual({
@@ -67,7 +67,7 @@ it('restores scalar items that explicitly keep their own source, an empty item a
   });
 });
 
-it('recursively compacts nested clearing arrays', () => {
+it('retains the positions containing sources in nested clearing arrays', () => {
   const { root } = createDispatchTree({
     type: 'object',
     properties: {
@@ -94,13 +94,15 @@ it('recursively compacts nested clearing arrays', () => {
   });
   dispatchSetValue(getDispatchNode(root, 'open'), false);
   expect(readFieldNodeInactiveValues(root)).toEqual([
-    { path: '/list/0/0/keep', value: 12 },
-    { path: '/list/1/0/keep', value: 24 },
+    {
+      path: '/list',
+      value: [undefined, [undefined, { keep: 12 }], [{ keep: 24 }]],
+    },
   ]);
   dispatchSetValue(getDispatchNode(root, 'open'), true);
   expect(root.__outputValue__).toEqual({
     open: true,
-    list: [[{ keep: 12 }], [{ keep: 24 }]],
+    list: [[], [{}, { keep: 12 }], [{ keep: 24 }]],
   });
 });
 
@@ -124,7 +126,7 @@ it('keeps clearing arrays without keep descendants empty on re-entry', () => {
   expect(root.__outputValue__).toEqual({ open: true });
 });
 
-it('preserves each kept candidate kind inside a compacted survivor', () => {
+it('retains one source when a kept item property changes kind', () => {
   const { root } = createDispatchTree({
     type: 'object',
     properties: {
@@ -161,12 +163,12 @@ it('preserves each kept candidate kind inside a compacted survivor', () => {
   dispatchSetValue(getDispatchNode(root, 'number'), false);
   dispatchSetValue(getDispatchNode(root, 'open'), false);
   dispatchSetValue(getDispatchNode(root, 'open'), true);
-  expect(getDispatchNode(root, 'list', '0', 'keep').source).toBe('held');
+  expect(getDispatchNode(root, 'list', '0', 'keep').source).toBe(12);
   dispatchSetValue(getDispatchNode(root, 'number'), true);
   expect(getDispatchNode(root, 'list', '0', 'keep').source).toBe(12);
 });
 
-it('preserves kept scalar item candidates at the same compacted index', () => {
+it('retains the number item fold while its installed string position is empty', () => {
   const { root } = createDispatchTree({
     type: 'object',
     properties: {
@@ -196,7 +198,7 @@ it('preserves kept scalar item candidates at the same compacted index', () => {
   dispatchSetValue(getDispatchNode(root, 'number'), false);
   dispatchSetValue(getDispatchNode(root, 'open'), false);
   dispatchSetValue(getDispatchNode(root, 'open'), true);
-  expect(getDispatchNode(root, 'list', '0').source).toBe('held');
+  expect(getDispatchNode(root, 'list', '0').source).toBeNull();
   dispatchSetValue(getDispatchNode(root, 'number'), true);
   expect(getDispatchNode(root, 'list', '0').source).toBe(12);
 });
@@ -255,7 +257,7 @@ it.each([
   },
 );
 
-it('rebinds kept property candidates when survivors shift to earlier indices', () => {
+it('leaves the first property source empty when a later row survives', () => {
   const { root } = createDispatchTree({
     type: 'object',
     properties: {
@@ -295,18 +297,18 @@ it('rebinds kept property candidates when survivors shift to earlier indices', (
   });
   dispatchSetValue(getDispatchNode(root, 'open'), false);
   expect(readFieldNodeInactiveValues(root)).toEqual([
-    { path: '/list/0/keep', value: 12 },
+    { path: '/list', value: [undefined, undefined, { keep: 12 }] },
   ]);
   dispatchSetValue(getDispatchNode(root, 'open'), true);
-  expect(getDispatchNode(root, 'list').__itemCount__).toBe(1);
-  expect(getDispatchNode(root, 'list', '0', 'keep').source).toBe(12);
+  expect(getDispatchNode(root, 'list').children).toHaveLength(3);
+  expect(getDispatchNode(root, 'list', '0', 'keep').source).toBeUndefined();
   dispatchSetValue(getDispatchNode(root, 'number'), false);
-  expect(getDispatchNode(root, 'list', '0', 'keep').source).toBe('held');
+  expect(getDispatchNode(root, 'list', '0', 'keep').source).toBeUndefined();
   dispatchSetValue(getDispatchNode(root, 'number'), true);
-  expect(getDispatchNode(root, 'list', '0', 'keep').source).toBe(12);
+  expect(getDispatchNode(root, 'list', '0', 'keep').source).toBeUndefined();
 });
 
-it('rebinds kept nullable item candidates when survivors shift to earlier indices', () => {
+it('leaves the first nullable item empty when a later item source survives', () => {
   const { root } = createDispatchTree({
     type: 'object',
     properties: {
@@ -342,18 +344,18 @@ it('rebinds kept nullable item candidates when survivors shift to earlier indice
   });
   dispatchSetValue(getDispatchNode(root, 'open'), false);
   expect(readFieldNodeInactiveValues(root)).toEqual([
-    { path: '/list/0', value: 12 },
+    { path: '/list', value: [undefined, undefined, 12] },
   ]);
   dispatchSetValue(getDispatchNode(root, 'open'), true);
-  expect(getDispatchNode(root, 'list').__itemCount__).toBe(1);
-  expect(getDispatchNode(root, 'list', '0').source).toBe(12);
+  expect(getDispatchNode(root, 'list').children).toHaveLength(3);
+  expect(getDispatchNode(root, 'list', '0').source).toBeUndefined();
   dispatchSetValue(getDispatchNode(root, 'number'), false);
-  expect(getDispatchNode(root, 'list', '0').source).toBe('held');
+  expect(getDispatchNode(root, 'list', '0').source).toBeUndefined();
   dispatchSetValue(getDispatchNode(root, 'number'), true);
-  expect(getDispatchNode(root, 'list', '0').source).toBe(12);
+  expect(getDispatchNode(root, 'list', '0').source).toBeUndefined();
 });
 
-it('keeps an item whose only kept source is an explicitly kept empty array', () => {
+it('clears the list when its items have no supplied source to keep', () => {
   const { root } = createDispatchTree({
     type: 'object',
     properties: {
@@ -378,8 +380,8 @@ it('keeps an item whose only kept source is an explicitly kept empty array', () 
   dispatchMount(root, { open: true, list: [{ name: 'a' }, { name: 'b' }] });
   dispatchSetValue(getDispatchNode(root, 'open'), false);
   dispatchSetValue(getDispatchNode(root, 'open'), true);
-  expect(getDispatchNode(root, 'list').__itemCount__).toBe(2);
-  expect(root.__outputValue__).toEqual({ open: true, list: [{}, {}] });
+  expect(getDispatchNode(root, 'list').children).toHaveLength(0);
+  expect(root.__outputValue__).toEqual({ open: true });
 });
 
 it('visits a clearing array without keep declarations once, whatever its item count', () => {

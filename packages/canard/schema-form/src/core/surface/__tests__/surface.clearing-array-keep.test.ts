@@ -4,8 +4,11 @@ import { makeFieldNodeTree } from '@/schema-form/core/__tests__/makeFieldNodeTre
 
 import { isArrayNode } from '../utils/guards';
 
+/** A reopened list retains surviving sources at their original positions. */
+const REOPENED_LIST = [{}, { keep: 12 }, {}, { keep: 24 }];
+
 it.each([false, true])(
-  'publishes compacted kept sources and restores inactive=%s sources when their gate opens',
+  'keeps source positions and restores inactive=%s sources when their gate opens',
   (inactive) => {
     const { root } = makeFieldNodeTree({
       type: 'object',
@@ -40,8 +43,10 @@ it.each([false, true])(
     const precedingInactive = root.inactiveValues;
     root.find('/open')!.setValue(false);
     expect(root.inactiveValues).toEqual([
-      { path: '/list/0/keep', value: 12 },
-      { path: '/list/1/keep', value: 24 },
+      {
+        path: '/list',
+        value: [undefined, { keep: 12 }, undefined, { keep: 24 }],
+      },
     ]);
     expect(root.inactiveValues).toBe(root.inactiveValues);
     if (inactive) {
@@ -53,7 +58,7 @@ it.each([false, true])(
       );
     }
     root.find('/open')!.setValue(true);
-    expect(root.find('/list')!.children).toHaveLength(2);
+    expect(root.find('/list')!.children).toHaveLength(4);
     expect(root.find('/list')).not.toBe(oldList);
     expect(oldList.isActive).toBe(false);
     expect(oldKeep.isActive).toBe(false);
@@ -61,34 +66,34 @@ it.each([false, true])(
     expect(root.inactiveValues).toEqual(
       inactive
         ? [
-            { path: '/list/0/keep', value: 12 },
-            { path: '/list/1/keep', value: 24 },
+            { path: '/list/1/keep', value: 12 },
+            { path: '/list/3/keep', value: 24 },
           ]
         : [],
     );
     if (inactive) {
       root.find('/open')!.setValue(false);
       root.find('/open')!.setValue(true);
-      expect(root.find('/list')!.children).toHaveLength(2);
+      expect(root.find('/list')!.children).toHaveLength(4);
       expect(root.inactiveValues).toEqual([
-        { path: '/list/0/keep', value: 12 },
-        { path: '/list/1/keep', value: 24 },
+        { path: '/list/1/keep', value: 12 },
+        { path: '/list/3/keep', value: 24 },
       ]);
     }
     root.find('/show')!.setValue(true);
     expect(root.value).toEqual({
       open: true,
       show: true,
-      list: [{ keep: 12 }, { keep: 24 }],
+      list: REOPENED_LIST,
     });
     expect(root.inactiveValues).toEqual([]);
     root.find('/open')!.setValue(false);
     root.find('/open')!.setValue(true);
-    expect(root.find('/list')!.value).toEqual([{ keep: 12 }, { keep: 24 }]);
+    expect(root.find('/list')!.value).toEqual(REOPENED_LIST);
   },
 );
 
-it('keeps an inactive survivor through repeated parent exits when its new position never visited that field', () => {
+it('keeps an inactive survivor at its original position through repeated parent exits', () => {
   const { root } = makeFieldNodeTree({
     type: 'object',
     properties: {
@@ -122,15 +127,15 @@ it('keeps an inactive survivor through repeated parent exits when its new positi
   for (let cycle = 0; cycle < 2; cycle++) {
     root.find('/open')!.setValue(false);
     root.find('/open')!.setValue(true);
-    expect(root.find('/list')!.children).toHaveLength(1);
-    expect(root.inactiveValues).toEqual([{ path: '/list/0/keep', value: 12 }]);
+    expect(root.find('/list')!.children).toHaveLength(2);
+    expect(root.inactiveValues).toEqual([{ path: '/list/1/keep', value: 12 }]);
   }
   root.find('/show')!.setValue(true);
   root.find('/list/0/ready')!.setValue(true);
-  expect(root.find('/list/0/keep')!.value).toBe(12);
+  expect(root.find('/list/0/keep')!.value).toBeUndefined();
 });
 
-it('compacts already inactive nested arrays without losing their row-local keep policies', () => {
+it('preserves each position of a nested array already inactive at departure', () => {
   const { root } = makeFieldNodeTree({
     type: 'object',
     properties: {
@@ -167,20 +172,21 @@ it('compacts already inactive nested arrays without losing their row-local keep 
     list: [{ inner: [{ ready: false }, { ready: true, keep: 12 }] }],
   });
   root.find('/show')!.setValue(false);
+  const retained = [{ ready: false }, { ready: true, keep: 12 }];
   for (let cycle = 0; cycle < 2; cycle++) {
     root.find('/open')!.setValue(false);
     expect(root.inactiveValues).toEqual([
-      { path: '/list/0/inner/0/keep', value: 12 },
+      { path: '/list', value: [{ inner: retained }] },
     ]);
     root.find('/open')!.setValue(true);
     expect(root.inactiveValues).toEqual([
-      { path: '/list/0/inner/0/keep', value: 12 },
+      { path: '/list/0/inner', value: retained },
     ]);
   }
   root.find('/show')!.setValue(true);
-  expect(root.find('/list/0/inner')!.children).toHaveLength(1);
+  expect(root.find('/list/0/inner')!.children).toHaveLength(2);
   root.find('/list/0/inner/0/ready')!.setValue(true);
-  expect(root.find('/list/0/inner/0/keep')!.value).toBe(12);
+  expect(root.find('/list/0/inner/0/keep')!.value).toBeUndefined();
 });
 
 const buildClearingList = () => {
@@ -211,7 +217,7 @@ const buildClearingList = () => {
   return root;
 };
 
-it('ignores survivor old-reference writes after compaction', () => {
+it('ignores held writes to surviving sources after their list leaves', () => {
   const root = buildClearingList();
   const oldKeep = root.find('/list/1/keep')!;
   const lastKeep = root.find('/list/3/keep')!;
@@ -219,10 +225,10 @@ it('ignores survivor old-reference writes after compaction', () => {
   oldKeep.setValue(13);
   lastKeep.setValue(25);
   root.find('/open')!.setValue(true);
-  expect(root.find('/list')!.value).toEqual([{ keep: 12 }, { keep: 24 }]);
+  expect(root.find('/list')!.value).toEqual(REOPENED_LIST);
 });
 
-it('drops a write addressed at a discarded item after compaction', () => {
+it('drops held writes to cleared items after their list leaves', () => {
   const root = buildClearingList();
   const discarded = root.find('/list/0/drop')!;
   const discardedItem = root.find('/list/2')!;
@@ -230,7 +236,7 @@ it('drops a write addressed at a discarded item after compaction', () => {
   discarded.setValue(99);
   discardedItem.setValue({ drop: 5, keep: 7 });
   root.find('/open')!.setValue(true);
-  expect(root.find('/list')!.value).toEqual([{ keep: 12 }, { keep: 24 }]);
+  expect(root.find('/list')!.value).toEqual(REOPENED_LIST);
 });
 
 it('drops a write through an already inactive descendant of a discarded item', () => {
@@ -266,7 +272,7 @@ it('drops a write through an already inactive descendant of a discarded item', (
   emptyKeep.setValue(5);
   root.find('/open')!.setValue(true);
   root.find('/show')!.setValue(true);
-  expect(root.find('/list')!.value).toEqual([{ keep: 12 }, { keep: 24 }]);
+  expect(root.find('/list')!.value).toEqual(REOPENED_LIST);
 });
 
 it('drops a write through a descendant of an already inactive object inside a discarded item', () => {
@@ -309,12 +315,14 @@ it('drops a write through a descendant of an already inactive object inside a di
   root.find('/open')!.setValue(true);
   root.find('/show')!.setValue(true);
   expect(root.find('/list')!.value).toEqual([
+    {},
     { group: { keep: 12 } },
+    {},
     { group: { keep: 24 } },
   ]);
 });
 
-it('ignores original row-reference writes when an inactive list compacts', () => {
+it('ignores held writes when a list is already inactive at its parent’s departure', () => {
   const { root } = makeFieldNodeTree({
     type: 'object',
     properties: {
@@ -369,6 +377,7 @@ it('ignores original row-reference writes when an inactive list compacts', () =>
   root.find('/show')!.setValue(true);
   root.find('/open')!.setValue(true);
   expect(root.find('/section/list')!.value).toEqual([
+    { drop: 1 },
     { keep: 12, tags: [{ keep: 3 }] },
   ]);
 });
@@ -416,7 +425,7 @@ it('drops a write through an inactive candidate carried into a re-entered row on
   carried.setValue(5);
   root.find('/open')!.setValue(true);
   root.find('/flag')!.setValue(true);
-  expect(root.find('/section/list')!.value).toEqual([{ keep: 2 }]);
+  expect(root.find('/section/list')!.value).toEqual([{ p: 1 }, { keep: 2 }]);
 });
 
 it('drops a write through an inactive candidate transferred between tuple rows once its destination row is discarded', () => {
@@ -500,5 +509,5 @@ it('drops a write through an inactive candidate transferred between tuple rows o
   carried.setValue(5);
   root.find('/open')!.setValue(true);
   root.find('/flag')!.setValue(true);
-  expect(root.find('/list')!.value).toEqual([{ keep: 2 }]);
+  expect(root.find('/list')!.value).toEqual([{ p: 1 }, { keep: 2 }]);
 });
