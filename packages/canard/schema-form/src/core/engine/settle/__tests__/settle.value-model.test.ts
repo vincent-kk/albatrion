@@ -19,7 +19,7 @@ import { sourceAt } from './fixtures/sourceAt';
 
 // filid:contract settle-write-value-model
 describe('per-node branch sources', () => {
-  it('39C-01 preserves null and scalar object hosts without child output value', () => {
+  it('39C-01 preserves null and scalar object hosts without admitting children', () => {
     const schema = {
       type: 'object' as const,
       properties: {
@@ -35,12 +35,12 @@ describe('per-node branch sources', () => {
     const nullTree = createTestTree(schema).root;
     loadFieldNodeAtMount(nullTree, null, WriteOption.Overwrite);
     expect(nullTree.__outputValue__).toBeNull();
-    expect(nullTree.__childrenByName__?.kind).toBeDefined();
+    expect(nullTree.__childrenByName__?.kind).toBeUndefined();
     expect(nullTree.__childrenByName__?.meow).toBeUndefined();
     const scalarTree = createTestTree(schema).root;
     loadFieldNodeAtMount(scalarTree, 17, WriteOption.Overwrite);
     expect(scalarTree.__outputValue__).toBe(17);
-    expect(scalarTree.__childrenByName__?.kind).toBeDefined();
+    expect(scalarTree.__childrenByName__?.kind).toBeUndefined();
     expect(scalarTree.__childrenByName__?.meow).toBeUndefined();
     const catTree = createTestTree(schema).root;
     loadFieldNodeAtMount(catTree, { kind: 'cat' }, WriteOption.Overwrite);
@@ -403,7 +403,7 @@ describe('per-node branch sources', () => {
         FieldNodeWriteKind.CallerReplace,
         WriteOption.Overwrite,
       ),
-    ).toThrow();
+    ).not.toThrow();
     expect(root.runtime.diagnostics).toMatchObject({ cause: 'budget' });
     expect(sourceAt(root, '/g/leaf', 'string')).toBeUndefined();
     expect(
@@ -465,7 +465,9 @@ describe('per-node branch sources', () => {
     );
     expect(user.source).toBeUndefined();
     expect(user.__childrenByName__?.sibling?.source).toBeUndefined();
-    expect(root.__outputValue__).toEqual({ user: { name: 'N', z: 1 } });
+    expect(root.__outputValue__).toEqual({
+      user: { name: 'N', sibling: 'D', z: 1 },
+    });
   });
 
   it('VALUE-025 keeps a changed leaf and does not revive an explicitly absent sibling', () => {

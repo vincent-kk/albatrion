@@ -31,7 +31,7 @@ it('preserves an object candidate when its terminal sibling clears on exit', () 
   expect(tree.root.outputValue).toEqual({ a: true, b: false, v: { x: 5 } });
 });
 
-it('clears an exiting array subtree while preserving its sibling object', () => {
+it('preserves an array position with a retained descendant and its sibling object', () => {
   const tree = mountPublicTree(
     {
       type: 'object',
@@ -61,5 +61,9 @@ it('clears an exiting array subtree while preserving its sibling object', () => 
   tree.at('/list/0/show').setValue(false);
   tree.at('/open').setValue(false);
   tree.at('/open').setValue(true);
-  expect(tree.root.outputValue).toEqual({ open: true, other: { x: 5 } });
+  expect(tree.root.outputValue).toEqual({
+    open: true,
+    other: { x: 5 },
+    list: [{}],
+  });
 });

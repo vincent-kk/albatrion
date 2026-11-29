@@ -37,5 +37,10 @@ it('restores an item’s retained descendants and extras when the item re-enters
   tree.at('/open').setValue(false);
   tree.at('/open').setValue(true);
   tree.at('/show').setValue(true);
-  expect(tree.root.outputValue).toEqual({ open: true, show: true, keep: 9 });
+  expect(tree.root.outputValue).toEqual({
+    open: true,
+    show: true,
+    keep: 9,
+    list: [item],
+  });
 });
