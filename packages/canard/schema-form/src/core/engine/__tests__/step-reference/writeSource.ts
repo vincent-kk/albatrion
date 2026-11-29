@@ -50,6 +50,8 @@ export function writeSource(
       throw new OutsideReferenceError(
         'write below virtual group: ' + write.path,
       );
+    if ('pendingChildren' in slot)
+      createSlot(template, context.allocate, context.lineage, slot);
     const name = token.replace(/~1/g, '/').replace(/~0/g, '~');
     if (isArrayTemplate(template) && /^(0|[1-9][0-9]*)$/.test(name)) {
       const index = Number(name);
@@ -106,6 +108,8 @@ function replace(
     (!isRecord(slot.raw) || !isRecord(value))
   )
     return;
+  if ('pendingChildren' in slot && (isRecord(value) || Array.isArray(value)))
+    createSlot(template, context.allocate, context.lineage, slot);
   if (isArrayTemplate(template)) {
     const fixed = template.prefixItems?.length ?? 0;
     if (Array.isArray(value)) {

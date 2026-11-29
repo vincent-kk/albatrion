@@ -10,8 +10,10 @@ import { compileFacets } from './compileSchema/compileFacets';
 import type {
   CompiledTemplate,
   SchemaDeclaration,
+  ScopedCondition,
 } from './compileSchema/compiledTemplate';
 import { conjoinConditions } from './compileSchema/conjoinConditions';
+import { localReferences } from './compileSchema/localReferences';
 import { rebaseRead } from './compileSchema/rebaseRead';
 import {
   REPEATED_ITEM,
@@ -52,6 +54,12 @@ const fieldKeywords = [
   'minProperties',
   'maxProperties',
   'dependentRequired',
+  '$ref',
+  '$defs',
+  'definitions',
+  '$schema',
+  '$id',
+  'id',
 ];
 
 /** Deferred allocation of a numeric identity after rank comparison. */
@@ -72,6 +80,11 @@ type ChildName = string | typeof REPEATED_ITEM;
  */
 export function compileSchema(schema: Schema): CompiledTemplate {
   const numbered: NumberedDeclaration[] = [];
+  const building = new Map<string, CompiledTemplate>();
+  let isRecursive = false;
+  let references: ReturnType<typeof localReferences> | undefined;
+  const resolveReference = (reference: string, path: string) =>
+    (references ??= localReferences(schema))(reference, path);
   let order = 0;
   const next = () => order++;
   const root = build(
@@ -87,6 +100,7 @@ export function compileSchema(schema: Schema): CompiledTemplate {
   );
   numbered.sort((a, b) => comparePosition(a.rank, b.rank));
   for (const { assign } of numbered) assign();
+  if (isRecursive) root.isRecursive = true;
   bindWatches(root);
   return root;
 
@@ -95,16 +109,24 @@ export function compileSchema(schema: Schema): CompiledTemplate {
    * @param inputs - Contributions from enclosing object, list or tuple declarations.
    * @param depth - Data depth of the slot being compiled.
    * @param parent - Immediate owner of this field's gate bindings.
-   * @param name - Data edge, or null for the root.
+   * @param known - Conditions already guaranteed by the admission of an enclosing field.
    * @returns A template reused for occurrences at the same compiled edge.
    */
   function build(
     inputs: SchemaDeclaration[],
     depth: number,
     parent?: CompiledTemplate,
-    name: ChildName | null = null,
+    known: readonly ScopedCondition[] = [],
   ): CompiledTemplate {
-    const declarations = inputs.flatMap((input) => collect(input, depth));
+    const key = JSON.stringify(inputs.map(({ schemaPath }) => schemaPath));
+    const recursive = building.get(key);
+    if (recursive) {
+      isRecursive = true;
+      return recursive;
+    }
+    const declarations = inputs.flatMap((input) =>
+      collect(input, depth, resolveReference),
+    );
     const template: CompiledTemplate = {
       schema: inputs[0].schema,
       schemaPath: inputs[0].schemaPath,
@@ -115,6 +137,7 @@ export function compileSchema(schema: Schema): CompiledTemplate {
       gates: [],
       declarations,
     };
+    building.set(key, template);
     const source = declarations.find((entry) => !entry.controlGroup);
     if (!source) throw new OutsideReferenceError('properties');
     template.schema = source.schema;
@@ -125,7 +148,13 @@ export function compileSchema(schema: Schema): CompiledTemplate {
         template.order = next();
       },
     });
-    const base = declarations.find(
+    const runtime = declarations.map((entry) => ({
+      ...entry,
+      conditions: entry.conditions.filter(
+        (condition) => !known.includes(condition),
+      ),
+    }));
+    const base = runtime.find(
       (entry) =>
         !entry.fragment &&
         !entry.controlGroup &&
@@ -138,7 +167,7 @@ export function compileSchema(schema: Schema): CompiledTemplate {
       template.schema = base.schema;
       template.schemaPath = base.schemaPath;
     }
-    for (const entry of declarations) {
+    for (const entry of runtime) {
       if (entry === base) {
         numbered.push({
           rank: entry.rank,
@@ -151,9 +180,19 @@ export function compileSchema(schema: Schema): CompiledTemplate {
               };
           },
         });
-      } else bind(entry, template, parent ?? template, depth, name);
+      } else bind(entry, template, parent, depth);
     }
 
+    const shapes = declarations.filter(
+      ({ fragment, controlGroup }) => !fragment && !controlGroup,
+    );
+    const common =
+      shapes[0]?.conditions.filter((condition) =>
+        shapes.every(({ conditions }) => conditions.includes(condition)),
+      ) ?? [];
+    const childKnown = declarations.some((entry) => entry.reference)
+      ? [...known, ...common]
+      : known;
     const properties = new Map<ChildName, SchemaDeclaration[]>();
     const tuple = new Map<number, SchemaDeclaration[]>();
     for (const declaration of declarations) {
@@ -193,7 +232,7 @@ export function compileSchema(schema: Schema): CompiledTemplate {
     for (const declaration of declarations)
       bindFields(declaration, properties, depth);
     for (const [key, inputs] of properties) {
-      const child = build(inputs, depth + 1, template, key);
+      const child = build(inputs, depth + 1, template, childKnown);
       if (key === REPEATED_ITEM) template.items = child;
       else template.properties.set(key, child);
     }
@@ -203,10 +242,9 @@ export function compileSchema(schema: Schema): CompiledTemplate {
         throw new OutsideReferenceError('prefixItems');
       template.prefixItems = [...tuple]
         .sort(([a], [b]) => a - b)
-        .map(([index, inputs]) =>
-          build(inputs, depth + 1, template, String(index)),
-        );
+        .map(([, inputs]) => build(inputs, depth + 1, template, childKnown));
     }
+    building.delete(key);
     return template;
   }
 
@@ -258,16 +296,14 @@ export function compileSchema(schema: Schema): CompiledTemplate {
    * Materialize one contribution as a guard over its target rather than its subtree.
    * @param entry - Authored schema or addressed controls.
    * @param target - Slot receiving the contribution.
-   * @param host - Template whose edge binds the target at runtime.
+   * @param parent - Template exposing the target's possible type and output flags.
    * @param depth - Target depth, used to rebase condition reads.
-   * @param name - Target edge or null for the root.
    */
   function bind(
     entry: SchemaDeclaration,
     target: CompiledTemplate,
-    host: CompiledTemplate,
+    parent: CompiledTemplate | undefined,
     depth: number,
-    name: ChildName | null,
   ): void {
     numbered.push({
       rank: entry.rank,
@@ -292,9 +328,9 @@ export function compileSchema(schema: Schema): CompiledTemplate {
           return;
         const patch: TargetOverlay = {
           target,
-          targetName: name,
           ownerClimb: depth - (conditions[0]?.depth ?? depth),
-          admitsField: !entry.controlGroup && !entry.fragment,
+          admitsField:
+            !entry.controlGroup && !entry.fragment && !entry.reference,
           facets: entry.controlGroup ? facets : { ...facets, schema },
         };
         const gate: Gate = {
@@ -302,7 +338,13 @@ export function compileSchema(schema: Schema): CompiledTemplate {
           condition: conjoinConditions(conditions, depth),
           branches: [[patch], []],
         };
-        host.gates.push(gate);
+        target.gates.push(gate);
+        if (
+          parent &&
+          parent !== target &&
+          (facets.types || facets.omitTrailingEmpty !== undefined)
+        )
+          parent.gates.push(gate);
       },
     });
   }
@@ -312,29 +354,70 @@ export function compileSchema(schema: Schema): CompiledTemplate {
  * Expand the fragments authoring contributions at this same field.
  * @param input - One field or fragment.
  * @param depth - Data depth at which its conditions read the host.
+ * @param resolve - Access to reference targets in the original document.
+ * @param visiting - Authored schemas expanded at this same slot.
  * @returns Contributions in collection preorder, before vector comparison.
  */
-function collect(input: SchemaDeclaration, depth: number): SchemaDeclaration[] {
+function collect(
+  input: SchemaDeclaration,
+  depth: number,
+  resolve: ReturnType<typeof localReferences>,
+  visiting: readonly string[] = [],
+): SchemaDeclaration[] {
   const { schema, schemaPath, rank } = input;
+  if (visiting.includes(schemaPath)) return [];
   for (const key of Object.keys(schema))
     if (!fieldKeywords.includes(key)) throw new OutsideReferenceError(key);
-  const controls = record(schema.controls ?? {}, 'controls');
-  const current =
-    hasOwnProperty(controls, 'active') && !input.controlGroup
-      ? {
-          ...input,
-          conditions: [
-            ...input.conditions,
-            {
-              kind: 'active' as const,
-              schemaPath: append(append(schemaPath, 'controls'), 'active'),
-              depth,
-              expression: compileExpression(controls.active, 'active'),
-            },
-          ],
-        }
-      : input;
-  const result = [current];
+  const references: SchemaDeclaration[] = [];
+  for (let source = input; hasOwnProperty(source.schema, '$ref'); ) {
+    if (typeof source.schema.$ref !== 'string')
+      throw new OutsideReferenceError('$ref');
+    const next = resolve(source.schema.$ref, source.schemaPath);
+    if (
+      next.schemaPath === schemaPath ||
+      visiting.includes(next.schemaPath) ||
+      references.some((item) => item.schemaPath === next.schemaPath)
+    )
+      break;
+    source = { ...source, ...next };
+    references.push(source);
+  }
+  const conditions = [...input.conditions];
+  if (!input.controlGroup)
+    for (const source of [input, ...references]) {
+      const controls = record(source.schema.controls ?? {}, 'controls');
+      const path = append(append(source.schemaPath, 'controls'), 'active');
+      if (
+        hasOwnProperty(controls, 'active') &&
+        !conditions.some(
+          (condition) =>
+            condition.depth === depth && condition.schemaPath === path,
+        )
+      )
+        conditions.push({
+          kind: 'active',
+          schemaPath: path,
+          depth,
+          expression: compileExpression(controls.active, 'active'),
+        });
+    }
+  const current = { ...input, conditions };
+  const stack = [...visiting, schemaPath];
+  const result: SchemaDeclaration[] = [current];
+  if (references[0])
+    result.push(
+      ...collect(
+        {
+          ...current,
+          schema: references[0].schema,
+          schemaPath: references[0].schemaPath,
+          reference: true,
+        },
+        depth,
+        resolve,
+        stack,
+      ),
+    );
   if (schema.allOf !== undefined) {
     if (!Array.isArray(schema.allOf)) throw new OutsideReferenceError('allOf');
     schema.allOf.forEach((fragment, index) => {
@@ -349,6 +432,8 @@ function collect(input: SchemaDeclaration, depth: number): SchemaDeclaration[] {
             fragment: true,
           },
           depth,
+          resolve,
+          stack,
         ),
       );
     });
@@ -377,6 +462,8 @@ function collect(input: SchemaDeclaration, depth: number): SchemaDeclaration[] {
             fragment: true,
           },
           depth,
+          resolve,
+          stack,
         ),
       );
     }

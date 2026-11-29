@@ -4,6 +4,7 @@ import { listFields } from '../listFields';
 import { pruneCapacity } from '../pruneCapacity';
 import type { SolveContext, Solved } from '../solve';
 import { solveLayout } from '../solveLayout';
+import { solveRecursiveLayout } from '../solveRecursiveLayout';
 import type { Reading, Slot, State, Template } from '../types';
 import type { SettlementWork } from './SettlementWork';
 import { refreshSources } from './refreshSources';
@@ -46,7 +47,8 @@ export function solveInputLayout(work: SettlementWork, input: Input): Solved {
     automatic,
   } = input;
   work.fields = listFields(template, sources);
-  const solved = solveLayout(
+  const settleLayout = 'isRecursive' in template && template.isRecursive ? solveRecursiveLayout : solveLayout;
+  const solved = settleLayout(
     template,
     sources,
 

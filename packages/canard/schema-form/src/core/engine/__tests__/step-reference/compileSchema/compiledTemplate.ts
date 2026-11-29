@@ -30,12 +30,16 @@ export interface SchemaDeclaration {
   controlGroup?: boolean;
   /** Fragment constraints belong to the host, while its controls address children. */
   fragment?: boolean;
+  /** Contribution reached through a reference at the same field position. */
+  reference?: boolean;
 }
 
 /** A reference template with the authored declarations available for inspection. */
 export interface CompiledTemplate extends Template {
   /** Declarations for this slot, including conditional, inactive contributions. */
   declarations: SchemaDeclaration[];
+  /** Whether a structural path returns to a template on the current chain. */
+  isRecursive?: true;
   /** Statically named compiled children. */
   properties: Map<string, CompiledTemplate>;
   /** Compiled tuple positions. */

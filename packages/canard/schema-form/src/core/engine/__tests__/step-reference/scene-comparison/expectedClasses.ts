@@ -86,12 +86,12 @@ requirements/sharedItemDeclarations.ts | pass attack P7 | sequential | unset | s
 requirements/stagedRules.ts | stage attack F1 | sequential | unset | same
 requirements/stagedRules.ts | stage attack F3 | sequential | outside
 requirements/stagedRules.ts | stage attack F4 | sequential | same
-requirements/stagedRules.ts | stage attack F5 | sequential | outside
+requirements/stagedRules.ts | stage attack F5 | sequential | same
 requirements/termination.ts | order attack M5B | sequential | outside
 requirements/termination.ts | order attack M6 | sequential | same
 requirements/termination.ts | order attack M7 | sequential | unset | same
 requirements/termination.ts | order attack M11 | sequential | error differs
-requirements/termination.ts | pass attack P13 | sequential | outside
+requirements/termination.ts | pass attack P13 | sequential | error differs
 requirements/termination.ts | model audit F3 | sequential | error differs
 requirements/termination.ts | order attack N4 | sequential | error differs
 requirements/termination.ts | B9 | sequential | same
@@ -143,7 +143,7 @@ scenes/childConsistency.ts | child-consistency/omit-empty-two-levels-below-gate 
 scenes/derivedOrder.ts | derived-order/chain-reads-round-start-value | sequential | same
 scenes/derivedOrder.ts | derived-order/chain-reads-round-start-value | fresh | same
 scenes/derivedOrder.ts | derived-order/shape-decided-by-stale-derived | sequential | same
-scenes/derivedOrder.ts | derived-order/chain-through-an-aliased-template | sequential | outside
+scenes/derivedOrder.ts | derived-order/chain-through-an-aliased-template | sequential | same
 scenes/derivedOrder.ts | derived-order/rule-dropped-by-a-later-pass | sequential | same
 scenes/derivedOrder.ts | derived-order/rule-dropped-by-a-later-pass | fresh | same
 scenes/eventRules.ts | event-rules/same-value-reset-fires-once | sequential | same

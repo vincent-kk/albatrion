@@ -1,9 +1,5 @@
 import { comparePosition } from './comparePosition';
-import {
-  REPEATED_ITEM,
-  type TargetOverlay,
-  isTargetOverlay,
-} from './compileSchema/targetOverlay';
+import { isTargetOverlay } from './compileSchema/targetOverlay';
 import { readAddress } from './readAddress';
 import type { Derived, Expression, Facets, Field } from './types';
 
@@ -86,41 +82,23 @@ export function declarations(fields: Field[]): Declaration[] {
       result.push(derive(field, template.base.derived));
     for (const gate of template.gates) {
       const overlay = gate.branches[0][0];
-      if (!overlay || !isTargetOverlay(overlay)) continue;
-      for (const patch of bind(field, overlay))
-        result.push(
-          ...targetDeclarations(
-            gate.order,
-            gate.condition,
-            patch,
-            overlay.ownerClimb,
-          ),
-        );
+      if (!overlay || overlay.target !== template || !isTargetOverlay(overlay))
+        continue;
+      const { facets, admitsField, ownerClimb } = overlay;
+      result.push(
+        ...targetDeclarations(
+          gate.order,
+          gate.condition,
+          { field, facets, admitsField },
+          ownerClimb,
+        ),
+      );
     }
   }
   return result.sort(
     (a, b) =>
       a.order - b.order || comparePosition(a.field.position, b.field.position),
   );
-}
-
-/**
- * Address the target relative to one runtime parent.
- * @param host - Occurrence that supplies the named edge.
- * @param overlay - Authored contribution bound to that edge.
- * @returns Patches for existing occurrences on that edge.
- */
-function bind(host: Field, overlay: TargetOverlay): Patch[] {
-  const { target, targetName, facets, admitsField } = overlay;
-  const fields =
-    targetName === null
-      ? [host]
-      : host.children.filter(
-          (child) =>
-            child.template === target &&
-            (targetName === REPEATED_ITEM || child.name === targetName),
-        );
-  return fields.map((field) => ({ field, facets, admitsField }));
 }
 
 /**

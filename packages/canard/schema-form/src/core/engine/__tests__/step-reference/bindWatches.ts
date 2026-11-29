@@ -5,7 +5,13 @@ import type { Facets, Template } from './types';
  * @param template - The compiled form with all base and fragment settings bound.
  * @param overlays - Facets contributed to this target by its parent's gates.
  */
-export function bindWatches(template: Template, overlays: Facets[] = []): void {
+export function bindWatches(
+  template: Template,
+  overlays: Facets[] = [],
+  visited = new Set<Template>(),
+): void {
+  if (visited.has(template)) return;
+  visited.add(template);
   const ownOverlays = template.gates.flatMap(({ branches }) => branches.flat()).filter(({ target }) => target === template).map(({ facets }) => facets);
   const contributions = [template.base, ...overlays, ...ownOverlays];
   const watches = contributions.flatMap(({ watch }) => watch ?? []);
@@ -22,5 +28,6 @@ export function bindWatches(template: Template, overlays: Facets[] = []): void {
     bindWatches(
       child,
       patches.filter(({ target }) => child === target).map(({ facets }) => facets),
+      visited,
     );
 }

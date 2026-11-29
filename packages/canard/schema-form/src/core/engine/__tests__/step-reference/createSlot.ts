@@ -1,29 +1,56 @@
 import type { Lineage, Slot, Template } from './types';
 
+/** A finite placeholder at repetition of a shape on the current template chain. */
+interface DeferredSlot extends Slot {
+  /** Children will be allocated from data or when their conditional field admits them. */
+  pendingChildren?: true;
+}
+
 /**
- * Allocate a field and the property slots known even while it is inactive.
+ * Install an empty source shape up to the next recursive edge.
  * @param template - Structural schema for the field.
  * @param allocate - Returns the next unused structural ID.
  * @param lineage - Counts from the reaction which created this subtree.
- * @returns The empty source slot.
+ * @param target - Existing empty placeholder whose declaration has become live or received data.
+ * @returns The allocated or expanded slot.
  */
 export function createSlot(
   template: Template,
   allocate: () => number,
   lineage: Lineage,
+  target?: Slot,
 ): Slot {
-  const id = allocate();
-  const slot: Slot = {
-    id,
-    instance: id,
-    raw: undefined,
-    children: new Map(),
-    lineage,
-  };
-  for (const [name, schema] of template.properties)
-    slot.children.set(name, createSlot(schema, allocate, lineage));
-  template.prefixItems?.forEach((item, index) =>
-    slot.children.set(String(index), createSlot(item, allocate, lineage)),
-  );
-  return slot;
+  const parents = new Set<Template>();
+  return populate(template, target);
+
+  /**
+   * Allocate ordinary children or defer a repeated shape without changing its address.
+   * @param shape - Template for the current slot.
+   * @param existing - Previously allocated placeholder to populate in place.
+   * @returns Slot with all children through its next back edge.
+   */
+  function populate(shape: Template, existing?: Slot): Slot {
+    const id = existing?.id ?? allocate();
+    const slot: DeferredSlot = existing ?? {
+      id,
+      instance: id,
+      raw: undefined,
+      children: new Map(),
+      lineage,
+    };
+    if (parents.has(shape)) {
+      slot.pendingChildren = true;
+      return slot;
+    }
+    delete slot.pendingChildren;
+    parents.add(shape);
+    for (const [name, child] of shape.properties)
+      if (!slot.children.has(name)) slot.children.set(name, populate(child));
+    shape.prefixItems?.forEach((item, index) => {
+      const name = String(index);
+      if (!slot.children.has(name)) slot.children.set(name, populate(item));
+    });
+    parents.delete(shape);
+    return slot;
+  }
 }
