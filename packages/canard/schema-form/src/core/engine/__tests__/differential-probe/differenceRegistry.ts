@@ -94,9 +94,9 @@ export const differenceRegistry: Readonly<
     witness: { form: 'recursive-reference', operation: 0 },
   },
   'reference-hole': {
-    forms: 3,
+    forms: 6,
     signature:
-      '8478e58bde0d8ab947c65c1aa0ef9eed56ce34500d4b80d65b3107536547b17e',
+      'db6097390670fed502ec48c857b1ffee382170da3bedae58a622b0804e77b5d6',
     witness: { form: 'inactive-array-null', operation: 1 },
   },
   'rules-after-defaults': {

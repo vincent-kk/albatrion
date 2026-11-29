@@ -4,6 +4,7 @@ import { isRecord } from '../../step-reference/isRecord';
 import type { Difference } from '../types';
 import type { DifferenceClass } from './classes';
 import type { inspectForm } from './inspectForm';
+import { classifyDeparturePolicy } from './rules/classifyDeparturePolicy';
 
 /**
  * Recognize narrowly witnessed departures outside the deliberate contract changes.
@@ -97,5 +98,5 @@ export function classifyKnownLimit(
     (onPath('/pair') || groups.pair.fields.some((name) => onPath('/' + name)))
   )
     return 'reference-hole';
-  return undefined;
+  return classifyDeparturePolicy(authored, difference);
 }
