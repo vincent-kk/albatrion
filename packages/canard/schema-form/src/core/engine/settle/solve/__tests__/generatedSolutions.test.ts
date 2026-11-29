@@ -3,6 +3,7 @@ import { afterAll, expect, it } from 'vitest';
 import { annotateGeneratedSchema } from '../../../__tests__/step-reference/front-end-parity/annotateGeneratedSchema';
 import { generateForm } from '../../../__tests__/step-reference/generateForm';
 import type { State } from '../../../__tests__/step-reference/types';
+import { calculateSolution } from '../utils/graph/calculateSolution';
 import { expectReferenceState } from './reference/expectReferenceState';
 import { recordFirstReferenceSolves } from './reference/recordFirstReferenceSolves';
 
@@ -16,6 +17,7 @@ const starts = [
 
 const coverage = {
   comparisons: 0,
+  reversed: 0,
   afterWrite: 0,
   evaluated: 0,
   advanced: 0,
@@ -52,6 +54,11 @@ it.each(starts)(
               facts,
               label,
             );
+            expect(
+              calculateSolution(input, true),
+              label + ' reversed independent order',
+            ).toEqual(actual);
+            coverage.reversed++;
             compared++;
             coverage.comparisons++;
             if (index === 0) return;
