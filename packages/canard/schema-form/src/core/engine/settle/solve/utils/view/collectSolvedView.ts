@@ -2,6 +2,7 @@ import type { InstanceId } from '../../../types/address';
 import type { SolveInput, SolveResult } from '../../../types/solve';
 import type { FieldReading, SolvedView } from '../../../types/solvedState';
 import type { ProjectedField } from '../../types/projectedField';
+import { readOutput } from '../projection/readOutput';
 
 /** Ordered allocation and charge facts returned with a completed solution. */
 type LineageAdvance = Extract<
@@ -60,7 +61,10 @@ export const collectSolvedView = (
       ...(field.hasTypeConflict ? { hasTypeConflict: true } : {}),
       selectedDeclarations: field.selected.map(({ schemaPath }) => schemaPath),
       value: field.value,
-      output: field.output,
+      output:
+        field.template.kind === 'virtual'
+          ? undefined
+          : readOutput(root.output, field.pointer),
       departure: { hasOwnSetting: false, declaration: field.schemaPath },
       injectDeclarations: [],
       context: {

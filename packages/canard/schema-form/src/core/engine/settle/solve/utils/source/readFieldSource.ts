@@ -21,6 +21,7 @@ export const readFieldSource = (
   supplied?: ModelValue,
 ): FieldSource => {
   const slot = input.resolveSourceSlot(path, template.id, parent?.slot);
+  if (template.kind === 'virtual') supplied = undefined;
   return (
     input.sources.get(slot) ?? {
       slot,

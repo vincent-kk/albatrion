@@ -40,7 +40,10 @@ export const collectGates = (
             entry = { occurrence, targets: new Set() };
             gates.set(occurrence.key, entry);
           }
-          if (declaration.role === 'declaration' || hasValueFacet(declaration))
+          if (
+            field.template.kind !== 'virtual' &&
+            (declaration.role === 'declaration' || hasValueFacet(declaration))
+          )
             entry.targets.add(field.pointer);
         }
       }

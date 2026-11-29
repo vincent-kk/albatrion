@@ -1,9 +1,4 @@
-import {
-  isArray,
-  isEmptyArray,
-  isEmptyPlainObject,
-  isPlainObject,
-} from '@winglet/common-utils/filter';
+import { isArray, isPlainObject } from '@winglet/common-utils/filter';
 import { hasOwnProperty } from '@winglet/common-utils/lib';
 
 import { appendSegment } from '@/schema-form/helpers/jsonPointer';
@@ -24,7 +19,9 @@ import { readFieldSource } from '../source/readFieldSource';
 import { assembleArray } from './assembleArray';
 import { assembleObject } from './assembleObject';
 import { interpretFieldSource } from './interpretFieldSource';
+import { projectValue } from './projectValue';
 import { readArrayBindings } from './readArrayBindings';
+import { readVirtualTuples } from './readVirtualTuples';
 
 /**
  * Read a field and assemble its children without modifying any store slot.
@@ -74,7 +71,7 @@ export const projectField = (
     )
       ? effectiveSchema
       : {};
-  const raw = source.value;
+  const raw = template.kind === 'virtual' ? undefined : source.value;
   const object = isPlainObject<ModelObject>(raw) ? raw : undefined;
   const array = isArray(raw) ? raw : undefined;
   const isObjectBranch =
@@ -87,7 +84,7 @@ export const projectField = (
     !isObjectBranch &&
     (raw === undefined || array !== undefined);
   const children: ProjectedField[] =
-    template.strategy === 'branch'
+    template.strategy === 'branch' && template.kind !== 'virtual'
       ? template.childEntries.map((child) =>
           projectField(
             state,
@@ -101,7 +98,7 @@ export const projectField = (
           ),
         )
       : [];
-  if (template.strategy === 'branch') {
+  if (template.strategy === 'branch' && template.kind !== 'virtual') {
     const length = source.array?.length ?? array?.length ?? 0;
     for (const { entry: child, position } of readArrayBindings(
       template,
@@ -129,14 +126,9 @@ export const projectField = (
     : isArrayBranch
       ? assembleArray(template, source, array, children)
       : interpretFieldSource(raw, types, path);
-  const output =
-    !isLive ||
-    (choices.omitEmpty &&
-      (value === '' ||
-        (path.length > 0 &&
-          (isEmptyArray(value) || isEmptyPlainObject(value)))))
-      ? undefined
-      : value;
+  const output = isLive
+    ? projectValue(value, choices, path.length === 0)
+    : undefined;
   return {
     pointer,
     template,
@@ -149,7 +141,7 @@ export const projectField = (
     raw,
     schemaPath: template.schemaPath,
     schema,
-    children,
+    children: isObjectBranch ? readVirtualTuples(children) : children,
     value,
     output,
   };

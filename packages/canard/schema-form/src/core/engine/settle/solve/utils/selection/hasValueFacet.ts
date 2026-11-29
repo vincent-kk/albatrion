@@ -15,7 +15,9 @@ export const hasValueFacet = ({ schema }: PropertyDeclaration): boolean => {
     hasOwnProperty(schema, 'type') ||
     hasOwnProperty(schema, 'default') ||
     (isPlainObject(options) &&
-      ['omitEmpty', 'omitTrailingEmpty'].some((name) => hasOwnProperty(options, name))) ||
+      ['omitEmpty', 'omitTrailingEmpty'].some((name) =>
+        hasOwnProperty(options, name),
+      )) ||
     (isPlainObject(controls) &&
       ['derived', 'default'].some((name) => hasOwnProperty(controls, name)))
   );
