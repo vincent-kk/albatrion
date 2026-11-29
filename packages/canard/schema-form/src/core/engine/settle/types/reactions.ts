@@ -26,13 +26,16 @@ export interface InjectLayer {
 }
 
 /**
- * Select one eligible default, returning its mark and budget key through its origin.
+ * Select one effective default, returning its mark and budget key through its origin.
  * @param view - Complete current solution, with default places and dependencies
  * @param baseline - Last successful commit of the mount
  * @param defaultMarks - Slots whose eligibility has already been consumed in this operation
  * @param installedPositions - Array-position slots inside the installed extent at entry
  * @param load - Current load scopes and protected places, if any
- * @returns The next fill write, including an equal write whose mark must still be consumed
+ * @returns The next effective fill write, or undefined when no candidate is ready
+ * @remarks An ineffective fill stays pending for dependency ordering, is excluded
+ * from candidacy and leaves no mark. Add ancestor edges to Solve's prerequisites
+ * and follow their closure only through pending places.
  */
 export type SelectDefault = (
   view: SolvedView,

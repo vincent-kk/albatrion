@@ -11,13 +11,8 @@ import type { BudgetFailure, DeclarationEvaluation } from './settlementFailure';
 import type { PublishedReadings, SolvedView } from './solvedState';
 import type { FieldSource, LoadProtection } from './sourceState';
 
-/** One operation's inherited and spent counts; entries use the lifetime and authored key. */
-export interface LineageCounts {
-  /** Mount-local identity, which can be retired within this operation. */
-  readonly instance: InstanceId;
-  /** Counts remain available after a temporary departure. */
-  readonly counts: ReadonlyMap<DeclarationKey, number>;
-}
+/** One lifetime's inherited and spent counts by authored declaration key. */
+export type LineageCounts = ReadonlyMap<DeclarationKey, number>;
 
 /** A newly allocated lifetime and the causes whose count maxima it inherits. */
 export interface CreatedInstance {
@@ -96,7 +91,7 @@ export interface SolveInput {
   /** Working keys and flags immediately before evaluation. */
   readonly memory: MemoryByInstance;
   /** Lifetimes live in the preceding solution, empty on first mount or within a reset scope. */
-  readonly previousLive: ReadonlySet<InstanceId>;
+  readonly previouslyLiveInstances: ReadonlySet<InstanceId>;
   /** Next mount-local identity before discovery. */
   readonly nextInstance: InstanceId;
   /** Effective whole-write scopes that invalidate descendant formula keys. */
@@ -110,10 +105,10 @@ export interface SolveInput {
     /** Actual supplied positions that do not incur a recursive declaration charge. */
     readonly suppliedPaths: readonly FieldPath[];
     /** Counts inherited from this write, allowing discovery within this Solve to charge correctly. */
-    readonly inheritedCounts: ReadonlyMap<DeclarationKey, number>;
+    readonly inheritedCounts: LineageCounts;
   }[];
-  /** Inherited and locally spent counts before Solve tests a recursive demand. */
-  readonly lineage: readonly LineageCounts[];
+  /** Counts by mount-local lifetime, including temporarily departed lifetimes. */
+  readonly lineage: ReadonlyMap<InstanceId, LineageCounts>;
   /** Scoped load anchors, when this operation is a load. */
   readonly load?: LoadProtection;
   /** Effective input mode, with comparison keys still advancing when writes are off. */

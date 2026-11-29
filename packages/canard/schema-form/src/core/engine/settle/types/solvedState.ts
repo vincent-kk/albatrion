@@ -100,7 +100,7 @@ export interface SolvedBaseline extends PublishedReadings {
   readonly context: Readonly<Record<string, ModelData>>;
 }
 
-/** Candidate from the current selection, with a place the operation can fill. */
+/** A default selected for a live place, subject to candidacy and readiness checks. */
 export interface DefaultPlace {
   /** Declaring rule and the field lifetime whose mark is consumed. */
   readonly rule: RuleInstance;
@@ -110,13 +110,16 @@ export interface DefaultPlace {
   readonly slot: string;
   /** Defined winning value. Presence without a value does not create a candidate. */
   readonly value: Exclude<ModelValue, undefined>;
-  /** Declaration rank rebound to this occurrence. */
+  /** Rank of the candidate field's own template. The supplier is identified by rule.declaration. */
   readonly order: PropertyDeclaration['order'];
-  /** Stable order for equal ranks. */
+  /** Candidate template's collection preorder for equal ranks. */
   readonly preorder: PropertyDeclaration['id'];
   /** Nested array position vector for repeated instances. */
   readonly arrayPositions: readonly number[];
-  /** Whether the protected fill or ordinary write would change the working value. */
+  /**
+   * Whether the proposed fill changes the working value. Solve uses
+   * SolveInput.load to compare the protected fill in the load scope.
+   */
   readonly isEffective: boolean;
 }
 
@@ -128,11 +131,18 @@ export interface LatentDefaultPlace {
   readonly slot: string;
   /** Current lifetime if already allocated. */
   readonly instance?: InstanceId;
-  /** Whether its source is empty or its compound value can receive a scoped fill. */
+  /**
+   * Whether its source is empty or its compound value can receive a scoped fill.
+   * Solve determines this using the protected fill from SolveInput.load.
+   */
   readonly isEmpty: boolean;
 }
 
-/** Default-choice edge after binding actual paths, including latent default-capable places. */
+/**
+ * Direct prerequisite between bound default places after following Solve's reads.
+ * SelectDefault adds ancestor edges and takes the closure through pending places.
+ * This edge excludes paths contributed only by chaining other default places.
+ */
 export interface DefaultDependency {
   /** Default or ancestor selection that can wait on the prerequisite. */
   readonly waiting: FieldPath;
@@ -146,6 +156,9 @@ export interface DefaultDependency {
 
 /**
  * Complete solution projected as data. It exposes neither mutable records nor write callbacks.
+ * The default places, latent places, dependencies, injections and reset predicates
+ * may be computed on first read. Each role requests only the lists it uses.
+ *
  * The engine test "reactions cannot mutate the solved view" freezes the view
  * and its reachable data, runs both reactions and checks the view and backing
  * records for writes, including when an authored handler throws.

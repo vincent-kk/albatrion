@@ -16,7 +16,7 @@ export interface DerivedKey {
 export interface FieldMemory {
   /** Key from the last successful advance, absent if never advanced or cleared. */
   readonly derivedKey?: DerivedKey;
-  /** True once the default candidate was taken, even if its write was equal. */
+  /** True once a default was taken in this lifetime. */
   readonly hasTakenDefault?: true;
   /** Last committed Edited flag. */
   readonly isEdited: boolean;
