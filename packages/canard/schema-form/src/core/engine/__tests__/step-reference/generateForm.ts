@@ -155,7 +155,7 @@ export function generateForm(seed: number): Form {
       { operation: { kind: 'push', path: '/rows', value: { v: next(20) } } },
       {
         operation: next(2)
-          ? { kind: 'swap', path: '/rows', first: 0, second: 1 }
+          ? { kind: 'insert', path: '/rows', index: 0, value: { v: seed } }
           : { kind: 'remove', path: '/rows', index: 0 },
       },
     );

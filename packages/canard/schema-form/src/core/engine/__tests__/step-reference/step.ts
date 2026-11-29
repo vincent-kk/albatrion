@@ -241,8 +241,8 @@ function settle(
     isEffective = apply([{ path: resetPath, value: resetValue }], 'reset');
   } else if (
     operation.kind === 'push' ||
-    operation.kind === 'remove' ||
-    operation.kind === 'swap'
+    operation.kind === 'insert' ||
+    operation.kind === 'remove'
   ) {
     const path = pointer('', operation.path);
     const array = fields.find((field) => field.path === path);

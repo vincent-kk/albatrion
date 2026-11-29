@@ -1,7 +1,8 @@
 import { OutsideReferenceError } from './OutsideReferenceError';
 import { append } from './append';
+import { createSlot } from './createSlot';
 import { isArrayTemplate } from './isArrayTemplate';
-import type { Field, Operation } from './types';
+import type { ArrayEdit, Field } from './types';
 import { writeSource } from './writeSource';
 import type { WriteContext } from './writeSource';
 
@@ -9,14 +10,14 @@ import type { WriteContext } from './writeSource';
  * Edit array membership while carrying every surviving slot with its item.
  * @param root - Form root used for creating an array item.
  * @param array - Runtime field receiving the edit.
- * @param operation - Push, remove, or swap.
+ * @param operation - Push, insert, or remove.
  * @param context - Storage policy for a newly allocated item.
  * @returns True when the caller changed array membership or position.
  */
 export function editArray(
   root: Field,
   array: Field,
-  operation: Extract<Operation, { kind: 'push' | 'remove' | 'swap' }>,
+  operation: ArrayEdit,
   context: WriteContext,
 ): boolean {
   if (!isArrayTemplate(array.template))
@@ -26,42 +27,36 @@ export function editArray(
     0,
     Math.max(fixed, array.slot.itemCount ?? 0),
   );
-  if (operation.kind === 'push') {
-    if (!array.template.items)
-      throw new OutsideReferenceError('prefixItems: list tail');
-    writeSource(
-      root.slot,
-      root.template,
-      {
-        path: append(array.path, String(items.length)),
-        value: operation.value,
-      },
-      context,
+  const index = operation.kind === 'push' ? items.length : operation.index;
+  if (
+    !Number.isInteger(index) ||
+    index < 0 ||
+    index > items.length ||
+    (index === items.length && operation.kind === 'remove')
+  )
+    return false;
+  if (index < fixed)
+    throw new OutsideReferenceError('prefixItems: fixed position');
+  if (operation.kind === 'remove') items.splice(index, 1);
+  else {
+    const template = array.template.items;
+    if (!template) throw new OutsideReferenceError('prefixItems: list tail');
+    items.splice(
+      index,
+      0,
+      createSlot(template, context.allocate, context.lineage),
     );
-    return true;
-  }
-  if (operation.kind === 'remove') {
-    if (
-      !Number.isInteger(operation.index) ||
-      operation.index < 0 ||
-      operation.index >= items.length
-    )
-      return false;
-    if (operation.index < fixed)
-      throw new OutsideReferenceError('prefixItems: fixed position');
-    items.splice(operation.index, 1);
-  } else {
-    const first = items[operation.first];
-    const second = items[operation.second];
-    if (!first || !second || first === second) return false;
-    if (operation.first < fixed || operation.second < fixed)
-      throw new OutsideReferenceError('prefixItems: fixed position');
-    items[operation.first] = second;
-    items[operation.second] = first;
   }
   array.slot.itemCount = items.length;
   array.slot.children = new Map(
     items.map((item, index) => [String(index), item]),
   );
+  if (operation.kind !== 'remove')
+    writeSource(
+      root.slot,
+      root.template,
+      { path: append(array.path, String(index)), value: operation.value },
+      context,
+    );
   return true;
 }

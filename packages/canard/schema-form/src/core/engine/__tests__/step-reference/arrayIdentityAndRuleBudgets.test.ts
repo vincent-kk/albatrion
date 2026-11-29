@@ -39,7 +39,7 @@ it('a whole-array replacement keeps index identities', () => {
   expect(prepend.readings.get('/rows/1/note')?.output).toBe('NEW');
 });
 
-it('structural remove, push and swap preserve surviving item identities', () => {
+it('structural remove, push and insert preserve surviving item identities', () => {
   const loaded = editedRows();
   const id = loaded.readings.get('/rows/1/total')?.instance;
   const remove = step(rowsSchema, loaded.state, {
@@ -58,18 +58,21 @@ it('structural remove, push and swap preserve surviving item identities', () => 
     value: { cat: 'toy', qty: 1 },
   });
   expect(push.readings.get('/rows/1/note')?.output).toBe('NEW');
-  const swap = step(rowsSchema, push.state, {
-    kind: 'swap',
+  const inserted = step(rowsSchema, push.state, {
+    kind: 'insert',
     path: '/rows',
-    first: 0,
-    second: 1,
+    index: 0,
+    value: { cat: 'book', qty: 2 },
   });
-  expect(swap.calls).toEqual([]);
-  expect(swap.readings.get('/rows/1/total')).toMatchObject({
+  expect(inserted.calls.map(({ path, value }) => [path, value])).toEqual([
+    ['/rows/0/cat', 'book'],
+  ]);
+  expect(inserted.readings.get('/rows/1/total')).toMatchObject({
     instance: id,
     output: 7,
   });
-  expect(swap.readings.get('/rows/1/note')?.output).toBeUndefined();
+  expect(inserted.readings.get('/rows/1/note')?.output).toBeUndefined();
+  expect(inserted.readings.get('/rows/2/note')?.output).toBe('NEW');
 });
 
 it('generated same-declaration descendants exhaust lineage', () => {

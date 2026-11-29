@@ -90,8 +90,7 @@ it('preserves repeating-row overrides and the grand total', () => {
     },
     { path: '/rows/1/lineTotal', value: 40 },
     { kind: 'push', path: '/rows', value: { name: 'C', qty: 3, price: 5 } },
-    { kind: 'swap', path: '/rows', first: 0, second: 1 },
-    { kind: 'remove', path: '/rows', index: 1 },
+    { kind: 'remove', path: '/rows', index: 0 },
   ]);
   expect(run.saved).toEqual({
     grandTotal: 55,

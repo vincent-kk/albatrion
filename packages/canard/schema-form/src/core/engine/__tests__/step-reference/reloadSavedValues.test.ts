@@ -120,8 +120,7 @@ it('refills quantity and price and preserves the saved row and grand totals', ()
     { kind: 'push', path: '/rows', value: undefined },
     { path: '/currency', value: 'KRW' },
     { kind: 'push', path: '/rows', value: {} },
-    { kind: 'swap', path: '/rows', first: 0, second: 4 },
-    { path: '/rows/4/price', value: undefined },
+    { path: '/rows/0/price', value: undefined },
     { kind: 'remove', path: '/rows', index: 1 },
     { path: '/rows', value: [{ price: 1 }, { qty: 3 }] },
   ]);

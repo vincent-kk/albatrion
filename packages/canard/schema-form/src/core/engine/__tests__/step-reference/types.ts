@@ -256,6 +256,12 @@ export interface Write {
   merge?: true;
 }
 
+/** Structural membership edits that retain surviving item instances. */
+export type ArrayEdit =
+  | { kind: 'push'; path: string; value: Value }
+  | { kind: 'insert'; path: string; index: number; value: Value }
+  | { kind: 'remove'; path: string; index: number };
+
 /** A single operation, including order-sensitive array edits. */
 export type Settlement = (
   | Write
@@ -267,9 +273,7 @@ export type Settlement = (
     }
   | { kind: 'context'; value: FormContext }
   | { kind: 'reset'; path: string }
-  | { kind: 'push'; path: string; value: Value }
-  | { kind: 'remove'; path: string; index: number }
-  | { kind: 'swap'; path: string; first: number; second: number }
+  | ArrayEdit
 ) & {
   /** Write-specific override of the form default. */
   automatic?: 'on' | 'off';

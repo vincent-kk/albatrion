@@ -92,10 +92,10 @@ it('preserves fixed identities and allows edits in the declared homogeneous tail
   ).toThrow(new OutsideReferenceError('prefixItems: fixed position'));
   expect(() =>
     step(schema, loaded.state, {
-      kind: 'swap',
+      kind: 'insert',
       path: '/tup',
-      first: 1,
-      second: 2,
+      index: 1,
+      value: 8,
     }),
   ).toThrow(new OutsideReferenceError('prefixItems: fixed position'));
   const tail = step(schema, pushed.state, {
