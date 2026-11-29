@@ -77,3 +77,22 @@ describe.each([
     );
   },
 );
+
+describe('a firing whose handler returns a reserved address', () => {
+  it('discards every write of a firing whose handler returns a reserved address and keeps other firings', () => {
+    const view = makeInjectionView(true, [
+      () => ({ '/before': 1, '/x/@': 2, '/x/*': 3, '/after': 4 }),
+      () => ({ '/other': 5 }),
+    ]);
+    const layer = collectInjects(makeReactionView(), view);
+    const { writes, evaluations } = layer.collectWrites();
+    expect(writes).toHaveLength(1);
+    expect(writes[0].target).toEqual({ segments: ['other'] });
+    expect(evaluations).toHaveLength(2);
+    expect(evaluations[0].error).toMatchObject({
+      code: FormErrorCode.InjectTargetMissing,
+      details: { path: '/x/@' },
+    });
+    expect(evaluations[1].error).toBeUndefined();
+  });
+});
