@@ -42,7 +42,6 @@ export function retire(
   for (const field of fields) {
     const { slot } = field;
     const isLive = snapshot.readings.get(field.path)?.isLive === true;
-    slot.lineage = new Map();
     if (isLive) {
       live.add(slot.id);
       if (

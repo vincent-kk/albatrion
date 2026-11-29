@@ -1,9 +1,11 @@
 import { OutsideReferenceError } from './OutsideReferenceError';
+import { append } from './append';
 import { createSlot } from './createSlot';
 import { listFields } from './listFields';
 import { solve } from './solve';
-import type { SolveContext, Solved } from './solve';
-import type { Lineage, Slot, Template } from './types';
+import type { LoopBudget, SolveContext, Solved } from './solve';
+import { chargeMaterialization } from './solveLayout/chargeMaterialization';
+import type { Field, Lineage, Slot, Template } from './types';
 
 /**
  * Give arrays supplied by formulas enough slots for their item declarations.
@@ -12,6 +14,9 @@ import type { Lineage, Slot, Template } from './types';
  * @param context - Snapshot inputs held for the whole Solve.
  * @param allocate - Stable allocator used in canonical path order.
  * @param lineage - Effective reaction counts that led to this Solve.
+ * @param counts - Reaction charges held throughout this settlement.
+ * @param expansions - Array expansions held throughout this Solve.
+ * @param loopBudget - Changed loop evaluations across this Solve's layouts.
  * @returns Final observation with enough slots for every computed array.
  */
 export function solveLayout(
@@ -20,11 +25,13 @@ export function solveLayout(
   context: SolveContext,
   allocate: () => number,
   lineage: Lineage,
+  counts: Map<string, number>,
+  expansions = new Map<number, number>(),
+  loopBudget: LoopBudget = new Map(),
 ): Solved {
-  const expansions = new Map<number, number>();
   for (;;) {
     const fields = listFields(template, root);
-    const result = solve(fields, context);
+    const result = solve(fields, context, loopBudget);
     if (result.error) return result;
     let hasExpanded = false;
     for (const field of fields) {
@@ -54,13 +61,39 @@ export function solveLayout(
         }
       }
       expansions.set(field.slot.id, count);
-      for (let index = field.children.length; index < requested; index++)
-        field.slot.children.set(
-          String(index),
-          createSlot(items, allocate, lineage),
-        );
+      const demand = result.projection.shapeDemands.get(field.slot.id);
+      const isRecursive = demand !== undefined && repeats(field, items);
+      for (let index = field.children.length; index < requested; index++) {
+        const name = String(index);
+        let itemLineage = lineage;
+        if (isRecursive) {
+          const path = append(field.path, name);
+          const charged = chargeMaterialization(
+            field,
+            path,
+            demand,
+            counts,
+            lineage,
+          );
+          if (charged.error) return { ...result, error: charged.error };
+          itemLineage = charged.lineage;
+        }
+        field.slot.children.set(name, createSlot(items, allocate, itemLineage));
+      }
       hasExpanded = true;
     }
     if (!hasExpanded) return result;
   }
+}
+
+/**
+ * Check whether a new array item returns to a template on the actual ancestor chain.
+ * @param field - Expanding array occurrence.
+ * @param items - Template of the newly requested item.
+ * @returns Whether this materialization repeats a shape on the chain.
+ */
+function repeats(field: Field, items: Template): boolean {
+  for (let owner: Field | undefined = field; owner; owner = owner.parent)
+    if (owner.template === items) return true;
+  return false;
 }

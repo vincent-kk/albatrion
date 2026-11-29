@@ -4,7 +4,7 @@ import { declarations } from './declarations';
 import type { initialSources } from './initialSources';
 import { keptSource } from './keptSource';
 import { project } from './project';
-import type { Contribution, Effects, Projection } from './project';
+import type { Computed, Contribution, Effects, Projection } from './project';
 import { readAddress } from './readAddress';
 import { readProjection } from './readProjection';
 import { same } from './same';
@@ -57,6 +57,9 @@ export interface SolveContext {
   trace?: TraceListener;
 }
 
+/** Last distinct input tuple and spent evaluations of a loop member in this Solve. */
+export type LoopBudget = Map<string, { inputs: Value[]; count: number }>;
+
 /** Provisional results and the final fixed-point observation. */
 export interface Solved {
   /** Gate and derived registers over the same form. */
@@ -71,17 +74,20 @@ export interface Solved {
  * Compute only state-type effects to a compatible-order fixed point.
  * @param fields - Source tree addressed in its current layout.
  * @param context - Fixed memory and write facts for this Solve.
+ * @param budget - Loop evaluations across the layouts visited by this Solve.
  * @returns Settled projection, or the last complete sweeps of the exhausted components.
  */
-export function solve(fields: Field[], context: SolveContext): Solved {
+export function solve(
+  fields: Field[],
+  context: SolveContext,
+  budget: LoopBudget = new Map(),
+): Solved {
   const rules = declarations(fields);
   const effects: Effects = {
     gates: new Map(),
     computed: new Map(),
     undecidedDirectStartsLive: context.undecidedDirectStartsLive,
   };
-  const previousInputs = new Map<number, Value>();
-  const counts = new Map<number, number>();
   let projection = project(fields, effects);
 
   const dependencies = withVirtualDependencies(rules, fields);
@@ -236,7 +242,7 @@ export function solve(fields: Field[], context: SolveContext): Solved {
         computed !== undefined && load
           ? load.combine(field.path, computed)
           : computed;
-      const next = {
+      const next: Computed = {
         key,
         value: givesDefault
           ? load.read(field.path)
@@ -332,7 +338,22 @@ export function solve(fields: Field[], context: SolveContext): Solved {
           });
         }
       }
-      return { instance: target.slot.id, facets: patch.facets, isLive };
+      return {
+        instance: target.slot.id,
+        facets: patch.facets,
+        isLive,
+        ...(isLive
+          ? {
+              admission: {
+                declaration: order,
+                schemaPath:
+                  active?.schemaPath ??
+                  condition.schemaPath ??
+                  target.template.schemaPath,
+              },
+            }
+          : {}),
+      };
     });
   }
 
@@ -352,10 +373,16 @@ export function solve(fields: Field[], context: SolveContext): Solved {
    * @returns Whether this is its 51st charged evaluation.
    */
   function exceeded(index: number, inputs: Value[]): boolean {
-    if (same(previousInputs.get(index), inputs)) return false;
-    previousInputs.set(index, inputs);
-    const count = (counts.get(index) ?? 0) + 1;
-    counts.set(index, count);
+    const rule = rules[index];
+    const target =
+      rule.kind === 'gate'
+        ? (rule.branches[0][0]?.field ?? rule.field)
+        : rule.field;
+    const key = target.slot.id + ':' + rule.order;
+    const previous = budget.get(key);
+    if (previous && same(previous.inputs, inputs)) return false;
+    const count = (previous?.count ?? 0) + 1;
+    budget.set(key, { inputs, count });
     return count > 50;
   }
 }

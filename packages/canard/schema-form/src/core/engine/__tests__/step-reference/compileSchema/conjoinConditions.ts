@@ -15,6 +15,7 @@ export function conjoinConditions(
   const paths: string[] = [];
   const predicates = bind(conditions);
   return {
+    schemaPath: conditions.at(-1)?.schemaPath,
     paths,
     run: (values, evaluate) => predicates.every((run) => run(values, evaluate)),
   };

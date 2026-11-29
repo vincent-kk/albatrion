@@ -27,6 +27,7 @@ import { same } from './same';
 import type { SettlementWork } from './settleInput/SettlementWork';
 import { applyInputWrites } from './settleInput/applyInputWrites';
 import { chooseNextDefault } from './settleInput/chooseNextDefault';
+import { clearLineages } from './settleInput/clearLineages';
 import { createFailureTracker } from './settleInput/createFailureTracker';
 import { finishInteractionCommit } from './settleInput/finishInteractionCommit';
 import { readAlignedSnapshot } from './settleInput/readAlignedSnapshot';
@@ -148,6 +149,7 @@ export function settleInput(
     refreshed,
     memory,
     allocate,
+    counts,
     automatic,
     solveContext: {
       keys: memory.keys,
@@ -419,6 +421,7 @@ export function settleInput(
     recordFailure,
   );
   pruneCapacity(listFields(template, sources));
+  clearLineages(sources);
   const committed = last.projection.readings;
   for (const [path, reading] of project(
     listFields(template, sources),
@@ -457,6 +460,7 @@ export function settleInput(
    * @returns The first solved state and the operation's diagnostics.
    */
   function fallback(error: NonNullable<Result['error']>): Result {
+    clearLineages(firstState.sources);
     return finishInteractionCommit(
       template,
       { ...checkpoint, error },

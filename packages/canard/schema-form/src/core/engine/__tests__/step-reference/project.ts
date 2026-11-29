@@ -6,7 +6,15 @@ import { isRecord } from './isRecord';
 import { keptSource } from './keptSource';
 import { projectOutput } from './projectOutput';
 import { readInput } from './readInput';
-import type { Facets, Field, Key, Kind, Reading, Value } from './types';
+import type {
+  Facets,
+  Field,
+  Key,
+  Kind,
+  MaterializationDemand,
+  Reading,
+  Value,
+} from './types';
 
 /** Contribution evaluated by a gate, in field-value form. */
 export interface Contribution {
@@ -16,6 +24,8 @@ export interface Contribution {
   facets: Facets;
   /** Selected liveness, when the declaration sets it. */
   isLive?: boolean;
+  /** Authored authority for granting participation. */
+  admission?: MaterializationDemand;
 }
 
 /** A selected formula's current value on one field. */
@@ -54,6 +64,8 @@ export interface Projection {
   raw: Map<number, Value>;
   /** Lengths admitted by this Solve, including formula-provided shape. */
   arraySizes: Map<number, number>;
+  /** Selected declarations supplying provisional shape, keyed by slot. */
+  shapeDemands: Map<number, MaterializationDemand>;
   /** Addresses of source-less tuple views at this layout. */
   virtualPaths: Set<string>;
 }
@@ -78,6 +90,7 @@ const allKinds: readonly Kind[] = [
 export function project(fields: Field[], effects: Effects): Projection {
   const selected = new Map<number, Facets>();
   const lives = new Map<number, boolean>();
+  const admissions = new Map<number, MaterializationDemand>();
   for (const field of fields) {
     selected.set(field.slot.id, {
       ...field.template.base,
@@ -91,7 +104,7 @@ export function project(fields: Field[], effects: Effects): Projection {
   }
   const gates = [...effects.gates].sort(([left], [right]) => left - right);
   for (const [, contributions] of gates) {
-    for (const { instance, facets, isLive } of contributions) {
+    for (const { instance, facets, isLive, admission } of contributions) {
       const target = selected.get(instance);
       if (target) {
         const {
@@ -151,6 +164,7 @@ export function project(fields: Field[], effects: Effects): Projection {
           ];
       }
       if (isLive !== undefined) lives.set(instance, isLive);
+      if (admission) admissions.set(instance, admission);
     }
   }
   const projection: Projection = {
@@ -160,6 +174,7 @@ export function project(fields: Field[], effects: Effects): Projection {
     base: new Map(),
     raw: new Map(),
     arraySizes: new Map(),
+    shapeDemands: new Map(),
     virtualPaths: new Set(),
   };
   for (const { instance, result } of effects.computed.values()) {
@@ -192,7 +207,7 @@ export function project(fields: Field[], effects: Effects): Projection {
   function visit(
     field: Field,
     admitted: boolean,
-    inherited?: { value: Value },
+    inherited?: { value: Value; demand?: MaterializationDemand },
   ): Reading {
     const { id, raw } = field.slot;
     const facets = selected.get(id) ?? {};
@@ -229,6 +244,19 @@ export function project(fields: Field[], effects: Effects): Projection {
       isLive && ((acceptsObject && fitsObject) || (acceptsArray && fitsArray));
     const isDerivedBase =
       derived?.isFormula === true || inherited !== undefined;
+    const formulaDemand = derived?.isFormula
+      ? {
+          declaration: derived.key.declaration,
+          schemaPath:
+            facets.derived?.expression.schemaPath ?? field.template.schemaPath,
+        }
+      : inherited?.demand;
+    const demand =
+      input !== undefined &&
+      ((acceptsObject && fitsObject) || (acceptsArray && fitsArray))
+        ? (formulaDemand ?? admissions.get(id))
+        : admissions.get(id);
+    if (isLive && demand) projection.shapeDemands.set(id, demand);
     const count = acceptsArray && Array.isArray(input) ? input.length : 0;
     if (isLive && acceptsArray) projection.arraySizes.set(id, count);
     const reading: Reading = {
@@ -254,7 +282,9 @@ export function project(fields: Field[], effects: Effects): Projection {
       return visit(
         child,
         admitsChildren && (!acceptsArray || index < Math.max(fixed, count)),
-        isDerivedBase ? { value: childValue } : undefined,
+        isDerivedBase
+          ? { value: childValue, demand: formulaDemand }
+          : undefined,
       );
     });
     if (field.template.virtualMembers) return reading;

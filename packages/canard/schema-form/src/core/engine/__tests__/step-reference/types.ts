@@ -315,6 +315,14 @@ export interface Switches {
   inactiveResolvers?: ReadonlyMap<number, readonly InactiveResolver[]>;
 }
 
+/** Selected declaration that demands the materialization of a recursive field. */
+export interface MaterializationDemand {
+  /** Authored declaration identity shared by recursive occurrences. */
+  declaration: number;
+  /** Location of the declaring condition or formula. */
+  schemaPath: string;
+}
+
 /** Authored declaration and runtime occurrence that used the budget. */
 export interface Member {
   /** Address at detection. */
@@ -323,6 +331,8 @@ export interface Member {
   instance: number;
   /** Declaration order distinguishing rules sharing a field. */
   declaration: number;
+  /** Authored location of the declaration, when reported by shape admission. */
+  schemaPath?: string;
 }
 
 /** One actual invocation of a change-type handler, including discarded work. */
@@ -352,7 +362,10 @@ export interface Result {
   /** Edge reports for this operation, independent of its persistent state. */
   failures?: DeclarationFailure[];
   /** Budget phase and canonical members, if settlement exhausted it. */
-  error?: { kind: 'solve' | 'default' | 'inject'; members: Member[] };
+  error?: {
+    kind: 'solve' | 'default' | 'inject' | 'materialize';
+    members: Member[];
+  };
   /** Errors raised by individual settlements, in call order at the batch edge. */
   errors?: NonNullable<Result['error']>[];
   /** Non-fatal diagnostics reported at the same edge as the operation. */

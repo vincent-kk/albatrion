@@ -26,6 +26,8 @@ interface Input {
   memory: State['memory'];
   /** Allocates new or revived lifetimes. */
   allocate: () => number;
+  /** Reaction counts held for the entire settlement. */
+  counts: Map<string, number>;
   /** Whether this operation materializes automatic writes. */
   automatic: 'on' | 'off';
 }
@@ -45,6 +47,7 @@ export function solveInputLayout(work: SettlementWork, input: Input): Solved {
     refreshed,
     startByInstance,
     memory,
+    counts,
     automatic,
   } = input;
   work.fields = listFields(template, sources);
@@ -66,6 +69,7 @@ export function solveInputLayout(work: SettlementWork, input: Input): Solved {
     },
     allocate,
     work.lineage,
+    counts,
   );
   if (solved.error) return solved;
   work.fields = listFields(template, sources);

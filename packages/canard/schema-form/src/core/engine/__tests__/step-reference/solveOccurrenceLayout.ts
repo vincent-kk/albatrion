@@ -1,8 +1,9 @@
 import { createSlot } from './createSlot';
 import { isRecord } from './isRecord';
 import { listFields } from './listFields';
-import type { SolveContext, Solved } from './solve';
+import type { LoopBudget, SolveContext, Solved } from './solve';
 import { solveLayout } from './solveLayout';
+import { chargeMaterialization } from './solveLayout/chargeMaterialization';
 import { switchItemFold } from './switchItemFold';
 import type { Lineage, Slot, Template } from './types';
 
@@ -13,6 +14,7 @@ import type { Lineage, Slot, Template } from './types';
  * @param context - Inputs shared by the entire Solve.
  * @param allocate - Stable allocator for newly demanded slots.
  * @param lineage - Reaction counts inherited by shape created during this Solve.
+ * @param counts - Charges carried for the whole settlement.
  * @returns Settled shape or the first exhausted expansion.
  */
 export function solveOccurrenceLayout(
@@ -21,9 +23,21 @@ export function solveOccurrenceLayout(
   context: SolveContext,
   allocate: () => number,
   lineage: Lineage,
+  counts: Map<string, number>,
 ): Solved {
-  for (let expansions = 0; ; expansions++) {
-    const result = solveLayout(template, root, context, allocate, lineage);
+  const expansions = new Map<number, number>();
+  const loopBudget: LoopBudget = new Map();
+  for (;;) {
+    const result = solveLayout(
+      template,
+      root,
+      context,
+      allocate,
+      lineage,
+      counts,
+      expansions,
+      loopBudget,
+    );
     if (result.error) return result;
     const fields = listFields(template, root);
     const switched = fields.filter((field) =>
@@ -34,38 +48,32 @@ export function solveOccurrenceLayout(
         lineage,
       ),
     );
-    const pending = switched.length
-      ? []
-      : fields.filter((field) => {
-          if (!('pendingChildren' in field.slot)) return false;
-          const { projection } = result;
-          if (!projection.readings.get(field.path)?.isLive) return false;
-          const input =
-            projection.computed.get(field.slot.id)?.value ??
-            projection.base.get(field.slot.id);
-          return (
-            field.template.active !== undefined ||
-            !field.template.isBase ||
-            isRecord(input) ||
-            Array.isArray(input)
-          );
-        });
-    if (!pending.length && !switched.length) return result;
-    if (expansions === 50)
-      return {
-        ...result,
-        error: {
-          kind: 'solve',
-          members: [...pending, ...switched].map(
-            ({ path, slot, template }) => ({
-              path,
-              instance: slot.instance,
-              declaration: template.order,
-            }),
-          ),
-        },
-      };
-    for (const { template, slot } of pending)
-      createSlot(template, allocate, lineage, slot);
+    if (switched.length > 0) continue;
+    let hasExpanded = false;
+    for (const field of fields) {
+      const { path, slot, parent } = field;
+      if (
+        !('pendingChildren' in slot) ||
+        !result.projection.readings.get(path)?.isLive
+      )
+        continue;
+      const demand = result.projection.shapeDemands.get(slot.id);
+      const supplied = isRecord(slot.raw) || Array.isArray(slot.raw);
+      if (!supplied && !demand) continue;
+      if (!supplied && demand) {
+        const charged = chargeMaterialization(
+          parent ?? field,
+          path,
+          demand,
+          counts,
+          lineage,
+        );
+        if (charged.error) return { ...result, error: charged.error };
+        slot.lineage = charged.lineage;
+      }
+      createSlot(field.template, allocate, slot.lineage, slot);
+      hasExpanded = true;
+    }
+    if (!hasExpanded) return result;
   }
 }
