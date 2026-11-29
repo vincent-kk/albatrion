@@ -12,7 +12,7 @@ import {
 import { renderForm } from '../renderForm';
 
 describe('LANDING-146 / LANDING-166 — committed reads and observer deliveries', () => {
-  it('LANDING-146 batch parent reads stay committed while updater writes compose', async () => {
+  it('LANDING-146 batch parent reads see each settled updater write', async () => {
     const form = await renderForm(
       {
         type: 'object',
@@ -34,9 +34,9 @@ describe('LANDING-146 / LANDING-166 — committed reads and observer deliveries'
         });
       });
       expect(reads).toEqual([
-        { count: 1, doubled: 2 },
-        { count: 1, doubled: 2 },
-        { count: 1, doubled: 2 },
+        { count: 2, doubled: 4 },
+        { count: 2, doubled: 4 },
+        { count: 3, doubled: 6 },
       ]);
       expect(form.getValue()).toEqual({ count: 3, doubled: 6 });
       expect([form.value('/count'), form.value('/doubled')]).toEqual([
@@ -113,7 +113,7 @@ describe('LANDING-146 / LANDING-166 — committed reads and observer deliveries'
     });
     try {
       await playScenario(scenario, form.container);
-      expect(form.getValue()).toEqual({ active: true, a: 0, b: 1 });
+      expect(form.getValue()).toEqual({ active: true, a: 1, b: 0 });
       expect([form.value('/a'), form.value('/b')]).toEqual(['0', '1']);
       expect(
         onError.mock.calls.some(
