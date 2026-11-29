@@ -22,16 +22,34 @@ export function compareDefault(
 ): void {
   const [fields, solved, start, installedPositions, marks, load] = input;
   const baseline = readBaseline(fields, start);
-  const current = readBaseline(fields, new Map(
-    [...solved.projection.bySlot.values()].map((reading) => [reading.instance, reading]),
-  ));
-  const fillable = pendingDefaults(fields, solved, new Map(), new Set(), new Set(), load?.covers);
+  const current = readBaseline(
+    fields,
+    new Map(
+      [...solved.projection.bySlot.values()].map((reading) => [
+        reading.instance,
+        reading,
+      ]),
+    ),
+  );
+  const fillable = pendingDefaults(
+    fields,
+    solved,
+    new Map(),
+    new Set(),
+    new Set(),
+    load?.covers,
+  );
   const selections = defaultDependencies(fields);
   const view: SolvedView = {
     ...current,
-    defaultPlaces: fillable.flatMap((field) => readDefaultPlace(field, solved, load) ?? []),
+    defaultPlaces: fillable.flatMap(
+      (field) => readDefaultPlace(field, solved, load) ?? [],
+    ),
     latentDefaultPlaces: fillable
-      .filter(({ template, path }) => template.base.defaultValue !== undefined || selections.has(path))
+      .filter(
+        ({ template, path }) =>
+          template.base.defaultValue !== undefined || selections.has(path),
+      )
       .map((field) => ({
         path: readFieldPath(field),
         slot: String(field.slot.id),
@@ -45,18 +63,34 @@ export function compareDefault(
   const defaultMarks = new Set([...marks].map(String));
   const installed = new Set([...installedPositions].map(String));
   const loadScope = readLoadScope(fields, load);
-  const actual = selectDefault(view, baseline, defaultMarks, installed, loadScope);
+  const actual = selectDefault(
+    view,
+    baseline,
+    defaultMarks,
+    installed,
+    loadScope,
+  );
   const place = expected && readDefaultPlace(expected.field, solved, load);
-  expect(actual).toEqual(place && {
-    target: { path: place.path },
-    value: place.value,
-    mode: 'fill',
-    origin: { kind: 'default', slot: place.slot, rule: place.rule },
-  });
-  expect(selectDefault({
-    ...view,
-    defaultPlaces: [...view.defaultPlaces].reverse(),
-    latentDefaultPlaces: [...view.latentDefaultPlaces].reverse(),
-    defaultDependencies: [...view.defaultDependencies].reverse(),
-  }, baseline, defaultMarks, installed, loadScope)).toEqual(actual);
+  expect(actual).toEqual(
+    place && {
+      target: { path: place.path },
+      value: place.value,
+      mode: 'fill',
+      origin: { kind: 'default', slot: place.slot, rule: place.rule },
+    },
+  );
+  expect(
+    selectDefault(
+      {
+        ...view,
+        defaultPlaces: [...view.defaultPlaces].reverse(),
+        latentDefaultPlaces: [...view.latentDefaultPlaces].reverse(),
+        defaultDependencies: [...view.defaultDependencies].reverse(),
+      },
+      baseline,
+      defaultMarks,
+      installed,
+      loadScope,
+    ),
+  ).toEqual(actual);
 }

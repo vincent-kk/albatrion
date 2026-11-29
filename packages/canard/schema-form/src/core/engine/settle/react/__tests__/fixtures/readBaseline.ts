@@ -1,4 +1,7 @@
-import type { Field, Reading } from '../../../../__tests__/step-reference/types';
+import type {
+  Field,
+  Reading,
+} from '../../../../__tests__/step-reference/types';
 import type { FieldReading, SolvedBaseline } from '../../../types/solvedState';
 import { readFieldPath } from './readFieldPath';
 import { toModelValue } from './toModelValue';
@@ -29,7 +32,10 @@ export function readBaseline(
       value: toModelValue(reading.value),
       output: toModelValue(reading.output),
       injectDeclarations: reading.handlers?.map(String) ?? [],
-      departure: { hasOwnSetting: false, declaration: String(field.template.order) },
+      departure: {
+        hasOwnSetting: false,
+        declaration: String(field.template.order),
+      },
       context: {
         dataPath: field.path,
         schemaPath: field.template.schemaPath,

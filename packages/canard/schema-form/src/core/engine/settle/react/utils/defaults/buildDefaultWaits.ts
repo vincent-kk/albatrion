@@ -1,4 +1,7 @@
-import type { DefaultDependency, LatentDefaultPlace } from '../../../types/solvedState';
+import type {
+  DefaultDependency,
+  LatentDefaultPlace,
+} from '../../../types/solvedState';
 
 /**
  * Build the pending-place wait graph, including ancestor selectors and fills.
@@ -12,7 +15,8 @@ export function buildDefaultWaits(
 ): ReadonlyMap<string, ReadonlySet<string>> {
   const placesAt = new Map<string, string[]>();
   const selectorsAt = new Map<string, DefaultDependency[]>();
-  for (const [slot, path] of pending) appendAt(placesAt, JSON.stringify(path), slot);
+  for (const [slot, path] of pending)
+    appendAt(placesAt, JSON.stringify(path), slot);
   for (const dependency of dependencies)
     if (pending.has(dependency.prerequisiteSlot))
       appendAt(selectorsAt, JSON.stringify(dependency.waiting), dependency);

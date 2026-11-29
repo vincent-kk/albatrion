@@ -29,10 +29,14 @@ export function isDefaultPending(
   load: LoadProtection | undefined,
 ): boolean {
   if (defaultMarks.has(slot)) return false;
-  const isLoading = load?.scopes.some((scope) =>
-    scope.length <= path.length && scope.every((token, index) => token === path[index]),
+  const isLoading = load?.scopes.some(
+    (scope) =>
+      scope.length <= path.length &&
+      scope.every((token, index) => token === path[index]),
   );
   if (isLoading) return true;
-  return !installedPositions.has(slot) &&
-    (instance === undefined || !baseline.fields.has(instance));
+  return (
+    !installedPositions.has(slot) &&
+    (instance === undefined || !baseline.fields.has(instance))
+  );
 }

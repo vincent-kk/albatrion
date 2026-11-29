@@ -1,0 +1,27 @@
+import { stableEquals } from '@winglet/common-utils/object';
+
+import type { CollectInjects } from '../../../types/reactions';
+import { compareReactionOrder } from '../order/compareReactionOrder';
+import { invokeInjectLayer } from './invokeInjectLayer';
+
+/**
+ * Plan a single injection layer and leave invocation to the charging operation.
+ * @param seen - Baseline last observed by this layer, scoped for initialization.
+ * @param view - Complete solution after the operation's current defaults.
+ * @returns Ordered charge keys and an invocation for the authorized layer.
+ */
+export const collectInjects: CollectInjects = (seen, view) => {
+  const firing = view.injects
+    .filter(({ rule }) => {
+      const previous = seen.fields.get(rule.instance);
+      return (
+        !previous?.injectDeclarations.includes(rule.declaration) ||
+        !stableEquals(previous.output, view.fields.get(rule.instance)?.output)
+      );
+    })
+    .sort(compareReactionOrder);
+  return {
+    firings: firing.map(({ rule }) => rule),
+    collectWrites: () => invokeInjectLayer(firing, view.fields),
+  };
+};

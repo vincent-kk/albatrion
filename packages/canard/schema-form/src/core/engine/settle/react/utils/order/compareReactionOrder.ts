@@ -16,8 +16,13 @@ interface ReactionOrder {
  * @param right - Second default place or handler attachment.
  * @returns Negative when left precedes right, positive when right precedes left, or zero.
  */
-export function compareReactionOrder(left: ReactionOrder, right: ReactionOrder): number {
-  return comparePosition(left.order, right.order) ||
+export function compareReactionOrder(
+  left: ReactionOrder,
+  right: ReactionOrder,
+): number {
+  return (
+    comparePosition(left.order, right.order) ||
     left.preorder - right.preorder ||
-    comparePosition(left.arrayPositions, right.arrayPositions);
+    comparePosition(left.arrayPositions, right.arrayPositions)
+  );
 }

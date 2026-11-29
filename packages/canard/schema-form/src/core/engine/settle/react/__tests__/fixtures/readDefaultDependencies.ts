@@ -1,8 +1,7 @@
 import { atOrBelow } from '../../../../__tests__/step-reference/atOrBelow';
-import { defaultDependencies } from '../../../../__tests__/step-reference/defaultDependencies';
+import type { defaultDependencies } from '../../../../__tests__/step-reference/defaultDependencies';
 import type { Field } from '../../../../__tests__/step-reference/types';
 import type { DefaultDependency } from '../../../types/solvedState';
-
 import { readFieldPath } from './readFieldPath';
 
 /**
@@ -20,13 +19,18 @@ export function readDefaultDependencies(
     if (!inputs) return [];
     return fields.flatMap((prerequisite) => {
       for (const input of inputs)
-        if (atOrBelow(input, prerequisite.path) || atOrBelow(prerequisite.path, input))
-          return [{
-            waiting: readFieldPath(waiting),
-            waitingSlot: String(waiting.slot.id),
-            prerequisite: readFieldPath(prerequisite),
-            prerequisiteSlot: String(prerequisite.slot.id),
-          }];
+        if (
+          atOrBelow(input, prerequisite.path) ||
+          atOrBelow(prerequisite.path, input)
+        )
+          return [
+            {
+              waiting: readFieldPath(waiting),
+              waitingSlot: String(waiting.slot.id),
+              prerequisite: readFieldPath(prerequisite),
+              prerequisiteSlot: String(prerequisite.slot.id),
+            },
+          ];
       return [];
     });
   });

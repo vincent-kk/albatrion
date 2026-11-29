@@ -5,7 +5,6 @@ import { selectedContainer } from '../../../../__tests__/step-reference/selected
 import type { Solved } from '../../../../__tests__/step-reference/solve';
 import type { Field } from '../../../../__tests__/step-reference/types';
 import type { DefaultPlace } from '../../../types/solvedState';
-
 import { readFieldPath } from './readFieldPath';
 import { toModelValue } from './toModelValue';
 
@@ -32,7 +31,11 @@ export function readDefaultPlace(
     ? entries !== undefined &&
       !same(
         reading.output,
-        initial.defaultWrite(field.path, entries, keptSource(slot, true, selectedContainer(reading.types))),
+        initial.defaultWrite(
+          field.path,
+          entries,
+          keptSource(slot, true, selectedContainer(reading.types)),
+        ),
       )
     : !same(reading.output, value);
   return {

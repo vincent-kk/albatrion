@@ -16,7 +16,10 @@ export function readLoadScope(
   if (!load) return undefined;
   return {
     scopes: fields
-      .filter(({ path, parent }) => load.covers(path) && (!parent || !load.covers(parent.path)))
+      .filter(
+        ({ path, parent }) =>
+          load.covers(path) && (!parent || !load.covers(parent.path)),
+      )
       .map(readFieldPath),
     anchors: [],
   };

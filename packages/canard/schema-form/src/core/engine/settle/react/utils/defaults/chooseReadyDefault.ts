@@ -1,5 +1,4 @@
 import type { DefaultPlace } from '../../../types/solvedState';
-
 import { compareReactionOrder } from '../order/compareReactionOrder';
 
 /**
@@ -16,7 +15,10 @@ export function chooseReadyDefault(
   const candidateSlots = new Set(candidates.map(({ slot }) => slot));
   return [...candidates].sort(compareReactionOrder).find(({ slot }) => {
     for (const prerequisite of reachable(slot))
-      if (candidateSlots.has(prerequisite) && !reachable(prerequisite).has(slot))
+      if (
+        candidateSlots.has(prerequisite) &&
+        !reachable(prerequisite).has(slot)
+      )
         return false;
     return true;
   });
@@ -31,7 +33,8 @@ export function chooseReadyDefault(
     if (known) return known;
     const visited = new Set(waits.get(slot));
     for (const next of visited)
-      for (const prerequisite of waits.get(next) ?? []) visited.add(prerequisite);
+      for (const prerequisite of waits.get(next) ?? [])
+        visited.add(prerequisite);
     reachableBySlot.set(slot, visited);
     return visited;
   }

@@ -1,5 +1,4 @@
 import type { SelectDefault } from '../../../types/reactions';
-
 import { buildDefaultWaits } from './buildDefaultWaits';
 import { chooseReadyDefault } from './chooseReadyDefault';
 import { isDefaultPending } from './isDefaultPending';
@@ -13,7 +12,13 @@ import { isDefaultPending } from './isDefaultPending';
  * @param load - Scope where even established lifetimes are initialized.
  * @returns One fill, or undefined if no default would change the solution.
  */
-export const selectDefault: SelectDefault = (view, baseline, defaultMarks, installedPositions, load) => {
+export const selectDefault: SelectDefault = (
+  view,
+  baseline,
+  defaultMarks,
+  installedPositions,
+  load,
+) => {
   const proposals = view.defaultPlaces.filter((place) =>
     isDefaultPending(
       { path: place.path, slot: place.slot, instance: place.rule.instance },
@@ -24,20 +29,31 @@ export const selectDefault: SelectDefault = (view, baseline, defaultMarks, insta
     ),
   );
   const candidates = proposals.filter(({ isEffective }) => isEffective);
-  const place = candidates.length < 2
-    ? candidates[0]
-    : chooseReadyDefault(
-      candidates,
-      buildDefaultWaits(
-        new Map([
-          ...view.latentDefaultPlaces
-            .filter((place) => place.isEmpty && isDefaultPending(place, baseline, defaultMarks, installedPositions, load))
-            .map(({ slot, path }) => [slot, path] as const),
-          ...proposals.map(({ slot, path }) => [slot, path] as const),
-        ]),
-        view.defaultDependencies,
-      ),
-    );
+  const place =
+    candidates.length < 2
+      ? candidates[0]
+      : chooseReadyDefault(
+          candidates,
+          buildDefaultWaits(
+            new Map([
+              ...view.latentDefaultPlaces
+                .filter(
+                  (place) =>
+                    place.isEmpty &&
+                    isDefaultPending(
+                      place,
+                      baseline,
+                      defaultMarks,
+                      installedPositions,
+                      load,
+                    ),
+                )
+                .map(({ slot, path }) => [slot, path] as const),
+              ...proposals.map(({ slot, path }) => [slot, path] as const),
+            ]),
+            view.defaultDependencies,
+          ),
+        );
   if (!place) return undefined;
   return {
     target: { path: place.path },
