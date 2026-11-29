@@ -1,0 +1,67 @@
+import { expect, it } from 'vitest';
+
+import { observeEdge } from './observeEdge';
+import { play } from './play';
+import { step } from './step';
+
+it('observes the net changed paths and root delivery of a batch', () => {
+  const schema = { properties: { a: {}, b: {} } };
+  const before = play(schema, { a: 0, b: 0 });
+  const after = step(schema, before.state, {
+    kind: 'batch',
+    writes: [
+      { path: '/a', value: 1 },
+      { path: '/b', value: 2 },
+      { path: '/a', value: 0 },
+    ],
+  });
+  expect(observeEdge(before.state, after)).toEqual({
+    values: ['', '/b'],
+    liveness: [],
+    types: [],
+    onChangeCount: 1,
+  });
+  expect(observeEdge(after.state, after).onChangeCount).toBe(0);
+});
+
+it('observes liveness and type changes without a root output change', () => {
+  const schema = {
+    properties: {
+      box: {
+        properties: { n: { type: ['string', 'number'] } },
+        allOf: [
+          {
+            controls: { active: '@.open === true' },
+            properties: { n: { type: 'number' }, extra: {} },
+          },
+        ],
+      },
+    },
+  };
+  const before = play(schema, {});
+  const after = step(schema, before.state, {
+    kind: 'context',
+    value: { open: true },
+  });
+  expect(observeEdge(before.state, after)).toEqual({
+    values: [],
+    liveness: ['/box/extra'],
+    types: ['/box/n'],
+    onChangeCount: 0,
+  });
+});
+
+it('observes the final output of a listener chain from its original boundary', () => {
+  const schema = { properties: { a: {}, b: {} } };
+  const before = play(schema, { a: 0, b: 0 });
+  const caller = step(schema, before.state, { path: '/a', value: 1 });
+  expect(observeEdge(before.state, caller).values).toEqual(['', '/a']);
+  const listener = step(schema, caller.state, { path: '/b', value: 2 });
+  expect(observeEdge(caller.state, listener).values).toEqual(['', '/b']);
+  expect(observeEdge(before.state, listener)).toEqual({
+    values: ['', '/a', '/b'],
+    liveness: [],
+    types: [],
+    onChangeCount: 1,
+  });
+});
