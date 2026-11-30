@@ -1,6 +1,7 @@
 import type { Fn } from '@aileron/declare';
 
 import type { FieldNodeRecord } from '../../../record';
+import { copyCallerInput } from '../../../settle';
 import { FieldNodeState } from '../../../types/state';
 import type { WriteOption } from '../../../types/value';
 import { dispatchBatch } from './dispatchBatch';
@@ -12,8 +13,9 @@ const EDITED_STATE_PATCH = { [FieldNodeState.Edited]: true };
 
 /**
  * Relay one evaluated input through an overridden callback and its synchronous batch.
- * Record the node's last relayed output value in runtime.inputRelays for the first settlement;
- * clear external errors and mark the surviving input edited in the same batch.
+ * Record a copy of the node's last relayed output value in runtime.inputRelays for the first settlement, taken
+ * before the callback can change the emitted value; clear external errors and mark the surviving input edited in
+ * the same batch.
  * @param node - Input occurrence whose unchanged committed value may omit Refresh
  * @param input - Value or updater evaluated against the current settled value
  * @param option - Caller write flags passed to the callback
@@ -38,7 +40,11 @@ export const dispatchRelayInput = <
           ? input(node.__value__)
           : input;
       const relays = (runtime.inputRelays ??= []);
-      const record = { node, path: node.path, value };
+      const record = {
+        node,
+        path: node.path,
+        value: copyCallerInput(value, node.blueprintNode),
+      };
       const index = relays.findIndex((entry) => entry.node === node);
       if (index === -1) relays.push(record);
       else relays[index] = record;

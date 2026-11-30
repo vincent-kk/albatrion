@@ -85,7 +85,7 @@ interface FieldNodeInputRelay<Self> {
   node: Self;
   /** Occurrence path when the relay was recorded, which must still match at settlement. */
   path: string;
-  /** Evaluated output value compared by the delivery-value identity rule. */
+  /** Copy of the evaluated output value, taken before the relay callback runs and compared by content. */
   value: unknown;
 }
 

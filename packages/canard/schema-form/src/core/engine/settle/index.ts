@@ -21,3 +21,4 @@ export {
   readFieldNodeWatchValues,
 } from './publish';
 export { sameModelValue } from './utils/readings/sameModelValue';
+export { copyCallerInput } from './utils/writes/copyCallerInput';

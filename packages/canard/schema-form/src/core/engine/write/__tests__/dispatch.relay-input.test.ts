@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import { isArray } from '@winglet/common-utils/filter';
+
 import { createDispatchTree } from '@/schema-form/core/engine/__tests__/fixtures/createDispatchTree';
 import { FieldNodeEventType } from '@/schema-form/core/engine/record';
 import { settleFieldNodeItems as arrangeFieldNodeItems } from '@/schema-form/core/engine/settle';
@@ -61,6 +63,28 @@ describe('binding input relay', () => {
     );
     expect(choices.__value__).toEqual(emitted);
     expect(readFieldNodeRevision(choices, REFRESH)).toBe(before);
+  });
+
+  it('Refreshes a terminal array input when the parent mutates its emitted value before writing it', () => {
+    const { root } = createDispatchTree({
+      type: 'object',
+      properties: {
+        choices: {
+          type: 'array',
+          options: { terminal: true },
+          items: { type: 'string' },
+        },
+      },
+    });
+    dispatchMount(root, {});
+    const choices = getDispatchChild(root, 'choices');
+    const before = readFieldNodeRevision(choices, REFRESH);
+    dispatchRelayInput(choices, ['red'], OPTION, (value) => {
+      if (isArray(value)) value[0] = 'blue';
+      dispatchSetValue(root, { choices: value });
+    });
+    expect(choices.__value__).toEqual(['blue']);
+    expect(readFieldNodeRevision(choices, REFRESH)).toBe(before + 1);
   });
 
   it('Refreshes the relayed node when the parent commits a different value', () => {
