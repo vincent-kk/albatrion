@@ -1,3 +1,4 @@
+import type { BlueprintNode } from '../../blueprint';
 import type { SolvedBaseline } from './solvedState';
 import type { FieldSource } from './sourceState';
 
@@ -23,6 +24,8 @@ export interface SourceInstall {
   readonly resetsScope?: boolean;
   /** Commit edits descendant policy separately for each departing field. */
   readonly isDeparture?: boolean;
+  /** Capture a binding before an effective write that the next Solve can assign to another fold. */
+  readonly recordItemWrite?: (source: FieldSource, template: BlueprintNode) => void;
   /** Earlier same-step writes supply provisional sources that an overlapping replacement supersedes. */
   readonly wasSuppliedInStep?: (source: FieldSource) => boolean;
 }

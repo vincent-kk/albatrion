@@ -34,6 +34,7 @@ export function installRawSource(
   const { sources, baseline, mode } = context;
   // A supplied null is present data even where an item reads it as empty; a fill writes only absence.
   if (mode === 'fill' && source.value === null) return;
+  context.recordItemWrite?.(source, template);
   if (template.strategy === 'terminal') {
     const {
       object: _object,
@@ -120,7 +121,7 @@ export function installRawSource(
       installRawSource(
         whole,
         item,
-        markItemInput(template, child, baseline),
+        markItemInput(template, child),
         value[index],
       );
     }

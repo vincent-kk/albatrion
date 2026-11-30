@@ -22,6 +22,7 @@ import { mergeWorkingValue } from './mergeWorkingValue';
 import { readPathValue } from '../../../utils/readings/readPathValue';
 import { readProtectedValue } from '../../../utils/loadProtection/readProtectedValue';
 import { readWorkingValue } from './readWorkingValue';
+import { recordItemFoldWrite } from './recordItemFoldWrite';
 import { resolveWritePath } from './resolveWritePath';
 
 /**
@@ -103,6 +104,8 @@ export function applyStepWrite(
       .some(({ source }) => readProtectedValue(step.load, source.path) === null)
   )
     return true;
+  for (const ancestor of chain.slice(0, -1))
+    recordItemFoldWrite(step, ancestor.source, ancestor.template);
   ensureWriteAncestors(step.sources, chain, readWorking);
   installRawSource(
     {
@@ -110,6 +113,7 @@ export function applyStepWrite(
       baseline: step.baseline,
       mode: write.mode,
       resetsScope: forceLoad,
+      recordItemWrite: (source, node) => recordItemFoldWrite(step, source, node),
       wasSuppliedInStep: ({ path }) =>
         step.applied.some(({ suppliedPaths }) =>
           suppliedPaths.some(
@@ -119,7 +123,7 @@ export function applyStepWrite(
         ),
     },
     template,
-    markItemInput(chain.at(-2)?.template, source, step.baseline),
+    markItemInput(chain.at(-2)?.template, source),
     proposed,
   );
   step.applied.push({

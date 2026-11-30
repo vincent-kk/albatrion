@@ -118,7 +118,10 @@ export const projectField = (
     selected.some(({ role }) => role === 'declaration');
   const unbound = parent?.fold?.unbound;
   const source =
-    isLive && unbound?.instance !== undefined && bound.instance === undefined
+    isLive &&
+    !unbound?.isCurrentItemFold &&
+    unbound?.instance !== undefined &&
+    bound.instance === undefined
       ? { ...bound, instance: unbound.instance }
       : bound;
   const effective = mergeEffectiveSchema(

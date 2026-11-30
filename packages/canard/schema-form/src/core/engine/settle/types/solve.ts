@@ -120,6 +120,8 @@ export interface SolveInput {
    * can read frozen sources lazily over records. Solve uses keyed reads.
    */
   readonly sources: ReadonlyMap<string, FieldSource>;
+  /** Current folds written this step, whose supplied input the selected fold takes. */
+  readonly writtenItemFolds?: ReadonlyMap<string, readonly FieldSource[]>;
   /**
    * Resolve the stable slot for a binding at its current address without
    * enumerating the store. Multiple property templates at an address share a

@@ -1,7 +1,7 @@
 import { it } from 'vitest';
 
 import { step } from '../../../__tests__/step-reference/step';
-import type { Result, Value } from '../../../__tests__/step-reference/types';
+import type { Result, Schema, Value } from '../../../__tests__/step-reference/types';
 import { blueprint } from '../../../blueprint';
 import { WriteOption } from '../../../types/value';
 import { compareSettlementReading } from '../../__tests__/fixtures/compareSettlementReading';
@@ -28,7 +28,8 @@ const hiddenFolds = {
 
 /** One caller step: a write to a top-level field or an insertion into `list`. */
 type Edit =
-  | readonly ['open' | 'numeric', boolean]
+  | readonly ['open' | 'numeric' | 'a' | 'b', boolean]
+  | readonly ['root', Value]
   | readonly ['insert', number, Value];
 
 /**
@@ -40,7 +41,7 @@ type Edit =
 const compareHistory = (
   value: Value,
   edits: readonly Edit[],
-  schema = hiddenFolds,
+  schema: Schema = hiddenFolds,
 ) => {
   const state = createSettlementState(blueprint(schema), {
     disableAutomaticWrites: false,
@@ -79,15 +80,16 @@ const compareHistory = (
       continue;
     }
     const [name, written] = edit;
+    const path = name === 'root' ? [] : [name];
     reference = step(schema, reference.state, {
-      path: '/' + name,
+      path: path.length ? '/' + name : '',
       value: written,
     });
     compareSettlementReading(
       state,
       settle(state, {
         kind: 'write',
-        write: callerWrite({ path: [name] }, written, WriteOption.None),
+        write: callerWrite({ path }, written, WriteOption.None),
       }),
       reference,
     );
@@ -136,3 +138,27 @@ it.each(['string', 'number'])(
     );
   },
 );
+
+it('binds a simultaneous whole write to the entering fold and preserves the departing source', () =>
+  compareHistory(
+    { a: false, b: true, list: [7] },
+    [
+      ['root', { a: true, b: false, list: ['first'] }],
+      ['a', false],
+      ['b', true],
+    ],
+    {
+      type: 'object',
+      properties: {
+        a: { type: 'boolean' },
+        b: { type: 'boolean' },
+        list: {
+          type: 'array',
+          allOf: [
+            { controls: { active: '../a' }, items: { type: 'string' } },
+            { controls: { active: '../b' }, items: { type: 'number' } },
+          ],
+        },
+      },
+    },
+  ));

@@ -4,7 +4,7 @@ import type { ModelValue } from './modelData';
 import type { LineageCounts } from './solve';
 import type { SolvedBaseline } from './solvedState';
 import type { SourceEditor } from './sourceInstall';
-import type { LoadProtection } from './sourceState';
+import type { FieldSource, LoadProtection } from './sourceState';
 import type { Write } from './write';
 
 /** One effective write, as observed by the next Solve and the remaining writes in this step. */
@@ -37,4 +37,6 @@ export interface WriteStep {
   readonly load?: LoadProtection;
   /** Edits staged before the current entry, in application order. */
   readonly applied: AppliedWrite[];
+  /** Current folds' sources immediately before their first write in this step. */
+  readonly itemWrites: Map<string, readonly FieldSource[]>;
 }

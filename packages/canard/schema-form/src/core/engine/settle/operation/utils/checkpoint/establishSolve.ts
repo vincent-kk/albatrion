@@ -3,7 +3,7 @@ import type { FieldMemory } from '../../../types/fieldMemory';
 import type { SettlementState } from '../../../types/settlementState';
 import type { LineageCounts, SolveResult } from '../../../types/solve';
 import type { FieldSource } from '../../../types/sourceState';
-import type { AppliedWrite } from '../../../types/writeStep';
+import type { AppliedWrite, WriteStep } from '../../../types/writeStep';
 import type { StoreOverlay } from '../../../utils/sources/StoreOverlay';
 import { EMPTY_FIELD_MEMORY } from '../../../utils/modelState/emptyFieldMemory';
 import { installRawSource } from '../../../utils/sources/installRawSource';
@@ -19,6 +19,7 @@ import { rebindSourceSubtree } from '../arrays/rebindSourceSubtree';
  * @param lineage - Counts of the operation's occurrences
  * @param inheritedLineage - Counts inherited when each lifetime was created
  * @param writes - Causes that supplied the previous step
+ * @param itemWrites - Pre-write sources of the current folds written by that step
  * @returns Slot bindings indexed only for the advances handed back by Solve
  */
 export function establishSolve(
@@ -29,6 +30,7 @@ export function establishSolve(
   lineage: Map<InstanceId, LineageCounts>,
   inheritedLineage: Map<InstanceId, LineageCounts>,
   writes: readonly AppliedWrite[],
+  itemWrites: Readonly<WriteStep['itemWrites']>,
 ): void {
   const created = new Map<InstanceId, FieldSource>();
   for (const advance of result.lineageAdvances) {
@@ -50,7 +52,14 @@ export function establishSolve(
     if (advance.kind === 'bound') {
       const source =
         created.get(advance.instance) ?? sources.get(advance.toSlot);
-      rebindSourceSubtree(sources, advance.fromSlot, advance.toSlot, source);
+      rebindSourceSubtree(
+        sources,
+        state.blueprint,
+        advance.fromSlot,
+        advance.toSlot,
+        source,
+        itemWrites.get(advance.fromSlot),
+      );
       continue;
     }
     if (advance.kind === 'itemFold') {

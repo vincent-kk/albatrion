@@ -118,6 +118,7 @@ export function operation(
   let memory = new StoreOverlay(callerMemory);
   let completed = new Set<InstanceId>();
   let writes: AppliedWrite[] = [];
+  let itemWrites: WriteStep['itemWrites'] = new Map();
   const caller: WriteStep = {
     blueprint: state.blueprint,
     sources,
@@ -125,6 +126,7 @@ export function operation(
       ? { ...baseline, ...state.diagnostic }
       : baseline,
     applied: writes,
+    itemWrites,
     load,
   };
   for (const write of prepared.writes)
@@ -176,6 +178,7 @@ export function operation(
       blueprint: state.blueprint,
       context,
       sources,
+      writtenItemFolds: itemWrites,
       memory,
       resolveSourceSlot: sourceSlot,
       previouslyLiveInstances: new MapKeys(previous.fields),
@@ -212,6 +215,7 @@ export function operation(
       lineage,
       inheritedLineage,
       writes,
+      itemWrites,
     );
     current = result.view;
     nextInstance = result.nextInstance;
@@ -242,11 +246,13 @@ export function operation(
       break;
     }
     writes = [];
+    itemWrites = new Map();
     const step: WriteStep = {
       blueprint: state.blueprint,
       sources,
       baseline: current,
       applied: writes,
+      itemWrites,
       load,
     };
     const pending = selectDefault(
