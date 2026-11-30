@@ -21,7 +21,7 @@ export function prepareComposedWrites(
   ranges: readonly WriteRange[],
   option: WriteOption,
 ): Extract<SettlementInput, { kind: 'write' }>['composed'] {
-  if (!isModelValue(value)) return;
+  if (!isModelValue(value, true)) return;
   return ranges.flatMap((range) => {
     if (range.isLogical) return [];
     const target = readRecordWriteTarget(range.path);

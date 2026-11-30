@@ -72,7 +72,7 @@ export function publishRecordOutcome<Self extends FieldNodeRecord<Self>>(
       (input.kind === 'write' || input.kind === 'update')
     ) {
       alignArraySnapshotSlots([...delivery.arrayCounts.keys()]);
-      if (isModelValue(runtime.loadSnapshot))
+      if (isModelValue(runtime.loadSnapshot, true))
         state.loadSnapshot = runtime.loadSnapshot;
     }
     for (const instance of outcome.clearedInteractions) {

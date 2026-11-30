@@ -5,9 +5,13 @@ import type { ModelValue } from '../../types/modelData';
 /**
  * Check whether a formula returned a value in the model domain.
  * @param value - Result from an authored expression
+ * @param allowOpaque - Public input may use opaque objects as leaves
  * @returns Whether the result is a scalar or acyclic plain compound data
  */
-export const isModelValue = (value: unknown): value is ModelValue => {
+export const isModelValue = (
+  value: unknown,
+  allowOpaque = false,
+): value is ModelValue => {
   const active = new Set<object>();
   const pending: { value: unknown; isExit?: true }[] = [{ value }];
   while (pending.length) {
@@ -21,7 +25,10 @@ export const isModelValue = (value: unknown): value is ModelValue => {
       typeof item === 'boolean'
     )
       continue;
-    if (!isArray(item) && !isPlainObject(item)) return false;
+    if (!isArray(item) && !isPlainObject(item)) {
+      if (allowOpaque && typeof item === 'object') continue;
+      return false;
+    }
     if (current.isExit) {
       active.delete(item);
       continue;

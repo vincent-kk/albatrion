@@ -1,5 +1,4 @@
 import { isArray } from '@winglet/common-utils/filter';
-import { stableEquals } from '@winglet/common-utils/object';
 
 import type { FieldPath } from '../../types/address';
 import type { ModelValue } from '../../types/modelData';
@@ -8,6 +7,7 @@ import type { Write, WriteTarget } from '../../types/write';
 import type { WriteStep } from '../../types/writeStep';
 import { collectSuppliedPaths } from './collectSuppliedPaths';
 import { ensureWriteAncestors } from './ensureWriteAncestors';
+import { equalWorkingValue } from './equalWorkingValue';
 import { fillProtectedValue } from './fillProtectedValue';
 import { installRawSource } from './installRawSource';
 import { isLoadScope } from './isLoadScope';
@@ -36,7 +36,7 @@ export function applyStepWrite(
   member?: { readonly target: WriteTarget; readonly value: ModelValue },
 ): boolean {
   const incoming = member ? member.value : write.value;
-  if (!isModelValue(incoming)) return false;
+  if (!isModelValue(incoming, write.origin.kind === 'caller')) return false;
   const readWorking = (path: FieldPath) => readWorkingValue(step, path);
   const chain = resolveWritePath(
     step.blueprint,
@@ -71,7 +71,7 @@ export function applyStepWrite(
       : incoming;
   const working =
     write.mode === 'merge' ? mergeWorkingValue(previous, proposed) : proposed;
-  if (!forceLoad && stableEquals(previous, working)) return true;
+  if (!forceLoad && equalWorkingValue(previous, working)) return true;
   if (
     step.load &&
     !forceLoad &&
@@ -106,7 +106,7 @@ export function applyStepWrite(
     suppliedPaths: collectSuppliedPaths(path, proposed),
     invalidatesDescendants:
       write.mode === 'replace' &&
-      !stableEquals(readPathValue(step.baseline.output, path), working),
+      !equalWorkingValue(readPathValue(step.baseline.output, path), working),
     inheritedCounts: lineage,
   });
   return true;

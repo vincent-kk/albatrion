@@ -1,6 +1,6 @@
 import type { BlueprintNode } from '../../blueprint';
 import type { DeclarationKey, FieldPath, InstanceId } from './address';
-import type { ModelValue } from './modelData';
+import type { ModelValue, OpaqueValue } from './modelData';
 
 /** Stable address and identity shared by the source's storage shapes. */
 interface FieldSourceBinding {
@@ -27,7 +27,7 @@ interface SplitFieldContent {
   /** Split branches keep only own scalar data in `value`. */
   readonly storage: 'split';
   /** A scalar or absence. Container payloads are in the envelopes and child slots. */
-  readonly value: string | number | boolean | null | undefined;
+  readonly value: string | number | boolean | null | undefined | OpaqueValue;
   /** Which envelope the last raw write installed; selection does not update this tag. */
   readonly rawContainer?: 'object' | 'array';
   /** Own object presence and opaque keys; an empty record represents a present object. */

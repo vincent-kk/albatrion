@@ -71,7 +71,7 @@ export function prepareOperation(
   }
   const root = state.blueprint.root;
   const bounded =
-    input.kind === 'load' && isModelValue(input.value)
+    input.kind === 'load' && isModelValue(input.value, true)
       ? boundSuppliedInput(root, input.value)
       : undefined;
   let scopes: readonly FieldPath[] = [[]];

@@ -1,9 +1,18 @@
 /** Scalar of the value domain, including the model's absent reading. */
 type ModelScalar = string | number | boolean | null | undefined;
 
-/** Acyclic value snapshot. Undefined denotes absence and remains distinct from null. */
+declare const opaqueValue: unique symbol;
+
+/** One opaque object supplied at the public boundary and read by reference. */
+export type OpaqueValue = {
+  readonly [opaqueValue]: true;
+  readonly [key: string]: never;
+};
+
+/** Acyclic value snapshot with opaque leaves from the public boundary. */
 export type ModelValue =
   | ModelScalar
+  | OpaqueValue
   | readonly ModelValue[]
   | { readonly [key: string]: ModelValue };
 
