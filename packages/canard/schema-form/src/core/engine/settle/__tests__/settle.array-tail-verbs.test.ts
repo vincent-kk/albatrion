@@ -13,7 +13,7 @@ afterEach(() => vi.restoreAllMocks());
 
 describe('array verbs at the tail of a root array', () => {
   it('appends nested items, retaining prefix paths and filling only new descendants', () => {
-    const { actual, former } = replayArrayEdit(
+    const { actual, former, result } = replayArrayEdit(
       {
         type: 'array',
         items: {
@@ -34,6 +34,7 @@ describe('array verbs at the tail of a root array', () => {
       [{ name: 'old', nested: [{}, {}] }],
       { kind: 'push', value: { name: 'new' } },
     );
+    expect(result).toBe(2);
     expect(actual.children![0]).toBe(former[0]);
     expect(actual.__value__).toEqual([
       { name: 'old', fill: 7, nested: [{}, {}] },
@@ -63,7 +64,7 @@ describe('array verbs at the tail of a root array', () => {
   });
 
   it('captures identical detached reads for a removed item that watches and has a load snapshot', () => {
-    const { former } = replayArrayEdit(
+    const { former, result } = replayArrayEdit(
       {
         type: 'array',
         items: {
@@ -80,12 +81,13 @@ describe('array verbs at the tail of a root array', () => {
       ],
       { kind: 'pop' },
     );
+    expect(result).toEqual({ n: 3, w: 4 });
     expect(former[1].__detachedReads__).toBeDefined();
     expect(former[1].isDetached).toBe(true);
   });
 
   it('falls back for a middle removal that shifts descendant paths', () => {
-    const { actual, former } = replayArrayEdit(
+    const { actual, former, result } = replayArrayEdit(
       {
         type: 'array',
         items: {
@@ -96,6 +98,7 @@ describe('array verbs at the tail of a root array', () => {
       [{ name: 'a' }, { name: 'b' }, { name: 'c' }],
       { kind: 'remove', index: 0 },
     );
+    expect(result).toEqual({ name: 'a' });
     expect(actual.children![0]).toBe(former[1]);
     expect(actual.children![0].children![0].path).toBe('/0/name');
   });
@@ -106,10 +109,12 @@ describe('array verbs at the tail of a root array', () => {
       prefixItems: [{ type: 'string' }],
       items: false,
     };
-    replayArrayEdit(schema, ['a', undefined, 'tail'], {
-      kind: 'push',
-      value: 'next',
-    });
+    expect(
+      replayArrayEdit(schema, ['a', undefined, 'tail'], {
+        kind: 'push',
+        value: 'next',
+      }).result,
+    ).toBe(4);
     const { actual, result } = replayArrayEdit(
       schema,
       ['a', undefined, 'tail'],
@@ -138,15 +143,20 @@ describe('array verbs at the tail of a root array', () => {
       { show: false, hidden: 'secret' },
       { show: true, hidden: 'visible' },
     ];
-    replayArrayEdit(schema, input, {
-      kind: 'push',
-      value: { show: false, hidden: 'new' },
+    expect(
+      replayArrayEdit(schema, input, {
+        kind: 'push',
+        value: { show: false, hidden: 'new' },
+      }).result,
+    ).toBe(3);
+    expect(replayArrayEdit(schema, input, { kind: 'pop' }).result).toEqual({
+      show: true,
+      hidden: 'visible',
     });
-    replayArrayEdit(schema, input, { kind: 'pop' });
   });
 
   it('falls back for push onto a gated-out prefix', () => {
-    replayArrayEdit(
+    const { result } = replayArrayEdit(
       {
         type: 'array',
         items: { type: 'string', controls: { active: 'false' } },
@@ -154,6 +164,7 @@ describe('array verbs at the tail of a root array', () => {
       ['secret'],
       { kind: 'push', value: 'new' },
     );
+    expect(result).toBe(2);
   });
 
   it('pops the only gated-out slot through the tail path, returning its latent source', () => {
@@ -169,13 +180,17 @@ describe('array verbs at the tail of a root array', () => {
   });
 
   it('clears all tail slots through the tail path and handles wrong-kind append through the general route', () => {
-    replayArrayEdit({ type: 'array', items: { type: 'number' } }, [1, 2], {
-      kind: 'clear',
-    });
-    replayArrayEdit({ type: 'array', items: { type: 'number' } }, null, {
-      kind: 'push',
-      value: 3,
-    });
+    expect(
+      replayArrayEdit({ type: 'array', items: { type: 'number' } }, [1, 2], {
+        kind: 'clear',
+      }).result,
+    ).toBeUndefined();
+    expect(
+      replayArrayEdit({ type: 'array', items: { type: 'number' } }, null, {
+        kind: 'push',
+        value: 3,
+      }).result,
+    ).toBe(1);
   });
 });
 
@@ -197,5 +212,36 @@ it('appends and removes the last item of an object array', () => {
     ).toBe(3);
     expect(settleFieldNodeItems(root, { kind: 'pop' })).toEqual({ value: 'c' });
     expect(root.__value__).toEqual([{ value: 'a' }, { value: 'b' }]);
+  });
+});
+
+it('returns the complete retained source of a gated-out object item from update, remove and pop', () => {
+  const schema: BlueprintSchema = {
+    type: 'array',
+    items: {
+      type: 'object',
+      controls: { active: 'false' },
+      properties: { a: { type: 'string' } },
+    },
+  };
+  runOnStepReference(schema, () => {
+    const { root } = createTestTree(schema);
+    writeSettlementFixture(
+      root,
+      [{ a: 'A' }, { a: 'C' }, { a: 'D' }],
+      FieldNodeWriteKind.CallerReplace,
+      WriteOption.Overwrite,
+    );
+    expect(
+      settleFieldNodeItems(root, { kind: 'update', index: 0, value: { a: 'B' } }),
+    ).toEqual({ a: 'B' });
+    expect(settleFieldNodeItems(root, { kind: 'remove', index: 0 })).toEqual({
+      a: 'B',
+    });
+    expect(settleFieldNodeItems(root, { kind: 'pop' })).toEqual({ a: 'D' });
+    expect(
+      settleFieldNodeItems(root, { kind: 'update', index: 0, value: { a: 'E' } }),
+    ).toEqual({ a: 'E' });
+    expect(settleFieldNodeItems(root, { kind: 'pop' })).toEqual({ a: 'E' });
   });
 });

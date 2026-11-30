@@ -11,6 +11,7 @@ import type { WriteTarget } from '../../../types/write';
 import { applyListEdit } from './applyListEdit';
 import { callerWrite } from '../../../utils/writes/callerWrite';
 import { isModelValue } from '../../../utils/readings/isModelValue';
+import { readArrayItemValue } from './readArrayItemValue';
 import { readPathValue } from '../../../utils/readings/readPathValue';
 import { resolveWritePath } from '../writes/resolveWritePath';
 import { splitSource } from '../../../utils/sources/splitSource';
@@ -32,7 +33,11 @@ export function planArrayWrites(
   option: WriteOption,
 ): Pick<
   PreparedOperation,
-  'writes' | 'arrayResult' | 'hasCallerSourceEdits' | 'installedValue'
+  | 'writes'
+  | 'arrayResult'
+  | 'updatedPosition'
+  | 'hasCallerSourceEdits'
+  | 'installedValue'
 > &
   Partial<Pick<PreparedOperation, 'loadSnapshot'>> {
   const baseline = state.baseline;
@@ -57,19 +62,23 @@ export function planArrayWrites(
   );
   if (operation.kind === 'update') {
     if (
-      !isModelValue(operation.value) ||
       !Number.isInteger(operation.index) ||
       operation.index >= length ||
       operation.index < 0
     )
       return { writes: [] };
+    const updatedPosition = { template, host: source, index: operation.index };
+    if (!isModelValue(operation.value)) return { writes: [], updatedPosition };
     const path = [...source.path, operation.index];
     if (template.strategy === 'branch') {
       if (getItemEntries(template, operation.index).length > 0)
-        return { writes: [callerWrite({ path }, operation.value, option)] };
+        return {
+          writes: [callerWrite({ path }, operation.value, option)],
+          updatedPosition,
+        };
       const { array } = source;
       if (!array || stableEquals(read(path), operation.value))
-        return { writes: [] };
+        return { writes: [], updatedPosition };
       const rawExtras = array.rawExtras.filter(
         ({ index }) => index !== operation.index,
       );
@@ -81,10 +90,10 @@ export function planArrayWrites(
         value: undefined,
         array: { ...array, rawExtras },
       });
-      return { writes: [], hasCallerSourceEdits: true };
+      return { writes: [], hasCallerSourceEdits: true, updatedPosition };
     }
     value[operation.index] = operation.value;
-    return { writes: [callerWrite(target, value, option)] };
+    return { writes: [callerWrite(target, value, option)], updatedPosition };
   }
   if (operation.kind === 'clear') {
     if (length === 0) return { writes: [] };
@@ -104,10 +113,10 @@ export function planArrayWrites(
     const index = operation.kind === 'pop' ? length - 1 : operation.index;
     if (!Number.isInteger(index) || index < 0 || index >= length)
       return { writes: [] };
-    const [removed] = value.splice(index, 1);
+    value.splice(index, 1);
     return {
       writes: [callerWrite(target, value, option)],
-      arrayResult: removed,
+      arrayResult: readArrayItemValue(state, template, source, index),
     };
   }
   return { writes: [callerWrite(target, value, option)] };

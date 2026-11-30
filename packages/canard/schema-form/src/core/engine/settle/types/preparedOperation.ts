@@ -1,3 +1,4 @@
+import type { BlueprintNode } from '../../blueprint';
 import type { WriteOption } from '../../types/value';
 import type { StoreOverlay } from '../utils/sources/StoreOverlay';
 import type { FieldPath } from './address';
@@ -27,6 +28,18 @@ export interface PreparedOperation {
   >['write'][];
   /** Last readable value of a removed item or resulting array extent. */
   readonly arrayResult?: unknown;
+  /**
+   * Array position an update addresses, valid inside the host's extent; its value read after the commit is the
+   * verb's result, so the update returns what the operation left there.
+   */
+  readonly updatedPosition?: {
+    /** Template of the array host. */
+    readonly template: BlueprintNode;
+    /** Array host source before the operation; its slot finds the host after the commit. */
+    readonly host: FieldSource;
+    /** Updated position. */
+    readonly index: number;
+  };
   /** A membership or opaque-entry edit directly changed the caller source checkpoint. */
   readonly hasCallerSourceEdits?: boolean;
   /** An inserted position must install supplied data even if the old occupant read equally. */

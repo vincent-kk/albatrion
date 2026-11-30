@@ -31,6 +31,7 @@ import { readBudgetParticipants } from './utils/budget/readBudgetParticipants';
 import { readCausalLineage } from './utils/budget/readCausalLineage';
 import { readDetachedOutcome } from './utils/inputs/readDetachedOutcome';
 import { readAnchoredPositions } from './utils/arrays/readAnchoredPositions';
+import { readArrayResult } from './utils/arrays/readArrayResult';
 import { readInputAddress } from './utils/inputs/readInputAddress';
 import { recordEvaluations } from './utils/budget/recordEvaluations';
 import type { FailedEvaluation } from './utils/budget/recordEvaluations';
@@ -151,7 +152,7 @@ export function operation(
       published: state.diagnostic ?? state.baseline,
       reports: [],
       clearedInteractions: [],
-      arrayResult: prepared.arrayResult,
+      arrayResult: readArrayResult(state, prepared),
     };
 
   let first:
@@ -413,7 +414,7 @@ export function operation(
     reports: [...warnings, ...reports],
     published: result.published,
     clearedInteractions: result.clearedInteractions,
-    arrayResult: prepared.arrayResult,
+    arrayResult: readArrayResult(state, prepared),
     ...(checkpoint === 'final' &&
       automaticWrites.size > 0 && { automaticWrites }),
   };

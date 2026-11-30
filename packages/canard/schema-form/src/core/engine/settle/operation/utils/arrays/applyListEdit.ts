@@ -11,6 +11,7 @@ import { findTemplate } from '../../../utils/sources/findTemplate';
 import { isModelValue } from '../../../utils/readings/isModelValue';
 import type { ArraySourceMove } from './moveArraySources';
 import { moveArraySources } from './moveArraySources';
+import { readArrayItemValue } from './readArrayItemValue';
 import { readInstalledSource } from '../../../utils/sources/readInstalledSource';
 import { readPathValue } from '../../../utils/readings/readPathValue';
 import { readSourceAt } from '../../../utils/sources/readSourceAt';
@@ -61,7 +62,6 @@ export function applyListEdit(
   const extras = new Map(
     source.array?.rawExtras.map(({ index, value }) => [index, value]),
   );
-  const previous = readPathValue(state.baseline.output, path);
   const readTemplate = (index: number) =>
     findTemplate(
       template,
@@ -94,9 +94,7 @@ export function applyListEdit(
       return noChange;
     positions.splice(index, 1);
     aligned.splice(index, 1);
-    arrayResult = readRemovedValue(state, source, readTemplate(index), index);
-    if (arrayResult === undefined)
-      arrayResult = isArray(previous) ? previous[index] : extras.get(index);
+    arrayResult = readArrayItemValue(state, template, source, index);
   }
   const mapping = new Map<number, ArraySourceMove>();
   const rawExtras: { index: number; value: ModelValue }[] = [];
@@ -141,25 +139,4 @@ export function applyListEdit(
     installedValue: writes.length > 0,
     loadSnapshot: writePath(state.loadSnapshot, path, aligned),
   };
-}
-
-/**
- * Read the value a removal returns for a position whose item is not live.
- * @param state - Committed form whose baseline decides liveness
- * @param host - Array host source owning the position
- * @param item - Template admitting the position, absent for an untemplated extra
- * @param index - Removed position
- * @returns The retained source of an item outside the published tree, otherwise undefined
- */
-function readRemovedValue(
-  state: SettlementState,
-  host: ResolvedWritePath[number]['source'],
-  item: ReturnType<typeof findTemplate>,
-  index: number,
-): ModelValue {
-  if (!item) return undefined;
-  const child = readSourceAt(state.sources, item, [...host.path, index], host);
-  if (child.instance !== undefined && state.baseline.fields.has(child.instance))
-    return undefined;
-  return readInstalledSource(state.sources, state.baseline, item, child);
 }
