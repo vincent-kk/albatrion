@@ -347,3 +347,60 @@ it('B1: organ files do not import a direct child fractal of their owner', () => 
   ].join('\n');
   expect(violations, message).toEqual([]);
 }, 60000);
+
+/**
+ * Reads the value imports of a file and its member calls named `evaluate`.
+ * @param file - Existing TS file, parsed without type checking.
+ * @returns Specifiers of imports that bring a runtime value, and lines calling `.evaluate(`.
+ */
+function readEvaluationEdges(file: string): {
+  values: { specifier: string; line: number }[];
+  evaluateCalls: number[];
+} {
+  const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true);
+  const lineOf = (node: ts.Node) => source.getLineAndCharacterOfPosition(node.getStart()).line + 1;
+  const values: { specifier: string; line: number }[] = [];
+  const evaluateCalls: number[] = [];
+  const visit = (node: ts.Node): void => {
+    if (ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier)) {
+      const clause = node.importClause;
+      const named = clause?.namedBindings;
+      const typeOnly =
+        clause?.isTypeOnly === true ||
+        (!clause?.name && !!named && ts.isNamedImports(named) && named.elements.every((element) => element.isTypeOnly));
+      if (!typeOnly) values.push({ specifier: node.moduleSpecifier.text, line: lineOf(node) });
+    }
+    if (
+      ts.isCallExpression(node) &&
+      ts.isPropertyAccessExpression(node.expression) &&
+      node.expression.name.text === 'evaluate'
+    )
+      evaluateCalls.push(lineOf(node));
+    ts.forEachChild(node, visit);
+  };
+  visit(source);
+  return { values, evaluateCalls };
+}
+
+it('keeps publication and entries free of declaration evaluation', () => {
+  const engine = join(sourceRoot, 'core/engine');
+  const settle = join(engine, 'settle');
+  const evaluators = [
+    join(settle, 'solve', 'utils'),
+    join(engine, 'blueprint', 'compileBlueprintExpressions'),
+    join(engine, 'utils', 'controls', 'getControlExpression.ts'),
+  ];
+  const violations: string[] = [];
+  for (const owner of ['publish', 'entries'].map((name) => join(settle, name)))
+    for (const file of walkFiles(owner)) {
+      if (!/\.tsx?$/.test(file) || file.split(sep).includes('__tests__')) continue;
+      const { values, evaluateCalls } = readEvaluationEdges(file);
+      for (const { specifier, line } of values) {
+        const target = resolveImport(specifier, file);
+        if (target && evaluators.some((evaluator) => isWithin(target, evaluator)))
+          violations.push(`${relative(sourceRoot, file)}:${line} -> ${relative(sourceRoot, target)}`);
+      }
+      for (const line of evaluateCalls) violations.push(`${relative(sourceRoot, file)}:${line} calls evaluate`);
+    }
+  expect(violations).toEqual([]);
+});

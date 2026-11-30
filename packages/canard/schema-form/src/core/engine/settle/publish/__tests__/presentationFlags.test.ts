@@ -5,28 +5,20 @@ import { dispatchMount, dispatchSetValue } from '../../../write';
 
 const solutions = vi.hoisted(() => ({ count: 0, depth: 0 }));
 
-vi.mock(
-  '../../solve/utils/graph/calculateSolution',
-  async (importOriginal) => {
-    const actual =
-      await importOriginal<
-        typeof import('../../solve/utils/graph/calculateSolution')
-      >();
-    return {
-      calculateSolution: (
-        ...input: Parameters<typeof actual.calculateSolution>
-      ) => {
-        solutions.count++;
-        solutions.depth++;
-        try {
-          return actual.calculateSolution(...input);
-        } finally {
-          solutions.depth--;
-        }
-      },
-    };
-  },
-);
+vi.mock('../../solve', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../solve')>();
+  return {
+    solve: (...input: Parameters<typeof actual.solve>) => {
+      solutions.count++;
+      solutions.depth++;
+      try {
+        return actual.solve(...input);
+      } finally {
+        solutions.depth--;
+      }
+    },
+  };
+});
 
 it('evaluates a flag expression once per solution and never while publishing', () => {
   const schema = {
