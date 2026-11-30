@@ -4,7 +4,8 @@
  * D: descendant fractals are reached only through the topmost child fractal index.
  * S1: non-lineage fractals are reached through their own index, never internals.
  * B1: organs do not import their owner's direct child fractals, subject to B7.
- * Index retention: exported names have product consumers outside their owner's subtree (stated, not asserted here).
+ * Reachability: every product source file is reached from the package entry point.
+ * Index retention: every name an index under core/engine exports is imported by product code outside its directory; other indexes state it without assertion.
  * D7: public-API tests under __tests__/e2e, scenarios, migration and agents-examples may read the root index.
  * O and deeper non-lineage index re-exports are outside these assertions.
  */
@@ -406,3 +407,167 @@ it('keeps publication and entries free of declaration evaluation and entries fre
     }
   expect(violations).toEqual([]);
 });
+
+/** Path segments that mark verification code; files under them are never product code. */
+const VERIFICATION_SEGMENTS = ['__tests__', '__benchmarks__', 'fixtures'];
+
+/**
+ * Tells product source from verification code and declaration files.
+ * @param file - Absolute path inside the source root.
+ * @returns True for a TS or TSX file that ships behind the package entry point.
+ */
+function isProductSource(file: string): boolean {
+  return (
+    /\.tsx?$/.test(file) &&
+    !file.endsWith('.d.ts') &&
+    !/\.(test|spec|bench|stories|story)\.tsx?$/.test(file) &&
+    !relative(sourceRoot, file)
+      .split(sep)
+      .some((segment) => VERIFICATION_SEGMENTS.includes(segment))
+  );
+}
+
+/**
+ * Reads the names each top-level import or re-export takes from its module.
+ * @param file - Existing TS or TSX file, parsed without type checking.
+ * @returns Specifiers with the exported names they read; a namespace import reads the members the file accesses on it, a wildcard re-export reads `*`.
+ */
+function readImportedNames(
+  file: string,
+): { specifier: string; names: string[] }[] {
+  const text = readFileSync(file, 'utf8');
+  const source = ts.createSourceFile(
+    file,
+    text,
+    ts.ScriptTarget.Latest,
+    true,
+    file.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
+  );
+  const result: { specifier: string; names: string[] }[] = [];
+  for (const statement of source.statements) {
+    if (
+      ts.isImportDeclaration(statement) &&
+      ts.isStringLiteral(statement.moduleSpecifier)
+    ) {
+      const clause = statement.importClause;
+      const bindings = clause?.namedBindings;
+      const names = clause?.name ? ['default'] : [];
+      if (bindings && ts.isNamedImports(bindings))
+        for (const element of bindings.elements)
+          names.push((element.propertyName ?? element.name).text);
+      if (bindings && ts.isNamespaceImport(bindings))
+        for (const member of text.matchAll(
+          new RegExp(`\\b${bindings.name.text}\\.(\\w+)`, 'g'),
+        ))
+          names.push(member[1]);
+      result.push({ specifier: statement.moduleSpecifier.text, names });
+    }
+    if (
+      ts.isExportDeclaration(statement) &&
+      statement.moduleSpecifier &&
+      ts.isStringLiteral(statement.moduleSpecifier)
+    )
+      result.push({
+        specifier: statement.moduleSpecifier.text,
+        names:
+          statement.exportClause && ts.isNamedExports(statement.exportClause)
+            ? statement.exportClause.elements.map(
+                (element) => (element.propertyName ?? element.name).text,
+              )
+            : ['*'],
+      });
+  }
+  return result;
+}
+
+/**
+ * Lists the names an entry point exports, by their exported spelling.
+ * @param file - An `index.ts` that declares its exports by name.
+ * @returns Exported names; a wildcard re-export is listed as `*` so the census reports it.
+ */
+function readExportedNames(file: string): string[] {
+  const source = ts.createSourceFile(
+    file,
+    readFileSync(file, 'utf8'),
+    ts.ScriptTarget.Latest,
+    true,
+  );
+  const names: string[] = [];
+  for (const statement of source.statements) {
+    if (ts.isExportDeclaration(statement)) {
+      if (statement.exportClause && ts.isNamedExports(statement.exportClause))
+        for (const element of statement.exportClause.elements)
+          names.push(element.name.text);
+      else names.push('*');
+      continue;
+    }
+    const exported =
+      ts.canHaveModifiers(statement) &&
+      ts
+        .getModifiers(statement)
+        ?.some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword);
+    if (!exported) continue;
+    if (ts.isVariableStatement(statement))
+      for (const declaration of statement.declarationList.declarations)
+        names.push(declaration.name.getText(source));
+    else if (
+      (ts.isFunctionDeclaration(statement) ||
+        ts.isClassDeclaration(statement) ||
+        ts.isInterfaceDeclaration(statement) ||
+        ts.isTypeAliasDeclaration(statement) ||
+        ts.isEnumDeclaration(statement)) &&
+      statement.name
+    )
+      names.push(statement.name.text);
+  }
+  return names;
+}
+
+/** Product source files that may stay unreachable from the package entry point, each with its reason. */
+const UNREACHABLE_SOURCE_EXCEPTIONS: Record<string, string> = {};
+
+it('reaches every product source file from the package entry point', () => {
+  const sources = walkFiles(sourceRoot).filter(isProductSource);
+  const reachable = new Set([join(sourceRoot, 'index.ts')]);
+  for (const file of reachable)
+    for (const { specifier } of readImports(file)) {
+      const target = resolveImport(specifier, file);
+      if (target && isProductSource(target)) reachable.add(target);
+    }
+  const unreachable = sources
+    .filter((file) => !reachable.has(file))
+    .map((file) => relative(sourceRoot, file).split(sep).join('/'))
+    .filter((file) => !(file in UNREACHABLE_SOURCE_EXCEPTIONS));
+  expect(unreachable.sort(), unreachable.join('\n')).toEqual([]);
+}, 60000);
+
+/** Engine entry-point names kept without an outside product consumer, keyed `<index path>#<name>`, each with its reason. */
+const UNCONSUMED_ENGINE_EXPORT_EXCEPTIONS: Record<string, string> = {};
+
+it('lists in every engine entry point only names that product code outside its directory imports', () => {
+  const sources = walkFiles(sourceRoot).filter(isProductSource);
+  const consumed = new Map<string, Set<string>>();
+  for (const file of sources)
+    for (const { specifier, names } of readImportedNames(file)) {
+      const target = resolveImport(specifier, file);
+      if (!target || basename(target) !== 'index.ts') continue;
+      if (isWithin(file, dirname(target))) continue;
+      const read = consumed.get(target) ?? new Set<string>();
+      for (const name of names) read.add(name);
+      consumed.set(target, read);
+    }
+  const unconsumed: string[] = [];
+  for (const index of walkFiles(join(sourceRoot, 'core/engine')).filter(
+    (file) => basename(file) === 'index.ts' && isProductSource(file),
+  )) {
+    const read = consumed.get(index) ?? new Set<string>();
+    const path = relative(sourceRoot, index).split(sep).join('/');
+    for (const name of readExportedNames(index))
+      if (
+        (name === '*' || (!read.has(name) && !read.has('*'))) &&
+        !(`${path}#${name}` in UNCONSUMED_ENGINE_EXPORT_EXCEPTIONS)
+      )
+        unconsumed.push(`${path}#${name}`);
+  }
+  expect(unconsumed.sort(), unconsumed.join('\n')).toEqual([]);
+}, 60000);
