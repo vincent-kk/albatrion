@@ -4,25 +4,17 @@ import { createTestValidator } from '@/schema-form/core/__tests__/fixtures/creat
 
 import type { PlainNode } from '../../__tests__/fixtures/createPlainNode';
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
+import { writeSettlementFixture } from '../../__tests__/fixtures/writeSettlementFixture';
 import { ajvConditionProvider } from '../../__tests__/step-reference/ajvConditionProvider';
 import type { BlueprintSchema } from '../../blueprint';
 import { FieldNodeWriteKind, WriteOption } from '../../types/value';
-import { engineModes } from '../../__tests__/fixtures/engineModes';
 import type { Validator } from '../../validation';
 import { settleFieldNodeMount } from '../entries';
 import { createGatePredicateSchema } from './fixtures/createGatePredicateSchema';
 import { runOnStepReference } from './fixtures/runOnStepReference';
-import { writeSettlementFixture } from './fixtures/writeSettlementFixture';
 
-/** Modes are test-owned; restore before another tree is analyzed. */
-const modes = {
-  wheel: engineModes.gateWheel,
-  selection: engineModes.gateSelection,
-};
 afterEach(() => {
   vi.restoreAllMocks();
-  engineModes.setMode('gateWheel', modes.wheel);
-  engineModes.setMode('gateSelection', modes.selection);
 });
 
 /**
@@ -71,8 +63,6 @@ describe('unified gate predicates', () => {
   it.each(['active', 'if', 'discriminator'] as const)(
     '%s selects the same 80-branch shape in one stable-input wheel',
     (kind) => {
-      engineModes.setMode('gateWheel', 'skip');
-      engineModes.setMode('gateSelection', 'table');
       const schema = createGatePredicateSchema(kind);
       const root = runOnStepReference(
         schema,
@@ -93,8 +83,6 @@ describe('unified gate predicates', () => {
   );
 
   it('runs the discriminator tag table against per-gate shadow evaluation', () => {
-    engineModes.setMode('gateSelection', 'verify');
-    engineModes.setMode('gateWheel', 'shadow');
     const schema = createGatePredicateSchema('discriminator', 3);
     const root = runOnStepReference(schema, () =>
       mountAndWrite(schema, createTestValidator(), [['kind', 'tag_2']]),

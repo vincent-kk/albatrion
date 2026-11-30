@@ -1,13 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
+import { writeSettlementFixture } from '../../__tests__/fixtures/writeSettlementFixture';
 import type { BlueprintSchema } from '../../blueprint';
 import { FieldNodeWriteKind, WriteOption } from '../../types/value';
 import { settleFieldNodeItems } from '../entries';
 import { readFormState } from './fixtures/readFormState';
 import { replayArrayEdit } from './fixtures/replayArrayEdit';
 import { runOnStepReference } from './fixtures/runOnStepReference';
-import { writeSettlementFixture } from './fixtures/writeSettlementFixture';
 
 afterEach(() => vi.restoreAllMocks());
 

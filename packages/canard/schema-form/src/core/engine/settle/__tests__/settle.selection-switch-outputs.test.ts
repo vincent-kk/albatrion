@@ -1,33 +1,22 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
 import { createTestValidator } from '@/schema-form/core/__tests__/fixtures/createTestValidator';
 
 import { createDispatchTree } from '../../__tests__/fixtures/createDispatchTree';
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
+import { writeSettlementFixture } from '../../__tests__/fixtures/writeSettlementFixture';
 import { ajvConditionProvider } from '../../__tests__/step-reference/ajvConditionProvider';
 import type { BlueprintSchema } from '../../blueprint';
 import type { AuthoredSchema } from '../../types/jsonSchema';
 import { ValidationMode } from '../../types/state';
 import { FieldNodeWriteKind, WriteOption } from '../../types/value';
-import { engineModes } from '../../utils/cache/engineModes';
 import { dispatchMount, dispatchPush, dispatchSetValue } from '../../write';
 import { settleFieldNodeMount } from '../entries';
 import { createFixedBranchSchema } from './fixtures/createFixedBranchSchema';
 import { createGatePredicateSchema } from './fixtures/createGatePredicateSchema';
 import { getDispatchNode } from './fixtures/getDispatchNode';
 import { runOnStepReference } from './fixtures/runOnStepReference';
-import { writeSettlementFixture } from './fixtures/writeSettlementFixture';
-
-/** Modes are test-owned; restore before another tree is analyzed. */
-const modes = {
-  wheel: engineModes.gateWheel,
-  selection: engineModes.gateSelection,
-};
-afterEach(() => {
-  engineModes.setMode('gateWheel', modes.wheel);
-  engineModes.setMode('gateSelection', modes.selection);
-});
 
 /**
  * A root `type` switch between branches `a` and `b`, beside `pads` defaulted static siblings.
@@ -94,8 +83,6 @@ describe('child selection switches publish the selected branch, checked against 
   it.each(['active', 'if'] as const)(
     '%s reuses each pure occurrence input array and call object across writes',
     (kind) => {
-      engineModes.setMode('gateSelection', 'off');
-      engineModes.setMode('gateWheel', 'skip');
       const schema = createGatePredicateSchema(kind, 3);
       runOnStepReference(
         schema,
@@ -198,47 +185,43 @@ describe('child selection switches publish the selected branch, checked against 
     });
   });
 
-  it.each(['off', 'table'] as const)(
-    'H1 %s keeps static siblings while the selected branch switches',
-    (mode) => {
-      engineModes.setMode('gateSelection', mode);
-      for (const siblings of [0, 3]) {
-        const schema: AuthoredSchema = {
-          type: 'object',
-          properties: {
-            kind: { type: 'string' },
-            ...Object.fromEntries(
-              Array.from({ length: siblings }, (_, index) => [
-                `pad_${index}`,
-                { type: 'number', default: index },
-              ]),
-            ),
-          },
-          oneOf: ['a', 'b'].map((kind) => ({
-            controls: { active: `./kind === '${kind}'` },
-            properties: { [kind]: { type: 'string', default: kind } },
-          })),
-        };
-        runOnStepReference(schema, () => {
-          const root = nodeFromJSONSchema({
-            jsonSchema: schema,
-            validationMode: ValidationMode.None,
-          });
-          root.setValue({ kind: 'a' });
-          const pad = root.find('/pad_0');
-          const padSchema = pad?.jsonSchema;
-          root.find('/kind')!.setValue('b');
-          expect(root.find('/a')).toBeNull();
-          expect(root.find('/b')!.value).toBe('b');
-          if (pad) {
-            expect(root.find('/pad_0')).toBe(pad);
-            expect(pad.jsonSchema).toBe(padSchema);
-            expect(pad.value).toBe(0);
-          }
+  it('H1 keeps static siblings while the selected branch switches', () => {
+    for (const siblings of [0, 3]) {
+      const schema: AuthoredSchema = {
+        type: 'object',
+        properties: {
+          kind: { type: 'string' },
+          ...Object.fromEntries(
+            Array.from({ length: siblings }, (_, index) => [
+              `pad_${index}`,
+              { type: 'number', default: index },
+            ]),
+          ),
+        },
+        oneOf: ['a', 'b'].map((kind) => ({
+          controls: { active: `./kind === '${kind}'` },
+          properties: { [kind]: { type: 'string', default: kind } },
+        })),
+      };
+      runOnStepReference(schema, () => {
+        const root = nodeFromJSONSchema({
+          jsonSchema: schema,
+          validationMode: ValidationMode.None,
         });
-      }
-    },
-  );
+        root.setValue({ kind: 'a' });
+        const pad = root.find('/pad_0');
+        const padSchema = pad?.jsonSchema;
+        root.find('/kind')!.setValue('b');
+        expect(root.find('/a')).toBeNull();
+        expect(root.find('/b')!.value).toBe('b');
+        if (pad) {
+          expect(root.find('/pad_0')).toBe(pad);
+          expect(pad.jsonSchema).toBe(padSchema);
+          expect(pad.value).toBe(0);
+        }
+      });
+    }
+  });
 
   it('performs no full parsing from the first actual siblings-0 write', () => {
     const schema: BlueprintSchema = {
@@ -294,7 +277,7 @@ describe('child selection switches publish the selected branch, checked against 
   );
 
   it.each([false, true])(
-    'real relocated child with newly gated host=%s keeps its output under every gate wheel mode',
+    'real relocated child with newly gated host=%s keeps its output',
     (newHost) => {
       const schema: BlueprintSchema = {
         type: 'object',
@@ -318,27 +301,24 @@ describe('child selection switches publish the selected branch, checked against 
           },
         ],
       };
-      for (const mode of ['record', 'skip', 'shadow'] as const) {
-        engineModes.setMode('gateWheel', mode);
-        runOnStepReference(schema, () => {
-          const { root } = createTestTree(schema);
-          settleFieldNodeMount(
-            root,
-            { mode: 'y', p: { child: 'P' }, later: true },
-            WriteOption.Overwrite,
-          );
-          writeSettlementFixture(
-            root.__childrenByName__!.mode,
-            'x',
-            FieldNodeWriteKind.Input,
-            WriteOption.Overwrite,
-          );
-          expect(
-            root.__childrenByName__?.p?.__childrenByName__?.child
-              ?.__outputValue__,
-          ).toBe('P');
-        });
-      }
+      runOnStepReference(schema, () => {
+        const { root } = createTestTree(schema);
+        settleFieldNodeMount(
+          root,
+          { mode: 'y', p: { child: 'P' }, later: true },
+          WriteOption.Overwrite,
+        );
+        writeSettlementFixture(
+          root.__childrenByName__!.mode,
+          'x',
+          FieldNodeWriteKind.Input,
+          WriteOption.Overwrite,
+        );
+        expect(
+          root.__childrenByName__?.p?.__childrenByName__?.child
+            ?.__outputValue__,
+        ).toBe('P');
+      });
     },
   );
 
@@ -360,44 +340,40 @@ describe('child selection switches publish the selected branch, checked against 
     });
   });
 
-  it.each(['table', 'verify'] as const)(
-    'reuses static siblings and the unchanged child shape without full-list work (%s)',
-    (mode) => {
-      engineModes.setMode('gateSelection', mode);
-      const schema = typeSwitch(3, (value) => ({
-        x: { type: 'string', default: value },
-        y: { type: 'string', default: value },
-      }));
-      runOnStepReference(schema, () => {
-        const { root } = createTestTree(schema);
-        settleFieldNodeMount(root, {}, WriteOption.Overwrite);
-        writeSettlementFixture(
-          root.__childrenByName__!.type,
-          'b',
-          FieldNodeWriteKind.Input,
-          WriteOption.Overwrite,
-        );
-        const childrenByName = root.__childrenByName__!;
-        const children = root.children;
-        const names = Object.keys(childrenByName);
-        writeSettlementFixture(
-          root.__childrenByName__!.type,
-          'a',
-          FieldNodeWriteKind.Input,
-          WriteOption.Overwrite,
-        );
-        expect(root.__childrenByName__).toBe(childrenByName);
-        expect(root.children).toBe(children);
-        expect(Object.keys(childrenByName)).toEqual(names);
-        expect(root.__value__).toMatchObject({
-          type: 'a',
-          x: 'a',
-          y: 'a',
-          pad_2: 2,
-        });
+  it('reuses static siblings and the unchanged child shape without full-list work', () => {
+    const schema = typeSwitch(3, (value) => ({
+      x: { type: 'string', default: value },
+      y: { type: 'string', default: value },
+    }));
+    runOnStepReference(schema, () => {
+      const { root } = createTestTree(schema);
+      settleFieldNodeMount(root, {}, WriteOption.Overwrite);
+      writeSettlementFixture(
+        root.__childrenByName__!.type,
+        'b',
+        FieldNodeWriteKind.Input,
+        WriteOption.Overwrite,
+      );
+      const childrenByName = root.__childrenByName__!;
+      const children = root.children;
+      const names = Object.keys(childrenByName);
+      writeSettlementFixture(
+        root.__childrenByName__!.type,
+        'a',
+        FieldNodeWriteKind.Input,
+        WriteOption.Overwrite,
+      );
+      expect(root.__childrenByName__).toBe(childrenByName);
+      expect(root.children).toBe(children);
+      expect(Object.keys(childrenByName)).toEqual(names);
+      expect(root.__value__).toMatchObject({
+        type: 'a',
+        x: 'a',
+        y: 'a',
+        pad_2: 2,
       });
-    },
-  );
+    });
+  });
 
   it('prepares a unique-kind terminal write and publishes the re-entered branch defaults', () => {
     const schema = typeSwitch(

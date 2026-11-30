@@ -1,10 +1,10 @@
 import type { PlainNode } from '../../../__tests__/fixtures/createPlainNode';
 import { createTestTree } from '../../../__tests__/fixtures/createTestTree';
+import { writeSettlementFixture } from '../../../__tests__/fixtures/writeSettlementFixture';
 import type { BlueprintSchema } from '../../../blueprint';
 import { FieldNodeWriteKind, WriteOption } from '../../../types/value';
 import { settleFieldNodeMount } from '../../entries';
 import { runOnStepReference } from './runOnStepReference';
-import { writeSettlementFixture } from './writeSettlementFixture';
 
 /**
  * Mount a form and apply input writes by path through the settlement entries, comparing every operation with the

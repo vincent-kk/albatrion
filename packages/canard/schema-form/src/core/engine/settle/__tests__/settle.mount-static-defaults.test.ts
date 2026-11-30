@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { PlainNode } from '../../__tests__/fixtures/createPlainNode';
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
+import { writeSettlementFixture } from '../../__tests__/fixtures/writeSettlementFixture';
 import type { BlueprintOptions, BlueprintSchema } from '../../blueprint';
 import { FieldNodeEventType } from '../../record';
 import { FieldNodeWriteKind, WriteOption } from '../../types/value';
@@ -14,7 +15,6 @@ import { settleFieldNodeMount } from '../entries';
 import { compareSettlementOutputs } from './fixtures/compareSettlementOutputs';
 import { pinPresentReadings } from './fixtures/pinPresentReadings';
 import { runOnStepReference } from './fixtures/runOnStepReference';
-import { writeSettlementFixture } from './fixtures/writeSettlementFixture';
 
 afterEach(() => vi.restoreAllMocks());
 

@@ -1,23 +1,11 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { ajvConditionProvider } from '../../__tests__/step-reference/ajvConditionProvider';
-import { engineModes } from '../../utils/cache/engineModes';
 import { gateTableLoadingCases } from './fixtures/gateTableLoadingCases';
 import { runOnStepReference } from './fixtures/runOnStepReference';
-import { runGateSelectionCase } from './helpers/runGateSelectionCase';
-import { withoutGateVisits } from './helpers/withoutGateVisits';
+import { runGateHistory } from './helpers/runGateHistory';
 
-/** Modes are test-owned; restore before another tree is analyzed. */
-const modes = {
-  wheel: engineModes.gateWheel,
-  selection: engineModes.gateSelection,
-};
-afterEach(() => {
-  engineModes.setMode('gateWheel', modes.wheel);
-  engineModes.setMode('gateSelection', modes.selection);
-});
-
-/** One observation of `runGateSelectionCase`, read only for its failure and its root's emitted output. */
+/** One observation of `runGateHistory`, read only for its failure and its root's emitted output. */
 type Observation = {
   failure: unknown;
   nodes: { path: string; storedOutputValue: unknown }[];
@@ -38,22 +26,14 @@ describe('gate table load and reset histories settle as the reference does', () 
     (index) => {
       expect(gateTableLoadingCases).toHaveLength(15);
       const fixture = gateTableLoadingCases[index];
-      engineModes.setMode('gateWheel', 'skip');
-      engineModes.setMode('gateSelection', 'verify');
-      const history = () => runGateSelectionCase(fixture) as Observation[];
-      // `visible` is outside the reference: those histories keep the removed comparison with the unselected mode.
+      const history = () => runGateHistory(fixture) as Observation[];
+      // `visible` is outside the reference: those histories run on the engine alone.
       const outside = JSON.stringify(fixture.schema).includes('"visible"');
       const observations = outside
         ? history()
         : runOnStepReference(fixture.schema, history, {
             switches: { conditionProvider: ajvConditionProvider() },
           });
-      if (outside) {
-        engineModes.setMode('gateSelection', 'off');
-        expect(withoutGateVisits(observations)).toEqual(
-          withoutGateVisits(history()),
-        );
-      }
       for (const observation of observations)
         expect(observation.failure, fixture.name).toBeUndefined();
       if (fixture.name === 'load initial output and default propagation')

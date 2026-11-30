@@ -2,12 +2,12 @@ import { describe, expect, it } from 'vitest';
 
 import type { PlainNode } from '../../__tests__/fixtures/createPlainNode';
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
+import { writeSettlementFixture } from '../../__tests__/fixtures/writeSettlementFixture';
 import type { BlueprintSchema } from '../../blueprint';
 import { FieldNodeEventType } from '../../record';
 import { FieldNodeWriteKind, WriteOption } from '../../types/value';
 import { settleFieldNodeMount } from '../entries';
 import { runOnStepReference } from './fixtures/runOnStepReference';
-import { writeSettlementFixture } from './fixtures/writeSettlementFixture';
 
 /**
  * Write a value to a node as input through the settlement entry.

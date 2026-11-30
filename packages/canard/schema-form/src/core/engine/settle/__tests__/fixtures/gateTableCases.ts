@@ -1,8 +1,5 @@
 import type { BlueprintSchema } from '../../../blueprint';
-import type { gateSelectionCases } from './gateSelectionCases';
-
-/** Authored histories use the same structural contract as the existing gate corpus. */
-type GateTableCase = (typeof gateSelectionCases)[number];
+import type { GateEntryHistoryCase } from './gateHistoryCases';
 
 /**
  * Reproduce the measurement fixture's two baseline fields and three fields per branch.
@@ -26,7 +23,7 @@ const oneOfSchema = (count: number): BlueprintSchema => ({
 });
 
 /** PR-1-specific boundaries supplement both existing gate corpora. */
-export const gateTableCases: GateTableCase[] = [
+export const gateTableCases: GateEntryHistoryCase[] = [
   ...[5, 8].map((count) => ({
     name: `root measurement oneOf-${count}, first write, unknown, same value and bulk payload`,
     schema: oneOfSchema(count),

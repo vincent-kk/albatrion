@@ -1,15 +1,15 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { createTestValidator } from '@/schema-form/core/__tests__/fixtures/createTestValidator';
 
 import { createDispatchTree } from '../../__tests__/fixtures/createDispatchTree';
 import type { DispatchTestNode } from '../../__tests__/fixtures/createDispatchTree';
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
+import { writeSettlementFixture } from '../../__tests__/fixtures/writeSettlementFixture';
 import { ajvConditionProvider } from '../../__tests__/step-reference/ajvConditionProvider';
 import type { BlueprintSchema } from '../../blueprint';
 import { ValidationMode } from '../../types/state';
 import { FieldNodeWriteKind, WriteOption } from '../../types/value';
-import { engineModes } from '../../utils/cache/engineModes';
 import {
   dispatchBatch,
   dispatchClear,
@@ -21,21 +21,10 @@ import {
 } from '../../write';
 import { settleFieldNodeMount } from '../entries';
 import { createGatePredicateSchema } from './fixtures/createGatePredicateSchema';
-import { gateWheelCases } from './fixtures/gateWheelCases';
+import { gateHistoryCases } from './fixtures/gateHistoryCases';
 import { getDispatchNode } from './fixtures/getDispatchNode';
 import { runOnStepReference } from './fixtures/runOnStepReference';
-import { writeSettlementFixture } from './fixtures/writeSettlementFixture';
-import { runGateSelectionCase } from './helpers/runGateSelectionCase';
-
-/** Modes are test-owned; restore before another tree is analyzed. */
-const modes = {
-  wheel: engineModes.gateWheel,
-  selection: engineModes.gateSelection,
-};
-afterEach(() => {
-  engineModes.setMode('gateWheel', modes.wheel);
-  engineModes.setMode('gateSelection', modes.selection);
-});
+import { runGateHistory } from './helpers/runGateHistory';
 
 const conditional = {
   switches: { conditionProvider: ajvConditionProvider() },
@@ -124,52 +113,42 @@ const arrangeAgainstFresh = (
 
 describe('gate modes and arrangements settle as the reference does', () => {
   it.each([
-    gateWheelCases[0],
-    gateWheelCases[1],
-    gateWheelCases[2],
-    gateWheelCases[3],
-    gateWheelCases[4],
-    gateWheelCases[5],
-    gateWheelCases[6],
-    gateWheelCases[7],
-    gateWheelCases[8],
-    gateWheelCases[9],
-    gateWheelCases[10],
-    gateWheelCases[11],
-    gateWheelCases[12],
-    gateWheelCases[13],
-    gateWheelCases[14],
-  ])('$name under the record, skip and shadow wheels', (fixture) => {
-    for (const mode of ['record', 'skip', 'shadow'] as const)
-      runOnStepReference(
-        fixture.schema,
-        () =>
-          runGateSelectionCase(fixture, () => {
-            engineModes.setMode('gateWheel', mode);
-          }),
-        conditional,
-      );
+    gateHistoryCases[0],
+    gateHistoryCases[1],
+    gateHistoryCases[2],
+    gateHistoryCases[3],
+    gateHistoryCases[4],
+    gateHistoryCases[5],
+    gateHistoryCases[6],
+    gateHistoryCases[7],
+    gateHistoryCases[8],
+    gateHistoryCases[9],
+    gateHistoryCases[10],
+    gateHistoryCases[11],
+    gateHistoryCases[12],
+    gateHistoryCases[13],
+    gateHistoryCases[14],
+  ])('$name', (fixture) => {
+    runOnStepReference(
+      fixture.schema,
+      () => runGateHistory(fixture),
+      conditional,
+    );
   });
 
   it.each(['S3 late', 'S5 overlay'])(
     '%s publishes its output after a changed projected read',
     (prefix) => {
-      const fixture = gateWheelCases.find((item) =>
+      const fixture = gateHistoryCases.find((item) =>
         item.name.startsWith(prefix),
       )!;
       const outputs: unknown[] = [];
       runOnStepReference(
         fixture.schema,
         () =>
-          runGateSelectionCase(
-            fixture,
-            () => {
-              engineModes.setMode('gateWheel', 'skip');
-            },
-            (root) => {
-              outputs.push(root.__outputValue__);
-            },
-          ),
+          runGateHistory(fixture, (root) => {
+            outputs.push(root.__outputValue__);
+          }),
         conditional,
       );
       if (prefix.startsWith('S3'))
@@ -185,8 +164,6 @@ describe('gate modes and arrangements settle as the reference does', () => {
   it.each(['active', 'if', 'discriminator'] as const)(
     '%s selects through verify and shadow modes as the reference does',
     (kind) => {
-      engineModes.setMode('gateSelection', 'verify');
-      engineModes.setMode('gateWheel', 'shadow');
       const schema = createGatePredicateSchema(kind, 3);
       runOnStepReference(
         schema,
@@ -207,22 +184,18 @@ describe('gate modes and arrangements settle as the reference does', () => {
   );
 
   it('S6 validator selection settles through verify and shadow modes as the reference does', () => {
-    const fixture = gateWheelCases.find((entry) =>
+    const fixture = gateHistoryCases.find((entry) =>
       entry.name.startsWith('S6 validator'),
     )!;
     runOnStepReference(
       fixture.schema,
-      () =>
-        runGateSelectionCase(fixture, () => {
-          engineModes.setMode('gateSelection', 'verify');
-          engineModes.setMode('gateWheel', 'shadow');
-        }),
+      () => runGateHistory(fixture),
       conditional,
     );
   });
 
   it.each(['oneOf', 'anyOf'] as const)(
-    '%s preserves multi-active declarations and warnings under every selection mode',
+    '%s preserves multi-active declarations and warnings',
     (keyword) => {
       const schema: BlueprintSchema = {
         type: 'object',
@@ -242,31 +215,28 @@ describe('gate modes and arrangements settle as the reference does', () => {
           },
         ],
       };
-      for (const mode of ['off', 'table', 'verify'] as const) {
-        engineModes.setMode('gateSelection', mode);
-        runOnStepReference(schema, () => {
-          const { root } = createTestTree(schema);
-          const reports: unknown[] = [];
-          root.runtime.errorReporter = {
-            hasConsumer: () => true,
-            report: (record) => reports.push(record),
-          };
-          settleFieldNodeMount(
-            root,
-            { kind: 'none', other: 'on' },
+      runOnStepReference(schema, () => {
+        const { root } = createTestTree(schema);
+        const reports: unknown[] = [];
+        root.runtime.errorReporter = {
+          hasConsumer: () => true,
+          report: (record) => reports.push(record),
+        };
+        settleFieldNodeMount(
+          root,
+          { kind: 'none', other: 'on' },
+          WriteOption.Overwrite,
+        );
+        for (const kind of ['both', 'b', 'none', 'both'])
+          writeSettlementFixture(
+            root.__childrenByName__!.kind,
+            kind,
+            FieldNodeWriteKind.Input,
             WriteOption.Overwrite,
           );
-          for (const kind of ['both', 'b', 'none', 'both'])
-            writeSettlementFixture(
-              root.__childrenByName__!.kind,
-              kind,
-              FieldNodeWriteKind.Input,
-              WriteOption.Overwrite,
-            );
-          // The removed test read the internal warning key set; the warnings reach a consumer through the reporter.
-          if (keyword === 'oneOf') expect(reports.length).toBeGreaterThan(0);
-        });
-      }
+        // The removed test read the internal warning key set; the warnings reach a consumer through the reporter.
+        if (keyword === 'oneOf') expect(reports.length).toBeGreaterThan(0);
+      });
     },
   );
 

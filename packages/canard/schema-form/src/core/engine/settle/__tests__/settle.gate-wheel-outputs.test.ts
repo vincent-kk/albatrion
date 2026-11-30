@@ -1,25 +1,20 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
 
 import { createDispatchTree } from '../../__tests__/fixtures/createDispatchTree';
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
+import { writeSettlementFixture } from '../../__tests__/fixtures/writeSettlementFixture';
 import type { BlueprintSchema } from '../../blueprint';
 import type { AuthoredSchema } from '../../types/jsonSchema';
 import { ValidationMode } from '../../types/state';
 import { FieldNodeWriteKind, WriteOption } from '../../types/value';
-import { engineModes } from '../../utils/cache/engineModes';
 import { dispatchMount, dispatchSetValue, dispatchWriteInput } from '../../write';
 import { settleFieldNodeMount } from '../entries';
 import { gateRedecideForms } from './fixtures/gateRedecideForms';
 import { getDispatchNode } from './fixtures/getDispatchNode';
 import { mountPublicTree } from './fixtures/mountPublicTree';
 import { runOnStepReference } from './fixtures/runOnStepReference';
-import { writeSettlementFixture } from './fixtures/writeSettlementFixture';
-
-/** Modes are test-owned; restore before another tree is analyzed. */
-const wheelMode = engineModes.gateWheel;
-afterEach(() => engineModes.setMode('gateWheel', wheelMode));
 
 // Forms of 100 to 2,048 fields are reduced to at most 20; the published readings do not depend on the count.
 describe('gate wheels and features publish their readings, checked against the reference', () => {
@@ -124,7 +119,6 @@ describe('gate wheels and features publish their readings, checked against the r
   it.each([3, 5, 10])(
     'a write among %i root-hosted gated fields opens the written field only',
     (size) => {
-      engineModes.setMode('gateWheel', 'record');
       const properties: Record<string, BlueprintSchema> = {};
       for (let index = 0; index < size; index++) {
         properties['s' + index] = { type: 'number' };
@@ -144,7 +138,6 @@ describe('gate wheels and features publish their readings, checked against the r
   );
 
   it('a load with 10 or 20 unrelated fields settles the same gated default', () => {
-    engineModes.setMode('gateWheel', 'record');
     const form = gateRedecideForms[0];
     const defaults = [10, 20].map((unrelated) => {
       const authored: Record<string, BlueprintSchema> =
@@ -166,7 +159,6 @@ describe('gate wheels and features publish their readings, checked against the r
   });
 
   it.each([3, 5])('S1 keeps K=%i gated fields stable in one selection', (count) => {
-    engineModes.setMode('gateWheel', 'skip');
     const schema: BlueprintSchema = {
       type: 'object',
       properties: {

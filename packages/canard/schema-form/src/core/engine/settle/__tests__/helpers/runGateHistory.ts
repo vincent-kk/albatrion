@@ -5,19 +5,25 @@ import {
 
 import type { PlainNode } from '../../../__tests__/fixtures/createPlainNode';
 import { createTestTree } from '../../../__tests__/fixtures/createTestTree';
-import { settleFieldNodeMount, settleFieldNodeValue } from '../../entries';
+import {
+  settleFieldNodeContext,
+  settleFieldNodeFormReset,
+  settleFieldNodeMount,
+  settleFieldNodeSubtreeReset,
+  settleFieldNodeValue,
+} from '../../entries';
 import { collectRetainedSlotSources } from '../fixtures/collectRetainedSlotSources';
-import type { GateHistoryCase } from '../fixtures/gateHistoryCases';
+import type { GateEntryHistoryCase } from '../fixtures/gateHistoryCases';
 
 /**
  * Run one authored history and capture values, shape, delivery order and failures.
- * @param fixture - Authored schema, first load and caller writes, each write addressed by an existing data path
+ * @param fixture - Authored schema, first load and caller writes, each write addressed by an existing data path or the root
  * @param observe - Optional extra observation of the root, recorded as `extra` after every settlement
  * @param snapshot - Optional checkpoint copier before later settlements can mutate retained payloads
  * @returns Deterministic observations immediately after every settlement
  */
 export const runGateHistory = (
-  fixture: GateHistoryCase,
+  fixture: GateEntryHistoryCase,
   observe?: (root: PlainNode) => unknown,
   snapshot?: (observation: unknown) => unknown,
 ) => {
@@ -71,19 +77,27 @@ export const runGateHistory = (
   capture(failure);
   for (const write of fixture.writes) {
     let target = root;
-    for (const segment of write.path.slice(1).split('/'))
+    for (const segment of write.path?.slice(1).split('/') ?? [])
       target =
         target.__childrenByName__![
           segment.replace(/~1/g, '/').replace(/~0/g, '~')
         ];
     failure = undefined;
     try {
-      settleFieldNodeValue(
-        target,
-        write.value,
-        WriteOption.Overwrite,
-        FieldNodeWriteKind.CallerReplace,
-      );
+      if (write.context) settleFieldNodeContext(root, write.context);
+      if (write.reset === 'form')
+        settleFieldNodeFormReset(root, write.value, WriteOption.Overwrite);
+      else if (write.reset === 'subtree')
+        settleFieldNodeSubtreeReset(target, WriteOption.Overwrite);
+      else
+        settleFieldNodeValue(
+          target,
+          write.value,
+          write.merge ? WriteOption.Merge : WriteOption.Overwrite,
+          write.merge
+            ? FieldNodeWriteKind.CallerPartial
+            : FieldNodeWriteKind.CallerReplace,
+        );
     } catch (cause) {
       failure = cause;
     }

@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
+import { writeSettlementFixture } from '../../__tests__/fixtures/writeSettlementFixture';
 import type { BlueprintSchema } from '../../blueprint';
 import { FieldNodeWriteKind, WriteOption } from '../../types/value';
 import { settleFieldNodeMount } from '../entries';
 import { runOnStepReference } from './fixtures/runOnStepReference';
-import { writeSettlementFixture } from './fixtures/writeSettlementFixture';
 
 /** A derived field beside an `allOf` branch whose default feeds a second derived field. */
 const SCHEMA: BlueprintSchema = {

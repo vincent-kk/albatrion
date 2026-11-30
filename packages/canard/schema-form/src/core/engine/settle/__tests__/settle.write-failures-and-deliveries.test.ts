@@ -5,6 +5,7 @@ import { FieldNodeEventType } from '@/schema-form/core/engine/record';
 import { createDispatchTree } from '../../__tests__/fixtures/createDispatchTree';
 import type { DispatchTestNode } from '../../__tests__/fixtures/createDispatchTree';
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
+import { writeSettlementFixture } from '../../__tests__/fixtures/writeSettlementFixture';
 import type { BlueprintSchema } from '../../blueprint';
 import { FieldNodeWriteKind, WriteOption } from '../../types/value';
 import { dispatchMount, dispatchWriteInput, subscribeFieldNode } from '../../write';
@@ -12,7 +13,6 @@ import { settleFieldNodeMount } from '../entries';
 import { getDispatchNode } from './fixtures/getDispatchNode';
 import { readRetainedSlotSource } from './fixtures/readRetainedSlotSource';
 import { runOnStepReference } from './fixtures/runOnStepReference';
-import { writeSettlementFixture } from './fixtures/writeSettlementFixture';
 
 /** One delivered event with the path of the node that received it. */
 interface Delivery {

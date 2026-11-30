@@ -1,24 +1,13 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { ajvConditionProvider } from '../../__tests__/step-reference/ajvConditionProvider';
-import { engineModes } from '../../utils/cache/engineModes';
+import type { GateEntryHistoryCase } from './fixtures/gateHistoryCases';
 import { gateSelectionCases } from './fixtures/gateSelectionCases';
 import { gateTableCases } from './fixtures/gateTableCases';
 import { runOnStepReference } from './fixtures/runOnStepReference';
-import { runGateSelectionCase } from './helpers/runGateSelectionCase';
-import { withoutGateVisits } from './helpers/withoutGateVisits';
+import { runGateHistory } from './helpers/runGateHistory';
 
-/** Modes are test-owned; restore before another tree is analyzed. */
-const modes = {
-  wheel: engineModes.gateWheel,
-  selection: engineModes.gateSelection,
-};
-afterEach(() => {
-  engineModes.setMode('gateWheel', modes.wheel);
-  engineModes.setMode('gateSelection', modes.selection);
-});
-
-/** One observation of `runGateSelectionCase`, read only for its failure and its root's stored values. */
+/** One observation of `runGateHistory`, read only for its failure and its root's stored values. */
 type Observation = {
   failure: unknown;
   nodes: { path: string; storedValue: unknown }[];
@@ -26,7 +15,7 @@ type Observation = {
 
 /**
  * Histories whose gate reads the context function the runner sets on the runtime by hand; the reference never receives
- * that context, so their table and verify selections are compared with the unselected selection on the engine alone.
+ * that context, so they run on the engine alone.
  */
 const handSetContextCases = [
   'pending throwing exit followed by derived discriminator transition',
@@ -34,45 +23,16 @@ const handSetContextCases = [
 ];
 
 /**
- * Replay a gate history under the table and verify selection modes against the unselected mode of the engine.
+ * Replay a gate history on the reference.
  * @param fixture - Schema, input and writes of the history
+ * @returns The observations of the run
  */
-const replayAgainstUnselected = (
-  fixture: (typeof gateSelectionCases)[number],
-) => {
-  engineModes.setMode('gateWheel', 'skip');
-  const expected = runGateSelectionCase(fixture, () => {
-    engineModes.setMode('gateSelection', 'off');
-  });
-  for (const selected of ['table', 'verify'] as const)
-    expect(
-      withoutGateVisits(
-        runGateSelectionCase(fixture, () => {
-          engineModes.setMode('gateSelection', selected);
-        }),
-      ),
-    ).toEqual(withoutGateVisits(expected));
-};
-
-/**
- * Replay a gate history under the table and verify selection modes, each on the reference.
- * @param fixture - Schema, input and writes of the history
- * @returns The observations of the verify run
- */
-const replayOnReference = (fixture: (typeof gateSelectionCases)[number]) => {
-  engineModes.setMode('gateWheel', 'skip');
-  let observations: Observation[] = [];
-  for (const selected of ['table', 'verify'] as const)
-    observations = runOnStepReference(
-      fixture.schema,
-      () =>
-        runGateSelectionCase(fixture, () => {
-          engineModes.setMode('gateSelection', selected);
-        }) as Observation[],
-      { switches: { conditionProvider: ajvConditionProvider() } },
-    );
-  return observations;
-};
+const replayOnReference = (fixture: GateEntryHistoryCase) =>
+  runOnStepReference(
+    fixture.schema,
+    () => runGateHistory(fixture) as Observation[],
+    { switches: { conditionProvider: ajvConditionProvider() } },
+  );
 
 // The removed tests compared the table and verify selections with the unselected mode; each now replays on the reference.
 describe('gate table histories settle as the reference does', () => {
@@ -93,8 +53,7 @@ describe('gate table histories settle as the reference does', () => {
     gateSelectionCases[13],
   ])('selection $name', (fixture) => {
     expect(gateSelectionCases).toHaveLength(14);
-    if (handSetContextCases.includes(fixture.name))
-      replayAgainstUnselected(fixture);
+    if (handSetContextCases.includes(fixture.name)) runGateHistory(fixture);
     else replayOnReference(fixture);
   });
 

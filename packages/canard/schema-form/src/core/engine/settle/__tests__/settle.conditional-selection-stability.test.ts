@@ -1,24 +1,13 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
+import { writeSettlementFixture } from '../../__tests__/fixtures/writeSettlementFixture';
 import { ajvConditionProvider } from '../../__tests__/step-reference/ajvConditionProvider';
 import type { BlueprintSchema } from '../../blueprint';
 import { FieldNodeWriteKind, WriteOption } from '../../types/value';
-import { engineModes } from '../../utils/cache/engineModes';
 import { settleFieldNodeMount } from '../entries';
 import { createFixedBranchSchema } from './fixtures/createFixedBranchSchema';
 import { runOnStepReference } from './fixtures/runOnStepReference';
-import { writeSettlementFixture } from './fixtures/writeSettlementFixture';
-
-/** Modes are test-owned; restore before another tree is analyzed. */
-const modes = {
-  wheel: engineModes.gateWheel,
-  selection: engineModes.gateSelection,
-};
-afterEach(() => {
-  engineModes.setMode('gateWheel', modes.wheel);
-  engineModes.setMode('gateSelection', modes.selection);
-});
 
 const ifThen: BlueprintSchema = {
   type: 'object',
@@ -93,23 +82,18 @@ describe('conditional child selection stays stable through public writes', () =>
   });
 
   // The 80-branch row is reduced to the 5-branch fixed form; the loaded output names branch 0 in both.
-  it.each(['off', 'verify'] as const)(
-    'N=5 retains the mount output with the selection table %s',
-    (mode) => {
-      engineModes.setMode('gateWheel', 'skip');
-      engineModes.setMode('gateSelection', mode);
-      const schema = createFixedBranchSchema(5);
-      runOnStepReference(schema, () => {
-        const { root } = createTestTree(schema);
-        settleFieldNodeMount(root, undefined, WriteOption.Overwrite);
-        expect(root.__outputValue__).toEqual({
-          common: 'shared',
-          kind: 'kind_0',
-          payload_0_a: 'a_0',
-          payload_0_b: 0,
-          payload_0_c: true,
-        });
+  it('N=5 retains the mount output', () => {
+    const schema = createFixedBranchSchema(5);
+    runOnStepReference(schema, () => {
+      const { root } = createTestTree(schema);
+      settleFieldNodeMount(root, undefined, WriteOption.Overwrite);
+      expect(root.__outputValue__).toEqual({
+        common: 'shared',
+        kind: 'kind_0',
+        payload_0_a: 'a_0',
+        payload_0_b: 0,
+        payload_0_c: true,
       });
-    },
-  );
+    });
+  });
 });

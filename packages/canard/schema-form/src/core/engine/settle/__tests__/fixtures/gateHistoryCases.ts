@@ -1,13 +1,30 @@
 import type { BlueprintSchema } from '../../../blueprint';
 
-/** One authored history: a schema, its first load and the caller writes that follow it. */
-export interface GateHistoryCase {
+/** One authored history whose caller writes may address the root, merge, change the context or reset. */
+export interface GateEntryHistoryCase {
   /** Unique title naming the gate shape under test. */
   name: string;
   /** Authored form whose gates the history flips. */
   schema: BlueprintSchema;
   /** Value of the first load. */
   input: unknown;
+  /** Caller writes in order, each applied after the previous settlement. */
+  writes: readonly {
+    /** Absolute data path that exists when the write runs; the root when absent. */
+    path?: string;
+    /** Written value; the reset value of a form reset. */
+    value: unknown;
+    /** Merge the value into the target as a partial caller write instead of replacing it. */
+    merge?: boolean;
+    /** Context set on the root before the write. */
+    context?: Record<string, unknown>;
+    /** Reset the whole form to `value`, or the target subtree to its defaults, instead of writing. */
+    reset?: 'form' | 'subtree';
+  }[];
+}
+
+/** One authored history: a schema, its first load and the caller writes that follow it. */
+export interface GateHistoryCase extends GateEntryHistoryCase {
   /** Whole-value caller writes in order, each addressed by an absolute data path that exists when it runs. */
   writes: readonly { path: string; value: unknown }[];
 }

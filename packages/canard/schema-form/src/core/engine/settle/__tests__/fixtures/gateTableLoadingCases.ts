@@ -1,8 +1,8 @@
-import type { gateSelectionCases } from './gateSelectionCases';
 import { createLoadUnionSchema } from './createLoadUnionSchema';
+import type { GateEntryHistoryCase } from './gateHistoryCases';
 
 /** Load lifetimes include both mounting and replacement of an already-live tree. */
-export const gateTableLoadingCases: (typeof gateSelectionCases)[number][] = [
+export const gateTableLoadingCases: GateEntryHistoryCase[] = [
   {
     name: 'load discriminator matching no branch',
     schema: createLoadUnionSchema(),

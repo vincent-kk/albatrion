@@ -1,19 +1,12 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import type { DispatchTestNode } from '../../__tests__/fixtures/createDispatchTree';
 import type { BlueprintSchema } from '../../blueprint';
-import { engineModes } from '../../utils/cache/engineModes';
 import { dispatchSetValue } from '../../write';
 import { getDispatchNode } from './fixtures/getDispatchNode';
 import { runOnStepReference } from './fixtures/runOnStepReference';
 import { mountPresenceTree } from './helpers/mountPresenceTree';
 import { observePresenceTree } from './helpers/observePresenceTree';
-
-/** Modes are test-owned; restore before another tree is analyzed. */
-const wheelMode = engineModes.gateWheel;
-afterEach(() => engineModes.setMode('gateWheel', wheelMode));
-
-const wheels = ['record', 'skip', 'shadow'] as const;
 
 /**
  * Items whose `name` presence is decided by `expression`.
@@ -80,36 +73,31 @@ const writeFirstActive = (active: boolean) => (root: DispatchTestNode) =>
 
 // Item counts of 250 and 1,000 are reduced to 3; the publications do not depend on the count.
 describe('presence readers publish what a fresh mount publishes, checked against the reference', () => {
-  it.each(wheels)(
-    '%s: fixed-index and whole-array readers keep their presence after writes',
-    (mode) => {
-      engineModes.setMode('gateWheel', mode);
-      for (const whole of [false, true]) {
-        const schema = readerSchema(
-          whole ? '(../../)?.[0]?.active === true' : '../../0/active === true',
-        );
-        const items = Array.from({ length: 3 }, () => ({
-          active: true,
-          name: 'N',
-        }));
-        writeAgainstFresh(
-          schema,
-          { items },
-          [false, true].map((active) => [
-            writeFirstActive(active),
-            {
-              items: items.map((item, index) =>
-                index === 0 ? { ...item, active } : item,
-              ),
-            },
-          ]),
-        );
-      }
-    },
-  );
+  it('fixed-index and whole-array readers keep their presence after writes', () => {
+    for (const whole of [false, true]) {
+      const schema = readerSchema(
+        whole ? '(../../)?.[0]?.active === true' : '../../0/active === true',
+      );
+      const items = Array.from({ length: 3 }, () => ({
+        active: true,
+        name: 'N',
+      }));
+      writeAgainstFresh(
+        schema,
+        { items },
+        [false, true].map((active) => [
+          writeFirstActive(active),
+          {
+            items: items.map((item, index) =>
+              index === 0 ? { ...item, active } : item,
+            ),
+          },
+        ]),
+      );
+    }
+  });
 
   it('a whole-array state reader below its registering host stays on the exclusion chain', () => {
-    engineModes.setMode('gateWheel', 'record');
     const schema = readerSchema('../active === true', {
       state: {
         type: 'string',
@@ -129,10 +117,9 @@ describe('presence readers publish what a fresh mount publishes, checked against
     );
   });
 
-  it.each(wheels)(
-    '%s: gated, fixed-index and whole-array registration scenes publish as a fresh mount',
-    (mode) => {
-      engineModes.setMode('gateWheel', mode);
+  it(
+    'gated, fixed-index and whole-array registration scenes publish as a fresh mount',
+    () => {
       for (const kind of ['gated', 'fixed', 'whole'] as const) {
         const items = Array.from({ length: 3 }, (_, index) => ({
           id: `id-${index}`,
@@ -180,10 +167,9 @@ describe('presence readers publish what a fresh mount publishes, checked against
     },
   );
 
-  it.each(wheels)(
-    '%s: presence location lookups follow a root mode switch',
-    (mode) => {
-      engineModes.setMode('gateWheel', mode);
+  it(
+    'presence location lookups follow a root mode switch',
+    () => {
       const schema: BlueprintSchema = {
         type: 'object',
         properties: {

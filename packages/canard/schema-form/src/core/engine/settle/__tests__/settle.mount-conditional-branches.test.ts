@@ -7,7 +7,6 @@ import { createTestTree } from '../../__tests__/fixtures/createTestTree';
 import { ajvConditionProvider } from '../../__tests__/step-reference/ajvConditionProvider';
 import type { BlueprintSchema } from '../../blueprint';
 import { WriteOption } from '../../types/value';
-import { engineModes } from '../../__tests__/fixtures/engineModes';
 import type { Validator } from '../../validation';
 import {
   dispatchMount,
@@ -176,41 +175,16 @@ describe('conditional branches selected at the first mount', () => {
     });
   });
 
-  it.each([
-    ['on', 'table', 'skip', false],
-    ['off', 'off', 'record', false],
-    ['on', 'off', 'skip', false],
-    ['on', 'verify', 'skip', false],
-    ['on', 'table', 'shadow', false],
-    ['on', 'table', 'skip', true],
-  ] as const)(
-    'T13 predicate=%s selection=%s wheel=%s derive=%s',
-    (predicate, selection, wheel, derive) => {
-      engineModes.setMode('gatePredicate', predicate);
-      engineModes.setMode('gateSelection', selection);
-      engineModes.setMode('gateWheel', wheel);
-      engineModes.setMode('isDeriveShadowEnabled', derive);
-      try {
-        runOnStepReference(
-          SCHEMA,
-          () => {
-            const root = mount(SCHEMA, createTestValidator());
-            dispatchSetValue(
-              root.__childrenByName__!.kind,
-              'b',
-              WriteOption.Overwrite,
-            );
-          },
-          { switches: switches() },
-        );
-      } finally {
-        engineModes.setMode('gatePredicate', 'on');
-        engineModes.setMode('gateSelection', 'table');
-        engineModes.setMode('gateWheel', 'skip');
-        engineModes.setMode('isDeriveShadowEnabled', false);
-      }
-    },
-  );
+  it('T13 mounts and switches the branch as the reference does', () => {
+    runOnStepReference(
+      SCHEMA,
+      () => {
+        const root = mount(SCHEMA, createTestValidator());
+        dispatchSetValue(root.__childrenByName__!.kind, 'b', WriteOption.Overwrite);
+      },
+      { switches: switches() },
+    );
+  });
 
   it('T8 binds independent nested hosts and integer/escaped names in ordinary order', () => {
     const fixture: BlueprintSchema = {

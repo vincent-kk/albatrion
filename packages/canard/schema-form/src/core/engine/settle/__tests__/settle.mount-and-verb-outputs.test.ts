@@ -1,14 +1,14 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
 
 import { createDispatchTree } from '../../__tests__/fixtures/createDispatchTree';
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
+import { writeSettlementFixture } from '../../__tests__/fixtures/writeSettlementFixture';
 import type { BlueprintSchema } from '../../blueprint';
 import type { AuthoredSchema } from '../../types/jsonSchema';
 import { ValidationMode } from '../../types/state';
 import { FieldNodeWriteKind, WriteOption } from '../../types/value';
-import { engineModes } from '../../utils/cache/engineModes';
 import {
   dispatchInsert,
   dispatchMount,
@@ -17,15 +17,10 @@ import {
   dispatchSetValue,
 } from '../../write';
 import { settleFieldNodeMount } from '../entries';
-import { readFieldNodeInactiveValues } from '../publish/utils/readings/readFieldNodeInactiveValues';
+import { readFieldNodeInactiveValues } from '../publish';
 import { getDispatchNode } from './fixtures/getDispatchNode';
 import { readInactiveValuesAt } from './fixtures/readInactiveValuesAt';
 import { runOnStepReference } from './fixtures/runOnStepReference';
-import { writeSettlementFixture } from './fixtures/writeSettlementFixture';
-
-/** Modes are test-owned; restore before another tree is analyzed. */
-const selectionMode = engineModes.gateSelection;
-afterEach(() => engineModes.setMode('gateSelection', selectionMode));
 
 /**
  * Build a finite object form with four children per host and string leaves.
@@ -102,7 +97,6 @@ describe('mounts and array verbs publish their outputs, checked against the refe
   });
 
   it('nested bulk has no split release, shadow read or split registration in table mode', () => {
-    engineModes.setMode('gateSelection', 'table');
     const schema = nested(2);
     runOnStepReference(schema, () => {
       const { root } = createDispatchTree(schema);
@@ -121,7 +115,6 @@ describe('mounts and array verbs publish their outputs, checked against the refe
     runOnStepReference(schema, () => {
       const { root } = createDispatchTree(schema);
       dispatchMount(root, { a: 'old' });
-      engineModes.setMode('gateSelection', 'verify');
       dispatchSetValue(root, { a: 'new' });
       expect(root.__outputValue__).toEqual({ a: 'new' });
     });
@@ -349,7 +342,6 @@ describe('mounts and array verbs publish their outputs, checked against the refe
   );
 
   it('verify creates the selected branch of a tuple host created by a bulk array write', () => {
-    engineModes.setMode('gateSelection', 'verify');
     const schema: BlueprintSchema = {
       type: 'object',
       properties: {

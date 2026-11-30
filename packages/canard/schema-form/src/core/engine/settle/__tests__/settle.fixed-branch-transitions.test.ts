@@ -1,50 +1,26 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import type { PlainNode } from '../../__tests__/fixtures/createPlainNode';
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
+import { writeSettlementFixture } from '../../__tests__/fixtures/writeSettlementFixture';
 import { FieldNodeWriteKind, WriteOption } from '../../types/value';
-import { engineModes } from '../../utils/cache/engineModes';
 import { settleFieldNodeMount } from '../entries';
 import { createFixedBranchSchema } from './fixtures/createFixedBranchSchema';
 import { runOnStepReference } from './fixtures/runOnStepReference';
-import { writeSettlementFixture } from './fixtures/writeSettlementFixture';
-
-/** Modes are test-owned; restore before another tree is analyzed. */
-const modes = {
-  wheel: engineModes.gateWheel,
-  selection: engineModes.gateSelection,
-};
-afterEach(() => {
-  engineModes.setMode('gateWheel', modes.wheel);
-  engineModes.setMode('gateSelection', modes.selection);
-});
-
-/** Engine settings a removed test selected before it built its tree. */
-interface ModeSetting {
-  /** Gate wheel mode, or the shipped default when absent. */
-  wheel?: typeof engineModes.gateWheel;
-  /** Gate selection mode, or the shipped default when absent. */
-  selection?: typeof engineModes.gateSelection;
-}
 
 /**
  * Mount the fixed-branch form on `kind_0`, switch `kind` through `writes`, and check the published readings the
  * removed test asserted, while the reference follows every settled operation.
  * @param count - Authored branch count
- * @param setting - Engine modes selected before the tree is built
  * @param writes - Values written to `kind` in order; empty for a mount-only history
  * @param check - Readings asserted after the mount when `writes` is empty, otherwise after every write
  * @returns The root after the history
  */
 const switchKinds = (
   count: number,
-  setting: ModeSetting,
   writes: readonly string[],
   check: (root: PlainNode) => void,
 ): PlainNode => {
-  if (setting.wheel) engineModes.setMode('gateWheel', setting.wheel);
-  if (setting.selection)
-    engineModes.setMode('gateSelection', setting.selection);
   const schema = createFixedBranchSchema(count);
   return runOnStepReference(schema, () => {
     const { root } = createTestTree(schema);
@@ -78,7 +54,7 @@ describe('fixed-width branch transitions publish five children and stay stable, 
   it.each([5, 10, 20, 40])(
     'B=%i reuses pointer resolution with exact mode-specific expression calls',
     (count) => {
-      switchKinds(count, { wheel: 'record' }, transitions, (root) =>
+      switchKinds(count, transitions, (root) =>
         expect(root.runtime.diagnostics.status).toBe('stable'),
       );
     },
@@ -87,55 +63,40 @@ describe('fixed-width branch transitions publish five children and stay stable, 
   it.each([5, 10, 20, 40])(
     'B=%i preserves exact expression and gate counts for the selected mode',
     (count) => {
-      switchKinds(count, { wheel: 'record' }, transitions, fiveStableChildren);
+      switchKinds(count, transitions, fiveStableChildren);
     },
   );
 
   it.each([5, 10, 20, 40])(
     'B=%i mount enters pre-publication only with pending outputs',
     (count) => {
-      switchKinds(
-        count,
-        { selection: 'table', wheel: 'shadow' },
-        [],
-        fiveStableChildren,
-      );
+      switchKinds(count, [], fiveStableChildren);
     },
   );
 
   it.each([5, 10, 20, 40])(
     'B=%i skip mount enters pre-publication only four times',
     (count) => {
-      switchKinds(
-        count,
-        { selection: 'table', wheel: 'skip' },
-        [],
-        fiveStableChildren,
-      );
+      switchKinds(count, [], fiveStableChildren);
     },
   );
 
   it.each([5, 10, 20, 40])(
     'B=%i union transitions omit declaration visits and plan calls after mount preparation',
     (count) => {
-      switchKinds(count, {}, transitions, fiveStableChildren);
+      switchKinds(count, transitions, fiveStableChildren);
     },
   );
 
   it.each([5, 10, 20, 40])(
     'B=%i distinguishes first payload fill from prepared transitions',
     (count) => {
-      switchKinds(
-        count,
-        { wheel: 'record', selection: 'table' },
-        transitions,
-        (root) => {
-          fiveStableChildren(root);
-          expect(
-            Buffer.byteLength(JSON.stringify(root.__outputValue__)),
-          ).toBe(90);
-        },
-      );
+      switchKinds(count, transitions, (root) => {
+        fiveStableChildren(root);
+        expect(Buffer.byteLength(JSON.stringify(root.__outputValue__))).toBe(
+          90,
+        );
+      });
     },
   );
 
