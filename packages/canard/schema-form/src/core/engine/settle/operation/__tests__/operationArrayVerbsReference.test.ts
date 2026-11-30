@@ -117,6 +117,39 @@ it.each([
   },
 );
 
+it('keeps a null entering a non-nullable leaf list without its default', () => {
+  const schema = {
+    type: 'object',
+    properties: {
+      list: { type: 'array', items: { type: 'string', default: 'D' } },
+    },
+  };
+  const state = createSettlementState(blueprint(schema), {
+    disableAutomaticWrites: false,
+    unsetOnInactive: false,
+  });
+  const operations: Settlement[] = [
+    { kind: 'load', value: { list: ['x', 'y'] } },
+    { kind: 'push', path: '/list', value: null },
+    { kind: 'insert', path: '/list', index: 0, value: null },
+    { kind: 'push', path: '/list', value: undefined },
+    { path: '/list', value: ['a', null, undefined, null] },
+  ];
+  let before: State | undefined;
+  for (const operation of operations) {
+    const expected = step(schema, before, operation);
+    compareSettlementReading(
+      state,
+      settle(state, operationInput(operation)),
+      expected,
+    );
+    before = expected.state;
+  }
+  expect(before?.committed.get('')?.output).toEqual({
+    list: ['a', null, null, null],
+  });
+});
+
 it('does not move an unfilled fixed position into the installed array extent', () => {
   const item = {
     type: 'object',

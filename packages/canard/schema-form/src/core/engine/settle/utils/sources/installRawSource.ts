@@ -6,12 +6,11 @@ import type { BlueprintNode } from '../../../blueprint';
 import type { ModelValue } from '../../types/modelData';
 import type { SourceInstall } from '../../types/sourceInstall';
 import type { FieldSource } from '../../types/sourceState';
-import { discardSourceSubtree } from './discardSourceSubtree';
+import { discardItemSubtrees } from './discardItemSubtrees';
 import { findTemplate } from './findTemplate';
 import { markItemInput } from './markItemInput';
 import { readContainerKind } from './readContainerKind';
 import { readSourceAt } from './readSourceAt';
-import { sourceSlot } from './sourceSlot';
 import { splitSource } from './splitSource';
 
 /**
@@ -34,6 +33,8 @@ export function installRawSource(
       ? target
       : { ...target, template: template.id };
   const { sources, baseline, mode } = context;
+  // A supplied null is present data even where an item reads it as empty; a fill writes only absence.
+  if (mode === 'fill' && source.value === null) return;
   if (template.strategy === 'terminal') {
     const {
       object: _object,
@@ -95,7 +96,7 @@ export function installRawSource(
     const fixed = template.prefixItems?.length ?? 0;
     const installedLength = Math.max(fixed, value.length);
     if (!context.isDeparture)
-      discardItems(context, template, split, installedLength);
+      discardItemSubtrees(context, template, split, installedLength);
     for (let index = 0; index < installedLength; index++) {
       const path = [...source.path, index];
       const item = findTemplate(template, path, source.slot, sources, baseline);
@@ -137,7 +138,7 @@ export function installRawSource(
         : { length: split.array.length, rawExtras: [] },
   });
   if (context.isDeparture) return;
-  if (kind === 'array') discardItems(context, template, split, 0);
+  if (kind === 'array') discardItemSubtrees(context, template, split, 0);
   if (kind !== 'object' || mode === 'fill') return;
   for (const { name, node } of template.childEntries) {
     const child = readSourceAt(sources, node, [...source.path, name], source);
@@ -150,29 +151,6 @@ export function installRawSource(
     )
       installRawSource(context, node, child, undefined);
   }
-}
-
-/**
- * Discard the item subtrees beyond a kept extent and the fixed positions, up to the previous extent.
- * @param context - Working store receiving the removals
- * @param template - Array template whose item entries own the subtrees
- * @param previous - Source as installed before this write
- * @param kept - Number of leading positions the write keeps
- */
-function discardItems(
-  context: SourceInstall,
-  template: BlueprintNode,
-  previous: FieldSource,
-  kept: number,
-): void {
-  const from = Math.max(kept, template.prefixItems?.length ?? 0);
-  for (let index = from; index < (previous.array?.length ?? 0); index++)
-    for (const { node } of getItemEntries(template, index))
-      discardSourceSubtree(
-        context.sources,
-        node,
-        sourceSlot([...previous.path, index], node.id, previous.slot),
-      );
 }
 
 /**
