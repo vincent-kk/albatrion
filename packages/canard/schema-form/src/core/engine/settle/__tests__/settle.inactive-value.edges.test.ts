@@ -5,7 +5,7 @@ import { makeFieldNodeTree } from '@/schema-form/core/__tests__/makeFieldNodeTre
 import { createDispatchTree } from '../../__tests__/fixtures/createDispatchTree';
 import { WriteOption } from '../../types/value';
 import { dispatchMount, onInactiveFieldNode } from '../../write';
-import { disposeFieldNodeTree } from '../utils/dispose/disposeFieldNodeTree';
+import { disposeFieldNodeTree } from '../publish';
 
 it('uses the departing descendant’s resolver before the ancestor policy', () => {
   const resolver = vi.fn(() => 'X');
