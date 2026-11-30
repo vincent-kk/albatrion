@@ -14,6 +14,7 @@ import { publishArrayValidationMoves } from '../validation/publishArrayValidatio
 import { reportActiveGatedBranches } from '../warnings/reportActiveGatedBranches';
 import { createRecordDelivery } from './createRecordDelivery';
 import { readCallerFormulaRefresh } from './readCallerFormulaRefresh';
+import { readTypeConflicts } from './readTypeConflicts';
 import { recordOperationReports } from './recordOperationReports';
 import { stagePublication } from './stagePublication';
 import { throwUnclaimedOperationFailures } from './throwUnclaimedOperationFailures';
@@ -99,7 +100,12 @@ export function publishRecordOutcome<Self extends FieldNodeRecord<Self>>(
     );
     delivery.changedNodes.add(record);
   }
-  recordOperationReports(delivery, outcome.reports);
+  recordOperationReports(
+    delivery,
+    outcome.reports,
+    readTypeConflicts(delivery, readings, previous),
+    (instance) => outcome.published.fields.get(instance)?.rank,
+  );
   const commit = (runtime.commitNumber ?? 0) + 1;
   runtime.commitNumber = commit;
   if (delivery.failures?.length && runtime.diagnostics.status !== 'degraded')

@@ -6,6 +6,7 @@ import { isWithinPath } from '../../../utils/readings/isWithinPath';
 import { readOutput } from '../../../utils/readings/readOutput';
 import type { EquationResult } from '../../types/equationResult';
 import type { ProjectedField } from '../../types/projectedField';
+import { isDisjointTypes } from '../selection/isDisjointTypes';
 import { canAllocateChildren } from './canAllocateChildren';
 import { collectAttachments } from './collectAttachments';
 import { collectDefaultDependencies } from './collectDefaultDependencies';
@@ -167,6 +168,7 @@ export const collectSolvedView = (
     const activeGatedBranches = field.isLive
       ? readActiveGatedBranches(field.selected)
       : undefined;
+    const sharing = field.isLive ? fields.get(instance) : undefined;
     const reading: FieldReading = {
       instance,
       slot: source.slot,
@@ -174,7 +176,11 @@ export const collectSolvedView = (
       parent: parent?.instance,
       path: source.path,
       types: field.types,
-      ...(field.hasTypeConflict ? { hasTypeConflict: true } : {}),
+      ...((field.hasTypeConflict ||
+        sharing?.hasTypeConflict ||
+        (sharing && isDisjointTypes(sharing.types, field.types))) && {
+        hasTypeConflict: true,
+      }),
       ...(field.isRequired ? { isRequired: true } : {}),
       rank: field.rank,
       selectedDeclarationIds: field.selected.map(({ id }) => id),

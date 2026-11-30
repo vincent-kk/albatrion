@@ -29,10 +29,14 @@ export function publishRecordField<Self extends FieldNodeRecord<Self>>(
   context: Publication<Self>,
 ): void {
   const ids = field.selectedDeclarationIds ?? [];
-  const schema = mergeEffectiveSchema(node.blueprintNode, ids, {
+  const merged = mergeEffectiveSchema(node.blueprintNode, ids, {
     mode: 'runtime',
     isAtomic: node.runtime.blueprint.isAtomic,
   });
+  const schema =
+    field.hasTypeConflict && !merged.hasTypeConflict
+      ? { ...merged, hasTypeConflict: true }
+      : merged;
   node.__selectedDeclarationIds__ = ids;
   node.__schema__ = captureFieldNodeChange(node, '__schema__', schema);
   node.isActive = captureFieldNodeChange(node, 'isActive', true);

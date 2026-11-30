@@ -5,22 +5,42 @@ import {
 } from '@/schema-form/errors';
 
 import type { FieldNodeRecord, SettlementFailureCause } from '../../../../record';
+import type { InstanceId } from '../../../types/address';
 import type { SettlementOutcome } from '../../../types/operation';
 import type { Publication } from '../../../../record';
 import { appendPublicationFailure } from './appendPublicationFailure';
+import { comparePreorder } from './comparePreorder';
+import type { TypeConflict } from './readTypeConflicts';
 
 /**
  * Preserve the operation's scoped failure reports through the public error chain.
  * A budget error has one message for every phase; its phase travels in the error's data and the diagnostics.
+ * Type conflicts join the declaration reports at their fields' authored positions, so failures keep occurrence order.
  * @param context - Active delivery workspace and caller address
  * @param reports - Ordered failures and refused callback writes
+ * @param conflicts - Type conflicts of the changed records in authored preorder
+ * @param readRank - Authored position of a published lifetime, absent when it is not live
  */
 export function recordOperationReports<Self extends FieldNodeRecord<Self>>(
   context: Publication<Self>,
   reports: Extract<SettlementOutcome, { kind: 'settled' }>['reports'],
+  conflicts: readonly TypeConflict[],
+  readRank: (instance: InstanceId) => readonly number[] | undefined,
 ): void {
   const { runtime } = context.root;
+  let pending = 0;
+  const appendConflictsBefore = (rank?: readonly number[]) => {
+    for (; pending < conflicts.length; pending++) {
+      const conflict = conflicts[pending];
+      if (rank && comparePreorder(conflict.rank, rank) >= 0) return;
+      appendPublicationFailure(context, conflict.error, 'sharedConflict');
+    }
+  };
   for (const [index, report] of reports.entries()) {
+    if (report.kind === 'declaration') {
+      const rank = readRank(report.evaluation.instance);
+      if (rank) appendConflictsBefore(rank);
+    }
     if (
       report.kind === 'resolverWriteRefused' ||
       report.kind === 'handlerWriteRefused'
@@ -85,4 +105,5 @@ export function recordOperationReports<Self extends FieldNodeRecord<Self>>(
     }
     appendPublicationFailure(context, error, cause, String(index));
   }
+  appendConflictsBefore();
 }

@@ -116,8 +116,10 @@ describe('shared declaration conflicts', () => {
         ?.node,
     );
     expect(root.__childrenByName__?.enabled?.source).toBe(true);
-    expect(caught).toBeUndefined();
-    expect(root.runtime.diagnostics.status).toBe('stable');
+    expect(caught === undefined ? undefined : String(caught)).toBe(
+      conflict ? 'SCHEMA_FORM_ERROR: Active declarations conflict at /shared' : undefined,
+    );
+    expect(root.runtime.diagnostics.status).toBe(conflict ? 'degraded' : 'stable');
     const effective = root.__childrenByName__?.shared?.__schema__;
     expect(effective?.hasTypeConflict).toBe(conflict);
     if (types) {
@@ -192,7 +194,9 @@ describe('shared declaration conflicts', () => {
     } catch (error) {
       caught = error;
     }
-    expect(caught).toBeUndefined();
+    expect(String(caught)).toBe(
+      'SCHEMA_FORM_ERROR: Active declarations conflict at /shared',
+    );
     expect(root.__childrenByName__?.shared?.__schema__.hasTypeConflict).toBe(
       true,
     );
@@ -200,10 +204,13 @@ describe('shared declaration conflicts', () => {
     expect(root.__childrenByName__?.filled?.source).toBe('F');
     expect(root.__childrenByName__?.departed).toBeUndefined();
     expect(hasRetainedSlotOwnSource(root, '/departed', 'string')).toBe(false);
-    expect(root.runtime.diagnostics.status).toBe('stable');
+    expect(root.runtime.diagnostics).toMatchObject({
+      status: 'degraded',
+      cause: 'sharedConflict',
+    });
   });
 
-  it('26C-05 commits the source with a type conflict mark', () => {
+  it('26C-05 commits the source with a type conflict mark and reports the conflict', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -219,17 +226,20 @@ describe('shared declaration conflicts', () => {
         FieldNodeWriteKind.CallerReplace,
         WriteOption.Overwrite,
       ),
-    ).not.toThrow();
+    ).toThrow('Active declarations conflict');
     expect(root.source).toEqual({ enabled: true });
     expect(root.extras).toEqual({ enabled: true });
     expect(root.__childrenByName__?.value?.source).toBe(3);
     expect(root.__childrenByName__?.value?.__schema__.hasTypeConflict).toBe(
       true,
     );
-    expect(root.runtime.diagnostics.status).toBe('stable');
+    expect(root.runtime.diagnostics).toMatchObject({
+      status: 'degraded',
+      cause: 'sharedConflict',
+    });
   });
 
-  it('26C-05 reports an empty gated type intersection on the reading', () => {
+  it('26C-05 reports an empty gated type intersection on the reading and as a conflict', () => {
     const { root } = createTestTree({
       type: 'object',
       allOf: [
@@ -250,10 +260,13 @@ describe('shared declaration conflicts', () => {
         FieldNodeWriteKind.CallerReplace,
         WriteOption.Overwrite,
       ),
-    ).not.toThrow();
+    ).toThrow('Active declarations conflict');
     expect(root.__childrenByName__?.shared?.__schema__.hasTypeConflict).toBe(
       true,
     );
-    expect(root.runtime.diagnostics.status).toBe('stable');
+    expect(root.runtime.diagnostics).toMatchObject({
+      status: 'degraded',
+      cause: 'sharedConflict',
+    });
   });
 });
