@@ -101,7 +101,9 @@ export function recordOperationReports<Self extends FieldNodeRecord<Self>>(
           ? 'injectTarget'
           : error.code === FormErrorCode.SharedNodeConflict
             ? 'sharedConflict'
-            : 'expression';
+            : error.code === FormErrorCode.InvalidVirtualNodeValues
+              ? 'writeShape'
+              : 'expression';
     }
     appendPublicationFailure(context, error, cause, String(index));
   }

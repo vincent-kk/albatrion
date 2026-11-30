@@ -50,6 +50,22 @@ export function invokeInjectLayer(
       (result.writes.length > 0
         ? apply?.(result.writes, rule, result.refusal)
         : undefined) ?? result.refusal;
+    if (missing instanceof SchemaFormError) {
+      writes.push(...result.writes);
+      evaluations.push({
+        ...result.evaluation,
+        error: new SchemaFormError(
+          FormErrorCode.InvalidVirtualNodeValues,
+          missing.message,
+          {
+            ...missing.details,
+            sourcePath: context.dataPath,
+            schemaPath: rule.schemaPath,
+          },
+        ),
+      });
+      continue;
+    }
     if (missing) {
       evaluations.push({
         ...result.evaluation,

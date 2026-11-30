@@ -1,3 +1,5 @@
+import type { SchemaFormError } from '@/schema-form/errors';
+
 import type { RuleInstance } from './address';
 import type { DeclarationEvaluation } from './settlementFailure';
 import type { SolvedBaseline, SolvedView } from './solvedState';
@@ -42,12 +44,17 @@ export interface InjectionRefusal {
   readonly path: string;
 }
 
-/** Write application delegated to the operation's current raw-source step. */
+/**
+ * Write application delegated to the operation's current raw-source step.
+ * It returns a refusal that discards the firing's whole return, or the `INVALID_VIRTUAL_NODE_VALUES`
+ * error of a refused virtual group write after installing the firing's other writes, or nothing
+ * when every write was installed.
+ */
 export type ApplyFiringWrites = (
   writes: InjectReturns['writes'],
   rule: RuleInstance,
   laterRefusal?: InjectionRefusal,
-) => InjectionRefusal | undefined;
+) => InjectionRefusal | SchemaFormError | undefined;
 
 /** Firing set determined before invocation, so the operation can charge the full layer. */
 export interface InjectLayer {
