@@ -65,6 +65,9 @@ export const compareArraySelection = (
       try {
         result = step.apply(root);
       } catch (error) {
+        // A failed assertion inside a step is the test's verdict, not a result to pin.
+        if (error instanceof Error && error.name === 'AssertionError')
+          throw error;
         result = error;
       }
       follower.check();
