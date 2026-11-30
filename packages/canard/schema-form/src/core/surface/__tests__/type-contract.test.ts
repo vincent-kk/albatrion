@@ -208,12 +208,22 @@ describe('new FieldNode public types', () => {
     type Terminal = Extract<ObjectOrString, { strategy: 'terminal' }>;
     expectTypeOf<Branch['children']>().toEqualTypeOf<readonly FieldNode[]>();
     expectTypeOf<Terminal['children']>().toEqualTypeOf<null>();
-    expectTypeOf<
-      Extract<Branch, { isMisfit: false }>['value']
-    >().toEqualTypeOf<Record<string, unknown> | string | null | undefined>();
+    expectTypeOf<Extract<Branch, { isMisfit: false }>['value']>().toEqualTypeOf<
+      Record<string, unknown> | string | null | undefined
+    >();
     expectTypeOf<
       Extract<Branch, { isMisfit: true }>['value']
     >().toEqualTypeOf<unknown>();
+    type ArrayBranch = Extract<
+      UnionNode<readonly ['array', 'string'], false>,
+      { strategy: 'branch' }
+    >;
+    expectTypeOf<ArrayBranch['push']>().toEqualTypeOf<
+      (value?: unknown) => number
+    >();
+    expectTypeOf<
+      'push' extends keyof Branch ? true : false
+    >().toEqualTypeOf<false>();
 
     const checkUnion = (node: FieldNode) => {
       if (isUnionNode(node) && isBranchNode(node)) {

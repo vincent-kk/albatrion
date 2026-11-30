@@ -103,6 +103,8 @@ export interface FieldReading {
   readonly types: readonly SchemaTypeName[];
   /** True when the selected intersection is empty and static types supply the reading. */
   readonly hasTypeConflict?: true;
+  /** True when the solution composes this branch as an array. */
+  readonly isArrayBranch?: true;
   /** True when the parent object's selected `required` list names this field; absent otherwise. */
   readonly isRequired?: true;
   /**

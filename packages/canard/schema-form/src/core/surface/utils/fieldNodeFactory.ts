@@ -102,7 +102,7 @@ const createFieldNode = (
   entry: BlueprintChildEntry | BlueprintNode,
   parent: Nullable<RuntimeFieldNode>,
   runtime: FieldNodeRuntime<RuntimeFieldNode>,
-  instance?: RuntimeFieldNode,
+  isArrayItem = false,
 ): RuntimeFieldNode => {
   const template = 'node' in entry ? entry.node : entry;
   const name = 'node' in entry ? entry.name : '';
@@ -111,9 +111,7 @@ const createFieldNode = (
     ? appendFormattedSegment(parent.path, escapedName)
     : $.Root;
   const depth = parent ? parent.depth + 1 : 0;
-  const row =
-    instance?.behavior ??
-    selectBehavior(template, parent?.behavior.type === 'array');
+  const row = selectBehavior(template, isArrayItem);
   if (!row)
     throw new Error(
       `Missing behavior for ${template.kind}/${template.strategy}`,
@@ -130,11 +128,10 @@ const createFieldNode = (
     depth,
     template.strategy === 'branch' ? {} : null,
     template.strategy === 'branch' ? [] : null,
-    instance?.__schema__ ??
-      mergeEffectiveSchema(template, NO_ACTIVE_DECLARATION_IDS, {
-        mode: 'runtime',
-        isAtomic: runtime.blueprint?.isAtomic,
-      }),
+    mergeEffectiveSchema(template, NO_ACTIVE_DECLARATION_IDS, {
+      mode: 'runtime',
+      isAtomic: runtime.blueprint?.isAtomic,
+    }),
     {},
   );
 };

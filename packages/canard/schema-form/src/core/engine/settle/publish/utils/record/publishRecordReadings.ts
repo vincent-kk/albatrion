@@ -62,7 +62,11 @@ export function publishRecordReadings<Self extends FieldNodeRecord<Self>>(
     if (
       selected &&
       (node === root ||
-        bindSelectedTemplate(node, state.blueprint.nodes[selected.template]))
+        bindSelectedTemplate(
+          node,
+          state.blueprint.nodes[selected.template],
+          typeof selected.path.at(-1) === 'number',
+        ))
     )
       survivors.set(selected.instance, node);
     else if (node !== root) {
@@ -79,7 +83,13 @@ export function publishRecordReadings<Self extends FieldNodeRecord<Self>>(
     const node = !field.path.length
       ? root
       : (retained ??
-        (parent && binding ? createPublishedChild(parent, binding) : undefined));
+        (parent && binding
+          ? createPublishedChild(
+              parent,
+              binding,
+              typeof field.path.at(-1) === 'number',
+            )
+          : undefined));
     if (!node) continue;
     if (!retained) context.enteredNodes.add(node);
     const name = String(field.path.at(-1) ?? '');

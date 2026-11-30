@@ -66,8 +66,10 @@ export function publishRecordField<Self extends FieldNodeRecord<Self>>(
         : source?.value;
   const arrayEntries = source?.array?.rawExtras;
   const objectEntries = source?.object;
+  const publishesArray =
+    node.behavior.type === 'array' || field.isArrayBranch === true;
   const extras =
-    node.behavior.type === 'array'
+    publishesArray
       ? arrayEntries?.length
         ? arrayEntries.map(({ value }) => value)
         : undefined
@@ -82,11 +84,10 @@ export function publishRecordField<Self extends FieldNodeRecord<Self>>(
     else if (field.settings?.derived !== undefined)
       context.sourceKinds.set(node.path, FieldNodeWriteKind.Automatic);
   }
-  if (node.behavior.type === 'array' && node.behavior.strategy === 'branch') {
-    const count =
-      source?.array?.length ?? (isArray(field.value) ? field.value.length : 0);
-    node.__itemCount__ = count;
-  }
+  if (node.behavior.strategy === 'branch')
+    node.__itemCount__ = publishesArray
+      ? (source?.array?.length ?? (isArray(field.value) ? field.value.length : 0))
+      : 0;
   const { visible, readOnly, disabled } = field.flags;
   node.isVisible = captureFieldNodeChange(node, 'isVisible', visible);
   node.isReadOnly = captureFieldNodeChange(node, 'isReadOnly', readOnly);

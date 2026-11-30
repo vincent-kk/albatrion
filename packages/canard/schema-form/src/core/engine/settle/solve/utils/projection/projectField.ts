@@ -140,7 +140,6 @@ export const projectField = (
   const types =
     parent?.conflictTypes ?? readSelectedTypes(template, effective, selected);
   const requiredNames =
-    template.kind === 'object' &&
     typeof effective.schema === 'object' &&
     isArray(effective.schema.required)
       ? effective.schema.required
@@ -243,7 +242,7 @@ export const projectField = (
             declarations,
             frame,
             usesFoldInput,
-            requiredNames,
+            requiredNames: isObjectBranch ? requiredNames : undefined,
             rank: [...rank, index],
             host: template,
             groups,

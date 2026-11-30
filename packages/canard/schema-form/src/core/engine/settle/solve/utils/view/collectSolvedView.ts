@@ -195,6 +195,7 @@ export const collectSolvedView = (
           ? readStructuralTypes(staticTemplate ?? field.template)
           : types,
       ...(hasTypeConflict && { hasTypeConflict: true }),
+      ...(field.array && { isArrayBranch: true }),
       ...(field.isRequired ? { isRequired: true } : {}),
       ...(field.hasSplitLayout && { hasSplitLayout: true }),
       rank: field.rank,

@@ -1,6 +1,7 @@
 import type { ArrayOperation, FieldNodeRecord } from '../../../../record';
 import { FieldNodeWriteKind, WriteOption } from '../../../../types/value';
 import { readArrayLength } from '../../../publish';
+import { attachRecordSettlement } from '../state/attachRecordSettlement';
 import { readHeldWriteTarget } from './readHeldWriteTarget';
 import { runRecordOperation } from './runRecordOperation';
 
@@ -15,7 +16,7 @@ export function settleFieldNodeItems<Self extends FieldNodeRecord<Self>>(
   edit: ArrayOperation,
 ): unknown {
   const returnsLength = edit.kind === 'push' || edit.kind === 'insert';
-  if (node.behavior.type !== 'array') {
+  if (node.behavior.type !== 'array' && !isPublishedArrayBranch(node)) {
     node.behavior.arrange(node, edit);
     return;
   }
@@ -33,3 +34,17 @@ export function settleFieldNodeItems<Self extends FieldNodeRecord<Self>>(
   if (outcome.kind !== 'settled') return;
   return outcome.arrayResult;
 }
+
+/** Read structural array admission from the current public solution. */
+const isPublishedArrayBranch = <Self extends FieldNodeRecord<Self>>(
+  node: Self,
+): boolean => {
+  if (node.behavior.strategy !== 'branch') return false;
+  const { instances, state } = attachRecordSettlement(node.rootNode);
+  const instance = instances.get(node);
+  return (
+    instance !== undefined &&
+    (state.diagnostic ?? state.baseline).fields.get(instance)?.isArrayBranch ===
+      true
+  );
+};

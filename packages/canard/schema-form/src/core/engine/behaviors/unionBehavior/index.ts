@@ -1,1 +1,5 @@
-export { unionBehavior, unionItemLeafBehavior } from './unionBehavior';
+export {
+  unionBehavior,
+  unionBranchBehavior,
+  unionItemLeafBehavior,
+} from './unionBehavior';

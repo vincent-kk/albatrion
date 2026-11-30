@@ -298,8 +298,15 @@ export type UnionNode<
       /** The retained source value lies outside the accepted union members. */
       readonly isMisfit: true;
     })
-  | BranchUnionNode<Types, Nullable, false>
-  | BranchUnionNode<Types, Nullable, true>;
+  | ('array' extends Types[number]
+      ?
+          | ArrayBranchUnionNode<Types, Nullable, false>
+          | ArrayBranchUnionNode<Types, Nullable, true>
+      : 'object' extends Types[number]
+        ?
+            | BranchUnionNode<Types, Nullable, false>
+            | BranchUnionNode<Types, Nullable, true>
+        : never);
 
 /** A branch reads the matching value type only when the source fits. */
 interface BranchUnionNode<
@@ -307,20 +314,32 @@ interface BranchUnionNode<
   Nullable extends boolean,
   Misfit extends boolean,
 > extends NodeSurface<
-  'union',
-  'branch',
-  Types,
-  Misfit extends true ? unknown : UnionValue<Types, Nullable>,
-  readonly FieldNode[],
-  Nullable
-> {
+    'union',
+    'branch',
+    Types,
+    Misfit extends true ? unknown : UnionValue<Types, Nullable>,
+    readonly FieldNode[],
+    Nullable
+  > {
   /** Whether the retained source lies outside the accepted union members. */
   readonly isMisfit: Misfit;
 }
 
+/** An array-capable union branch can edit positions while it holds an array. */
+interface ArrayBranchUnionNode<
+  Types extends UnionSchemaType,
+  Nullable extends boolean,
+  Misfit extends boolean,
+> extends BranchUnionNode<Types, Nullable, Misfit>,
+    ArrayNodeMethods<unknown> {}
+
 /** Value of a union whose source matches its allowed kinds. */
-type UnionValue<Types extends UnionSchemaType, Nullable extends boolean> =
-  Optional<ValueForKind<Types[number]> | (Nullable extends true ? null : never)>;
+type UnionValue<
+  Types extends UnionSchemaType,
+  Nullable extends boolean,
+> = Optional<
+  ValueForKind<Types[number]> | (Nullable extends true ? null : never)
+>;
 
 /** Union input sees the misfit lamp without accepting a misfitting write. */
 export type FieldNodeInputProps<

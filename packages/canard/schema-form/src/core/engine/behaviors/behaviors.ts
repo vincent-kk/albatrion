@@ -8,7 +8,11 @@ import { nullBehavior } from './nullBehavior';
 import { numberBehavior, numberItemLeafBehavior } from './numberBehavior';
 import { objectBehavior } from './objectBehavior';
 import { stringBehavior, stringItemLeafBehavior } from './stringBehavior';
-import { unionBehavior, unionItemLeafBehavior } from './unionBehavior';
+import {
+  unionBehavior,
+  unionBranchBehavior,
+  unionItemLeafBehavior,
+} from './unionBehavior';
 import { virtualBehavior } from './virtualBehavior';
 
 /** Immutable kind and strategy dispatch table for the first node engine. */
@@ -22,7 +26,7 @@ export const BEHAVIORS: Readonly<{
   number: Object.freeze({ terminal: numberBehavior }),
   boolean: Object.freeze({ terminal: booleanBehavior }),
   null: Object.freeze({ terminal: nullBehavior }),
-  union: Object.freeze({ terminal: unionBehavior }),
+  union: Object.freeze({ branch: unionBranchBehavior, terminal: unionBehavior }),
   virtual: Object.freeze({ branch: virtualBehavior }),
   object: objectBehavior,
   array: arrayBehavior,
@@ -41,7 +45,7 @@ const ITEM_LEAF_BEHAVIORS: Readonly<{
 /**
  * Select the row a new node keeps for its lifetime.
  * @param template - Blueprint template of the node; its kind, strategy and static nullability decide
- * @param isArrayItem - Whether the parent is an array, which holds children only as a branch
+ * @param isArrayItem - Whether the occurrence occupies a solved array position
  * @returns The item leaf row of a non-nullable string, number, boolean or union item, otherwise the
  * kind and strategy row; undefined for a pair without a row
  */
@@ -49,7 +53,10 @@ export const selectBehavior = (
   template: BlueprintNode,
   isArrayItem: boolean,
 ): Optional<Behavior> =>
-  (isArrayItem && !template.isNullable && ITEM_LEAF_BEHAVIORS[template.kind]) ||
+  (isArrayItem &&
+    template.strategy === 'terminal' &&
+    !template.isNullable &&
+    ITEM_LEAF_BEHAVIORS[template.kind]) ||
   BEHAVIORS[template.kind]?.[template.strategy];
 
 /**

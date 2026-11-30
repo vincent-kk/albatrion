@@ -106,12 +106,19 @@ export function prepareOperation(
         : [path];
     values = scopes.map((scope) => readPathValue(state.loadSnapshot, scope));
   }
-  for (const source of state.sources.values())
-    if (
-      scopes.some((scope) => isWithinPath(scope, source.path)) &&
-      (input.kind === 'load' || source.instance === undefined)
-    )
+  for (const source of state.sources.values()) {
+    if (!scopes.some((scope) => isWithinPath(scope, source.path))) continue;
+    if (input.kind === 'load' || source.instance === undefined)
       sources.set(source.slot, undefined);
+    else
+      sources.set(source.slot, {
+        ...source,
+        value: undefined,
+        rawContainer: undefined,
+        object: undefined,
+        array: undefined,
+      });
+  }
   const load: LoadProtection = {
     scopes,
     anchors: scopes.map((path, index) => ({

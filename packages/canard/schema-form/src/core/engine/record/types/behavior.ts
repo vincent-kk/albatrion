@@ -85,7 +85,7 @@ export type FieldNodeFactory<Self> = Fn<
     entry: BlueprintChildEntry | BlueprintNode,
     parent: Nullable<Self>,
     runtime: FieldNodeRuntime<Self>,
-    instance?: Self,
+    isArrayItem?: boolean,
   ],
   Self
 >;
