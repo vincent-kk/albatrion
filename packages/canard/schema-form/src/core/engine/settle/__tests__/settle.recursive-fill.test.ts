@@ -9,6 +9,7 @@ import {
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
 import { settleFieldNodeItems } from '../entries';
 import { writeSettlementFixture as writeFieldNode } from '../../__tests__/fixtures/writeSettlementFixture';
+import { runOnStepReference } from './fixtures/runOnStepReference';
 
 /** Mount a fresh tree and load `input` through the settlement entries. */
 const loadGeneric = (
@@ -263,5 +264,59 @@ describe('92C-03 첫 평가와 게이트 뒤집힘의 라운드', () => {
     expect(root.__outputValue__).toEqual([
       { value: -1, label: 'item', priority: 'control' },
     ]);
+  });
+});
+
+describe('92C-04 게이트 없는 객체 순환', () => {
+  const selfSchema: BlueprintSchema = {
+    type: 'object',
+    properties: { next: { $ref: '#' } },
+  };
+
+  it.each([undefined, {}])(
+    '원본 %j 아래에서 참조 holder가 처음 반복되는 자리까지만 연다',
+    (input) => {
+      runOnStepReference(selfSchema, () => {
+        const root = loadGeneric(selfSchema, input);
+        const next = root.__childrenByName__!.next;
+        expect(next.__childrenByName__!.next.path).toBe('/next/next');
+        expect(
+          next.__childrenByName__!.next.__childrenByName__?.next,
+        ).toBeUndefined();
+        expect(root.runtime.diagnostics).toEqual({ status: 'stable' });
+      });
+    },
+  );
+
+  it('조건이 순환을 담은 필드를 켜도 예산 오류 없이 같은 자리에서 멈춘다', () => {
+    const schema: BlueprintSchema = {
+      type: 'object',
+      $defs: {
+        node: {
+          type: ['object', 'null'],
+          properties: { next: { $ref: '#/$defs/node' } },
+        },
+      },
+      properties: {
+        open: { type: 'boolean' },
+        tree: {
+          $ref: '#/$defs/node',
+          controls: { active: '../open === true' },
+        },
+      },
+    };
+    runOnStepReference(schema, () => {
+      const root = loadGeneric(schema, { open: false, tree: {} });
+      writeFieldNode(
+        root.__childrenByName__!.open,
+        true,
+        FieldNodeWriteKind.Input,
+        WriteOption.Overwrite,
+      );
+      const tree = root.__childrenByName__!.tree;
+      const next = tree.__childrenByName__!.next;
+      expect(next.__childrenByName__!.next.path).toBe('/tree/next/next');
+      expect(root.runtime.diagnostics).toEqual({ status: 'stable' });
+    });
   });
 });

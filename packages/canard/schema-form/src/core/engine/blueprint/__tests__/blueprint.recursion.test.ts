@@ -5,17 +5,14 @@ import { blueprint } from '../blueprint';
 
 // filid:contract recursion
 describe('blueprint finite reference and shape graph', () => {
-  it('rejects required eager object shape, including nullable recursion', () => {
-    for (const type of ['object', ['object', 'null']])
-      expect(() =>
-        blueprint({ type, properties: { next: { $ref: '#' } } }),
-      ).toThrow(
-        expect.objectContaining({
-          code: FormErrorCode.RecursiveShapeUnbounded,
-        }),
-      );
+  it('accepts an ungated object recursion, including nullable recursion, as a shared back edge', () => {
+    for (const type of ['object', ['object', 'null']]) {
+      const result = blueprint({ type, properties: { next: { $ref: '#' } } });
+      expect(result.nodes).toHaveLength(1);
+      expect(result.root.childEntries[0].node).toBe(result.root);
+    }
   });
-  it('rejects an unbounded A-to-B-to-A object property cycle', () => {
+  it('accepts an ungated A-to-B-to-A object property cycle as a finite graph', () => {
     const schema = {
       $defs: {
         A: {
@@ -29,11 +26,11 @@ describe('blueprint finite reference and shape graph', () => {
       },
       $ref: '#/$defs/A',
     };
-    expect(() => blueprint(schema)).toThrow(
-      expect.objectContaining({
-        code: FormErrorCode.RecursiveShapeUnbounded,
-      }),
-    );
+    const result = blueprint(schema);
+    const b = result.root.childEntries[0].node;
+    const a = b.childEntries[0].node;
+    expect(result.nodes).toHaveLength(3);
+    expect(a.childEntries[0].node).toBe(b);
   });
   it('shares an array item back-reference without expanding shape', () => {
     const result = blueprint({

@@ -54,8 +54,6 @@ export interface AnalysisContext {
   hasChildTargets: boolean;
   /** Authored inactiveValue presence; absent graphs skip resolver metadata preparation. */
   hasInactiveValues?: true;
-  /** Monotonic evidence that construction hit a template still being built. */
-  hasTemplateRecursion: boolean;
   /** A template is bound at more than its first data path. */
   hasTemplateAliases?: boolean;
   /** A branch array has a terminal item or tuple candidate that its static declaration keeps from null. */

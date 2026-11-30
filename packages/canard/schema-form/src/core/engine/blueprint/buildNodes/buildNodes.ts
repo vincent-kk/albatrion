@@ -38,7 +38,6 @@ export const buildNodes = (
   const { key, boundKey } = getTemplateKey(context, inputs);
   const cached =
     context.templates.get(boundKey) ?? context.constructing.get(key);
-  if (context.constructing.has(key)) context.hasTemplateRecursion = true;
   if (cached) {
     if (cached.some((node) => node.path !== path))
       context.hasTemplateAliases = true;

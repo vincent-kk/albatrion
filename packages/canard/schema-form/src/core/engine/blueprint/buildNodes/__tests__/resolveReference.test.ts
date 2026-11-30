@@ -12,7 +12,6 @@ const createContext = (
   options: AnalysisContext['options'],
 ): AnalysisContext => ({
   hasChildTargets: false,
-  hasTemplateRecursion: false,
   capabilities: {
     isBranchless: true,
     hasExpressions: false,

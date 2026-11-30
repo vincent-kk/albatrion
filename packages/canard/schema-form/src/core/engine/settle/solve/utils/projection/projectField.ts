@@ -173,7 +173,9 @@ export const projectField = (
     : held;
   const hasSuppliedShape =
     suppliedValue !== null && typeof suppliedValue === 'object';
-  const isRecursive = parent?.ancestors.has(template.schemaPath) === true;
+  // A property shape repeats when its referring holder repeats, as the model compiles a reference per holder.
+  const shapeKey = entry?.declarations[0]?.schemaPath ?? template.schemaPath;
+  const isRecursive = parent?.ancestors.has(shapeKey) === true;
   const wasLive =
     source.instance !== undefined &&
     state.input.previouslyLiveInstances.has(source.instance);
@@ -183,7 +185,7 @@ export const projectField = (
     !hasSuppliedShape &&
     !state.recursivePositions.has(source.slot) &&
     !wasSupplied(state.input.provenance, path);
-  const ancestors = new Set(parent?.ancestors).add(template.schemaPath);
+  const ancestors = new Set(parent?.ancestors).add(shapeKey);
   const rank = parent?.rank ?? EMPTY_ARRAY;
   const discoverChildren =
     template.strategy === 'branch' &&

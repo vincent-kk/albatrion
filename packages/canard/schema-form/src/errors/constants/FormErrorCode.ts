@@ -78,8 +78,6 @@ export const FormErrorCode = {
   InvalidVirtualNodeValues: `${FormErrorGroup.SchemaForm}.${SchemaFormErrorSpecific.InvalidVirtualNodeValues}`,
   /** Class: SchemaFormError; when: an array-only command is called on another node kind. */
   ArrayMethodOnNonArray: `${FormErrorGroup.SchemaForm}.${SchemaFormErrorSpecific.ArrayMethodOnNonArray}`,
-  /** Class: JSONSchemaError; when: schema analysis finds an unbounded recursive shape. */
-  RecursiveShapeUnbounded: `${FormErrorGroup.JsonSchema}.${JSONSchemaErrorSpecific.RecursiveShapeUnbounded}`,
   /** Class: SchemaFormError; when: recursive shape expansion exceeds the settlement budget. */
   RecursiveShapeDiverged: `${FormErrorGroup.SchemaForm}.${SchemaFormErrorSpecific.RecursiveShapeDiverged}`,
   /** Class: JSONSchemaError; when: declarations disagree on virtual fields. */
