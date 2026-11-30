@@ -3,8 +3,7 @@ import { it } from 'vitest';
 import { step } from '../../__tests__/step-reference/step';
 import type { Settlement, State } from '../../__tests__/step-reference/types';
 import { blueprint } from '../../blueprint';
-import { operation as settle } from '../operation/operation';
-import { createSettlementState } from '../operation/utils/state/createSettlementState';
+import { createSettlementState, operation as settle } from '../operation';
 import { compareSettlementReading } from './fixtures/compareSettlementReading';
 import { operationInput } from './fixtures/operationInput';
 

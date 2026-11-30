@@ -3,7 +3,7 @@ import { expect, it } from 'vitest';
 import { createDispatchTree } from '../../__tests__/fixtures/createDispatchTree';
 import type { BlueprintSchema } from '../../blueprint';
 import { dispatchMount, dispatchRemove, dispatchSetValue } from '../../write';
-import { readFieldNodeWatchValues } from '../publish/utils/readings/readFieldNodeWatchValues';
+import { readFieldNodeWatchValues } from '../publish';
 import { getDispatchNode } from './fixtures/getDispatchNode';
 import { runOnStepReference } from './fixtures/runOnStepReference';
 

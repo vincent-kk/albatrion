@@ -7,7 +7,7 @@ import type { BlueprintSchema } from '../../blueprint';
 import { WriteOption } from '../../types/value';
 import { dispatchMount, dispatchSetValue } from '../../write';
 import { settleFieldNodeMount } from '../entries';
-import { readFieldNodeIsDivergent } from '../publish/utils/readings/readFieldNodeIsDivergent';
+import { readFieldNodeIsDivergent } from '../publish';
 import { getDispatchNode } from './fixtures/getDispatchNode';
 import { runOnStepReference } from './fixtures/runOnStepReference';
 

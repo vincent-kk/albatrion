@@ -2,8 +2,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 
 import { blueprint } from '../../../blueprint';
 import { operationInput } from '../../__tests__/fixtures/operationInput';
-import { operation as settle } from '../../operation/operation';
-import { createSettlementState } from '../../operation/utils/state/createSettlementState';
+import { createSettlementState, operation as settle } from '../../operation';
 import type { CommitInput, CommitSourceEdit } from '../../types/commit';
 import * as planning from '../utils/sources/planSourceEdits';
 

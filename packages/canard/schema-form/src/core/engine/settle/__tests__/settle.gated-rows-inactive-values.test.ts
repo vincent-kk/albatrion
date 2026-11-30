@@ -7,7 +7,7 @@ import type { BlueprintSchema } from '../../blueprint';
 import type { AuthoredSchema } from '../../types/jsonSchema';
 import { ValidationMode } from '../../types/state';
 import { dispatchMount, dispatchRemove, dispatchSetValue } from '../../write';
-import { readFieldNodeInactiveValues } from '../publish/utils/readings/readFieldNodeInactiveValues';
+import { readFieldNodeInactiveValues } from '../publish';
 import { getDispatchNode } from './fixtures/getDispatchNode';
 import { runOnStepReference } from './fixtures/runOnStepReference';
 
