@@ -68,6 +68,28 @@ it('retains the held source and incoming key when a stale formula throws', () =>
   expect(result.evaluations.filter((outcome) => outcome.error)).toHaveLength(1);
 });
 
+it('keeps a watch spelled apart from an expression read as its own key input, as the reference does', () => {
+  const schema = {
+    type: 'object',
+    properties: {
+      source: { type: 'number' },
+      target: { type: 'number', controls: { watch: ['../source'] } },
+    },
+    controls: {
+      fields: [{ targets: ['target'], controls: { derived: './source + 1' } }],
+    },
+  };
+  const source = { source: 1 };
+  const result = solve(makeSolveInput(schema, source));
+  const reference = step(schema, undefined, { kind: 'load', value: source });
+  expect(result.kind).toBe('solved');
+  if (result.kind !== 'solved') throw new Error('Expected a complete solution');
+  expect(result.view.output).toEqual(reference.readings.get('')?.output);
+  expect(result.derivedAdvance.map(({ key }) => key?.inputs)).toEqual(
+    [...reference.state.memory.keys.values()].map(({ inputs }) => inputs),
+  );
+});
+
 it('advances a suppressed formula key while keeping its raw source', () => {
   const source = { seed: 2, intermediate: 12, final: 7, watch: false };
   const result = solve({

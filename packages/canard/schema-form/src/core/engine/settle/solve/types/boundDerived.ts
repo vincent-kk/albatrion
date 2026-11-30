@@ -18,6 +18,6 @@ export interface BoundDerived {
   readonly expression: BlueprintExpression;
   /** Published and context paths passed as expression arguments. */
   readonly arguments: readonly string[];
-  /** Key dependencies, including every array-valued watch on the target. */
+  /** Key dependencies: expression reads, then every array-valued watch on the target, de-duplicated by authored text. */
   readonly reads: readonly string[];
 }

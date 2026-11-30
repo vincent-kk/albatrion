@@ -31,6 +31,11 @@ export const collectDerived = (
       const args = expression.dependencies.map((read) =>
         resolvePointer(declaration.controlHost ?? pointer, read),
       );
+      const reads = new Map(
+        expression.dependencies.map((read, index) => [read, args[index]]),
+      );
+      for (const [text, path] of watches)
+        if (!reads.has(text)) reads.set(text, path);
       rules.set(key, {
         key,
         source,
@@ -38,7 +43,7 @@ export const collectDerived = (
         declaration,
         expression,
         arguments: args,
-        reads: [...new Set([...args, ...watches])],
+        reads: [...reads.values()],
       });
     }
   }
