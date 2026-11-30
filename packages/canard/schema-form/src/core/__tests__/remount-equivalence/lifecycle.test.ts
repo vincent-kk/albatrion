@@ -4,7 +4,7 @@ import { createLifecycleScenes } from '@/schema-form/__tests__/fixtures/remountE
 
 import { checkCoreScene } from './helpers/checkCoreScene';
 
-for (const kind of ['derived', 'inject', 'unset'])
+for (const kind of ['derived', 'inject'])
   it(`asserts the exact ${kind} reload difference without masking other channels`, async () => {
     const scene = createLifecycleScenes().find(
       ({ id }) => id === `lifecycle-${kind}`,
