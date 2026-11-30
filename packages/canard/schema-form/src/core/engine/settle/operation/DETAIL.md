@@ -26,6 +26,10 @@
 
 호출자나 핸들러가 가상 그룹 주소에 구성원 수와 길이가 같은 배열도 undefined도 아닌 값을 쓰면 `INVALID_VIRTUAL_NODE_VALUES`를 던지고 아무것도 확정하지 않습니다. 참조 해석기의 읽기를 따르며, 주소를 찾지 못한 반환의 `INJECT_TARGET_MISSING`과 다릅니다. 확정하지 않으므로 호출 전 상태가 그대로 남습니다.
 
+### operation-refused-callback-writes — 콜백 안 공개 쓰기의 거절
+
+이탈 값 해결자(선언한 함수와 등록한 `onInactive`)가 실행되는 동안 시도한 공개 쓰기는 하나도 적용하지 않고, 시도마다 `resolverWriteRefused` 보고 하나를 남깁니다. 쓰기 레이어가 보고마다 `WRITE_IN_INACTIVE_RESOLVER` 경고 하나를 전달하므로, 해결자 하나가 여러 번 쓰면 경고도 그만큼 받습니다. 첫 시도만 남기면 나머지 거절된 쓰기가 소비자에게 보이지 않습니다. `injectTo` 핸들러의 거절은 반응 층 계약대로 핸들러마다 첫 주소 하나를 보고합니다.
+
 ## Last Updated
 
 이 문서는 조작의 현재 경계를 설명합니다.
