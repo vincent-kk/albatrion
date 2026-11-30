@@ -51,7 +51,7 @@ it.each([false, true])(
   },
 );
 
-it('keeps reporting an if guard failure at a development mount as a record without degrading the form', () => {
+it('reports and degrades on an if guard failure at a development mount', () => {
   const sink = observeErrorSink();
   const onError = vi.fn();
   const handle = createRef<FormHandle>();
@@ -75,7 +75,7 @@ it('keeps reporting an if guard failure at a development mount as a record witho
       defaultValue={{ enabled: true }}
     />,
   );
-  expect(handle.current?.node?.diagnostics.status).toBe('stable');
+  expect(handle.current?.node?.diagnostics.status).toBe('degraded');
   expect(handle.current?.findNode('/extra')).toBeNull();
   expect(view.container.querySelector('[data-path="/enabled"]')).not.toBeNull();
   expect(onError).toHaveBeenCalledTimes(1);
@@ -83,5 +83,5 @@ it('keeps reporting an if guard failure at a development mount as a record witho
     code: FormErrorCode.GuardFailed,
     origin: 'load',
   });
-  expect(sink.errors()).toEqual([]);
+  expect(sink.errors()).toEqual([onError.mock.calls[0][0].error]);
 });

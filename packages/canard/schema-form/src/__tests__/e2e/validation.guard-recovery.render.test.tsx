@@ -71,7 +71,9 @@ it.each([ValidationMode.OnChange, ValidationMode.None, ValidationMode.OnRequest]
     await flush();
     expect(ref.current?.getValue()).toHaveProperty('shown', 'yes');
     act(() => view.rerender(form({ ...schema, title: 'root-B' })));
-    act(() => ref.current?.reset());
+    expect(() => act(() => ref.current?.reset())).toThrow(
+      expect.objectContaining({ code: FormErrorCode.GuardFailed }),
+    );
     if (mode !== ValidationMode.OnRequest) await flush();
 
     if (mode === ValidationMode.OnChange) {
