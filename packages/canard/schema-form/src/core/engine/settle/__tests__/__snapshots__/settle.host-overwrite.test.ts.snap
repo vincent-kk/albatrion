@@ -1,0 +1,8 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`whole writes over a root or a host > preserves ordered payloads, revisions and values, including same leaves 1`] = `
+{
+  "length": 77318,
+  "sha256": "958445f264fc56613ecddffb1bfae23d8949c6579489b8b053d2fa43b845306b",
+}
+`;

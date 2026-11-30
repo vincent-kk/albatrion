@@ -1,0 +1,7411 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`whole and merge writes that repeat or change values of a host or the root > changes every key of an object host, nested object and array included 1`] = `
+{
+  "history": [
+    {
+      "delivered": [
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": {
+                    "h": {
+                      "a": 9,
+                      "b": "z",
+                      "c": false,
+                      "d": "d",
+                      "list": [
+                        7,
+                        8,
+                        9,
+                      ],
+                      "n": {
+                        "x": 9,
+                        "y": "z",
+                      },
+                    },
+                    "s": "s",
+                  },
+                  "value": {
+                    "h": {
+                      "a": 9,
+                      "b": "z",
+                      "c": false,
+                      "d": "d",
+                      "list": [
+                        7,
+                        8,
+                        9,
+                      ],
+                      "n": {
+                        "x": 9,
+                        "y": "z",
+                      },
+                    },
+                    "s": "s",
+                  },
+                },
+                "previous": {
+                  "outputValue": {
+                    "h": {
+                      "a": 1,
+                      "b": "b",
+                      "c": true,
+                      "d": null,
+                      "list": [
+                        1,
+                        2,
+                        3,
+                      ],
+                      "n": {
+                        "x": 1,
+                        "y": "y",
+                      },
+                    },
+                    "s": "s",
+                  },
+                  "value": {
+                    "h": {
+                      "a": 1,
+                      "b": "b",
+                      "c": true,
+                      "d": null,
+                      "list": [
+                        1,
+                        2,
+                        3,
+                      ],
+                      "n": {
+                        "x": 1,
+                        "y": "y",
+                      },
+                    },
+                    "s": "s",
+                  },
+                },
+              },
+            },
+            "type": 4,
+          },
+          "path": "",
+        },
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": {
+                    "a": 9,
+                    "b": "z",
+                    "c": false,
+                    "d": "d",
+                    "list": [
+                      7,
+                      8,
+                      9,
+                    ],
+                    "n": {
+                      "x": 9,
+                      "y": "z",
+                    },
+                  },
+                  "value": {
+                    "a": 9,
+                    "b": "z",
+                    "c": false,
+                    "d": "d",
+                    "list": [
+                      7,
+                      8,
+                      9,
+                    ],
+                    "n": {
+                      "x": 9,
+                      "y": "z",
+                    },
+                  },
+                },
+                "previous": {
+                  "outputValue": {
+                    "a": 1,
+                    "b": "b",
+                    "c": true,
+                    "d": null,
+                    "list": [
+                      1,
+                      2,
+                      3,
+                    ],
+                    "n": {
+                      "x": 1,
+                      "y": "y",
+                    },
+                  },
+                  "value": {
+                    "a": 1,
+                    "b": "b",
+                    "c": true,
+                    "d": null,
+                    "list": [
+                      1,
+                      2,
+                      3,
+                    ],
+                    "n": {
+                      "x": 1,
+                      "y": "y",
+                    },
+                  },
+                },
+              },
+            },
+            "type": 4,
+          },
+          "path": "/h",
+        },
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": 9,
+                "previous": 1,
+              },
+            },
+            "type": 8196,
+          },
+          "path": "/h/a",
+        },
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": "z",
+                "previous": "b",
+              },
+            },
+            "type": 8196,
+          },
+          "path": "/h/b",
+        },
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": false,
+                "previous": true,
+              },
+            },
+            "type": 8196,
+          },
+          "path": "/h/c",
+        },
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": "d",
+                "previous": null,
+              },
+            },
+            "type": 8196,
+          },
+          "path": "/h/d",
+        },
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": {
+                    "x": 9,
+                    "y": "z",
+                  },
+                  "value": {
+                    "x": 9,
+                    "y": "z",
+                  },
+                },
+                "previous": {
+                  "outputValue": {
+                    "x": 1,
+                    "y": "y",
+                  },
+                  "value": {
+                    "x": 1,
+                    "y": "y",
+                  },
+                },
+              },
+            },
+            "type": 4,
+          },
+          "path": "/h/n",
+        },
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": 9,
+                "previous": 1,
+              },
+            },
+            "type": 8196,
+          },
+          "path": "/h/n/x",
+        },
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": "z",
+                "previous": "y",
+              },
+            },
+            "type": 8196,
+          },
+          "path": "/h/n/y",
+        },
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": [
+                    7,
+                    8,
+                    9,
+                  ],
+                  "value": [
+                    7,
+                    8,
+                    9,
+                  ],
+                },
+                "previous": {
+                  "outputValue": [
+                    1,
+                    2,
+                    3,
+                  ],
+                  "value": [
+                    1,
+                    2,
+                    3,
+                  ],
+                },
+              },
+            },
+            "type": 8196,
+          },
+          "path": "/h/list",
+        },
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": 7,
+                "previous": 1,
+              },
+            },
+            "type": 8196,
+          },
+          "path": "/h/list/0",
+        },
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": 8,
+                "previous": 2,
+              },
+            },
+            "type": 8196,
+          },
+          "path": "/h/list/1",
+        },
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": 9,
+                "previous": 3,
+              },
+            },
+            "type": 8196,
+          },
+          "path": "/h/list/2",
+        },
+        {
+          "event": {
+            "payload": {
+              "64": [],
+            },
+            "type": 64,
+          },
+          "path": "",
+        },
+      ],
+      "errors": [],
+      "nodes": [
+        {
+          "copied": true,
+          "defaultValue": "{"h":{"a":1,"b":"b","c":true,"d":null,"n":{"x":1,"y":"y"},"list":[1,2,3]},"s":"s"}",
+          "keys": [
+            "h",
+            "s",
+          ],
+          "misfits": [],
+          "path": "",
+        },
+        {
+          "copied": true,
+          "defaultValue": "{"a":1,"b":"b","c":true,"d":null,"n":{"x":1,"y":"y"},"list":[1,2,3]}",
+          "keys": [
+            "a",
+            "b",
+            "c",
+            "d",
+            "n",
+            "list",
+          ],
+          "misfits": [],
+          "path": "/h",
+        },
+        {
+          "copied": true,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/a",
+        },
+        {
+          "copied": true,
+          "defaultValue": ""b"",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/b",
+        },
+        {
+          "copied": true,
+          "defaultValue": "true",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/c",
+        },
+        {
+          "copied": true,
+          "defaultValue": "null",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/d",
+        },
+        {
+          "copied": true,
+          "defaultValue": "{"x":1,"y":"y"}",
+          "keys": [
+            "x",
+            "y",
+          ],
+          "misfits": [],
+          "path": "/h/n",
+        },
+        {
+          "copied": true,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/n/x",
+        },
+        {
+          "copied": true,
+          "defaultValue": ""y"",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/n/y",
+        },
+        {
+          "copied": true,
+          "defaultValue": "[1,2,3]",
+          "keys": [
+            "0",
+            "1",
+            "2",
+          ],
+          "misfits": [],
+          "path": "/h/list",
+        },
+        {
+          "copied": true,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/list/0",
+        },
+        {
+          "copied": true,
+          "defaultValue": "2",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/list/1",
+        },
+        {
+          "copied": true,
+          "defaultValue": "3",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/list/2",
+        },
+        {
+          "copied": false,
+          "defaultValue": ""s"",
+          "keys": null,
+          "misfits": [],
+          "path": "/s",
+        },
+      ],
+      "order": "[{"h":{"a":9,"b":"z","c":false,"d":"d","n":{"x":9,"y":"z"},"list":[7,8,9]},"s":"s"},{"h":{"a":9,"b":"z","c":false,"d":"d","n":{"x":9,"y":"z"},"list":[7,8,9]},"s":"s"}]",
+      "records": [],
+      "result": undefined,
+    },
+  ],
+  "reference": {
+    "compared": 2,
+    "outside": undefined,
+  },
+}
+`;
+
+exports[`whole and merge writes that repeat or change values of a host or the root > changes one key of an object host with the nested object kept by reference 1`] = `
+{
+  "history": [
+    {
+      "delivered": [
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": {
+                    "h": {
+                      "a": 2,
+                      "b": "b",
+                      "c": true,
+                      "d": null,
+                      "list": [
+                        1,
+                        2,
+                        3,
+                      ],
+                      "n": {
+                        "x": 1,
+                        "y": "y",
+                      },
+                    },
+                    "s": "s",
+                  },
+                  "value": {
+                    "h": {
+                      "a": 2,
+                      "b": "b",
+                      "c": true,
+                      "d": null,
+                      "list": [
+                        1,
+                        2,
+                        3,
+                      ],
+                      "n": {
+                        "x": 1,
+                        "y": "y",
+                      },
+                    },
+                    "s": "s",
+                  },
+                },
+                "previous": {
+                  "outputValue": {
+                    "h": {
+                      "a": 1,
+                      "b": "b",
+                      "c": true,
+                      "d": null,
+                      "list": [
+                        1,
+                        2,
+                        3,
+                      ],
+                      "n": {
+                        "x": 1,
+                        "y": "y",
+                      },
+                    },
+                    "s": "s",
+                  },
+                  "value": {
+                    "h": {
+                      "a": 1,
+                      "b": "b",
+                      "c": true,
+                      "d": null,
+                      "list": [
+                        1,
+                        2,
+                        3,
+                      ],
+                      "n": {
+                        "x": 1,
+                        "y": "y",
+                      },
+                    },
+                    "s": "s",
+                  },
+                },
+              },
+            },
+            "type": 4,
+          },
+          "path": "",
+        },
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": {
+                    "a": 2,
+                    "b": "b",
+                    "c": true,
+                    "d": null,
+                    "list": [
+                      1,
+                      2,
+                      3,
+                    ],
+                    "n": {
+                      "x": 1,
+                      "y": "y",
+                    },
+                  },
+                  "value": {
+                    "a": 2,
+                    "b": "b",
+                    "c": true,
+                    "d": null,
+                    "list": [
+                      1,
+                      2,
+                      3,
+                    ],
+                    "n": {
+                      "x": 1,
+                      "y": "y",
+                    },
+                  },
+                },
+                "previous": {
+                  "outputValue": {
+                    "a": 1,
+                    "b": "b",
+                    "c": true,
+                    "d": null,
+                    "list": [
+                      1,
+                      2,
+                      3,
+                    ],
+                    "n": {
+                      "x": 1,
+                      "y": "y",
+                    },
+                  },
+                  "value": {
+                    "a": 1,
+                    "b": "b",
+                    "c": true,
+                    "d": null,
+                    "list": [
+                      1,
+                      2,
+                      3,
+                    ],
+                    "n": {
+                      "x": 1,
+                      "y": "y",
+                    },
+                  },
+                },
+              },
+            },
+            "type": 4,
+          },
+          "path": "/h",
+        },
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": 2,
+                "previous": 1,
+              },
+            },
+            "type": 8196,
+          },
+          "path": "/h/a",
+        },
+        {
+          "event": {
+            "payload": {
+              "64": [],
+            },
+            "type": 64,
+          },
+          "path": "",
+        },
+      ],
+      "errors": [],
+      "nodes": [
+        {
+          "copied": true,
+          "defaultValue": "{"h":{"a":1,"b":"b","c":true,"d":null,"n":{"x":1,"y":"y"},"list":[1,2,3]},"s":"s"}",
+          "keys": [
+            "h",
+            "s",
+          ],
+          "misfits": [],
+          "path": "",
+        },
+        {
+          "copied": true,
+          "defaultValue": "{"a":1,"b":"b","c":true,"d":null,"n":{"x":1,"y":"y"},"list":[1,2,3]}",
+          "keys": [
+            "a",
+            "b",
+            "c",
+            "d",
+            "n",
+            "list",
+          ],
+          "misfits": [],
+          "path": "/h",
+        },
+        {
+          "copied": true,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/a",
+        },
+        {
+          "copied": false,
+          "defaultValue": ""b"",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/b",
+        },
+        {
+          "copied": false,
+          "defaultValue": "true",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/c",
+        },
+        {
+          "copied": false,
+          "defaultValue": "null",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/d",
+        },
+        {
+          "copied": false,
+          "defaultValue": "{"x":1,"y":"y"}",
+          "keys": [
+            "x",
+            "y",
+          ],
+          "misfits": [],
+          "path": "/h/n",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/n/x",
+        },
+        {
+          "copied": false,
+          "defaultValue": ""y"",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/n/y",
+        },
+        {
+          "copied": false,
+          "defaultValue": "[1,2,3]",
+          "keys": [
+            "0",
+            "1",
+            "2",
+          ],
+          "misfits": [],
+          "path": "/h/list",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/list/0",
+        },
+        {
+          "copied": false,
+          "defaultValue": "2",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/list/1",
+        },
+        {
+          "copied": false,
+          "defaultValue": "3",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/list/2",
+        },
+        {
+          "copied": false,
+          "defaultValue": ""s"",
+          "keys": null,
+          "misfits": [],
+          "path": "/s",
+        },
+      ],
+      "order": "[{"h":{"a":2,"b":"b","c":true,"d":null,"n":{"x":1,"y":"y"},"list":[1,2,3]},"s":"s"},{"h":{"a":2,"b":"b","c":true,"d":null,"n":{"x":1,"y":"y"},"list":[1,2,3]},"s":"s"}]",
+      "records": [],
+      "result": undefined,
+    },
+  ],
+  "reference": {
+    "compared": 2,
+    "outside": undefined,
+  },
+}
+`;
+
+exports[`whole and merge writes that repeat or change values of a host or the root > falls back on a merge that adds or clears a key 1`] = `
+{
+  "history": [
+    {
+      "delivered": [
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerPartial",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": {
+                    "h": {
+                      "b": "b",
+                      "c": true,
+                      "d": null,
+                      "list": [
+                        1,
+                        2,
+                        3,
+                      ],
+                      "n": {
+                        "x": 1,
+                        "y": "y",
+                      },
+                    },
+                    "s": "s",
+                  },
+                  "value": {
+                    "h": {
+                      "b": "b",
+                      "c": true,
+                      "d": null,
+                      "list": [
+                        1,
+                        2,
+                        3,
+                      ],
+                      "n": {
+                        "x": 1,
+                        "y": "y",
+                      },
+                    },
+                    "s": "s",
+                  },
+                },
+                "previous": {
+                  "outputValue": {
+                    "h": {
+                      "a": 1,
+                      "b": "b",
+                      "c": true,
+                      "d": null,
+                      "list": [
+                        1,
+                        2,
+                        3,
+                      ],
+                      "n": {
+                        "x": 1,
+                        "y": "y",
+                      },
+                    },
+                    "s": "s",
+                  },
+                  "value": {
+                    "h": {
+                      "a": 1,
+                      "b": "b",
+                      "c": true,
+                      "d": null,
+                      "list": [
+                        1,
+                        2,
+                        3,
+                      ],
+                      "n": {
+                        "x": 1,
+                        "y": "y",
+                      },
+                    },
+                    "s": "s",
+                  },
+                },
+              },
+            },
+            "type": 4,
+          },
+          "path": "",
+        },
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerPartial",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": {
+                    "b": "b",
+                    "c": true,
+                    "d": null,
+                    "list": [
+                      1,
+                      2,
+                      3,
+                    ],
+                    "n": {
+                      "x": 1,
+                      "y": "y",
+                    },
+                  },
+                  "value": {
+                    "b": "b",
+                    "c": true,
+                    "d": null,
+                    "list": [
+                      1,
+                      2,
+                      3,
+                    ],
+                    "n": {
+                      "x": 1,
+                      "y": "y",
+                    },
+                  },
+                },
+                "previous": {
+                  "outputValue": {
+                    "a": 1,
+                    "b": "b",
+                    "c": true,
+                    "d": null,
+                    "list": [
+                      1,
+                      2,
+                      3,
+                    ],
+                    "n": {
+                      "x": 1,
+                      "y": "y",
+                    },
+                  },
+                  "value": {
+                    "a": 1,
+                    "b": "b",
+                    "c": true,
+                    "d": null,
+                    "list": [
+                      1,
+                      2,
+                      3,
+                    ],
+                    "n": {
+                      "x": 1,
+                      "y": "y",
+                    },
+                  },
+                },
+              },
+            },
+            "type": 4,
+          },
+          "path": "/h",
+        },
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerPartial",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": undefined,
+                "previous": 1,
+              },
+            },
+            "type": 8196,
+          },
+          "path": "/h/a",
+        },
+        {
+          "event": {
+            "payload": {
+              "64": [],
+            },
+            "type": 64,
+          },
+          "path": "",
+        },
+      ],
+      "errors": [],
+      "nodes": [
+        {
+          "copied": true,
+          "defaultValue": "{"h":{"a":1,"b":"b","c":true,"d":null,"n":{"x":1,"y":"y"},"list":[1,2,3]},"s":"s"}",
+          "keys": [
+            "h",
+            "s",
+          ],
+          "misfits": [],
+          "path": "",
+        },
+        {
+          "copied": true,
+          "defaultValue": "{"a":1,"b":"b","c":true,"d":null,"n":{"x":1,"y":"y"},"list":[1,2,3]}",
+          "keys": [
+            "b",
+            "c",
+            "d",
+            "n",
+            "list",
+          ],
+          "misfits": [],
+          "path": "/h",
+        },
+        {
+          "copied": true,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/a",
+        },
+        {
+          "copied": false,
+          "defaultValue": ""b"",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/b",
+        },
+        {
+          "copied": false,
+          "defaultValue": "true",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/c",
+        },
+        {
+          "copied": false,
+          "defaultValue": "null",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/d",
+        },
+        {
+          "copied": false,
+          "defaultValue": "{"x":1,"y":"y"}",
+          "keys": [
+            "x",
+            "y",
+          ],
+          "misfits": [],
+          "path": "/h/n",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/n/x",
+        },
+        {
+          "copied": false,
+          "defaultValue": ""y"",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/n/y",
+        },
+        {
+          "copied": false,
+          "defaultValue": "[1,2,3]",
+          "keys": [
+            "0",
+            "1",
+            "2",
+          ],
+          "misfits": [],
+          "path": "/h/list",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/list/0",
+        },
+        {
+          "copied": false,
+          "defaultValue": "2",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/list/1",
+        },
+        {
+          "copied": false,
+          "defaultValue": "3",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/list/2",
+        },
+        {
+          "copied": false,
+          "defaultValue": ""s"",
+          "keys": null,
+          "misfits": [],
+          "path": "/s",
+        },
+      ],
+      "order": "[{"h":{"b":"b","c":true,"d":null,"n":{"x":1,"y":"y"},"list":[1,2,3]},"s":"s"},{"h":{"b":"b","c":true,"d":null,"n":{"x":1,"y":"y"},"list":[1,2,3]},"s":"s"}]",
+      "records": [],
+      "result": undefined,
+    },
+    {
+      "delivered": [
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerPartial",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": {
+                    "h": {
+                      "a": 3,
+                      "b": "b",
+                      "c": true,
+                      "d": null,
+                      "list": [
+                        1,
+                        2,
+                        3,
+                      ],
+                      "n": {
+                        "x": 1,
+                        "y": "y",
+                      },
+                    },
+                    "s": "s",
+                  },
+                  "value": {
+                    "h": {
+                      "a": 3,
+                      "b": "b",
+                      "c": true,
+                      "d": null,
+                      "list": [
+                        1,
+                        2,
+                        3,
+                      ],
+                      "n": {
+                        "x": 1,
+                        "y": "y",
+                      },
+                    },
+                    "s": "s",
+                  },
+                },
+                "previous": {
+                  "outputValue": {
+                    "h": {
+                      "b": "b",
+                      "c": true,
+                      "d": null,
+                      "list": [
+                        1,
+                        2,
+                        3,
+                      ],
+                      "n": {
+                        "x": 1,
+                        "y": "y",
+                      },
+                    },
+                    "s": "s",
+                  },
+                  "value": {
+                    "h": {
+                      "b": "b",
+                      "c": true,
+                      "d": null,
+                      "list": [
+                        1,
+                        2,
+                        3,
+                      ],
+                      "n": {
+                        "x": 1,
+                        "y": "y",
+                      },
+                    },
+                    "s": "s",
+                  },
+                },
+              },
+            },
+            "type": 4,
+          },
+          "path": "",
+        },
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerPartial",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": {
+                    "a": 3,
+                    "b": "b",
+                    "c": true,
+                    "d": null,
+                    "list": [
+                      1,
+                      2,
+                      3,
+                    ],
+                    "n": {
+                      "x": 1,
+                      "y": "y",
+                    },
+                  },
+                  "value": {
+                    "a": 3,
+                    "b": "b",
+                    "c": true,
+                    "d": null,
+                    "list": [
+                      1,
+                      2,
+                      3,
+                    ],
+                    "n": {
+                      "x": 1,
+                      "y": "y",
+                    },
+                  },
+                },
+                "previous": {
+                  "outputValue": {
+                    "b": "b",
+                    "c": true,
+                    "d": null,
+                    "list": [
+                      1,
+                      2,
+                      3,
+                    ],
+                    "n": {
+                      "x": 1,
+                      "y": "y",
+                    },
+                  },
+                  "value": {
+                    "b": "b",
+                    "c": true,
+                    "d": null,
+                    "list": [
+                      1,
+                      2,
+                      3,
+                    ],
+                    "n": {
+                      "x": 1,
+                      "y": "y",
+                    },
+                  },
+                },
+              },
+            },
+            "type": 4,
+          },
+          "path": "/h",
+        },
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerPartial",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": 3,
+                "previous": undefined,
+              },
+            },
+            "type": 8196,
+          },
+          "path": "/h/a",
+        },
+      ],
+      "errors": [],
+      "nodes": [
+        {
+          "copied": true,
+          "defaultValue": "{"h":{"a":1,"b":"b","c":true,"d":null,"n":{"x":1,"y":"y"},"list":[1,2,3]},"s":"s"}",
+          "keys": [
+            "h",
+            "s",
+          ],
+          "misfits": [],
+          "path": "",
+        },
+        {
+          "copied": true,
+          "defaultValue": "{"a":1,"b":"b","c":true,"d":null,"n":{"x":1,"y":"y"},"list":[1,2,3]}",
+          "keys": [
+            "a",
+            "b",
+            "c",
+            "d",
+            "n",
+            "list",
+          ],
+          "misfits": [],
+          "path": "/h",
+        },
+        {
+          "copied": true,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/a",
+        },
+        {
+          "copied": false,
+          "defaultValue": ""b"",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/b",
+        },
+        {
+          "copied": false,
+          "defaultValue": "true",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/c",
+        },
+        {
+          "copied": false,
+          "defaultValue": "null",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/d",
+        },
+        {
+          "copied": false,
+          "defaultValue": "{"x":1,"y":"y"}",
+          "keys": [
+            "x",
+            "y",
+          ],
+          "misfits": [],
+          "path": "/h/n",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/n/x",
+        },
+        {
+          "copied": false,
+          "defaultValue": ""y"",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/n/y",
+        },
+        {
+          "copied": false,
+          "defaultValue": "[1,2,3]",
+          "keys": [
+            "0",
+            "1",
+            "2",
+          ],
+          "misfits": [],
+          "path": "/h/list",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/list/0",
+        },
+        {
+          "copied": false,
+          "defaultValue": "2",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/list/1",
+        },
+        {
+          "copied": false,
+          "defaultValue": "3",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/list/2",
+        },
+        {
+          "copied": false,
+          "defaultValue": ""s"",
+          "keys": null,
+          "misfits": [],
+          "path": "/s",
+        },
+      ],
+      "order": "[{"h":{"a":3,"b":"b","c":true,"d":null,"n":{"x":1,"y":"y"},"list":[1,2,3]},"s":"s"},{"h":{"a":3,"b":"b","c":true,"d":null,"n":{"x":1,"y":"y"},"list":[1,2,3]},"s":"s"}]",
+      "records": [],
+      "result": undefined,
+    },
+  ],
+  "reference": {
+    "compared": 3,
+    "outside": undefined,
+  },
+}
+`;
+
+exports[`whole and merge writes that repeat or change values of a host or the root > falls back on an explicit undefined and on an undeclared key 1`] = `
+{
+  "history": [
+    {
+      "delivered": [
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": {
+                    "d": null,
+                    "zero": 0,
+                  },
+                  "value": {
+                    "d": null,
+                    "zero": 0,
+                  },
+                },
+                "previous": {
+                  "outputValue": {
+                    "d": null,
+                    "nan": 1,
+                    "zero": 0,
+                  },
+                  "value": {
+                    "d": null,
+                    "nan": 1,
+                    "zero": 0,
+                  },
+                },
+              },
+            },
+            "type": 4,
+          },
+          "path": "",
+        },
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": undefined,
+                "previous": 1,
+              },
+            },
+            "type": 8196,
+          },
+          "path": "/nan",
+        },
+        {
+          "event": {
+            "payload": {
+              "64": [],
+            },
+            "type": 64,
+          },
+          "path": "",
+        },
+      ],
+      "errors": [],
+      "nodes": [
+        {
+          "copied": true,
+          "defaultValue": "{"zero":0,"nan":1,"d":null}",
+          "keys": [
+            "zero",
+            "d",
+          ],
+          "misfits": [],
+          "path": "",
+        },
+        {
+          "copied": false,
+          "defaultValue": "0",
+          "keys": null,
+          "misfits": [],
+          "path": "/zero",
+        },
+        {
+          "copied": true,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/nan",
+        },
+        {
+          "copied": false,
+          "defaultValue": "null",
+          "keys": null,
+          "misfits": [],
+          "path": "/d",
+        },
+      ],
+      "order": "[{"zero":0,"d":null},{"zero":0,"d":null}]",
+      "records": [],
+      "result": undefined,
+    },
+    {
+      "delivered": [
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": {
+                    "d": null,
+                    "z": 1,
+                    "zero": 0,
+                  },
+                  "value": {
+                    "d": null,
+                    "z": 1,
+                    "zero": 0,
+                  },
+                },
+                "previous": {
+                  "outputValue": {
+                    "d": null,
+                    "zero": 0,
+                  },
+                  "value": {
+                    "d": null,
+                    "zero": 0,
+                  },
+                },
+              },
+            },
+            "type": 8196,
+          },
+          "path": "",
+        },
+      ],
+      "errors": [],
+      "nodes": [
+        {
+          "copied": true,
+          "defaultValue": "{"zero":0,"nan":1,"d":null}",
+          "keys": [
+            "zero",
+            "d",
+            "z",
+          ],
+          "misfits": [],
+          "path": "",
+        },
+        {
+          "copied": false,
+          "defaultValue": "0",
+          "keys": null,
+          "misfits": [],
+          "path": "/zero",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/nan",
+        },
+        {
+          "copied": false,
+          "defaultValue": "null",
+          "keys": null,
+          "misfits": [],
+          "path": "/d",
+        },
+      ],
+      "order": "[{"zero":0,"d":null,"z":1},{"zero":0,"d":null,"z":1}]",
+      "records": [],
+      "result": undefined,
+    },
+  ],
+  "reference": {
+    "compared": 3,
+    "outside": undefined,
+  },
+}
+`;
+
+exports[`whole and merge writes that repeat or change values of a host or the root > falls back when keys are removed, then skips again on the reduced key set 1`] = `
+{
+  "history": [
+    {
+      "delivered": [
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": {
+                    "h": {
+                      "a": 1,
+                      "b": "b",
+                    },
+                    "s": "s",
+                  },
+                  "value": {
+                    "h": {
+                      "a": 1,
+                      "b": "b",
+                    },
+                    "s": "s",
+                  },
+                },
+                "previous": {
+                  "outputValue": {
+                    "h": {
+                      "a": 1,
+                      "b": "b",
+                      "c": true,
+                      "d": null,
+                      "list": [
+                        1,
+                        2,
+                        3,
+                      ],
+                      "n": {
+                        "x": 1,
+                        "y": "y",
+                      },
+                    },
+                    "s": "s",
+                  },
+                  "value": {
+                    "h": {
+                      "a": 1,
+                      "b": "b",
+                      "c": true,
+                      "d": null,
+                      "list": [
+                        1,
+                        2,
+                        3,
+                      ],
+                      "n": {
+                        "x": 1,
+                        "y": "y",
+                      },
+                    },
+                    "s": "s",
+                  },
+                },
+              },
+            },
+            "type": 4,
+          },
+          "path": "",
+        },
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": {
+                    "a": 1,
+                    "b": "b",
+                  },
+                  "value": {
+                    "a": 1,
+                    "b": "b",
+                  },
+                },
+                "previous": {
+                  "outputValue": {
+                    "a": 1,
+                    "b": "b",
+                    "c": true,
+                    "d": null,
+                    "list": [
+                      1,
+                      2,
+                      3,
+                    ],
+                    "n": {
+                      "x": 1,
+                      "y": "y",
+                    },
+                  },
+                  "value": {
+                    "a": 1,
+                    "b": "b",
+                    "c": true,
+                    "d": null,
+                    "list": [
+                      1,
+                      2,
+                      3,
+                    ],
+                    "n": {
+                      "x": 1,
+                      "y": "y",
+                    },
+                  },
+                },
+              },
+            },
+            "type": 4,
+          },
+          "path": "/h",
+        },
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": undefined,
+                "previous": true,
+              },
+            },
+            "type": 8196,
+          },
+          "path": "/h/c",
+        },
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": undefined,
+                "previous": null,
+              },
+            },
+            "type": 8196,
+          },
+          "path": "/h/d",
+        },
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": undefined,
+                  "value": {},
+                },
+                "previous": {
+                  "outputValue": {
+                    "x": 1,
+                    "y": "y",
+                  },
+                  "value": {
+                    "x": 1,
+                    "y": "y",
+                  },
+                },
+              },
+            },
+            "type": 8196,
+          },
+          "path": "/h/n",
+        },
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": undefined,
+                "previous": 1,
+              },
+            },
+            "type": 8196,
+          },
+          "path": "/h/n/x",
+        },
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": undefined,
+                "previous": "y",
+              },
+            },
+            "type": 8196,
+          },
+          "path": "/h/n/y",
+        },
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": undefined,
+                  "value": [],
+                },
+                "previous": {
+                  "outputValue": [
+                    1,
+                    2,
+                    3,
+                  ],
+                  "value": [
+                    1,
+                    2,
+                    3,
+                  ],
+                },
+              },
+            },
+            "type": 8324,
+          },
+          "path": "/h/list",
+        },
+        {
+          "event": {
+            "payload": {
+              "64": [],
+            },
+            "type": 64,
+          },
+          "path": "",
+        },
+      ],
+      "errors": [],
+      "nodes": [
+        {
+          "copied": true,
+          "defaultValue": "{"h":{"a":1,"b":"b","c":true,"d":null,"n":{"x":1,"y":"y"},"list":[1,2,3]},"s":"s"}",
+          "keys": [
+            "h",
+            "s",
+          ],
+          "misfits": [],
+          "path": "",
+        },
+        {
+          "copied": true,
+          "defaultValue": "{"a":1,"b":"b","c":true,"d":null,"n":{"x":1,"y":"y"},"list":[1,2,3]}",
+          "keys": [
+            "a",
+            "b",
+          ],
+          "misfits": [],
+          "path": "/h",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/a",
+        },
+        {
+          "copied": false,
+          "defaultValue": ""b"",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/b",
+        },
+        {
+          "copied": true,
+          "defaultValue": "true",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/c",
+        },
+        {
+          "copied": true,
+          "defaultValue": "null",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/d",
+        },
+        {
+          "copied": true,
+          "defaultValue": "{"x":1,"y":"y"}",
+          "keys": [],
+          "misfits": [],
+          "path": "/h/n",
+        },
+        {
+          "copied": true,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/n/x",
+        },
+        {
+          "copied": true,
+          "defaultValue": ""y"",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/n/y",
+        },
+        {
+          "copied": true,
+          "defaultValue": "[1,2,3]",
+          "keys": [],
+          "misfits": [],
+          "path": "/h/list",
+        },
+        {
+          "copied": false,
+          "defaultValue": ""s"",
+          "keys": null,
+          "misfits": [],
+          "path": "/s",
+        },
+      ],
+      "order": "[{"h":{"a":1,"b":"b"},"s":"s"},{"h":{"a":1,"b":"b"},"s":"s"}]",
+      "records": [],
+      "result": undefined,
+    },
+    {
+      "delivered": [],
+      "errors": [],
+      "nodes": [
+        {
+          "copied": false,
+          "defaultValue": "{"h":{"a":1,"b":"b","c":true,"d":null,"n":{"x":1,"y":"y"},"list":[1,2,3]},"s":"s"}",
+          "keys": [
+            "h",
+            "s",
+          ],
+          "misfits": [],
+          "path": "",
+        },
+        {
+          "copied": false,
+          "defaultValue": "{"a":1,"b":"b","c":true,"d":null,"n":{"x":1,"y":"y"},"list":[1,2,3]}",
+          "keys": [
+            "a",
+            "b",
+          ],
+          "misfits": [],
+          "path": "/h",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/a",
+        },
+        {
+          "copied": false,
+          "defaultValue": ""b"",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/b",
+        },
+        {
+          "copied": false,
+          "defaultValue": "true",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/c",
+        },
+        {
+          "copied": false,
+          "defaultValue": "null",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/d",
+        },
+        {
+          "copied": false,
+          "defaultValue": "{"x":1,"y":"y"}",
+          "keys": [],
+          "misfits": [],
+          "path": "/h/n",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/n/x",
+        },
+        {
+          "copied": false,
+          "defaultValue": ""y"",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/n/y",
+        },
+        {
+          "copied": false,
+          "defaultValue": "[1,2,3]",
+          "keys": [],
+          "misfits": [],
+          "path": "/h/list",
+        },
+        {
+          "copied": false,
+          "defaultValue": ""s"",
+          "keys": null,
+          "misfits": [],
+          "path": "/s",
+        },
+      ],
+      "order": "[{"h":{"a":1,"b":"b"},"s":"s"},{"h":{"a":1,"b":"b"},"s":"s"}]",
+      "records": [],
+      "result": undefined,
+    },
+    {
+      "delivered": [
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": {
+                    "h": {
+                      "a": 1,
+                      "b": "b",
+                      "c": true,
+                      "d": null,
+                      "list": [
+                        1,
+                        2,
+                        3,
+                      ],
+                      "n": {
+                        "x": 1,
+                      },
+                    },
+                    "s": "s",
+                  },
+                  "value": {
+                    "h": {
+                      "a": 1,
+                      "b": "b",
+                      "c": true,
+                      "d": null,
+                      "list": [
+                        1,
+                        2,
+                        3,
+                      ],
+                      "n": {
+                        "x": 1,
+                      },
+                    },
+                    "s": "s",
+                  },
+                },
+                "previous": {
+                  "outputValue": {
+                    "h": {
+                      "a": 1,
+                      "b": "b",
+                    },
+                    "s": "s",
+                  },
+                  "value": {
+                    "h": {
+                      "a": 1,
+                      "b": "b",
+                    },
+                    "s": "s",
+                  },
+                },
+              },
+            },
+            "type": 4,
+          },
+          "path": "",
+        },
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": {
+                    "a": 1,
+                    "b": "b",
+                    "c": true,
+                    "d": null,
+                    "list": [
+                      1,
+                      2,
+                      3,
+                    ],
+                    "n": {
+                      "x": 1,
+                    },
+                  },
+                  "value": {
+                    "a": 1,
+                    "b": "b",
+                    "c": true,
+                    "d": null,
+                    "list": [
+                      1,
+                      2,
+                      3,
+                    ],
+                    "n": {
+                      "x": 1,
+                    },
+                  },
+                },
+                "previous": {
+                  "outputValue": {
+                    "a": 1,
+                    "b": "b",
+                  },
+                  "value": {
+                    "a": 1,
+                    "b": "b",
+                  },
+                },
+              },
+            },
+            "type": 4,
+          },
+          "path": "/h",
+        },
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": true,
+                "previous": undefined,
+              },
+            },
+            "type": 8196,
+          },
+          "path": "/h/c",
+        },
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": null,
+                "previous": undefined,
+              },
+            },
+            "type": 8196,
+          },
+          "path": "/h/d",
+        },
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": {
+                    "x": 1,
+                  },
+                  "value": {
+                    "x": 1,
+                  },
+                },
+                "previous": {
+                  "outputValue": undefined,
+                  "value": {},
+                },
+              },
+            },
+            "type": 8196,
+          },
+          "path": "/h/n",
+        },
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": 1,
+                "previous": undefined,
+              },
+            },
+            "type": 8196,
+          },
+          "path": "/h/n/x",
+        },
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": [
+                    1,
+                    2,
+                    3,
+                  ],
+                  "value": [
+                    1,
+                    2,
+                    3,
+                  ],
+                },
+                "previous": {
+                  "outputValue": undefined,
+                  "value": [],
+                },
+              },
+            },
+            "type": 8324,
+          },
+          "path": "/h/list",
+        },
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": 1,
+                "previous": undefined,
+              },
+            },
+            "type": 8196,
+          },
+          "path": "/h/list/0",
+        },
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": 2,
+                "previous": undefined,
+              },
+            },
+            "type": 8196,
+          },
+          "path": "/h/list/1",
+        },
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": 3,
+                "previous": undefined,
+              },
+            },
+            "type": 8196,
+          },
+          "path": "/h/list/2",
+        },
+      ],
+      "errors": [],
+      "nodes": [
+        {
+          "copied": true,
+          "defaultValue": "{"h":{"a":1,"b":"b","c":true,"d":null,"n":{"x":1,"y":"y"},"list":[1,2,3]},"s":"s"}",
+          "keys": [
+            "h",
+            "s",
+          ],
+          "misfits": [],
+          "path": "",
+        },
+        {
+          "copied": true,
+          "defaultValue": "{"a":1,"b":"b","c":true,"d":null,"n":{"x":1,"y":"y"},"list":[1,2,3]}",
+          "keys": [
+            "a",
+            "b",
+            "c",
+            "d",
+            "n",
+            "list",
+          ],
+          "misfits": [],
+          "path": "/h",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/a",
+        },
+        {
+          "copied": false,
+          "defaultValue": ""b"",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/b",
+        },
+        {
+          "copied": true,
+          "defaultValue": "true",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/c",
+        },
+        {
+          "copied": true,
+          "defaultValue": "null",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/d",
+        },
+        {
+          "copied": true,
+          "defaultValue": "{"x":1,"y":"y"}",
+          "keys": [
+            "x",
+          ],
+          "misfits": [],
+          "path": "/h/n",
+        },
+        {
+          "copied": true,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/n/x",
+        },
+        {
+          "copied": false,
+          "defaultValue": ""y"",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/n/y",
+        },
+        {
+          "copied": true,
+          "defaultValue": "[1,2,3]",
+          "keys": [
+            "0",
+            "1",
+            "2",
+          ],
+          "misfits": [],
+          "path": "/h/list",
+        },
+        {
+          "copied": true,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/list/0",
+        },
+        {
+          "copied": true,
+          "defaultValue": "2",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/list/1",
+        },
+        {
+          "copied": true,
+          "defaultValue": "3",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/list/2",
+        },
+        {
+          "copied": false,
+          "defaultValue": ""s"",
+          "keys": null,
+          "misfits": [],
+          "path": "/s",
+        },
+      ],
+      "order": "[{"h":{"a":1,"b":"b","c":true,"d":null,"n":{"x":1},"list":[1,2,3]},"s":"s"},{"h":{"a":1,"b":"b","c":true,"d":null,"n":{"x":1},"list":[1,2,3]},"s":"s"}]",
+      "records": [],
+      "result": undefined,
+    },
+  ],
+  "reference": {
+    "compared": 4,
+    "outside": undefined,
+  },
+}
+`;
+
+exports[`whole and merge writes that repeat or change values of a host or the root > gives a nested object the same content in a new reference 1`] = `
+{
+  "history": [
+    {
+      "delivered": [],
+      "errors": undefined,
+      "nodes": [
+        {
+          "copied": false,
+          "defaultValue": "{"h":{"a":1,"b":"b","c":true,"d":null,"n":{"x":1,"y":"y"},"list":[1,2,3]},"s":"s"}",
+          "keys": [
+            "h",
+            "s",
+          ],
+          "misfits": [],
+          "path": "",
+        },
+        {
+          "copied": false,
+          "defaultValue": "{"a":1,"b":"b","c":true,"d":null,"n":{"x":1,"y":"y"},"list":[1,2,3]}",
+          "keys": [
+            "a",
+            "b",
+            "c",
+            "d",
+            "n",
+            "list",
+          ],
+          "misfits": [],
+          "path": "/h",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/a",
+        },
+        {
+          "copied": false,
+          "defaultValue": ""b"",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/b",
+        },
+        {
+          "copied": false,
+          "defaultValue": "true",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/c",
+        },
+        {
+          "copied": false,
+          "defaultValue": "null",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/d",
+        },
+        {
+          "copied": false,
+          "defaultValue": "{"x":1,"y":"y"}",
+          "keys": [
+            "x",
+            "y",
+          ],
+          "misfits": [],
+          "path": "/h/n",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/n/x",
+        },
+        {
+          "copied": false,
+          "defaultValue": ""y"",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/n/y",
+        },
+        {
+          "copied": false,
+          "defaultValue": "[1,2,3]",
+          "keys": [
+            "0",
+            "1",
+            "2",
+          ],
+          "misfits": [],
+          "path": "/h/list",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/list/0",
+        },
+        {
+          "copied": false,
+          "defaultValue": "2",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/list/1",
+        },
+        {
+          "copied": false,
+          "defaultValue": "3",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/list/2",
+        },
+        {
+          "copied": false,
+          "defaultValue": ""s"",
+          "keys": null,
+          "misfits": [],
+          "path": "/s",
+        },
+      ],
+      "order": "[{"h":{"a":1,"b":"b","c":true,"d":null,"n":{"x":1,"y":"y"},"list":[1,2,3]},"s":"s"},{"h":{"a":1,"b":"b","c":true,"d":null,"n":{"x":1,"y":"y"},"list":[1,2,3]},"s":"s"}]",
+      "records": [],
+      "result": undefined,
+    },
+  ],
+  "reference": {
+    "compared": 2,
+    "outside": undefined,
+  },
+}
+`;
+
+exports[`whole and merge writes that repeat or change values of a host or the root > keeps the defaulted leaf and its default source across same-value writes 1`] = `
+{
+  "history": [
+    {
+      "delivered": [],
+      "errors": undefined,
+      "nodes": [
+        {
+          "copied": false,
+          "defaultValue": "{"h":{"a":1}}",
+          "keys": [
+            "h",
+          ],
+          "misfits": [],
+          "path": "",
+        },
+        {
+          "copied": false,
+          "defaultValue": "{"a":1}",
+          "keys": [
+            "a",
+            "b",
+          ],
+          "misfits": [],
+          "path": "/h",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/a",
+        },
+        {
+          "copied": false,
+          "defaultValue": undefined,
+          "keys": null,
+          "misfits": [],
+          "path": "/h/b",
+        },
+        {
+          "copied": false,
+          "defaultValue": undefined,
+          "keys": null,
+          "misfits": [],
+          "path": "/h/c",
+        },
+        {
+          "copied": false,
+          "defaultValue": undefined,
+          "keys": null,
+          "misfits": [],
+          "path": "/h/d",
+        },
+        {
+          "copied": false,
+          "defaultValue": undefined,
+          "keys": [],
+          "misfits": [],
+          "path": "/h/n",
+        },
+        {
+          "copied": false,
+          "defaultValue": undefined,
+          "keys": null,
+          "misfits": [],
+          "path": "/h/n/x",
+        },
+        {
+          "copied": false,
+          "defaultValue": undefined,
+          "keys": null,
+          "misfits": [],
+          "path": "/h/n/y",
+        },
+        {
+          "copied": false,
+          "defaultValue": undefined,
+          "keys": [],
+          "misfits": [],
+          "path": "/h/list",
+        },
+        {
+          "copied": false,
+          "defaultValue": undefined,
+          "keys": null,
+          "misfits": [],
+          "path": "/s",
+        },
+      ],
+      "order": "[{"h":{"a":1,"b":"bee"}},{"h":{"a":1,"b":"bee"}}]",
+      "records": [],
+      "result": undefined,
+    },
+    {
+      "delivered": [
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": {
+                    "h": {
+                      "a": 2,
+                      "b": "bee",
+                    },
+                  },
+                  "value": {
+                    "h": {
+                      "a": 2,
+                      "b": "bee",
+                    },
+                  },
+                },
+                "previous": {
+                  "outputValue": {
+                    "h": {
+                      "a": 1,
+                      "b": "bee",
+                    },
+                  },
+                  "value": {
+                    "h": {
+                      "a": 1,
+                      "b": "bee",
+                    },
+                  },
+                },
+              },
+            },
+            "type": 4,
+          },
+          "path": "",
+        },
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": {
+                    "a": 2,
+                    "b": "bee",
+                  },
+                  "value": {
+                    "a": 2,
+                    "b": "bee",
+                  },
+                },
+                "previous": {
+                  "outputValue": {
+                    "a": 1,
+                    "b": "bee",
+                  },
+                  "value": {
+                    "a": 1,
+                    "b": "bee",
+                  },
+                },
+              },
+            },
+            "type": 4,
+          },
+          "path": "/h",
+        },
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": 2,
+                "previous": 1,
+              },
+            },
+            "type": 8196,
+          },
+          "path": "/h/a",
+        },
+        {
+          "event": {
+            "payload": {
+              "64": [],
+            },
+            "type": 64,
+          },
+          "path": "",
+        },
+      ],
+      "errors": [],
+      "nodes": [
+        {
+          "copied": true,
+          "defaultValue": "{"h":{"a":1}}",
+          "keys": [
+            "h",
+          ],
+          "misfits": [],
+          "path": "",
+        },
+        {
+          "copied": true,
+          "defaultValue": "{"a":1}",
+          "keys": [
+            "a",
+            "b",
+          ],
+          "misfits": [],
+          "path": "/h",
+        },
+        {
+          "copied": true,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/a",
+        },
+        {
+          "copied": false,
+          "defaultValue": undefined,
+          "keys": null,
+          "misfits": [],
+          "path": "/h/b",
+        },
+        {
+          "copied": false,
+          "defaultValue": undefined,
+          "keys": null,
+          "misfits": [],
+          "path": "/h/c",
+        },
+        {
+          "copied": false,
+          "defaultValue": undefined,
+          "keys": null,
+          "misfits": [],
+          "path": "/h/d",
+        },
+        {
+          "copied": false,
+          "defaultValue": undefined,
+          "keys": [],
+          "misfits": [],
+          "path": "/h/n",
+        },
+        {
+          "copied": false,
+          "defaultValue": undefined,
+          "keys": null,
+          "misfits": [],
+          "path": "/h/n/x",
+        },
+        {
+          "copied": false,
+          "defaultValue": undefined,
+          "keys": null,
+          "misfits": [],
+          "path": "/h/n/y",
+        },
+        {
+          "copied": false,
+          "defaultValue": undefined,
+          "keys": [],
+          "misfits": [],
+          "path": "/h/list",
+        },
+        {
+          "copied": false,
+          "defaultValue": undefined,
+          "keys": null,
+          "misfits": [],
+          "path": "/s",
+        },
+      ],
+      "order": "[{"h":{"a":2,"b":"bee"}},{"h":{"a":2,"b":"bee"}}]",
+      "records": [],
+      "result": undefined,
+    },
+  ],
+  "reference": {
+    "compared": 3,
+    "outside": undefined,
+  },
+}
+`;
+
+exports[`whole and merge writes that repeat or change values of a host or the root > merges one key, a nested key and the same value 1`] = `
+{
+  "history": [
+    {
+      "delivered": [
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerPartial",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": {
+                    "h": {
+                      "a": 5,
+                      "b": "b",
+                      "c": true,
+                      "d": null,
+                      "list": [
+                        1,
+                        2,
+                        3,
+                      ],
+                      "n": {
+                        "x": 1,
+                        "y": "y",
+                      },
+                    },
+                    "s": "s",
+                  },
+                  "value": {
+                    "h": {
+                      "a": 5,
+                      "b": "b",
+                      "c": true,
+                      "d": null,
+                      "list": [
+                        1,
+                        2,
+                        3,
+                      ],
+                      "n": {
+                        "x": 1,
+                        "y": "y",
+                      },
+                    },
+                    "s": "s",
+                  },
+                },
+                "previous": {
+                  "outputValue": {
+                    "h": {
+                      "a": 1,
+                      "b": "b",
+                      "c": true,
+                      "d": null,
+                      "list": [
+                        1,
+                        2,
+                        3,
+                      ],
+                      "n": {
+                        "x": 1,
+                        "y": "y",
+                      },
+                    },
+                    "s": "s",
+                  },
+                  "value": {
+                    "h": {
+                      "a": 1,
+                      "b": "b",
+                      "c": true,
+                      "d": null,
+                      "list": [
+                        1,
+                        2,
+                        3,
+                      ],
+                      "n": {
+                        "x": 1,
+                        "y": "y",
+                      },
+                    },
+                    "s": "s",
+                  },
+                },
+              },
+            },
+            "type": 4,
+          },
+          "path": "",
+        },
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerPartial",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": {
+                    "a": 5,
+                    "b": "b",
+                    "c": true,
+                    "d": null,
+                    "list": [
+                      1,
+                      2,
+                      3,
+                    ],
+                    "n": {
+                      "x": 1,
+                      "y": "y",
+                    },
+                  },
+                  "value": {
+                    "a": 5,
+                    "b": "b",
+                    "c": true,
+                    "d": null,
+                    "list": [
+                      1,
+                      2,
+                      3,
+                    ],
+                    "n": {
+                      "x": 1,
+                      "y": "y",
+                    },
+                  },
+                },
+                "previous": {
+                  "outputValue": {
+                    "a": 1,
+                    "b": "b",
+                    "c": true,
+                    "d": null,
+                    "list": [
+                      1,
+                      2,
+                      3,
+                    ],
+                    "n": {
+                      "x": 1,
+                      "y": "y",
+                    },
+                  },
+                  "value": {
+                    "a": 1,
+                    "b": "b",
+                    "c": true,
+                    "d": null,
+                    "list": [
+                      1,
+                      2,
+                      3,
+                    ],
+                    "n": {
+                      "x": 1,
+                      "y": "y",
+                    },
+                  },
+                },
+              },
+            },
+            "type": 4,
+          },
+          "path": "/h",
+        },
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerPartial",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": 5,
+                "previous": 1,
+              },
+            },
+            "type": 8196,
+          },
+          "path": "/h/a",
+        },
+        {
+          "event": {
+            "payload": {
+              "64": [],
+            },
+            "type": 64,
+          },
+          "path": "",
+        },
+      ],
+      "errors": [],
+      "nodes": [
+        {
+          "copied": true,
+          "defaultValue": "{"h":{"a":1,"b":"b","c":true,"d":null,"n":{"x":1,"y":"y"},"list":[1,2,3]},"s":"s"}",
+          "keys": [
+            "h",
+            "s",
+          ],
+          "misfits": [],
+          "path": "",
+        },
+        {
+          "copied": true,
+          "defaultValue": "{"a":1,"b":"b","c":true,"d":null,"n":{"x":1,"y":"y"},"list":[1,2,3]}",
+          "keys": [
+            "a",
+            "b",
+            "c",
+            "d",
+            "n",
+            "list",
+          ],
+          "misfits": [],
+          "path": "/h",
+        },
+        {
+          "copied": true,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/a",
+        },
+        {
+          "copied": false,
+          "defaultValue": ""b"",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/b",
+        },
+        {
+          "copied": false,
+          "defaultValue": "true",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/c",
+        },
+        {
+          "copied": false,
+          "defaultValue": "null",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/d",
+        },
+        {
+          "copied": false,
+          "defaultValue": "{"x":1,"y":"y"}",
+          "keys": [
+            "x",
+            "y",
+          ],
+          "misfits": [],
+          "path": "/h/n",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/n/x",
+        },
+        {
+          "copied": false,
+          "defaultValue": ""y"",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/n/y",
+        },
+        {
+          "copied": false,
+          "defaultValue": "[1,2,3]",
+          "keys": [
+            "0",
+            "1",
+            "2",
+          ],
+          "misfits": [],
+          "path": "/h/list",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/list/0",
+        },
+        {
+          "copied": false,
+          "defaultValue": "2",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/list/1",
+        },
+        {
+          "copied": false,
+          "defaultValue": "3",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/list/2",
+        },
+        {
+          "copied": false,
+          "defaultValue": ""s"",
+          "keys": null,
+          "misfits": [],
+          "path": "/s",
+        },
+      ],
+      "order": "[{"h":{"a":5,"b":"b","c":true,"d":null,"n":{"x":1,"y":"y"},"list":[1,2,3]},"s":"s"},{"h":{"a":5,"b":"b","c":true,"d":null,"n":{"x":1,"y":"y"},"list":[1,2,3]},"s":"s"}]",
+      "records": [],
+      "result": undefined,
+    },
+    {
+      "delivered": [
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerPartial",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": {
+                    "h": {
+                      "a": 5,
+                      "b": "b",
+                      "c": true,
+                      "d": null,
+                      "list": [
+                        1,
+                        2,
+                        3,
+                      ],
+                      "n": {
+                        "x": 6,
+                        "y": "y",
+                      },
+                    },
+                    "s": "s",
+                  },
+                  "value": {
+                    "h": {
+                      "a": 5,
+                      "b": "b",
+                      "c": true,
+                      "d": null,
+                      "list": [
+                        1,
+                        2,
+                        3,
+                      ],
+                      "n": {
+                        "x": 6,
+                        "y": "y",
+                      },
+                    },
+                    "s": "s",
+                  },
+                },
+                "previous": {
+                  "outputValue": {
+                    "h": {
+                      "a": 5,
+                      "b": "b",
+                      "c": true,
+                      "d": null,
+                      "list": [
+                        1,
+                        2,
+                        3,
+                      ],
+                      "n": {
+                        "x": 1,
+                        "y": "y",
+                      },
+                    },
+                    "s": "s",
+                  },
+                  "value": {
+                    "h": {
+                      "a": 5,
+                      "b": "b",
+                      "c": true,
+                      "d": null,
+                      "list": [
+                        1,
+                        2,
+                        3,
+                      ],
+                      "n": {
+                        "x": 1,
+                        "y": "y",
+                      },
+                    },
+                    "s": "s",
+                  },
+                },
+              },
+            },
+            "type": 4,
+          },
+          "path": "",
+        },
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerPartial",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": {
+                    "a": 5,
+                    "b": "b",
+                    "c": true,
+                    "d": null,
+                    "list": [
+                      1,
+                      2,
+                      3,
+                    ],
+                    "n": {
+                      "x": 6,
+                      "y": "y",
+                    },
+                  },
+                  "value": {
+                    "a": 5,
+                    "b": "b",
+                    "c": true,
+                    "d": null,
+                    "list": [
+                      1,
+                      2,
+                      3,
+                    ],
+                    "n": {
+                      "x": 6,
+                      "y": "y",
+                    },
+                  },
+                },
+                "previous": {
+                  "outputValue": {
+                    "a": 5,
+                    "b": "b",
+                    "c": true,
+                    "d": null,
+                    "list": [
+                      1,
+                      2,
+                      3,
+                    ],
+                    "n": {
+                      "x": 1,
+                      "y": "y",
+                    },
+                  },
+                  "value": {
+                    "a": 5,
+                    "b": "b",
+                    "c": true,
+                    "d": null,
+                    "list": [
+                      1,
+                      2,
+                      3,
+                    ],
+                    "n": {
+                      "x": 1,
+                      "y": "y",
+                    },
+                  },
+                },
+              },
+            },
+            "type": 4,
+          },
+          "path": "/h",
+        },
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerPartial",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": {
+                    "x": 6,
+                    "y": "y",
+                  },
+                  "value": {
+                    "x": 6,
+                    "y": "y",
+                  },
+                },
+                "previous": {
+                  "outputValue": {
+                    "x": 1,
+                    "y": "y",
+                  },
+                  "value": {
+                    "x": 1,
+                    "y": "y",
+                  },
+                },
+              },
+            },
+            "type": 4,
+          },
+          "path": "/h/n",
+        },
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerPartial",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": 6,
+                "previous": 1,
+              },
+            },
+            "type": 8196,
+          },
+          "path": "/h/n/x",
+        },
+      ],
+      "errors": [],
+      "nodes": [
+        {
+          "copied": true,
+          "defaultValue": "{"h":{"a":1,"b":"b","c":true,"d":null,"n":{"x":1,"y":"y"},"list":[1,2,3]},"s":"s"}",
+          "keys": [
+            "h",
+            "s",
+          ],
+          "misfits": [],
+          "path": "",
+        },
+        {
+          "copied": true,
+          "defaultValue": "{"a":1,"b":"b","c":true,"d":null,"n":{"x":1,"y":"y"},"list":[1,2,3]}",
+          "keys": [
+            "a",
+            "b",
+            "c",
+            "d",
+            "n",
+            "list",
+          ],
+          "misfits": [],
+          "path": "/h",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/a",
+        },
+        {
+          "copied": false,
+          "defaultValue": ""b"",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/b",
+        },
+        {
+          "copied": false,
+          "defaultValue": "true",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/c",
+        },
+        {
+          "copied": false,
+          "defaultValue": "null",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/d",
+        },
+        {
+          "copied": true,
+          "defaultValue": "{"x":1,"y":"y"}",
+          "keys": [
+            "x",
+            "y",
+          ],
+          "misfits": [],
+          "path": "/h/n",
+        },
+        {
+          "copied": true,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/n/x",
+        },
+        {
+          "copied": false,
+          "defaultValue": ""y"",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/n/y",
+        },
+        {
+          "copied": false,
+          "defaultValue": "[1,2,3]",
+          "keys": [
+            "0",
+            "1",
+            "2",
+          ],
+          "misfits": [],
+          "path": "/h/list",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/list/0",
+        },
+        {
+          "copied": false,
+          "defaultValue": "2",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/list/1",
+        },
+        {
+          "copied": false,
+          "defaultValue": "3",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/list/2",
+        },
+        {
+          "copied": false,
+          "defaultValue": ""s"",
+          "keys": null,
+          "misfits": [],
+          "path": "/s",
+        },
+      ],
+      "order": "[{"h":{"a":5,"b":"b","c":true,"d":null,"n":{"x":6,"y":"y"},"list":[1,2,3]},"s":"s"},{"h":{"a":5,"b":"b","c":true,"d":null,"n":{"x":6,"y":"y"},"list":[1,2,3]},"s":"s"}]",
+      "records": [],
+      "result": undefined,
+    },
+    {
+      "delivered": [],
+      "errors": [],
+      "nodes": [
+        {
+          "copied": false,
+          "defaultValue": "{"h":{"a":1,"b":"b","c":true,"d":null,"n":{"x":1,"y":"y"},"list":[1,2,3]},"s":"s"}",
+          "keys": [
+            "h",
+            "s",
+          ],
+          "misfits": [],
+          "path": "",
+        },
+        {
+          "copied": false,
+          "defaultValue": "{"a":1,"b":"b","c":true,"d":null,"n":{"x":1,"y":"y"},"list":[1,2,3]}",
+          "keys": [
+            "a",
+            "b",
+            "c",
+            "d",
+            "n",
+            "list",
+          ],
+          "misfits": [],
+          "path": "/h",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/a",
+        },
+        {
+          "copied": false,
+          "defaultValue": ""b"",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/b",
+        },
+        {
+          "copied": false,
+          "defaultValue": "true",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/c",
+        },
+        {
+          "copied": false,
+          "defaultValue": "null",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/d",
+        },
+        {
+          "copied": false,
+          "defaultValue": "{"x":1,"y":"y"}",
+          "keys": [
+            "x",
+            "y",
+          ],
+          "misfits": [],
+          "path": "/h/n",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/n/x",
+        },
+        {
+          "copied": false,
+          "defaultValue": ""y"",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/n/y",
+        },
+        {
+          "copied": false,
+          "defaultValue": "[1,2,3]",
+          "keys": [
+            "0",
+            "1",
+            "2",
+          ],
+          "misfits": [],
+          "path": "/h/list",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/list/0",
+        },
+        {
+          "copied": false,
+          "defaultValue": "2",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/list/1",
+        },
+        {
+          "copied": false,
+          "defaultValue": "3",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/list/2",
+        },
+        {
+          "copied": false,
+          "defaultValue": ""s"",
+          "keys": null,
+          "misfits": [],
+          "path": "/s",
+        },
+      ],
+      "order": "[{"h":{"a":5,"b":"b","c":true,"d":null,"n":{"x":6,"y":"y"},"list":[1,2,3]},"s":"s"},{"h":{"a":5,"b":"b","c":true,"d":null,"n":{"x":6,"y":"y"},"list":[1,2,3]},"s":"s"}]",
+      "records": [],
+      "result": undefined,
+    },
+  ],
+  "reference": {
+    "compared": 4,
+    "outside": undefined,
+  },
+}
+`;
+
+exports[`whole and merge writes that repeat or change values of a host or the root > overwrites an object host through the input binding 1`] = `
+{
+  "history": [
+    {
+      "delivered": [
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "input",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": {
+                    "h": {
+                      "a": 3,
+                      "b": "b",
+                      "c": true,
+                      "d": null,
+                      "list": [
+                        1,
+                        2,
+                        3,
+                      ],
+                      "n": {
+                        "x": 1,
+                        "y": "y",
+                      },
+                    },
+                    "s": "s",
+                  },
+                  "value": {
+                    "h": {
+                      "a": 3,
+                      "b": "b",
+                      "c": true,
+                      "d": null,
+                      "list": [
+                        1,
+                        2,
+                        3,
+                      ],
+                      "n": {
+                        "x": 1,
+                        "y": "y",
+                      },
+                    },
+                    "s": "s",
+                  },
+                },
+                "previous": {
+                  "outputValue": {
+                    "h": {
+                      "a": 1,
+                      "b": "b",
+                      "c": true,
+                      "d": null,
+                      "list": [
+                        1,
+                        2,
+                        3,
+                      ],
+                      "n": {
+                        "x": 1,
+                        "y": "y",
+                      },
+                    },
+                    "s": "s",
+                  },
+                  "value": {
+                    "h": {
+                      "a": 1,
+                      "b": "b",
+                      "c": true,
+                      "d": null,
+                      "list": [
+                        1,
+                        2,
+                        3,
+                      ],
+                      "n": {
+                        "x": 1,
+                        "y": "y",
+                      },
+                    },
+                    "s": "s",
+                  },
+                },
+              },
+            },
+            "type": 4,
+          },
+          "path": "",
+        },
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "input",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": {
+                    "a": 3,
+                    "b": "b",
+                    "c": true,
+                    "d": null,
+                    "list": [
+                      1,
+                      2,
+                      3,
+                    ],
+                    "n": {
+                      "x": 1,
+                      "y": "y",
+                    },
+                  },
+                  "value": {
+                    "a": 3,
+                    "b": "b",
+                    "c": true,
+                    "d": null,
+                    "list": [
+                      1,
+                      2,
+                      3,
+                    ],
+                    "n": {
+                      "x": 1,
+                      "y": "y",
+                    },
+                  },
+                },
+                "previous": {
+                  "outputValue": {
+                    "a": 1,
+                    "b": "b",
+                    "c": true,
+                    "d": null,
+                    "list": [
+                      1,
+                      2,
+                      3,
+                    ],
+                    "n": {
+                      "x": 1,
+                      "y": "y",
+                    },
+                  },
+                  "value": {
+                    "a": 1,
+                    "b": "b",
+                    "c": true,
+                    "d": null,
+                    "list": [
+                      1,
+                      2,
+                      3,
+                    ],
+                    "n": {
+                      "x": 1,
+                      "y": "y",
+                    },
+                  },
+                },
+              },
+            },
+            "type": 4,
+          },
+          "path": "/h",
+        },
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "input",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": 3,
+                "previous": 1,
+              },
+            },
+            "type": 8196,
+          },
+          "path": "/h/a",
+        },
+        {
+          "event": {
+            "payload": {
+              "16": {
+                "1": true,
+              },
+            },
+            "type": 16,
+          },
+          "path": "",
+        },
+        {
+          "event": {
+            "payload": {
+              "8": {
+                "1": true,
+              },
+            },
+            "type": 8,
+          },
+          "path": "/h",
+        },
+        {
+          "event": {
+            "payload": {
+              "64": [],
+            },
+            "type": 64,
+          },
+          "path": "",
+        },
+      ],
+      "errors": [],
+      "nodes": [
+        {
+          "copied": true,
+          "defaultValue": "{"h":{"a":1,"b":"b","c":true,"d":null,"n":{"x":1,"y":"y"},"list":[1,2,3]},"s":"s"}",
+          "keys": [
+            "h",
+            "s",
+          ],
+          "misfits": [],
+          "path": "",
+        },
+        {
+          "copied": true,
+          "defaultValue": "{"a":1,"b":"b","c":true,"d":null,"n":{"x":1,"y":"y"},"list":[1,2,3]}",
+          "keys": [
+            "a",
+            "b",
+            "c",
+            "d",
+            "n",
+            "list",
+          ],
+          "misfits": [],
+          "path": "/h",
+        },
+        {
+          "copied": true,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/a",
+        },
+        {
+          "copied": false,
+          "defaultValue": ""b"",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/b",
+        },
+        {
+          "copied": false,
+          "defaultValue": "true",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/c",
+        },
+        {
+          "copied": false,
+          "defaultValue": "null",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/d",
+        },
+        {
+          "copied": false,
+          "defaultValue": "{"x":1,"y":"y"}",
+          "keys": [
+            "x",
+            "y",
+          ],
+          "misfits": [],
+          "path": "/h/n",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/n/x",
+        },
+        {
+          "copied": false,
+          "defaultValue": ""y"",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/n/y",
+        },
+        {
+          "copied": false,
+          "defaultValue": "[1,2,3]",
+          "keys": [
+            "0",
+            "1",
+            "2",
+          ],
+          "misfits": [],
+          "path": "/h/list",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/list/0",
+        },
+        {
+          "copied": false,
+          "defaultValue": "2",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/list/1",
+        },
+        {
+          "copied": false,
+          "defaultValue": "3",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/list/2",
+        },
+        {
+          "copied": false,
+          "defaultValue": ""s"",
+          "keys": null,
+          "misfits": [],
+          "path": "/s",
+        },
+      ],
+      "order": "[{"h":{"a":3,"b":"b","c":true,"d":null,"n":{"x":1,"y":"y"},"list":[1,2,3]},"s":"s"},{"h":{"a":3,"b":"b","c":true,"d":null,"n":{"x":1,"y":"y"},"list":[1,2,3]},"s":"s"}]",
+      "records": [],
+      "result": undefined,
+    },
+    {
+      "delivered": [],
+      "errors": [],
+      "nodes": [
+        {
+          "copied": false,
+          "defaultValue": "{"h":{"a":1,"b":"b","c":true,"d":null,"n":{"x":1,"y":"y"},"list":[1,2,3]},"s":"s"}",
+          "keys": [
+            "h",
+            "s",
+          ],
+          "misfits": [],
+          "path": "",
+        },
+        {
+          "copied": false,
+          "defaultValue": "{"a":1,"b":"b","c":true,"d":null,"n":{"x":1,"y":"y"},"list":[1,2,3]}",
+          "keys": [
+            "a",
+            "b",
+            "c",
+            "d",
+            "n",
+            "list",
+          ],
+          "misfits": [],
+          "path": "/h",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/a",
+        },
+        {
+          "copied": false,
+          "defaultValue": ""b"",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/b",
+        },
+        {
+          "copied": false,
+          "defaultValue": "true",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/c",
+        },
+        {
+          "copied": false,
+          "defaultValue": "null",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/d",
+        },
+        {
+          "copied": false,
+          "defaultValue": "{"x":1,"y":"y"}",
+          "keys": [
+            "x",
+            "y",
+          ],
+          "misfits": [],
+          "path": "/h/n",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/n/x",
+        },
+        {
+          "copied": false,
+          "defaultValue": ""y"",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/n/y",
+        },
+        {
+          "copied": false,
+          "defaultValue": "[1,2,3]",
+          "keys": [
+            "0",
+            "1",
+            "2",
+          ],
+          "misfits": [],
+          "path": "/h/list",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/list/0",
+        },
+        {
+          "copied": false,
+          "defaultValue": "2",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/list/1",
+        },
+        {
+          "copied": false,
+          "defaultValue": "3",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/list/2",
+        },
+        {
+          "copied": false,
+          "defaultValue": ""s"",
+          "keys": null,
+          "misfits": [],
+          "path": "/s",
+        },
+      ],
+      "order": "[{"h":{"a":3,"b":"b","c":true,"d":null,"n":{"x":1,"y":"y"},"list":[1,2,3]},"s":"s"},{"h":{"a":3,"b":"b","c":true,"d":null,"n":{"x":1,"y":"y"},"list":[1,2,3]},"s":"s"}]",
+      "records": [],
+      "result": undefined,
+    },
+  ],
+  "reference": {
+    "compared": 3,
+    "outside": undefined,
+  },
+}
+`;
+
+exports[`whole and merge writes that repeat or change values of a host or the root > writes -0 and a nullable null over equal source values, then a NaN that leaves a misfit path 1`] = `
+{
+  "history": [
+    {
+      "delivered": [],
+      "errors": undefined,
+      "nodes": [
+        {
+          "copied": false,
+          "defaultValue": "{"zero":0,"nan":1,"d":null}",
+          "keys": [
+            "zero",
+            "nan",
+            "d",
+          ],
+          "misfits": [],
+          "path": "",
+        },
+        {
+          "copied": false,
+          "defaultValue": "0",
+          "keys": null,
+          "misfits": [],
+          "path": "/zero",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/nan",
+        },
+        {
+          "copied": false,
+          "defaultValue": "null",
+          "keys": null,
+          "misfits": [],
+          "path": "/d",
+        },
+      ],
+      "order": "[{"zero":0,"nan":1,"d":null},{"zero":0,"nan":1,"d":null}]",
+      "records": [],
+      "result": undefined,
+    },
+    {
+      "delivered": [
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": {
+                    "d": "x",
+                    "nan": 1,
+                    "zero": 0,
+                  },
+                  "value": {
+                    "d": "x",
+                    "nan": 1,
+                    "zero": 0,
+                  },
+                },
+                "previous": {
+                  "outputValue": {
+                    "d": null,
+                    "nan": 1,
+                    "zero": 0,
+                  },
+                  "value": {
+                    "d": null,
+                    "nan": 1,
+                    "zero": 0,
+                  },
+                },
+              },
+            },
+            "type": 4,
+          },
+          "path": "",
+        },
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": "x",
+                "previous": null,
+              },
+            },
+            "type": 8196,
+          },
+          "path": "/d",
+        },
+        {
+          "event": {
+            "payload": {
+              "64": [],
+            },
+            "type": 64,
+          },
+          "path": "",
+        },
+      ],
+      "errors": [],
+      "nodes": [
+        {
+          "copied": true,
+          "defaultValue": "{"zero":0,"nan":1,"d":null}",
+          "keys": [
+            "zero",
+            "nan",
+            "d",
+          ],
+          "misfits": [],
+          "path": "",
+        },
+        {
+          "copied": false,
+          "defaultValue": "0",
+          "keys": null,
+          "misfits": [],
+          "path": "/zero",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/nan",
+        },
+        {
+          "copied": true,
+          "defaultValue": "null",
+          "keys": null,
+          "misfits": [],
+          "path": "/d",
+        },
+      ],
+      "order": "[{"zero":0,"nan":1,"d":"x"},{"zero":0,"nan":1,"d":"x"}]",
+      "records": [],
+      "result": undefined,
+    },
+    {
+      "delivered": [
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": {
+                    "d": "x",
+                    "nan": NaN,
+                    "zero": 0,
+                  },
+                  "value": {
+                    "d": "x",
+                    "nan": NaN,
+                    "zero": 0,
+                  },
+                },
+                "previous": {
+                  "outputValue": {
+                    "d": "x",
+                    "nan": 1,
+                    "zero": 0,
+                  },
+                  "value": {
+                    "d": "x",
+                    "nan": 1,
+                    "zero": 0,
+                  },
+                },
+              },
+            },
+            "type": 4,
+          },
+          "path": "",
+        },
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": NaN,
+                "previous": 1,
+              },
+            },
+            "type": 8196,
+          },
+          "path": "/nan",
+        },
+      ],
+      "errors": [],
+      "nodes": [
+        {
+          "copied": true,
+          "defaultValue": "{"zero":0,"nan":1,"d":null}",
+          "keys": [
+            "zero",
+            "nan",
+            "d",
+          ],
+          "misfits": [
+            "/nan",
+          ],
+          "path": "",
+        },
+        {
+          "copied": false,
+          "defaultValue": "0",
+          "keys": null,
+          "misfits": [],
+          "path": "/zero",
+        },
+        {
+          "copied": true,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [
+            "/nan",
+          ],
+          "path": "/nan",
+        },
+        {
+          "copied": false,
+          "defaultValue": "null",
+          "keys": null,
+          "misfits": [],
+          "path": "/d",
+        },
+      ],
+      "order": "[{"zero":0,"nan":null,"d":"x"},{"zero":0,"nan":null,"d":"x"}]",
+      "records": [
+        [
+          {
+            "code": "SCHEMA_FORM_WARNING.MISFIT",
+            "details": {
+              "expected": {
+                "effective": "number",
+                "isNullable": false,
+                "schemaType": "number",
+              },
+              "path": "/nan",
+              "reason": "unconvertible",
+              "received": "nonFinite",
+              "source": "callerReplace",
+            },
+            "level": "warning",
+            "message": "Value does not fit the schema type at /nan (commit 3)",
+            "origin": "write",
+            "path": "/nan",
+          },
+        ],
+      ],
+      "result": undefined,
+    },
+    {
+      "delivered": [],
+      "errors": [],
+      "nodes": [
+        {
+          "copied": false,
+          "defaultValue": "{"zero":0,"nan":1,"d":null}",
+          "keys": [
+            "zero",
+            "nan",
+            "d",
+          ],
+          "misfits": [
+            "/nan",
+          ],
+          "path": "",
+        },
+        {
+          "copied": false,
+          "defaultValue": "0",
+          "keys": null,
+          "misfits": [],
+          "path": "/zero",
+        },
+        {
+          "copied": true,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [
+            "/nan",
+          ],
+          "path": "/nan",
+        },
+        {
+          "copied": false,
+          "defaultValue": "null",
+          "keys": null,
+          "misfits": [],
+          "path": "/d",
+        },
+      ],
+      "order": "[{"zero":0,"nan":null,"d":"x"},{"zero":0,"nan":null,"d":"x"}]",
+      "records": [],
+      "result": undefined,
+    },
+  ],
+  "reference": {
+    "compared": 5,
+    "outside": undefined,
+  },
+}
+`;
+
+exports[`whole and merge writes that repeat or change values of a host or the root > writes an array of objects of the same length with one nested change and a hole 1`] = `
+{
+  "history": [
+    {
+      "delivered": [
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": [
+                    {
+                      "v": 0,
+                      "w": "0",
+                    },
+                    {
+                      "v": 10,
+                      "w": "1",
+                    },
+                    {
+                      "v": 2,
+                      "w": "2",
+                    },
+                    {
+                      "v": 3,
+                      "w": "3",
+                    },
+                  ],
+                  "value": [
+                    {
+                      "v": 0,
+                      "w": "0",
+                    },
+                    {
+                      "v": 10,
+                      "w": "1",
+                    },
+                    {
+                      "v": 2,
+                      "w": "2",
+                    },
+                    {
+                      "v": 3,
+                      "w": "3",
+                    },
+                  ],
+                },
+                "previous": {
+                  "outputValue": [
+                    {
+                      "v": 0,
+                      "w": "0",
+                    },
+                    {
+                      "v": 1,
+                      "w": "1",
+                    },
+                    {
+                      "v": 2,
+                      "w": "2",
+                    },
+                    {
+                      "v": 3,
+                      "w": "3",
+                    },
+                  ],
+                  "value": [
+                    {
+                      "v": 0,
+                      "w": "0",
+                    },
+                    {
+                      "v": 1,
+                      "w": "1",
+                    },
+                    {
+                      "v": 2,
+                      "w": "2",
+                    },
+                    {
+                      "v": 3,
+                      "w": "3",
+                    },
+                  ],
+                },
+              },
+            },
+            "type": 8196,
+          },
+          "path": "",
+        },
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": {
+                    "v": 10,
+                    "w": "1",
+                  },
+                  "value": {
+                    "v": 10,
+                    "w": "1",
+                  },
+                },
+                "previous": {
+                  "outputValue": {
+                    "v": 1,
+                    "w": "1",
+                  },
+                  "value": {
+                    "v": 1,
+                    "w": "1",
+                  },
+                },
+              },
+            },
+            "type": 4,
+          },
+          "path": "/1",
+        },
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": 10,
+                "previous": 1,
+              },
+            },
+            "type": 8196,
+          },
+          "path": "/1/v",
+        },
+        {
+          "event": {
+            "payload": {
+              "64": [],
+            },
+            "type": 64,
+          },
+          "path": "",
+        },
+      ],
+      "errors": [],
+      "nodes": [
+        {
+          "copied": true,
+          "defaultValue": "[{"v":0,"w":"0"},{"v":1,"w":"1"},{"v":2,"w":"2"},{"v":3,"w":"3"}]",
+          "keys": [
+            "0",
+            "1",
+            "2",
+            "3",
+          ],
+          "misfits": [],
+          "path": "",
+        },
+        {
+          "copied": false,
+          "defaultValue": "{"v":0,"w":"0"}",
+          "keys": [
+            "v",
+            "w",
+          ],
+          "misfits": [],
+          "path": "/0",
+        },
+        {
+          "copied": false,
+          "defaultValue": "0",
+          "keys": null,
+          "misfits": [],
+          "path": "/0/v",
+        },
+        {
+          "copied": false,
+          "defaultValue": ""0"",
+          "keys": null,
+          "misfits": [],
+          "path": "/0/w",
+        },
+        {
+          "copied": true,
+          "defaultValue": "{"v":1,"w":"1"}",
+          "keys": [
+            "v",
+            "w",
+          ],
+          "misfits": [],
+          "path": "/1",
+        },
+        {
+          "copied": true,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/1/v",
+        },
+        {
+          "copied": false,
+          "defaultValue": ""1"",
+          "keys": null,
+          "misfits": [],
+          "path": "/1/w",
+        },
+        {
+          "copied": false,
+          "defaultValue": "{"v":2,"w":"2"}",
+          "keys": [
+            "v",
+            "w",
+          ],
+          "misfits": [],
+          "path": "/2",
+        },
+        {
+          "copied": false,
+          "defaultValue": "2",
+          "keys": null,
+          "misfits": [],
+          "path": "/2/v",
+        },
+        {
+          "copied": false,
+          "defaultValue": ""2"",
+          "keys": null,
+          "misfits": [],
+          "path": "/2/w",
+        },
+        {
+          "copied": false,
+          "defaultValue": "{"v":3,"w":"3"}",
+          "keys": [
+            "v",
+            "w",
+          ],
+          "misfits": [],
+          "path": "/3",
+        },
+        {
+          "copied": false,
+          "defaultValue": "3",
+          "keys": null,
+          "misfits": [],
+          "path": "/3/v",
+        },
+        {
+          "copied": false,
+          "defaultValue": ""3"",
+          "keys": null,
+          "misfits": [],
+          "path": "/3/w",
+        },
+      ],
+      "order": "[[{"v":0,"w":"0"},{"v":10,"w":"1"},{"v":2,"w":"2"},{"v":3,"w":"3"}],[{"v":0,"w":"0"},{"v":10,"w":"1"},{"v":2,"w":"2"},{"v":3,"w":"3"}]]",
+      "records": [],
+      "result": undefined,
+    },
+    {
+      "delivered": [],
+      "errors": [],
+      "nodes": [
+        {
+          "copied": false,
+          "defaultValue": "[{"v":0,"w":"0"},{"v":1,"w":"1"},{"v":2,"w":"2"},{"v":3,"w":"3"}]",
+          "keys": [
+            "0",
+            "1",
+            "2",
+            "3",
+          ],
+          "misfits": [],
+          "path": "",
+        },
+        {
+          "copied": false,
+          "defaultValue": "{"v":0,"w":"0"}",
+          "keys": [
+            "v",
+            "w",
+          ],
+          "misfits": [],
+          "path": "/0",
+        },
+        {
+          "copied": false,
+          "defaultValue": "0",
+          "keys": null,
+          "misfits": [],
+          "path": "/0/v",
+        },
+        {
+          "copied": false,
+          "defaultValue": ""0"",
+          "keys": null,
+          "misfits": [],
+          "path": "/0/w",
+        },
+        {
+          "copied": false,
+          "defaultValue": "{"v":1,"w":"1"}",
+          "keys": [
+            "v",
+            "w",
+          ],
+          "misfits": [],
+          "path": "/1",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/1/v",
+        },
+        {
+          "copied": false,
+          "defaultValue": ""1"",
+          "keys": null,
+          "misfits": [],
+          "path": "/1/w",
+        },
+        {
+          "copied": false,
+          "defaultValue": "{"v":2,"w":"2"}",
+          "keys": [
+            "v",
+            "w",
+          ],
+          "misfits": [],
+          "path": "/2",
+        },
+        {
+          "copied": false,
+          "defaultValue": "2",
+          "keys": null,
+          "misfits": [],
+          "path": "/2/v",
+        },
+        {
+          "copied": false,
+          "defaultValue": ""2"",
+          "keys": null,
+          "misfits": [],
+          "path": "/2/w",
+        },
+        {
+          "copied": false,
+          "defaultValue": "{"v":3,"w":"3"}",
+          "keys": [
+            "v",
+            "w",
+          ],
+          "misfits": [],
+          "path": "/3",
+        },
+        {
+          "copied": false,
+          "defaultValue": "3",
+          "keys": null,
+          "misfits": [],
+          "path": "/3/v",
+        },
+        {
+          "copied": false,
+          "defaultValue": ""3"",
+          "keys": null,
+          "misfits": [],
+          "path": "/3/w",
+        },
+      ],
+      "order": "[[{"v":0,"w":"0"},{"v":10,"w":"1"},{"v":2,"w":"2"},{"v":3,"w":"3"}],[{"v":0,"w":"0"},{"v":10,"w":"1"},{"v":2,"w":"2"},{"v":3,"w":"3"}]]",
+      "records": [],
+      "result": undefined,
+    },
+    {
+      "delivered": [
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": [
+                    {
+                      "v": 0,
+                      "w": "0",
+                    },
+                    {
+                      "v": 1,
+                      "w": "1",
+                    },
+                    {},
+                    {
+                      "v": 3,
+                      "w": "3",
+                    },
+                  ],
+                  "value": [
+                    {
+                      "v": 0,
+                      "w": "0",
+                    },
+                    {
+                      "v": 1,
+                      "w": "1",
+                    },
+                    {},
+                    {
+                      "v": 3,
+                      "w": "3",
+                    },
+                  ],
+                },
+                "previous": {
+                  "outputValue": [
+                    {
+                      "v": 0,
+                      "w": "0",
+                    },
+                    {
+                      "v": 10,
+                      "w": "1",
+                    },
+                    {
+                      "v": 2,
+                      "w": "2",
+                    },
+                    {
+                      "v": 3,
+                      "w": "3",
+                    },
+                  ],
+                  "value": [
+                    {
+                      "v": 0,
+                      "w": "0",
+                    },
+                    {
+                      "v": 10,
+                      "w": "1",
+                    },
+                    {
+                      "v": 2,
+                      "w": "2",
+                    },
+                    {
+                      "v": 3,
+                      "w": "3",
+                    },
+                  ],
+                },
+              },
+            },
+            "type": 8196,
+          },
+          "path": "",
+        },
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": {
+                    "v": 1,
+                    "w": "1",
+                  },
+                  "value": {
+                    "v": 1,
+                    "w": "1",
+                  },
+                },
+                "previous": {
+                  "outputValue": {
+                    "v": 10,
+                    "w": "1",
+                  },
+                  "value": {
+                    "v": 10,
+                    "w": "1",
+                  },
+                },
+              },
+            },
+            "type": 4,
+          },
+          "path": "/1",
+        },
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": 1,
+                "previous": 10,
+              },
+            },
+            "type": 8196,
+          },
+          "path": "/1/v",
+        },
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": undefined,
+                  "value": {},
+                },
+                "previous": {
+                  "outputValue": {
+                    "v": 2,
+                    "w": "2",
+                  },
+                  "value": {
+                    "v": 2,
+                    "w": "2",
+                  },
+                },
+              },
+            },
+            "type": 8196,
+          },
+          "path": "/2",
+        },
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": undefined,
+                "previous": 2,
+              },
+            },
+            "type": 8196,
+          },
+          "path": "/2/v",
+        },
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": undefined,
+                "previous": "2",
+              },
+            },
+            "type": 8196,
+          },
+          "path": "/2/w",
+        },
+      ],
+      "errors": [],
+      "nodes": [
+        {
+          "copied": true,
+          "defaultValue": "[{"v":0,"w":"0"},{"v":1,"w":"1"},{"v":2,"w":"2"},{"v":3,"w":"3"}]",
+          "keys": [
+            "0",
+            "1",
+            "2",
+            "3",
+          ],
+          "misfits": [],
+          "path": "",
+        },
+        {
+          "copied": false,
+          "defaultValue": "{"v":0,"w":"0"}",
+          "keys": [
+            "v",
+            "w",
+          ],
+          "misfits": [],
+          "path": "/0",
+        },
+        {
+          "copied": false,
+          "defaultValue": "0",
+          "keys": null,
+          "misfits": [],
+          "path": "/0/v",
+        },
+        {
+          "copied": false,
+          "defaultValue": ""0"",
+          "keys": null,
+          "misfits": [],
+          "path": "/0/w",
+        },
+        {
+          "copied": true,
+          "defaultValue": "{"v":1,"w":"1"}",
+          "keys": [
+            "v",
+            "w",
+          ],
+          "misfits": [],
+          "path": "/1",
+        },
+        {
+          "copied": true,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/1/v",
+        },
+        {
+          "copied": false,
+          "defaultValue": ""1"",
+          "keys": null,
+          "misfits": [],
+          "path": "/1/w",
+        },
+        {
+          "copied": true,
+          "defaultValue": "{"v":2,"w":"2"}",
+          "keys": [],
+          "misfits": [],
+          "path": "/2",
+        },
+        {
+          "copied": true,
+          "defaultValue": "2",
+          "keys": null,
+          "misfits": [],
+          "path": "/2/v",
+        },
+        {
+          "copied": true,
+          "defaultValue": ""2"",
+          "keys": null,
+          "misfits": [],
+          "path": "/2/w",
+        },
+        {
+          "copied": false,
+          "defaultValue": "{"v":3,"w":"3"}",
+          "keys": [
+            "v",
+            "w",
+          ],
+          "misfits": [],
+          "path": "/3",
+        },
+        {
+          "copied": false,
+          "defaultValue": "3",
+          "keys": null,
+          "misfits": [],
+          "path": "/3/v",
+        },
+        {
+          "copied": false,
+          "defaultValue": ""3"",
+          "keys": null,
+          "misfits": [],
+          "path": "/3/w",
+        },
+      ],
+      "order": "[[{"v":0,"w":"0"},{"v":1,"w":"1"},{},{"v":3,"w":"3"}],[{"v":0,"w":"0"},{"v":1,"w":"1"},{},{"v":3,"w":"3"}]]",
+      "records": [],
+      "result": undefined,
+    },
+  ],
+  "reference": {
+    "compared": 4,
+    "outside": undefined,
+  },
+}
+`;
+
+exports[`whole and merge writes that repeat or change values of a host or the root > writes an array of the same length: same reference, one item, every item, then other lengths 1`] = `
+{
+  "history": [
+    {
+      "delivered": [],
+      "errors": undefined,
+      "nodes": [
+        {
+          "copied": false,
+          "defaultValue": "{"h":{"a":1,"b":"b","c":true,"d":null,"n":{"x":1,"y":"y"},"list":[1,2,3]},"s":"s"}",
+          "keys": [
+            "h",
+            "s",
+          ],
+          "misfits": [],
+          "path": "",
+        },
+        {
+          "copied": false,
+          "defaultValue": "{"a":1,"b":"b","c":true,"d":null,"n":{"x":1,"y":"y"},"list":[1,2,3]}",
+          "keys": [
+            "a",
+            "b",
+            "c",
+            "d",
+            "n",
+            "list",
+          ],
+          "misfits": [],
+          "path": "/h",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/a",
+        },
+        {
+          "copied": false,
+          "defaultValue": ""b"",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/b",
+        },
+        {
+          "copied": false,
+          "defaultValue": "true",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/c",
+        },
+        {
+          "copied": false,
+          "defaultValue": "null",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/d",
+        },
+        {
+          "copied": false,
+          "defaultValue": "{"x":1,"y":"y"}",
+          "keys": [
+            "x",
+            "y",
+          ],
+          "misfits": [],
+          "path": "/h/n",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/n/x",
+        },
+        {
+          "copied": false,
+          "defaultValue": ""y"",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/n/y",
+        },
+        {
+          "copied": false,
+          "defaultValue": "[1,2,3]",
+          "keys": [
+            "0",
+            "1",
+            "2",
+          ],
+          "misfits": [],
+          "path": "/h/list",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/list/0",
+        },
+        {
+          "copied": false,
+          "defaultValue": "2",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/list/1",
+        },
+        {
+          "copied": false,
+          "defaultValue": "3",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/list/2",
+        },
+        {
+          "copied": false,
+          "defaultValue": ""s"",
+          "keys": null,
+          "misfits": [],
+          "path": "/s",
+        },
+      ],
+      "order": "[{"h":{"a":1,"b":"b","c":true,"d":null,"n":{"x":1,"y":"y"},"list":[1,2,3]},"s":"s"},{"h":{"a":1,"b":"b","c":true,"d":null,"n":{"x":1,"y":"y"},"list":[1,2,3]},"s":"s"}]",
+      "records": [],
+      "result": undefined,
+    },
+    {
+      "delivered": [
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": {
+                    "h": {
+                      "a": 1,
+                      "b": "b",
+                      "c": true,
+                      "d": null,
+                      "list": [
+                        1,
+                        9,
+                        3,
+                      ],
+                      "n": {
+                        "x": 1,
+                        "y": "y",
+                      },
+                    },
+                    "s": "s",
+                  },
+                  "value": {
+                    "h": {
+                      "a": 1,
+                      "b": "b",
+                      "c": true,
+                      "d": null,
+                      "list": [
+                        1,
+                        9,
+                        3,
+                      ],
+                      "n": {
+                        "x": 1,
+                        "y": "y",
+                      },
+                    },
+                    "s": "s",
+                  },
+                },
+                "previous": {
+                  "outputValue": {
+                    "h": {
+                      "a": 1,
+                      "b": "b",
+                      "c": true,
+                      "d": null,
+                      "list": [
+                        1,
+                        2,
+                        3,
+                      ],
+                      "n": {
+                        "x": 1,
+                        "y": "y",
+                      },
+                    },
+                    "s": "s",
+                  },
+                  "value": {
+                    "h": {
+                      "a": 1,
+                      "b": "b",
+                      "c": true,
+                      "d": null,
+                      "list": [
+                        1,
+                        2,
+                        3,
+                      ],
+                      "n": {
+                        "x": 1,
+                        "y": "y",
+                      },
+                    },
+                    "s": "s",
+                  },
+                },
+              },
+            },
+            "type": 4,
+          },
+          "path": "",
+        },
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": {
+                    "a": 1,
+                    "b": "b",
+                    "c": true,
+                    "d": null,
+                    "list": [
+                      1,
+                      9,
+                      3,
+                    ],
+                    "n": {
+                      "x": 1,
+                      "y": "y",
+                    },
+                  },
+                  "value": {
+                    "a": 1,
+                    "b": "b",
+                    "c": true,
+                    "d": null,
+                    "list": [
+                      1,
+                      9,
+                      3,
+                    ],
+                    "n": {
+                      "x": 1,
+                      "y": "y",
+                    },
+                  },
+                },
+                "previous": {
+                  "outputValue": {
+                    "a": 1,
+                    "b": "b",
+                    "c": true,
+                    "d": null,
+                    "list": [
+                      1,
+                      2,
+                      3,
+                    ],
+                    "n": {
+                      "x": 1,
+                      "y": "y",
+                    },
+                  },
+                  "value": {
+                    "a": 1,
+                    "b": "b",
+                    "c": true,
+                    "d": null,
+                    "list": [
+                      1,
+                      2,
+                      3,
+                    ],
+                    "n": {
+                      "x": 1,
+                      "y": "y",
+                    },
+                  },
+                },
+              },
+            },
+            "type": 4,
+          },
+          "path": "/h",
+        },
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": [
+                    1,
+                    9,
+                    3,
+                  ],
+                  "value": [
+                    1,
+                    9,
+                    3,
+                  ],
+                },
+                "previous": {
+                  "outputValue": [
+                    1,
+                    2,
+                    3,
+                  ],
+                  "value": [
+                    1,
+                    2,
+                    3,
+                  ],
+                },
+              },
+            },
+            "type": 8196,
+          },
+          "path": "/h/list",
+        },
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": 9,
+                "previous": 2,
+              },
+            },
+            "type": 8196,
+          },
+          "path": "/h/list/1",
+        },
+        {
+          "event": {
+            "payload": {
+              "64": [],
+            },
+            "type": 64,
+          },
+          "path": "",
+        },
+      ],
+      "errors": [],
+      "nodes": [
+        {
+          "copied": true,
+          "defaultValue": "{"h":{"a":1,"b":"b","c":true,"d":null,"n":{"x":1,"y":"y"},"list":[1,2,3]},"s":"s"}",
+          "keys": [
+            "h",
+            "s",
+          ],
+          "misfits": [],
+          "path": "",
+        },
+        {
+          "copied": true,
+          "defaultValue": "{"a":1,"b":"b","c":true,"d":null,"n":{"x":1,"y":"y"},"list":[1,2,3]}",
+          "keys": [
+            "a",
+            "b",
+            "c",
+            "d",
+            "n",
+            "list",
+          ],
+          "misfits": [],
+          "path": "/h",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/a",
+        },
+        {
+          "copied": false,
+          "defaultValue": ""b"",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/b",
+        },
+        {
+          "copied": false,
+          "defaultValue": "true",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/c",
+        },
+        {
+          "copied": false,
+          "defaultValue": "null",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/d",
+        },
+        {
+          "copied": false,
+          "defaultValue": "{"x":1,"y":"y"}",
+          "keys": [
+            "x",
+            "y",
+          ],
+          "misfits": [],
+          "path": "/h/n",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/n/x",
+        },
+        {
+          "copied": false,
+          "defaultValue": ""y"",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/n/y",
+        },
+        {
+          "copied": true,
+          "defaultValue": "[1,2,3]",
+          "keys": [
+            "0",
+            "1",
+            "2",
+          ],
+          "misfits": [],
+          "path": "/h/list",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/list/0",
+        },
+        {
+          "copied": true,
+          "defaultValue": "2",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/list/1",
+        },
+        {
+          "copied": false,
+          "defaultValue": "3",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/list/2",
+        },
+        {
+          "copied": false,
+          "defaultValue": ""s"",
+          "keys": null,
+          "misfits": [],
+          "path": "/s",
+        },
+      ],
+      "order": "[{"h":{"a":1,"b":"b","c":true,"d":null,"n":{"x":1,"y":"y"},"list":[1,9,3]},"s":"s"},{"h":{"a":1,"b":"b","c":true,"d":null,"n":{"x":1,"y":"y"},"list":[1,9,3]},"s":"s"}]",
+      "records": [],
+      "result": undefined,
+    },
+    {
+      "delivered": [
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": {
+                    "h": {
+                      "a": 1,
+                      "b": "b",
+                      "c": true,
+                      "d": null,
+                      "list": [
+                        4,
+                        5,
+                        6,
+                      ],
+                      "n": {
+                        "x": 1,
+                        "y": "y",
+                      },
+                    },
+                    "s": "s",
+                  },
+                  "value": {
+                    "h": {
+                      "a": 1,
+                      "b": "b",
+                      "c": true,
+                      "d": null,
+                      "list": [
+                        4,
+                        5,
+                        6,
+                      ],
+                      "n": {
+                        "x": 1,
+                        "y": "y",
+                      },
+                    },
+                    "s": "s",
+                  },
+                },
+                "previous": {
+                  "outputValue": {
+                    "h": {
+                      "a": 1,
+                      "b": "b",
+                      "c": true,
+                      "d": null,
+                      "list": [
+                        1,
+                        9,
+                        3,
+                      ],
+                      "n": {
+                        "x": 1,
+                        "y": "y",
+                      },
+                    },
+                    "s": "s",
+                  },
+                  "value": {
+                    "h": {
+                      "a": 1,
+                      "b": "b",
+                      "c": true,
+                      "d": null,
+                      "list": [
+                        1,
+                        9,
+                        3,
+                      ],
+                      "n": {
+                        "x": 1,
+                        "y": "y",
+                      },
+                    },
+                    "s": "s",
+                  },
+                },
+              },
+            },
+            "type": 4,
+          },
+          "path": "",
+        },
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": {
+                    "a": 1,
+                    "b": "b",
+                    "c": true,
+                    "d": null,
+                    "list": [
+                      4,
+                      5,
+                      6,
+                    ],
+                    "n": {
+                      "x": 1,
+                      "y": "y",
+                    },
+                  },
+                  "value": {
+                    "a": 1,
+                    "b": "b",
+                    "c": true,
+                    "d": null,
+                    "list": [
+                      4,
+                      5,
+                      6,
+                    ],
+                    "n": {
+                      "x": 1,
+                      "y": "y",
+                    },
+                  },
+                },
+                "previous": {
+                  "outputValue": {
+                    "a": 1,
+                    "b": "b",
+                    "c": true,
+                    "d": null,
+                    "list": [
+                      1,
+                      9,
+                      3,
+                    ],
+                    "n": {
+                      "x": 1,
+                      "y": "y",
+                    },
+                  },
+                  "value": {
+                    "a": 1,
+                    "b": "b",
+                    "c": true,
+                    "d": null,
+                    "list": [
+                      1,
+                      9,
+                      3,
+                    ],
+                    "n": {
+                      "x": 1,
+                      "y": "y",
+                    },
+                  },
+                },
+              },
+            },
+            "type": 4,
+          },
+          "path": "/h",
+        },
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": [
+                    4,
+                    5,
+                    6,
+                  ],
+                  "value": [
+                    4,
+                    5,
+                    6,
+                  ],
+                },
+                "previous": {
+                  "outputValue": [
+                    1,
+                    9,
+                    3,
+                  ],
+                  "value": [
+                    1,
+                    9,
+                    3,
+                  ],
+                },
+              },
+            },
+            "type": 8196,
+          },
+          "path": "/h/list",
+        },
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": 4,
+                "previous": 1,
+              },
+            },
+            "type": 8196,
+          },
+          "path": "/h/list/0",
+        },
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": 5,
+                "previous": 9,
+              },
+            },
+            "type": 8196,
+          },
+          "path": "/h/list/1",
+        },
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": 6,
+                "previous": 3,
+              },
+            },
+            "type": 8196,
+          },
+          "path": "/h/list/2",
+        },
+      ],
+      "errors": [],
+      "nodes": [
+        {
+          "copied": true,
+          "defaultValue": "{"h":{"a":1,"b":"b","c":true,"d":null,"n":{"x":1,"y":"y"},"list":[1,2,3]},"s":"s"}",
+          "keys": [
+            "h",
+            "s",
+          ],
+          "misfits": [],
+          "path": "",
+        },
+        {
+          "copied": true,
+          "defaultValue": "{"a":1,"b":"b","c":true,"d":null,"n":{"x":1,"y":"y"},"list":[1,2,3]}",
+          "keys": [
+            "a",
+            "b",
+            "c",
+            "d",
+            "n",
+            "list",
+          ],
+          "misfits": [],
+          "path": "/h",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/a",
+        },
+        {
+          "copied": false,
+          "defaultValue": ""b"",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/b",
+        },
+        {
+          "copied": false,
+          "defaultValue": "true",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/c",
+        },
+        {
+          "copied": false,
+          "defaultValue": "null",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/d",
+        },
+        {
+          "copied": false,
+          "defaultValue": "{"x":1,"y":"y"}",
+          "keys": [
+            "x",
+            "y",
+          ],
+          "misfits": [],
+          "path": "/h/n",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/n/x",
+        },
+        {
+          "copied": false,
+          "defaultValue": ""y"",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/n/y",
+        },
+        {
+          "copied": true,
+          "defaultValue": "[1,2,3]",
+          "keys": [
+            "0",
+            "1",
+            "2",
+          ],
+          "misfits": [],
+          "path": "/h/list",
+        },
+        {
+          "copied": true,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/list/0",
+        },
+        {
+          "copied": true,
+          "defaultValue": "2",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/list/1",
+        },
+        {
+          "copied": true,
+          "defaultValue": "3",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/list/2",
+        },
+        {
+          "copied": false,
+          "defaultValue": ""s"",
+          "keys": null,
+          "misfits": [],
+          "path": "/s",
+        },
+      ],
+      "order": "[{"h":{"a":1,"b":"b","c":true,"d":null,"n":{"x":1,"y":"y"},"list":[4,5,6]},"s":"s"},{"h":{"a":1,"b":"b","c":true,"d":null,"n":{"x":1,"y":"y"},"list":[4,5,6]},"s":"s"}]",
+      "records": [],
+      "result": undefined,
+    },
+    {
+      "delivered": [
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": {
+                    "h": {
+                      "a": 1,
+                      "b": "b",
+                      "c": true,
+                      "d": null,
+                      "list": [
+                        4,
+                        5,
+                      ],
+                      "n": {
+                        "x": 1,
+                        "y": "y",
+                      },
+                    },
+                    "s": "s",
+                  },
+                  "value": {
+                    "h": {
+                      "a": 1,
+                      "b": "b",
+                      "c": true,
+                      "d": null,
+                      "list": [
+                        4,
+                        5,
+                      ],
+                      "n": {
+                        "x": 1,
+                        "y": "y",
+                      },
+                    },
+                    "s": "s",
+                  },
+                },
+                "previous": {
+                  "outputValue": {
+                    "h": {
+                      "a": 1,
+                      "b": "b",
+                      "c": true,
+                      "d": null,
+                      "list": [
+                        4,
+                        5,
+                        6,
+                      ],
+                      "n": {
+                        "x": 1,
+                        "y": "y",
+                      },
+                    },
+                    "s": "s",
+                  },
+                  "value": {
+                    "h": {
+                      "a": 1,
+                      "b": "b",
+                      "c": true,
+                      "d": null,
+                      "list": [
+                        4,
+                        5,
+                        6,
+                      ],
+                      "n": {
+                        "x": 1,
+                        "y": "y",
+                      },
+                    },
+                    "s": "s",
+                  },
+                },
+              },
+            },
+            "type": 4,
+          },
+          "path": "",
+        },
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": {
+                    "a": 1,
+                    "b": "b",
+                    "c": true,
+                    "d": null,
+                    "list": [
+                      4,
+                      5,
+                    ],
+                    "n": {
+                      "x": 1,
+                      "y": "y",
+                    },
+                  },
+                  "value": {
+                    "a": 1,
+                    "b": "b",
+                    "c": true,
+                    "d": null,
+                    "list": [
+                      4,
+                      5,
+                    ],
+                    "n": {
+                      "x": 1,
+                      "y": "y",
+                    },
+                  },
+                },
+                "previous": {
+                  "outputValue": {
+                    "a": 1,
+                    "b": "b",
+                    "c": true,
+                    "d": null,
+                    "list": [
+                      4,
+                      5,
+                      6,
+                    ],
+                    "n": {
+                      "x": 1,
+                      "y": "y",
+                    },
+                  },
+                  "value": {
+                    "a": 1,
+                    "b": "b",
+                    "c": true,
+                    "d": null,
+                    "list": [
+                      4,
+                      5,
+                      6,
+                    ],
+                    "n": {
+                      "x": 1,
+                      "y": "y",
+                    },
+                  },
+                },
+              },
+            },
+            "type": 4,
+          },
+          "path": "/h",
+        },
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": [
+                    4,
+                    5,
+                  ],
+                  "value": [
+                    4,
+                    5,
+                  ],
+                },
+                "previous": {
+                  "outputValue": [
+                    4,
+                    5,
+                    6,
+                  ],
+                  "value": [
+                    4,
+                    5,
+                    6,
+                  ],
+                },
+              },
+            },
+            "type": 8324,
+          },
+          "path": "/h/list",
+        },
+      ],
+      "errors": [],
+      "nodes": [
+        {
+          "copied": true,
+          "defaultValue": "{"h":{"a":1,"b":"b","c":true,"d":null,"n":{"x":1,"y":"y"},"list":[1,2]},"s":"s"}",
+          "keys": [
+            "h",
+            "s",
+          ],
+          "misfits": [],
+          "path": "",
+        },
+        {
+          "copied": true,
+          "defaultValue": "{"a":1,"b":"b","c":true,"d":null,"n":{"x":1,"y":"y"},"list":[1,2]}",
+          "keys": [
+            "a",
+            "b",
+            "c",
+            "d",
+            "n",
+            "list",
+          ],
+          "misfits": [],
+          "path": "/h",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/a",
+        },
+        {
+          "copied": false,
+          "defaultValue": ""b"",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/b",
+        },
+        {
+          "copied": false,
+          "defaultValue": "true",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/c",
+        },
+        {
+          "copied": false,
+          "defaultValue": "null",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/d",
+        },
+        {
+          "copied": false,
+          "defaultValue": "{"x":1,"y":"y"}",
+          "keys": [
+            "x",
+            "y",
+          ],
+          "misfits": [],
+          "path": "/h/n",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/n/x",
+        },
+        {
+          "copied": false,
+          "defaultValue": ""y"",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/n/y",
+        },
+        {
+          "copied": true,
+          "defaultValue": "[1,2]",
+          "keys": [
+            "0",
+            "1",
+          ],
+          "misfits": [],
+          "path": "/h/list",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/list/0",
+        },
+        {
+          "copied": false,
+          "defaultValue": "2",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/list/1",
+        },
+        {
+          "copied": false,
+          "defaultValue": ""s"",
+          "keys": null,
+          "misfits": [],
+          "path": "/s",
+        },
+      ],
+      "order": "[{"h":{"a":1,"b":"b","c":true,"d":null,"n":{"x":1,"y":"y"},"list":[4,5]},"s":"s"},{"h":{"a":1,"b":"b","c":true,"d":null,"n":{"x":1,"y":"y"},"list":[4,5]},"s":"s"}]",
+      "records": [],
+      "result": undefined,
+    },
+    {
+      "delivered": [
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": {
+                    "h": {
+                      "a": 1,
+                      "b": "b",
+                      "c": true,
+                      "d": null,
+                      "list": [
+                        4,
+                        5,
+                        6,
+                        7,
+                      ],
+                      "n": {
+                        "x": 1,
+                        "y": "y",
+                      },
+                    },
+                    "s": "s",
+                  },
+                  "value": {
+                    "h": {
+                      "a": 1,
+                      "b": "b",
+                      "c": true,
+                      "d": null,
+                      "list": [
+                        4,
+                        5,
+                        6,
+                        7,
+                      ],
+                      "n": {
+                        "x": 1,
+                        "y": "y",
+                      },
+                    },
+                    "s": "s",
+                  },
+                },
+                "previous": {
+                  "outputValue": {
+                    "h": {
+                      "a": 1,
+                      "b": "b",
+                      "c": true,
+                      "d": null,
+                      "list": [
+                        4,
+                        5,
+                      ],
+                      "n": {
+                        "x": 1,
+                        "y": "y",
+                      },
+                    },
+                    "s": "s",
+                  },
+                  "value": {
+                    "h": {
+                      "a": 1,
+                      "b": "b",
+                      "c": true,
+                      "d": null,
+                      "list": [
+                        4,
+                        5,
+                      ],
+                      "n": {
+                        "x": 1,
+                        "y": "y",
+                      },
+                    },
+                    "s": "s",
+                  },
+                },
+              },
+            },
+            "type": 4,
+          },
+          "path": "",
+        },
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": {
+                    "a": 1,
+                    "b": "b",
+                    "c": true,
+                    "d": null,
+                    "list": [
+                      4,
+                      5,
+                      6,
+                      7,
+                    ],
+                    "n": {
+                      "x": 1,
+                      "y": "y",
+                    },
+                  },
+                  "value": {
+                    "a": 1,
+                    "b": "b",
+                    "c": true,
+                    "d": null,
+                    "list": [
+                      4,
+                      5,
+                      6,
+                      7,
+                    ],
+                    "n": {
+                      "x": 1,
+                      "y": "y",
+                    },
+                  },
+                },
+                "previous": {
+                  "outputValue": {
+                    "a": 1,
+                    "b": "b",
+                    "c": true,
+                    "d": null,
+                    "list": [
+                      4,
+                      5,
+                    ],
+                    "n": {
+                      "x": 1,
+                      "y": "y",
+                    },
+                  },
+                  "value": {
+                    "a": 1,
+                    "b": "b",
+                    "c": true,
+                    "d": null,
+                    "list": [
+                      4,
+                      5,
+                    ],
+                    "n": {
+                      "x": 1,
+                      "y": "y",
+                    },
+                  },
+                },
+              },
+            },
+            "type": 4,
+          },
+          "path": "/h",
+        },
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": [
+                    4,
+                    5,
+                    6,
+                    7,
+                  ],
+                  "value": [
+                    4,
+                    5,
+                    6,
+                    7,
+                  ],
+                },
+                "previous": {
+                  "outputValue": [
+                    4,
+                    5,
+                  ],
+                  "value": [
+                    4,
+                    5,
+                  ],
+                },
+              },
+            },
+            "type": 8324,
+          },
+          "path": "/h/list",
+        },
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": 6,
+                "previous": undefined,
+              },
+            },
+            "type": 8196,
+          },
+          "path": "/h/list/2",
+        },
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": 7,
+                "previous": undefined,
+              },
+            },
+            "type": 8196,
+          },
+          "path": "/h/list/3",
+        },
+      ],
+      "errors": [],
+      "nodes": [
+        {
+          "copied": true,
+          "defaultValue": "{"h":{"a":1,"b":"b","c":true,"d":null,"n":{"x":1,"y":"y"},"list":[1,2,null,null]},"s":"s"}",
+          "keys": [
+            "h",
+            "s",
+          ],
+          "misfits": [],
+          "path": "",
+        },
+        {
+          "copied": true,
+          "defaultValue": "{"a":1,"b":"b","c":true,"d":null,"n":{"x":1,"y":"y"},"list":[1,2,null,null]}",
+          "keys": [
+            "a",
+            "b",
+            "c",
+            "d",
+            "n",
+            "list",
+          ],
+          "misfits": [],
+          "path": "/h",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/a",
+        },
+        {
+          "copied": false,
+          "defaultValue": ""b"",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/b",
+        },
+        {
+          "copied": false,
+          "defaultValue": "true",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/c",
+        },
+        {
+          "copied": false,
+          "defaultValue": "null",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/d",
+        },
+        {
+          "copied": false,
+          "defaultValue": "{"x":1,"y":"y"}",
+          "keys": [
+            "x",
+            "y",
+          ],
+          "misfits": [],
+          "path": "/h/n",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/n/x",
+        },
+        {
+          "copied": false,
+          "defaultValue": ""y"",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/n/y",
+        },
+        {
+          "copied": true,
+          "defaultValue": "[1,2,null,null]",
+          "keys": [
+            "0",
+            "1",
+            "2",
+            "3",
+          ],
+          "misfits": [],
+          "path": "/h/list",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/list/0",
+        },
+        {
+          "copied": false,
+          "defaultValue": "2",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/list/1",
+        },
+        {
+          "copied": true,
+          "defaultValue": undefined,
+          "keys": null,
+          "misfits": [],
+          "path": "/h/list/2",
+        },
+        {
+          "copied": true,
+          "defaultValue": undefined,
+          "keys": null,
+          "misfits": [],
+          "path": "/h/list/3",
+        },
+        {
+          "copied": false,
+          "defaultValue": ""s"",
+          "keys": null,
+          "misfits": [],
+          "path": "/s",
+        },
+      ],
+      "order": "[{"h":{"a":1,"b":"b","c":true,"d":null,"n":{"x":1,"y":"y"},"list":[4,5,6,7]},"s":"s"},{"h":{"a":1,"b":"b","c":true,"d":null,"n":{"x":1,"y":"y"},"list":[4,5,6,7]},"s":"s"}]",
+      "records": [],
+      "result": undefined,
+    },
+  ],
+  "reference": {
+    "compared": 6,
+    "outside": undefined,
+  },
+}
+`;
+
+exports[`whole and merge writes that repeat or change values of a host or the root > writes the root whole with one key changed and then its own value back 1`] = `
+{
+  "history": [
+    {
+      "delivered": [
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": {
+                    "h": {
+                      "a": 1,
+                      "b": "b",
+                      "c": true,
+                      "d": null,
+                      "list": [
+                        1,
+                        2,
+                        3,
+                      ],
+                      "n": {
+                        "x": 1,
+                        "y": "y",
+                      },
+                    },
+                    "s": "t",
+                  },
+                  "value": {
+                    "h": {
+                      "a": 1,
+                      "b": "b",
+                      "c": true,
+                      "d": null,
+                      "list": [
+                        1,
+                        2,
+                        3,
+                      ],
+                      "n": {
+                        "x": 1,
+                        "y": "y",
+                      },
+                    },
+                    "s": "t",
+                  },
+                },
+                "previous": {
+                  "outputValue": {
+                    "h": {
+                      "a": 1,
+                      "b": "b",
+                      "c": true,
+                      "d": null,
+                      "list": [
+                        1,
+                        2,
+                        3,
+                      ],
+                      "n": {
+                        "x": 1,
+                        "y": "y",
+                      },
+                    },
+                    "s": "s",
+                  },
+                  "value": {
+                    "h": {
+                      "a": 1,
+                      "b": "b",
+                      "c": true,
+                      "d": null,
+                      "list": [
+                        1,
+                        2,
+                        3,
+                      ],
+                      "n": {
+                        "x": 1,
+                        "y": "y",
+                      },
+                    },
+                    "s": "s",
+                  },
+                },
+              },
+            },
+            "type": 4,
+          },
+          "path": "",
+        },
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": "t",
+                "previous": "s",
+              },
+            },
+            "type": 8196,
+          },
+          "path": "/s",
+        },
+        {
+          "event": {
+            "payload": {
+              "64": [],
+            },
+            "type": 64,
+          },
+          "path": "",
+        },
+      ],
+      "errors": [],
+      "nodes": [
+        {
+          "copied": true,
+          "defaultValue": "{"h":{"a":1,"b":"b","c":true,"d":null,"n":{"x":1,"y":"y"},"list":[1,2,3]},"s":"s"}",
+          "keys": [
+            "h",
+            "s",
+          ],
+          "misfits": [],
+          "path": "",
+        },
+        {
+          "copied": false,
+          "defaultValue": "{"a":1,"b":"b","c":true,"d":null,"n":{"x":1,"y":"y"},"list":[1,2,3]}",
+          "keys": [
+            "a",
+            "b",
+            "c",
+            "d",
+            "n",
+            "list",
+          ],
+          "misfits": [],
+          "path": "/h",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/a",
+        },
+        {
+          "copied": false,
+          "defaultValue": ""b"",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/b",
+        },
+        {
+          "copied": false,
+          "defaultValue": "true",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/c",
+        },
+        {
+          "copied": false,
+          "defaultValue": "null",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/d",
+        },
+        {
+          "copied": false,
+          "defaultValue": "{"x":1,"y":"y"}",
+          "keys": [
+            "x",
+            "y",
+          ],
+          "misfits": [],
+          "path": "/h/n",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/n/x",
+        },
+        {
+          "copied": false,
+          "defaultValue": ""y"",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/n/y",
+        },
+        {
+          "copied": false,
+          "defaultValue": "[1,2,3]",
+          "keys": [
+            "0",
+            "1",
+            "2",
+          ],
+          "misfits": [],
+          "path": "/h/list",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/list/0",
+        },
+        {
+          "copied": false,
+          "defaultValue": "2",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/list/1",
+        },
+        {
+          "copied": false,
+          "defaultValue": "3",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/list/2",
+        },
+        {
+          "copied": true,
+          "defaultValue": ""s"",
+          "keys": null,
+          "misfits": [],
+          "path": "/s",
+        },
+      ],
+      "order": "[{"h":{"a":1,"b":"b","c":true,"d":null,"n":{"x":1,"y":"y"},"list":[1,2,3]},"s":"t"},{"h":{"a":1,"b":"b","c":true,"d":null,"n":{"x":1,"y":"y"},"list":[1,2,3]},"s":"t"}]",
+      "records": [],
+      "result": undefined,
+    },
+    {
+      "delivered": [],
+      "errors": [],
+      "nodes": [
+        {
+          "copied": false,
+          "defaultValue": "{"h":{"a":1,"b":"b","c":true,"d":null,"n":{"x":1,"y":"y"},"list":[1,2,3]},"s":"s"}",
+          "keys": [
+            "h",
+            "s",
+          ],
+          "misfits": [],
+          "path": "",
+        },
+        {
+          "copied": false,
+          "defaultValue": "{"a":1,"b":"b","c":true,"d":null,"n":{"x":1,"y":"y"},"list":[1,2,3]}",
+          "keys": [
+            "a",
+            "b",
+            "c",
+            "d",
+            "n",
+            "list",
+          ],
+          "misfits": [],
+          "path": "/h",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/a",
+        },
+        {
+          "copied": false,
+          "defaultValue": ""b"",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/b",
+        },
+        {
+          "copied": false,
+          "defaultValue": "true",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/c",
+        },
+        {
+          "copied": false,
+          "defaultValue": "null",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/d",
+        },
+        {
+          "copied": false,
+          "defaultValue": "{"x":1,"y":"y"}",
+          "keys": [
+            "x",
+            "y",
+          ],
+          "misfits": [],
+          "path": "/h/n",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/n/x",
+        },
+        {
+          "copied": false,
+          "defaultValue": ""y"",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/n/y",
+        },
+        {
+          "copied": false,
+          "defaultValue": "[1,2,3]",
+          "keys": [
+            "0",
+            "1",
+            "2",
+          ],
+          "misfits": [],
+          "path": "/h/list",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/list/0",
+        },
+        {
+          "copied": false,
+          "defaultValue": "2",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/list/1",
+        },
+        {
+          "copied": false,
+          "defaultValue": "3",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/list/2",
+        },
+        {
+          "copied": false,
+          "defaultValue": ""s"",
+          "keys": null,
+          "misfits": [],
+          "path": "/s",
+        },
+      ],
+      "order": "[{"h":{"a":1,"b":"b","c":true,"d":null,"n":{"x":1,"y":"y"},"list":[1,2,3]},"s":"t"},{"h":{"a":1,"b":"b","c":true,"d":null,"n":{"x":1,"y":"y"},"list":[1,2,3]},"s":"t"}]",
+      "records": [],
+      "result": undefined,
+    },
+  ],
+  "reference": {
+    "compared": 3,
+    "outside": undefined,
+  },
+}
+`;
+
+exports[`whole and merge writes that repeat or change values of a host or the root > writes the same reference back to an object host, setValue(getValue()) 1`] = `
+{
+  "history": [
+    {
+      "delivered": [],
+      "errors": undefined,
+      "nodes": [
+        {
+          "copied": false,
+          "defaultValue": "{"h":{"a":1,"b":"b","c":true,"d":null,"n":{"x":1,"y":"y"},"list":[1,2,3]},"s":"s"}",
+          "keys": [
+            "h",
+            "s",
+          ],
+          "misfits": [],
+          "path": "",
+        },
+        {
+          "copied": false,
+          "defaultValue": "{"a":1,"b":"b","c":true,"d":null,"n":{"x":1,"y":"y"},"list":[1,2,3]}",
+          "keys": [
+            "a",
+            "b",
+            "c",
+            "d",
+            "n",
+            "list",
+          ],
+          "misfits": [],
+          "path": "/h",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/a",
+        },
+        {
+          "copied": false,
+          "defaultValue": ""b"",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/b",
+        },
+        {
+          "copied": false,
+          "defaultValue": "true",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/c",
+        },
+        {
+          "copied": false,
+          "defaultValue": "null",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/d",
+        },
+        {
+          "copied": false,
+          "defaultValue": "{"x":1,"y":"y"}",
+          "keys": [
+            "x",
+            "y",
+          ],
+          "misfits": [],
+          "path": "/h/n",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/n/x",
+        },
+        {
+          "copied": false,
+          "defaultValue": ""y"",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/n/y",
+        },
+        {
+          "copied": false,
+          "defaultValue": "[1,2,3]",
+          "keys": [
+            "0",
+            "1",
+            "2",
+          ],
+          "misfits": [],
+          "path": "/h/list",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/list/0",
+        },
+        {
+          "copied": false,
+          "defaultValue": "2",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/list/1",
+        },
+        {
+          "copied": false,
+          "defaultValue": "3",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/list/2",
+        },
+        {
+          "copied": false,
+          "defaultValue": ""s"",
+          "keys": null,
+          "misfits": [],
+          "path": "/s",
+        },
+      ],
+      "order": "[{"h":{"a":1,"b":"b","c":true,"d":null,"n":{"x":1,"y":"y"},"list":[1,2,3]},"s":"s"},{"h":{"a":1,"b":"b","c":true,"d":null,"n":{"x":1,"y":"y"},"list":[1,2,3]},"s":"s"}]",
+      "records": [],
+      "result": undefined,
+    },
+  ],
+  "reference": {
+    "compared": 2,
+    "outside": undefined,
+  },
+}
+`;
