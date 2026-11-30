@@ -6,8 +6,10 @@ import type { Publication } from '../../../../record';
 
 /**
  * Reuse a published child collection when it still denotes the same records.
+ * A real branch lists its children in the own-key order of its name dictionary, so integer-like
+ * names come first in ascending order; a virtual group keeps its authored member order.
  * @param node - Real or virtual branch with its committed member list
- * @param members - Owned children or the resolved aliases of a virtual group
+ * @param members - Owned children in publication order or the resolved aliases of a virtual group
  * @param context - Delivery workspace that observes structural changes
  */
 export function publishRecordChildren<Self extends FieldNodeRecord<Self>>(
@@ -17,17 +19,19 @@ export function publishRecordChildren<Self extends FieldNodeRecord<Self>>(
 ): void {
   const { children, __childrenByName__: previous } = node;
   if (!children) return;
+  const byName: Dictionary<Self> = Object.create(null);
+  for (const member of members) byName[member.name] = member;
+  const ordered =
+    node.behavior.type === 'virtual' ? members : Object.values(byName);
   if (
-    children.length === members.length &&
-    members.every(
+    children.length === ordered.length &&
+    ordered.every(
       (member, index) =>
         member === children[index] && previous?.[member.name] === member,
     )
   )
     return;
-  const byName: Dictionary<Self> = Object.create(null);
-  for (const member of members) byName[member.name] = member;
   node.__childrenByName__ = byName;
-  node.children = captureFieldNodeChange(node, 'children', members);
+  node.children = captureFieldNodeChange(node, 'children', ordered);
   context.changedNodes.add(node);
 }
