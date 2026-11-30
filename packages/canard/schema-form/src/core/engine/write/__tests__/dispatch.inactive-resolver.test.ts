@@ -146,7 +146,10 @@ it('does not recursively report a refused write from the error reporter', () => 
   root.setValue({ open: true, stable: 'before', value: 'before' });
   attempt = () => root.find('/stable')!.setValue('illegal');
   try {
-    root.find('/open')!.setValue(false);
+    expect(() => root.find('/open')!.setValue(false)).toThrow(
+      expect.objectContaining({ code: FormErrorCode.WriteInObserver }),
+    );
+    expect(root.value).toEqual({ open: false, stable: 'before' });
     expect(report).toHaveBeenCalledTimes(1);
     expect(report).toHaveBeenCalledWith(
       expect.objectContaining({
