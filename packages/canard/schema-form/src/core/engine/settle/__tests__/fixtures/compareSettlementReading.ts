@@ -11,6 +11,7 @@ import { indexReferenceDeclarations } from './indexReferenceDeclarations';
 import type { SettlementOutcome } from '../../types/operation';
 import type { SettlementState } from '../../types/settlementState';
 import { readInstalledSource } from '../../utils/sources/readInstalledSource';
+import { compareItemFoldSources } from './compareItemFoldSources';
 import { compareOperationReports } from './compareOperationReports';
 
 /**
@@ -46,6 +47,7 @@ export function compareSettlementReading(
     referenceFields.map(({ slot }) => [slot.instance, slot.id]),
   );
   const declarations = indexReferenceDeclarations(referenceFields);
+  const itemFolds = compareItemFoldSources(state, referenceFields);
   for (const [path, reading] of live) {
     const field = fields.get(path);
     expect(field?.types, path).toEqual(reading.types);
@@ -105,7 +107,7 @@ export function compareSettlementReading(
       .map((source) => [joinPointer(source.path.map(String)), source]),
   );
   for (const [path, reading] of reference.readings) {
-    if (reading.isLive) continue;
+    if (reading.isLive || itemFolds.has(path)) continue;
     const source = inactive.get(path);
     const template = source && state.blueprint.nodes[source.template];
     expect(
