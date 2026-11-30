@@ -1,4 +1,6 @@
-import { OutsideReferenceError } from '../OutsideReferenceError';
+import { FormErrorCode, JSONSchemaError } from '@/schema-form/errors';
+
+import { comparePosition } from '../comparePosition';
 import { isRecord } from '../isRecord';
 import type { SchemaDeclaration } from './compiledTemplate';
 
@@ -10,30 +12,42 @@ import type { SchemaDeclaration } from './compiledTemplate';
 export function compileTerminal(
   declarations: readonly SchemaDeclaration[],
 ): true | undefined {
-  const options = declarations.flatMap(
-    ({ schema, conditions, controlGroup, declarationOnly }) =>
-      !controlGroup &&
-      !declarationOnly &&
-      isRecord(schema.options) &&
-      typeof schema.options.terminal === 'boolean'
-        ? [{ isTerminal: schema.options.terminal, conditions }]
-        : [],
+  const relevant = declarations.filter(
+    ({ controlGroup, declarationOnly }) => !controlGroup && !declarationOnly,
   );
-  const terminals = options.filter(({ isTerminal }) => isTerminal);
-  if (!terminals.length) return undefined;
-  if (
-    options.some(({ isTerminal }) => !isTerminal) ||
-    declarations.some(
-      ({ conditions, fragment, reference, controlGroup, declarationOnly }) =>
-        !fragment &&
-        !reference &&
-        !controlGroup &&
-        !declarationOnly &&
-        !terminals.some((entry) =>
-          entry.conditions.every((condition) => conditions.includes(condition)),
-        ),
+  const options = relevant
+    .flatMap(({ schema, conditions, rank }) =>
+      isRecord(schema.options) && typeof schema.options.terminal === 'boolean'
+        ? [{ terminal: schema.options.terminal, conditions, rank }]
+        : [],
     )
-  )
-    throw new OutsideReferenceError('options.terminal: conflicting strategies');
-  return true;
+    .sort((left, right) => comparePosition(left.rank, right.rank))
+    .reverse();
+  if (!options.some(({ terminal }) => terminal)) return undefined;
+  const shapes = relevant.filter(
+    ({ fragment, reference }) => !fragment && !reference,
+  );
+  let strategy: boolean | undefined;
+  for (const { conditions, schemaPath, schema } of relevant) {
+    if (
+      !shapes.some((shape) =>
+        shape.conditions.every((condition) => conditions.includes(condition)),
+      )
+    )
+      continue;
+    const last = options.find((option) =>
+      option.conditions.every((condition) => conditions.includes(condition)),
+    );
+    const terminal = last?.terminal ?? false;
+    if (strategy !== undefined && strategy !== terminal)
+      throw new JSONSchemaError(
+        FormErrorCode.TerminalStrategyMismatch,
+        'TERMINAL_STRATEGY_MISMATCH at ' +
+          schemaPath +
+          '; check the authored schema',
+        { schemaPath, type: schema.type },
+      );
+    strategy = terminal;
+  }
+  return strategy || undefined;
 }

@@ -1,9 +1,6 @@
-import { isArray } from '@winglet/common-utils/filter';
-
 import type { FormScenarioStep } from '@aileron/schema-form-scenarios';
 
 import { OutsideReferenceError } from '../OutsideReferenceError';
-import { append } from '../append';
 import { step } from '../step';
 import type { Result, Schema, Switches, Value } from '../types';
 
@@ -64,8 +61,9 @@ export function applyScenarioStep(
         schema,
         state,
         {
-          path: action.path,
-          value: node?.types.includes('array') ? [] : undefined,
+          ...(node?.types.includes('array')
+            ? { kind: 'clear', path: action.path }
+            : { path: action.path, value: undefined }),
         },
         switches,
       );
@@ -77,17 +75,8 @@ export function applyScenarioStep(
         { kind: 'push', path: action.path, value: action.value },
         switches,
       );
-    case 'pop': {
-      const array = previous.readings.get(action.path)?.keptSource;
-      if (!isArray(array))
-        throw new OutsideReferenceError('pop: no array source');
-      return step(
-        schema,
-        state,
-        { kind: 'remove', path: action.path, index: array.length - 1 },
-        switches,
-      );
-    }
+    case 'pop':
+      return step(schema, state, { kind: 'pop', path: action.path }, switches);
     case 'remove':
       return step(
         schema,
@@ -95,11 +84,17 @@ export function applyScenarioStep(
         { kind: 'remove', path: action.path, index: action.index },
         switches,
       );
-    case 'update': {
-      const path = append(action.path, String(action.index));
-      if (!previous.readings.get(path)?.isLive)
-        throw new OutsideReferenceError('update: no live array position');
-      return step(schema, state, { path, value: action.value }, switches);
-    }
+    case 'update':
+      return step(
+        schema,
+        state,
+        {
+          kind: 'updateItem',
+          path: action.path,
+          index: action.index,
+          value: action.value,
+        },
+        switches,
+      );
   }
 }

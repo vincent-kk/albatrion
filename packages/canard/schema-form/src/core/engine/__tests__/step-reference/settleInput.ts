@@ -1,6 +1,7 @@
 import { clone } from '@winglet/common-utils/object';
 
 import { OutsideReferenceError } from './OutsideReferenceError';
+import { append } from './append';
 import { arrayItemTemplate } from './arrayItemTemplate';
 import { atOrBelow } from './atOrBelow';
 import { compileSchema } from './compileSchema';
@@ -40,8 +41,10 @@ import { readCommittedCallbacks } from './settleInput/readCommittedCallbacks';
 import { readDepartureSettings } from './settleInput/readDepartureSettings';
 import { refreshSources } from './settleInput/refreshSources';
 import { solveInputLayout } from './settleInput/solveInputLayout';
+import { terminalArrayValue } from './settleInput/terminalArrayValue';
 import type { TraceListener } from './traceTypes';
 import type {
+  ArrayEdit,
   Call,
   Reading,
   Result,
@@ -272,49 +275,72 @@ export function settleInput(
   } else if (
     operation.kind === 'push' ||
     operation.kind === 'insert' ||
-    operation.kind === 'remove'
+    operation.kind === 'remove' ||
+    operation.kind === 'pop' ||
+    operation.kind === 'clear' ||
+    operation.kind === 'updateItem'
   ) {
     const path = pointer('', operation.path);
     const array = fieldAtPath(work.fields, path, start.get(path));
     const root = work.fields[0];
     if (!array || !root) throw new OutsideReferenceError(operation.kind);
-    const edit =
-      operation.kind === 'remove'
-        ? operation
-        : {
-            ...operation,
-            value: copyWriteInput(
-              operation.value,
-              arrayItemTemplate(
-                array.template,
-                operation.kind === 'insert'
-                  ? operation.index
-                  : (array.slot.itemCount ?? 0),
-              ),
-            ),
-          };
-    const previousCount = editArray(
-      root,
-      array,
-      edit,
-      { before: start, allocate, lineage: new Map() },
-      (id) => {
-        memory.keys.delete(id);
-        memory.marks.delete(id);
-      },
-    );
-    isEffective = previousCount !== undefined;
-    if (previousCount !== undefined) {
-      loadSnapshot = editLoadSnapshot(
-        template,
-        loadSnapshot,
+    const extent = array.slot.itemCount ?? 0;
+    if (array.template.isTerminal) {
+      const types = start.get(path)?.types ?? array.template.base.types;
+      if (selectedContainer(types) !== 'array')
+        throw new OutsideReferenceError(operation.kind);
+      const value = terminalArrayValue(array.slot.raw, operation);
+      isEffective =
+        value !== undefined &&
+        applyInputWrites(work, writeContext, [{ path, value }], 'caller');
+    } else if (operation.kind === 'clear') {
+      isEffective = applyInputWrites(
+        work, writeContext, [{ path, value: [] }], 'caller',
+      );
+    } else if (operation.kind === 'updateItem') {
+      const { index, value } = operation;
+      isEffective =
+        Number.isInteger(index) &&
+        index >= 0 &&
+        index < extent &&
+        applyInputWrites(
+          work, writeContext, [{ path: append(path, String(index)), value }], 'caller',
+        );
+    } else {
+      const edit: ArrayEdit =
+        operation.kind === 'pop'
+          ? { kind: 'remove', path, index: extent - 1 }
+          : operation.kind === 'remove'
+            ? operation
+            : {
+                ...operation,
+                value: copyWriteInput(
+                  operation.value,
+                  arrayItemTemplate(
+                    array.template,
+                    operation.kind === 'insert' ? operation.index : extent,
+                  ),
+                ),
+              };
+      const previousCount = editArray(
+        root,
         array,
         edit,
-        previousCount,
+        { before: start, allocate, lineage: new Map() },
+        (id) => {
+          memory.keys.delete(id);
+          memory.marks.delete(id);
+        },
       );
-      snapshotCounts.set(array.slot.id, array.slot.itemCount ?? 0);
+      isEffective = previousCount !== undefined;
+      if (previousCount !== undefined) {
+        loadSnapshot = editLoadSnapshot(
+          template, loadSnapshot, array, edit, previousCount,
+        );
+        snapshotCounts.set(array.slot.id, array.slot.itemCount ?? 0);
+      }
+      work.fields = listFields(template, sources);
     }
-    work.fields = listFields(template, sources);
   } else throw new OutsideReferenceError(String(kind));
   if (!isEffective && baseline) return unchangedResult(baseline);
   const callerSources = structuredClone(sources);

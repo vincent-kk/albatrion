@@ -57,11 +57,16 @@ export function applyAction(root: FieldNode, action: Action): void {
       node.setValue(action.update, option);
       return;
     case 'clear':
+    case 'pop':
+    case 'updateItem':
     case 'insert':
     case 'push':
     case 'remove':
       if (!isArrayNode(node)) throw new Error('Expected array at ' + path);
       if (action.kind === 'clear') node.clear();
+      else if (action.kind === 'pop') node.pop();
+      else if (action.kind === 'updateItem')
+        node.update(action.index, action.value);
       else if (action.kind === 'push') node.push(action.value);
       else if (action.kind === 'insert')
         node.insert(action.index, action.value);

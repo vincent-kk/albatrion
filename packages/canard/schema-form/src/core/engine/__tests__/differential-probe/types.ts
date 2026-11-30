@@ -11,8 +11,7 @@ import type {
 export type Action =
   | Settlement
   | { kind: 'form-reset'; value: unknown }
-  | { kind: 'input'; path: string; value: unknown }
-  | { kind: 'clear'; path: string };
+  | { kind: 'input'; path: string; value: unknown };
 
 /** Engine or reference input at a public delivery boundary. */
 export type ProbeOperation =

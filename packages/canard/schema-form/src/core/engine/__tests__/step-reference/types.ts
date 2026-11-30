@@ -302,6 +302,13 @@ export type ArrayEdit =
   | { kind: 'insert'; path: string; index: number; value: Value }
   | { kind: 'remove'; path: string; index: number };
 
+/** Public array verbs, including updates that do not change membership. */
+export type ArrayVerb =
+  | ArrayEdit
+  | { kind: 'pop'; path: string }
+  | { kind: 'clear'; path: string }
+  | { kind: 'updateItem'; path: string; index: number; value: Value };
+
 /** A single operation, including order-sensitive array edits. */
 export type Settlement = (
   | Write
@@ -325,7 +332,7 @@ export type Settlement = (
       value: Value;
     }
   | { kind: 'update'; path: string; update: (value: Value) => Value }
-  | ArrayEdit
+  | ArrayVerb
 ) & {
   /** Write-specific override of the form default. */
   automatic?: 'on' | 'off';

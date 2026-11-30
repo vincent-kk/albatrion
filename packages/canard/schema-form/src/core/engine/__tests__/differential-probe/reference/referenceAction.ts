@@ -11,7 +11,5 @@ export function referenceAction(action: Action): Settlement {
     return { kind: 'load', value: action.value };
   if ('kind' in action && action.kind === 'input')
     return { path: action.path, value: action.value };
-  if ('kind' in action && action.kind === 'clear')
-    return { path: action.path, value: [] };
   return action;
 }
