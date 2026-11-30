@@ -30,7 +30,7 @@ export const observeReferenceFields = (
         return [
           path,
           {
-            types: current?.field.template.virtualMembers ? [] : reading.types,
+            types: reading.types,
             value: reading.value,
             output: reading.output,
             hasTypeConflict: reading.hasTypeConflict ?? false,
