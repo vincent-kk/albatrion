@@ -8,8 +8,8 @@ import type { FieldNodeRecord, SettlementFailureCause } from '../../../../record
 import type { InstanceId } from '../../../types/address';
 import type { SettlementOutcome } from '../../../types/operation';
 import type { Publication } from '../../../../record';
+import { comparePosition } from '../../../utils/order/comparePosition';
 import { appendPublicationFailure } from './appendPublicationFailure';
-import { comparePreorder } from './comparePreorder';
 import type { TypeConflict } from './readTypeConflicts';
 
 /**
@@ -32,7 +32,7 @@ export function recordOperationReports<Self extends FieldNodeRecord<Self>>(
   const appendConflictsBefore = (rank?: readonly number[]) => {
     for (; pending < conflicts.length; pending++) {
       const conflict = conflicts[pending];
-      if (rank && comparePreorder(conflict.rank, rank) >= 0) return;
+      if (rank && comparePosition(conflict.rank, rank) >= 0) return;
       appendPublicationFailure(context, conflict.error, 'sharedConflict');
     }
   };

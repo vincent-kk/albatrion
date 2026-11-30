@@ -1,4 +1,4 @@
-import { comparePosition } from './comparePosition';
+import { comparePosition } from '../../../utils/order/comparePosition';
 
 /** Authored order and concrete occurrence of one reaction. */
 interface ReactionOrder {
