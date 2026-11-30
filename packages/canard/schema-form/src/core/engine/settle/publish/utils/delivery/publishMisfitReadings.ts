@@ -21,7 +21,8 @@ import { receivedType } from '../warnings/receivedType';
 import type { FieldReading } from '../../../types/solvedState';
 
 /**
- * Publish current misfit readings while retaining any warnings on the open chain.
+ * Publish current misfit readings while retaining any warnings on the open chain
+ * and the records that earlier members of the open batch lit.
  * @param context - Public records affected by the completed member.
  * @param readings - Published reading of each live record, the source of its effective types.
  */
@@ -145,7 +146,13 @@ export function publishMisfitReadings<Self extends FieldNodeRecord<Self>>(
   }
   if (warningTasks)
     for (const node of context.changedNodes) warningTasks.get(node)?.();
-  runtime.misfitRecords = warnings ? Object.freeze(warnings) : EMPTY_ARRAY;
+  const earlierMembers =
+    runtime.batchDepth && runtime.pendingPublication
+      ? (runtime.misfitRecords ?? EMPTY_ARRAY)
+      : EMPTY_ARRAY;
+  runtime.misfitRecords = warnings
+    ? Object.freeze([...earlierMembers, ...warnings])
+    : earlierMembers;
   const misfitsMemo =
     runtime.misfitsMemo ??
     new PathKeyedMap<{ commit: number; paths: readonly string[] }>('path');
