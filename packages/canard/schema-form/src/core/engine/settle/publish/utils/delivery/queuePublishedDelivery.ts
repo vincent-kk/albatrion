@@ -2,12 +2,13 @@ import { equals as isEqualRelayArray } from '@winglet/common-utils/object';
 
 import type { FieldNodeRecord, Publication } from '../../../../record';
 import { FieldNodeWriteKind } from '../../../../types/value';
+import { hasChangedEndpointValue } from '../readings/hasChangedEndpointValue';
 import { isRelayedInput } from '../readings/isRelayedInput';
 import { isInPublishedLoad } from './isInPublishedLoad';
 import { queuePublishedChanges } from './queuePublishedChanges';
 
 /**
- * Queue refresh requests and endpoint events for an already committed solution.
+ * Queue refresh requests for paths whose endpoint readings differ, then the endpoint events.
  * @param context - Final records and the exact public changes to deliver
  */
 export const queuePublishedDelivery = <Self extends FieldNodeRecord<Self>>(
@@ -17,8 +18,12 @@ export const queuePublishedDelivery = <Self extends FieldNodeRecord<Self>>(
   const refreshTargets = runtime.refreshTargets ?? new Set();
   refreshTargets.clear();
   const relays = runtime.inputRelays;
+  const changed = new Map<string, Self>();
+  for (const node of context.changedNodes) changed.set(node.path, node);
   for (const path of context.changedSource) {
     if (isInPublishedLoad(context, path)) continue;
+    const node = changed.get(path);
+    if (node && !hasChangedEndpointValue(node)) continue;
     if (context.sourceKinds.get(path) === FieldNodeWriteKind.Input)
       continue;
     if (relays !== undefined && isRelayedInput(relays, path, isEqualRelayArray))
