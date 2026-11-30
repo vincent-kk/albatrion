@@ -137,4 +137,56 @@ describe('array path movement', () => {
     expect(host.children![0].__itemKey__).not.toBe(removedKey);
     expect(host.__nextItemKey__).toBeGreaterThan(spent);
   });
+
+  it('58C-01 GOAL-073 commits no item key that a default allocated inside a settlement ending in a budget error', () => {
+    const { root } = createTestTree({
+      type: 'object',
+      properties: {
+        a: {
+          type: 'number',
+          controls: {
+            injectTo: (value: unknown) =>
+              typeof value === 'number' ? { '': value + 1 } : undefined,
+          },
+        },
+        items: {
+          type: 'array',
+          default: ['filled'],
+          items: { type: 'string' },
+          controls: { active: '../a !== undefined' },
+        },
+      },
+    });
+    writeSettlementFixture(
+      root,
+      {},
+      FieldNodeWriteKind.Load,
+      WriteOption.Overwrite,
+    );
+    expect(root.__childrenByName__!.items).toBeUndefined();
+    let caught: unknown;
+    try {
+      writeSettlementFixture(
+        root.__childrenByName__!.a,
+        0,
+        FieldNodeWriteKind.CallerReplace,
+        WriteOption.Overwrite,
+      );
+    } catch (error) {
+      caught = error;
+    }
+    expect(caught).toBeInstanceOf(SchemaFormError);
+    if (!(caught instanceof SchemaFormError))
+      throw new Error('Missing budget failure');
+    expect(caught.code).toBe('SCHEMA_FORM_ERROR.BUDGET_EXCEEDED');
+    expect(root.__childrenByName__!.a.__value__).toBe(0);
+    const host = root.__childrenByName__!.items;
+    expect(host.__value__).toEqual([]);
+    expect(host.__nextItemKey__).toBe(0);
+    root.runtime.disableAutomaticWrites = true;
+    settleFieldNodeItems(host, { kind: 'push', value: 'caller' });
+    expect(host.__value__).toEqual(['caller']);
+    expect(host.children![0].__itemKey__).toBe(0);
+    expect(host.__nextItemKey__).toBe(1);
+  });
 });
