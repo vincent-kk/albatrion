@@ -1,5 +1,7 @@
 import { expect, it, vi } from 'vitest';
 
+import { FormWarningCode } from '@/schema-form/errors';
+
 import { createDispatchTree } from '../../__tests__/fixtures/createDispatchTree';
 import { step } from '../../__tests__/step-reference/step';
 import {
@@ -109,3 +111,56 @@ it('settles the composed batch value once with the caller marks still hidden', (
     finish.mockRestore();
   }
 });
+
+it.each([false, true])(
+  'reports a detached held reset once (batch=%s)',
+  (batch) => {
+    const schema = {
+      type: 'object',
+      properties: {
+        open: { type: 'boolean' },
+        scope: {
+          type: 'object',
+          controls: { active: '../open' },
+          properties: { value: { type: 'string' } },
+        },
+      },
+    };
+    const initial = { open: true, scope: { value: 'kept' } };
+    const report = vi.fn();
+    const { root } = createDispatchTree(schema, undefined, undefined, {
+      hasConsumer: () => true,
+      report,
+    });
+    dispatchMount(root, initial);
+    report.mockClear();
+    const { open, scope } = root.__childrenByName__ ?? {};
+    if (!open || !scope) throw Error('Expected a mounted scope');
+    const close = () => dispatchSetValue(open, false);
+    if (batch)
+      dispatchBatch(root, () => {
+        close();
+        dispatchResetSubtree(scope);
+        expect(report).not.toHaveBeenCalled();
+      });
+    else {
+      close();
+      dispatchResetSubtree(scope);
+    }
+    const loaded = step(schema, undefined, { kind: 'load', value: initial });
+    const instance = loaded.readings.get('/scope')?.instance;
+    if (instance === undefined) throw new Error('Expected reference lifetime');
+    const closed = step(schema, loaded.state, { path: '/open', value: false });
+    const reset = step(schema, closed.state, { kind: 'resetHeld', instance });
+    expect(reset.warnings).toEqual(['detached-write']);
+    expect(root.__outputValue__).toEqual(reset.readings.get('')?.output);
+    expect(report.mock.calls).toEqual([
+      [
+        expect.objectContaining({
+          code: FormWarningCode.DetachedNodeWrite,
+          path: '/scope',
+        }),
+      ],
+    ]);
+  },
+);

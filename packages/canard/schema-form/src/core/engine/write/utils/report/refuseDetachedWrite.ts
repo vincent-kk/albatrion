@@ -1,4 +1,5 @@
 import { FormWarningCode } from '../../../../../errors';
+import type { PendingFormErrorRecord } from '../../../../../errors';
 import type { FieldNodeRecord } from '../../../record';
 import { deliverChainRecords } from './deliverChainRecords';
 import { refuseInactiveResolverWrite } from './refuseInactiveResolverWrite';
@@ -18,21 +19,19 @@ export const refuseDetachedWrite = <Self extends FieldNodeRecord<Self>>(
   if (node.rootNode.runtime.refuseSettlementCallbackWrite?.(node.path))
     return true;
   if (refuseInactiveResolverWrite(node, origin)) return true;
-  if (process.env.NODE_ENV !== 'production')
-    deliverChainRecords(
-      node.runtime,
-      [
-        {
-          level: 'warning',
-          code: FormWarningCode.DetachedNodeWrite,
-          message: 'A write through a detached node reference has no effect',
-          path: node.path,
-          details: { path: node.path },
-        },
-      ],
-      undefined,
-      false,
+  if (process.env.NODE_ENV !== 'production') {
+    const record: PendingFormErrorRecord = {
+      level: 'warning',
+      code: FormWarningCode.DetachedNodeWrite,
+      message: 'A write through a detached node reference has no effect',
+      path: node.path,
+      details: { path: node.path },
       origin,
-    );
+    };
+    const { runtime } = node.rootNode;
+    if (runtime.chainOccurrences)
+      runtime.chainOccurrences.push({ kind: 'record', record });
+    else deliverChainRecords(runtime, [record], undefined, false, origin);
+  }
   return true;
 };
