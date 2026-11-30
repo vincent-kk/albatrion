@@ -6,7 +6,7 @@ import { step } from '../../__tests__/step-reference/step';
 import type { TraceEvent } from '../../__tests__/step-reference/traceTypes';
 import type { State } from '../../__tests__/step-reference/types';
 import { blueprint } from '../../blueprint';
-import { createSettlementState } from '../utils/operation/createSettlementState';
+import { createSettlementState } from '../operation/utils/state/createSettlementState';
 import { compareSettlementReading } from './fixtures/compareSettlementReading';
 import { observeOperation } from './fixtures/observeOperation';
 import { observeRuleArguments } from './fixtures/observeRuleArguments';

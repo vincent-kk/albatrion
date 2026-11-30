@@ -8,8 +8,8 @@ import type {
 import { blueprint } from '../../../blueprint';
 import { compareSettlementReading } from '../../__tests__/fixtures/compareSettlementReading';
 import { operationInput } from '../../__tests__/fixtures/operationInput';
-import { settle } from '../../settle';
-import { createSettlementState } from '../../utils/operation/createSettlementState';
+import { operation as settle } from '../../operation/operation';
+import { createSettlementState } from '../../operation/utils/state/createSettlementState';
 
 it('retains each opted-out item and restores the extent of a clearing array', () => {
   const schema = {

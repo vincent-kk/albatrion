@@ -5,9 +5,9 @@ import { cloneLite } from '@winglet/common-utils/object';
 import { step } from '../../__tests__/step-reference/step';
 import { blueprint } from '../../blueprint';
 import { WriteOption } from '../../types/value';
-import { settle } from '../settle';
-import { callerWrite } from '../utils/operation/callerWrite';
-import { createSettlementState } from '../utils/operation/createSettlementState';
+import { operation as settle } from '../operation/operation';
+import { callerWrite } from '../utils/writes/callerWrite';
+import { createSettlementState } from '../operation/utils/state/createSettlementState';
 import { compareSettlementReading } from './fixtures/compareSettlementReading';
 import { withoutCallableIdentity } from './fixtures/withoutCallableIdentity';
 

@@ -4,7 +4,7 @@ import type { BlueprintExpression } from '../../../../blueprint';
 import type { InactiveValueResolver } from '../../../../types/controls';
 import type { ModelValue } from '../../../types/modelData';
 import type { DepartureSettings } from '../../../types/solvedState';
-import { isModelValue } from '../../../utils/operation/isModelValue';
+import { isModelValue } from '../../../utils/readings/isModelValue';
 import type { ProjectedField } from '../../types/projectedField';
 import { readSelectedControl } from '../selection/readSelectedControl';
 

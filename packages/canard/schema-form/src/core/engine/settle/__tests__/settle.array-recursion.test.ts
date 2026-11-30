@@ -4,7 +4,7 @@ import { WriteOption } from '@/schema-form/core/engine/types/value';
 
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
 import { arrangeFieldNodeItems } from '../arrangeFieldNodeItems';
-import { settleFieldNodeMount as loadFieldNodeAtMount } from '../settle';
+import { settleFieldNodeMount as loadFieldNodeAtMount } from '../entries';
 
 /** Recursive items terminate at their empty children array (BLUEPRINT-030). */
 const recursiveArraySchema = {

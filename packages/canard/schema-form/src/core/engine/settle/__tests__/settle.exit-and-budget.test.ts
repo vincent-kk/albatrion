@@ -10,7 +10,7 @@ import {
   settleFieldNodeMount as loadFieldNodeAtMount,
   settleFieldNodeFormReset as resetFieldNodeForm,
   settleFieldNodeBatch as writeFieldNode,
-} from '../settle';
+} from '../entries';
 import {
   hasRetainedSlotOwnSource,
   readRetainedSlotSource,

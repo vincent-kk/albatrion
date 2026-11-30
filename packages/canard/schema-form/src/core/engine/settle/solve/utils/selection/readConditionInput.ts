@@ -1,6 +1,6 @@
 import type { ModelValue } from '../../../types/modelData';
 import type { SolveInput } from '../../../types/solve';
-import { readOutput } from '../../../utils/operation/readOutput';
+import { readOutput } from '../../../utils/readings/readOutput';
 import type { BoundGate } from '../../types/boundGate';
 import type { ProjectedField } from '../../types/projectedField';
 import { findProjectedField } from '../projection/findProjectedField';

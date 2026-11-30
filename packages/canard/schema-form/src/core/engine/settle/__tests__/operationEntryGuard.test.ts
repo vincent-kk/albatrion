@@ -18,7 +18,7 @@ import {
 import * as oldArray from '../arrangeFieldNodeItems/arrangeFieldNodeItems';
 import * as oldMount from '../loadFieldNodeAtMount/loadFieldNodeAtMount';
 import * as oldContext from '../utils/context/changeFieldNodeContext';
-import { SettlementRecord } from '../utils/operation/SettlementRecord';
+import { SettlementRecord } from '../publish/utils/record/SettlementRecord';
 import * as oldFormReset from '../utils/reset/resetFieldNodeForm';
 import * as oldSubtreeReset from '../utils/reset/resetFieldNodeSubtree';
 import * as oldFinish from '../utils/settlement/finishSettlement';
@@ -56,8 +56,8 @@ it('routes every public settlement family to exactly one writer of installed sou
       writes.push(
         new Error().stack
           ?.split('\n')
-          .find((line) => /utils\/operation\/[\w-]+\.ts/.test(line))
-          ?.match(/utils\/operation\/([\w-]+)\.ts/)?.[1] ?? 'unknown',
+          .find((line) => /commit\/utils\/state\/[\w-]+\.ts/.test(line))
+          ?.match(/commit\/utils\/state\/([\w-]+)\.ts/)?.[1] ?? 'unknown',
       );
     const set = vi.spyOn(sources, 'set').mockImplementation((slot, source) => {
       capture();

@@ -5,7 +5,7 @@ import { FormErrorCode } from '@/schema-form/errors';
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
 import { step } from '../../__tests__/step-reference/step';
 import { FieldNodeWriteKind, WriteOption } from '../../types/value';
-import { settleFieldNodeMount, settleFieldNodeValue } from '../settle';
+import { settleFieldNodeMount, settleFieldNodeValue } from '../entries';
 
 it('delivers a direct load failure after publishing the committed readings', () => {
   const schema = {

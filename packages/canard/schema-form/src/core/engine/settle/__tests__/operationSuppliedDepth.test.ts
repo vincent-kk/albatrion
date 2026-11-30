@@ -4,10 +4,10 @@ import { FormErrorCode } from '@/schema-form/errors';
 
 import { blueprint } from '../../blueprint';
 import { WriteOption } from '../../types/value';
-import { settle } from '../settle';
+import { operation as settle } from '../operation/operation';
 import type { ModelValue } from '../types/modelData';
-import { callerWrite } from '../utils/operation/callerWrite';
-import { createSettlementState } from '../utils/operation/createSettlementState';
+import { callerWrite } from '../utils/writes/callerWrite';
+import { createSettlementState } from '../operation/utils/state/createSettlementState';
 
 it.each([256, 257, 5000])(
   'bounds supplied recursive source expansion at field depth %i',

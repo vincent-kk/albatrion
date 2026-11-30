@@ -10,9 +10,9 @@ import {
   dispatchResetSubtree,
   dispatchSetValue,
 } from '../../write';
-import { settle } from '../settle';
-import { callerWrite } from '../utils/operation/callerWrite';
-import { createSettlementState } from '../utils/operation/createSettlementState';
+import { operation as settle } from '../operation/operation';
+import { callerWrite } from '../utils/writes/callerWrite';
+import { createSettlementState } from '../operation/utils/state/createSettlementState';
 
 it('handler public writes are refused', () => {
   const attempt = vi.fn();

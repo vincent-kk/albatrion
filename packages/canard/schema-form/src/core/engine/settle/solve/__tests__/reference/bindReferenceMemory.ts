@@ -4,7 +4,7 @@ import { declarations } from '../../../../__tests__/step-reference/declarations'
 import type { Field, State } from '../../../../__tests__/step-reference/types';
 import type { FieldMemory, MemoryByInstance } from '../../../types/fieldMemory';
 import type { ModelData } from '../../../types/modelData';
-import { isModelValue } from '../../../utils/operation/isModelValue';
+import { isModelValue } from '../../../utils/readings/isModelValue';
 
 /**
  * Rebind reference comparison keys to their authored schema positions.

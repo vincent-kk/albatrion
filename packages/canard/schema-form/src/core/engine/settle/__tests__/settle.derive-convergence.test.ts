@@ -11,7 +11,7 @@ import { engineModes } from '../../utils/cache/engineModes';
 import {
   settleFieldNodeMount as loadFieldNodeAtMount,
   settleFieldNodeBatch as writeFieldNode,
-} from '../settle';
+} from '../entries';
 import { runDeriveConvergenceCase } from './fixtures/runDeriveConvergenceCase';
 
 /** Each counterexample restores the switch installed by package setup. */

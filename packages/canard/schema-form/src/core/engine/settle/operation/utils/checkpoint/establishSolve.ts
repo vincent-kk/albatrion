@@ -1,0 +1,94 @@
+import type { InstanceId } from '../../../types/address';
+import type { FieldMemory } from '../../../types/fieldMemory';
+import type { SettlementState } from '../../../types/settlementState';
+import type { LineageCounts, SolveResult } from '../../../types/solve';
+import type { FieldSource } from '../../../types/sourceState';
+import type { AppliedWrite } from '../../../types/writeStep';
+import type { StoreOverlay } from '../../../utils/sources/StoreOverlay';
+import { EMPTY_FIELD_MEMORY } from '../../../utils/modelState/emptyFieldMemory';
+import { installRawSource } from '../../../utils/sources/installRawSource';
+import { readCausalLineage } from '../budget/readCausalLineage';
+import { rebindSourceSubtree } from '../arrays/rebindSourceSubtree';
+
+/**
+ * Install only the advances the completed Solve returned.
+ * @param state - Analysis and mounted configuration
+ * @param result - Completed solution with ordered allocation and derived effects
+ * @param sources - Writable version to advance after Solve returns
+ * @param memory - Working derived and interaction memories
+ * @param lineage - Counts of the operation's occurrences
+ * @param inheritedLineage - Counts inherited when each lifetime was created
+ * @param writes - Causes that supplied the previous step
+ * @returns Slot bindings indexed only for the advances handed back by Solve
+ */
+export function establishSolve(
+  state: SettlementState,
+  result: Extract<SolveResult, { kind: 'solved' }>,
+  sources: StoreOverlay<string, FieldSource>,
+  memory: StoreOverlay<InstanceId, FieldMemory>,
+  lineage: Map<InstanceId, LineageCounts>,
+  inheritedLineage: Map<InstanceId, LineageCounts>,
+  writes: readonly AppliedWrite[],
+): void {
+  const created = new Map<InstanceId, FieldSource>();
+  for (const advance of result.lineageAdvances) {
+    if (advance.kind === 'charged') {
+      const { instance, declaration } = advance.demand;
+      const current = new Map(lineage.get(instance));
+      current.set(
+        declaration,
+        Math.max(current.get(declaration) ?? 0, advance.count),
+      );
+      lineage.set(instance, current);
+      continue;
+    }
+    if (advance.kind === 'bound') {
+      const source =
+        created.get(advance.instance) ?? sources.get(advance.toSlot);
+      rebindSourceSubtree(sources, advance.fromSlot, advance.toSlot, source);
+      continue;
+    }
+    if (advance.kind === 'expanded') {
+      const source = sources.get(advance.slot);
+      if (source)
+        sources.set(advance.slot, { ...source, expandedRecursive: true });
+      continue;
+    }
+    const { source, demands, writeOrdinals } = advance.instance;
+    sources.set(source.slot, source);
+    created.set(source.instance, source);
+    const inherited = new Map<string, number>();
+    const causes = [
+      ...demands.map((rule) =>
+        readCausalLineage(lineage, inheritedLineage, rule),
+      ),
+      ...writeOrdinals.map((index) => writes[index]?.inheritedCounts),
+    ];
+    for (const counts of causes)
+      for (const [declaration, count] of counts ?? [])
+        if (count > (inherited.get(declaration) ?? 0))
+          inherited.set(declaration, count);
+    if (inherited.size > 0) {
+      lineage.set(source.instance, inherited);
+      inheritedLineage.set(source.instance, inherited);
+    }
+  }
+  for (const { instance, key, value } of result.derivedAdvance) {
+    const previous = memory.get(instance) ?? EMPTY_FIELD_MEMORY;
+    if (key !== undefined || previous.derivedKey !== undefined)
+      memory.set(instance, { ...previous, derivedKey: key });
+    if (value === undefined) continue;
+    const field = result.view.fields.get(instance);
+    if (!field) continue;
+    const source =
+      field.slot === undefined ? undefined : sources.get(field.slot);
+    const template = source && state.blueprint.nodes[source.template];
+    if (template && source)
+      installRawSource(
+        { sources, baseline: result.view, mode: 'replace' },
+        template,
+        source,
+        value,
+      );
+  }
+}

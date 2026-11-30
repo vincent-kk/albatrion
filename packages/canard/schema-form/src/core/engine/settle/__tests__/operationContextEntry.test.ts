@@ -8,7 +8,7 @@ import {
   dispatchMount,
   dispatchSetValue,
 } from '../../write';
-import { readFormState } from '../utils/operation/readFormState';
+import { readFormState } from '../publish/utils/record/readFormState';
 import * as priorSettlement from '../utils/settlement/finishSettlement';
 
 it('commits a context change through one operation and preserves an equal context reference', () => {

@@ -1,6 +1,6 @@
 import type { Commit } from '../types/commit';
 import type { DeclarationEvaluation } from '../types/settlementFailure';
-import { StoreOverlay } from '../utils/operation/StoreOverlay';
+import { StoreOverlay } from '../utils/sources/StoreOverlay';
 import { evaluateInteraction } from './utils/controls/evaluateInteraction';
 import { planSourceEdits } from './utils/sources/planSourceEdits';
 

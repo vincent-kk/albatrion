@@ -7,7 +7,7 @@ import type { BlueprintNode } from '../../../../blueprint';
 import type { FieldPath } from '../../../types/address';
 import type { ModelValue } from '../../../types/modelData';
 import type { FieldSource } from '../../../types/sourceState';
-import { isModelValue } from '../../../utils/operation/isModelValue';
+import { isModelValue } from '../../../utils/readings/isModelValue';
 
 /**
  * Transfer one reference slot without copying installed child payloads into its parent.

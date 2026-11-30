@@ -1,7 +1,7 @@
 import { isArray, isPlainObject } from '@winglet/common-utils/filter';
 
 import type { LoadProtection } from '../../../types/sourceState';
-import { isLoadScope } from '../../../utils/operation/isLoadScope';
+import { isLoadScope } from '../../../utils/loadProtection/isLoadScope';
 import type { ProjectedField } from '../../types/projectedField';
 
 /**

@@ -7,11 +7,11 @@ import {
   readPointerSegment,
 } from '@/schema-form/helpers/jsonPointer';
 
-import { fillProtectedValue } from '../../../utils/operation/fillProtectedValue';
-import { isLoadScope } from '../../../utils/operation/isLoadScope';
-import { isModelValue } from '../../../utils/operation/isModelValue';
-import { readOutput } from '../../../utils/operation/readOutput';
-import { readProtectedValue } from '../../../utils/operation/readProtectedValue';
+import { fillProtectedValue } from '../../../utils/loadProtection/fillProtectedValue';
+import { isLoadScope } from '../../../utils/loadProtection/isLoadScope';
+import { isModelValue } from '../../../utils/readings/isModelValue';
+import { readOutput } from '../../../utils/readings/readOutput';
+import { readProtectedValue } from '../../../utils/loadProtection/readProtectedValue';
 import type { BoundDerived } from '../../types/boundDerived';
 import type { DerivedResult } from '../../types/derivedResult';
 import type { ProjectedField } from '../../types/projectedField';

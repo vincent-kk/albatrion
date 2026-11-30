@@ -3,7 +3,7 @@ import { expect, it } from 'vitest';
 import { createDispatchTree } from '../../__tests__/fixtures/createDispatchTree';
 import { FieldNodeState } from '../../types/state';
 import { dispatchMount, dispatchSetState, dispatchSetValue } from '../../write';
-import { readFormState } from '../utils/operation/readFormState';
+import { readFormState } from '../publish/utils/record/readFormState';
 
 it('equal form states behave equally', () => {
   for (let seed = 0; seed < 200; seed++) {

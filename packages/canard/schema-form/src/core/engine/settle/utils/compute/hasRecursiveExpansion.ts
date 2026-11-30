@@ -4,7 +4,7 @@ import type { BlueprintNode, EffectiveSchema } from '../../../blueprint';
 import type { FieldNodeRecord } from '../../../record';
 import { getBlueprintDerived } from '../../../utils/cache/derivedRecords';
 import type { SettlementContext } from '../../types/settlement';
-import { SUPPLIED_RECURSIVE_DEPTH } from '../operation/suppliedRecursiveDepth';
+import { SUPPLIED_RECURSIVE_DEPTH } from '../loadProtection/suppliedRecursiveDepth';
 import { getRecursiveRelativeSpan } from './utils/getRecursiveRelativeSpan';
 
 /** Only the cycle verdict outlives the one-time graph traversal. */

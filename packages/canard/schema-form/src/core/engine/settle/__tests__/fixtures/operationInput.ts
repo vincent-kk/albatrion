@@ -10,7 +10,7 @@ import { WriteOption } from '../../../types/value';
 import type { ModelData } from '../../types/modelData';
 import type { SettlementInput } from '../../types/operation';
 import type { WriteTarget } from '../../types/write';
-import { callerWrite } from '../../utils/operation/callerWrite';
+import { callerWrite } from '../../utils/writes/callerWrite';
 
 /**
  * Translate only operation syntax, leaving every caller input intact.

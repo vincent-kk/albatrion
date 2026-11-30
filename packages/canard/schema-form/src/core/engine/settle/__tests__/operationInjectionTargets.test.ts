@@ -4,9 +4,9 @@ import { FormErrorCode } from '@/schema-form/errors';
 
 import { blueprint } from '../../blueprint';
 import { WriteOption } from '../../types/value';
-import { settle } from '../settle';
-import { callerWrite } from '../utils/operation/callerWrite';
-import { createSettlementState } from '../utils/operation/createSettlementState';
+import { operation as settle } from '../operation/operation';
+import { callerWrite } from '../utils/writes/callerWrite';
+import { createSettlementState } from '../operation/utils/state/createSettlementState';
 
 it.each(['load', 'write'] as const)(
   'refuses the complete handler return at its first undeclared destination during %s',

@@ -4,10 +4,10 @@ import type { InstanceId } from '../../../types/address';
 import type { CommitInput } from '../../../types/commit';
 import type { FieldMemory } from '../../../types/fieldMemory';
 import type { DeclarationEvaluation } from '../../../types/settlementFailure';
-import type { StoreOverlay } from '../../../utils/operation/StoreOverlay';
-import { EMPTY_FIELD_MEMORY } from '../../../utils/operation/emptyFieldMemory';
-import { evaluateCommitPredicate } from '../../../utils/operation/evaluateCommitPredicate';
-import { isWithinPath } from '../../../utils/operation/isWithinPath';
+import type { StoreOverlay } from '../../../utils/sources/StoreOverlay';
+import { EMPTY_FIELD_MEMORY } from '../../../utils/modelState/emptyFieldMemory';
+import { evaluateCommitPredicate } from './evaluateCommitPredicate';
+import { isWithinPath } from '../../../utils/readings/isWithinPath';
 
 /**
  * Evaluate commit interaction predicates and save only current attachment decisions.

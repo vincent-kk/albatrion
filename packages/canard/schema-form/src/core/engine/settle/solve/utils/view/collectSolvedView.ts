@@ -1,8 +1,8 @@
 import type { InstanceId, RuleInstance } from '../../../types/address';
 import type { SolveInput, SolveResult } from '../../../types/solve';
 import type { FieldReading, SolvedView } from '../../../types/solvedState';
-import { isWithinPath } from '../../../utils/operation/isWithinPath';
-import { readOutput } from '../../../utils/operation/readOutput';
+import { isWithinPath } from '../../../utils/readings/isWithinPath';
+import { readOutput } from '../../../utils/readings/readOutput';
 import type { EquationResult } from '../../types/equationResult';
 import type { ProjectedField } from '../../types/projectedField';
 import { canAllocateChildren } from './canAllocateChildren';

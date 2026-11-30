@@ -9,7 +9,7 @@ import { createTestTree } from '../../__tests__/fixtures/createTestTree';
 import {
   settleFieldNodeMount as loadFieldNodeAtMount,
   settleFieldNodeBatch as writeFieldNode,
-} from '../settle';
+} from '../entries';
 
 describe('settle descendant rebirth regression', () => {
   it('WRITE-029 rebirth of exited descendants starts derived from no previous value', () => {

@@ -1,5 +1,5 @@
 import type { FieldReading } from '../../../types/solvedState';
-import { isModelValue } from '../../../utils/operation/isModelValue';
+import { isModelValue } from '../../../utils/readings/isModelValue';
 import type { ProjectedField } from '../../types/projectedField';
 import { readSelectedControl } from '../selection/readSelectedControl';
 import { readSelectedDefault } from '../selection/readSelectedDefault';

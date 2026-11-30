@@ -2,7 +2,7 @@ import type { InstanceId } from '../../../types/address';
 import type { ModelValue } from '../../../types/modelData';
 import type { FieldReading } from '../../../types/solvedState';
 import type { FieldSource } from '../../../types/sourceState';
-import type { StoreOverlay } from '../../../utils/operation/StoreOverlay';
+import type { StoreOverlay } from '../../../utils/sources/StoreOverlay';
 
 /**
  * Restore the minimum space for departing children whose source survived.

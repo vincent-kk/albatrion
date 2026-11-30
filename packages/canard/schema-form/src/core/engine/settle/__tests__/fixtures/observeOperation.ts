@@ -1,15 +1,15 @@
 import { vi } from 'vitest';
 
 import * as reactions from '../../react/utils/injects/invokeInjectLayer';
-import { settle } from '../../settle';
+import { operation as settle } from '../../operation/operation';
 import * as solving from '../../solve/solve';
 import type { SettlementInput } from '../../types/operation';
 import type { SettlementState } from '../../types/settlementState';
 import type { AppliedWrite, WriteStep } from '../../types/writeStep';
-import * as firing from '../../utils/operation/applyFiringWrites';
-import * as applying from '../../utils/operation/applyStepWrite';
-import * as defaults from '../../utils/operation/keepDefaultMark';
-import { readWorkingValue } from '../../utils/operation/readWorkingValue';
+import * as firing from '../../operation/utils/writes/applyFiringWrites';
+import * as applying from '../../operation/utils/writes/applyStepWrite';
+import * as defaults from '../../operation/utils/checkpoint/keepDefaultMark';
+import { readWorkingValue } from '../../operation/utils/writes/readWorkingValue';
 
 /**
  * Observe what the engine actually applies without supplying any reference answers.

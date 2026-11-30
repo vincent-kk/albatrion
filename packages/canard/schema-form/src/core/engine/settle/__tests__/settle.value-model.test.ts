@@ -10,7 +10,7 @@ import {
   settleFieldNodeMount as loadFieldNodeAtMount,
   settleFieldNodeSubtreeReset as resetFieldNodeSubtree,
   settleFieldNodeBatch as writeFieldNode,
-} from '../settle';
+} from '../entries';
 import { collectRetainedSlotSources } from './fixtures/collectRetainedSlotSources';
 import { readInactiveValuesAt } from './fixtures/readInactiveValuesAt';
 import {

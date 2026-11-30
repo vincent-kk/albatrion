@@ -12,7 +12,7 @@ import {
   settleFieldNodeFormReset as resetFieldNodeForm,
   settleFieldNodeSubtreeReset as resetFieldNodeSubtree,
   settleFieldNodeBatch as writeFieldNode,
-} from '../settle';
+} from '../entries';
 import { readFieldNodeDefaultValue } from '../utils/loadValues/readFieldNodeDefaultValue';
 import { readRetainedSlotSource } from './fixtures/readRetainedSlotSource';
 import { setTestInteractionState } from './fixtures/setTestInteractionState';

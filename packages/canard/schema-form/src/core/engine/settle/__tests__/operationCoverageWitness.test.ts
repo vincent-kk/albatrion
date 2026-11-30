@@ -2,8 +2,8 @@ import { expect, it } from 'vitest';
 
 import { step } from '../../__tests__/step-reference/step';
 import { blueprint } from '../../blueprint';
-import { settle } from '../settle';
-import { createSettlementState } from '../utils/operation/createSettlementState';
+import { operation as settle } from '../operation/operation';
+import { createSettlementState } from '../operation/utils/state/createSettlementState';
 import { compareSettlementReading } from './fixtures/compareSettlementReading';
 import { observeOperation } from './fixtures/observeOperation';
 import { operationInput } from './fixtures/operationInput';

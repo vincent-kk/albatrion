@@ -11,7 +11,7 @@ import {
   settleFieldNodeFormReset as resetFieldNodeForm,
   settleFieldNodeSubtreeReset as resetFieldNodeSubtree,
   settleFieldNodeBatch as writeFieldNode,
-} from '../settle';
+} from '../entries';
 import { readInactiveValuesAt } from './fixtures/readInactiveValuesAt';
 import {
   hasRetainedSlotOwnSource,

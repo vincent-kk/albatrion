@@ -1,7 +1,7 @@
 import type { DeclarationKey } from '../../../types/address';
 import type { LineageCounts, SolveInput } from '../../../types/solve';
 import type { FieldSource } from '../../../types/sourceState';
-import { isWithinPath } from '../../../utils/operation/isWithinPath';
+import { isWithinPath } from '../../../utils/readings/isWithinPath';
 
 /**
  * Combine inherited charges coordinatewise for one current occurrence.

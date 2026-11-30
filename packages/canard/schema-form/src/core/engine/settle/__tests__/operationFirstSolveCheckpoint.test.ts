@@ -3,9 +3,9 @@ import { expect, it } from 'vitest';
 import { step } from '../../__tests__/step-reference/step';
 import type { State } from '../../__tests__/step-reference/types';
 import { blueprint } from '../../blueprint';
-import { settle } from '../settle';
-import { createSettlementState } from '../utils/operation/createSettlementState';
-import { snapshotSettlement } from '../utils/operation/snapshotSettlement';
+import { operation as settle } from '../operation/operation';
+import { createSettlementState } from '../operation/utils/state/createSettlementState';
+import { snapshotSettlement } from '../operation/utils/checkpoint/snapshotSettlement';
 import { compareSettlementReading } from './fixtures/compareSettlementReading';
 import { operationInput } from './fixtures/operationInput';
 

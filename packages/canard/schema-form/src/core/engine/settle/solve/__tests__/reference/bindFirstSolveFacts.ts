@@ -6,7 +6,7 @@ import type {
 } from '../../../../__tests__/step-reference/types';
 import type { LineageCounts, SolveInput } from '../../../types/solve';
 import type { FieldSource } from '../../../types/sourceState';
-import { isModelValue } from '../../../utils/operation/isModelValue';
+import { isModelValue } from '../../../utils/readings/isModelValue';
 import { collectSuppliedPaths } from './collectSuppliedPaths';
 import type { FirstSolveFacts } from './firstSolveFacts';
 import { indexReferenceDeclarations } from './indexReferenceDeclarations';

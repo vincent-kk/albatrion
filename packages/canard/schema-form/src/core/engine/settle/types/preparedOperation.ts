@@ -1,5 +1,5 @@
 import type { WriteOption } from '../../types/value';
-import type { StoreOverlay } from '../utils/operation/StoreOverlay';
+import type { StoreOverlay } from '../utils/sources/StoreOverlay';
 import type { FieldPath } from './address';
 import type { FormContext, ModelValue } from './modelData';
 import type { SettlementInput } from './operation';

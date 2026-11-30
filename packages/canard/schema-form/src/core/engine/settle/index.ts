@@ -7,7 +7,7 @@ export {
   settleFieldNodeFormReset as resetFieldNodeForm,
   settleFieldNodeSubtreeReset as resetFieldNodeSubtree,
   settleFieldNodeValue,
-} from './settle';
+} from './entries';
 export { assertVirtualWriteShape } from './utils/input/assertVirtualWriteShape';
 export { assertFieldNodeWritable } from './utils/dispose/assertFieldNodeWritable';
 export { disposeFieldNodeTree } from './utils/dispose/disposeFieldNodeTree';

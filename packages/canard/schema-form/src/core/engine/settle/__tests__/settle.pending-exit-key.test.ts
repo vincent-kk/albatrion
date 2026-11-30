@@ -10,7 +10,7 @@ import { createTestTree } from '../../__tests__/fixtures/createTestTree';
 import {
   settleFieldNodeMount as loadFieldNodeAtMount,
   settleFieldNodeBatch as writeFieldNode,
-} from '../settle';
+} from '../entries';
 import * as priming from '../utils/compute/primeHost';
 import { readRetainedSlotSource } from './fixtures/readRetainedSlotSource';
 

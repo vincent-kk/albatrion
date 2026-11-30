@@ -10,7 +10,7 @@ import type { Result, Schema } from '../../../__tests__/step-reference/types';
 import { indexReferenceDeclarations } from '../../solve/__tests__/reference/indexReferenceDeclarations';
 import type { SettlementOutcome } from '../../types/operation';
 import type { SettlementState } from '../../types/settlementState';
-import { readInstalledSource } from '../../utils/operation/readInstalledSource';
+import { readInstalledSource } from '../../utils/sources/readInstalledSource';
 import { compareOperationReports } from './compareOperationReports';
 
 /**

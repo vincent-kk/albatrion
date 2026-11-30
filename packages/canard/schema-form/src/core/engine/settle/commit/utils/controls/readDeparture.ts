@@ -7,8 +7,8 @@ import type { CommitInput } from '../../../types/commit';
 import type { ModelValue } from '../../../types/modelData';
 import type { DeclarationEvaluation } from '../../../types/settlementFailure';
 import type { FieldReading } from '../../../types/solvedState';
-import { evaluateCommitPredicate } from '../../../utils/operation/evaluateCommitPredicate';
-import { isModelValue } from '../../../utils/operation/isModelValue';
+import { evaluateCommitPredicate } from './evaluateCommitPredicate';
+import { isModelValue } from '../../../utils/readings/isModelValue';
 
 /**
  * Read an own departure decision against the preceding successful commit.

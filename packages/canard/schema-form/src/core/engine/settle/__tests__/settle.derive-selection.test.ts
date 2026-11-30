@@ -11,7 +11,7 @@ import { createTestTree } from '../../__tests__/fixtures/createTestTree';
 import {
   settleFieldNodeMount as loadFieldNodeAtMount,
   settleFieldNodeBatch as writeFieldNode,
-} from '../settle';
+} from '../entries';
 
 // filid:contract settle-derive-selection
 describe('active derive declarations', () => {

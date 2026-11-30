@@ -3,9 +3,9 @@ import { expect, it } from 'vitest';
 import { itemFolds } from '../../__tests__/step-reference/itemFolds';
 import { blueprint } from '../../blueprint';
 import { WriteOption } from '../../types/value';
-import { settle } from '../settle';
-import { callerWrite } from '../utils/operation/callerWrite';
-import { createSettlementState } from '../utils/operation/createSettlementState';
+import { operation as settle } from '../operation/operation';
+import { callerWrite } from '../utils/writes/callerWrite';
+import { createSettlementState } from '../operation/utils/state/createSettlementState';
 
 it('restores the caller source of an item fold live only in an intervening completed solution', () => {
   const numericInputs: unknown[] = [];
