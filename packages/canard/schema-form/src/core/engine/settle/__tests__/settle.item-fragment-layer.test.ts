@@ -127,7 +127,7 @@ describe('array item fragment layer', () => {
       ),
     ).toEqual([
       ['d', 'd'],
-      [undefined, undefined],
+      [null, null],
     ]);
   });
 
