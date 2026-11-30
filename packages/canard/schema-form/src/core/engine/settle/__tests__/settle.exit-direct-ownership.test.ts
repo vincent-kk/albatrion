@@ -10,10 +10,10 @@ afterEach(() => vi.restoreAllMocks());
 describe('direct exit-policy child ownership', () => {
   it.each([
     {
-      label: 'same-layer keep',
+      label: 'last fragment clears',
       fields: undefined,
       node: undefined,
-      keep: true,
+      keep: false,
     },
     { label: 'fields clear', fields: true, node: undefined, keep: false },
     { label: 'node keep', fields: true, node: false, keep: true },
