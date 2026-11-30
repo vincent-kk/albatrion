@@ -1,22 +1,26 @@
 import { isArray } from '@winglet/common-utils/filter';
 
 import type { ArrayOperation } from '../../../record';
+import type { ModelValue } from '../../types/modelData';
 import type { PreparedOperation } from '../../types/preparedOperation';
 import type { SettlementState } from '../../types/settlementState';
 import type { SourceEditor } from '../../types/sourceInstall';
 import { callerWrite } from './callerWrite';
+import { findTemplate } from './findTemplate';
 import { isModelValue } from './isModelValue';
 import { moveArraySources } from './moveArraySources';
+import { readInstalledSource } from './readInstalledSource';
 import { readPathValue } from './readPathValue';
+import { readSourceAt } from './readSourceAt';
 import type { ResolvedWritePath } from './resolveWritePath';
 import { splitSource } from './splitSource';
 import { writePath } from './writePath';
 
 /**
- * Stage an edit of a templated tail, moving installed source records rather than their outputs.
+ * Stage an array edit, keeping lifetimes only at destinations that admit their templates.
  * @param state - Prior caller-visible state and aligned snapshot
  * @param sources - Source edits in the caller checkpoint
- * @param binding - Array host with a declared repeated item
+ * @param binding - Array host with an admitted branch template
  * @param operation - Valid structural verb request
  * @param option - Effective write flags
  * @returns Remaining raw inputs, synchronous result, and updated snapshot
@@ -37,51 +41,90 @@ export function applyListEdit(
 > {
   const { template, source } = binding;
   const { path } = source;
-  const prefix = template.prefixItems?.length ?? 0;
   const extent = source.array?.length ?? 0;
-  const length = Math.max(prefix, extent);
+  const length = Math.max(template.prefixItems?.length ?? 0, extent);
   const snapshot = readPathValue(state.loadSnapshot, path);
-  const aligned = Array.from({ length }, (_, index) =>
+  const aligned: ModelValue[] = Array.from({ length }, (_, index) =>
     isArray(snapshot) ? snapshot[index] : undefined,
   );
-  const previous = readPathValue(state.baseline.output, path);
   const positions = Array.from({ length }, (_, index) => index);
   const writes: PreparedOperation['writes'][number][] = [];
+  const noChange = { writes, loadSnapshot: state.loadSnapshot };
+  if (
+    (operation.kind === 'clear' ||
+      operation.kind === 'pop' ||
+      operation.kind === 'remove') &&
+    (source.value === null || length === 0)
+  )
+    return noChange;
+  const extras = new Map(
+    source.array?.rawExtras.map(({ index, value }) => [index, value]),
+  );
+  const previous = readPathValue(state.baseline.output, path);
   let arrayResult: unknown;
+  let inserted: ModelValue;
   if (operation.kind === 'clear') {
-    if (length === prefix) return { writes, loadSnapshot: state.loadSnapshot };
-    positions.length = prefix;
-    aligned.length = prefix;
+    positions.length = 0;
+    aligned.length = 0;
   } else if (operation.kind === 'push' || operation.kind === 'insert') {
     const index = operation.kind === 'push' ? length : operation.index;
     if (
       !Number.isInteger(index) ||
-      index < prefix ||
+      index < 0 ||
       index > length ||
       !isModelValue(operation.value)
     )
-      return { writes, loadSnapshot: state.loadSnapshot, arrayResult: length };
+      return { ...noChange, arrayResult: length };
+    inserted = operation.value;
     positions.splice(index, 0, -1);
-    aligned.splice(index, 0, operation.value);
-    writes.push(
-      callerWrite({ path: [...path, index] }, operation.value, option),
-    );
+    aligned.splice(index, 0, inserted);
     arrayResult = positions.length;
   } else {
     const index = operation.kind === 'pop' ? length - 1 : operation.index;
-    if (!Number.isInteger(index) || index < prefix || index >= length)
-      return { writes, loadSnapshot: state.loadSnapshot };
+    if (!Number.isInteger(index) || index < 0 || index >= length)
+      return noChange;
     positions.splice(index, 1);
     aligned.splice(index, 1);
-    arrayResult = isArray(previous) ? previous[index] : undefined;
+    arrayResult = isArray(previous) ? previous[index] : extras.get(index);
   }
-  const mapping = new Map(positions.map((old, index) => [old, index]));
+  const mapping = new Map<number, number>();
+  const rawExtras: { index: number; value: ModelValue }[] = [];
+  const readTemplate = (index: number) =>
+    findTemplate(
+      template,
+      [...path, index],
+      source.slot,
+      state.sources,
+      state.baseline,
+    );
+  for (const [index, old] of positions.entries()) {
+    const oldTemplate = old < 0 ? undefined : readTemplate(old);
+    const target = [...path, index];
+    const destination = readTemplate(index);
+    if (old >= 0 && oldTemplate && destination?.id === oldTemplate.id) {
+      mapping.set(old, index);
+      continue;
+    }
+    const value =
+      old < 0
+        ? inserted
+        : oldTemplate
+          ? readInstalledSource(
+              state.sources,
+              state.baseline,
+              oldTemplate,
+              readSourceAt(state.sources, oldTemplate, [...path, old], source),
+            )
+          : extras.get(old);
+    if (destination) writes.push(callerWrite({ path: target }, value, option));
+    else rawExtras.push({ index, value });
+  }
   moveArraySources(sources, source, mapping);
   sources.set(source.slot, {
     ...splitSource(source),
     value: undefined,
     rawContainer: 'array',
-    array: { length: positions.length, rawExtras: [] },
+    array: { length: positions.length, rawExtras },
   });
   return {
     writes,

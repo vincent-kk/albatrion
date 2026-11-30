@@ -65,3 +65,30 @@ it('array entry moves held lifetimes with their sources and memory', () => {
     finish.mockRestore();
   }
 });
+
+it('shifts a fixed tuple prefix through its declared tail', () => {
+  const schema = {
+    type: 'array',
+    prefixItems: [
+      { type: 'string', title: 'first' },
+      { type: 'string', title: 'second' },
+    ],
+    items: { type: 'string', title: 'tail' },
+  } as const;
+  const { root } = createDispatchTree(schema);
+  dispatchMount(root, ['first', 'second', 'tail']);
+  const first = root.__childrenByName__?.['0'];
+  const second = root.__childrenByName__?.['1'];
+  const tail = root.__childrenByName__?.['2'];
+  if (!first || !second || !tail) throw Error('Expected all tuple records');
+
+  expect(dispatchInsert(root, 0, 'new')).toBe(4);
+  expect(root.__outputValue__).toEqual(['new', 'first', 'second', 'tail']);
+  expect(root.__childrenByName__?.['3']).toBe(tail);
+  expect(first.isDetached).toBe(true);
+  expect(second.isDetached).toBe(true);
+
+  expect(dispatchRemove(root, 0)).toBe('new');
+  expect(root.__outputValue__).toEqual(['first', 'second', 'tail']);
+  expect(root.__childrenByName__?.['2']).toBe(tail);
+});
