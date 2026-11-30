@@ -9,7 +9,13 @@ import type { BlueprintSchema } from '../../blueprint';
 import { WriteOption } from '../../types/value';
 import { engineModes } from '../../utils/cache/engineModes';
 import type { Validator } from '../../validation';
-import { dispatchMount, dispatchSetValue } from '../../write';
+import {
+  dispatchMount,
+  dispatchResetForm,
+  dispatchSetValue,
+  subscribeFieldNode,
+} from '../../write';
+import { settleFieldNodeMount } from '../entries';
 import { pinPresentReadings } from './fixtures/pinPresentReadings';
 import { runOnStepReference } from './fixtures/runOnStepReference';
 
@@ -132,6 +138,35 @@ describe('conditional branches selected at the first mount', () => {
       compileGuard: () => () => ++calls % 3 === 0,
     });
     pinPresentReadings({ ...readBranches(root), calls });
+  });
+
+  it('T12 a reused root and listener-triggered input cannot reuse mount preparation', () => {
+    runOnStepReference(
+      SCHEMA,
+      () => {
+        const root = mount(SCHEMA, createTestValidator());
+        let once = false;
+        subscribeFieldNode(root, () => {
+          if (once) return;
+          once = true;
+          dispatchSetValue(
+            root.__childrenByName__!.kind,
+            'a',
+            WriteOption.Overwrite,
+          );
+        });
+        dispatchSetValue(
+          root.__childrenByName__!.kind,
+          'b',
+          WriteOption.Overwrite,
+        );
+        settleFieldNodeMount(root, undefined, WriteOption.Overwrite);
+        dispatchResetForm(root, undefined, WriteOption.Overwrite, {
+          deferValidation: true,
+        });
+      },
+      { switches: switches() },
+    );
   });
 
   it('T10 pins public mount route entry with a required value', () => {
