@@ -30,9 +30,7 @@ export const resolvePositionFolds = (
     );
     if (index >= 0) return { index, ...position };
   }
-  const kept = folds.findIndex(
-    ({ isLive, bound }) => isLive && bound.slot === holder,
-  );
+  const kept = folds.findIndex(({ bound }) => bound.slot === holder);
   if (kept >= 0)
     return {
       index: kept,

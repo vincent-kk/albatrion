@@ -107,3 +107,28 @@ it('reads the fold whose kinds match the intersection of selected declarations',
     ],
   );
 });
+
+it('keeps an unselected holder live while other folds conflict', () => {
+  compareHistory(
+    ['string', 'number', 'boolean'],
+    [
+      {
+        input: {
+          kind: 'load',
+          value: { a: true, b: false, c: false, list: ['text'] },
+        },
+        path: [],
+      },
+      {
+        input: {
+          path: '',
+          value: { a: false, b: true, c: true, list: ['text'] },
+        },
+        path: [],
+      },
+      { input: { path: '/a', value: true }, path: ['a'] },
+      { input: { path: '/c', value: false }, path: ['c'] },
+      { input: { path: '/b', value: false }, path: ['b'] },
+    ],
+  );
+});
