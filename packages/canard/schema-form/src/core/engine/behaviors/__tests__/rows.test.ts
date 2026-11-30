@@ -49,8 +49,6 @@ const makeRecord = (
   },
   blueprintNode,
   __blueprintNode__: blueprintNode,
-  __isNullable__: false,
-  __schemaType__: blueprintNode.schemaType,
   __parent__: null,
   rootNode: undefined,
   name: '',

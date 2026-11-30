@@ -37,8 +37,6 @@ const makeRecord = (
   },
   blueprintNode: template,
   __blueprintNode__: template,
-  __isNullable__: template.isNullable,
-  __schemaType__: template.schemaType,
   __parent__: null,
   rootNode: undefined,
   name: '',

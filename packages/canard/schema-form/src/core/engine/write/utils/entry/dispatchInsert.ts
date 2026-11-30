@@ -3,7 +3,7 @@ import { settleFieldNodeItems, readArrayLength } from '../../../settle';
 import { captureChainError } from '../chain/captureChainError';
 import { enterFieldNodeChain } from '../chain/enterFieldNodeChain';
 import { exitFieldNodeChain } from '../chain/exitFieldNodeChain';
-import { refuseDetachedWrite } from '../report/refuseDetachedWrite';
+import { resolveHeldWriteNode } from '../report/resolveHeldWriteNode';
 
 /**
  * Insert into an array within the public entry chain; refused feedback does no work.
@@ -18,16 +18,17 @@ export const dispatchInsert = <Self extends FieldNodeRecord<Self>>(
   index: number,
   value?: unknown,
 ): number => {
-  if (refuseDetachedWrite(node)) return readArrayLength(node);
-  if (!enterFieldNodeChain(node)) return readArrayLength(node);
+  const current = resolveHeldWriteNode(node);
+  if (!current) return readArrayLength(node);
+  if (!enterFieldNodeChain(current)) return readArrayLength(current);
   try {
-    const length = settleFieldNodeItems(node, { kind: 'insert', index, value });
+    const length = settleFieldNodeItems(current, { kind: 'insert', index, value });
     if (typeof length === 'number') return length;
   } catch (error) {
-    if (node.rootNode.runtime.batchDepth) throw error;
-    captureChainError(node.rootNode.runtime, error);
+    if (current.rootNode.runtime.batchDepth) throw error;
+    captureChainError(current.rootNode.runtime, error);
   } finally {
-    exitFieldNodeChain(node);
+    exitFieldNodeChain(current);
   }
-  return readArrayLength(node);
+  return readArrayLength(current);
 };

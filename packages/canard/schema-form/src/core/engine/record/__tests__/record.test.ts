@@ -51,8 +51,6 @@ const makeRecord = (): FieldNodeRecord<PathNode> => {
     },
     blueprintNode,
     __blueprintNode__: blueprintNode,
-    __isNullable__: blueprintNode.isNullable,
-    __schemaType__: blueprintNode.schemaType,
     __parent__: null,
     rootNode: { path: '', depth: 0 },
     name: '',

@@ -1,0 +1,60 @@
+import { expect, it, vi } from 'vitest';
+
+import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
+import { FormWarningCode } from '@/schema-form/errors';
+
+import { step } from '../../../__tests__/step-reference/step';
+
+it('keeps a held write addressed to the same lifetime until that lifetime retires', () => {
+  const schema = {
+    type: 'object',
+    properties: { open: { type: 'boolean' }, numeric: { type: 'boolean' } },
+    allOf: [
+      {
+        controls: { active: './open && !./numeric' },
+        properties: { shared: { type: 'string' } },
+      },
+      {
+        controls: { active: './open && ./numeric' },
+        properties: { shared: { type: 'number' } },
+      },
+    ],
+  } as const;
+  const value = { open: true, numeric: false, shared: '7' };
+  const root = nodeFromJSONSchema({ jsonSchema: schema, defaultValue: value });
+  let reference = step(schema, undefined, { kind: 'load', value });
+  expect(root.outputValue).toEqual(reference.readings.get('')?.output);
+  const held = root.find('/shared');
+  const instance = reference.readings.get('/shared')?.instance;
+  if (!held || instance === undefined) throw Error('Expected a live field');
+
+  root.find('/numeric')!.setValue(true);
+  reference = step(schema, reference.state, { path: '/numeric', value: true });
+  expect(root.outputValue).toEqual(reference.readings.get('')?.output);
+
+  const warning = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  try {
+    held.setValue('8');
+    reference = step(schema, reference.state, { kind: 'setHeld', instance, value: '8' });
+    expect(root.outputValue).toEqual(reference.readings.get('')?.output);
+    expect(warning).not.toHaveBeenCalledWith(
+      FormWarningCode.DetachedNodeWrite,
+      expect.any(String),
+      { path: '/shared' },
+    );
+
+    root.find('/open')!.setValue(false);
+    reference = step(schema, reference.state, { path: '/open', value: false });
+    expect(root.outputValue).toEqual(reference.readings.get('')?.output);
+    held.setValue('9');
+    reference = step(schema, reference.state, { kind: 'setHeld', instance, value: '9' });
+    expect(root.outputValue).toEqual(reference.readings.get('')?.output);
+    expect(warning).toHaveBeenCalledExactlyOnceWith(
+      FormWarningCode.DetachedNodeWrite,
+      expect.any(String),
+      { path: '/shared' },
+    );
+  } finally {
+    warning.mockRestore();
+  }
+});

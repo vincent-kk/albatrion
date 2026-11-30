@@ -55,10 +55,6 @@ export interface FieldNodeRecord<Self> {
    * when that template selects the same behavior row; the behavior row never changes.
    */
   __blueprintNode__: BlueprintNode;
-  /** Storage of `schemaType`, the fixed types of `__blueprintNode__`. */
-  __schemaType__: Optional<BlueprintSchemaType>;
-  /** Storage of `isNullable`, the static nullability of `__blueprintNode__`. */
-  __isNullable__: boolean;
   /** Current structural parent, absent only at the root. */
   __parent__: Nullable<Self>;
   /** Live root, including when this node has detached. */

@@ -7,7 +7,6 @@ import type { PointerSegment } from '@/schema-form/helpers/jsonPointer';
 
 import type {
   BlueprintNode,
-  BlueprintSchemaType,
   EffectiveSchema,
 } from '../../engine';
 import {
@@ -155,10 +154,6 @@ export class FieldNode implements FieldNodeRecord<FieldNode> {
   private readonly __behavior__: Behavior<FieldNode>;
   /** Backing field for `blueprintNode`; publication rebinds it to the selected alternative of the same behavior row. */
   __blueprintNode__: BlueprintNode;
-  /** Backing field for `schemaType`, rebound with `__blueprintNode__`. */
-  __schemaType__: Optional<BlueprintSchemaType>;
-  /** Backing field for `isNullable`, rebound with `__blueprintNode__`. */
-  __isNullable__: boolean;
   /** Backing field for `rootNode`. */
   private readonly __rootNode__: FieldNode;
   /** Backing field for `runtime`. */
@@ -251,8 +246,6 @@ export class FieldNode implements FieldNodeRecord<FieldNode> {
     this.__pendingNonSettleDelivery__ = undefined;
     this.__behavior__ = behavior;
     this.__blueprintNode__ = blueprintNode;
-    this.__schemaType__ = blueprintNode.schemaType;
-    this.__isNullable__ = blueprintNode.isNullable;
     this.__rootNode__ = parent?.rootNode ?? this;
     this.__runtime__ = runtime;
     this.__depth__ = depth;
@@ -289,7 +282,7 @@ export class FieldNode implements FieldNodeRecord<FieldNode> {
   }
   /** JSON types the static declaration allows, fixed at analysis and undefined on virtual nodes; not the gated `jsonSchema.type`. */
   get schemaType() {
-    return this.__schemaType__;
+    return this.__blueprintNode__.schemaType;
   }
   /** Effective JSON Schema merged from the currently active declarations. */
   get jsonSchema() {
@@ -297,7 +290,7 @@ export class FieldNode implements FieldNodeRecord<FieldNode> {
   }
   /** Whether the fixed type permits null, through `type: [..., 'null']` or `nullable: true`. */
   get isNullable() {
-    return this.__isNullable__;
+    return this.__blueprintNode__.isNullable;
   }
 
   /** Whether this node is the root, the only node without a parent. */

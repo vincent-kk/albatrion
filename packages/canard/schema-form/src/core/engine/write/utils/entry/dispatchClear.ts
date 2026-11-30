@@ -3,7 +3,7 @@ import { settleFieldNodeItems } from '../../../settle';
 import { captureChainError } from '../chain/captureChainError';
 import { enterFieldNodeChain } from '../chain/enterFieldNodeChain';
 import { exitFieldNodeChain } from '../chain/exitFieldNodeChain';
-import { refuseDetachedWrite } from '../report/refuseDetachedWrite';
+import { resolveHeldWriteNode } from '../report/resolveHeldWriteNode';
 
 /** Array operation that empties the array. */
 const CLEAR_OPERATION: ArrayOperation = { kind: 'clear' };
@@ -17,15 +17,16 @@ const CLEAR_OPERATION: ArrayOperation = { kind: 'clear' };
 export const dispatchClear = <Self extends FieldNodeRecord<Self>>(
   node: Self,
 ): unknown => {
-  if (refuseDetachedWrite(node)) return;
-  if (!enterFieldNodeChain(node)) return;
+  const current = resolveHeldWriteNode(node);
+  if (!current) return;
+  if (!enterFieldNodeChain(current)) return;
   try {
-    return settleFieldNodeItems(node, CLEAR_OPERATION);
+    return settleFieldNodeItems(current, CLEAR_OPERATION);
   } catch (error) {
-    if (node.rootNode.runtime.batchDepth) throw error;
-    captureChainError(node.rootNode.runtime, error);
+    if (current.rootNode.runtime.batchDepth) throw error;
+    captureChainError(current.rootNode.runtime, error);
   } finally {
-    exitFieldNodeChain(node);
+    exitFieldNodeChain(current);
   }
   return undefined;
 };

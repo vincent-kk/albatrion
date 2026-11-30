@@ -22,8 +22,6 @@ export const bindSelectedTemplate = <Self extends FieldNodeRecord<Self>>(
   )
     return false;
   node.__blueprintNode__ = template;
-  node.__schemaType__ = template.schemaType;
-  node.__isNullable__ = template.isNullable;
   clearFieldNodeMemos(node);
   return true;
 };

@@ -54,8 +54,6 @@ export const createNode = (
     runtime,
     blueprintNode: template,
     __blueprintNode__: template,
-    __isNullable__: template.isNullable,
-    __schemaType__: template.schemaType,
     __parent__: parent,
     get rootNode() {
       return parent?.rootNode ?? this;

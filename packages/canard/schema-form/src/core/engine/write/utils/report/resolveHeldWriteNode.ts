@@ -5,20 +5,23 @@ import { deliverChainRecords } from './deliverChainRecords';
 import { refuseInactiveResolverWrite } from './refuseInactiveResolverWrite';
 
 /**
- * Refuse writes through a frozen lifetime before opening a public entry chain.
+ * Route a held write to its live presentation or refuse its retired lifetime.
  * The build supplies NODE_ENV for development-only warning delivery.
- * @param node - Reference whose `isDetached` flag describes its committed lifetime
+ * @param node - Held presentation record, possibly replaced since the caller found it
  * @param origin - Refused public entry operation
- * @returns Whether the write has no effect
+ * @returns The current record for the write, or absence when it was refused
  */
-export const refuseDetachedWrite = <Self extends FieldNodeRecord<Self>>(
+export const resolveHeldWriteNode = <Self extends FieldNodeRecord<Self>>(
   node: Self,
   origin: 'load' | 'write' = 'write',
-): boolean => {
-  if (!node.isDetached) return false;
+): Self | undefined => {
+  if (!node.isDetached) return node;
+  const { runtime } = node.rootNode;
+  const current = runtime.resolveSettlementWriteNode?.(node);
+  if (current) return current;
   if (node.rootNode.runtime.refuseSettlementCallbackWrite?.(node.path))
-    return true;
-  if (refuseInactiveResolverWrite(node, origin)) return true;
+    return undefined;
+  if (refuseInactiveResolverWrite(node, origin)) return undefined;
   if (process.env.NODE_ENV !== 'production') {
     const record: PendingFormErrorRecord = {
       level: 'warning',
@@ -28,10 +31,9 @@ export const refuseDetachedWrite = <Self extends FieldNodeRecord<Self>>(
       details: { path: node.path },
       origin,
     };
-    const { runtime } = node.rootNode;
     if (runtime.chainOccurrences)
       runtime.chainOccurrences.push({ kind: 'record', record });
     else deliverChainRecords(runtime, [record], undefined, false, origin);
   }
-  return true;
+  return undefined;
 };

@@ -3,7 +3,7 @@ import { settleFieldNodeItems } from '../../../settle';
 import { captureChainError } from '../chain/captureChainError';
 import { enterFieldNodeChain } from '../chain/enterFieldNodeChain';
 import { exitFieldNodeChain } from '../chain/exitFieldNodeChain';
-import { refuseDetachedWrite } from '../report/refuseDetachedWrite';
+import { resolveHeldWriteNode } from '../report/resolveHeldWriteNode';
 
 /**
  * Remove an array within the public entry chain; refused feedback does no work.
@@ -16,15 +16,16 @@ export const dispatchRemove = <Self extends FieldNodeRecord<Self>>(
   node: Self,
   index: number,
 ): unknown => {
-  if (refuseDetachedWrite(node)) return;
-  if (!enterFieldNodeChain(node)) return;
+  const current = resolveHeldWriteNode(node);
+  if (!current) return;
+  if (!enterFieldNodeChain(current)) return;
   try {
-    return settleFieldNodeItems(node, { kind: 'remove', index });
+    return settleFieldNodeItems(current, { kind: 'remove', index });
   } catch (error) {
-    if (node.rootNode.runtime.batchDepth) throw error;
-    captureChainError(node.rootNode.runtime, error);
+    if (current.rootNode.runtime.batchDepth) throw error;
+    captureChainError(current.rootNode.runtime, error);
   } finally {
-    exitFieldNodeChain(node);
+    exitFieldNodeChain(current);
   }
   return undefined;
 };

@@ -76,13 +76,11 @@ export const createPlainNode = (
     path: parent ? `${parent.path}/${escapedName}` : '',
     depth: parent ? parent.depth + 1 : 0,
     isRequired: false,
-    __isNullable__: template.isNullable,
     get isNullable() {
-      return this.__isNullable__;
+      return this.__blueprintNode__.isNullable;
     },
-    __schemaType__: template.schemaType,
     get schemaType() {
-      return this.__schemaType__;
+      return this.__blueprintNode__.schemaType;
     },
     __childrenByName__: template.strategy === 'branch' ? {} : null,
     children: template.strategy === 'branch' ? [] : null,
