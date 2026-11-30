@@ -58,7 +58,8 @@ export const readFoldProjection = (
     [],
     true,
   );
-  return binding.source.unboundItem || input.writtenItemFolds?.has(binding.source.slot)
-    ? { position, current, unbound: binding.source, value }
+  return binding.source.unboundItem ||
+    input.writtenItemFolds?.has(binding.source.slot)
+    ? { position, current, pendingInput: binding.source, value }
     : { position, current, slot: binding.source.slot, value };
 };

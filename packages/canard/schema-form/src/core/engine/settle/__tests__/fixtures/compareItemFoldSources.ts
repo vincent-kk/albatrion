@@ -3,9 +3,11 @@ import { expect } from 'vitest';
 import { itemFoldKey } from '../../../__tests__/step-reference/compileSchema/itemFoldKey';
 import type { FoldedSlot } from '../../../__tests__/step-reference/itemFoldState';
 import { keptSource } from '../../../__tests__/step-reference/keptSource';
+import { listFields } from '../../../__tests__/step-reference/listFields';
 import type { Field } from '../../../__tests__/step-reference/types';
-import { getItemEntries } from '../../../blueprint';
 import type { SettlementState } from '../../types/settlementState';
+import type { FieldSource } from '../../types/sourceState';
+import { itemPositionKey } from '../../utils/sources/itemPositionKey';
 import { readInstalledSource } from '../../utils/sources/readInstalledSource';
 import { sourceSlot } from '../../utils/sources/sourceSlot';
 
@@ -13,18 +15,31 @@ import { sourceSlot } from '../../utils/sources/sourceSlot';
  * Compare current and retained sources at each addressed array position by its independent kind keys.
  * @param state - Mounted engine after its own operation.
  * @param fields - Independently interpreted reference occurrences in parent-first order.
+ * @param rootSlot - Start at the mount root or at a retained item's binding.
+ * @param prefix - Address of an enclosing retained fold, for nested assertions.
  * @returns Printed addresses whose item sources were already compared.
  */
 export function compareItemFoldSources(
   state: SettlementState,
   fields: readonly Field[],
+  rootSlot = '',
+  prefix = '',
 ): ReadonlySet<string> {
   const compared = new Set<string>();
+  const byPosition = new Map<string, FieldSource[]>();
+  for (const source of state.sources.values()) {
+    const index = source.path.at(-1);
+    if (typeof index !== 'number' || source.parentSlot === undefined) continue;
+    const key = itemPositionKey(source.parentSlot, index);
+    const group = byPosition.get(key);
+    if (group) group.push(source);
+    else byPosition.set(key, [source]);
+  }
   const bindings = new Map<number, string>();
   for (const field of fields) {
     const parentSlot = field.parent && bindings.get(field.parent.slot.id);
     if (!field.parent) {
-      bindings.set(field.slot.id, '');
+      bindings.set(field.slot.id, rootSlot);
       continue;
     }
     if (parentSlot === undefined) continue;
@@ -38,33 +53,31 @@ export function compareItemFoldSources(
       );
       continue;
     }
-    const host = state.blueprint.nodes[parent.template];
-    if (!host) continue;
     const slot: FoldedSlot = field.slot;
     const fold = slot.itemFold;
-    const entries = getItemEntries(host, index);
-    const path = [...parent.path, index];
+    const candidates = byPosition.get(itemPositionKey(parentSlot, index)) ?? [];
     if (!fold) {
-      if (entries.length === 1)
-        bindings.set(slot.id, sourceSlot(path, entries[0].node.id, parentSlot));
+      const pending =
+        candidates.length === 1
+          ? candidates[0]
+          : candidates.find(({ unboundItem }) => unboundItem);
+      if (pending) bindings.set(slot.id, pending.slot);
       continue;
     }
     const actual = new Map<string, unknown>();
     const current: string[] = [];
-    for (const { node } of entries) {
+    const candidateSlots = new Map<string, string>();
+    for (const source of candidates) {
+      const node = state.blueprint.nodes[source.template];
       const types = node.schemaType;
       const key = itemFoldKey(
         types === undefined ? [] : typeof types === 'string' ? [types] : types,
       );
-      const binding = sourceSlot(path, node.id, parentSlot);
-      const source = state.sources.get(binding);
-      if (source?.isCurrentItemFold) current.push(key);
+      const binding = source.slot;
+      candidateSlots.set(key, binding);
+      if (source.isCurrentItemFold) current.push(key);
       if (key === fold.key) bindings.set(slot.id, binding);
-      actual.set(
-        key,
-        source &&
-          readInstalledSource(state.sources, state.baseline, node, source),
-      );
+      actual.set(key, readInstalledSource(state.sources, node, source));
     }
     const expected = new Map(
       [...fold.retained].map(([key, retained]) => [
@@ -73,12 +86,22 @@ export function compareItemFoldSources(
       ]),
     );
     expected.set(fold.key, keptSource(slot, true));
-    expect(current, field.path + ' current item fold').toEqual([fold.key]);
+    const address = prefix + field.path;
+    expect(current, address + ' current item fold').toEqual([fold.key]);
     for (const key of new Set([...actual.keys(), ...expected.keys()]))
-      expect(
-        actual.get(key),
-        field.path + ' source for item fold ' + key,
-      ).toEqual(expected.get(key));
+      expect(actual.get(key), address + ' source for item fold ' + key).toEqual(
+        expected.get(key),
+      );
+    for (const [key, retained] of fold.retained) {
+      const binding = candidateSlots.get(key);
+      if (binding !== undefined)
+        compareItemFoldSources(
+          state,
+          listFields(field.template, { ...slot, ...retained }),
+          binding,
+          address + ' (' + key + ')',
+        );
+    }
     compared.add(field.path);
   }
   return compared;

@@ -9,7 +9,7 @@ import { readInstalledSource } from '../../../utils/sources/readInstalledSource'
  * Read the value an inactive binding contributes to `inactiveValues`: a leaf's stored value
  * or a whole array. An object container contributes nothing of its own; its kept children are
  * listed instead, unless it stores a value that is not an object.
- * @param state - Committed store and the baseline that locates selected item folds
+ * @param state - Committed store holding current position bindings
  * @param template - Template the binding was installed for
  * @param source - Inactive binding
  * @returns The stored value to list, or undefined when the binding lists nothing itself
@@ -21,7 +21,7 @@ export function readInactiveSourceValue(
 ): unknown {
   if (template.kind === 'virtual') return undefined;
   if (source.rawContainer === 'array')
-    return readInstalledSource(state.sources, state.baseline, template, source);
+    return readInstalledSource(state.sources, template, source);
   const value = source.value;
   if (
     template.strategy === 'branch' &&

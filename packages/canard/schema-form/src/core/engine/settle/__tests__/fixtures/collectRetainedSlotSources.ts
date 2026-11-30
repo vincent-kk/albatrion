@@ -42,7 +42,6 @@ export const collectRetainedSlotSources = <Self extends FieldNodeRecord<Self>>(
           kind: getBlueprintNodeIdentity(template),
           source: readInstalledSource(
             state.sources,
-            state.baseline,
             template,
             source,
           ),

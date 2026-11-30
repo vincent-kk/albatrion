@@ -7,14 +7,13 @@ import type { PreparedOperation } from '../../../types/preparedOperation';
 import type { SettlementState } from '../../../types/settlementState';
 import type { SourceEditor } from '../../../types/sourceInstall';
 import { callerWrite } from '../../../utils/writes/callerWrite';
-import { findTemplate } from '../../../utils/sources/findTemplate';
 import { isModelValue } from '../../../utils/readings/isModelValue';
 import type { ArraySourceMove } from './moveArraySources';
 import { moveArraySources } from './moveArraySources';
 import { readArrayItemValue } from './readArrayItemValue';
 import { readInstalledSource } from '../../../utils/sources/readInstalledSource';
 import { readPathValue } from '../../../utils/readings/readPathValue';
-import { readSourceAt } from '../../../utils/sources/readSourceAt';
+import { readPositionBinding } from '../../../utils/sources/readPositionBinding';
 import type { ResolvedWritePath } from '../writes/resolveWritePath';
 import { splitSource } from '../../../utils/sources/splitSource';
 import { writePath } from '../writes/writePath';
@@ -62,14 +61,6 @@ export function applyListEdit(
   const extras = new Map(
     source.array?.rawExtras.map(({ index, value }) => [index, value]),
   );
-  const readTemplate = (index: number) =>
-    findTemplate(
-      template,
-      [...path, index],
-      source.slot,
-      state.sources,
-      state.baseline,
-    );
   let arrayResult: unknown;
   let inserted: ModelValue;
   if (operation.kind === 'clear') {
@@ -99,14 +90,17 @@ export function applyListEdit(
   const mapping = new Map<number, ArraySourceMove>();
   const rawExtras: { index: number; value: ModelValue }[] = [];
   for (const [index, old] of positions.entries()) {
-    const oldTemplate = old < 0 ? undefined : readTemplate(old);
+    const previous =
+      old < 0
+        ? undefined
+        : readPositionBinding(state.sources, template, source, old);
     const target = [...path, index];
-    const destination = readTemplate(index);
-    if (old >= 0 && oldTemplate && destination) {
+    const destinations = getItemEntries(template, index);
+    if (previous && destinations.length > 0) {
       const templates = new Set(
-        getItemEntries(template, index).map(({ node }) => node.id),
+        destinations.map(({ node }) => node.id),
       );
-      if (templates.has(oldTemplate.id)) {
+      if (templates.has(previous.entry.node.id)) {
         mapping.set(old, { index, templates });
         continue;
       }
@@ -114,15 +108,15 @@ export function applyListEdit(
     const value =
       old < 0
         ? inserted
-        : oldTemplate
+        : previous
           ? readInstalledSource(
               state.sources,
-              state.baseline,
-              oldTemplate,
-              readSourceAt(state.sources, oldTemplate, [...path, old], source),
+              previous.entry.node,
+              previous.source,
             )
           : extras.get(old);
-    if (destination) writes.push(callerWrite({ path: target }, value, option));
+    if (destinations.length > 0)
+      writes.push(callerWrite({ path: target }, value, option));
     else rawExtras.push({ index, value });
   }
   moveArraySources(sources, source, mapping);

@@ -59,7 +59,7 @@ export type SolveResult = Readonly<{
               readonly instance: CreatedInstance;
             }
           | {
-              /** The selected item fold adopts a supplied position's unbound source. */
+              /** The selected item fold adopts the position's supplied input. */
               readonly kind: 'bound';
               /** Slot holding the input before selection, even if it already is the selected slot. */
               readonly fromSlot: string;

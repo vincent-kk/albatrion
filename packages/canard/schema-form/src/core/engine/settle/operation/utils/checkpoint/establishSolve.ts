@@ -32,7 +32,6 @@ export function establishSolve(
   writes: readonly AppliedWrite[],
   itemWrites: Readonly<WriteStep['itemWrites']>,
 ): void {
-  const created = new Map<InstanceId, FieldSource>();
   for (const advance of result.lineageAdvances) {
     if (advance.kind === 'charged') {
       const { instance, declaration } = advance.demand;
@@ -50,14 +49,21 @@ export function establishSolve(
       continue;
     }
     if (advance.kind === 'bound') {
-      const source =
-        created.get(advance.instance) ?? sources.get(advance.toSlot);
+      const from = sources.get(advance.fromSlot);
+      const field = result.view.fields.get(advance.instance);
+      if (!from || !field) continue;
+      const destination = sources.get(advance.toSlot);
       rebindSourceSubtree(
         sources,
         state.blueprint,
         advance.fromSlot,
-        advance.toSlot,
-        source,
+        {
+          ...from,
+          slot: advance.toSlot,
+          template: destination?.template ?? field.template,
+          instance: advance.instance,
+          parent: field.parent,
+        },
         itemWrites.get(advance.fromSlot),
       );
       continue;
@@ -75,7 +81,6 @@ export function establishSolve(
     }
     const { source, demands, writeOrdinals } = advance.instance;
     sources.set(source.slot, source);
-    created.set(source.instance, source);
     const inherited = new Map<string, number>();
     const causes = [
       ...demands.map((rule) =>

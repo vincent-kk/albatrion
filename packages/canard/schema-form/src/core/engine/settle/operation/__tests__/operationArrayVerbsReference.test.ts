@@ -210,3 +210,56 @@ it('does not move an unfilled fixed position into the installed array extent', (
   });
   compareSettlementReading(state, actual, reference);
 });
+
+it.each(['insert', 'remove'] as const)(
+  'moves only the current fold source into a different fixed template on %s',
+  (verb) => {
+    const text = { type: 'string', default: 'held' };
+    const number = { type: 'number' };
+    const schema = {
+      type: 'object',
+      properties: {
+        a: { type: 'boolean' },
+        b: { type: 'boolean' },
+        list: {
+          type: 'array',
+          allOf: [
+            {
+              controls: { active: '../a' },
+              prefixItems: verb === 'insert' ? [text, number] : [number, text],
+            },
+            {
+              controls: { active: '../b' },
+              prefixItems: verb === 'insert' ? [number] : [number, number],
+            },
+          ],
+        },
+      },
+    };
+    const state = createSettlementState(blueprint(schema), {
+      disableAutomaticWrites: false,
+      unsetOnInactive: false,
+    });
+    const value = { a: false, b: true, list: verb === 'insert' ? [37] : [37, 37] };
+    const commands: Settlement[] = [
+      { kind: 'load', value },
+      { path: '/b', value: false },
+      { path: '/a', value: true },
+      verb === 'insert'
+        ? { kind: verb, path: '/list', index: 0, value: 'new' }
+        : { kind: verb, path: '/list', index: 0 },
+      { path: '/a', value: false },
+      { path: '/b', value: true },
+    ];
+    let previous: State | undefined;
+    for (const command of commands) {
+      const reference = step(schema, previous, command);
+      compareSettlementReading(
+        state,
+        settle(state, operationInput(command)),
+        reference,
+      );
+      previous = reference.state;
+    }
+  },
+);

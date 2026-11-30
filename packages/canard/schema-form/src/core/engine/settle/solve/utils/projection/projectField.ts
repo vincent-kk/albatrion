@@ -116,13 +116,13 @@ export const projectField = (
   const isLive =
     (parent?.isLive ?? true) &&
     selected.some(({ role }) => role === 'declaration');
-  const unbound = parent?.fold?.unbound;
+  const pendingInput = parent?.fold?.pendingInput;
   const source =
     isLive &&
-    !unbound?.isCurrentItemFold &&
-    unbound?.instance !== undefined &&
+    !pendingInput?.isCurrentItemFold &&
+    pendingInput?.instance !== undefined &&
     bound.instance === undefined
-      ? { ...bound, instance: unbound.instance }
+      ? { ...bound, instance: pendingInput.instance }
       : bound;
   const effective = mergeEffectiveSchema(
     template,
@@ -169,7 +169,7 @@ export const projectField = (
   const usesFoldInput =
     parent?.usesFoldInput === true ||
     (parent?.fold?.slot !== undefined && parent.fold.slot !== source.slot) ||
-    (unbound !== undefined && unbound.slot !== source.slot);
+    (pendingInput !== undefined && pendingInput.slot !== source.slot);
   const object = isPlainObject<ModelObject>(raw) ? raw : undefined;
   const array = isArray(raw) ? raw : undefined;
   const installedLength =

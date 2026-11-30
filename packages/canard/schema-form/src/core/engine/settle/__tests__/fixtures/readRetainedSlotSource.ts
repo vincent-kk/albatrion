@@ -74,7 +74,6 @@ export const readRetainedSlotSource = (
   )) {
     const value = readInstalledSource(
       state.sources,
-      state.baseline,
       template,
       source,
     );
@@ -97,7 +96,7 @@ export const hasRetainedSlotOwnSource = (
 ): boolean =>
   findKeptSources(root, path, token).some(({ state, source, template }) =>
     template.kind === 'array'
-      ? readInstalledSource(state.sources, state.baseline, template, source) !==
+      ? readInstalledSource(state.sources, template, source) !==
         undefined
       : source.value !== undefined || source.object !== undefined,
   );

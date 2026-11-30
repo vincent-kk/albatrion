@@ -1,7 +1,11 @@
-import { it } from 'vitest';
+import { expect, it } from 'vitest';
 
 import { step } from '../../../__tests__/step-reference/step';
-import type { Result, Schema, Value } from '../../../__tests__/step-reference/types';
+import type {
+  Result,
+  Schema,
+  Value,
+} from '../../../__tests__/step-reference/types';
 import { blueprint } from '../../../blueprint';
 import { WriteOption } from '../../../types/value';
 import { compareSettlementReading } from '../../__tests__/fixtures/compareSettlementReading';
@@ -168,7 +172,11 @@ it.each([false, true])(
   (nullable) => {
     const list = hiddenFolds.properties.list;
     compareHistory(
-      { open: true, numeric: true, list: nullable ? [undefined, undefined, 12] : [12] },
+      {
+        open: true,
+        numeric: true,
+        list: nullable ? [undefined, undefined, 12] : [12],
+      },
       [
         ...(nullable ? [] : [['numeric', false] as const]),
         ['open', false],
@@ -237,3 +245,69 @@ it('keeps a rejected handler return from supplying an entering fold', () =>
       ],
     },
   ));
+
+it('compares a retained fold even when its current position publishes the same output', () => {
+  const state = createSettlementState(blueprint(hiddenFolds), {
+    disableAutomaticWrites: false,
+    unsetOnInactive: false,
+  });
+  const value = { open: true, numeric: false, list: ['A'] };
+  const loaded = step(hiddenFolds, undefined, { kind: 'load', value });
+  compareSettlementReading(
+    state,
+    settle(state, {
+      kind: 'load',
+      scope: 'mount',
+      value,
+      option: WriteOption.None,
+    }),
+    loaded,
+  );
+  const reference = step(hiddenFolds, loaded.state, {
+    path: '/numeric',
+    value: true,
+  });
+  const actual = settle(state, {
+    kind: 'write',
+    write: callerWrite({ path: ['numeric'] }, true, WriteOption.None),
+  });
+  compareSettlementReading(state, actual, reference);
+  const retained = [...state.sources.values()].find(
+    (source) =>
+      source.path[0] === 'list' && source.path[1] === 0 && source.value === 'A',
+  );
+  if (!retained) throw Error('Expected the retained string fold');
+  state.sources.set(retained.slot, { ...retained, value: 'changed' });
+  expect(() => compareSettlementReading(state, actual, reference)).toThrow(
+    '/list/0 source for item fold string',
+  );
+});
+
+it.each([true, false])(
+  'keeps the selected fold of a position visited only by a middle solution (previously bound=%s)',
+  (open) =>
+    compareHistory(
+      { open, numeric: false, phase: 0, list: ['A'] },
+      [
+        ['open', false],
+        ['root', { open: false, numeric: false, phase: 1 }],
+      ],
+      {
+        ...hiddenFolds,
+        properties: {
+          ...hiddenFolds.properties,
+          phase: {
+            type: 'number',
+            controls: {
+              injectTo: (value: unknown) => {
+                if (value === 1)
+                  return { '/open': true, '/numeric': true, '/phase': 2 };
+                if (value === 2) return { '/open': false };
+                return undefined;
+              },
+            },
+          },
+        },
+      },
+    ),
+);

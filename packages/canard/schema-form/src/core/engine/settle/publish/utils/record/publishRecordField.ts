@@ -62,7 +62,7 @@ export function publishRecordField<Self extends FieldNodeRecord<Self>>(
     source?.rawContainer === 'object'
       ? source.object
       : source?.rawContainer === 'array' && template
-        ? readInstalledSource(state.sources, state.baseline, template, source)
+        ? readInstalledSource(state.sources, template, source)
         : source?.value;
   const arrayEntries = source?.array?.rawExtras;
   const objectEntries = source?.object;

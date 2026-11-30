@@ -8,6 +8,7 @@ import { StoreOverlay } from '../../../utils/sources/StoreOverlay';
 import { installRawSource } from '../../../utils/sources/installRawSource';
 import { readPathValue } from '../../../utils/readings/readPathValue';
 import { readDeparture } from '../controls/readDeparture';
+import { readRestorationSource } from './readRestorationSource';
 import { retainDepartureContainers } from './retainDepartureContainers';
 import { shouldRestoreCallerSource } from './shouldRestoreCallerSource';
 
@@ -28,18 +29,29 @@ export function planSourceEdits(
     const { instance, slot } = source;
     if (instance !== undefined) sources.set(instance, source);
     if (shouldRestoreCallerSource(input, source)) {
-      const before = input.callerSources.get(slot);
-      if (before !== source)
+      const before = readRestorationSource(input, source);
+      if (before !== source) {
+        const retained: FieldSource = before ?? {
+          slot,
+          template: source.template,
+          path: source.path,
+          parentSlot: source.parentSlot,
+          value: undefined,
+        };
+        const {
+          isCurrentItemFold: _entryFold,
+          unboundItem: _entryUnbound,
+          ...restored
+        } = retained;
         edits.set(slot, {
-          source: before ?? {
-            slot,
-            template: source.template,
-            path: source.path,
-            parentSlot: source.parentSlot,
-            value: undefined,
+          source: {
+            ...restored,
+            ...(source.isCurrentItemFold && { isCurrentItemFold: true }),
+            ...(source.unboundItem && { unboundItem: true }),
           },
           reason: 'restoreCallerSource',
         });
+      }
     } else if (
       instance !== undefined &&
       typeof source.path.at(-1) === 'number'
@@ -100,7 +112,10 @@ export function planSourceEdits(
     departures.set(reading.instance, decision);
     if (decision === null) continue;
     written.add(source.slot);
-    const host = reading.parent === undefined ? undefined : input.baseline.fields.get(reading.parent);
+    const host =
+      reading.parent === undefined
+        ? undefined
+        : input.baseline.fields.get(reading.parent);
     installRawSource(
       {
         sources: view,

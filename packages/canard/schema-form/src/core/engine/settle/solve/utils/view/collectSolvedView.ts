@@ -145,10 +145,10 @@ export const collectSolvedView = (
     const fold = field.fold;
     if (field.isLive && fold && !selectedFoldPositions.has(fold.position)) {
       selectedFoldPositions.add(fold.position);
-      if (fold.unbound)
+      if (fold.pendingInput)
         lineageAdvances.push({
           kind: 'bound',
-          fromSlot: fold.unbound.slot,
+          fromSlot: fold.pendingInput.slot,
           toSlot: source.slot,
           instance,
         });

@@ -61,7 +61,7 @@ export function compareSettlementReading(
         ? source.object
         : source &&
             template &&
-            readInstalledSource(state.sources, state.baseline, template, source),
+            readInstalledSource(state.sources, template, source),
       path + ' live source',
     ).toEqual(reading.keptSource);
   }
@@ -117,7 +117,6 @@ export function compareSettlementReading(
             template &&
             readInstalledSource(
               state.sources,
-              state.baseline,
               template,
               source,
             ),

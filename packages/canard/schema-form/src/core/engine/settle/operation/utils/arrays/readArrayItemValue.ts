@@ -5,9 +5,8 @@ import type { ModelValue } from '../../../types/modelData';
 import type { SettlementState } from '../../../types/settlementState';
 import type { FieldSource } from '../../../types/sourceState';
 import { readPathValue } from '../../../utils/readings/readPathValue';
-import { findTemplate } from '../../../utils/sources/findTemplate';
 import { readInstalledSource } from '../../../utils/sources/readInstalledSource';
-import { readSourceAt } from '../../../utils/sources/readSourceAt';
+import { readPositionBinding } from '../../../utils/sources/readPositionBinding';
 
 /**
  * Read the value an array verb returns for one position of its host, the one definition pop, remove and update share.
@@ -26,14 +25,13 @@ export function readArrayItemValue(
   index: number,
 ): ModelValue {
   const { sources, baseline } = state;
-  const path = [...host.path, index];
-  const item = findTemplate(template, path, host.slot, sources, baseline);
+  const item = readPositionBinding(sources, template, host, index);
   if (item) {
-    const child = readSourceAt(sources, item, path, host);
+    const child = item.source;
     const retained =
       child.instance !== undefined && baseline.fields.has(child.instance)
         ? undefined
-        : readInstalledSource(sources, baseline, item, child);
+        : readInstalledSource(sources, item.entry.node, child);
     if (retained !== undefined) return retained;
   }
   const published = readPathValue(baseline.output, host.path);
