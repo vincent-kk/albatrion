@@ -33,6 +33,11 @@ export function recordBinding<Self extends FieldNodeRecord<Self>>(
       node: template,
       declarations: template.declarations,
       hostPath: parent.path,
+      templateGates: new Map(
+        template.declarations.flatMap(({ gates }) =>
+          gates.map((gate) => [gate, gate] as const),
+        ),
+      ),
     }
   );
 }

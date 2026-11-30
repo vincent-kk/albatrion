@@ -6,9 +6,12 @@ import { getItemSchemaPath } from './getItemSchemaPath';
 
 /**
  * Bind every authored fold candidate to an array slot without creating runtime nodes.
+ * Bindings keep the template's own paths and gates; the edge's `templateGates`, built with the
+ * template, carries those gates to this host.
  * @param template - Analyzed array template with prefix or common item blueprints
  * @param index - Nonnegative array position whose binding is requested
- * @returns Immutable bindings in authored candidate order, empty for undeclared slots
+ * @returns Immutable bindings in authored candidate order, empty for undeclared slots; throws when
+ *   a candidate has no gate correspondence, a broken construction invariant
  */
 export const getItemEntries = (
   template: BlueprintNode,
@@ -26,11 +29,19 @@ export const getItemEntries = (
   }
   if (index in entries) return entries[index];
   const first = template.prefixItems?.[index] ?? template.item;
-  const candidates = template.prefixItems?.[index]
-    ? (template.prefixItemCandidates?.[index] ?? [template.prefixItems[index]])
+  const isPrefix = template.prefixItems?.[index] !== undefined;
+  const candidates = isPrefix
+    ? (template.prefixItemCandidates?.[index] ?? [first])
     : (template.itemCandidates ?? (first ? [first] : []));
+  const gates = isPrefix
+    ? template.prefixItemGates?.[index]
+    : template.itemGates;
   const result: BlueprintChildEntry[] = [];
-  for (const node of candidates) {
+  for (let candidate = 0; candidate < candidates.length; candidate++) {
+    const node = candidates[candidate];
+    const templateGates = gates?.[candidate];
+    if (!node || !templateGates)
+      throw new Error('An item candidate must have its edge gates');
     const name = '' + index;
     const schemaPath = getItemSchemaPath(template, index, node);
     const declarations = [];
@@ -60,6 +71,8 @@ export const getItemEntries = (
       node,
       hostPath: template.path,
       declarations,
+      templateGates,
+      isTemplateBound: true as const,
     };
     if (process.env.NODE_ENV !== 'production') {
       Object.freeze(declarations);

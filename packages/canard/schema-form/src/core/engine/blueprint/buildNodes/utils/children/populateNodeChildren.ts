@@ -25,6 +25,7 @@ import { throwBlueprintError } from '../../../utils/diagnostics/throwBlueprintEr
 import { createBlueprintGate } from '../gates/createBlueprintGate';
 import { appendChildEntries } from './appendChildEntries';
 import { assertAddressableName } from './assertAddressableName';
+import { bindEdgeGates } from './bindEdgeGates';
 import { hasLeafTemplate } from './hasLeafTemplate';
 import { populateVirtualNodes } from './populateVirtualNodes';
 
@@ -304,25 +305,39 @@ export const populateNodeChildren = (
     );
   }
   if (itemInputs.length) {
-    const candidates = build(
-      context,
-      itemInputs,
-      joinPointer([
-        ...parsePointerSegments(node.path),
-        PointerOperator.Wildcard,
-      ]),
-    );
+    const itemPath = joinPointer([
+      ...parsePointerSegments(node.path),
+      PointerOperator.Wildcard,
+    ]);
+    const candidates = build(context, itemInputs, itemPath);
     node.item = candidates[0];
     if (!context.hasLeafItems)
       context.hasLeafItems = hasLeafTemplate(candidates);
     if (candidates.length > 1) node.itemCandidates = candidates;
+    node.itemGates = mapArray(
+      candidates,
+      (child) =>
+        bindEdgeGates(child, itemPath, itemInputs, context.declarationInputs)
+          .templateGates,
+    );
   }
 
   if (tuples.size) {
-    const candidates = mapArray(
-      [...tuples].sort(([a], [b]) => a - b),
-      ([index, inputs]) =>
-        build(context, inputs, appendSegment(node.path, index)),
+    const positions = [...tuples].sort(([a], [b]) => a - b);
+    const candidates = mapArray(positions, ([index, inputs]) =>
+      build(context, inputs, appendSegment(node.path, index)),
+    );
+    node.prefixItemGates = mapArray(positions, ([index, inputs], position) =>
+      mapArray(
+        candidates[position],
+        (child) =>
+          bindEdgeGates(
+            child,
+            appendSegment(node.path, index),
+            inputs,
+            context.declarationInputs,
+          ).templateGates,
+      ),
     );
     node.prefixItems = mapArray(candidates, (items) => items[0]);
     for (let index = 0; index < candidates.length; index++)
@@ -340,6 +355,11 @@ export const populateNodeChildren = (
     if (hasPrefixCandidates) node.prefixItemCandidates = candidates;
   }
   if (process.env.NODE_ENV !== 'production') {
+    if (node.itemGates) Object.freeze(node.itemGates);
+    if (node.prefixItemGates) {
+      for (const gates of node.prefixItemGates) Object.freeze(gates);
+      Object.freeze(node.prefixItemGates);
+    }
     if (node.itemCandidates) Object.freeze(node.itemCandidates);
     if (node.prefixItemCandidates) {
       for (const candidates of node.prefixItemCandidates)

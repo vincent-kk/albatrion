@@ -24,7 +24,6 @@ import { readSelectedControl } from '../selection/readSelectedControl';
 import { readSelectedOptions } from '../selection/readSelectedOptions';
 import { readSelectedTypes } from '../selection/readSelectedTypes';
 import { readVirtualMemberDeclarations } from '../selection/readVirtualMemberDeclarations';
-import { restoreOwnGate } from '../selection/restoreOwnGate';
 import { selectDeclarations } from '../selection/selectDeclarations';
 import { readFieldSource } from '../source/readFieldSource';
 import { readFoldProjection } from '../source/readFoldProjection';
@@ -86,29 +85,29 @@ export const projectField = (
   const name = path.at(-1);
   const pointer =
     name === undefined ? '' : appendSegment(parent?.pointer ?? '', name);
-  const own = (entry?.declarations ?? template.declarations).map(
-    restoreOwnGate,
-  );
-  const authored =
+  const own = entry?.declarations ?? template.declarations;
+  const controls =
     parent && name !== undefined
-      ? [
-          ...own,
-          ...readChildControlDeclarations(
-            parent.declarations,
-            parent.pointer,
-            own,
-            name,
-          ),
-        ]
-      : own;
+      ? readChildControlDeclarations(
+          parent.declarations,
+          parent.pointer,
+          own,
+          name,
+        )
+      : EMPTY_ARRAY;
   const frame: GateFrame = {
     pointer,
-    addresses: new Set(authored.map(({ path }) => path)),
+    addresses: new Set(own.map(({ path }) => path)),
     entry,
     parent: parent?.frame,
   };
   const declarations = [
-    ...authored.map((declaration) => ({ ...declaration, frame })),
+    ...own.map((declaration) => ({ ...declaration, frame })),
+    // Controls an owner declares for this child carry the owner's gates, bound where the owner is.
+    ...controls.map((declaration) => ({
+      ...declaration,
+      frame: parent?.frame,
+    })),
     ...(parent?.groups?.length && typeof name === 'string'
       ? readVirtualMemberDeclarations(
           parent.groups,

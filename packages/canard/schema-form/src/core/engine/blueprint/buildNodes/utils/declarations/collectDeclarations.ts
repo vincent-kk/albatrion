@@ -73,23 +73,7 @@ export const collectDeclarations = (
   if (input.gates.length || input.context === 'declaration')
     context.capabilities.isBranchless = false;
   const gates: BlueprintGate[] = input.gates.slice();
-  let matches = schema.controls?.active !== undefined;
-  if (matches) {
-    let hasInvalidSchemaType = false;
-    for (let index = 0, count = gates.length; index < count; index++) {
-      const gate = gates[index];
-
-      if (
-        gate.schemaPath ===
-        appendSegment(appendSegment(input.schemaPath, 'controls'), 'active')
-      ) {
-        hasInvalidSchemaType = true;
-        break;
-      }
-    }
-    matches = !hasInvalidSchemaType;
-  }
-  if (matches) {
+  if (schema.controls?.active !== undefined) {
     gates.push(
       createBlueprintGate({
         kind: 'active',
@@ -117,21 +101,18 @@ export const collectDeclarations = (
       )
         break;
       const targetSchema = readSchemaObject(target.schema);
-      if (targetSchema.controls?.active !== undefined) {
-        const schemaPath = appendSegment(
-          appendSegment(target.schemaPath, 'controls'),
-          'active',
+      if (targetSchema.controls?.active !== undefined)
+        gates.push(
+          createBlueprintGate({
+            kind: 'active',
+            schemaPath: appendSegment(
+              appendSegment(target.schemaPath, 'controls'),
+              'active',
+            ),
+            hostPath: path,
+            condition: targetSchema.controls.active,
+          }),
         );
-        if (!gates.some((gate) => gate.schemaPath === schemaPath))
-          gates.push(
-            createBlueprintGate({
-              kind: 'active',
-              schemaPath,
-              hostPath: path,
-              condition: targetSchema.controls.active,
-            }),
-          );
-      }
       if (typeof targetSchema.$ref !== 'string') break;
       (references ??= new Set()).add(target.schemaPath);
       reference = targetSchema.$ref;
