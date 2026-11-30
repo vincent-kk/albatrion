@@ -48,12 +48,14 @@ describe('settle value equivalence', () => {
       FieldNodeWriteKind.CallerReplace,
       WriteOption.Overwrite,
     );
+    const published = root.source;
     writeFieldNode(
       root,
       { nested: { value: 1 } },
       FieldNodeWriteKind.CallerReplace,
       WriteOption.Overwrite,
     );
-    expect(root.source).toBe(first);
+    expect(root.source).toEqual(first);
+    expect(root.source).toBe(published);
   });
 });

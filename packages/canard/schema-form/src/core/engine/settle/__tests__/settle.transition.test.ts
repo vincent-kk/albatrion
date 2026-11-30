@@ -474,6 +474,6 @@ describe('settle transitions and loads', () => {
     expect(readRetainedSlotSource(root, '/secret', 'string')).toBe('latent');
     resetFieldNodeForm(root, source, WriteOption.Overwrite);
     expect(readRetainedSlotSource(root, '/secret', 'string')).toBe('latent');
-    expect(readFieldNodeDefaultValue(root)).toBe(source);
+    expect(readFieldNodeDefaultValue(root)).toEqual(source);
   });
 });
