@@ -60,7 +60,9 @@ export function installRawSource(
         installRawSource(context, node, child, value[name]);
       else if (
         clearOmissions &&
-        (wasLive || (context.resetsScope && sources.has(child.slot)))
+        (wasLive ||
+          context.wasSuppliedInStep?.(child) ||
+          (context.resetsScope && sources.has(child.slot)))
       )
         installRawSource(context, node, child, undefined);
     }
@@ -111,7 +113,11 @@ export function installRawSource(
     const child = readSourceAt(sources, node, [...source.path, name], source);
     const wasLive =
       child.instance !== undefined && baseline.fields.has(child.instance);
-    if (wasLive || (context.resetsScope && sources.has(child.slot)))
+    if (
+      wasLive ||
+      context.wasSuppliedInStep?.(child) ||
+      (context.resetsScope && sources.has(child.slot))
+    )
       installRawSource(context, node, child, undefined);
   }
 }

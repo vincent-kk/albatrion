@@ -22,6 +22,7 @@ export const collectInjects: CollectInjects = (seen, view) => {
     .sort(compareReactionOrder);
   return {
     firings: firing.map(({ rule }) => rule),
-    collectWrites: () => invokeInjectLayer(firing, view.fields),
+    collectWrites: (run, apply) =>
+      invokeInjectLayer(firing, view.fields, run, apply),
   };
 };

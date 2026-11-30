@@ -37,4 +37,9 @@ export interface SettlementState {
   nextInstance: InstanceId;
   /** Last addresses for retired references that can still issue a public call. */
   readonly retired: Map<InstanceId, FieldPath>;
+  /**
+   * Operation-local guard for a running handler or resolver.
+   * @param path - First public write attempted in this invocation
+   */
+  refuseCallbackWrite?: (path: string) => void;
 }

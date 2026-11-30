@@ -163,7 +163,9 @@ export const projectField = (
   const discoverChildren =
     template.strategy === 'branch' &&
     template.kind !== 'virtual' &&
-    !isDeferred;
+    !isDeferred &&
+    (state.input.suppliedDepthLimit === undefined ||
+      path.length < state.input.suppliedDepthLimit);
   const children: ProjectedField[] = discoverChildren
     ? template.childEntries.map((child) =>
         projectField(

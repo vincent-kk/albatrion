@@ -4,6 +4,7 @@ import type { BlueprintNode, EffectiveSchema } from '../../../blueprint';
 import type { FieldNodeRecord } from '../../../record';
 import { getBlueprintDerived } from '../../../utils/cache/derivedRecords';
 import type { SettlementContext } from '../../types/settlement';
+import { SUPPLIED_RECURSIVE_DEPTH } from '../operation/suppliedRecursiveDepth';
 import { getRecursiveRelativeSpan } from './utils/getRecursiveRelativeSpan';
 
 /** Only the cycle verdict outlives the one-time graph traversal. */
@@ -92,7 +93,7 @@ export const hasRecursiveExpansion = <Self extends FieldNodeRecord<Self>>(
   schema?: EffectiveSchema,
   hosts?: ReadonlySet<Self>,
 ): boolean => {
-  if (parent.depth >= 256) return true;
+  if (parent.depth >= SUPPLIED_RECURSIVE_DEPTH) return true;
   if (input !== undefined) return false;
   const analysis = parent.runtime.blueprint;
   let cyclic = getBlueprintDerived<'recursiveExpansion', boolean>(

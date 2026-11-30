@@ -1,4 +1,5 @@
 import type { Blueprint } from '../../../blueprint';
+import { isCanonicalArrayIndex } from '../../../utils/paths/isCanonicalArrayIndex';
 import type { FieldPath } from '../../types/address';
 import type { ModelValue } from '../../types/modelData';
 import type { SolvedBaseline } from '../../types/solvedState';
@@ -69,7 +70,7 @@ export function resolveWritePath(
  * @returns Valid nonnegative index, or absence for a refused name
  */
 function readArrayIndex(token: string | number): number | undefined {
-  if (typeof token === 'string' && !/^(0|[1-9][0-9]*)$/.test(token))
+  if (typeof token === 'string' && !isCanonicalArrayIndex(token))
     return undefined;
   const index = Number(token);
   return Number.isSafeInteger(index) && index >= 0 && index < 2 ** 32 - 1

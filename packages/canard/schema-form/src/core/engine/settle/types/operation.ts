@@ -2,7 +2,7 @@ import type { FormWarningCode, SchemaFormError } from '@/schema-form/errors';
 
 import type { ArrayOperation } from '../../record';
 import type { WriteOption } from '../../types/value';
-import type { FieldPath, InstanceId } from './address';
+import type { FieldPath, InstanceId, RuleInstance } from './address';
 import type { ModelData, ModelValue } from './modelData';
 import type { BudgetFailure, DeclarationEvaluation } from './settlementFailure';
 import type { PublishedReadings } from './solvedState';
@@ -77,6 +77,26 @@ export type SettlementInput =
 
 /** A surviving declaration failure or the budget error at one ordered boundary. */
 type SettlementReport =
+  | {
+      /** The caller supplied a new recursive field beyond the implementation limit. */
+      readonly kind: 'recursiveShape';
+      /** Reported structural failure, separate from the reaction budget. */
+      readonly error: SchemaFormError;
+    }
+  | {
+      /** A charged handler tried to invoke a public write. */
+      readonly kind: 'handlerWriteRefused';
+      /** Authored handler occurrence that attempted the public write. */
+      readonly rule: RuleInstance;
+      /** First refused write's canonical data address. */
+      readonly path: string;
+    }
+  | {
+      /** A departure resolver tried to invoke a public write. */
+      readonly kind: 'resolverWriteRefused';
+      /** First refused write's canonical address. */
+      readonly path: string;
+    }
   | {
       /** Latest failed evaluation of an occurrence with no later success in this operation. */
       readonly kind: 'declaration';

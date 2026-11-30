@@ -1,6 +1,7 @@
 import { cloneLite } from '@winglet/common-utils/object';
 
 import { FormErrorCode, SchemaFormError } from '@/schema-form/errors';
+import { appendSegment } from '@/schema-form/helpers/jsonPointer';
 
 import type { CommitInput } from '../../../types/commit';
 import type { ModelValue } from '../../../types/modelData';
@@ -44,14 +45,18 @@ export function readDeparture(
     record(departure.declaration, cause);
   }
   let result: ModelValue;
+  const invoke =
+    input.runResolver ?? (<Result>(callback: () => Result) => callback());
   let index = 0;
   for (const registration of input.resolvers) {
     if (registration.instance !== instance) continue;
-    const declaration = `${context.schemaPath}/onInactive/${index++}`;
+    const declaration = appendSegment(
+      appendSegment(context.schemaPath, 'onInactive'),
+      index++,
+    );
     try {
-      const value = registration.resolver(
-        cloneLite(field.output),
-        cloneLite(context),
+      const value = invoke(() =>
+        registration.resolver(cloneLite(field.output), cloneLite(context)),
       );
       if (value !== undefined) result = value;
       evaluations.push({ instance, declaration });
@@ -66,7 +71,7 @@ export function readDeparture(
   try {
     const value =
       typeof fallback === 'function'
-        ? fallback(cloneLite(field.output), cloneLite(context))
+        ? invoke(() => fallback(cloneLite(field.output), cloneLite(context)))
         : fallback;
     if (typeof fallback === 'function')
       evaluations.push({ instance, declaration });

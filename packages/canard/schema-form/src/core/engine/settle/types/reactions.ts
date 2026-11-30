@@ -12,7 +12,42 @@ export interface InjectReturns {
   })[];
   /** Outcome of each handler, even where it returns no entries. */
   readonly evaluations: readonly DeclarationEvaluation[];
+  /** First public write refused while each affected handler was executing. */
+  readonly refusedWrites?: readonly {
+    /** Charged invocation whose entire return is discarded. */
+    readonly rule: RuleInstance;
+    /** Refused outgoing write's canonical address. */
+    readonly path: string;
+  }[];
 }
+
+/**
+ * Run one charged handler in the operation's public-write guard.
+ * @typeParam Result - The handler's normalized return and diagnostics
+ * @param invoke - Isolated invocation, executed exactly once
+ * @returns Normal result and the first refused public write, when present
+ */
+export type RunReaction = <Result>(invoke: () => Result) => {
+  /** Normal result before the layer discards forbidden writes. */
+  readonly result: Result;
+  /** First refused public write while the handler was active. */
+  readonly refusedPath?: string;
+};
+
+/** The authored and resolved addresses of a single refused returned entry. */
+export interface InjectionRefusal {
+  /** Address as returned by the handler. */
+  readonly address: string;
+  /** Resolved address when syntactically valid, otherwise the returned address. */
+  readonly path: string;
+}
+
+/** Write application delegated to the operation's current raw-source step. */
+export type ApplyFiringWrites = (
+  writes: InjectReturns['writes'],
+  rule: RuleInstance,
+  laterRefusal?: InjectionRefusal,
+) => InjectionRefusal | undefined;
 
 /** Firing set determined before invocation, so the operation can charge the full layer. */
 export interface InjectLayer {
@@ -20,9 +55,14 @@ export interface InjectLayer {
   readonly firings: readonly RuleInstance[];
   /**
    * Invoke the charged layer once, isolating arguments per handler.
+   * @param run - Optional mounted write guard around each invocation
+   * @param apply - Optional staged source application; no sources change if one entry is refused
    * @returns Defined writes in merge order and per-occurrence evaluation outcomes.
    */
-  readonly collectWrites: () => InjectReturns;
+  readonly collectWrites: (
+    run?: RunReaction,
+    apply?: ApplyFiringWrites,
+  ) => InjectReturns;
 }
 
 /**

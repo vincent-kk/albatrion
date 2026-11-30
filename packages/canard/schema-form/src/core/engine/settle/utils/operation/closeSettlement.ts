@@ -35,6 +35,9 @@ export function closeSettlement(
   }
   for (const { source } of changes.sources)
     state.sources.set(source.slot, source);
+  for (const [instance, reading] of state.baseline.fields)
+    if (!changes.baseline.fields.has(instance))
+      state.retired.set(instance, reading.path);
   for (const [slot, source] of state.sources) {
     if (
       source.instance !== undefined &&

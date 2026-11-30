@@ -1,0 +1,49 @@
+import { expect, it } from 'vitest';
+
+import { FormErrorCode } from '@/schema-form/errors';
+
+import { blueprint } from '../../blueprint';
+import { WriteOption } from '../../types/value';
+import { settle } from '../settle';
+import type { ModelValue } from '../types/modelData';
+import { createSettlementState } from '../utils/operation/createSettlementState';
+
+it.each([256, 257, 5000])(
+  'bounds supplied recursive source expansion at field depth %i',
+  (depth) => {
+    const schema = {
+      $defs: {
+        node: {
+          type: ['object', 'null'],
+          properties: { next: { $ref: '#/$defs/node' } },
+        },
+      },
+      $ref: '#/$defs/node',
+    };
+    let value: ModelValue = null;
+    for (let index = 0; index < depth; index++) value = { next: value };
+    const state = createSettlementState(
+      blueprint(schema, { bindUnionChildren: true, deferRecursiveShape: true }),
+      { disableAutomaticWrites: false, unsetOnInactive: false },
+    );
+    const result = settle(state, {
+      kind: 'load',
+      scope: 'mount',
+      value,
+      option: WriteOption.None,
+    });
+    if (result.kind !== 'settled') throw Error('Expected a supplied load');
+    const depths = [...result.published.fields.values()].map(
+      ({ path }) => path.length,
+    );
+    expect(Math.max(...depths)).toBe(256);
+    if (depth === 256) expect(result.reports).toEqual([]);
+    else
+      expect(result.reports).toMatchObject([
+        {
+          kind: 'recursiveShape',
+          error: { code: FormErrorCode.RecursiveShapeDiverged },
+        },
+      ]);
+  },
+);

@@ -2,10 +2,10 @@ import type { CommitInput } from '../../../types/commit';
 import type { FieldSource } from '../../../types/sourceState';
 
 /**
- * Select the caller-source restoration policy for an inactive slot.
+ * Restore the caller source of a slot live only in an intervening completed solution.
  * @param input - Chosen complete checkpoint and entry baseline
  * @param source - Binding that may have been modified by a reaction
- * @returns Whether to restore the caller's source portion at this slot
+ * @returns Whether the completed liveness history authorizes restoration
  */
 export function shouldRestoreCallerSource(
   input: Extract<CommitInput, { kind: 'solved' }>,

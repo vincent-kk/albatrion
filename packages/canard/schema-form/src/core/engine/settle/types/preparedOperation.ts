@@ -1,5 +1,6 @@
 import type { WriteOption } from '../../types/value';
 import type { StoreOverlay } from '../utils/operation/StoreOverlay';
+import type { FieldPath } from './address';
 import type { ModelData, ModelValue } from './modelData';
 import type { SettlementInput } from './operation';
 import type { SolvedBaseline } from './solvedState';
@@ -26,4 +27,10 @@ export interface PreparedOperation {
   >['write'][];
   /** Last readable value of a removed item or resulting array extent. */
   readonly arrayResult?: unknown;
+  /** A structural edit changed the caller checkpoint independently of its value writes. */
+  readonly hasArrayLayout?: boolean;
+  /** An inserted position must install supplied data even if the old occupant read equally. */
+  readonly installedValue?: boolean;
+  /** First supplied field outside the implementation's recursive depth. */
+  readonly recursiveInputRefusal?: FieldPath;
 }

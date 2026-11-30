@@ -1,3 +1,6 @@
+import { FormErrorCode, SchemaFormError } from '@/schema-form/errors';
+import { joinPointer } from '@/schema-form/helpers/jsonPointer';
+
 import { commit } from './commit';
 import { collectInjects, selectDefault } from './react';
 import { solve } from './solve';
@@ -13,18 +16,22 @@ import type { FieldSource, LoadProtection } from './types/sourceState';
 import type { AppliedWrite, WriteStep } from './types/writeStep';
 import { MapKeys } from './utils/operation/MapKeys';
 import { StoreOverlay } from './utils/operation/StoreOverlay';
-import { applyInjectReturns } from './utils/operation/applyInjectReturns';
+import { applyFiringWrites } from './utils/operation/applyFiringWrites';
 import { applyStepWrite } from './utils/operation/applyStepWrite';
 import { chargeLineage } from './utils/operation/chargeLineage';
 import { closeSettlement } from './utils/operation/closeSettlement';
 import { establishSolve } from './utils/operation/establishSolve';
 import { isAutomaticDisabled } from './utils/operation/isAutomaticDisabled';
+import { isLoadScope } from './utils/operation/isLoadScope';
 import { keepDefaultMark } from './utils/operation/keepDefaultMark';
 import { prepareOperation } from './utils/operation/prepareOperation';
 import { readDetachedOutcome } from './utils/operation/readDetachedOutcome';
+import { readInputAddress } from './utils/operation/readInputAddress';
 import { recordEvaluations } from './utils/operation/recordEvaluations';
 import type { FailedEvaluation } from './utils/operation/recordEvaluations';
+import { runGuardedCallback } from './utils/operation/runGuardedCallback';
 import { sourceSlot } from './utils/operation/sourceSlot';
+import { SUPPLIED_RECURSIVE_DEPTH } from './utils/operation/suppliedRecursiveDepth';
 
 /**
  * Settle one mounted operation and publish its selected checkpoint.
@@ -36,9 +43,23 @@ export function settle(
   state: SettlementState,
   input: SettlementInput,
 ): SettlementOutcome {
+  if (state.refuseCallbackWrite) {
+    state.refuseCallbackWrite(readInputAddress(state, input));
+    return {
+      kind: 'settled',
+      checkpoint: 'final',
+      published: state.diagnostic ?? state.baseline,
+      reports: [],
+      clearedInteractions: [],
+    };
+  }
   const detached = readDetachedOutcome(state, input);
   if (detached) return detached;
   const prepared = prepareOperation(state, input);
+  const recursivePath =
+    prepared.recursiveInputRefusal === undefined
+      ? undefined
+      : joinPointer(prepared.recursiveInputRefusal.map(String));
   const { baseline, context, loadSnapshot, option } = prepared;
   const automaticOff = isAutomaticDisabled(
     option,
@@ -49,8 +70,22 @@ export function settle(
   const startingInstance = input.kind === 'load' ? 0 : state.nextInstance;
   if (input.kind === 'load')
     for (const key of state.memory.keys()) callerMemory.set(key, undefined);
+  if (input.kind === 'reset' && prepared.load)
+    for (const [instance, previous] of state.memory) {
+      const field = state.baseline.fields.get(instance);
+      if (field && isLoadScope(prepared.load, field.path))
+        callerMemory.set(instance, {
+          ...previous,
+          derivedKey: undefined,
+          hasTakenDefault: undefined,
+        });
+    }
   const lineage = new Map<InstanceId, LineageCounts>();
   const failures = new Map<string, FailedEvaluation>();
+  const warnings: Extract<
+    SettlementOutcome,
+    { kind: 'settled' }
+  >['reports'][number][] = [];
   const installedPositions = new Set<string>();
   const marks = new Set<string>();
   for (const { slot, instance, path, parentSlot } of callerSources.values()) {
@@ -81,7 +116,27 @@ export function settle(
     load,
   };
   for (const write of prepared.writes)
-    applyStepWrite(caller, write, new Map(), load !== undefined);
+    applyStepWrite(
+      caller,
+      write,
+      new Map(),
+      load !== undefined || prepared.installedValue,
+    );
+
+  if (
+    writes.length === 0 &&
+    !prepared.hasArrayLayout &&
+    input.kind !== 'context' &&
+    !prepared.load
+  )
+    return {
+      kind: 'settled',
+      checkpoint: 'final',
+      published: state.diagnostic ?? state.baseline,
+      reports: [],
+      clearedInteractions: [],
+      arrayResult: prepared.arrayResult,
+    };
 
   let first:
     | {
@@ -110,7 +165,7 @@ export function settle(
       lineage,
       load,
       invalidatedAncestors: writes
-        .filter(({ write }) => write.mode === 'replace')
+        .filter(({ invalidatesDescendants }) => invalidatesDescendants)
         .map(({ path }) => path),
       provenance: writes.map(
         ({ path, suppliedPaths, inheritedCounts }, writeOrdinal) => ({
@@ -121,6 +176,8 @@ export function settle(
         }),
       ),
       disableAutomaticWrites: automaticOff,
+      suppliedDepthLimit:
+        recursivePath === undefined ? undefined : SUPPLIED_RECURSIVE_DEPTH,
       predicate: state.predicate,
     });
     recordEvaluations(failures, result.evaluations);
@@ -141,7 +198,7 @@ export function settle(
       memory = new StoreOverlay(memory);
       completed = new Set(completed);
     }
-    if (automaticOff) break;
+    if (automaticOff || recursivePath !== undefined) break;
     writes = [];
     const step: WriteStep = {
       blueprint: state.blueprint,
@@ -159,14 +216,22 @@ export function settle(
     );
     if (pending) {
       const { origin } = pending;
-      budget = chargeLineage(lineage, [origin.rule]);
-      if (budget) break;
+      const staged = new StoreOverlay(sources);
       applyStepWrite(
-        step,
+        { ...step, sources: staged },
         pending,
         lineage.get(origin.rule.instance) ?? new Map(),
       );
       if (writes.length > 0) {
+        budget = chargeLineage(lineage, [origin.rule]);
+        if (budget) break;
+        staged.flush((slot, source) => sources.set(slot, source));
+        const charged = lineage.get(origin.rule.instance);
+        if (charged)
+          writes = writes.map((write) => ({
+            ...write,
+            inheritedCounts: charged,
+          }));
         marks.add(origin.slot);
         keepDefaultMark(memory, origin.rule.instance);
         if (load) {
@@ -192,12 +257,24 @@ export function settle(
     const layer = collectInjects(seen, current);
     budget = chargeLineage(lineage, layer.firings);
     if (budget) break;
-    applyInjectReturns(step, layer.collectWrites(), lineage, failures);
+    const returned = layer.collectWrites(
+      (invoke) => runGuardedCallback(state, invoke),
+      (writes, rule, refusal) =>
+        applyFiringWrites(step, writes, lineage.get(rule.instance), refusal),
+    );
+    for (const refusal of returned.refusedWrites ?? [])
+      warnings.push({ kind: 'handlerWriteRefused', ...refusal });
+    recordEvaluations(failures, returned.evaluations);
     if (writes.length === 0) break;
     seen = current;
   }
 
-  const checkpoint = budget ? (first ? 'firstSolved' : 'callerOnly') : 'final';
+  const checkpoint =
+    budget || recursivePath !== undefined
+      ? first
+        ? 'firstSolved'
+        : 'callerOnly'
+      : 'final';
   const chosen = budget
     ? first
     : current && { sources, memory, completed, view: current, nextInstance };
@@ -213,6 +290,15 @@ export function settle(
           sources: chosen.sources,
           callerSources,
           resolvers: state.resolvers,
+          runResolver: (invoke) => {
+            const { result, refusedPath } = runGuardedCallback(state, invoke);
+            if (refusedPath !== undefined)
+              warnings.push({
+                kind: 'resolverWriteRefused',
+                path: refusedPath,
+              });
+            return result;
+          },
           loadScopes: prepared.load?.scopes ?? [],
           disableAutomaticWrites: automaticOff,
           unsetOnInactive: state.unsetOnInactive,
@@ -242,10 +328,19 @@ export function settle(
     evaluation,
   }));
   if (budget) reports.push({ kind: 'budget', failure: budget });
+  if (recursivePath !== undefined)
+    reports.push({
+      kind: 'recursiveShape',
+      error: new SchemaFormError(
+        FormErrorCode.RecursiveShapeDiverged,
+        `Recursive shape diverged at ${recursivePath}`,
+        { path: recursivePath },
+      ),
+    });
   return {
     kind: 'settled',
     checkpoint,
-    reports,
+    reports: [...warnings, ...reports],
     published: result.published,
     clearedInteractions: result.clearedInteractions,
     arrayResult: prepared.arrayResult,

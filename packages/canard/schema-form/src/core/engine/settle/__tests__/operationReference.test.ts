@@ -14,6 +14,73 @@ import { withoutCallableIdentity } from './fixtures/withoutCallableIdentity';
 /** Reference option that retains writes to a slot inactive throughout the operation. */
 const kept = { neverLiveReactionWrites: 'kept' } as const;
 
+it('keeps a write to a field inactive throughout and restores a field live only in the middle', () => {
+  const schema = {
+    type: 'object',
+    properties: {
+      open: { type: 'boolean' },
+      kick: {
+        type: 'boolean',
+        controls: {
+          injectTo: (value: unknown) =>
+            value ? { '/open': true, '/hidden': 'retained' } : undefined,
+        },
+      },
+      hidden: { type: 'string', controls: { active: false } },
+      temporary: {
+        type: 'string',
+        controls: {
+          active: '../open',
+          injectTo: () => ({ '/temporary': 'overwritten', '/open': false }),
+        },
+      },
+    },
+  };
+  const state = createSettlementState(
+    blueprint(schema, { bindUnionChildren: true, deferRecursiveShape: true }),
+    { disableAutomaticWrites: false, unsetOnInactive: false },
+  );
+  const value = {
+    open: false,
+    kick: false,
+    hidden: 'initial',
+    temporary: 'caller',
+  };
+  const loaded = step(schema, undefined, { kind: 'load', value }, kept);
+  compareSettlementReading(
+    state,
+    settle(state, {
+      kind: 'load',
+      scope: 'mount',
+      value,
+      option: WriteOption.None,
+    }),
+    loaded,
+  );
+  const reference = step(
+    schema,
+    loaded.state,
+    { path: '/kick', value: true },
+    kept,
+  );
+  const outcome = settle(state, {
+    kind: 'write',
+    write: callerWrite({ path: ['kick'] }, true, WriteOption.None),
+  });
+  compareSettlementReading(state, outcome, reference);
+  const sources = new Map(
+    [...state.sources.values()].map((source) => [source.path[0], source.value]),
+  );
+  expect(sources.get('temporary')).toBe(
+    reference.readings.get('/temporary')?.keptSource,
+  );
+  expect(sources.get('temporary')).toBe('caller');
+  expect(sources.get('hidden')).toBe(
+    reference.readings.get('/hidden')?.keptSource,
+  );
+  expect(sources.get('hidden')).toBe('retained');
+});
+
 it('compares each published reaction, derived key and default across an independent history', () => {
   const observations: unknown[] = [];
   const schema = {

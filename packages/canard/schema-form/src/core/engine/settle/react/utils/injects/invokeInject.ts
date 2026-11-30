@@ -4,7 +4,7 @@ import { cloneLite } from '@winglet/common-utils/object';
 import { FormErrorCode, SchemaFormError } from '@/schema-form/errors';
 
 import type { ModelValue } from '../../../types/modelData';
-import type { InjectReturns } from '../../../types/reactions';
+import type { InjectReturns, InjectionRefusal } from '../../../types/reactions';
 import type { DeclarationEvaluation } from '../../../types/settlementFailure';
 import type { InjectAttachment } from '../../../types/solvedState';
 import { isolateHandlerContext } from './isolateHandlerContext';
@@ -16,6 +16,8 @@ interface InjectEvaluation {
   readonly writes: InjectReturns['writes'];
   /** Success, or a failure attributed to the same charged occurrence. */
   readonly evaluation: DeclarationEvaluation;
+  /** First address that could not be normalized before consulting the working schema. */
+  readonly refusal?: InjectionRefusal;
 }
 
 /**
@@ -33,25 +35,18 @@ export function invokeInject(
   const evaluation = { instance, declaration };
   try {
     const returned = handler(cloneLite(value), isolateHandlerContext(context));
-    const normalized = normalizeInjectWrites(returned, context.dataPath, rule);
-    if ('writes' in normalized)
-      return { writes: normalized.writes, evaluation };
-    const { rejectedAddress } = normalized;
+    const { writes, rejectedAddress } = normalizeInjectWrites(
+      returned,
+      context.dataPath,
+      rule,
+    );
     return {
-      writes: EMPTY_ARRAY,
-      evaluation: {
-        ...evaluation,
-        error: new SchemaFormError(
-          FormErrorCode.InjectTargetMissing,
-          `Injection target missing at ${schemaPath}`,
-          {
-            path: rejectedAddress,
-            cause: rejectedAddress,
-            sourcePath: context.dataPath,
-            schemaPath,
-          },
-        ),
-      },
+      writes,
+      evaluation,
+      refusal:
+        rejectedAddress === undefined
+          ? undefined
+          : { path: rejectedAddress, address: rejectedAddress },
     };
   } catch (cause) {
     return {

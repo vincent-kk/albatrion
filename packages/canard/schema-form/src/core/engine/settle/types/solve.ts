@@ -143,6 +143,8 @@ export interface SolveInput {
   readonly load?: LoadProtection;
   /** Effective input mode, with comparison keys still advancing when writes are off. */
   readonly disableAutomaticWrites: boolean;
+  /** Maximum expansion of a supplied source prefix that reached the depth guard. */
+  readonly suppliedDepthLimit?: number;
   /** Pure schema predicate; an unavailable provider or clause admits neither branch. */
   readonly predicate?: (
     condition: ModelData,

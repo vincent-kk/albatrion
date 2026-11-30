@@ -51,7 +51,10 @@ export interface FormState {
   /** Pure interpretation and schema analysis providers, compared by supplied identity. */
   readonly providers: {
     /** Supplied schema condition evaluator, absent when neither branch is admitted. */
-    readonly predicate?: (condition: ModelData, value: ModelValue) => boolean;
+    readonly predicate?: (
+      condition: ModelData,
+      value: ModelValue,
+    ) => boolean | undefined;
     /** Supplied classifier for opaque value types, when configured. */
     readonly isAtomic?: BlueprintOptions['isAtomic'];
     /** Supplied classifier for terminal fields, when configured. */

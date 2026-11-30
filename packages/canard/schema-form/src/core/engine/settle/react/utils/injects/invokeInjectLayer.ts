@@ -1,5 +1,11 @@
+import { FormErrorCode, SchemaFormError } from '@/schema-form/errors';
+
 import type { InstanceId } from '../../../types/address';
-import type { InjectReturns } from '../../../types/reactions';
+import type {
+  ApplyFiringWrites,
+  InjectReturns,
+  RunReaction,
+} from '../../../types/reactions';
 import type {
   FieldReading,
   InjectAttachment,
@@ -10,21 +16,58 @@ import { invokeInject } from './invokeInject';
  * Evaluate the already charged handlers in their merge order.
  * @param firing - Ordered attached rules approved for this layer.
  * @param fields - Immutable field readings shared by the layer.
+ * @param run - Optional mounted guard around an individual invocation.
+ * @param apply - Capability that admits and installs a single firing's writes.
  * @returns Every normalized entry and one outcome per evaluation.
  */
 export function invokeInjectLayer(
   firing: readonly InjectAttachment[],
   fields: ReadonlyMap<InstanceId, FieldReading>,
+  run?: RunReaction,
+  apply?: ApplyFiringWrites,
 ): InjectReturns {
   const writes: InjectReturns['writes'][number][] = [];
   const evaluations: InjectReturns['evaluations'][number][] = [];
+  const refusedWrites: NonNullable<InjectReturns['refusedWrites']>[number][] =
+    [];
   for (const attachment of firing) {
-    const evaluated = invokeInject(
-      attachment,
-      fields.get(attachment.rule.instance)?.output,
-    );
-    for (const write of evaluated.writes) writes.push(write);
-    evaluations.push(evaluated.evaluation);
+    const invoke = () =>
+      invokeInject(attachment, fields.get(attachment.rule.instance)?.output);
+    const { result, refusedPath } = run
+      ? run(invoke)
+      : { result: invoke(), refusedPath: undefined };
+    const { rule, context } = attachment;
+    if (refusedPath !== undefined) {
+      refusedWrites.push({ rule, path: refusedPath });
+      evaluations.push(result.evaluation);
+      continue;
+    }
+    const missing =
+      (result.writes.length > 0
+        ? apply?.(result.writes, rule, result.refusal)
+        : undefined) ?? result.refusal;
+    if (missing) {
+      evaluations.push({
+        ...result.evaluation,
+        error: new SchemaFormError(
+          FormErrorCode.InjectTargetMissing,
+          `Injection target missing at ${rule.schemaPath}`,
+          {
+            path: missing.path,
+            sourcePath: context.dataPath,
+            schemaPath: rule.schemaPath,
+            cause: missing.address,
+          },
+        ),
+      });
+      continue;
+    }
+    writes.push(...result.writes);
+    evaluations.push(result.evaluation);
   }
-  return { writes, evaluations };
+  return {
+    writes,
+    evaluations,
+    ...(refusedWrites.length > 0 && { refusedWrites }),
+  };
 }

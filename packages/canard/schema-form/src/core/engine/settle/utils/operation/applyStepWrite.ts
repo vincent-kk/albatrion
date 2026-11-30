@@ -12,7 +12,10 @@ import { fillProtectedValue } from './fillProtectedValue';
 import { installRawSource } from './installRawSource';
 import { isLoadScope } from './isLoadScope';
 import { isModelValue } from './isModelValue';
+import { isWithinPath } from './isWithinPath';
 import { mergeWorkingValue } from './mergeWorkingValue';
+import { readPathValue } from './readPathValue';
+import { readProtectedValue } from './readProtectedValue';
 import { readWorkingValue } from './readWorkingValue';
 import { resolveWritePath } from './resolveWritePath';
 
@@ -74,11 +77,7 @@ export function applyStepWrite(
     !forceLoad &&
     chain
       .slice(0, -1)
-      .some(
-        ({ source }) =>
-          readWorking(source.path) === null &&
-          isLoadScope(step.load, source.path),
-      )
+      .some(({ source }) => readProtectedValue(step.load, source.path) === null)
   )
     return true;
   ensureWriteAncestors(step.sources, chain, readWorking);
@@ -88,6 +87,13 @@ export function applyStepWrite(
       baseline: step.baseline,
       mode: write.mode,
       resetsScope: forceLoad,
+      wasSuppliedInStep: ({ path }) =>
+        step.applied.some(({ suppliedPaths }) =>
+          suppliedPaths.some(
+            (earlier) =>
+              earlier.length === path.length && isWithinPath(earlier, path),
+          ),
+        ),
     },
     template,
     source,
@@ -98,6 +104,9 @@ export function applyStepWrite(
     path,
     value: working,
     suppliedPaths: collectSuppliedPaths(path, proposed),
+    invalidatesDescendants:
+      write.mode === 'replace' &&
+      !stableEquals(readPathValue(step.baseline.output, path), working),
     inheritedCounts: lineage,
   });
   return true;

@@ -163,6 +163,14 @@ interface FieldNodeInputRelay<Self> {
 
 /** Minimal per-tree slots consumed by the first settlement engine. */
 export interface FieldNodeRuntime<Self> extends FieldNodeRootRuntimeState {
+  /** Opaque mounted semantic state; its settlement owner interprets the record. */
+  settlementState?: object;
+  /**
+   * Reject a public write during an authored settlement callback.
+   * @param path - Canonical path of the attempted entry
+   * @returns True when the callback records and refuses this write
+   */
+  refuseSettlementCallbackWrite?: (path: string) => boolean;
   /** Hosts whose unpublished slot changes must become visible at a commit. */
   slotDirtyHosts?: Set<Self>;
   /** Last issued static whole-write generation; never reused within this tree. */

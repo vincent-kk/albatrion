@@ -19,6 +19,8 @@ export const enterFieldNodeChain = <Self extends FieldNodeRecord<Self>>(
   node: Self,
   origin: 'load' | 'write' = 'write',
 ): boolean => {
+  if (node.rootNode.runtime.refuseSettlementCallbackWrite?.(node.path))
+    return false;
   if (refuseInactiveResolverWrite(node, origin)) return false;
   assertFieldNodeWritable(node);
   const runtime = node.rootNode.runtime;

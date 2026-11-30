@@ -23,4 +23,6 @@ export interface SourceInstall {
   readonly resetsScope?: boolean;
   /** Commit edits descendant policy separately for each departing field. */
   readonly isDeparture?: boolean;
+  /** Earlier same-step writes supply provisional sources that an overlapping replacement supersedes. */
+  readonly wasSuppliedInStep?: (source: FieldSource) => boolean;
 }

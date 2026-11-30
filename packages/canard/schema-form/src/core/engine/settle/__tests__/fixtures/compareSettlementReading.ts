@@ -1,6 +1,10 @@
 import { expect } from 'vitest';
 
-import type { Result } from '../../../__tests__/step-reference/types';
+import { isPlainObject } from '@winglet/common-utils/filter';
+
+import { compileSchema } from '../../../__tests__/step-reference/compileSchema';
+import { listFields } from '../../../__tests__/step-reference/listFields';
+import type { Result, Schema } from '../../../__tests__/step-reference/types';
 import type { SettlementOutcome } from '../../types/operation';
 import type { SettlementState } from '../../types/settlementState';
 
@@ -30,17 +34,28 @@ export function compareSettlementReading(
   );
   const live = [...reference.readings].filter(([, reading]) => reading.isLive);
   expect([...fields.keys()].sort()).toEqual(live.map(([path]) => path).sort());
+  const schema = state.blueprint.schema;
+  if (!isPlainObject<Schema>(schema))
+    throw Error('Reference comparison requires an authored record');
+  const referenceSlots = new Map(
+    listFields(compileSchema(schema), reference.state.sources).map(
+      ({ slot }) => [slot.instance, slot.id],
+    ),
+  );
   for (const [path, reading] of live) {
     const field = fields.get(path);
     expect(field?.types, path).toEqual(reading.types);
     expect(field?.output, path).toEqual(reading.output);
     if (field && !reference.error) {
       const memory = state.memory.get(field.instance);
+      const slot = referenceSlots.get(reading.instance);
+      if (slot === undefined)
+        throw Error('No source binding in reference at ' + path);
       expect(memory?.hasTakenDefault === true, path).toBe(
-        reference.state.memory.marks.has(reading.instance),
+        reference.state.memory.marks.has(slot),
       );
       expect(memory?.derivedKey?.inputs, path).toEqual(
-        reference.state.memory.keys.get(reading.instance)?.inputs,
+        reference.state.memory.keys.get(slot)?.inputs,
       );
     }
   }

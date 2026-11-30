@@ -60,6 +60,13 @@ export type CommitInput =
       readonly callerSources: ReadonlyMap<string, FieldSource>;
       /** Resolver registrations in authored or registration order. */
       readonly resolvers: readonly ExitResolver[];
+      /**
+       * Invoke a resolver in the mounted entry guard.
+       * @typeParam Result - Resolved retained value
+       * @param resolver - Synchronous authored resolver
+       * @returns Its ordinary return value after refusing any public write
+       */
+      readonly runResolver?: <Result>(resolver: () => Result) => Result;
       /** Scope of any load for this commit. */
       readonly loadScopes: readonly FieldPath[];
       /** Effective input option controlling departure replacements. */

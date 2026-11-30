@@ -5,6 +5,7 @@ import type { PreparedOperation } from '../../types/preparedOperation';
 import type { SettlementState } from '../../types/settlementState';
 import type { LoadProtection } from '../../types/sourceState';
 import { StoreOverlay } from './StoreOverlay';
+import { boundSuppliedInput } from './boundSuppliedInput';
 import { callerWrite } from './callerWrite';
 import { isModelValue } from './isModelValue';
 import { isWithinPath } from './isWithinPath';
@@ -46,7 +47,7 @@ export function prepareOperation(
   if (input.kind === 'array')
     return {
       ...plan,
-      ...planArrayWrites(state, input.target, input.operation, option),
+      ...planArrayWrites(state, input.target, sources, input.operation, option),
     };
   if (input.kind === 'update') {
     const binding = resolveWritePath(
@@ -68,12 +69,12 @@ export function prepareOperation(
     };
   }
   const root = state.blueprint.root;
-  let scopes: readonly FieldPath[] = [[]];
-  let values = [
+  const bounded =
     input.kind === 'load' && isModelValue(input.value)
-      ? input.value
-      : undefined,
-  ];
+      ? boundSuppliedInput(root, input.value)
+      : undefined;
+  let scopes: readonly FieldPath[] = [[]];
+  let values = [bounded?.value];
   if (input.kind === 'reset') {
     const binding = resolveWritePath(
       state.blueprint,
@@ -122,6 +123,7 @@ export function prepareOperation(
     ...plan,
     baseline,
     load,
+    recursiveInputRefusal: bounded?.refusedPath,
     loadSnapshot: input.kind === 'load' ? values[0] : plan.loadSnapshot,
     writes: scopes.map((path, index) =>
       callerWrite({ path }, values[index], option, FieldNodeWriteKind.Load),
