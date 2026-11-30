@@ -126,13 +126,11 @@ describe('context change settlement', () => {
     setContext(enabled, { label: 'new' });
     expect(suppressed.find('/target')?.value).toBe('manual');
     expect(enabled.find('/target')?.value).toBe('new');
-    expect(
-      [...(suppressedRuntime.committedRuleValues?.values() ?? [])].some(
-        (value) => JSON.stringify(value).includes('"new"'),
-      ),
-    ).toBe(true);
+    suppressedRuntime.disableAutomaticWrites = false;
     suppressed.find('/unrelated')?.setValue('later');
     expect(suppressed.find('/target')?.value).toBe('manual');
+    setContext(suppressed, { label: 'next' });
+    expect(suppressed.find('/target')?.value).toBe('next');
   });
 
   it('SETTLE-043 fields derived watches the context of its live target kind', () => {
