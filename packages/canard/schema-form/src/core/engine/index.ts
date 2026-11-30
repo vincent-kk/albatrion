@@ -72,7 +72,6 @@ export type {
   BlueprintNode,
   BlueprintOptions,
   BlueprintSchema,
-  BlueprintSchemaType,
   EffectiveSchema,
   SchemaTypeName,
 } from './blueprint';
