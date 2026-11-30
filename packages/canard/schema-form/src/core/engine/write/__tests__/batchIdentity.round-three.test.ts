@@ -140,7 +140,7 @@ it('round-3: writing an item removed by pop cannot resurrect it inside a batch',
   expect(run(true)).toEqual(run(false));
 });
 
-it('keeps the first previous value for a listener registered between batch array verbs', () => {
+it('omits value delivery to a listener registered during a net-zero batch', () => {
   const root = nodeFromJSONSchema({
     jsonSchema: { type: 'array', items: { type: 'number' } },
     defaultValue: [0],
@@ -155,10 +155,6 @@ it('keeps the first previous value for a listener registered between batch array
     });
     root.pop();
   });
-  expect(payloads).toEqual([
-    {
-      previous: { value: [0], outputValue: [0] },
-      current: { value: [0], outputValue: [0] },
-    },
-  ]);
+  expect(root.outputValue).toEqual([0]);
+  expect(payloads).toEqual([]);
 });
