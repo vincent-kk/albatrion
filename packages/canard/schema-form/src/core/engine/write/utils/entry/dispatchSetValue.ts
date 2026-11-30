@@ -5,7 +5,7 @@ import type { FieldNodeRecord } from '../../../record';
 import {
   assertVirtualWriteShape,
   isMergeWrite,
-  writeFieldNode,
+  settleFieldNodeValue,
 } from '../../../settle';
 import { FieldNodeWriteKind, WriteOption } from '../../../types/value';
 import { sameValue } from '../../../utils/compute/sameValue';
@@ -33,6 +33,7 @@ export const dispatchSetValue = <Self extends FieldNodeRecord<Self>>(
   option: WriteOption = WriteOption.Overwrite,
   source?: FieldNodeWriteKind.Input,
 ): void => {
+  if (node.rootNode.runtime.refuseSettlementCallbackWrite?.(node.path)) return;
   if (refuseDetachedWrite(node)) return;
   if (
     source === FieldNodeWriteKind.Input &&
@@ -48,39 +49,33 @@ export const dispatchSetValue = <Self extends FieldNodeRecord<Self>>(
         { path: node.path, option },
       );
     const marking = isBatchMarking(node);
+    if (!marking) {
+      settleFieldNodeValue(
+        node,
+        input,
+        option,
+        source ??
+          (isMergeWrite(option)
+            ? FieldNodeWriteKind.CallerPartial
+            : FieldNodeWriteKind.CallerReplace),
+      );
+      return;
+    }
     const value =
-      typeof input === 'function'
-        ? input(marking ? readBatchValue(node) : node.__value__)
-        : input;
+      typeof input === 'function' ? input(readBatchValue(node)) : input;
     let virtualTargets: readonly StorageTarget<Self>[] | undefined;
     if (node.behavior.type === 'virtual') {
       assertVirtualWriteShape(node, value);
-      if (sameValue(value, marking ? readBatchValue(node) : node.__value__))
-        return;
+      if (sameValue(value, readBatchValue(node))) return;
       const values = isArray(value) ? value : undefined;
       virtualTargets = resolveStorageTargets(node)?.filter(({ node, index }) =>
         isVirtualWriteFieldAdmitted(!!node, node ? undefined : values?.[index]),
       );
     }
-    if (marking) {
-      const writes = (node.rootNode.runtime.batchWrites ??= []);
-      if (virtualTargets)
-        writes.push({ node, value, option, source, virtualTargets });
-      else writes.push({ node, value, option, source });
-    } else {
-      writeFieldNode(
-        node,
-        value,
-        isMergeWrite(option)
-          ? FieldNodeWriteKind.CallerPartial
-          : FieldNodeWriteKind.CallerReplace,
-        option,
-        source,
-        undefined,
-        undefined,
-        virtualTargets,
-      );
-    }
+    const writes = (node.rootNode.runtime.batchWrites ??= []);
+    if (virtualTargets)
+      writes.push({ node, value, option, source, virtualTargets });
+    else writes.push({ node, value, option, source });
   } catch (error) {
     if (node.rootNode.runtime.batchDepth) throw error;
     captureChainError(node.rootNode.runtime, error);

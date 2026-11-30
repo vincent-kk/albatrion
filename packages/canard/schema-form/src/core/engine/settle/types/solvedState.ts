@@ -92,6 +92,8 @@ export interface FieldReading {
   };
   /** Local reading, including a virtual group's tuple. */
   readonly value: ModelValue;
+  /** Output of this node before its parent applies omission. */
+  readonly localOutput?: ModelValue;
   /** Published reading consumed by reactions, absent for omitted and virtual addresses. */
   readonly output: ModelValue;
   /** Attached injection occurrence keys, even if the handlers returned no writes. */

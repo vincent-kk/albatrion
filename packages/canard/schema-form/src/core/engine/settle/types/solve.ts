@@ -1,4 +1,4 @@
-import type { Blueprint } from '../../blueprint';
+import type { Blueprint, BlueprintGate } from '../../blueprint';
 import type {
   DeclarationKey,
   FieldPath,
@@ -149,6 +149,7 @@ export interface SolveInput {
   readonly predicate?: (
     condition: ModelData,
     value: ModelValue,
+    gate: BlueprintGate,
   ) => boolean | undefined;
 }
 

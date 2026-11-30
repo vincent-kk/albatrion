@@ -14,11 +14,11 @@ export interface SettlementState {
   /** Pure condition provider supplied by the mounted host. */
   readonly predicate?: SolveInput['predicate'];
   /** Default suppression mode when the entry does not override it. */
-  readonly disableAutomaticWrites: boolean;
+  disableAutomaticWrites: boolean;
   /** Default behavior when a departure has no explicit authored setting. */
-  readonly unsetOnInactive: boolean;
+  unsetOnInactive: boolean;
   /** Registrations in their lifetime and registration order. */
-  readonly resolvers: readonly ExitResolver[];
+  resolvers: readonly ExitResolver[];
   /** Ordered authored occurrence keys for replay. */
   readonly declarationOrder: readonly string[];
   /** Current caller context, even while the diagnostic view differs from the baseline. */

@@ -4,6 +4,7 @@ import type { DeclarationKey, InstanceId } from './address';
 import type { ExitResolver } from './commit';
 import type { FieldMemory } from './fieldMemory';
 import type { ModelData, ModelValue } from './modelData';
+import type { SolveInput } from './solve';
 import type {
   DepartureSettings,
   FieldReading,
@@ -51,10 +52,7 @@ export interface FormState {
   /** Pure interpretation and schema analysis providers, compared by supplied identity. */
   readonly providers: {
     /** Supplied schema condition evaluator, absent when neither branch is admitted. */
-    readonly predicate?: (
-      condition: ModelData,
-      value: ModelValue,
-    ) => boolean | undefined;
+    readonly predicate?: SolveInput['predicate'];
     /** Supplied classifier for opaque value types, when configured. */
     readonly isAtomic?: BlueprintOptions['isAtomic'];
     /** Supplied classifier for terminal fields, when configured. */

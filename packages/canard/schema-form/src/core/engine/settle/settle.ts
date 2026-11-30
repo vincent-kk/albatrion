@@ -1,6 +1,11 @@
 import { FormErrorCode, SchemaFormError } from '@/schema-form/errors';
-import { joinPointer } from '@/schema-form/helpers/jsonPointer';
+import {
+  joinPointer,
+  parsePointerSegments,
+} from '@/schema-form/helpers/jsonPointer';
 
+import type { FieldNodeRecord } from '../record';
+import type { FieldNodeWriteKind, WriteOption } from '../types/value';
 import { commit } from './commit';
 import { collectInjects, selectDefault } from './react';
 import { solve } from './solve';
@@ -14,10 +19,13 @@ import type { LineageCounts } from './types/solve';
 import type { SolvedView } from './types/solvedState';
 import type { FieldSource, LoadProtection } from './types/sourceState';
 import type { AppliedWrite, WriteStep } from './types/writeStep';
+import { assertVirtualWriteShape } from './utils/input/assertVirtualWriteShape';
 import { MapKeys } from './utils/operation/MapKeys';
 import { StoreOverlay } from './utils/operation/StoreOverlay';
 import { applyFiringWrites } from './utils/operation/applyFiringWrites';
 import { applyStepWrite } from './utils/operation/applyStepWrite';
+import { attachRecordSettlement } from './utils/operation/attachRecordSettlement';
+import { callerWrite } from './utils/operation/callerWrite';
 import { chargeLineage } from './utils/operation/chargeLineage';
 import { closeSettlement } from './utils/operation/closeSettlement';
 import { establishSolve } from './utils/operation/establishSolve';
@@ -25,6 +33,7 @@ import { isAutomaticDisabled } from './utils/operation/isAutomaticDisabled';
 import { isLoadScope } from './utils/operation/isLoadScope';
 import { keepDefaultMark } from './utils/operation/keepDefaultMark';
 import { prepareOperation } from './utils/operation/prepareOperation';
+import { publishRecordOutcome } from './utils/operation/publishRecordOutcome';
 import { readDetachedOutcome } from './utils/operation/readDetachedOutcome';
 import { readInputAddress } from './utils/operation/readInputAddress';
 import { recordEvaluations } from './utils/operation/recordEvaluations';
@@ -32,6 +41,54 @@ import type { FailedEvaluation } from './utils/operation/recordEvaluations';
 import { runGuardedCallback } from './utils/operation/runGuardedCallback';
 import { sourceSlot } from './utils/operation/sourceSlot';
 import { SUPPLIED_RECURSIVE_DEPTH } from './utils/operation/suppliedRecursiveDepth';
+import { syncRecordInteraction } from './utils/operation/syncRecordInteraction';
+
+/** Select the route for writes outside a pending batch. */
+const settleValueEntry = settle;
+
+/**
+ * Apply one value or updater from the public record boundary.
+ * @param node - Live node on the mounted form
+ * @param input - Caller value or updater supplied at the entry
+ * @param option - Write mode and automatic-write options
+ * @param kind - Original transport used by delivery
+ */
+export function settleFieldNodeValue<Self extends FieldNodeRecord<Self>>(
+  node: Self,
+  input: unknown,
+  option: WriteOption,
+  kind: FieldNodeWriteKind,
+): void {
+  const { rootNode: root } = node;
+  const record = attachRecordSettlement(root, settle);
+  const { state } = record;
+  syncRecordInteraction(root, state);
+  const previous = state.diagnostic ?? state.baseline;
+  const target = {
+    segments: parsePointerSegments(node.path).filter(
+      (segment): segment is string => typeof segment === 'string',
+    ),
+  };
+  const validate = (value: unknown) => {
+    if (node.behavior.type === 'virtual') assertVirtualWriteShape(node, value);
+    return value;
+  };
+  const normalized: SettlementInput =
+    typeof input === 'function'
+      ? {
+          kind: 'update',
+          target,
+          update: (value) => validate(input(value)),
+          option,
+        }
+      : {
+          kind: 'write',
+          write: callerWrite(target, validate(input), option),
+        };
+  const outcome = settleValueEntry(state, normalized);
+  if (outcome.kind === 'settled')
+    publishRecordOutcome(node, record, previous, outcome, kind, option);
+}
 
 /**
  * Settle one mounted operation and publish its selected checkpoint.

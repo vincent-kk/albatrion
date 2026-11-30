@@ -1,3 +1,4 @@
+export { settleFieldNodeValue } from './settle';
 export { assertVirtualWriteShape } from './utils/input/assertVirtualWriteShape';
 export { writeFieldNode } from './utils/write/writeFieldNode';
 export { assertFieldNodeWritable } from './utils/dispose/assertFieldNodeWritable';

@@ -60,6 +60,7 @@ export const evaluateCondition = (
                   return value === undefined ? [] : [[name, value]];
                 }),
               ),
+          gate,
         ),
       };
     }

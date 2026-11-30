@@ -135,6 +135,7 @@ export const collectSolvedView = (
       selectedDeclarations: field.selected.map(({ schemaPath }) => schemaPath),
       settings: readFieldSettings(field),
       value: field.value,
+      localOutput: field.output,
       output:
         field.template.kind === 'virtual'
           ? undefined

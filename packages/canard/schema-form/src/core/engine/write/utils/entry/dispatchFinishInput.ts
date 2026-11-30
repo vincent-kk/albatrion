@@ -1,5 +1,5 @@
 import type { FieldNodeRecord } from '../../../record';
-import { writeFieldNode } from '../../../settle';
+import { settleFieldNodeValue } from '../../../settle';
 import { FieldNodeWriteKind, WriteOption } from '../../../types/value';
 import { captureChainError } from '../chain/captureChainError';
 import { enterFieldNodeChain } from '../chain/enterFieldNodeChain';
@@ -40,7 +40,8 @@ export const dispatchFinishInput = <Self extends FieldNodeRecord<Self>>(
         option,
         source: FieldNodeWriteKind.Automatic,
       });
-    else writeFieldNode(node, value, FieldNodeWriteKind.Automatic, option);
+    else
+      settleFieldNodeValue(node, value, option, FieldNodeWriteKind.Automatic);
   } catch (error) {
     if (node.rootNode.runtime.batchDepth) throw error;
     captureChainError(node.rootNode.runtime, error);

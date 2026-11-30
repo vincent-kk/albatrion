@@ -5,6 +5,9 @@ export class SettlementRecord {
   /** Source bindings, baseline and memory of this mount. */
   readonly state: SettlementState;
 
+  /** Public commit whose records hold this state. */
+  publishedCommit?: number;
+
   /**
    * Associate semantic records with one mounted form runtime.
    * @param state - State owned by this root for its lifetime
