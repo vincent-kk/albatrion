@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { makeFieldNodeTree } from '@/schema-form/core/__tests__/makeFieldNodeTree';
 import { WriteOption } from '@/schema-form/core/engine/types/value';
+import { mountFieldNode } from '@/schema-form/core/surface';
 import { SchemaFormError } from '@/schema-form/errors';
 
 /**
@@ -59,7 +60,7 @@ describe('virtual writes and referenced siblings', () => {
         endDate: '2021-04-02',
       },
     });
-    root.resetSubtree();
+    mountFieldNode(root);
     const period = root.find('/period')!;
     const startDate = root.find('/startDate')!;
     const endDate = root.find('/endDate')!;
@@ -80,7 +81,7 @@ describe('virtual writes and referenced siblings', () => {
       },
       { snapshot: { startDate: '2021-04-01', endDate: '2021-04-02' } },
     );
-    root.resetSubtree();
+    mountFieldNode(root);
     root.find('/period')!.setValue(undefined);
     expect(root.find('/startDate')?.value).toBeUndefined();
     expect(root.find('/endDate')?.value).toBeUndefined();
@@ -90,7 +91,7 @@ describe('virtual writes and referenced siblings', () => {
 
   it('42C-02 splits an array and reassembles after a direct leaf write', () => {
     const { root } = makeFieldNodeTree(periodSchema);
-    root.resetSubtree();
+    mountFieldNode(root);
     const period = root.find('/period')!;
     period.setValue(['a', 'b']);
     expect(root.outputValue).toEqual({ startDate: 'a', endDate: 'b' });
@@ -120,7 +121,7 @@ describe('virtual writes and referenced siblings', () => {
       },
       { snapshot: { details: { first: 'old', second: 'keep' } } },
     );
-    root.resetSubtree();
+    mountFieldNode(root);
     root.find('/details/first')!.setValue('changed');
     expect(root.find('/group')?.value).toEqual([
       { first: 'changed', second: 'keep' },
@@ -162,7 +163,7 @@ describe('virtual writes and referenced siblings', () => {
         },
       },
     );
-    root.resetSubtree();
+    mountFieldNode(root);
     const startDate = root.find('/startDate')!;
     const endDate = root.find('/endDate')!;
     expect(root.find('/period')).not.toBeNull();
@@ -187,7 +188,7 @@ describe('virtual writes and referenced siblings', () => {
           endDate: '2021-04-02',
         },
       });
-      root.resetSubtree();
+      mountFieldNode(root);
       const before = root.outputValue;
       const period = root.find('/period')!;
       let caught: unknown;
@@ -210,7 +211,7 @@ describe('virtual writes and referenced siblings', () => {
     const { root } = makeFieldNodeTree(narrowedPairSchema(), {
       snapshot: { flag: true, data: 'abcd', y: 'a' },
     });
-    root.resetSubtree();
+    mountFieldNode(root);
     expect(at(root, '/pair').children).toEqual([
       at(root, '/data'),
       at(root, '/y'),
@@ -226,7 +227,7 @@ describe('virtual writes and referenced siblings', () => {
       narrowedPairSchema({ controls: { active: '../groupOn === true' } }),
       { snapshot: { flag: true, groupOn: false, data: 'abcd', y: 'a' } },
     );
-    root.resetSubtree();
+    mountFieldNode(root);
     expect(root.find('/pair')).toBeNull();
     at(root, '/groupOn').setValue(true);
     expect(at(root, '/pair').children).toEqual([
@@ -243,7 +244,7 @@ describe('virtual writes and referenced siblings', () => {
       },
       { snapshot: { list: [] } },
     );
-    root.resetSubtree();
+    mountFieldNode(root);
     at(root, '/list').setValue([{ flag: true, data: 'abcd', y: 'a' }]);
     expect(at(root, '/list/0/pair').children).toEqual([
       at(root, '/list/0/data'),

@@ -5,6 +5,7 @@ import {
   FieldNodeWriteKind,
   WriteOption,
 } from '@/schema-form/core/engine/types/value';
+import { mountFieldNode } from '@/schema-form/core/surface';
 
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
 import { readFieldNodeIsMisfit } from '../publish';
@@ -21,7 +22,7 @@ describe('array settlement lifecycle', () => {
       { type: 'array', items: { type: 'string' } },
       { snapshot: ['a', 'b'] },
     );
-    root.resetSubtree();
+    mountFieldNode(root);
     const perished = root.children![1];
     root.setValue(['x']);
     expect(root.children).toHaveLength(1);
@@ -193,7 +194,7 @@ describe('array settlement lifecycle', () => {
       },
       { snapshot: [{ show: true }, { show: false, hidden: 'secret' }] },
     );
-    root.resetSubtree();
+    mountFieldNode(root);
     const old = root.children![1];
     expect(old.inactiveValues).toEqual([
       { path: '/1/hidden', value: 'secret' },

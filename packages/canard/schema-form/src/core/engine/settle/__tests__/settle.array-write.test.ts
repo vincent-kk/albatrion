@@ -6,6 +6,7 @@ import {
   FieldNodeWriteKind,
   WriteOption,
 } from '@/schema-form/core/engine/types/value';
+import { mountFieldNode } from '@/schema-form/core/surface';
 
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
 import { hasRetainedSlotOwnSource } from './fixtures/readRetainedSlotSource';
@@ -63,7 +64,7 @@ describe('array settlement writes', () => {
       { type: 'array', items: { type: 'string' } },
       { snapshot: ['a', 'b'] },
     );
-    root.resetSubtree();
+    mountFieldNode(root);
     const first = root.children![0];
     root.setValue(['x']);
     root.resetSubtree();

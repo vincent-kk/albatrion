@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 
 import { makeFieldNodeTree } from '@/schema-form/core/__tests__/makeFieldNodeTree';
+import { mountFieldNode } from '@/schema-form/core/surface';
 
 it('preserves unread perished snapshots through array rekey and clear', () => {
   const { root } = makeFieldNodeTree({
@@ -59,7 +60,7 @@ it('keeps a captured unread generation independent from a later reset and replac
     },
     { snapshot: { open: true, group: { held: 'loaded' } } },
   );
-  root.resetSubtree();
+  mountFieldNode(root);
   const group = root.find('/group')!;
   root.find('/open')!.setValue(false);
   root.setValue({ open: false, group: { held: 'replaced' } });

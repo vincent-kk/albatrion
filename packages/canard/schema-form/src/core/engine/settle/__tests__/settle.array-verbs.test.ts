@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { TestFieldNode } from '@/schema-form/core/__tests__/fixtures/testFieldNode';
 import { isTestFieldNode } from '@/schema-form/core/__tests__/fixtures/testFieldNode';
 import { makeFieldNodeTree } from '@/schema-form/core/__tests__/makeFieldNodeTree';
+import { mountFieldNode } from '@/schema-form/core/surface';
 
 import { settleFieldNodeItems as arrangeFieldNodeItems } from '../entries';
 import { readRetainedSlotSource } from './fixtures/readRetainedSlotSource';
@@ -23,7 +24,7 @@ describe('array structural verbs', () => {
       { snapshot: ['a'] },
     );
     const record: TestFieldNode = root;
-    root.resetSubtree();
+    mountFieldNode(root);
     const first = root.children![0];
     expect(arrangeFieldNodeItems(record, { kind: 'push', value: 'x' })).toBe(2);
     expect(root.value).toEqual(['a', 'x']);
@@ -58,7 +59,7 @@ describe('array structural verbs', () => {
   });
 
   it('NODE-051 35C-02 shifts live identity, path, and interaction state on remove', () => {
-    const { root, runtime } = makeRecordTree(
+    const { root } = makeRecordTree(
       {
         type: 'array',
         items: {
@@ -85,7 +86,7 @@ describe('array structural verbs', () => {
     expect(grandchild.path).toBe('/0/name');
     expect(second.state).toMatchObject({ edited: true, touched: true });
     expect(root.value).toEqual([{ name: 'b' }, { name: 'c' }]);
-    expect(Reflect.get(runtime, 'loadSnapshot')).toEqual([
+    expect(root.defaultValue).toEqual([
       { name: 's1' },
       { name: 's2' },
     ]);
@@ -205,12 +206,12 @@ describe('array structural verbs', () => {
   });
 
   it('WRITE-085 updates a live item without replacing its key or snapshot slot', () => {
-    const { root, runtime } = makeRecordTree(
+    const { root } = makeRecordTree(
       { type: 'array', items: { type: 'string' } },
       { snapshot: ['snapshot'] },
     );
     const record: TestFieldNode = root;
-    root.resetSubtree();
+    mountFieldNode(root);
     const item = root.children![0];
     const key = item.__itemKey__;
     expect(
@@ -223,7 +224,7 @@ describe('array structural verbs', () => {
     expect(root.children![0]).toBe(item);
     expect(item.__itemKey__).toBe(key);
     expect(item.defaultValue).toBe('snapshot');
-    expect(Reflect.get(runtime, 'loadSnapshot')).toEqual(['snapshot']);
+    expect(root.defaultValue).toEqual(['snapshot']);
   });
 
   it('NODE-052 updates a blueprint-less tail through one host write', () => {
@@ -258,7 +259,7 @@ describe('array structural verbs', () => {
   });
 
   it('GOAL-073 keeps creation keys increasing through pop, push, and clear', () => {
-    const { root, runtime } = makeRecordTree({
+    const { root } = makeRecordTree({
       type: 'array',
       items: { type: 'string' },
     });
@@ -276,7 +277,7 @@ describe('array structural verbs', () => {
     expect(first.isDetached).toBe(true);
     expect(third.isDetached).toBe(true);
     expect(root.children).toEqual([]);
-    expect(Reflect.get(runtime, 'loadSnapshot')).toEqual([]);
+    expect(root.defaultValue).toEqual([]);
   });
 
   it('35C-06 47C-02 pushes on terminal null and undefined while other verbs are no-ops', () => {

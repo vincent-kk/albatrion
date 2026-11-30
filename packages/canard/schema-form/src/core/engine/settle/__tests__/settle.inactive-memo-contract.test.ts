@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 
 import { makeFieldNodeTree } from '@/schema-form/core/__tests__/makeFieldNodeTree';
+import { mountFieldNode } from '@/schema-form/core/surface';
 
 it('preserves nested inactive ordering and values through repeated host re-entry', () => {
   const { root } = makeFieldNodeTree({
@@ -113,7 +114,7 @@ it('keeps load, reset and rebuilt-tree inactive publications independent', () =>
   const { root } = makeFieldNodeTree(schema, {
     snapshot: { show: false, value: 'loaded' },
   });
-  root.resetSubtree();
+  mountFieldNode(root);
   expect(root.inactiveValues).toEqual([{ path: '/value', value: 'loaded' }]);
   root.find('/show')!.setValue(true);
   root.find('/value')!.setValue('edited');
@@ -122,7 +123,7 @@ it('keeps load, reset and rebuilt-tree inactive publications independent', () =>
   const rebuilt = makeFieldNodeTree(schema, {
     snapshot: { show: false, value: 'rebuilt' },
   }).root;
-  rebuilt.resetSubtree();
+  mountFieldNode(rebuilt);
   expect(rebuilt.inactiveValues).toEqual([
     { path: '/value', value: 'rebuilt' },
   ]);
