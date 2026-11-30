@@ -3,10 +3,12 @@ import { expect } from 'vitest';
 import { parsePointerSegments } from '@/schema-form/helpers/jsonPointer';
 
 import type { inject } from '../../../../__tests__/step-reference/inject';
+import type { DeclarationFailure } from '../../../../__tests__/step-reference/types';
 import { withoutCallableIdentity } from '../../../__tests__/fixtures/withoutCallableIdentity';
 import type { SolvedView } from '../../../types/solvedState';
 import { collectInjects } from '../../utils/injects/collectInjects';
 import { comparisonStats } from './comparisonStats';
+import { fixtureTargetAdmission } from './fixtureTargetAdmission';
 import { noteInjectFeatures } from './noteInjectFeatures';
 import { readBaseline } from './readBaseline';
 import { readInjectAttachments } from './readInjectAttachments';
@@ -72,10 +74,17 @@ export function compareInjects(
   expect(checks).toHaveLength(0);
   const before = reference.calls.length;
   const charges = new Set<string>();
+  const failures = new Map<string, DeclarationFailure>();
   referenceCharges.attempts = charges;
   let expected: ReturnType<typeof inject>;
   try {
-    expected = oracle(fields, captured.projection, reference);
+    expected = oracle(fields, captured.projection, {
+      ...reference,
+      recordFailure(failure) {
+        failures.set(`${failure.instance}:${failure.declaration}`, failure);
+        reference.recordFailure?.(failure);
+      },
+    });
   } finally {
     referenceCharges.attempts = undefined;
   }
@@ -97,7 +106,10 @@ export function compareInjects(
       .map(({ instance, declaration }) => `${instance}:${declaration}`)
       .sort(),
   );
-  const { evaluations, writes } = layer.collectWrites();
+  const { evaluations, writes } = layer.collectWrites(
+    undefined,
+    fixtureTargetAdmission(fields[0]?.template, projection.readings),
+  );
   expect(checks).toHaveLength(referenceCalls.length);
   for (const check of checks) check();
   expect(
@@ -119,7 +131,13 @@ export function compareInjects(
   for (const { instance, declaration, error } of evaluations) {
     const called = captured.calls.get(`${instance}:${declaration}`);
     expect(called).toBeDefined();
-    if (called && 'cause' in called)
+    const failure = failures.get(`${instance}:${declaration}`);
+    if (failure?.kind === 'injectTarget')
+      expect(error).toMatchObject({
+        code: failure.code,
+        details: { path: failure.path, ...failure.details },
+      });
+    else if (called && 'cause' in called)
       expect(error?.details).toMatchObject({ cause: called.cause });
     else expect(error).toBeUndefined();
   }

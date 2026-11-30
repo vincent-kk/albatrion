@@ -75,7 +75,7 @@ export function compareSettlementReading(
     [...state.sources.values()]
       .filter(
         ({ instance }) =>
-          instance === undefined || !state.baseline.fields.has(instance),
+          instance === undefined || !actual.published.fields.has(instance),
       )
       .map((source) => [joinPointer(source.path.map(String)), source]),
   );
