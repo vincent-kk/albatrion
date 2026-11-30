@@ -5,7 +5,6 @@ import type { LineageCounts, SolveResult } from '../../types/solve';
 import type { FieldSource } from '../../types/sourceState';
 import type { AppliedWrite } from '../../types/writeStep';
 import type { StoreOverlay } from './StoreOverlay';
-import { chargeLineage } from './chargeLineage';
 import { EMPTY_FIELD_MEMORY } from './emptyFieldMemory';
 import { installRawSource } from './installRawSource';
 import { rebindSourceSubtree } from './rebindSourceSubtree';
@@ -31,13 +30,25 @@ export function establishSolve(
   const created = new Map<InstanceId, FieldSource>();
   for (const advance of result.lineageAdvances) {
     if (advance.kind === 'charged') {
-      chargeLineage(lineage, [advance.demand]);
+      const { instance, declaration } = advance.demand;
+      const current = new Map(lineage.get(instance));
+      current.set(
+        declaration,
+        Math.max(current.get(declaration) ?? 0, advance.count),
+      );
+      lineage.set(instance, current);
       continue;
     }
     if (advance.kind === 'bound') {
       const source =
         created.get(advance.instance) ?? sources.get(advance.toSlot);
       rebindSourceSubtree(sources, advance.fromSlot, advance.toSlot, source);
+      continue;
+    }
+    if (advance.kind === 'expanded') {
+      const source = sources.get(advance.slot);
+      if (source)
+        sources.set(advance.slot, { ...source, expandedRecursive: true });
       continue;
     }
     const { source, demands, writeOrdinals } = advance.instance;

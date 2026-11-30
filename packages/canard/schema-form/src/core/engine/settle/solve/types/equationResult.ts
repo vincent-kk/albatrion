@@ -2,7 +2,7 @@ import type { DerivedResult } from './derivedResult';
 import type { Equation } from './equation';
 import type { EquationFact } from './equationFact';
 import type { ProjectedField } from './projectedField';
-import type { RecursiveDemand } from './recursiveDemand';
+import type { RecursiveAdmission, RecursiveDemand } from './recursiveDemand';
 
 /** Last complete sweep and the registers and facts computed within the solve. */
 export interface EquationResult {
@@ -19,7 +19,7 @@ export interface EquationResult {
   /** Array whose next expansion exceeded the budget. */
   readonly arrayFailure?: ProjectedField;
   /** Additional charges spent to admit deferred recursive positions. */
-  readonly demands?: ReadonlyMap<string, RecursiveDemand>;
+  readonly demands?: ReadonlyMap<string, RecursiveAdmission>;
   /** Attempted recursive shape expansion that exceeded its lineage cap. */
   readonly lineageFailure?: RecursiveDemand;
   /** Members of components that did not stabilize. */

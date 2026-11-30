@@ -1,7 +1,10 @@
 import type { DeclarationKey } from '../../../types/address';
 import type { SolveInput } from '../../../types/solve';
 import type { ProjectedField } from '../../types/projectedField';
-import type { RecursiveDemand } from '../../types/recursiveDemand';
+import type {
+  RecursiveAdmission,
+  RecursiveDemand,
+} from '../../types/recursiveDemand';
 import { inheritLineage } from '../source/inheritLineage';
 
 /** Longest chain a single authored declaration may demand in one settlement. */
@@ -17,7 +20,7 @@ const RECURSION_LIMIT = 50;
 export const growRecursiveLayout = (
   input: SolveInput,
   root: ProjectedField,
-  discovered: Map<string, RecursiveDemand>,
+  discovered: Map<string, RecursiveAdmission>,
 ): { changed: boolean; exhausted?: RecursiveDemand } => {
   const lineages = new Map<string, Map<DeclarationKey, number>>();
   const pending = [root];
@@ -32,17 +35,20 @@ export const growRecursiveLayout = (
     const counts = inheritLineage(input, source, parent);
     const demand = discovered.get(source.slot) ?? field.recursion;
     if (demand) {
-      const count =
-        Math.max(
-          counts.get(demand.declaration) ?? 0,
-          parent?.get(demand.declaration) ?? 0,
-        ) + 1;
+      let inherited = Math.max(
+        counts.get(demand.declaration) ?? 0,
+        parent?.get(demand.declaration) ?? 0,
+      );
+      for (const write of input.provenance)
+        inherited = Math.max(
+          inherited,
+          write.inheritedCounts.get(demand.declaration) ?? 0,
+        );
+      const count = inherited + 1;
       if (count > RECURSION_LIMIT) return { changed, exhausted: demand };
       counts.set(demand.declaration, count);
-      if (!discovered.has(source.slot)) {
-        discovered.set(source.slot, demand);
-        changed = true;
-      }
+      if (!discovered.has(source.slot)) changed = true;
+      discovered.set(source.slot, { ...demand, count });
     }
     lineages.set(source.slot, counts);
   }

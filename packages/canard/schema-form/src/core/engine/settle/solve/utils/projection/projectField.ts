@@ -154,8 +154,10 @@ export const projectField = (
     : held;
   const hasSuppliedShape =
     suppliedValue !== null && typeof suppliedValue === 'object';
+  const isRecursive = parent?.ancestors.has(template.schemaPath) === true;
   const isDeferred =
-    parent?.ancestors.has(template.schemaPath) &&
+    isRecursive &&
+    !source.expandedRecursive &&
     !hasSuppliedShape &&
     !state.recursivePositions.has(source.slot) &&
     !wasSupplied(state.input.provenance, path);
@@ -236,6 +238,11 @@ export const projectField = (
     template,
     origin,
     fold: parent?.fold,
+    expandedRecursive:
+      isRecursive &&
+      isLive &&
+      discoverChildren &&
+      (isObjectBranch || isArrayBranch),
     recursion:
       isLive && isDeferred && (isObjectBranch || isArrayBranch)
         ? readRecursiveDemand(source, selected, origin)

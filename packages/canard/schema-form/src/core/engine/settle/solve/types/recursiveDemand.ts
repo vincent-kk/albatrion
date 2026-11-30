@@ -9,3 +9,9 @@ export interface RecursiveDemand {
   /** Slot of the preceding field on this lineage. */
   readonly ownerSlot: string;
 }
+
+/** An admitted request and the exact charge after inheriting the causative writes. */
+export interface RecursiveAdmission extends RecursiveDemand {
+  /** Repetitions of the demanding declaration carried by the admitted binding. */
+  readonly count: number;
+}

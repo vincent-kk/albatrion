@@ -52,6 +52,7 @@ export const collectSolvedView = (
     field: ProjectedField;
     parent?: FieldReading;
     inheritedDemands: readonly RuleInstance[];
+    followsMaterialization?: boolean;
     canAllocate: boolean;
   }[] = [{ field: root, inheritedDemands: [], canAllocate: true }];
   const charged = new Set<string>();
@@ -71,6 +72,8 @@ export const collectSolvedView = (
       instancesByPath.set(field.pointer, instance);
     const causes = [...current.inheritedDemands];
     const demand = demands?.get(source.slot);
+    const followsMaterialization =
+      current.followsMaterialization === true || demand !== undefined;
     if (demand && !charged.has(source.slot)) {
       const owner = instancesBySlot.get(demand.ownerSlot) ?? instance;
       const charge = {
@@ -79,7 +82,11 @@ export const collectSolvedView = (
         schemaPath: demand.declaration,
       };
       charged.add(source.slot);
-      lineageAdvances.push({ kind: 'charged', demand: charge });
+      lineageAdvances.push({
+        kind: 'charged',
+        demand: charge,
+        count: demand.count,
+      });
       causes.push(charge);
     }
     const origin = field.origin;
@@ -108,7 +115,9 @@ export const collectSolvedView = (
           source: { ...source, instance, parent: parent?.instance },
           demands: causes,
           writeOrdinals: input.provenance.flatMap((write) =>
-            isWithinPath(write.path, source.path) ? [write.writeOrdinal] : [],
+            followsMaterialization || isWithinPath(write.path, source.path)
+              ? [write.writeOrdinal]
+              : [],
           ),
         },
       });
@@ -123,6 +132,8 @@ export const collectSolvedView = (
         instance,
       });
     }
+    if (field.expandedRecursive && !source.expandedRecursive)
+      lineageAdvances.push({ kind: 'expanded', slot: source.slot });
     let attachments: ReturnType<typeof collectAttachments> | undefined;
     const getAttachments = () =>
       (attachments ??= collectAttachments(field, reading, expressions));
@@ -169,6 +180,7 @@ export const collectSolvedView = (
         field: child,
         parent: reading,
         inheritedDemands: causes,
+        followsMaterialization,
         canAllocate:
           mayAllocate &&
           (typeof item !== 'number' || available.get(item) === child),

@@ -2,7 +2,7 @@ import type { SolveInput } from '../../../types/solve';
 import type { EquationFact } from '../../types/equationFact';
 import type { EquationResult } from '../../types/equationResult';
 import type { LoopCharge } from '../../types/loopCharge';
-import type { RecursiveDemand } from '../../types/recursiveDemand';
+import type { RecursiveAdmission } from '../../types/recursiveDemand';
 import { compareDeclarations } from '../selection/compareDeclarations';
 import { growArrayLayout } from './growArrayLayout';
 import { growRecursiveLayout } from './growRecursiveLayout';
@@ -26,7 +26,7 @@ export const settleEquations = (
     ]),
   );
   const arrayPositions = new Map<string, number>();
-  const recursivePositions = new Map<string, RecursiveDemand>();
+  const recursivePositions = new Map<string, RecursiveAdmission>();
   const expansions = new Map<string, number>();
   const budget = new Map<string, LoopCharge>();
   const folds = new Map<string, string>();

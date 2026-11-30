@@ -123,6 +123,12 @@ it('inherits source and write lineage when charging one more recursive occurrenc
   expect(
     solve({
       ...working,
+      provenance: [{ ...write, path: ['next', 'again'], suppliedPaths: [] }],
+    }),
+  ).toMatchObject(witness);
+  expect(
+    solve({
+      ...working,
       provenance: [{ ...write, suppliedPaths: [['next', 'next']] }],
     }).kind,
   ).toBe('solved');
