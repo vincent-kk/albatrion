@@ -35,6 +35,7 @@ import { prepareOperation } from './utils/inputs/prepareOperation';
 import { readBudgetParticipants } from './utils/budget/readBudgetParticipants';
 import { readCausalLineage } from './utils/budget/readCausalLineage';
 import { readDetachedOutcome } from './utils/inputs/readDetachedOutcome';
+import { recordLastAutomaticWrite } from './utils/publication/recordLastAutomaticWrite';
 import { readAnchoredPositions } from './utils/arrays/readAnchoredPositions';
 import { readArrayResult } from './utils/arrays/readArrayResult';
 import { readInputAddress } from './utils/inputs/readInputAddress';
@@ -290,7 +291,11 @@ export function operation(
         marks.add(origin.slot);
         keepDefaultMark(memory, origin.rule.instance);
         for (const { path } of writes)
-          automaticWrites.set(joinPointer(path.map(String)), 'default');
+          recordLastAutomaticWrite(
+            automaticWrites,
+            joinPointer(path.map(String)),
+            'default',
+          );
         if (load) {
           const anchors = writes
             .filter(({ value }) => value !== undefined)
@@ -338,7 +343,11 @@ export function operation(
     recordEvaluations(failures, returned.evaluations);
     if (writes.length === 0) break;
     for (const { path } of writes)
-      automaticWrites.set(joinPointer(path.map(String)), 'inject');
+      recordLastAutomaticWrite(
+        automaticWrites,
+        joinPointer(path.map(String)),
+        'inject',
+      );
     seen = current;
   }
 

@@ -141,8 +141,9 @@ export type SettlementOutcome =
       readonly arrayResult?: unknown;
       /**
        * Pointers that a default or an `injectTo` handler wrote in the committed final solution, the caller's own
-       * address included when a reaction rewrote it, each with the kind of the reaction that wrote it last; absent
-       * when no reaction write survives the checkpoint. Working memory of this operation.
+       * address included when a reaction rewrote it, each with the kind of the reaction that wrote it last, in the
+       * order of their last writes; absent when no reaction write survives the checkpoint. Working memory of this
+       * operation.
        */
       readonly automaticWrites?: ReadonlyMap<string, AutomaticWriteKind>;
     }
