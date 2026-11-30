@@ -46,6 +46,8 @@ The same control value checks apply inside fields entries and fragments, within 
 
 Declare virtual groups on an object as `options.virtual: { groupName: { fields: ['first', 'last'] } }`, using existing sibling property names. Do not author a schema with `type: 'virtual'`.
 
+A group's `controls.default` and `controls.derived` declare values for its members, not for the group. `default` is a tuple as long as `fields`, whose element `i` is member `i`'s default; another length throws `InvalidControlShape`. `derived` is one expression, with paths relative to the group like its `active`, that returns such a tuple; another result fails like a throwing `derived`. Each element takes the group's place in the [declaration order](#controls), and while the group's `active` is false the elements do not apply.
+
 ## Terminal strategy invariants {#terminal-strategy}
 
 The strategy choice described in [node types](./core-concepts#node-types) must remain valid across gates. Opposite `options.terminal` settings on fixed-strategy scalar, union, or virtual nodes produce `TerminalOptionUnsupported`. A gate that could change one node between branch and terminal produces `TerminalStrategyMismatch`.
@@ -93,7 +95,9 @@ A node has the following 14 control keys. `controls.fields[].controls` and fragm
 | `discriminator` | Nonempty property name for object/nullable-object union selection. |
 | `watch` | Array of dependency paths passed as watchValues in order; each value compares with `Object.is`, so write a new array or object instead of mutating a watched one. |
 
-Standard `readOnly` and controls `readOnly`/`disabled` layers combine by OR for the target node's local input lock; `visible` layers combine by AND. The default branch-object input does not forward its local lock to child inputs; declaring that lock produces `LockOnNonTerminalObject`. Apply locks to direct children with `controls.fields`, or use Form `readOnly`/`disabled` for the whole form. Default precedence is node `controls.default`, parent `fields`, fragment `controls.default`, then standard `default`.
+Standard `readOnly` and controls `readOnly`/`disabled` layers combine by OR for the target node's local input lock; `visible` layers combine by AND. The default branch-object input does not forward its local lock to child inputs; declaring that lock produces `LockOnNonTerminalObject`. Apply locks to direct children with `controls.fields`, or use Form `readOnly`/`disabled` for the whole form.
+
+A single-valued control such as `default` or `derived` comes from the last applicable declaration in this declaration order, weakest first: what the parent declares for the field through `controls.fields`; the field's own declaration, where `controls.default` wins over the standard `default`; the fragments inside the field (`allOf`, `then`/`else`, `oneOf`, `anyOf`, each in entry order); what a [virtual group](#authoring-groups) declares for the field; what the parent's fragments declare for the field; the fragments of outer ancestors. A declaration whose value is `undefined` still wins and supplies nothing.
 
 String expressions use form paths and context; see [path expressions](./api-reference#paths). This requires the [CSP capability](./quick-start#transpilation-csp).
 
@@ -103,7 +107,7 @@ An `inactiveValue` resolver receives the previous committed value, `dataPath`, `
 
 Caller JSON wins when the write causing exit explicitly covers that path; neither `onInactive` nor the resolver runs there. A whole ancestor write covers omitted descendants, while Merge covers supplied keys only. Multi-write batch Merge recursively merges declared branch objects, retaining omitted keys; terminal values and arrays are replaced. Explicit coverage is the union of all caller writes; later partial/empty merges or automatic writes do not erase earlier whole coverage.
 
-After an array move, a resolver reads the preceding committed value and address but retains its result at the current address. Policy precedence is node, parent fields, then fragment; descendant results overwrite their own paths in an ancestor result. Retained results preserve undeclared keys and wrong-kind values under the usual inactive-JSON rules, and reentry consumes the overlay.
+After an array move, a resolver reads the preceding committed value and address but retains its result at the current address. Policy precedence follows the [declaration order](#controls); descendant results overwrite their own paths in an ancestor result. Retained results preserve undeclared keys and wrong-kind values under the usual inactive-JSON rules, and reentry consumes the overlay.
 
 `unsetOnInactive: true` skips the resolver; declaring literal true together with `inactiveValue` in the same layer warns with `InactiveValueWithUnsetOnInactive`. For imperative exit listeners and cleanup migration, see [onInactive](./api-reference#inactive-listeners).
 

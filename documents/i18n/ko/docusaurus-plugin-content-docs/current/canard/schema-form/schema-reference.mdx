@@ -46,6 +46,8 @@ sidebar_position: 4
 
 object의 virtual 그룹은 `options.virtual: { groupName: { fields: ['first', 'last'] } }`처럼 기존 형제 속성 이름으로 선언합니다. `type: 'virtual'` 스키마를 직접 작성하지 마십시오.
 
+그룹의 `controls.default`와 `controls.derived`는 그룹이 아니라 구성 필드의 값을 선언합니다. `default`는 `fields`와 길이가 같은 튜플이며 원소 `i`가 구성 필드 `i`의 기본값입니다. 길이가 다르면 `InvalidControlShape`를 던집니다. `derived`는 그룹의 `active`처럼 그룹 기준 경로를 쓰는 하나의 식이며 그런 튜플을 반환합니다. 다른 결과는 예외를 던진 `derived`와 같이 실패합니다. 각 원소는 [선언 순서](#controls)에서 그룹의 자리를 차지하고, 그룹의 `active`가 거짓인 동안에는 적용되지 않습니다.
+
 ## 말단 전략 불변 조건 {#terminal-strategy}
 
 [노드 종류](./core-concepts#node-types)의 전략 선택은 게이트가 바뀌어도 유효해야 합니다. 전략이 고정된 스칼라·유니온·virtual에 반대 `options.terminal`을 지정하면 `TerminalOptionUnsupported`, 게이트에 따라 한 노드가 분기와 말단 사이에서 바뀔 수 있으면 `TerminalStrategyMismatch`입니다.
@@ -93,7 +95,9 @@ branch 배열에서 null을 허용하지 않는 스칼라·유니온 항목 자�
 | `discriminator` | object·nullable-object 유니온 선택에 쓰는 비어 있지 않은 속성 이름입니다. |
 | `watch` | 순서대로 watchValues에 전달할 의존 경로 배열입니다. 각 값은 `Object.is`로 비교하므로 감시 대상 배열·객체를 직접 변경하지 말고 새 참조를 쓰십시오. |
 
-표준 `readOnly`와 controls의 `readOnly`·`disabled` 계층은 대상 노드의 지역 입력 잠금에 논리합으로, `visible` 계층은 논리곱으로 결합합니다. 기본 분기 객체 입력은 이 지역 잠금을 자식 입력에 전파하지 않으며 분기 객체의 잠금 선언은 `LockOnNonTerminalObject`로 경고합니다. 직접 자식에는 `controls.fields`, 폼 전체에는 Form의 `readOnly`·`disabled`를 사용하십시오. 기본값 우선순위는 노드 `controls.default`, 부모 `fields`, 프래그먼트 `controls.default`, 표준 `default` 순입니다.
+표준 `readOnly`와 controls의 `readOnly`·`disabled` 계층은 대상 노드의 지역 입력 잠금에 논리합으로, `visible` 계층은 논리곱으로 결합합니다. 기본 분기 객체 입력은 이 지역 잠금을 자식 입력에 전파하지 않으며 분기 객체의 잠금 선언은 `LockOnNonTerminalObject`로 경고합니다. 직접 자식에는 `controls.fields`, 폼 전체에는 Form의 `readOnly`·`disabled`를 사용하십시오.
+
+`default`나 `derived` 같은 단일 값 제어는 다음 선언 순서에서 적용 가능한 마지막 선언이 정하며, 앞의 것이 가장 약합니다. 부모가 `controls.fields`로 그 필드에 선언한 것, 필드 자신의 선언(같은 선언 안에서는 `controls.default`가 표준 `default`보다 우선), 필드 안의 조각(`allOf`, `then`/`else`, `oneOf`, `anyOf`, 각각 항목 순서), [가상 그룹](#authoring-groups)이 그 필드에 선언한 것, 부모의 조각이 그 필드에 선언한 것, 더 바깥 조상의 조각입니다. 값이 `undefined`인 선언도 이기며 아무것도 공급하지 않습니다.
 
 문자열 표현식은 폼 경로와 context를 사용합니다. [경로 표현식](./api-reference#paths)과 필요한 [CSP 조건](./quick-start#transpilation-csp)을 확인하십시오.
 
@@ -103,7 +107,7 @@ branch 배열에서 null을 허용하지 않는 스칼라·유니온 항목 자�
 
 이탈을 일으킨 호출자 JSON이 해당 경로를 명시적으로 덮으면 호출자 값이 우선하고 `onInactive`와 해석기 모두 실행하지 않습니다. 조상 전체 쓰기는 생략한 자손도 덮고 Merge는 주어진 키만 덮습니다. 다중 쓰기 배치의 Merge는 선언된 분기 객체를 재귀적으로 병합하고 생략한 키를 유지하며 말단 값과 배열은 교체합니다. 명시적 범위는 호출자 쓰기 전체의 합집합이므로 뒤의 부분·빈 병합나 자동 쓰기가 앞의 전체 범위를 없애지 않습니다.
 
-배열 이동 뒤 해석기는 직전 커밋의 값과 주소를 읽고 결과는 현재 주소에 보존합니다. 정책은 node·부모 fields·fragment 순으로 우선하며 자손 결과는 조상 결과의 자기 경로를 덮습니다. 보존된 결과는 기존 비활성 JSON 규칙대로 미선언 키와 잘못된 종류를 유지하고 재진입에서 오버레이를 소비합니다.
+배열 이동 뒤 해석기는 직전 커밋의 값과 주소를 읽고 결과는 현재 주소에 보존합니다. 정책은 [선언 순서](#controls)를 따라 우선하며 자손 결과는 조상 결과의 자기 경로를 덮습니다. 보존된 결과는 기존 비활성 JSON 규칙대로 미선언 키와 잘못된 종류를 유지하고 재진입에서 오버레이를 소비합니다.
 
 `unsetOnInactive: true`는 해석기를 건너뜁니다. 같은 계층에 리터럴 true와 `inactiveValue`가 함께 있으면 `InactiveValueWithUnsetOnInactive`로 경고합니다. 명령형 이탈 리스너와 정리 이전은 [onInactive](./api-reference#inactive-listeners)를 참조하십시오.
 
