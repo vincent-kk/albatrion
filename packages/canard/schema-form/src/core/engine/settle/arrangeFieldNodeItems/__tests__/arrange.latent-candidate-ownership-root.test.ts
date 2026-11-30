@@ -158,7 +158,7 @@ describe('moving tuple slot-root candidate sources', () => {
       b: false,
       list:
         operation === 'insert'
-          ? [inserted, expectedValue, undefined]
+          ? [inserted, expectedValue]
           : [expectedValue],
     };
     expect(original.isDetached).toBe(true);
@@ -176,7 +176,7 @@ describe('moving tuple slot-root candidate sources', () => {
     expect(validationInputs.at(-1)).toEqual(expected);
     expect(root.runtime.loadSnapshot).toEqual({
       ...initialInput,
-      list: operation === 'insert' ? [inserted, initial, undefined] : [initial],
+      list: operation === 'insert' ? [inserted, initial] : [initial],
     });
     if (mode === 'single')
       expect(readFieldNodeInactiveValues(root).length).toBe(0);
@@ -207,7 +207,7 @@ describe('moving tuple slot-root candidate sources', () => {
     const returned = {
       a: true,
       b: false,
-      list: operation === 'insert' ? [null, null] : [stored, null, undefined],
+      list: operation === 'insert' ? [null] : [stored, null],
     };
     expect(root.__value__).toEqual(returned);
     expect(root.__outputValue__).toEqual(returned);

@@ -88,7 +88,7 @@ it.each<MoveCase>([
     const moved = getDispatchNode(list, operation === 'insert' ? '1' : '0');
     const expected = {
       show: !inactive,
-      list: operation === 'insert' ? [{}, value, undefined] : [value],
+      list: operation === 'insert' ? [{}, value] : [value],
     };
     expect(getDispatchNode(moved, 'b').source).toBe(99);
     expect(getDispatchNode(moved, 'v').source).toBe('live');

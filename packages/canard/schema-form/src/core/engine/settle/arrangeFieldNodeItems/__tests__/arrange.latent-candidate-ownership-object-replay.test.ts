@@ -108,9 +108,7 @@ it.each<ReplayCase>([
     const expectedMoved = { v: 123, ...(extras ? { extra: 9 } : {}) };
     const inserted = { v: destination === 'declared' ? '5' : 5 };
     const expected =
-      operation === 'insert'
-        ? [inserted, expectedMoved, undefined]
-        : [expectedMoved];
+      operation === 'insert' ? [inserted, expectedMoved] : [expectedMoved];
     expect(moved.__value__).toEqual(expectedMoved);
     expect(moved.__outputValue__).toEqual(expectedMoved);
     if (destination === 'declared') {

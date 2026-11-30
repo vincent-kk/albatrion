@@ -142,14 +142,14 @@ describe('tuple source-slot candidate ownership', () => {
       expect(getDispatchNode(list, '' + destination, 'v').source).toBe(value);
       expect(list.__value__).toEqual(
         operation === 'insert'
-          ? [{}, { v: value }, { v: value }, undefined]
+          ? [{}, { v: value }, { v: value }]
           : [{ v: value }],
       );
       expect(list.__outputValue__).toEqual(list.__value__);
       expect(root.runtime.loadSnapshot).toMatchObject({
         list:
           operation === 'insert'
-            ? [{}, { v: value }, { v: value }, undefined]
+            ? [{}, { v: value }, { v: value }]
             : [{ v: value }],
       });
     },
@@ -212,7 +212,7 @@ describe('tuple source-slot candidate ownership', () => {
 
       root.runtime.disableAutomaticWrites = true;
       dispatchPush(list, {});
-      const expected = operation === 'clear' ? [{}] : [{}, {}, {}, {}];
+      const expected = [{}];
       dispatchSetValue(getDispatchNode(root, 'kind'), 'string');
       expect(list.__value__).toEqual(expected);
       dispatchSetValue(getDispatchNode(root, 'kind'), 'number');

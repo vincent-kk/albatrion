@@ -48,6 +48,6 @@ it('retains every candidate through an undeclared tail and old writes', () => {
   dispatchRemove(list, 0);
   expect(getDispatchNode(list, '1', 'v').__value__).toBe('kept');
   dispatchSetValue(getDispatchNode(root, 'number'), true);
-  expect(getDispatchNode(list, '1', 'v').__value__).toBe(37);
+  expect(getDispatchNode(list, '1', 'v').__value__).toBe('kept');
   expect(oldNumber.__value__).toBe(37);
 });

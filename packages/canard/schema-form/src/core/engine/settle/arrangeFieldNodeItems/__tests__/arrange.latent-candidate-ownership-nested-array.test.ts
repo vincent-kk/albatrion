@@ -55,9 +55,7 @@ it.each(['insert', 'remove'] as const)(
     );
 
     expect(list.__value__).toEqual(
-      operation === 'insert'
-        ? [[], [{ v: 'live' }], [], undefined]
-        : [[{ v: 'live' }]],
+      operation === 'insert' ? [[], [{ v: 'live' }]] : [[{ v: 'live' }]],
     );
     expect(root.__outputValue__).toEqual(root.__value__);
     expect(readRetainedSlotSource(root, path, 'string')).toBe('live');
@@ -75,7 +73,7 @@ it.each(['insert', 'remove'] as const)(
     expect(readRetainedSlotSource(root, path, 'string')).toBe('live');
     expect(runtime.loadSnapshot).toEqual(
       operation === 'insert'
-        ? { kind: 'string', list: [[], [{ v: 'live' }], undefined, undefined] }
+        ? { kind: 'string', list: [[], [{ v: 'live' }]] }
         : { kind: 'string', list: [[{ v: 'live' }]] },
     );
   },

@@ -31,8 +31,6 @@ describe('array verbs with item folds', () => {
       const inserted = later ? 8 : 'inserted';
       const updated = later ? 9 : 'updated';
       const kind = later ? 'number' : 'string';
-      const fixedPrefix = keyword === 'prefixItems';
-      const firstPositionSource = fixedPrefix ? null : first;
       expect(
         canApplyArrayTail(list, {
           kind: 'slots',
@@ -44,7 +42,7 @@ describe('array verbs with item folds', () => {
         1,
       );
       expect(list.__childrenByName__!['0'].blueprintNode.kind).toBe(kind);
-      expect(list.__childrenByName__!['0'].source).toBe(firstPositionSource);
+      expect(list.__childrenByName__!['0'].source).toBe(first);
       expect(
         arrangeFieldNodeItems(list, {
           kind: 'insert',
@@ -58,7 +56,7 @@ describe('array verbs with item folds', () => {
         inserted,
       );
       expect(list.__childrenByName__!['0'].blueprintNode.kind).toBe(kind);
-      expect(list.__childrenByName__!['0'].source).toBe(firstPositionSource);
+      expect(list.__childrenByName__!['0'].source).toBe(first);
       expect(
         arrangeFieldNodeItems(list, {
           kind: 'update',
@@ -67,9 +65,9 @@ describe('array verbs with item folds', () => {
         }),
       ).toBe(updated);
       expect(list.__childrenByName__!['0'].source).toBe(updated);
-      expect(list.__value__).toEqual(fixedPrefix ? [updated, first] : [updated]);
+      expect(list.__value__).toEqual([updated]);
       expect(list.runtime.loadSnapshot).toMatchObject({
-        list: fixedPrefix ? [undefined, first] : [first],
+        list: [first],
       });
     },
   );

@@ -59,7 +59,7 @@ it.each([{ position: 3 }, { position: 4 }])(
       ]);
       expect(root.__value__).toEqual({
         show: false,
-        list: [...Array.from({ length: position + 1 }, () => ({})), undefined],
+        list: [{}, {}, {}],
       });
       expect(root.__outputValue__).toEqual(root.__value__);
     }

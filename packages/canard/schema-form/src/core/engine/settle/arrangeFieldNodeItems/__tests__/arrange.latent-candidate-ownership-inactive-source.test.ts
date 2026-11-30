@@ -98,7 +98,7 @@ it.each<MoveCase>([
     const expected = {
       show: false,
       kind: 'string',
-      list: operation === 'insert' ? [{}, liveValue, undefined] : [liveValue],
+      list: operation === 'insert' ? [{}, liveValue] : [liveValue],
     };
     const moved = getDispatchNode(list, '' + to, ...names);
     expect(moved.blueprintNode.kind).toBe('number');

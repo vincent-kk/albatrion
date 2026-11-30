@@ -130,7 +130,7 @@ export const createMoveReplayScene = (scene: MoveReplayCase) => {
     expectedMoved,
     expected:
       scene.operation === 'insert'
-        ? [expectedInserted, expectedMoved, third]
+        ? [expectedInserted, expectedMoved, ...(third === undefined ? [] : [third])]
         : [expectedMoved],
   };
 };

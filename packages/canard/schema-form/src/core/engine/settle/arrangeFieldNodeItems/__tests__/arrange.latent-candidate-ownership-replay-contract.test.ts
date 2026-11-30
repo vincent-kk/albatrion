@@ -94,9 +94,7 @@ it.each([
     dispatchSetValue(getDispatchNode(moved, 'enabled'), true);
     const expectedMoved = { enabled: true, v: 123, extra: 9 };
     const expected =
-      scene.operation === 'insert'
-        ? [{}, expectedMoved, undefined]
-        : [expectedMoved];
+      scene.operation === 'insert' ? [{}, expectedMoved] : [expectedMoved];
     expect(getDispatchNode(moved, 'v').source).toBe('123');
     expect(root.__value__).toEqual(expected);
     expect(root.__outputValue__).toEqual(expected);

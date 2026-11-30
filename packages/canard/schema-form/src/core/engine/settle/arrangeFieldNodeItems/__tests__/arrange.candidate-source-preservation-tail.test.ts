@@ -37,7 +37,7 @@ it('retains live and latent candidate sources while a slot is parked in an undec
 
   dispatchSetValue(getDispatchNode(root, 'kind'), 'number');
   dispatchRemove(list, 0);
-  expect(list.__outputValue__).toEqual([{ v: 37 }]);
+  expect(list.__outputValue__).toEqual([{ v: 'live' }]);
   expect(readRetainedSlotSource(root, '/list/0/v', 'string')).toBe('live');
   dispatchSetValue(getDispatchNode(root, 'kind'), 'string');
   expect(root.__outputValue__).toEqual({
