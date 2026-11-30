@@ -62,7 +62,7 @@ describe('blueprint explicit type syntax', () => {
       'union',
       ['object', 'string'],
       false,
-      'terminal',
+      'branch',
     ],
     ['E8', { type: ['object', 'null'] }, 'object', 'object', true, 'branch'],
     ['E9', { type: ['null'] }, 'null', 'null', true, 'terminal'],

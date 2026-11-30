@@ -7,7 +7,7 @@ import { expectOpenOptionsCapture } from '../../__tests__/fixtures/expectOpenOpt
 import type { BlueprintSchema } from '../types/schema';
 import { captureOwnedInlineObservables } from './fixtures/captureOwnedInlineObservables';
 
-/** Generated on the recorded HEAD before product edits; never refresh from a candidate. */
+/** Pinned graphs and diagnostics, including the invalid child of a branch union. */
 const baseline: {
   head: string;
   corpus: number;

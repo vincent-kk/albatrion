@@ -13,7 +13,7 @@ import { getTemplateKeysHead } from './fixtures/getTemplateKeysHead';
 afterEach(() => vi.restoreAllMocks());
 
 describe('tuple key construction', () => {
-  it('preserves the actual lookup keys and all paths of the 59 owned-inline schemas', () => {
+  it('preserves the actual lookup keys and matches the 59 pinned schema observations', () => {
     const original = templateKeys.getTemplateKey;
     const checked = new WeakSet<object>();
     const expected = new WeakMap<object, { key: string; boundKey: string }>();

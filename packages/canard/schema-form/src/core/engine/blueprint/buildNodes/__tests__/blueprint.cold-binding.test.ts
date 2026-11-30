@@ -11,7 +11,7 @@ import type { BlueprintSchema } from '../../types/schema';
 import * as templateKeys from '../utils/references/getTemplateKey';
 import { getTemplateKeysHead } from './fixtures/getTemplateKeysHead';
 
-/** HEAD expectations derive from 89C-03; stack addresses vary by build and runner. */
+/** Pinned expectations include branch union diagnostics; stack addresses vary by runner. */
 const head: {
   corpus: number;
   edges: number;
