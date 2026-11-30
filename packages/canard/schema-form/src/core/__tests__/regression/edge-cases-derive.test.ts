@@ -84,7 +84,7 @@ describe('round9 derive edge cases', () => {
     }
     expect(root.diagnostics).toMatchObject({
       status: 'degraded',
-      exceededBudget: 'derive',
+      exceededBudget: 'inject',
     });
   });
 });

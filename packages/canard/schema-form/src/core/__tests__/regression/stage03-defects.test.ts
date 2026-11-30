@@ -27,7 +27,7 @@ describe('node creation and dispatch regressions', () => {
     expect(root.diagnostics).toMatchObject({
       status: 'degraded',
       cause: 'budget',
-      exceededBudget: 'hostWheel',
+      exceededBudget: 'solve',
       iterations: 2,
       commit: expect.any(Number),
     });
@@ -177,7 +177,7 @@ describe('node creation and dispatch regressions', () => {
     expect(root.diagnostics).toMatchObject({
       status: 'degraded',
       cause: 'budget',
-      exceededBudget: 'hostWheel',
+      exceededBudget: 'solve',
       commit: expect.any(Number),
     });
   });

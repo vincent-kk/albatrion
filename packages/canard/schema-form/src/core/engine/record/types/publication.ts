@@ -3,7 +3,7 @@ import type { Dictionary } from '@aileron/declare';
 import type { SchemaFormError } from '@/schema-form/errors';
 
 import type { FieldNodeWriteKind } from '../../types/value';
-import type { SettlementFailureCause } from './runtime';
+import type { SettlementBudget, SettlementFailureCause } from './runtime';
 
 /** Public changes captured between the first and last completed member. */
 export interface Publication<Self> {
@@ -39,8 +39,8 @@ export interface Publication<Self> {
   failureKeys?: Set<string>;
   /** Classification for the first failure in this member. */
   cause?: SettlementFailureCause;
-  /** Rule whose budget prevented completion. */
-  exceededBudget?: 'solve' | 'default' | 'inject' | 'materialize';
+  /** Phase whose budget prevented completion. */
+  exceededBudget?: SettlementBudget;
   /** Evaluation cap a loop reached when its budget prevented completion; absent for other budgets. */
   iterations?: number;
 }

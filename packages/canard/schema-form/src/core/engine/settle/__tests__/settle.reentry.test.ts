@@ -677,7 +677,7 @@ describe('final-shape exits', () => {
     ).toThrow();
     expect(root.runtime.diagnostics).toMatchObject({
       status: 'degraded',
-      exceededBudget: 'hostWheel',
+      exceededBudget: 'solve',
     });
     expect(secret.isDetached).toBe(true);
     expect(secret.source).toBe('held');

@@ -352,16 +352,11 @@ export type SettlementFailureCause =
   | 'writeShape'
   | 'sharedConflict';
 
-/** Budget whose limit stopped a settlement. */
-export type SettlementBudget =
-  | 'hostWheel'
-  | 'derive'
-  | 'transition'
-  | 'recursion'
-  | 'solve'
-  | 'default'
-  | 'inject'
-  | 'materialize';
+/**
+ * Phase of the calculation model whose budget stopped a settlement: a loop or array cap in `solve`,
+ * a default, an `injectTo` firing, or a declaration-demanded recursive materialization.
+ */
+export type SettlementBudget = 'solve' | 'default' | 'inject' | 'materialize';
 
 /** Name of the write that produced a misfit: a write kind, an automatic fill, or a gate change that re-read the source. */
 export type MisfitSource = `${FieldNodeWriteKind}` | 'fill' | 'gate';

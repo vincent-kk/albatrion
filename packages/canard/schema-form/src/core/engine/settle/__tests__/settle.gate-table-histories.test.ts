@@ -73,11 +73,11 @@ describe('gate table histories settle as the reference does', () => {
     expect(gateTableCases).toHaveLength(11);
     const observations = replayOnReference(fixture);
     if (fixture.name.startsWith('revival p'))
-      expect(observations[1].failure).toContain('Derive budget exceeded');
+      expect(observations[1].failure).toContain('Settlement budget exceeded');
     if (fixture.name.startsWith('converging revival')) {
       // A derived rule that reads its own field is a loop; the failed first solve publishes its diagnostic readings.
       const final = observations[2];
-      expect.soft(final.failure).toContain('Derive budget exceeded');
+      expect.soft(final.failure).toContain('Settlement budget exceeded');
       expect
         .soft(final.nodes.find((node) => node.path === '')?.storedValue)
         .toEqual({ kind: 'a' });

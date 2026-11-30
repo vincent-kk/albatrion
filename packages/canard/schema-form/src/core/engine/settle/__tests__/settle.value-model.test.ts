@@ -632,7 +632,7 @@ describe('per-node branch sources', () => {
     expect(
       root.__childrenByName__?.child?.__childrenByName__?.hasChild?.source,
     ).toBe(false);
-    expect(root.runtime.diagnostics.exceededBudget).not.toBe('recursion');
+    expect(root.runtime.diagnostics.exceededBudget).not.toBe('materialize');
   });
 
   it('WRITE-082 protects a latent child from a host default on reentry', () => {

@@ -216,7 +216,7 @@ describe('detached FieldNode references', () => {
     const diagnostics = {
       status: 'degraded' as const,
       cause: 'budget' as const,
-      exceededBudget: 'hostWheel' as const,
+      exceededBudget: 'solve' as const,
       iterations: 2,
       commit: 3,
     };

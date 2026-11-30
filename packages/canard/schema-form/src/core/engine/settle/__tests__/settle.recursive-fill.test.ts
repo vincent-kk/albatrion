@@ -249,7 +249,7 @@ describe('92C-03 첫 평가와 게이트 뒤집힘의 라운드', () => {
     expect(root.runtime.diagnostics).toMatchObject({
       status: 'degraded',
       cause: 'budget',
-      exceededBudget: 'transition',
+      exceededBudget: 'default',
       iterations: 3,
     });
   });

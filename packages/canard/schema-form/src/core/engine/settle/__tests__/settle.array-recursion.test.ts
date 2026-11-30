@@ -94,7 +94,7 @@ describe('BLUEPRINT-030 recursive array item expansion', () => {
     expect(root.runtime.diagnostics).toMatchObject({
       status: 'degraded',
       cause: 'budget',
-      exceededBudget: 'recursion',
+      exceededBudget: 'materialize',
     });
   });
 });

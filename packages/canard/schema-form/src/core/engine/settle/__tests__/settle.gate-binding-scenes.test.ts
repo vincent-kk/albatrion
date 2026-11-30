@@ -343,7 +343,7 @@ describe('a presence gate read across references', () => {
       threw: true,
       grow: true,
       chain: undefined,
-      diagnostics: { status: 'degraded', exceededBudget: 'transition' },
+      diagnostics: { status: 'degraded', exceededBudget: 'default' },
     });
   });
 });

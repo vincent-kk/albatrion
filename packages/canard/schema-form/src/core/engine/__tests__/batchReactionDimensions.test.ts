@@ -213,9 +213,11 @@ describe('batch reactions beyond the generator', () => {
     const sequence = run(calls, false);
     const batch = run(calls, true);
     expect(codeOf(batch.error)).toBe(codeOf(sequence.error));
-    expect(messageOf(sequence.error)).toBe('Derive budget exceeded at /ping');
+    expect(messageOf(sequence.error)).toBe(
+      'Settlement budget exceeded at /ping',
+    );
     expect(messageOf(batch.error)).toBe(
-      `Derive budget exceeded at ${batch.root.path}`,
+      `Settlement budget exceeded at ${batch.root.path}`,
     );
     expect(batch.root.value).toEqual(sequence.root.value);
     expect(read(batch.root, 'pong')).toBeUndefined();
@@ -230,7 +232,7 @@ describe('batch reactions beyond the generator', () => {
       ],
       true,
     );
-    expect(messageOf(batch.error)).toBe('Derive budget exceeded at /ping');
+    expect(messageOf(batch.error)).toBe('Settlement budget exceeded at /ping');
     expect(read(batch.root, 'ping')).toBe('x');
     expect(read(batch.root, 'pong')).toBeUndefined();
     expect(read(batch.root, 'other')).toBe(false);

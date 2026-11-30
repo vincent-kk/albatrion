@@ -30,7 +30,7 @@ it('reports the engine reading for an active recursive child', async () => {
     false,
   );
   expect(observation).toEqual({
-    budget: 'recursion',
+    budget: 'materialize',
     thrown: ['load ' + FormErrorCode.RecursiveShapeDiverged],
     reports: ['error ' + FormErrorCode.RecursiveShapeDiverged + ' load'],
     status: 'degraded',
@@ -47,7 +47,7 @@ it.each([
   [
     'requirements/recursive-child-whose-default-opens-the-next-child',
     {
-      budget: 'recursion',
+      budget: 'materialize',
       thrown: ['load ' + FormErrorCode.RecursiveShapeDiverged],
     },
   ],

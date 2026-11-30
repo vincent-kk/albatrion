@@ -108,7 +108,7 @@ describe('ERROR-004 ERROR-005 58C-01 all dispatch settlement failures', () => {
       }
       if (codes.includes('BUDGET_EXCEEDED')) {
         expect(root.runtime.diagnostics).toMatchObject({
-          exceededBudget: 'derive',
+          exceededBudget: 'solve',
           iterations: 25,
         });
         expect(root.__outputValue__).toMatchObject({ left: 0, right: 0 });
