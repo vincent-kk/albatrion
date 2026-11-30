@@ -11,9 +11,6 @@ import { createSettlementState } from '../utils/operation/createSettlementState'
 import { compareSettlementReading } from './fixtures/compareSettlementReading';
 import { withoutCallableIdentity } from './fixtures/withoutCallableIdentity';
 
-/** Reference option that retains writes to a slot inactive throughout the operation. */
-const kept = { neverLiveReactionWrites: 'kept' } as const;
-
 it('keeps a write to a field inactive throughout and restores a field live only in the middle', () => {
   const schema = {
     type: 'object',
@@ -46,7 +43,7 @@ it('keeps a write to a field inactive throughout and restores a field live only 
     hidden: 'initial',
     temporary: 'caller',
   };
-  const loaded = step(schema, undefined, { kind: 'load', value }, kept);
+  const loaded = step(schema, undefined, { kind: 'load', value });
   compareSettlementReading(
     state,
     settle(state, {
@@ -61,7 +58,6 @@ it('keeps a write to a field inactive throughout and restores a field live only 
     schema,
     loaded.state,
     { path: '/kick', value: true },
-    kept,
   );
   const outcome = settle(state, {
     kind: 'write',
@@ -107,7 +103,7 @@ it('compares each published reaction, derived key and default across an independ
     { disableAutomaticWrites: false, unsetOnInactive: false },
   );
   const value = {};
-  let reference = step(schema, undefined, { kind: 'load', value }, kept);
+  let reference = step(schema, undefined, { kind: 'load', value });
   const expected = observations.splice(0);
   compareSettlementReading(
     state,
@@ -123,7 +119,7 @@ it('compares each published reaction, derived key and default across an independ
     withoutCallableIdentity(expected),
   );
   for (const value of [2, 2, 3]) {
-    reference = step(schema, reference.state, { path: '/x', value }, kept);
+    reference = step(schema, reference.state, { path: '/x', value });
     const expected = observations.splice(0);
     compareSettlementReading(
       state,
@@ -163,7 +159,7 @@ it('publishes only the first complete checkpoint when the next layer exceeds its
     { disableAutomaticWrites: false, unsetOnInactive: false },
   );
   const value = { x: 0 };
-  const loaded = step(schema, undefined, { kind: 'load', value }, kept);
+  const loaded = step(schema, undefined, { kind: 'load', value });
   compareSettlementReading(
     state,
     settle(state, {
@@ -174,7 +170,7 @@ it('publishes only the first complete checkpoint when the next layer exceeds its
     }),
     loaded,
   );
-  const reference = step(schema, loaded.state, { path: '/x', value: 1 }, kept);
+  const reference = step(schema, loaded.state, { path: '/x', value: 1 });
   const result = settle(state, {
     kind: 'write',
     write: callerWrite({ path: ['x'] }, 1, WriteOption.None),

@@ -38,9 +38,7 @@ it('matches generated histories starting from each interpreter’s own source an
             ? operation.writes
             : [operation];
         for (const member of members) {
-          const reference = step(authored, prior, member, {
-            neverLiveReactionWrites: 'kept',
-          });
+          const reference = step(authored, prior, member);
           const expectedArguments = observations.splice(0);
           const actual = settle(mounted, operationInput(member));
           compareSettlementReading(mounted, actual, reference);
