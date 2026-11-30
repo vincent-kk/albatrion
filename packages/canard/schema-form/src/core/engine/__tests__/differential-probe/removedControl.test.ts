@@ -20,7 +20,7 @@ it('classifies the same authored unsetValue load as outside-the-reference', () =
     defaultValue: value,
   });
 
-  expect(engine.outputValue).toStrictEqual({ clear: true });
+  expect(engine.outputValue).toStrictEqual(value);
   expect(() => step(schema, undefined, { kind: 'load', value })).toThrow(
     new OutsideReferenceError('unsetValue'),
   );
