@@ -119,7 +119,10 @@ describe.each([{ parentPath: '' }, { parentPath: '/rows/1' }])(
       const expectedRow = {
         ...initialRow,
         source: 'A',
-        ...(!scenario.refusal && { target: 'written alongside' }),
+        ...(!scenario.refusal && {
+          target: 'written alongside',
+          box: { child: 'X', filled: 'default' },
+        }),
       };
       const expected = isNested
         ? { rows: [untouchedRow, expectedRow] }
@@ -166,16 +169,11 @@ describe.each([{ parentPath: '' }, { parentPath: '/rows/1' }])(
       } else {
         expect(thrown).toBeUndefined();
         expect(reports).toEqual([]);
-        expect(root.find(parentPath + '/box')?.source).toBeNull();
+        expect(root.find(parentPath + '/box')?.source).toEqual({});
         expect(root.find(parentPath + '/box/child')?.source).toBe('X');
-        const promoted = {
-          ...expectedRow,
-          box: { child: 'X', filled: 'default' },
-        };
         expect(result.failures).toBeUndefined();
-        expect(result.readings.get('')?.output).toEqual(
-          isNested ? { rows: [untouchedRow, promoted] } : promoted,
-        );
+        expect(result.readings.get('')?.output).toEqual(expected);
+        expect(result.readings.get(parentPath + '/box')?.keptSource).toEqual({});
       }
     });
   },
