@@ -31,6 +31,7 @@ export function readBaseline(
       types: reading.types,
       value: toModelValue(reading.value),
       output: toModelValue(reading.output),
+      flags: { visible: true, readOnly: false, disabled: false },
       injectDeclarations: reading.handlers?.map(String) ?? [],
       departure: {
         hasOwnSetting: false,

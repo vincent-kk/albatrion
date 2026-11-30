@@ -8,7 +8,6 @@ import { FieldNodeWriteKind } from '../../../../types/value';
 import type { SettlementInput, SettlementOutcome } from '../../../types/operation';
 import type { SettlementState } from '../../../types/settlementState';
 import type { PublishedReadings } from '../../../types/solvedState';
-import { publishControlledProperties } from '../controls/publishControlledProperties';
 import { publishInactiveRecords } from '../record/publishInactiveRecords';
 import { publishRecordReadings } from '../record/publishRecordReadings';
 import { publishArrayValidationMoves } from '../validation/publishArrayValidationMoves';
@@ -77,7 +76,6 @@ export function publishRecordOutcome<Self extends FieldNodeRecord<Self>>(
     );
     delivery.changedNodes.add(record);
   }
-  publishControlledProperties(delivery);
   recordOperationReports(delivery, outcome.reports);
   const commit = (runtime.commitNumber ?? 0) + 1;
   runtime.commitNumber = commit;

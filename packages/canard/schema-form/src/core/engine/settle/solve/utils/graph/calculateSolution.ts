@@ -24,12 +24,12 @@ export const calculateSolution = (
     nextInstance,
     instancesByPath,
     instancesBySlot,
+    flagEvaluations,
   } = collectSolvedView(input, solution);
-  const evaluations = collectEquationEvaluations(
-    outcomes,
-    instancesByPath,
-    root,
-  );
+  const evaluations = [
+    ...collectEquationEvaluations(outcomes, instancesByPath, root),
+    ...flagEvaluations,
+  ];
   if (lineageFailure) {
     const { path, ownerSlot, declaration } = lineageFailure;
     return {

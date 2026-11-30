@@ -10,7 +10,7 @@ import type { FieldReading } from '../../../types/solvedState';
 import { readInstalledSource } from '../../../utils/sources/readInstalledSource';
 
 /**
- * Adapt one committed field's calculated readings and installed channels to a node.
+ * Copy one committed field's readings, presentation flags and installed channels onto its node.
  * @param node - Public record for this field's live lifetime
  * @param field - Completed reading selected for publication
  * @param state - Installed source bindings of the selected checkpoint
@@ -74,6 +74,10 @@ export function publishRecordField<Self extends FieldNodeRecord<Self>>(
       source?.array?.length ?? (isArray(field.value) ? field.value.length : 0);
     node.__itemCount__ = count;
   }
+  const { visible, readOnly, disabled } = field.flags;
+  node.isVisible = captureFieldNodeChange(node, 'isVisible', visible);
+  node.isReadOnly = captureFieldNodeChange(node, 'isReadOnly', readOnly);
+  node.isDisabled = captureFieldNodeChange(node, 'isDisabled', disabled);
   if (node.__deliveryChanges__ || context.changedSource.has(node.path))
     context.changedNodes.add(node);
 }

@@ -53,6 +53,7 @@ export function makeInjectionView(
     types: ['object'],
     value,
     output,
+    flags: { visible: true, readOnly: false, disabled: false },
     injectDeclarations: injects.map(({ rule }) => rule.declaration),
     departure: { hasOwnSetting: false, declaration: 'source' },
     context,

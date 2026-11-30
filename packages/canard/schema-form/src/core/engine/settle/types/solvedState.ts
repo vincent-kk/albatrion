@@ -62,6 +62,19 @@ export interface DepartureSettings {
   readonly inactiveValueDeclaration?: DeclarationKey;
 }
 
+/**
+ * Derived flags outside the value, read by the renderer and never by an output.
+ * Selected declarations combine `visible` by and, `readOnly` and `disabled` by or.
+ */
+export interface PresentationFlags {
+  /** False when any selected `visible` declaration of the solution is false. */
+  readonly visible: boolean;
+  /** True when the effective schema or any selected `readOnly` declaration locks the field. */
+  readonly readOnly: boolean;
+  /** True when any selected `disabled` declaration of the solution is true. */
+  readonly disabled: boolean;
+}
+
 /** Per-lifetime reading sufficient for delivery, reaction comparison and departures. */
 export interface FieldReading {
   /** Stable lookup key within this mount, even if the path changed. */
@@ -94,6 +107,8 @@ export interface FieldReading {
   readonly value: ModelValue;
   /** Output of this node before its parent applies omission. */
   readonly localOutput?: ModelValue;
+  /** Presentation flags evaluated once with this solution; publication copies them. */
+  readonly flags: PresentationFlags;
   /** Published reading consumed by reactions, absent for omitted and virtual addresses. */
   readonly output: ModelValue;
   /** Attached injection occurrence keys, even if the handlers returned no writes. */

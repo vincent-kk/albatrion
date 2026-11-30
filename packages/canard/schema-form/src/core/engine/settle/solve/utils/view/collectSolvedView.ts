@@ -1,4 +1,5 @@
 import type { InstanceId, RuleInstance } from '../../../types/address';
+import type { DeclarationEvaluation } from '../../../types/settlementFailure';
 import type { SolveInput, SolveResult } from '../../../types/solve';
 import type { FieldReading, SolvedView } from '../../../types/solvedState';
 import { isWithinPath } from '../../../utils/readings/isWithinPath';
@@ -9,9 +10,18 @@ import { canAllocateChildren } from './canAllocateChildren';
 import { collectAttachments } from './collectAttachments';
 import { collectDefaultDependencies } from './collectDefaultDependencies';
 import { collectDefaultPlaces } from './collectDefaultPlaces';
+import { createFlagEvaluator } from './createFlagEvaluator';
 import { preferredArrayAllocations } from './preferredArrayAllocations';
 import { readDepartureSettings } from './readDepartureSettings';
 import { readFieldSettings } from './readFieldSettings';
+import { readPresentationFlags } from './readPresentationFlags';
+
+/** Flags of a reading that is never published, because its field is not live. */
+const UNPUBLISHED_FLAGS = Object.freeze({
+  visible: false,
+  readOnly: false,
+  disabled: false,
+});
 
 /** Ordered allocation and charge facts returned with a completed solution. */
 type LineageAdvance = Extract<
@@ -23,7 +33,7 @@ type LineageAdvance = Extract<
  * Attach canonical identities and metadata to the projected tree.
  * @param input - Incoming instance supply and working form context
  * @param solution - Complete projection, graph and charged recursive requests
- * @returns Published solution and canonical allocation facts
+ * @returns Published solution, canonical allocation facts and the flag evaluations of the solution
  */
 export const collectSolvedView = (
   input: SolveInput,
@@ -34,6 +44,7 @@ export const collectSolvedView = (
   nextInstance: InstanceId;
   instancesByPath: ReadonlyMap<string, InstanceId>;
   instancesBySlot: ReadonlyMap<string, InstanceId>;
+  flagEvaluations: readonly DeclarationEvaluation[];
 } => {
   const { load } = input;
   const { root, demands } = solution;
@@ -48,6 +59,12 @@ export const collectSolvedView = (
   const lineageAdvances: LineageAdvance[] = [];
   const instancesByPath = new Map<string, InstanceId>();
   const instancesBySlot = new Map<string, InstanceId>();
+  const flagEvaluator = createFlagEvaluator(
+    root.output,
+    input.context,
+    expressions,
+    instancesByPath,
+  );
   const pending: {
     field: ProjectedField;
     parent?: FieldReading;
@@ -148,6 +165,9 @@ export const collectSolvedView = (
       settings: readFieldSettings(field),
       value: field.value,
       localOutput: field.output,
+      flags: field.isLive
+        ? readPresentationFlags(field, flagEvaluator.evaluate)
+        : UNPUBLISHED_FLAGS,
       output:
         field.template.kind === 'virtual'
           ? undefined
@@ -215,5 +235,6 @@ export const collectSolvedView = (
     nextInstance,
     instancesByPath,
     instancesBySlot,
+    flagEvaluations: flagEvaluator.evaluations,
   };
 };
