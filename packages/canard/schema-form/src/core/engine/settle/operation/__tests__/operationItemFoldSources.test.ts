@@ -30,11 +30,16 @@ const hiddenFolds = {
   },
 };
 
-/** One caller step: a write to a top-level field or an insertion into `list`. */
+/**
+ * One caller step: a write to a top-level field, a write to a position of `list`,
+ * an insertion into `list`, or a subtree reset at the given segments.
+ */
 type Edit =
   | readonly ['open' | 'numeric' | 'a' | 'b' | 'trigger', boolean]
   | readonly ['root', Value]
-  | readonly ['insert', number, Value];
+  | readonly ['item', number, Value]
+  | readonly ['insert', number, Value]
+  | readonly ['reset', readonly (string | number)[]];
 
 /**
  * Load the same value into the engine and the reference, then compare every step.
@@ -83,10 +88,28 @@ const compareHistory = (
       );
       continue;
     }
-    const [name, written] = edit;
-    const path = name === 'root' ? [] : [name];
+    if (edit[0] === 'reset') {
+      const [, path] = edit;
+      reference = step(schema, reference.state, {
+        kind: 'reset',
+        path: path.map((segment) => '/' + segment).join(''),
+      });
+      compareSettlementReading(
+        state,
+        settle(state, {
+          kind: 'reset',
+          target: { path },
+          option: WriteOption.None,
+        }),
+        reference,
+      );
+      continue;
+    }
+    const path: readonly (string | number)[] =
+      edit[0] === 'item' ? ['list', edit[1]] : edit[0] === 'root' ? [] : [edit[0]];
+    const written = edit[0] === 'item' ? edit[2] : edit[1];
     reference = step(schema, reference.state, {
-      path: path.length ? '/' + name : '',
+      path: path.map((segment) => '/' + segment).join(''),
       value: written,
     });
     compareSettlementReading(
@@ -310,4 +333,49 @@ it.each([true, false])(
         },
       },
     ),
+);
+
+/** An always-active list whose positions hold strings unless `numeric` selects numbers. */
+const listedFolds = {
+  type: 'object',
+  properties: {
+    numeric: { type: 'boolean' },
+    list: {
+      type: 'array',
+      allOf: [
+        { controls: { active: '!../numeric' }, items: { type: 'string' } },
+        { controls: { active: '../numeric' }, items: { type: 'number' } },
+      ],
+    },
+  },
+};
+
+it.each([
+  ['current', []],
+  ['current', ['list']],
+  ['current', ['list', 0]],
+  ['retained', []],
+  ['retained', ['list']],
+  ['retained', ['list', 0]],
+] as const)(
+  'initializes the %s string fold of a position covered by a reset at %j',
+  (fold, scope) => {
+    const list = listedFolds.properties.list;
+    for (const allOf of [list.allOf, [...list.allOf].reverse()])
+      compareHistory(
+        { numeric: true, list: [5] },
+        [
+          ['numeric', false],
+          ['item', 0, 'x'],
+          ...(fold === 'retained' ? [['numeric', true] as const] : []),
+          ['reset', scope],
+          ['numeric', true],
+          ['numeric', false],
+        ],
+        {
+          ...listedFolds,
+          properties: { ...listedFolds.properties, list: { ...list, allOf } },
+        },
+      );
+  },
 );
