@@ -232,6 +232,8 @@ export function compileSchema(
       : known;
     const properties = new Map<ChildName, SchemaDeclaration[]>();
     const tuple = new Map<number, SchemaDeclaration[]>();
+    const tailControls: { firstIndex: number; group: SchemaDeclaration }[] =
+      [];
     for (const declaration of declarations) {
       if (declaration.controlGroup) continue;
       for (const [index, [key, child]] of Object.entries(
@@ -280,7 +282,10 @@ export function compileSchema(
       ) {
         const inputs = properties.get(REPEATED_ITEM) ?? [];
         const group = fragmentControls(declaration, depth);
-        if (group) inputs.push(group);
+        if (group) {
+          inputs.push(group);
+          tailControls.push({ firstIndex: positions?.length ?? 0, group });
+        }
         inputs.push({
           schema: schemaRecord(wildcard, tail ? 'additionalItems' : 'items'),
           schemaPath: append(
@@ -327,9 +332,11 @@ export function compileSchema(
         throw new OutsideReferenceError('prefixItems');
       template.prefixItems = [...tuple]
         .sort(([a], [b]) => a - b)
-        .map(([, inputs]) =>
-          build(inputs, depth + 1, template, childKnown, true),
-        );
+        .map(([index, inputs]) => {
+          for (const { firstIndex, group } of tailControls)
+            if (index >= firstIndex) inputs.push(group);
+          return build(inputs, depth + 1, template, childKnown, true);
+        });
     }
     building.delete(key);
     return template;
