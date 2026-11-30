@@ -84,7 +84,7 @@ Vectors compare lexicographically, a prefix first; equal vectors compare by sche
 1. the authored schema, options, effective form defaults (the automatic-write default included), pure providers and ordered resolver registrations;
 2. the form context, which may contain pure functions in plain acyclic data;
 3. the aligned load snapshot;
-4. the instance tree: mount-local identities, current positions, the next identity, and sources with presence, extent, the ordered raw tuple extras, and the retained sources of unadmitted children and inactive item-kind folds;
+4. the instance tree: mount-local identities, current positions, the next identity, and sources with presence, extent, the ordered raw tuple extras, and the retained sources of unadmitted children and inactive item-kind folds; for a field with object and array alternatives at one address: its object presence with undeclared keys, its array extent with raw extras, its named and positional children as distinct slots, and the kind of the last raw write, none of which a change of the selected kind rewrites;
 5. the memory `M`: comparison keys `K`, default marks, Edited and Touched, and the previous decision of each attached `resetInteraction` predicate per lifetime;
 6. the last successful commit `x₀`: liveness, types, values, outputs, attachments, and the departure settings selected for each instance then live, including whether it had one;
 7. the diagnostic readings of the last complete sweep, when the first `Solve` failed.
