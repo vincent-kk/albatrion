@@ -59,7 +59,7 @@ describe('dispatcher state events', () => {
       expect(runtime.globalStateCounts.get('custom') ?? 0).toBe(0);
       expect(
         readFieldNodeRevision(root, FieldNodeEventType.UpdateState) - before,
-      ).toBe(0);
+      ).toBe(1);
       dispatchClearSubtreeState(root);
       expect(runtime.globalStateCounts.has('custom')).toBe(false);
       expect(runtime.globalState).toEqual({});

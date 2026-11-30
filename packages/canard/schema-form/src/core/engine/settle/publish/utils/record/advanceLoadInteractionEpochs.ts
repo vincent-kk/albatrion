@@ -17,10 +17,8 @@ export function advanceLoadInteractionEpochs<Self extends FieldNodeRecord<Self>>
   for (const current of pending) {
     if (clearMemos) clearFieldNodeMemos(current);
     current.__interactionEpoch__ += 1;
-    if (Object.keys(current.__state__).length) {
-      current.__state__ = captureFieldNodeChange(current, '__state__', {});
-      delivery.changedNodes.add(current);
-    }
+    current.__state__ = captureFieldNodeChange(current, '__state__', {});
+    delivery.changedNodes.add(current);
     for (const child of current.children ?? []) pending.add(child);
   }
 }

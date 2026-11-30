@@ -93,6 +93,7 @@ export function publishRecordOutcome<Self extends FieldNodeRecord<Self>>(
     const record = records.get(instance);
     if (!record) continue;
     const memory = state.memory.get(instance);
+    record.__interactionEpoch__ += 1;
     record.__state__ = captureFieldNodeChange(
       record,
       '__state__',
