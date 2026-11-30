@@ -56,7 +56,7 @@ export function applyListEdit(
       length === 0 &&
       source.rawContainer === 'array') ||
     ((operation.kind === 'pop' || operation.kind === 'remove') &&
-      (source.value === null || length === 0))
+      length === 0)
   )
     return noChange;
   const extras = new Map(
@@ -121,10 +121,10 @@ export function applyListEdit(
     else rawExtras.push({ index, value });
   }
   moveArraySources(sources, source, mapping);
+  const writesArray = operation.kind !== 'remove' && operation.kind !== 'pop';
   sources.set(source.slot, {
     ...splitSource(source),
-    value: undefined,
-    rawContainer: 'array',
+    ...(writesArray && { value: undefined, rawContainer: 'array' }),
     array: { length: positions.length, rawExtras },
   });
   return {
@@ -132,6 +132,9 @@ export function applyListEdit(
     arrayResult,
     hasCallerSourceEdits: true,
     installedValue: writes.length > 0,
-    loadSnapshot: writePath(state.loadSnapshot, path, aligned),
+    loadSnapshot:
+      operation.kind === 'clear' && !isArray(snapshot)
+        ? state.loadSnapshot
+        : writePath(state.loadSnapshot, path, aligned),
   };
 }
