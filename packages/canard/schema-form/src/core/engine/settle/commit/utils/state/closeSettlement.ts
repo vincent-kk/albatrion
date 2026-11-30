@@ -1,4 +1,4 @@
-import type { FieldPath, InstanceId } from '../../../types/address';
+import type { InstanceId } from '../../../types/address';
 import type { CommitChanges } from '../../../types/commit';
 import type { FieldMemory } from '../../../types/fieldMemory';
 import type { FormContext, ModelValue } from '../../../types/modelData';
@@ -20,7 +20,6 @@ export function closeSettlement(
     readonly nextInstance: InstanceId;
     readonly context: FormContext;
     readonly loadSnapshot: ModelValue;
-    readonly recursiveInputRefusal?: FieldPath;
   },
 ): void {
   checkpoint.sources.flushThrough((slot, source) => {
@@ -30,7 +29,6 @@ export function closeSettlement(
   state.nextInstance = checkpoint.nextInstance;
   state.context = checkpoint.context;
   state.loadSnapshot = checkpoint.loadSnapshot;
-  state.recursiveInputRefusal = checkpoint.recursiveInputRefusal;
   if (changes.kind === 'firstSolveFailed') {
     state.diagnostic = changes.diagnostic;
     return;

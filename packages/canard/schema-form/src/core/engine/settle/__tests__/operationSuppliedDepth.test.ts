@@ -49,6 +49,43 @@ it.each([256, 257, 5000])(
   },
 );
 
+it('reports deep input under an inactive field in the operation that supplies it', () => {
+  const schema = {
+    $defs: {
+      node: {
+        type: ['object', 'null'],
+        properties: { next: { $ref: '#/$defs/node' } },
+      },
+    },
+    type: 'object',
+    properties: {
+      open: { type: 'boolean' },
+      tree: { $ref: '#/$defs/node', controls: { active: '../open === true' } },
+    },
+  };
+  let tree: ModelValue = null;
+  for (let index = 0; index < 300; index++) tree = { next: tree };
+  const state = createSettlementState(blueprint(schema), {
+    disableAutomaticWrites: false,
+    unsetOnInactive: false,
+  });
+  const load = settle(state, {
+    kind: 'load',
+    scope: 'mount',
+    value: { open: false, tree },
+    option: WriteOption.None,
+  });
+  expect(load).toMatchObject({
+    checkpoint: 'firstSolved',
+    reports: [
+      {
+        kind: 'recursiveShape',
+        error: { code: FormErrorCode.RecursiveShapeDiverged },
+      },
+    ],
+  });
+});
+
 it.each([257, 5000])(
   'bounds a supplied recursive replacement at depth %i',
   (depth) => {

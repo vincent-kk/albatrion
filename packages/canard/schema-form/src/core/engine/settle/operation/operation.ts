@@ -22,7 +22,6 @@ import { closeSettlement } from '../commit';
 import { establishSolve } from './utils/checkpoint/establishSolve';
 import { isAutomaticDisabled } from './utils/inputs/isAutomaticDisabled';
 import { isLoadScope } from '../utils/loadProtection/isLoadScope';
-import { isWithinPath } from '../utils/readings/isWithinPath';
 import { keepDefaultMark } from './utils/checkpoint/keepDefaultMark';
 import { prepareOperation } from './utils/inputs/prepareOperation';
 import { readBudgetParticipants } from './utils/budget/readBudgetParticipants';
@@ -125,17 +124,9 @@ export function operation(
       new Map(),
       load !== undefined || prepared.installedValue,
     );
-  const heldRecursion = state.recursiveInputRefusal;
-  let recursiveInputRefusal =
+  const recursiveInputRefusal =
     prepared.recursiveInputRefusal ??
-    writes.find((write) => write.recursiveInputRefusal)
-      ?.recursiveInputRefusal ??
-    (input.kind !== 'load' &&
-    heldRecursion &&
-    !writes.some(({ path }) => isWithinPath(path, heldRecursion))
-      ? heldRecursion
-      : undefined);
-  const suppliedLimitParent = recursiveInputRefusal?.slice(0, -1);
+    writes.find((write) => write.recursiveInputRefusal)?.recursiveInputRefusal;
   let recursivePath: string | undefined;
 
   if (
@@ -224,17 +215,8 @@ export function operation(
       memory = new StoreOverlay(memory);
       completed = new Set(completed);
     }
-    if (recursiveInputRefusal && suppliedLimitParent)
-      for (const { path } of current.fields.values()) {
-        if (
-          path.length !== suppliedLimitParent.length ||
-          !isWithinPath(path, suppliedLimitParent)
-        )
-          continue;
-        recursivePath = joinPointer(recursiveInputRefusal.map(String));
-        recursiveInputRefusal = undefined;
-        break;
-      }
+    if (recursiveInputRefusal)
+      recursivePath = joinPointer(recursiveInputRefusal.map(String));
     if (automaticOff || recursivePath !== undefined) break;
     writes = [];
     const step: WriteStep = {
@@ -358,7 +340,6 @@ export function operation(
             ...chosen,
             context,
             loadSnapshot: alignedSnapshot,
-            recursiveInputRefusal,
           }),
       )
     : commit(
@@ -372,7 +353,6 @@ export function operation(
             nextInstance: startingInstance,
             context,
             loadSnapshot: alignedSnapshot,
-            recursiveInputRefusal,
           }),
       );
   recordEvaluations(failures, result.evaluations);
