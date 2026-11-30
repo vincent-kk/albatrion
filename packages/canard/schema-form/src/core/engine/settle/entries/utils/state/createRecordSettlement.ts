@@ -1,6 +1,7 @@
 import type { FieldNodeRecord } from '../../../../record';
 import { readFieldNodeGuard } from '../../../../validation';
 import { SettlementRecord } from '../../../utils/modelState/SettlementRecord';
+import { isModelValue } from '../../../utils/readings/isModelValue';
 import { createSettlementState } from '../../../operation';
 
 /**
@@ -17,6 +18,9 @@ export function createRecordSettlement<Self extends FieldNodeRecord<Self>>(
       disableAutomaticWrites: runtime.disableAutomaticWrites === true,
       unsetOnInactive: runtime.unsetOnInactive === true,
       context: runtime.context ?? {},
+      loadSnapshot: isModelValue(runtime.loadSnapshot, true)
+        ? runtime.loadSnapshot
+        : undefined,
       ...(runtime.validator !== undefined && {
         predicate: (_condition, value, gate) => {
           const result: unknown = readFieldNodeGuard(runtime, gate)?.(value);
