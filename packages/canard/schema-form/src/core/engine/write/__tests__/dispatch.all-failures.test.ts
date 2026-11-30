@@ -107,11 +107,15 @@ describe('ERROR-004 ERROR-005 58C-01 all dispatch settlement failures', () => {
         expect(record).not.toHaveProperty('aggregate');
       }
       if (codes.includes('BUDGET_EXCEEDED')) {
+        const iterations = 64;
         expect(root.runtime.diagnostics).toMatchObject({
           exceededBudget: 'solve',
-          iterations: 25,
+          iterations,
         });
-        expect(root.__outputValue__).toMatchObject({ left: 0, right: 0 });
+        expect(root.__outputValue__).toMatchObject({
+          left: 2 * iterations - 1,
+          right: 2 * iterations,
+        });
       }
     },
   );

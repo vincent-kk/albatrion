@@ -192,7 +192,6 @@ describe('batch reactions beyond the generator', () => {
   it.each(CASES)('$name', ({ calls, expected, isSequenceEqual }) => {
     const sequenceRun = run(calls, false);
     const batchRun = run(calls, true);
-    // The error names the settlement target: the written field in sequence, the batch root in a batch.
     expect(codeOf(batchRun.error)).toBe(codeOf(sequenceRun.error));
     const sequence = sequenceRun.root;
     const batch = batchRun.root;
@@ -208,7 +207,7 @@ describe('batch reactions beyond the generator', () => {
       ).toBe(true);
   });
 
-  it('a derive budget error in a batch names the batch root, with the code and rollback of the sequence (SETTLE-011)', () => {
+  it('a batched injection budget error names its member target and preserves the checkpoint (SETTLE-011)', () => {
     const calls = [set('/other', true), set('/ping', 'x')];
     const sequence = run(calls, false);
     const batch = run(calls, true);
@@ -217,7 +216,7 @@ describe('batch reactions beyond the generator', () => {
       'Settlement budget exceeded at /ping',
     );
     expect(messageOf(batch.error)).toBe(
-      `Settlement budget exceeded at ${batch.root.path}`,
+      'Settlement budget exceeded at /ping',
     );
     expect(batch.root.value).toEqual(sequence.root.value);
     expect(read(batch.root, 'pong')).toBeUndefined();

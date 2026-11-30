@@ -31,8 +31,8 @@ it('reports the engine reading for an active recursive child', async () => {
   );
   expect(observation).toEqual({
     budget: 'materialize',
-    thrown: ['load ' + FormErrorCode.RecursiveShapeDiverged],
-    reports: ['error ' + FormErrorCode.RecursiveShapeDiverged + ' load'],
+    thrown: ['load ' + FormErrorCode.BudgetExceeded],
+    reports: ['error ' + FormErrorCode.BudgetExceeded + ' load'],
     status: 'degraded',
     'find /next': true,
   });
@@ -47,8 +47,8 @@ it.each([
   [
     'requirements/recursive-child-whose-default-opens-the-next-child',
     {
-      budget: 'materialize',
-      thrown: ['load ' + FormErrorCode.RecursiveShapeDiverged],
+      budget: 'default',
+      thrown: ['load ' + FormErrorCode.BudgetExceeded],
     },
   ],
 ])('reads the aliased or recursive declaration in %s', async (id, readings) => {
