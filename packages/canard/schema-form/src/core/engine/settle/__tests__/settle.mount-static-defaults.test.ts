@@ -145,6 +145,19 @@ describe('first mount with static defaults', () => {
     );
   });
 
+  it('admits a dense literal array default with an extra own property to the static-first load', () => {
+    mountOnReference({
+      type: 'object',
+      properties: {
+        list: {
+          type: 'array',
+          default: Object.assign(['x'], { extra: 1 }),
+          items: { type: 'string' },
+        },
+      },
+    });
+  });
+
   it('matches disabled automatic writes', () => {
     mountOnReference(
       {
