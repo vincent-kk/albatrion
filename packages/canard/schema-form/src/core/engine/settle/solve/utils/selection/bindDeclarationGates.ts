@@ -2,6 +2,7 @@ import type { BoundDeclaration } from '../../types/boundDeclaration';
 import type { BoundGate } from '../../types/boundGate';
 import type { ProjectionState } from '../../types/projectionState';
 import { bindGate } from './bindGate';
+import { isUnconditionalGate } from './isUnconditionalGate';
 
 /**
  * Bind the authored gate list once per target in this layout.
@@ -24,9 +25,10 @@ export function bindDeclarationGates(
   const cached = targets.get(target);
   if (cached) return cached;
   const bound = new Map();
-  const bindings = declaration.gates.map((gate) =>
-    bindGate(state, gate, declaration, target, bound),
-  );
+  const bindings: BoundGate[] = [];
+  for (const gate of declaration.gates)
+    if (!isUnconditionalGate(gate))
+      bindings.push(bindGate(state, gate, declaration, target, bound));
   targets.set(target, bindings);
   return bindings;
 }

@@ -8,6 +8,7 @@ import { collectIfGateReadNames } from '../../../utils/collectIfGateReadNames';
 import type { BoundDeclaration } from '../../types/boundDeclaration';
 import type { BoundGate } from '../../types/boundGate';
 import type { ProjectionState } from '../../types/projectionState';
+import { isUnconditionalGate } from './isUnconditionalGate';
 import { readGateHost } from './readGateHost';
 
 /**
@@ -48,8 +49,15 @@ export const bindGate = (
     reads.includes(target)
       ? target
       : undefined;
-  const previous = declaration.gates[declaration.gates.indexOf(gate) - 1];
-  const owners = gate.appliesWhen ?? [];
+  let previousIndex = declaration.gates.indexOf(gate) - 1;
+  while (
+    previousIndex >= 0 &&
+    isUnconditionalGate(declaration.gates[previousIndex])
+  )
+    previousIndex--;
+  const previous = declaration.gates[previousIndex];
+  const owners =
+    gate.appliesWhen?.filter((owner) => !isUnconditionalGate(owner)) ?? [];
   const clauses = previous ? [previous, ...owners] : owners;
   const prerequisites = clauses.map((clause) =>
     bindGate(state, clause, declaration, target, bound),
