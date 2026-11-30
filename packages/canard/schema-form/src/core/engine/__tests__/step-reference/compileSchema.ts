@@ -55,6 +55,7 @@ export function compileSchema(
 ): CompiledTemplate {
   const numbered: NumberedDeclaration[] = [];
   const deferred = new WeakSet<CompiledTemplate>();
+  const authoredOrders = new Map<string, number[]>();
   let isRecursive = false;
   let hasItemFolds = false;
   let hasTerminals = false;
@@ -89,6 +90,21 @@ export function compileSchema(
   }
 
   /**
+   * Reuse authored rule identities across relative variants of a recursive shape.
+   * @param address - Frame address before specializing the recursive guards.
+   * @param slot - Stable contribution and facet position within that shape.
+   * @returns Ordered allocator for the same sequence of authored rule identities.
+   */
+  function numberAuthoredRules(address: string, slot: string): () => number {
+    const key = JSON.stringify([address, slot]);
+    const existing = authoredOrders.get(key);
+    const assigned = existing ?? [];
+    if (!existing) authoredOrders.set(key, assigned);
+    let index = 0;
+    return () => (assigned[index++] ??= next());
+  }
+
+  /**
    * Collect every schema contribution to one occurrence before binding children.
    * @param inputs - Contributions from enclosing object, list or tuple declarations.
    * @param depth - Data depth of the slot being compiled.
@@ -97,6 +113,7 @@ export function compileSchema(
    * @param isItem - This is a repeated or fixed positional item place.
    * @param ancestors - Templates and authored shapes active on this structural chain.
    * @param edges - Edge kinds from the root through this target.
+   * @param address - Stable structural address used to number rules.
    * @returns A template reused for occurrences at the same compiled edge.
    */
   function build(
@@ -107,13 +124,15 @@ export function compileSchema(
     isItem = false,
     ancestors = {
       templates: new Map<string, CompiledTemplate>(),
-      shapes: new Set<string>(),
+      shapes: new Map<string, string>(),
     },
     edges: readonly FrameEdge[] = [],
+    address = '',
   ): CompiledTemplate {
-    const shape = JSON.stringify(inputs.map(({ schemaPath }) => schemaPath));
+    const locations = inputs.map(({ schemaPath }) => schemaPath);
+    const shape = JSON.stringify([...new Set(locations)].sort());
     const key = JSON.stringify([
-      shape,
+      locations,
       inputs.map(({ conditions }) =>
         conditions.map((gate) => relativeCondition(gate, edges)),
       ),
@@ -142,7 +161,11 @@ export function compileSchema(
       gates: [],
       declarations,
     };
-    const recurring = ancestors.shapes.has(shape);
+    const origin = ancestors.shapes.get(shape);
+    const recurring = origin !== undefined;
+    const orderAddress = origin ?? address;
+    const numberRule = (slot: string) =>
+      numberAuthoredRules(orderAddress, slot);
     Object.defineProperty(template, 'recursionKey', { value: shape });
     if (recurring) isRecursive = true;
     const source = declarations.find((entry) => !entry.controlGroup);
@@ -152,7 +175,7 @@ export function compileSchema(
     numbered.push({
       rank: source.rank,
       assign: () => {
-        template.order = next();
+        template.order = numberRule('field')();
       },
     });
     const shapes = declarations.filter(
@@ -210,25 +233,27 @@ export function compileSchema(
       template.schema = declarations[runtime.indexOf(base)].schema;
       template.schemaPath = base.schemaPath;
     }
-    for (const entry of runtime) {
+    for (const [index, entry] of runtime.entries()) {
+      const numberEntry = (slot: string) =>
+        numberRule(JSON.stringify([entry.schemaPath, index, slot]));
       if (entry === base) {
         numbered.push({
           rank: entry.rank,
           assign: () => {
-            template.baseOrder = next();
+            template.baseOrder = numberEntry('base')();
             template.base = compileFacets(
               entry.schema,
-              next,
+              numberEntry('facets'),
               append(entry.schemaPath, 'controls'),
             );
             if (entry.conditions.length)
               template.active = {
                 expression: conjoinConditions(entry.conditions, depth),
-                order: next(),
+                order: numberEntry('selection')(),
               };
           },
         });
-      } else bind(entry, template, parent, depth);
+      } else bind(entry, template, parent, depth, numberEntry);
     }
 
     if (template.isTerminal) {
@@ -238,7 +263,7 @@ export function compileSchema(
     const scope = recurring
       ? {
           templates: new Map(ancestors.templates),
-          shapes: new Set(ancestors.shapes),
+          shapes: new Map(ancestors.shapes),
         }
       : ancestors;
     if (recurring) {
@@ -269,7 +294,7 @@ export function compileSchema(
     /** Compile children while retaining the ancestor keys that this edge can return to. */
     function populate(): void {
       scope.templates.set(key, template);
-      scope.shapes.add(shape);
+      scope.shapes.set(shape, orderAddress);
       const common =
         shapes[0]?.conditions.filter((condition) =>
           shapes.every(({ conditions }) => conditions.includes(condition)),
@@ -369,10 +394,16 @@ export function compileSchema(
         depth,
       );
       const virtualViews = groups.map(({ name, schema, members, input }) => {
-        const view = build([input], depth + 1, template, [], false, scope, [
-          ...edges,
-          'virtual',
-        ]);
+        const view = build(
+          [input],
+          depth + 1,
+          template,
+          [],
+          false,
+          scope,
+          [...edges, 'virtual'],
+          append(orderAddress, 'virtual:' + name),
+        );
         view.schema = schema;
         view.virtualMembers = members;
         return { name, view };
@@ -387,6 +418,10 @@ export function compileSchema(
           key === REPEATED_ITEM,
           scope,
           [...edges, key === REPEATED_ITEM ? 'item' : 'property'],
+          append(
+            orderAddress,
+            key === REPEATED_ITEM ? 'item' : 'property:' + key,
+          ),
         );
         if (key === REPEATED_ITEM) template.items = child;
         else template.properties.set(key, child);
@@ -401,10 +436,16 @@ export function compileSchema(
           .map(([index, inputs]) => {
             for (const { firstIndex, inputs: declared } of tailInputs)
               if (index >= firstIndex) inputs.push(...declared);
-            return build(inputs, depth + 1, template, childKnown, true, scope, [
-              ...edges,
-              'prefix',
-            ]);
+            return build(
+              inputs,
+              depth + 1,
+              template,
+              childKnown,
+              true,
+              scope,
+              [...edges, 'prefix'],
+              append(orderAddress, 'prefix:' + index),
+            );
           });
       }
       scope.templates.delete(key);
@@ -437,12 +478,14 @@ export function compileSchema(
    * @param target - Slot receiving the contribution.
    * @param parent - Template exposing the target's possible type and output flags.
    * @param depth - Target depth, used to rebase condition reads.
+   * @param numberEntry - Stable sequence of authored rule identities for this entry.
    */
   function bind(
     entry: SchemaDeclaration,
     target: CompiledTemplate,
     parent: CompiledTemplate | undefined,
     depth: number,
+    numberEntry: (slot: string) => () => number,
   ): void {
     numbered.push({
       rank: entry.rank,
@@ -450,7 +493,7 @@ export function compileSchema(
         const { schema, fragment, conditions } = entry;
         const facets = compileFacets(
           fragment ? { ...schema, controls: {} } : schema,
-          next,
+          numberEntry('facets'),
           entry.controlGroup
             ? entry.schemaPath
             : append(entry.schemaPath, 'controls'),
@@ -503,7 +546,7 @@ export function compileSchema(
           facets: entry.controlGroup ? facets : { ...facets, schema },
         };
         const gate: Gate = {
-          order: next(),
+          order: numberEntry('selection')(),
           condition: conjoinConditions(conditions, depth),
           branches: [[patch], []],
         };
