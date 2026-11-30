@@ -249,7 +249,7 @@ describe('binding input relay', () => {
     { type: 'object', value: { x: 'new' }, copy: { x: 'new' } },
     { type: 'array', value: ['new'], copy: ['new'] },
   ])(
-    'Refreshes a structurally equal new $type reference',
+    'asks no refresh when the stored source equals its own relayed $type by content',
     ({ type, value, copy }) => {
       const { root } = createDispatchTree({
         type,
@@ -262,7 +262,7 @@ describe('binding input relay', () => {
       );
       expect(root.__value__).toEqual(value);
       expect(root.__value__).not.toBe(value);
-      expect(readFieldNodeRevision(root, REFRESH)).toBe(before + 1);
+      expect(readFieldNodeRevision(root, REFRESH)).toBe(before);
     },
   );
 });
