@@ -49,3 +49,44 @@ it('binds the field address and complete handler metadata independently of the r
   );
   expect(attachment?.context).toEqual(contexts[0]);
 });
+
+it('publishes the options of every selected declaration merged into the handler schema, as the reference does', () => {
+  const contexts: unknown[] = [];
+  const schema = {
+    type: 'object',
+    properties: {
+      gate: { type: 'boolean' },
+      list: {
+        type: 'array',
+        items: { type: 'number' },
+        options: { omitEmpty: false, omitTrailingEmpty: false },
+        controls: {
+          injectTo: (_value: unknown, context: unknown) => {
+            contexts.push(context);
+          },
+        },
+      },
+    },
+    allOf: [
+      {
+        controls: { active: './gate === true' },
+        properties: { list: { options: { omitTrailingEmpty: true } } },
+      },
+    ],
+  };
+  const input = { gate: true, list: [1] };
+  play(schema, input);
+  expect(contexts).toHaveLength(1);
+  expect(Reflect.get(Object(contexts[0]), 'jsonSchema')).toMatchObject({
+    options: { omitEmpty: false, omitTrailingEmpty: true },
+  });
+
+  const result = solve(makeSolveInput(schema, input));
+  if (result.kind !== 'solved') throw Error('Expected a complete solution');
+  const attachment = result.view.injects.find(
+    ({ context }) => context.dataPath === '/list',
+  );
+  expect(attachment?.context.jsonSchema).toEqual(
+    Reflect.get(Object(contexts[0]), 'jsonSchema'),
+  );
+});
