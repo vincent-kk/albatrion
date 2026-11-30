@@ -341,7 +341,12 @@ export function operation(
     ? first
     : current && { sources, memory, completed, view: current, nextInstance };
   const alignedSnapshot = input.kind === 'write' || input.kind === 'update'
-    ? alignWrittenArraySnapshot(loadSnapshot, state.sources, chosen?.sources ?? callerSources)
+    ? alignWrittenArraySnapshot(
+        loadSnapshot,
+        state.sources,
+        chosen?.sources ?? callerSources,
+        chosen?.view ?? diagnostic ?? baseline,
+      )
     : loadSnapshot;
   const result = chosen
     ? commit(
