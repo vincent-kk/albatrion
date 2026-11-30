@@ -13,7 +13,10 @@ import {
   dispatchValidate,
   subscribeFieldNode,
 } from '../../write';
-import { readFieldNodeInactiveValues } from '../publish';
+import {
+  readFieldNodeDefaultValue,
+  readFieldNodeInactiveValues,
+} from '../publish';
 import { getDispatchNode } from './fixtures/getDispatchNode';
 import { hasRetainedSlotOwnSource } from './fixtures/readRetainedSlotSource';
 import { readRetainedSlotSource } from './fixtures/readRetainedSlotSource';
@@ -172,7 +175,7 @@ describe('moving tuple slot-root candidate sources', () => {
     });
     await dispatchValidate(root);
     expect(validationInputs.at(-1)).toEqual(expected);
-    expect(root.runtime.loadSnapshot).toEqual({
+    expect(readFieldNodeDefaultValue(root)).toEqual({
       ...initialInput,
       list: operation === 'insert' ? [inserted, initial] : [initial],
     });

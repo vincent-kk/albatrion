@@ -11,6 +11,7 @@ import {
   dispatchValidate,
   subscribeFieldNode,
 } from '../../write';
+import { readFieldNodeDefaultValue } from '../publish';
 import { getDispatchNode } from './fixtures/getDispatchNode';
 import { readRetainedSlotEntry } from './fixtures/readRetainedSlotSource';
 import { readRetainedSlotSource } from './fixtures/readRetainedSlotSource';
@@ -84,5 +85,5 @@ it('V1 independent nested exit preserves a source shared with an enclosing sibli
   });
   await dispatchValidate(root);
   expect(inputs.at(-1)).toEqual(expected);
-  expect(root.runtime.loadSnapshot).toEqual(initial);
+  expect(readFieldNodeDefaultValue(root)).toEqual(initial);
 });

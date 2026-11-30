@@ -199,8 +199,8 @@ describe('array insert', () => {
         expect(inserted.root.__outputValue__).toEqual(
           pushed.root.__outputValue__,
         );
-        expect(inserted.root.runtime.loadSnapshot).toEqual(
-          pushed.root.runtime.loadSnapshot,
+        expect(readFieldNodeDefaultValue(inserted.root)).toEqual(
+          readFieldNodeDefaultValue(pushed.root),
         );
         expect(inserted.deliveredPaths).toEqual(pushed.deliveredPaths);
         expect(inserted.changes).toBe(pushed.changes);
@@ -223,7 +223,7 @@ describe('array insert', () => {
         expect(run.result).toBe(3);
         expect(run.deliveredPaths).toEqual([]);
         expect(run.changes).toBe(0);
-        expect(run.root.runtime.loadSnapshot).toBe(run.snapshot);
+        expect(readFieldNodeDefaultValue(run.root)).toBe(run.snapshot);
         expect(run.root.children).toEqual(run.before);
         expect(run.root.runtime.errorReporter?.report).not.toHaveBeenCalled();
       }
@@ -252,8 +252,8 @@ describe('array insert', () => {
           pushed.root.__outputValue__,
         );
         expect(inserted.deliveredPaths).toEqual(pushed.deliveredPaths);
-        expect(inserted.root.runtime.loadSnapshot).toEqual(
-          pushed.root.runtime.loadSnapshot,
+        expect(readFieldNodeDefaultValue(inserted.root)).toEqual(
+          readFieldNodeDefaultValue(pushed.root),
         );
       }
     });
@@ -348,7 +348,12 @@ describe('array insert', () => {
         dispatchInsert(root, 1, 'x'),
       );
       expect(run.snapshot).toEqual(['a', 'b', 'c']);
-      expect(run.root.runtime.loadSnapshot).toEqual(['a', 'x', 'b', 'c']);
+      expect(readFieldNodeDefaultValue(run.root)).toEqual([
+        'a',
+        'x',
+        'b',
+        'c',
+      ]);
       const items = run.root.children!;
       expect(items.map((item) => readFieldNodeDefaultValue(item))).toEqual([
         'a',
@@ -370,7 +375,11 @@ describe('array insert', () => {
       );
       expect(run.result).toBe(3);
       expect(run.root.__value__).toEqual(['a', 'd', 'b']);
-      expect(run.root.runtime.loadSnapshot).toEqual(['a', undefined, 'b']);
+      expect(readFieldNodeDefaultValue(run.root)).toEqual([
+        'a',
+        undefined,
+        'b',
+      ]);
       expect(run.snapshot).toEqual(['a', 'b']);
     });
   });

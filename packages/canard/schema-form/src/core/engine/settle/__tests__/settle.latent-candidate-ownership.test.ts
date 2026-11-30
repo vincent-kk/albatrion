@@ -11,6 +11,7 @@ import {
   dispatchValidate,
   subscribeFieldNode,
 } from '../../write';
+import { readFieldNodeDefaultValue } from '../publish';
 import { getDispatchNode } from './fixtures/getDispatchNode';
 import { readRetainedSlotSource } from './fixtures/readRetainedSlotSource';
 
@@ -81,7 +82,7 @@ describe('candidate-owned latent descendant cleanup', () => {
       });
       await dispatchValidate(root);
       expect(validationInputs.at(-1)).toEqual(absent);
-      expect(root.runtime.loadSnapshot).toEqual(initial);
+      expect(readFieldNodeDefaultValue(root)).toEqual(initial);
       dispatchSetValue(getDispatchNode(root, 'a'), true);
       const candidate =
         slot === 'property'
@@ -97,7 +98,7 @@ describe('candidate-owned latent descendant cleanup', () => {
       });
       await dispatchValidate(root);
       expect(validationInputs.at(-1)).toEqual(initial);
-      expect(root.runtime.loadSnapshot).toEqual(initial);
+      expect(readFieldNodeDefaultValue(root)).toEqual(initial);
     },
   );
 });

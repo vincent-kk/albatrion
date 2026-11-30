@@ -9,6 +9,7 @@ import {
 
 import { createDispatchTree } from '../../../__tests__/fixtures/createDispatchTree';
 import type { DispatchTestNode } from '../../../__tests__/fixtures/createDispatchTree';
+import { readFieldNodeDefaultValue } from '../../publish';
 
 /** One tree after a public write, with what it delivered and what it held before. */
 export interface ArrayWriteRun {
@@ -20,7 +21,7 @@ export interface ArrayWriteRun {
   before: readonly DispatchTestNode[];
   /** Item keys before the write, by position. */
   keys: readonly (number | null)[];
-  /** Load snapshot reference published before the write. */
+  /** Aligned load snapshot reference the root's default value reading gave before the write. */
   snapshot: unknown;
   /** Paths that received an event during the write, sorted and unique. */
   deliveredPaths: readonly string[];
@@ -65,7 +66,7 @@ export const runArrayWrite = (
   delivered.clear();
   const before = [...(root.children ?? [])];
   const keys = before.map((item) => item.__itemKey__);
-  const snapshot = root.runtime.loadSnapshot;
+  const snapshot = readFieldNodeDefaultValue(root);
   const result = write(root);
   return {
     root,

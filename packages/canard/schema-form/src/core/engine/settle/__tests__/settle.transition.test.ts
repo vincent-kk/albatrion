@@ -65,7 +65,7 @@ describe('settle transitions and loads', () => {
     );
     expect(root.__childrenByName__?.name?.source).toBeUndefined();
     expect(root.__childrenByName__?.gated?.source).toBe('new');
-    expect(root.runtime.loadSnapshot).toEqual({
+    expect(readFieldNodeDefaultValue(root)).toEqual({
       name: 'original',
       flag: false,
     });

@@ -17,6 +17,7 @@ import {
   subscribeFieldNode,
 } from '../../write';
 import { settleFieldNodeMount } from '../entries';
+import { readFieldNodeDefaultValue } from '../publish';
 import { writeSettlementFixture as writeFieldNode } from '../../__tests__/fixtures/writeSettlementFixture';
 
 afterEach(() => vi.restoreAllMocks());
@@ -118,7 +119,9 @@ describe('array item fold selection', () => {
             list: [20, 37],
           });
           expected = [20, 37];
-          expect(root.runtime.loadSnapshot).toMatchObject({ list: expected });
+          expect(readFieldNodeDefaultValue(root)).toMatchObject({
+            list: expected,
+          });
           break;
       }
       expect(root.__childrenByName__!.list.__value__).toEqual(expected);
@@ -243,7 +246,7 @@ describe('array item fold selection', () => {
       });
       await dispatchValidate(root);
       expect(validationInputs.at(-1)).toEqual(later);
-      expect(root.runtime.loadSnapshot).toMatchObject({ list: ['A'] });
+      expect(readFieldNodeDefaultValue(root)).toMatchObject({ list: ['A'] });
       dispatchSetValue(root.__childrenByName__!.open, false);
       dispatchSetValue(root.__childrenByName__!.b, false);
       dispatchSetValue(root.__childrenByName__!.a, true);
