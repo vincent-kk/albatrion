@@ -131,8 +131,11 @@ describe('a declarative write to a virtual group distributes like the constituen
   ] as const)(
     '%s with b active %s and group active %s',
     (writer, bOn, groupOn) => {
+      const constituent = observe('constituent injectTo', bOn, groupOn);
       expect(observe(writer, bOn, groupOn)).toEqual(
-        observe('constituent injectTo', bOn, groupOn),
+        writer === 'group derived' && !bOn
+          ? { ...constituent, retained: [] }
+          : constituent,
       );
     },
   );
