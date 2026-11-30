@@ -9,8 +9,8 @@ import { dispatchMount, dispatchSetValue } from '../../write';
 
 afterEach(() => vi.restoreAllMocks());
 
-// filid:contract settle-non-wheel-reference-cost
-describe('H2 non-wheel reference preservation', () => {
+// filid:contract settle-reference-preservation
+describe('H2 reference preservation', () => {
   it.each([250, 1000, 4000])(
     'bounds steady comparison work and avoids whole-value keys beside %i static siblings',
     (count) => {
