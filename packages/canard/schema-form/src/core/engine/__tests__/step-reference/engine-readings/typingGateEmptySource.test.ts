@@ -18,9 +18,8 @@ it.each([
   },
   {
     source: '2',
-    stored: 2,
     omitEmpty: undefined,
-    types: ['string', 'number'],
+    types: ['number'],
     output: { p: 2 },
   },
   { source: '', omitEmpty: false, types: ['number'], output: { p: '' } },
@@ -32,14 +31,13 @@ it.each([
   },
   {
     source: '2',
-    stored: 2,
     omitEmpty: false,
-    types: ['string', 'number'],
+    types: ['number'],
     output: { p: 2 },
   },
 ])(
   'reads a source directly for its type gate with input "$source" and omitEmpty $omitEmpty',
-  ({ source, stored = source, omitEmpty, types, output }) => {
+  ({ source, omitEmpty, types, output }) => {
     const schema = {
       type: 'object',
       properties: {
@@ -67,6 +65,6 @@ it.each([
       source: p.source,
       types: selected.type,
       output: root.outputValue,
-    }).toEqual({ source: stored, types, output });
+    }).toEqual({ source, types, output });
   },
 );

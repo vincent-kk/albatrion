@@ -52,19 +52,19 @@ it('suppression keeps the held data, calculates conditions and types, and consum
   expect(root.find('/born')?.path).toBe('/born');
   expect(root.find('/born')?.source).toBeUndefined();
   expect(root.find('/n')?.jsonSchema).toMatchObject({ type: ['number'] });
-  expect(root.find('/n')?.value).toBe('7');
+  expect(root.find('/n')?.value).toBe(7);
   expect(root.find('/n')?.source).toBe('7');
   expect(leaving.isPresent).toBe(false);
   expect(leaving.source).toBe('held');
   expect(root.find('/d')?.source).toBe(2);
   expect(root.find('/target')?.source).toBe(10);
-  expect(calls).toEqual([3]);
+  expect(calls).toEqual([]);
   root.find('/unrelated')?.setValue(true);
   expect(root.find('/born')?.source).toBeUndefined();
   expect(leaving.source).toBe('held');
   expect(root.find('/d')?.source).toBe(2);
   expect(root.find('/target')?.source).toBe(10);
-  expect(calls).toEqual([3]);
+  expect(calls).toEqual([]);
 });
 
 it('an enable option overrides a form-level default for one engine write', () => {
