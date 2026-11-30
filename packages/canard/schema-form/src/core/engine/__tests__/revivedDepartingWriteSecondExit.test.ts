@@ -220,8 +220,9 @@ it.each([
     const batch = (root: Root) =>
       root.batch(() => {
         const object = root.find('/o')!;
+        const leaf = root.find('/o/y');
         writeFields(root);
-        if (neighbor === 'caller') root.find('/o/y')!.setValue('caller');
+        if (neighbor === 'caller') leaf!.setValue('caller');
         if (neighbor === 'subtree reset') object.resetSubtree();
       });
     const expected = observe('own path', 'default', merge, neighbor);
@@ -234,16 +235,16 @@ it.each([
       diagnostics: [],
     });
     const batchRetained =
-      neighbor === 'caller'
-        ? { '/o/y': 'caller' }
-        : neighbor === 'live overwrite'
-          ? { '/o/y': 'new' }
-          : retained;
+      neighbor === 'caller' || neighbor === 'live overwrite'
+        ? { '/o/y': 'new' }
+        : retained;
     const batchExpected = {
       ...expected,
       retained: batchRetained,
       diagnostics:
-        neighbor === 'subtree reset' ? [FormWarningCode.DetachedNodeWrite] : [],
+        neighbor === 'subtree reset' || neighbor === 'caller'
+          ? [FormWarningCode.DetachedNodeWrite]
+          : [],
     };
     for (const target of [
       'own path',
@@ -317,8 +318,9 @@ it.each([
       const batch = (root: Root) =>
         root.batch(() => {
           const object = root.find('/o')!;
+          const leaf = root.find('/o/y');
           writeFields(root);
-          if (neighbor === 'caller') root.find('/o/y')!.setValue('caller');
+          if (neighbor === 'caller') leaf!.setValue('caller');
           if (neighbor === 'subtree reset') object.resetSubtree();
         });
       const { resolverCalls, diagnostics } = observe(
@@ -341,12 +343,7 @@ it.each([
           const isMerge = form === 'Merge';
           const on =
             neighbor === 'second revival' || neighbor === 'higher rank';
-          const written =
-            neighbor === 'higher rank'
-              ? 'later'
-              : neighbor === 'caller' && !isMerge
-                ? 'caller'
-                : 'new';
+          const written = neighbor === 'higher rank' ? 'later' : 'new';
           const y = on
             ? undefined
             : retainedAfterRevival(policy, isMerge, written);
@@ -362,7 +359,8 @@ it.each([
             resolverCalls:
               policy === 'onInactive' && on && !isMerge ? 1 : resolverCalls,
             diagnostics:
-              neighbor === 'subtree reset' && !isMerge
+              (neighbor === 'subtree reset' || neighbor === 'caller') &&
+              !isMerge
                 ? [FormWarningCode.DetachedNodeWrite]
                 : diagnostics,
           });
