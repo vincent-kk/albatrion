@@ -61,25 +61,11 @@ export const batchedWriteScenes: readonly BoundaryScene[] = [
     ],
     probes: ['source /list/1', 'value /list/1', 'refresh /list/1'],
     modes: ['sequential', 'batch'],
-    state: 'known',
+    state: 'expected',
     expected: {
       'source /list/1': '',
       'value /list/1': '',
       'refresh /list/1': false,
-    },
-    difference:
-      'The refresh channel records a batch delivery for the untouched item.',
-    known: {
-      sequential: {
-        'source /list/1': '',
-        'value /list/1': '',
-        'refresh /list/1': false,
-      },
-      batch: {
-        'source /list/1': '',
-        'value /list/1': '',
-        'refresh /list/1': true,
-      },
     },
   },
   {
