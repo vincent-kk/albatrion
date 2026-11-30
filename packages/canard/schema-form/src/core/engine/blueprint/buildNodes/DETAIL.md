@@ -98,7 +98,7 @@ patternProperties·스키마 값 additionalProperties에서 자식을 생성하�
 
 ### SCHEMA-042 — 가상 이름은 고정 튜플의 신원입니다
 
-같은 호스트의 같은 가상 이름은 fields의 순서까지 같아야 하며, 게이트 배타성과 무관하게 다르면 VIRTUAL_FIELDS_MISMATCH입니다. 순서가 값의 튜플 모양이므로 조각 전환으로 이를 바꾸지 않습니다. 가상 fields는 실제 형제에 결합하고 required를 재작성하지 않습니다.
+같은 호스트의 같은 가상 이름은 fields의 순서까지 같아야 하며, 게이트 배타성과 무관하게 다르면 VIRTUAL_FIELDS_MISMATCH입니다. 순서가 값의 튜플 모양이므로 조각 전환으로 이를 바꾸지 않습니다. 가상 fields는 실제 형제에 결합하고 required를 재작성하지 않습니다. 묶음의 `controls.default`는 구성 필드마다 한 원소인 튜플이므로, undefined가 아니면서 fields와 길이가 같은 배열이 아니면 그 키 위치의 INVALID_CONTROL_SHAPE로 생성 때 거부합니다. 길이가 다른 튜플을 받아들이면 어느 원소가 어느 구성 필드의 선언인지 정할 수 없습니다.
 
 ### owned-inline-public — 생성 값만 보호합니다
 

@@ -71,7 +71,7 @@ The code keeps the same roles, and each role imports in one direction only: `wri
 [4,i]  anyOf entry i
 ```
 
-Vectors compare lexicographically, a prefix first; equal vectors compare by schema collection preorder. Virtual children follow the real properties at the same keyword rank, in their authored order. A reference overlay keeps its holder's rank and follows the holder before its keyword fragments. A control that an owner declares for a child (`active`, `default`, `derived`, `inactiveValue`, `unsetOnInactive`, `resetInteraction`) binds at the owner's rank. The controls of a fragment (an entry of `allOf`, `oneOf` or `anyOf`, or a `then` or `else`) other than its own `active` apply to every child the fragment declares, named properties, tuple positions (`prefixItems`, a legacy array-valued `items`), `additionalItems` and `items` alike, and to no child it does not declare; for example `list: { allOf: [{ controls: { active: '../on', resetInteraction: '../clear' }, items: { type: 'string' } }] }` binds `resetInteraction` to every item of `list`, one pushed later included, while `../on` holds. A handler is attached by a field declaration. Where this document says "the later" or "the first", it means this order; the place where a control is written gives no second precedence. Selection and facets decides which selected declaration supplies each setting and how types combine (`typeIntersection.test.ts`, `defaultPlacement.test.ts`).
+Vectors compare lexicographically, a prefix first; equal vectors compare by schema collection preorder. Virtual children follow the real properties at the same keyword rank, in their authored order. A reference overlay keeps its holder's rank and follows the holder before its keyword fragments. A control that an owner declares for a child (`active`, `default`, `derived`, `inactiveValue`, `unsetOnInactive`, `resetInteraction`) binds at the owner's rank, and one that a virtual group declares for its member binds at the group's rank. The controls of a fragment (an entry of `allOf`, `oneOf` or `anyOf`, or a `then` or `else`) other than its own `active` apply to every child the fragment declares, named properties, tuple positions (`prefixItems`, a legacy array-valued `items`), `additionalItems` and `items` alike, and to no child it does not declare; for example `list: { allOf: [{ controls: { active: '../on', resetInteraction: '../clear' }, items: { type: 'string' } }] }` binds `resetInteraction` to every item of `list`, one pushed later included, while `../on` holds. A handler is attached by a field declaration. Where this document says "the later" or "the first", it means this order; the place where a control is written gives no second precedence. Selection and facets decides which selected declaration supplies each setting and how types combine (`typeIntersection.test.ts`, `defaultPlacement.test.ts`).
 
 **Templates.** A reference resolves within its authored document resource, and its relative reads rebind at each referring occurrence. A recursive reference compiles as a back edge. Descendants materialize on demand, from supplied input or from a selected declaration. The fixed tuple prefix includes a legacy array-valued `items`, with `additionalItems` as its tail.
 
@@ -144,6 +144,17 @@ properties: { left, right: { derived: '../seed' }, seed,
 options: { virtual: { pair: { fields: ['left', 'right'], controls: { injectTo: receive } } } }
 load { left: 'left', seed: 'derived' }  →  formula = 'absent';  receive is called once, with undefined
 write formula ← 'manual';  write seed ← 'next'  →  formula stays 'manual';  receive is not called again
+```
+
+A group's `default` and `derived` are declarations for its members, since the group has no value of its own. Its `default` is a tuple as long as its member list whose element `i` is a `default` declaration for member `i`; its `derived` is one expression, resolved from the group's address like the group's `active`, whose result is such a tuple, and element `i` is the derived value of member `i`, with the staleness rule applied per member. Each element is a declaration at the group's rank, selected with the member's other declarations, so it follows the member's own declaration and the fragments inside the member and precedes the fragments of the member's owner; for each member and key exactly one declaration decides, and an `undefined` element is a declaration that contains the key. The group's `active` is the enclosing condition of these declarations: while it does not hold they are not eligible and the member's other declarations decide; it neither attaches nor detaches the members. A `default` of another length is an invalid control shape at analysis, and a `derived` result that is not an array of that length fails like a throwing expression. `virtualMemberDeclarations.test.ts` checks this order:
+
+```
+properties: { on: { type: 'boolean' }, a: { default: 'own' }, b: { default: 'own' }, c: { default: 'own' } },
+allOf: [{ properties: { c: { default: 'fragment' } } }],
+options: { virtual: { group: { fields: ['a', 'b', 'c'],
+                               controls: { active: '../on === true', default: ['group', undefined, 'group'] } } } }
+load { on: true }   →  { on: true, a: 'group', c: 'fragment' }   -- b's winning undefined supplies no default
+load { on: false }  →  { on: false, a: 'own', b: 'own', c: 'fragment' }
 ```
 
 ### `derived`
@@ -383,8 +394,8 @@ A change to a definition in the right column means the theorem on the left is to
 | T7a | Objects: values, field instances and sources; Derivation: output; Reactions: how a write is judged; Settlement: the commit, a load |
 | T7b, T9′ | T7a; Derivation (all); Reactions: defaults, `injectTo`; Settlement: a load |
 | T8 | Derivation: selection and facets, virtual groups; Reactions: defaults, how a write is judged; Settlement: the budget error, the commit, a load, resets |
-| T9 | Objects: declaration order, field instances; Derivation: selection and facets, output, loops, a declaration that throws; Reactions: defaults, `injectTo` (handler context), merge, the budget with lineage; Settlement: the commit |
-| T10 | Derivation: selection and facets; Reactions: defaults; Settlement: the commit, a load |
+| T9 | Objects: declaration order, field instances; Derivation: selection and facets, virtual groups, output, loops, a declaration that throws; Reactions: defaults, `injectTo` (handler context), merge, the budget with lineage; Settlement: the commit |
+| T10 | Derivation: selection and facets, virtual groups; Reactions: defaults; Settlement: the commit, a load |
 | T11 | Objects: templates, field instances, membership edits; Derivation: order of evaluation and loops; Reactions: defaults, `injectTo`, the budget with lineage; Reactions: how a write is judged |
 | T12 | Settlement: the loop, automatic writes off, the budget error, the commit, interaction, resets; Edge: batches, the delivery |
 
