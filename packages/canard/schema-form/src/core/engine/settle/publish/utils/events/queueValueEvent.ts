@@ -5,7 +5,6 @@ import type { FieldNodeRecord, Publication } from '../../../../record';
 import { FieldNodeWriteKind } from '../../../../types/value';
 import { sameModelValue } from '../../../utils/readings/sameModelValue';
 import { isRelayedInput } from '../readings/isRelayedInput';
-import { isSameDeliveryValue } from '../readings/isSameDeliveryValue';
 import { packEventPayload } from './packEventPayload';
 import { readPendingPrevious } from './readPendingPrevious';
 
@@ -41,7 +40,7 @@ export function queueValueEvent<Self extends FieldNodeRecord<Self>>(
     if (
       isBranch &&
       (source === FieldNodeWriteKind.Input ||
-        (relays && isRelayedInput(relays, node.path, isSameDeliveryValue)))
+        (relays && isRelayedInput(relays, node.path)))
     )
       node.__pendingRevisionMask__ |= INPUT_VALUE_REVISION;
   }

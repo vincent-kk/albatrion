@@ -41,6 +41,28 @@ describe('binding input relay', () => {
     expect(runtime.inputRelays).toBeUndefined();
   });
 
+  it('does not Refresh a terminal array input when the parent commits an equal copy of its emitted value', () => {
+    const { root } = createDispatchTree({
+      type: 'object',
+      properties: {
+        choices: {
+          type: 'array',
+          options: { terminal: true },
+          items: { type: 'string' },
+        },
+      },
+    });
+    dispatchMount(root, {});
+    const choices = getDispatchChild(root, 'choices');
+    const before = readFieldNodeRevision(choices, REFRESH);
+    const emitted = ['red'];
+    dispatchRelayInput(choices, emitted, OPTION, (value) =>
+      dispatchSetValue(root, { choices: value }),
+    );
+    expect(choices.__value__).toEqual(emitted);
+    expect(readFieldNodeRevision(choices, REFRESH)).toBe(before);
+  });
+
   it('Refreshes the relayed node when the parent commits a different value', () => {
     const { root } = createDispatchTree({ type: 'string' });
     dispatchMount(root, 'old');

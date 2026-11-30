@@ -1,5 +1,3 @@
-import { equals as isEqualRelayArray } from '@winglet/common-utils/object';
-
 import type { FieldNodeRecord, Publication } from '../../../../record';
 import { FieldNodeWriteKind } from '../../../../types/value';
 import { hasChangedEndpointValue } from '../readings/hasChangedEndpointValue';
@@ -26,7 +24,7 @@ export const queuePublishedDelivery = <Self extends FieldNodeRecord<Self>>(
     if (node && !hasChangedEndpointValue(node)) continue;
     if (context.sourceKinds.get(path) === FieldNodeWriteKind.Input)
       continue;
-    if (relays !== undefined && isRelayedInput(relays, path, isEqualRelayArray))
+    if (relays !== undefined && isRelayedInput(relays, path))
       continue;
     refreshTargets.add(path);
   }

@@ -1,17 +1,17 @@
 import type { FieldNodeRecord, FieldNodeRuntime } from '../../../../record';
-import { isSameDeliveryValue } from './isSameDeliveryValue';
+import { sameModelValue } from '../../../utils/readings/sameModelValue';
 
 /**
  * Match the last emitted input to its live, unmoved committed occurrence.
+ * The engine stores a copy of caller input, so the committed value is compared with the emitted one by content,
+ * for terminal and branch fields alike.
  * @param relays - Input records consumed by this settlement.
  * @param path - Changed source path under consideration for Refresh.
- * @param equalArrays - Optional exact content comparator for reassembled branch arrays and virtual group tuples; omitted uses identity only.
- * @returns Whether identity, or equal reassembled array or tuple content, permits keeping the input.
+ * @returns Whether the field at `path` publishes the value its own input relayed, so its input keeps what it shows.
  */
 export const isRelayedInput = <Self extends FieldNodeRecord<Self>>(
   relays: Readonly<NonNullable<FieldNodeRuntime<Self>['inputRelays']>>,
   path: string,
-  equalArrays?: (left: unknown, right: unknown) => boolean,
 ): boolean =>
   relays.some(
     (relay) =>
@@ -19,10 +19,5 @@ export const isRelayedInput = <Self extends FieldNodeRecord<Self>>(
       relay.node.path === path &&
       !relay.node.isDetached &&
       !relay.node.isDisposed &&
-      (isSameDeliveryValue(relay.node.__value__, relay.value) ||
-        (equalArrays !== undefined &&
-          (relay.node.behavior.type === 'array' ||
-            relay.node.behavior.type === 'virtual') &&
-          relay.node.behavior.strategy === 'branch' &&
-          equalArrays(relay.node.__value__, relay.value))),
+      sameModelValue(relay.node.__value__, relay.value),
   );
