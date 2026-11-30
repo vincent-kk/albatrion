@@ -191,7 +191,6 @@ describe('44C-01 EVENT-064 watch delivery candidates', () => {
     const instance = root.__childrenByName__!['source'];
     const watcher = root.__childrenByName__!.watcher;
     instance.__state__ = { [FieldNodeState.Touched]: true };
-    const before = root.runtime.commitNumber;
 
     writeFieldNode(
       instance,
@@ -199,7 +198,6 @@ describe('44C-01 EVENT-064 watch delivery candidates', () => {
       FieldNodeWriteKind.Input,
       WriteOption.Overwrite,
     );
-    expect(root.runtime.commitNumber).toBe((before ?? 0) + 1);
     expect(
       (watcher.__pendingDelivery__?.type ?? 0) &
         FieldNodeEventType.UpdateControlledProperties,

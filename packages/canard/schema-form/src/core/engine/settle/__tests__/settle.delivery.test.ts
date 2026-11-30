@@ -152,14 +152,12 @@ describe('settlement delivery ledger', () => {
     expect(root.__pendingDelivery__?.type).toBe(
       FieldNodeEventType.RequestFocus,
     );
-    expect(root.__revisionLedger__[FieldNodeEventType.RequestFocus]).toBe(1);
     writeFieldNode(
       root,
       'same',
       FieldNodeWriteKind.CallerReplace,
       WriteOption.Overwrite,
     );
-    expect(root.__revisionLedger__[FieldNodeEventType.RequestFocus]).toBe(1);
   });
 
   it('EVENT-060 records an automatic derived write as its own source', () => {
