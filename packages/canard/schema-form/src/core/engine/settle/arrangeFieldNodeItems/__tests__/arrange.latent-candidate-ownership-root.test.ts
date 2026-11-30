@@ -176,7 +176,7 @@ describe('moving tuple slot-root candidate sources', () => {
     expect(validationInputs.at(-1)).toEqual(expected);
     expect(root.runtime.loadSnapshot).toEqual({
       ...initialInput,
-      list: operation === 'insert' ? [inserted, initial] : [initial],
+      list: operation === 'insert' ? [inserted, initial, undefined] : [initial],
     });
     if (mode === 'single')
       expect(readFieldNodeInactiveValues(root).length).toBe(0);
