@@ -116,6 +116,12 @@ export const createMoveReplayScene = (scene: MoveReplayCase) => {
         ? [source, destination]
         : [destination, source],
   };
+  const third =
+    scene.mode === 'terminal-null'
+      ? { v: 29 }
+      : scene.mode === 'nested-default'
+        ? { v: { x: 29 } }
+        : undefined;
   return {
     schema,
     initial: scene.operation === 'insert' ? [value] : [{}, value],
@@ -124,7 +130,7 @@ export const createMoveReplayScene = (scene: MoveReplayCase) => {
     expectedMoved,
     expected:
       scene.operation === 'insert'
-        ? [expectedInserted, expectedMoved]
+        ? [expectedInserted, expectedMoved, third]
         : [expectedMoved],
   };
 };

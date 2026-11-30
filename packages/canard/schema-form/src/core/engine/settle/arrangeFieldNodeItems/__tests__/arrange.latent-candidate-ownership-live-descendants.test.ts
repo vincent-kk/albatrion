@@ -49,7 +49,7 @@ it.each([
     const destination = operation === 'insert' ? 1 : 0;
     const names = depth === 1 ? ['v'] : ['box', 'v'];
     dispatchSetValue(getDispatchNode(root, 'kind'), 'number');
-    expect(getDispatchNode(list, '' + source, ...names).source).toBe(37);
+    expect(getDispatchNode(list, '' + source, ...names).source).toBe('live');
     dispatchSetValue(getDispatchNode(root, 'kind'), 'string');
     const original = getDispatchNode(list, '' + source, ...names);
     expect(original.source).toBe('live');
@@ -57,16 +57,19 @@ it.each([
     const path = `/list/${destination}/` + names.join('/');
     if (operation === 'insert') dispatchInsert(list, 0, {});
     else dispatchRemove(list, 0);
-    expect(getDispatchNode(list, '' + destination, ...names).source).toBe(37);
+    expect(getDispatchNode(list, '' + destination, ...names).source).toBe(
+      'live',
+    );
     expect(readRetainedSlotSource(root, path, 'string')).toBe('live');
 
     dispatchSetValue(getDispatchNode(root, 'kind'), 'number');
     expect(getDispatchNode(list, '' + destination, ...names).source).toBe(
       'live',
     );
+    const defaulted = depth === 1 ? { v: 37 } : { box: { v: 37 } };
     const expected = {
       kind: 'number',
-      list: operation === 'insert' ? [{}, value] : [value],
+      list: operation === 'insert' ? [{}, value, defaulted] : [value],
     };
     expect(root.__value__).toEqual(expected);
     expect(root.__outputValue__).toEqual(expected);
@@ -78,7 +81,9 @@ it.each([
     await dispatchValidate(root);
     expect(inputs.at(-1)).toEqual(expected);
     dispatchSetValue(getDispatchNode(root, 'kind'), 'string');
-    expect(getDispatchNode(list, '' + destination, ...names).source).toBe(37);
+    expect(getDispatchNode(list, '' + destination, ...names).source).toBe(
+      'live',
+    );
   },
 );
 

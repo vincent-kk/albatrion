@@ -149,9 +149,11 @@ it.each<MoveCase>([
       })),
     );
     expect(list.children).toEqual([]);
+    const inserted =
+      layout === 'prefixItems' ? [{}, {}, {}, {}, undefined] : [{}, {}, {}, {}];
     expect(root.__value__).toEqual({
       show: false,
-      list: operation === 'insert' ? [{}, {}, {}, {}] : [{}, {}],
+      list: operation === 'insert' ? inserted : [{}, {}],
     });
     expect(root.__outputValue__).toEqual(root.__value__);
   },

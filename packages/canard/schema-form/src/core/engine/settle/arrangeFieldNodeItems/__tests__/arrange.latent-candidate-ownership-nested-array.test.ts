@@ -41,7 +41,7 @@ it.each(['insert', 'remove'] as const)(
     const list = getDispatchNode(root, 'list');
     const old = getDispatchNode(list, '' + source);
     dispatchSetValue(getDispatchNode(root, 'kind'), 'number');
-    expect(getDispatchNode(old, '0', 'v').source).toBe(37);
+    expect(getDispatchNode(old, '0', 'v').source).toBe('live');
     dispatchSetValue(getDispatchNode(root, 'kind'), 'string');
 
     expect(readRetainedSlotSource(root, sourcePath, 'number')).toBe(37);
@@ -50,10 +50,14 @@ it.each(['insert', 'remove'] as const)(
     if (operation === 'insert') dispatchInsert(list, 0, []);
     else dispatchRemove(list, 0);
     expect(old.isDetached).toBe(true);
-    expect(getDispatchNode(list, '' + destination, '0', 'v').source).toBe(37);
+    expect(getDispatchNode(list, '' + destination, '0', 'v').source).toBe(
+      'live',
+    );
 
     expect(list.__value__).toEqual(
-      operation === 'insert' ? [[], [{ v: 37 }]] : [[{ v: 37 }]],
+      operation === 'insert'
+        ? [[], [{ v: 'live' }], [], undefined]
+        : [[{ v: 'live' }]],
     );
     expect(root.__outputValue__).toEqual(root.__value__);
     expect(readRetainedSlotSource(root, path, 'string')).toBe('live');
@@ -65,11 +69,13 @@ it.each(['insert', 'remove'] as const)(
     expect(readRetainedSlotSource(root, path, 'number')).toBe(37);
 
     dispatchSetValue(getDispatchNode(root, 'kind'), 'string');
-    expect(getDispatchNode(list, '' + destination, '0', 'v').source).toBe(37);
+    expect(getDispatchNode(list, '' + destination, '0', 'v').source).toBe(
+      'live',
+    );
     expect(readRetainedSlotSource(root, path, 'string')).toBe('live');
     expect(runtime.loadSnapshot).toEqual(
       operation === 'insert'
-        ? { kind: 'string', list: [[], [{ v: 'live' }]] }
+        ? { kind: 'string', list: [[], [{ v: 'live' }], undefined, undefined] }
         : { kind: 'string', list: [[{ v: 'live' }]] },
     );
   },

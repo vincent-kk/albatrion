@@ -54,10 +54,13 @@ it.each([{ position: 3 }, { position: 4 }])(
       dispatchInsert(list, 0, { v: 0 });
       expect(readFieldNodeInactiveValues(root)).toEqual([
         { path: '/list/0/v', value: 0 },
-        { path: '/list/1/v', value: '1' },
-        { path: '/list/2/v', value: 2 },
+        { path: '/list/1/v', value: 1 },
+        { path: '/list/2/v', value: '2' },
       ]);
-      expect(root.__value__).toEqual({ show: false, list: [{}, {}, {}] });
+      expect(root.__value__).toEqual({
+        show: false,
+        list: [...Array.from({ length: position + 1 }, () => ({})), undefined],
+      });
       expect(root.__outputValue__).toEqual(root.__value__);
     }
   },

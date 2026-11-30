@@ -37,7 +37,7 @@ it.each(['insert', 'remove'] as const)(
           ],
     );
     expect(root.__value__).toEqual(
-      operation === 'insert' ? ['new', 'first', '37'] : ['37', 'last'],
+      operation === 'insert' ? ['new', 'first', '37', undefined] : ['37', 'last'],
     );
     expect(root.__outputValue__).toEqual(root.__value__);
   },

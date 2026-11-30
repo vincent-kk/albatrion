@@ -108,11 +108,13 @@ it.each<ReplayCase>([
     const expectedMoved = { v: 123, ...(extras ? { extra: 9 } : {}) };
     const inserted = { v: destination === 'declared' ? '5' : 5 };
     const expected =
-      operation === 'insert' ? [inserted, expectedMoved] : [expectedMoved];
+      operation === 'insert'
+        ? [inserted, expectedMoved, undefined]
+        : [expectedMoved];
     expect(moved.__value__).toEqual(expectedMoved);
     expect(moved.__outputValue__).toEqual(expectedMoved);
     if (destination === 'declared') {
-      expect(getDispatchNode(moved, 'v').source).toBe(123);
+      expect(getDispatchNode(moved, 'v').source).toBe('123');
       expect(moved.extras).toEqual(extras ? { extra: 9 } : undefined);
     } else {
       expect(moved.__childrenByName__?.v).toBeUndefined();

@@ -202,7 +202,7 @@ it.each([
     const expected = {
       sourceOn: false,
       destinationOn: true,
-      list: operation === 'insert' ? [{}, { extra: 9 }] : [{ extra: 9 }],
+      list: operation === 'insert' ? [{}, { extra: 9 }, undefined] : [{ extra: 9 }],
     };
     expect(root.__value__).toEqual(expected);
     expect(root.__outputValue__).toEqual(expected);

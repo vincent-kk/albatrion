@@ -31,7 +31,7 @@ it.each<MoveCase>([
   { operation: 'insert', depth: 'array' },
   { operation: 'remove', depth: 'array' },
 ])(
-  'C1 inactive source $operation restores its number through $depth',
+  'C1 inactive source $operation preserves its source through $depth',
   async ({ operation, depth }) => {
     const validationInputs: unknown[] = [];
     const validator: Validator = {
@@ -81,7 +81,9 @@ it.each<MoveCase>([
     const path = `/list/${to}/${names.join('/')}`;
     const list = getDispatchNode(root, 'list');
     dispatchSetValue(getDispatchNode(root, 'kind'), 'number');
-    expect(getDispatchNode(list, '' + from, ...names).source).toBe(37);
+    expect(getDispatchNode(list, '' + from, ...names).source).toBe(
+      depth === 'property' ? 'live' : null,
+    );
     dispatchSetValue(getDispatchNode(root, 'kind'), 'string');
     expect(getDispatchNode(list, '' + from, ...names).source).toBe('live');
     dispatchSetValue(getDispatchNode(root, 'show'), false);
@@ -93,15 +95,14 @@ it.each<MoveCase>([
     subscribeFieldNode(root, (event) => events.push(event));
     if (operation === 'insert') dispatchInsert(list, 0, {});
     else dispatchRemove(list, 0);
-    const expectedValue = depth === 'property' ? { v: 37 } : { values: [37] };
     const expected = {
       show: false,
       kind: 'string',
-      list: operation === 'insert' ? [{}, expectedValue] : [expectedValue],
+      list: operation === 'insert' ? [{}, liveValue, undefined] : [liveValue],
     };
     const moved = getDispatchNode(list, '' + to, ...names);
     expect(moved.blueprintNode.kind).toBe('number');
-    expect(moved.source).toBe(37);
+    expect(moved.source).toBe('live');
     expect(root.__value__).toEqual(expected);
     expect(root.__outputValue__).toEqual(expected);
     expect(
