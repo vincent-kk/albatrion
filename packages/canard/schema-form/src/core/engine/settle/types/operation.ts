@@ -136,6 +136,12 @@ export type SettlementOutcome =
       readonly clearedInteractions: readonly InstanceId[];
       /** Array verb's synchronous return, when this entry has one. */
       readonly arrayResult?: unknown;
+      /**
+       * Pointers that a default or an `injectTo` handler wrote in the committed final solution, the caller's own
+       * address included when a reaction rewrote it; absent when no reaction write survives the checkpoint.
+       * Working memory of this operation.
+       */
+      readonly automaticWrites?: ReadonlySet<string>;
     }
   | {
       /** The held lifetime is retired, so the operation leaves the current endpoint unchanged. */

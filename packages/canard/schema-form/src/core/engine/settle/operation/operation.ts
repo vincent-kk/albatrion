@@ -129,6 +129,7 @@ export function operation(
       new Map(),
       load !== undefined || prepared.installedValue,
     );
+  const automaticWrites = new Set<string>();
   const recursiveInputRefusal =
     prepared.recursiveInputRefusal ??
     writes.find((write) => write.recursiveInputRefusal)?.recursiveInputRefusal;
@@ -272,6 +273,8 @@ export function operation(
         }));
         marks.add(origin.slot);
         keepDefaultMark(memory, origin.rule.instance);
+        for (const { path } of writes)
+          automaticWrites.add(joinPointer(path.map(String)));
         if (load) {
           const anchors = writes
             .filter(({ value }) => value !== undefined)
@@ -312,6 +315,8 @@ export function operation(
       warnings.push({ kind: 'handlerWriteRefused', ...refusal });
     recordEvaluations(failures, returned.evaluations);
     if (writes.length === 0) break;
+    for (const { path } of writes)
+      automaticWrites.add(joinPointer(path.map(String)));
     seen = current;
   }
 
@@ -408,5 +413,7 @@ export function operation(
     published: result.published,
     clearedInteractions: result.clearedInteractions,
     arrayResult: prepared.arrayResult,
+    ...(checkpoint === 'final' &&
+      automaticWrites.size > 0 && { automaticWrites }),
   };
 }

@@ -13,6 +13,7 @@ import { publishRecordReadings } from '../record/publishRecordReadings';
 import { publishArrayValidationMoves } from '../validation/publishArrayValidationMoves';
 import { reportActiveGatedBranches } from '../warnings/reportActiveGatedBranches';
 import { createRecordDelivery } from './createRecordDelivery';
+import { markAutomaticSources } from './markAutomaticSources';
 import { readCallerFormulaRefresh } from './readCallerFormulaRefresh';
 import { readTypeConflicts } from './readTypeConflicts';
 import { recordOperationReports } from './recordOperationReports';
@@ -66,6 +67,8 @@ export function publishRecordOutcome<Self extends FieldNodeRecord<Self>>(
     const reading = outcome.published.fields.get(instance);
     if (reading) readings.set(record, reading);
   }
+  if (outcome.automaticWrites)
+    markAutomaticSources(delivery, outcome.automaticWrites);
   if (input.kind === 'array' && input.operation.kind !== 'update')
     publishArrayValidationMoves(delivery);
   for (const instance of readCallerFormulaRefresh(
