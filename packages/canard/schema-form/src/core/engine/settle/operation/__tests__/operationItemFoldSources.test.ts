@@ -162,3 +162,47 @@ it('binds a simultaneous whole write to the entering fold and preserves the depa
       },
     },
   ));
+
+it.each([false, true])(
+  'keeps defaults out of an installed position when its fold enters (nullable=%s)',
+  (nullable) => {
+    const list = hiddenFolds.properties.list;
+    compareHistory(
+      { open: true, numeric: true, list: nullable ? [undefined, undefined, 12] : [12] },
+      [
+        ...(nullable ? [] : [['numeric', false] as const]),
+        ['open', false],
+        ['open', true],
+        ['numeric', nullable ? false : true],
+        ...(nullable ? [['numeric', true] as const] : []),
+      ],
+      {
+        ...hiddenFolds,
+        properties: {
+          ...hiddenFolds.properties,
+          list: {
+            ...list,
+            controls: { ...list.controls, unsetOnInactive: true },
+            allOf: [
+              {
+                controls: { active: '../numeric' },
+                items: {
+                  type: nullable ? ['number', 'null'] : 'number',
+                  controls: { unsetOnInactive: false },
+                },
+              },
+              {
+                controls: { active: '!../numeric' },
+                items: {
+                  type: nullable ? ['string', 'null'] : 'string',
+                  default: 'held',
+                  controls: { unsetOnInactive: false },
+                },
+              },
+            ],
+          },
+        },
+      },
+    );
+  },
+);

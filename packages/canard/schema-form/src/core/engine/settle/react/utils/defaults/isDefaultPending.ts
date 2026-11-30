@@ -6,8 +6,10 @@ import type { LoadProtection } from '../../../types/sourceState';
 interface PendingLocation {
   /** Binding's typed data address. */
   readonly path: FieldPath;
-  /** Store slot checked for marks and installed positions. */
+  /** Store slot checked for marks. */
   readonly slot: string;
+  /** Optional physical array position, independent of the selected fold. */
+  readonly itemPosition?: string;
   /** Lifetime if allocated. */
   readonly instance?: InstanceId;
 }
@@ -22,7 +24,7 @@ interface PendingLocation {
  * @returns Whether this slot is still pending.
  */
 export function isDefaultPending(
-  { path, slot, instance }: PendingLocation,
+  { path, slot, itemPosition, instance }: PendingLocation,
   baseline: SolvedBaseline,
   defaultMarks: ReadonlySet<string>,
   installedPositions: ReadonlySet<string>,
@@ -36,7 +38,7 @@ export function isDefaultPending(
   );
   if (isLoading) return true;
   return (
-    !installedPositions.has(slot) &&
+    !installedPositions.has(itemPosition ?? slot) &&
     (instance === undefined || !baseline.fields.has(instance))
   );
 }

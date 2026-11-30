@@ -11,7 +11,7 @@ import { isDefaultPending } from './isDefaultPending';
  * @param view - Complete solved observation supplying fillable places.
  * @param baseline - Last commit at operation entry.
  * @param defaultMarks - Slots already filled in the operation.
- * @param installedPositions - Array slots existing at operation entry.
+ * @param installedPositions - Physical array positions existing at operation entry.
  * @param load - Scope where even established lifetimes are initialized.
  * @returns One fill, or undefined if no default would change the solution.
  */
@@ -24,7 +24,7 @@ export const selectDefault: SelectDefault = (
 ) => {
   const proposals = view.defaultPlaces.filter((place) =>
     isDefaultPending(
-      { path: place.path, slot: place.slot, instance: place.rule.instance },
+      { ...place, instance: place.rule.instance },
       baseline,
       defaultMarks,
       installedPositions,

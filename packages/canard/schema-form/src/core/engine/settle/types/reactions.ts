@@ -77,7 +77,7 @@ export interface InjectLayer {
  * @param view - Complete current solution, with default places and dependencies
  * @param baseline - Last successful commit of the mount
  * @param defaultMarks - Slots whose eligibility has already been consumed in this operation
- * @param installedPositions - Array-position slots inside the installed extent at entry
+ * @param installedPositions - Physical array positions inside the installed extent at entry
  * @param load - Current load scopes and protected places, if any
  * @returns The next effective fill write, or undefined when no candidate is ready
  * @remarks An ineffective fill stays pending for dependency ordering, is excluded

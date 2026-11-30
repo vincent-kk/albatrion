@@ -2,6 +2,7 @@ import type { BlueprintChildEntry } from '../../../../blueprint';
 import type { ModelValue } from '../../../types/modelData';
 import type { FieldSource } from '../../../types/sourceState';
 import { findItemBinding } from '../../../utils/sources/findItemBinding';
+import { itemPositionKey } from '../../../utils/sources/itemPositionKey';
 import type { FoldProjection } from '../../types/foldProjection';
 import type { ProjectionState } from '../../types/projectionState';
 import { readSelectedSourceValue } from './readSelectedSourceValue';
@@ -25,7 +26,7 @@ export const readFoldProjection = (
 ): FoldProjection | undefined => {
   if (entries.length < 2) return undefined;
   const { input } = state;
-  const position = JSON.stringify([parent.slot, index]);
+  const position = itemPositionKey(parent.slot, index);
   const path = [...parent.path, index];
   const readSlot = ({ node }: BlueprintChildEntry) =>
     input.resolveSourceSlot(path, node.id, parent.slot);

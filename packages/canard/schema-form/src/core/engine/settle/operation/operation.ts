@@ -16,6 +16,7 @@ import type { LineageCounts } from '../types/solve';
 import type { SolvedView } from '../types/solvedState';
 import type { FieldSource, LoadProtection } from '../types/sourceState';
 import type { AppliedWrite, WriteStep } from '../types/writeStep';
+import { itemPositionKey } from '../utils/sources/itemPositionKey';
 import { MapKeys } from './utils/budget/MapKeys';
 import { StoreOverlay } from '../utils/sources/StoreOverlay';
 import { applyFiringWrites } from './utils/writes/applyFiringWrites';
@@ -103,8 +104,8 @@ export function operation(
     const last = path.at(-1);
     const parent =
       parentSlot === undefined ? undefined : callerSources.get(parentSlot);
-    if (typeof last === 'number' && last < (parent?.array?.length ?? 0))
-      installedPositions.add(slot);
+    if (typeof last === 'number' && parent && last < (parent.array?.length ?? 0))
+      installedPositions.add(itemPositionKey(parent.slot, last));
   }
   if (input.kind === 'array')
     for (const slot of readAnchoredPositions(state.blueprint, state.sources))
