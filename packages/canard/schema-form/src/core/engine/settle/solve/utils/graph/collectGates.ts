@@ -33,6 +33,7 @@ export const collectGates = (
     string,
     {
       occurrence: BoundGate;
+      enclosingScopes: BoundGate[];
       targets: Set<string>;
       rawTargets: Set<string>;
       reportingDeclaration?: PropertyDeclaration;
@@ -59,9 +60,15 @@ export const collectGates = (
           stack.push(...occurrence.prerequisites);
           let entry = gates.get(occurrence.key);
           if (!entry) {
-            entry = { occurrence, targets: new Set(), rawTargets: new Set() };
+            entry = {
+              occurrence,
+              enclosingScopes: [],
+              targets: new Set(),
+              rawTargets: new Set(),
+            };
             gates.set(occurrence.key, entry);
           }
+          if (previous === undefined) entry.enclosingScopes.push(occurrence);
           if (
             field.template.kind !== 'virtual' &&
             (declaration.role === 'declaration' || hasValueFacet(declaration))
@@ -82,10 +89,34 @@ export const collectGates = (
       }
     }
   }
-  return [...gates.values()].sort((left, right) =>
-    compareDeclarations(
-      left.occurrence.declaration,
-      right.occurrence.declaration,
-    ),
-  );
+  return [...gates.values()]
+    .map(({ occurrence, enclosingScopes, ...targets }) => ({
+      ...targets,
+      occurrence: shareGateAdmission(occurrence, enclosingScopes),
+    }))
+    .sort((left, right) =>
+      compareDeclarations(
+        left.occurrence.declaration,
+        right.occurrence.declaration,
+      ),
+    );
 };
+
+/**
+ * Attach the admission scopes of a condition's single shared register.
+ * @param occurrence - First invocation, whose reads and authored rank identify the register.
+ * @param alternatives - Concrete enclosing scopes that can admit the same invocation.
+ * @returns The raw condition invocation with its combined admission.
+ */
+function shareGateAdmission(
+  occurrence: BoundGate,
+  alternatives: readonly BoundGate[],
+): BoundGate {
+  if (alternatives.length === 1) return occurrence;
+  if (alternatives.some(({ prerequisites }) => prerequisites.length === 0))
+    return { ...occurrence, prerequisites: [] };
+  const dependencyKeys = new Set<string>();
+  for (const { prerequisites } of alternatives)
+    for (const { key } of prerequisites) dependencyKeys.add(key);
+  return { ...occurrence, admission: { alternatives, dependencyKeys } };
+}

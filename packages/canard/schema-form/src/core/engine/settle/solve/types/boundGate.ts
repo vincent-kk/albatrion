@@ -24,4 +24,11 @@ export interface BoundGate {
   readonly declaration: PropertyDeclaration;
   /** Other clauses necessary before this condition can apply. */
   readonly prerequisites: readonly BoundGate[];
+  /** Alternative enclosing scopes of one shared condition register. */
+  readonly admission?: {
+    /** The condition can run when any one occurrence's prerequisites hold. */
+    readonly alternatives: readonly BoundGate[];
+    /** Registers referenced directly by the alternatives' prerequisites. */
+    readonly dependencyKeys: ReadonlySet<string>;
+  };
 }

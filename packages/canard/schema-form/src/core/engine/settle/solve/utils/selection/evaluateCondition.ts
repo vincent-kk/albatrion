@@ -34,7 +34,14 @@ export const evaluateCondition = (
   occurrence: BoundGate,
   root: ProjectedField,
 ): ConditionOutcome | undefined => {
-  if (!occurrence.prerequisites.every((gate) => isGateSelected(state, gate)))
+  const checked = occurrence.admission && new Map<BoundGate, boolean>();
+  const isAdmitted = ({ prerequisites }: BoundGate) =>
+    prerequisites.every((gate) => isGateSelected(state, gate, checked));
+  if (
+    !(occurrence.admission
+      ? occurrence.admission.alternatives.some(isAdmitted)
+      : isAdmitted(occurrence))
+  )
     return undefined;
   const { gate } = occurrence;
   try {

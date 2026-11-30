@@ -51,7 +51,8 @@ export const equationDependencies = (
           return [index];
       }
       return reader.kind === 'gate' &&
-        reader.rule.prerequisites.some(({ key }) => key === writer.rule.key)
+        (reader.rule.admission?.dependencyKeys.has(writer.rule.key) ??
+          reader.rule.prerequisites.some(({ key }) => key === writer.rule.key))
         ? [index]
         : [];
     }),
