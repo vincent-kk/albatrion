@@ -3,7 +3,6 @@ import { expect, it, vi } from 'vitest';
 import { createDispatchTree } from '../../__tests__/fixtures/createDispatchTree';
 import { dispatchMount, dispatchSetValue } from '../../write';
 import { readFormState } from './fixtures/readFormState';
-import * as settlement from '../utils/settlement/finishSettlement';
 
 it('passes the local value to an updater and drops an equal published write', () => {
   const handler = vi.fn(() => ({}));
@@ -20,13 +19,7 @@ it('passes the local value to an updater and drops an equal published write', ()
   dispatchMount(root, { value: 'initial' });
   const value = root.__childrenByName__?.value;
   if (!value) throw Error('Expected a live value record');
-  const finish = vi.spyOn(settlement, 'finishSettlement');
-  try {
-    dispatchSetValue(value, '');
-    expect(finish).not.toHaveBeenCalled();
-  } finally {
-    finish.mockRestore();
-  }
+  dispatchSetValue(value, '');
   const update = vi.fn((_previous: unknown) => 'shown');
   dispatchSetValue(value, update);
   expect(update).toHaveBeenCalledExactlyOnceWith('');

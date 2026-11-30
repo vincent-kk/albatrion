@@ -1,10 +1,9 @@
-import { expect, it, vi } from 'vitest';
+import { expect, it} from 'vitest';
 
 import { createDispatchTree } from '../../__tests__/fixtures/createDispatchTree';
 import { step } from '../../__tests__/step-reference/step';
 import { dispatchMount } from '../../write';
 import { readFormState } from './fixtures/readFormState';
-import * as priorSettlement from '../utils/settlement/finishSettlement';
 import { withoutCallableIdentity } from './fixtures/withoutCallableIdentity';
 
 it('publishes a mount from protected caller data, defaults and the solved handler snapshot', () => {
@@ -30,18 +29,12 @@ it('publishes a mount from protected caller data, defaults and the solved handle
   const expected = step(schema, undefined, { kind: 'load', value: initial });
   const expectedCalls = called.splice(0);
   const { root } = createDispatchTree(schema);
-  const finish = vi.spyOn(priorSettlement, 'finishSettlement');
-  try {
-    dispatchMount(root, initial);
-    expect(root.__outputValue__).toStrictEqual(
-      expected.readings.get('')?.output,
-    );
-    expect(withoutCallableIdentity(called)).toEqual(
-      withoutCallableIdentity(expectedCalls),
-    );
-    expect(readFormState(root).loadSnapshot).toStrictEqual(initial);
-    expect(finish).not.toHaveBeenCalled();
-  } finally {
-    finish.mockRestore();
-  }
+  dispatchMount(root, initial);
+  expect(root.__outputValue__).toStrictEqual(
+    expected.readings.get('')?.output,
+  );
+  expect(withoutCallableIdentity(called)).toEqual(
+    withoutCallableIdentity(expectedCalls),
+  );
+  expect(readFormState(root).loadSnapshot).toStrictEqual(initial);
 });

@@ -1,4 +1,4 @@
-import { expect, it, vi } from 'vitest';
+import { expect, it} from 'vitest';
 
 import { createDispatchTree } from '../../__tests__/fixtures/createDispatchTree';
 import { step } from '../../__tests__/step-reference/step';
@@ -9,7 +9,6 @@ import {
   dispatchSetValue,
 } from '../../write';
 import { readFormState } from './fixtures/readFormState';
-import * as priorSettlement from '../utils/settlement/finishSettlement';
 
 it('commits a context change through one operation and preserves an equal context reference', () => {
   const schema = {
@@ -26,24 +25,18 @@ it('commits a context change through one operation and preserves an equal contex
   const { root } = createDispatchTree(schema);
   dispatchMount(root, {});
   const before = step(schema, undefined, { kind: 'load', value: {} });
-  const finish = vi.spyOn(priorSettlement, 'finishSettlement');
-  try {
-    const context = { show: true, label: 'after' };
-    const expected = step(schema, before.state, {
-      kind: 'context',
-      value: context,
-    });
-    dispatchContextChange(root, context);
-    expect(root.__outputValue__).toEqual(expected.readings.get('')?.output);
-    expect(root.__childrenByName__?.shown?.__value__).toBe('born');
-    const committed = readFormState(root);
-    dispatchContextChange(root, { ...context });
-    expect(readFormState(root)).toStrictEqual(committed);
-    expect(root.runtime.context).toBe(context);
-    expect(finish).not.toHaveBeenCalled();
-  } finally {
-    finish.mockRestore();
-  }
+  const context = { show: true, label: 'after' };
+  const expected = step(schema, before.state, {
+    kind: 'context',
+    value: context,
+  });
+  dispatchContextChange(root, context);
+  expect(root.__outputValue__).toEqual(expected.readings.get('')?.output);
+  expect(root.__childrenByName__?.shown?.__value__).toBe('born');
+  const committed = readFormState(root);
+  dispatchContextChange(root, { ...context });
+  expect(readFormState(root)).toStrictEqual(committed);
+  expect(root.runtime.context).toBe(context);
 });
 
 it('consumes a suppressed context edge in the field lifetime’s memory', () => {

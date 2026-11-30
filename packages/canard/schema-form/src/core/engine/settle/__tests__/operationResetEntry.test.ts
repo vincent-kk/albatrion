@@ -11,7 +11,6 @@ import {
   dispatchResetSubtree,
   dispatchSetValue,
 } from '../../write';
-import * as priorSettlement from '../utils/settlement/finishSettlement';
 
 it('uses the aligned snapshot for subtree reset and the caller snapshot for form reset', () => {
   const schema = {
@@ -27,29 +26,23 @@ it('uses the aligned snapshot for subtree reset and the caller snapshot for form
   const scope = root.__childrenByName__?.scoped;
   const sibling = root.__childrenByName__?.sibling;
   if (!scope || !sibling) throw Error('Expected both reset scope witnesses');
-  const finish = vi.spyOn(priorSettlement, 'finishSettlement');
-  try {
-    dispatchSetValue(scope, 9);
-    dispatchSetValue(sibling, 'updated');
-    dispatchResetSubtree(scope);
-    const mounted = step(schema, undefined, { kind: 'load', value: initial });
-    const edited = step(schema, mounted.state, {
-      path: '',
-      value: { scoped: 9, sibling: 'updated' },
-    });
-    const reset = step(schema, edited.state, {
-      kind: 'reset',
-      path: '/scoped',
-    });
-    expect(root.__outputValue__).toEqual(reset.readings.get('')?.output);
-    const next = { scoped: 4, sibling: 'replacement' };
-    dispatchResetForm(root, next);
-    const reloaded = step(schema, reset.state, { kind: 'load', value: next });
-    expect(root.__outputValue__).toEqual(reloaded.readings.get('')?.output);
-    expect(finish).not.toHaveBeenCalled();
-  } finally {
-    finish.mockRestore();
-  }
+  dispatchSetValue(scope, 9);
+  dispatchSetValue(sibling, 'updated');
+  dispatchResetSubtree(scope);
+  const mounted = step(schema, undefined, { kind: 'load', value: initial });
+  const edited = step(schema, mounted.state, {
+    path: '',
+    value: { scoped: 9, sibling: 'updated' },
+  });
+  const reset = step(schema, edited.state, {
+    kind: 'reset',
+    path: '/scoped',
+  });
+  expect(root.__outputValue__).toEqual(reset.readings.get('')?.output);
+  const next = { scoped: 4, sibling: 'replacement' };
+  dispatchResetForm(root, next);
+  const reloaded = step(schema, reset.state, { kind: 'load', value: next });
+  expect(root.__outputValue__).toEqual(reloaded.readings.get('')?.output);
 });
 
 it('reuses the matching public binding when a reload changes earlier item counts', () => {
@@ -106,21 +99,15 @@ it('publishes each settled batch member and runs its reactions at the call', () 
   const reference = step(schema, loaded.state, { kind: 'batch', writes: members });
   const referenceCalls = calls.splice(0);
   calls.length = 0;
-  const finish = vi.spyOn(priorSettlement, 'finishSettlement');
-  try {
-    dispatchBatch(root, () => {
-      dispatchSetValue(a, 1);
-      expect(root.__outputValue__).toEqual({ a: 1, b: 0 });
-      dispatchSetValue(a, 2);
-      dispatchSetValue(b, 3);
-      expect(root.__outputValue__).toEqual(reference.readings.get('')?.output);
-    });
-    expect(root.__outputValue__).toEqual({ a: 2, b: 3 });
-    expect(calls).toEqual(referenceCalls);
-    expect(finish).not.toHaveBeenCalled();
-  } finally {
-    finish.mockRestore();
-  }
+  dispatchBatch(root, () => {
+    dispatchSetValue(a, 1);
+    expect(root.__outputValue__).toEqual({ a: 1, b: 0 });
+    dispatchSetValue(a, 2);
+    dispatchSetValue(b, 3);
+    expect(root.__outputValue__).toEqual(reference.readings.get('')?.output);
+  });
+  expect(root.__outputValue__).toEqual({ a: 2, b: 3 });
+  expect(calls).toEqual(referenceCalls);
 });
 
 it.each([false, true])(

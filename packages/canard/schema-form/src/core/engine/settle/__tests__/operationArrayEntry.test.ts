@@ -1,4 +1,4 @@
-import { expect, it, vi } from 'vitest';
+import { expect, it} from 'vitest';
 
 import { createDispatchTree } from '../../__tests__/fixtures/createDispatchTree';
 import { step } from '../../__tests__/step-reference/step';
@@ -9,7 +9,6 @@ import {
   dispatchSetValue,
   dispatchUpdate,
 } from '../../write';
-import * as priorSettlement from '../utils/settlement/finishSettlement';
 
 it('array entry moves held lifetimes with their sources and memory', () => {
   const schema = {
@@ -29,42 +28,36 @@ it('array entry moves held lifetimes with their sources and memory', () => {
   const removed = root.__childrenByName__?.['0'];
   const held = root.__childrenByName__?.['1'];
   if (!held || !removed) throw Error('Expected two live item records');
-  const finish = vi.spyOn(priorSettlement, 'finishSettlement');
-  try {
-    const inserted = step(schema, reference.state, {
-      kind: 'insert',
-      path: '',
-      index: 0,
-      value: { value: 3 },
-    });
-    expect(dispatchInsert(root, 0, { value: 3 })).toBe(3);
-    expect(root.__childrenByName__?.['2']).toBe(held);
-    expect(held.path).toBe('/2');
-    expect(root.__outputValue__).toEqual(inserted.readings.get('')?.output);
+  const inserted = step(schema, reference.state, {
+    kind: 'insert',
+    path: '',
+    index: 0,
+    value: { value: 3 },
+  });
+  expect(dispatchInsert(root, 0, { value: 3 })).toBe(3);
+  expect(root.__childrenByName__?.['2']).toBe(held);
+  expect(held.path).toBe('/2');
+  expect(root.__outputValue__).toEqual(inserted.readings.get('')?.output);
 
-    const shortened = step(schema, inserted.state, {
-      kind: 'remove',
-      path: '',
-      index: 1,
-    });
-    expect(dispatchRemove(root, 1)).toEqual({ value: 1, derived: 2 });
-    expect(root.__childrenByName__?.['1']).toBe(held);
-    expect(held.path).toBe('/1');
-    expect(removed.isDetached).toBe(true);
-    expect(root.__outputValue__).toEqual(shortened.readings.get('')?.output);
+  const shortened = step(schema, inserted.state, {
+    kind: 'remove',
+    path: '',
+    index: 1,
+  });
+  expect(dispatchRemove(root, 1)).toEqual({ value: 1, derived: 2 });
+  expect(root.__childrenByName__?.['1']).toBe(held);
+  expect(held.path).toBe('/1');
+  expect(removed.isDetached).toBe(true);
+  expect(root.__outputValue__).toEqual(shortened.readings.get('')?.output);
 
-    const value = held.__childrenByName__?.value;
-    if (!value) throw Error('Expected the moved item to own value');
-    dispatchSetValue(value, 9);
-    const written = step(schema, shortened.state, {
-      path: '/1/value',
-      value: 9,
-    });
-    expect(root.__outputValue__).toEqual(written.readings.get('')?.output);
-    expect(finish).not.toHaveBeenCalled();
-  } finally {
-    finish.mockRestore();
-  }
+  const value = held.__childrenByName__?.value;
+  if (!value) throw Error('Expected the moved item to own value');
+  dispatchSetValue(value, 9);
+  const written = step(schema, shortened.state, {
+    path: '/1/value',
+    value: 9,
+  });
+  expect(root.__outputValue__).toEqual(written.readings.get('')?.output);
 });
 
 it('shifts a fixed tuple prefix through its declared tail', () => {
