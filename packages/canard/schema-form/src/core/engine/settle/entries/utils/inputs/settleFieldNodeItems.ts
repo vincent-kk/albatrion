@@ -1,7 +1,7 @@
 import { isArray } from '@winglet/common-utils/filter';
 import type { ArrayOperation, FieldNodeRecord } from '../../../../record';
 import { FieldNodeWriteKind, WriteOption } from '../../../../types/value';
-import { readRecordWriteTarget } from './readRecordWriteTarget';
+import { readHeldWriteTarget } from './readHeldWriteTarget';
 import { runRecordOperation } from './runRecordOperation';
 import { readArrayLength } from '../../../publish';
 
@@ -17,7 +17,6 @@ export function settleFieldNodeItems<Self extends FieldNodeRecord<Self>>(
 ): unknown {
   const returnsLength =
     edit.kind === 'push' || edit.kind === 'insert';
-  if (node.isDetached) return returnsLength ? readArrayLength(node) : undefined;
   if (node.behavior.type !== 'array') {
     node.behavior.arrange(node, edit);
     return;
@@ -26,14 +25,14 @@ export function settleFieldNodeItems<Self extends FieldNodeRecord<Self>>(
     node,
     {
       kind: 'array',
-      target: readRecordWriteTarget(node.path),
+      target: readHeldWriteTarget(node),
       operation: edit,
       option: WriteOption.Overwrite,
     },
     FieldNodeWriteKind.CallerReplace,
   );
-  if (outcome.kind !== 'settled') return;
   if (returnsLength) return readArrayLength(node);
+  if (outcome.kind !== 'settled') return;
   if (edit.kind === 'update')
     return isArray(node.__value__) &&
       Number.isInteger(edit.index) &&

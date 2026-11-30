@@ -382,7 +382,7 @@ function readEvaluationEdges(file: string): {
   return { values, evaluateCalls };
 }
 
-it('keeps publication and entries free of declaration evaluation', () => {
+it('keeps publication and entries free of declaration evaluation and entries free of liveness judgment', () => {
   const engine = join(sourceRoot, 'core/engine');
   const settle = join(engine, 'settle');
   const evaluators = [
@@ -401,6 +401,8 @@ it('keeps publication and entries free of declaration evaluation', () => {
           violations.push(`${relative(sourceRoot, file)}:${line} -> ${relative(sourceRoot, target)}`);
       }
       for (const line of evaluateCalls) violations.push(`${relative(sourceRoot, file)}:${line} calls evaluate`);
+      if (owner === join(settle, 'entries') && /\.isDetached\b/.test(readFileSync(file, 'utf8')))
+        violations.push(`${relative(sourceRoot, file)} judges liveness instead of the operation`);
     }
   expect(violations).toEqual([]);
 });
