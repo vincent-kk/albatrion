@@ -13,13 +13,10 @@ export const switchFoldSources = (
 ): boolean => {
   let changed = false;
   const pending = [root];
-  const selected = new Set<string>();
   for (const { children, isLive, fold, source } of pending) {
     if (!isLive) continue;
     pending.push(...children);
-    if (!fold || selected.has(fold.position)) continue;
-    selected.add(fold.position);
-    if (source.slot === fold.initialSlot) continue;
+    if (!fold || source.slot === fold.initialSlot) continue;
     folds.set(fold.position, source.slot);
     changed = true;
   }

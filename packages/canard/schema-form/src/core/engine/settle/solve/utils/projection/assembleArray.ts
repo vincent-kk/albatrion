@@ -10,7 +10,7 @@ import type { ProjectedField } from '../../types/projectedField';
  * Assemble projected item slots and raw extras using the shared placeholder calculation.
  * @param template - Array template with its prefix and repeated candidates
  * @param input - Raw array reconstructed from its stored positions, or a proposed array
- * @param children - Candidate item readings in position and declaration order
+ * @param children - Item readings in position order, one per projected position
  * @returns Owned array before application of the host's output options
  */
 export const assembleArray = (
@@ -24,8 +24,7 @@ export const assembleArray = (
   for (const child of children) {
     const index = child.source.path.at(-1);
     if (typeof index === 'number') bound.add(index);
-    if (!child.isLive || typeof index !== 'number' || selected.has(index))
-      continue;
+    if (!child.isLive || typeof index !== 'number') continue;
     selected.set(index, child);
     if (child.output !== undefined) count = Math.max(count, index + 1);
   }

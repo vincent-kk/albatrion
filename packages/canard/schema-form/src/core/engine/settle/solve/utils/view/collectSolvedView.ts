@@ -13,7 +13,6 @@ import { collectAttachments } from './collectAttachments';
 import { collectDefaultDependencies } from './collectDefaultDependencies';
 import { collectDefaultPlaces } from './collectDefaultPlaces';
 import { createFlagEvaluator } from './createFlagEvaluator';
-import { preferredArrayAllocations } from './preferredArrayAllocations';
 import { readActiveGatedBranches } from './readActiveGatedBranches';
 import { readDepartureSettings } from './readDepartureSettings';
 import { readFieldSettings } from './readFieldSettings';
@@ -76,7 +75,6 @@ export const collectSolvedView = (
     canAllocate: boolean;
   }[] = [{ field: root, inheritedDemands: [], canAllocate: true }];
   const charged = new Set<string>();
-  const selectedFoldPositions = new Set<string>();
   let nextInstance = input.nextInstance;
   while (pending.length > 0) {
     const current = pending.pop();
@@ -143,8 +141,7 @@ export const collectSolvedView = (
       });
     }
     const fold = field.fold;
-    if (field.isLive && fold && !selectedFoldPositions.has(fold.position)) {
-      selectedFoldPositions.add(fold.position);
+    if (field.isLive && fold) {
       if (fold.pendingInput)
         lineageAdvances.push({
           kind: 'bound',
@@ -237,21 +234,15 @@ export const collectSolvedView = (
       fields.set(instance, reading);
       readAttachments.push(getAttachments);
     }
-    const available = preferredArrayAllocations(field.children);
-    const mayAllocate = current.canAllocate && canAllocateChildren(field);
-    for (let index = field.children.length - 1; index >= 0; index--) {
-      const child = field.children[index];
-      const item = child.source.path.at(-1);
+    const canAllocate = current.canAllocate && canAllocateChildren(field);
+    for (let index = field.children.length - 1; index >= 0; index--)
       pending.push({
-        field: child,
+        field: field.children[index],
         parent: reading,
         inheritedDemands: causes,
         followsMaterialization,
-        canAllocate:
-          mayAllocate &&
-          (typeof item !== 'number' || available.get(item) === child),
+        canAllocate,
       });
-    }
   }
   let defaults: ReturnType<typeof collectDefaultPlaces> | undefined;
   const getDefaults = () =>

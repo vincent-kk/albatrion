@@ -167,6 +167,26 @@ it('moves a position held by a fold whose own declaration is off under a conflic
   );
 });
 
+it('enters a fold without a retained source with the defaults the reference gives', () => {
+  compareHistory(
+    positionForm('items', [
+      { type: 'string', default: 'd' },
+      { type: 'number', default: 5 },
+    ]),
+    [
+      { kind: 'load', value: { a: true, b: false, list: ['s'] } },
+      { path: '/b', value: true },
+      { path: '/a', value: false },
+      { path: '/a', value: true },
+      { path: '/b', value: false },
+      { kind: 'push', path: '/list', value: 6 },
+      { path: '/b', value: true },
+      { path: '/a', value: false },
+      { kind: 'reset', path: '/list' },
+    ],
+  );
+});
+
 it('publishes one live reading per array position', () => {
   const schema = positionForm('prefixItems', [
     { type: ['string', 'number'] },
