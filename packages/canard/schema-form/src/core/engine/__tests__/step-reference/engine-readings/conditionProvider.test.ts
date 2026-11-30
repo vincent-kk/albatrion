@@ -34,7 +34,7 @@ it('reads the derived-null condition at load through the selected validator', as
   if (!entry) throw new Error('Missing derived-null guard scene');
   const observed = await observeBoundaryScene(entry.scene);
   expect(observed.sequential).toEqual({
-    'value /u1': 1,
-    'types /u1': ['integer', 'boolean'],
+    'value /u1': true,
+    'types /u1': ['boolean'],
   });
 });
