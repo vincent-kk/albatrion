@@ -5,6 +5,7 @@ export { collectBlueprintWarnings } from './collectBlueprintWarnings';
 export { mergeEffectiveSchema } from './effectiveSchema';
 export { getDeclaredChildNames } from './utils/children/getDeclaredChildNames';
 export { getItemEntries } from './utils/itemEntry/getItemEntries';
+export { intersectAllowedTypes } from './utils/allowedTypes/intersectAllowedTypes';
 export type {
   Blueprint,
   BlueprintOptions,

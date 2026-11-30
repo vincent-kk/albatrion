@@ -1,3 +1,4 @@
+import { intersectAllowedTypes } from '../../../../blueprint';
 import type { InstanceId, RuleInstance } from '../../../types/address';
 import type { DeclarationEvaluation } from '../../../types/settlementFailure';
 import type { SolveInput, SolveResult } from '../../../types/solve';
@@ -6,7 +7,7 @@ import { isWithinPath } from '../../../utils/readings/isWithinPath';
 import { readOutput } from '../../../utils/readings/readOutput';
 import type { EquationResult } from '../../types/equationResult';
 import type { ProjectedField } from '../../types/projectedField';
-import { isDisjointTypes } from '../selection/isDisjointTypes';
+import { readStructuralTypes } from '../selection/readStructuralTypes';
 import { canAllocateChildren } from './canAllocateChildren';
 import { collectAttachments } from './collectAttachments';
 import { collectDefaultDependencies } from './collectDefaultDependencies';
@@ -169,18 +170,22 @@ export const collectSolvedView = (
       ? readActiveGatedBranches(field.selected)
       : undefined;
     const sharing = field.isLive ? fields.get(instance) : undefined;
+    const types =
+      (sharing && intersectAllowedTypes(sharing.types, field.types)) ??
+      field.types;
+    const hasTypeConflict =
+      field.hasTypeConflict ||
+      sharing?.hasTypeConflict === true ||
+      types.length === 0;
     const reading: FieldReading = {
       instance,
       slot: source.slot,
       template: field.template.id,
       parent: parent?.instance,
       path: source.path,
-      types: field.types,
-      ...((field.hasTypeConflict ||
-        sharing?.hasTypeConflict ||
-        (sharing && isDisjointTypes(sharing.types, field.types))) && {
-        hasTypeConflict: true,
-      }),
+      types:
+        sharing && hasTypeConflict ? readStructuralTypes(field.template) : types,
+      ...(hasTypeConflict && { hasTypeConflict: true }),
       ...(field.isRequired ? { isRequired: true } : {}),
       rank: field.rank,
       selectedDeclarationIds: field.selected.map(({ id }) => id),
