@@ -1,5 +1,7 @@
 import { expect, it } from 'vitest';
 
+import { clone } from '@winglet/common-utils/object';
+
 import { FormErrorCode } from '@/schema-form/errors';
 
 import { play } from './play';
@@ -50,6 +52,7 @@ it('refuses a malformed virtual reaction write while committing the caller and s
 
 it('throws a malformed caller write before changing any virtual member', () => {
   const loaded = play(schema, { real: 'held' });
+  const before = clone(loaded.state);
   const value = ['one', 'two'];
   expect(() => step(schema, loaded.state, { path: '/v', value })).toThrow(
     expect.objectContaining({
@@ -57,6 +60,5 @@ it('throws a malformed caller write before changing any virtual member', () => {
       details: { path: '/v', expected: 1, received: value },
     }),
   );
-  expect(loaded.readings.get('')?.output).toEqual({ real: 'held' });
-  expect(loaded.readings.get('/v')?.value).toEqual(['held']);
+  expect(loaded.state).toEqual(before);
 });
