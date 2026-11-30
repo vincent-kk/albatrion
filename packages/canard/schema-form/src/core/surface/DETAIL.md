@@ -36,7 +36,7 @@ NODE-010·SURFACE-005·SURFACE-034·SURFACE-058. 멤버 계약 시험과 공개 
 
 ### surface-types — 판별과 참조
 
-NODE-015·NODE-041·NODE-046·NODE-049·NODE-050·NODE-057·NODE-058·NODE-059. `type`은 노드 종류이고 `schemaType`은 정적 선언으로 계산한 JSON 허용 종류를 보존합니다. integer 노드는 number 종류이며 virtual에는 JSON 종류가 없어 `schemaType`이 undefined입니다. 정적 목록과 게이트가 좁힌 유효 `jsonSchema.type`을 같은 것으로 취급하지 않습니다. type·strategy·isNullable·schemaType은 인스턴스 수명 동안 고정되며 같은 청사진 칸의 schemaType 목록은 동결 참조를 공유합니다. null은 isNullable로 분리하고 number와 함께 있는 integer는 허용 집합 계산에서 흡수될 수 있으므로 저자의 type 배열을 그대로 복사한 필드로 해석하지 않습니다.
+NODE-015·NODE-041·NODE-046·NODE-049·NODE-050·NODE-057·NODE-058·NODE-059. `type`은 노드 종류이고 `schemaType`은 정적 선언으로 계산한 JSON 허용 종류를 보존합니다. integer 노드는 number 종류이며 virtual에는 JSON 종류가 없어 `schemaType`이 undefined입니다. 정적 목록과 게이트가 좁힌 유효 `jsonSchema.type`을 같은 것으로 취급하지 않습니다. type·strategy는 인스턴스 수명 동안 고정됩니다. isNullable·schemaType·blueprintNode는 노드가 묶인 템플릿에서 오며, 한 주소의 대안 가운데 해가 고른 것이 같은 type·strategy의 다른 템플릿으로 바뀌면 같은 인스턴스가 그 템플릿으로 다시 묶입니다(종류가 다른 대안은 새 인스턴스가 받습니다, [publish](../engine/settle/publish/DETAIL.md)). 같은 청사진 칸의 schemaType 목록은 동결 참조를 공유합니다. null은 isNullable로 분리하고 number와 함께 있는 integer는 허용 집합 계산에서 흡수될 수 있으므로 저자의 type 배열을 그대로 복사한 필드로 해석하지 않습니다.
 
 `UnionNode<Types, Nullable>`는 `isMisfit`로 읽기를 좁히며 false는 유효 목록과 isNullable에 맞는 종류라는 뜻이지 검증 통과가 아닙니다. 알려지지 않은 값을 읽을 수 있어도 쓰기 허용 형을 unknown으로 넓히지 않습니다. 일반 React 입력 props와 노드 전용 `FieldNodeInputProps`는 서로 다른 형이며 [입력 형 계약](../../types/DETAIL.md)을 따릅니다. 정적 추론은 참조·게이트·복합 연언의 실행 결과를 추측하지 않습니다.
 
