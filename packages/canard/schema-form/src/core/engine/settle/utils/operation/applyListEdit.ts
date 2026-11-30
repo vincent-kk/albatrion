@@ -43,8 +43,7 @@ export function applyListEdit(
 > {
   const { template, source } = binding;
   const { path } = source;
-  const extent = source.array?.length ?? 0;
-  const length = Math.max(template.prefixItems?.length ?? 0, extent);
+  const length = source.array?.length ?? 0;
   const snapshot = readPathValue(state.loadSnapshot, path);
   const aligned: ModelValue[] = Array.from({ length }, (_, index) =>
     isArray(snapshot) ? snapshot[index] : undefined,
