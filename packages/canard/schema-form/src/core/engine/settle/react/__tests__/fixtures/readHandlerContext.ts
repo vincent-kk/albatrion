@@ -12,10 +12,10 @@ import { toModelValue } from './toModelValue';
  */
 export function readHandlerContext(context: ReferenceContext): HandlerContext {
   if (
-    !isModelRecord(context.jsonSchema) ||
+    !isModelSchema(context.jsonSchema) ||
     (context.parentJSONSchema !== null &&
-      !isModelRecord(context.parentJSONSchema)) ||
-    !isModelRecord(context.rootJSONSchema) ||
+      !isModelSchema(context.parentJSONSchema)) ||
+    !isModelSchema(context.rootJSONSchema) ||
     !isModelRecord(context.context)
   )
     throw new TypeError('Expected model metadata');
@@ -31,14 +31,25 @@ export function readHandlerContext(context: ReferenceContext): HandlerContext {
 }
 
 /**
+ * Validate a boolean schema or an object schema with model leaves.
+ * @param schema - One of the reference's schema channels
+ * @returns Whether the input is a supported schema argument
+ */
+function isModelSchema(
+  schema: unknown,
+): schema is HandlerContext['jsonSchema'] {
+  return typeof schema === 'boolean' || isModelRecord(schema);
+}
+
+/**
  * Bind a solved metadata record without changing its values.
  * @param record - Reference schema or context metadata.
  * @returns Model data with validated nested callable and value leaves.
  */
 function isModelRecord(
-  record: Readonly<Record<string, unknown>>,
+  record: unknown,
 ): record is Readonly<Record<string, ModelData>> {
-  return Object.values(record).every(isModelData);
+  return isPlainObject(record) && Object.values(record).every(isModelData);
 }
 
 /**

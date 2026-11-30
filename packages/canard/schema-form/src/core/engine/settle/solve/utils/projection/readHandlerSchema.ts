@@ -1,5 +1,9 @@
 import { isPlainObject } from '@winglet/common-utils/filter';
-import { hasOwnProperty } from '@winglet/common-utils/lib';
+
+import {
+  DECLARATION_OPTION_KEYS,
+  HINT_CONTROL_KEYS,
+} from '@/schema-form/constants/reservedSchemaKeys';
 
 import type { BlueprintNode, SchemaTypeName } from '../../../../blueprint';
 import type { ModelData } from '../../../types/modelData';
@@ -10,7 +14,7 @@ import type { BoundDeclaration } from '../../types/boundDeclaration';
 type SchemaObject = Readonly<Record<string, ModelData>>;
 
 /**
- * Read effective authored metadata for the callback, including behavioral keys.
+ * Read a callback’s effective schema and preserve authored nested schemas.
  * @param template - Template supplying the base schema and its authored address
  * @param declarations - Contributions bound to this occurrence
  * @param selected - Applicable contributions in authored order
@@ -31,52 +35,52 @@ export function readHandlerSchema(
   )?.schema;
   if (typeof authored === 'boolean') return authored;
   const base = isPlainObject<SchemaObject>(authored) ? authored : {};
-  if (template.kind === 'virtual') return { ...base, type: 'virtual' };
-  let overlays: SchemaObject = {};
+  let effective: SchemaObject = {};
+  let hasContribution = false;
   for (const declaration of selected) {
     const { schema } = declaration;
     if (
-      schema === authored ||
       declaration.controlHost !== undefined ||
       !isPlainObject<SchemaObject>(schema) ||
-      !hasMetadataContribution(declaration, schema)
+      (declaration.scope === 'fragment' && declaration.context === 'declaration')
     )
       continue;
-    overlays = {
-      ...overlays,
+    hasContribution = true;
+    effective = {
+      ...effective,
       ...schema,
-      ...mergeMetadataGroup(overlays, schema, 'controls'),
-      ...mergeMetadataGroup(overlays, schema, 'options'),
+      ...mergeMetadataGroup(effective, schema, 'controls'),
+      ...mergeMetadataGroup(effective, schema, 'options'),
     };
   }
   const type =
     typeof base.type === 'string' && base.type === types[0]
       ? base.type
-      : base.type !== undefined || overlays.type !== undefined
+      : effective.type !== undefined
         ? types
-        : types.length === 1
-          ? types[0]
-          : undefined;
-  return { ...base, ...overlays, ...(type === undefined ? {} : { type }) };
-}
-
-/**
- * Distinguish a selected facet from a fragment that only supplies child bindings.
- * @param declaration - Selected contribution and its scope
- * @param schema - Authored keywords of the contribution
- * @returns Whether it contributes to the callback schema
- */
-function hasMetadataContribution(
-  declaration: BoundDeclaration,
-  schema: SchemaObject,
-) {
-  return (
-    declaration.scope === 'node' ||
-    hasOwnProperty(schema, 'type') ||
-    hasOwnProperty(schema, 'default') ||
-    hasOwnProperty(schema, 'nullable') ||
-    hasOwnProperty(schema, 'options')
-  );
+        : (base.type ?? (types.length === 1 ? types[0] : undefined));
+  const { controls, options, ...schema } = hasContribution ? effective : base;
+  const hints = isPlainObject<SchemaObject>(controls)
+    ? Object.fromEntries(
+        HINT_CONTROL_KEYS.flatMap((key) =>
+          controls[key] === undefined ? [] : [[key, controls[key]]],
+        ),
+      )
+    : {};
+  const effectiveOptions = isPlainObject<SchemaObject>(options)
+    ? Object.fromEntries(
+        Object.entries(options).filter(
+          ([key]) => !DECLARATION_OPTION_KEYS.some((name) => name === key),
+        ),
+      )
+    : options;
+  return {
+    ...schema,
+    ...(Object.keys(hints).length > 0 ? { controls: hints } : {}),
+    ...(effectiveOptions === undefined ? {} : { options: effectiveOptions }),
+    ...(type === undefined ? {} : { type }),
+    ...(template.kind === 'virtual' && { type: 'virtual' }),
+  };
 }
 
 /**
