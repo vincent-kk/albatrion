@@ -138,13 +138,13 @@ it(`virtual projections follow generated branch, retention and batch histories f
         }
       }
     };
-    const toggle = (index: number, isExplicit = false) => {
+    const toggle = (index: number) => {
       active[index] = !active[index];
       if (active[index]) stored[index] ??= defaults[index];
       else if (policies[index] === 1) stored[index] = undefined;
-      else if (!isExplicit && policies[index] === 2)
+      else if (policies[index] === 2)
         stored[index] = `inactive${index}`;
-      else if (!isExplicit && policies[index] === 3)
+      else if (policies[index] === 3)
         stored[index] = `resolver${index}`;
     };
     for (let step = 0; step < 12; step++) {
@@ -161,24 +161,19 @@ it(`virtual projections follow generated branch, retention and batch histories f
         const tuple = names.map((_, slot) =>
           next(2) ? `edit${step}:${slot}` : undefined,
         );
-        const beforeActive = active.slice();
-        const unchanged = tuple.every(
-          (value, slot) => value === (active[slot] ? stored[slot] : undefined),
-        );
-        if (operation === 2)
+        if (operation === 2) {
           root.batch(() => {
             root.find(`/on${index}`)!.setValue(!active[index]);
             group.setValue(reversed ? [...tuple].reverse() : tuple);
           });
-        else group.setValue(reversed ? [...tuple].reverse() : tuple);
+          toggle(index);
+        } else group.setValue(reversed ? [...tuple].reverse() : tuple);
+        const unchanged = tuple.every(
+          (value, slot) => value === (active[slot] ? stored[slot] : undefined),
+        );
         for (let slot = 0; slot < count; slot++)
-          if (!unchanged && (beforeActive[slot] || tuple[slot] !== undefined))
+          if (!unchanged && (active[slot] || tuple[slot] !== undefined))
             stored[slot] = tuple[slot];
-        if (operation === 2)
-          toggle(
-            index,
-            !unchanged && (beforeActive[index] || tuple[index] !== undefined),
-          );
       } else if (operation === 3) {
         group.resetSubtree();
         for (let slot = 0; slot < count; slot++)
