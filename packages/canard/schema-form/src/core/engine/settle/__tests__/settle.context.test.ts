@@ -26,14 +26,17 @@ const createContextTree = (
 
 // filid:contract settle-context
 describe('context change settlement', () => {
-  it('28C-03 setContext edge recalculates gates and derived, unsetValue, resetInteraction readers', () => {
+  it('28C-03 setContext recalculates gates, derived values, and interaction resets', () => {
     const root = createContextTree(
       {
         type: 'object',
         properties: {
           shown: { type: 'string', controls: { active: '@.show' } },
           derived: { type: 'string', controls: { derived: '@.label' } },
-          cleared: { type: 'string', controls: { unsetValue: '@.clear' } },
+          cleared: {
+            type: 'string',
+            controls: { active: '@.clear !== true', unsetOnInactive: true },
+          },
           reset: { type: 'string', controls: { resetInteraction: '@.reset' } },
         },
       },
@@ -43,7 +46,6 @@ describe('context change settlement', () => {
     const reset = root.find('/reset');
     expect(reset).not.toBeNull();
     if (!reset) return;
-    const runtime: FieldNodeRuntime<unknown> = Reflect.get(root, 'runtime');
     Reflect.set(reset, 'state', {
       [FieldNodeState.Edited]: true,
       [FieldNodeState.Touched]: true,
@@ -53,10 +55,12 @@ describe('context change settlement', () => {
 
     expect(root.find('/shown')?.isActive).toBe(true);
     expect(root.find('/derived')?.value).toBe('new');
-    expect(root.find('/cleared')?.value).toBeUndefined();
+    expect(root.find('/cleared')).toBeNull();
     expect(Reflect.get(reset, 'state')[FieldNodeState.Edited]).toBe(false);
     expect(Reflect.get(reset, 'state')[FieldNodeState.Touched]).toBe(false);
-    expect(runtime.settlementTrace?.entry.api).toBe('setContext');
+    setContext(root, { show: true, label: 'new', clear: false, reset: true });
+    expect(root.find('/cleared')).not.toBeNull();
+    expect(root.find('/cleared')?.value).toBeUndefined();
   });
 
   it('28C-03 injectTo no fire when only context changes', () => {
