@@ -22,7 +22,7 @@ then·else나 allOf 안의 선언도 본체와 같은 자식 구성 경로에 �
 
 ### BLUEPRINT-005 — 방언 전환 없이 구조 철자를 읽습니다
 
-$defs·definitions와 prefixItems·items 튜플을 모두 읽습니다. 옛 튜플의 additionalItems가 스키마 객체이면 꼬리 템플릿으로 두고, true·false·없음이면 꼬리 청사진을 만들지 않습니다. 꼬리를 허용하는지는 검증기가 결정하므로 닫힌 배열을 별도의 형상 금지로 번역하지 않습니다.
+$defs·definitions와 prefixItems·items 튜플을 모두 읽습니다. 옛 튜플의 additionalItems가 스키마 객체이면 꼬리 템플릿으로 두고, true·false·없음이면 꼬리 청사진을 만들지 않습니다. 한 선언의 items(옛 튜플 뒤에서는 additionalItems)는 그 선언 자신의 고정 자리 뒤의 모든 자리를 선언하므로, 다른 선언의 고정 자리 중 그 범위에 드는 자리의 입력에도 넣습니다(규칙은 MODEL.md의 Templates). 반복 아이템 템플릿에만 넣으면 조각이나 본체의 items 스키마가 다른 선언의 고정 자리에 닿지 않아, 같은 선언의 controls가 닿는 자리와 갈라집니다. 꼬리를 허용하는지는 검증기가 결정하므로 닫힌 배열을 별도의 형상 금지로 번역하지 않습니다.
 
 ### BLUEPRINT-010 — 공유 단위는 이름과 접은 종류입니다
 
