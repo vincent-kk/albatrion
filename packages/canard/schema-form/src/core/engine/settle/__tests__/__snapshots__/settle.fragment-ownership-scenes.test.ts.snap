@@ -1,0 +1,314 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`P-08 fragment ownership matches the pre-P-08 rescan > gives the reference layers for additionalItems fragment 1`] = `
+[
+  {
+    "flags": [
+      [
+        "",
+        false,
+        false,
+        true,
+      ],
+      [
+        "/list",
+        false,
+        false,
+        true,
+      ],
+      [
+        "/list/0",
+        false,
+        true,
+        true,
+      ],
+      [
+        "/list/1",
+        false,
+        true,
+        true,
+      ],
+      [
+        "/list/2",
+        false,
+        true,
+        true,
+      ],
+    ],
+    "outputValue": {
+      "list": [
+        "head",
+        "tail",
+        "rest",
+      ],
+    },
+  },
+]
+`;
+
+exports[`P-08 fragment ownership matches the pre-P-08 rescan > gives the reference layers for gated fragment 1`] = `
+[
+  {
+    "flags": [
+      [
+        "",
+        false,
+        false,
+        true,
+      ],
+      [
+        "/flag",
+        false,
+        false,
+        true,
+      ],
+      [
+        "/t",
+        false,
+        false,
+        true,
+      ],
+    ],
+    "outputValue": {
+      "flag": false,
+      "t": "x",
+    },
+  },
+  {
+    "flags": [
+      [
+        "",
+        false,
+        false,
+        true,
+      ],
+      [
+        "/flag",
+        false,
+        false,
+        true,
+      ],
+      [
+        "/t",
+        false,
+        true,
+        true,
+      ],
+    ],
+    "outputValue": {
+      "flag": true,
+      "t": "x",
+    },
+  },
+]
+`;
+
+exports[`P-08 fragment ownership matches the pre-P-08 rescan > gives the reference layers for items fragment 1`] = `
+[
+  {
+    "flags": [
+      [
+        "",
+        false,
+        false,
+        true,
+      ],
+      [
+        "/list",
+        false,
+        false,
+        true,
+      ],
+      [
+        "/list/0",
+        false,
+        true,
+        true,
+      ],
+      [
+        "/list/1",
+        false,
+        true,
+        true,
+      ],
+    ],
+    "outputValue": {
+      "list": [
+        "p",
+        "q",
+      ],
+    },
+  },
+]
+`;
+
+exports[`P-08 fragment ownership matches the pre-P-08 rescan > gives the reference layers for nested fragments 1`] = `
+[
+  {
+    "flags": [
+      [
+        "",
+        false,
+        false,
+        true,
+      ],
+      [
+        "/flag",
+        false,
+        false,
+        true,
+      ],
+      [
+        "/a",
+        true,
+        true,
+        true,
+      ],
+    ],
+    "outputValue": {
+      "a": "x",
+      "flag": true,
+    },
+  },
+]
+`;
+
+exports[`P-08 fragment ownership matches the pre-P-08 rescan > gives the reference layers for prefixItems fragment 1`] = `
+[
+  {
+    "flags": [
+      [
+        "",
+        false,
+        false,
+        true,
+      ],
+      [
+        "/tuple",
+        false,
+        false,
+        true,
+      ],
+      [
+        "/tuple/0",
+        false,
+        true,
+        true,
+      ],
+      [
+        "/tuple/1",
+        false,
+        true,
+        true,
+      ],
+    ],
+    "outputValue": {
+      "tuple": [
+        "a",
+        1,
+      ],
+    },
+  },
+]
+`;
+
+exports[`P-08 fragment ownership matches the pre-P-08 rescan > gives the reference layers for property named properties 1`] = `
+[
+  {
+    "flags": [
+      [
+        "",
+        false,
+        false,
+        true,
+      ],
+      [
+        "/flag",
+        false,
+        false,
+        true,
+      ],
+      [
+        "/properties",
+        false,
+        true,
+        true,
+      ],
+      [
+        "/properties/properties",
+        true,
+        false,
+        true,
+      ],
+    ],
+    "outputValue": {
+      "flag": true,
+      "properties": {
+        "properties": "x",
+      },
+    },
+  },
+]
+`;
+
+exports[`P-08 fragment ownership matches the pre-P-08 rescan > gives the reference layers for sibling prefixes 1`] = `
+[
+  {
+    "flags": [
+      [
+        "",
+        false,
+        false,
+        true,
+      ],
+      [
+        "/flag",
+        false,
+        false,
+        true,
+      ],
+      [
+        "/t",
+        true,
+        false,
+        true,
+      ],
+      [
+        "/u",
+        false,
+        true,
+        true,
+      ],
+    ],
+    "outputValue": {
+      "flag": true,
+      "t": "x",
+      "u": "y",
+    },
+  },
+]
+`;
+
+exports[`P-08 fragment ownership matches the pre-P-08 rescan > gives the reference layers for unselected child declaration and ordered field groups 1`] = `
+[
+  {
+    "flags": [
+      [
+        "",
+        false,
+        false,
+        true,
+      ],
+      [
+        "/t",
+        false,
+        false,
+        true,
+      ],
+    ],
+    "outputValue": {
+      "t": "retained",
+    },
+  },
+]
+`;
