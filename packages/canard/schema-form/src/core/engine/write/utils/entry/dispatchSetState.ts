@@ -35,11 +35,12 @@ export const dispatchSetState = <Self extends FieldNodeRecord<Self>>(
   const previous = node.__state__;
   settleFieldNodeInteraction(node, state);
   if (previous === node.__state__) return;
-  const deltas = new Map<string, number>();
-  accumulateGlobalStateDeltas(deltas, previous, node.__state__, state);
-  publishGlobalStateDeltas(node.rootNode, deltas);
-  if (node.__deliveryChanges__ & FieldNodeEventType.UpdateState)
-    node.__deliveryPreviousState__ = node.__state__;
+  // The open batch edge counts a settled state change from its first state.
+  if (!(node.__deliveryChanges__ & FieldNodeEventType.UpdateState)) {
+    const deltas = new Map<string, number>();
+    accumulateGlobalStateDeltas(deltas, previous, node.__state__, state);
+    publishGlobalStateDeltas(node.rootNode, deltas);
+  }
   runtime.hasStateChanged = true;
   queueNonSettleEvent(node, FieldNodeEventType.UpdateState, node.__state__);
   try {

@@ -39,9 +39,9 @@ export const dispatchSetSubtreeState = <Self extends FieldNodeRecord<Self>>(
     const previous = current.__state__;
     settleFieldNodeInteraction(current, state);
     if (previous !== current.__state__) {
-      accumulateGlobalStateDeltas(deltas, previous, current.__state__, state);
-      if (current.__deliveryChanges__ & FieldNodeEventType.UpdateState)
-        current.__deliveryPreviousState__ = current.__state__;
+      // The open batch edge counts a settled state change from its first state.
+      if (!(current.__deliveryChanges__ & FieldNodeEventType.UpdateState))
+        accumulateGlobalStateDeltas(deltas, previous, current.__state__, state);
       runtime.hasStateChanged = true;
       queueNonSettleEvent(
         current,
