@@ -79,14 +79,16 @@ export interface MisfitRecord {
   readonly source: MisfitSource;
 }
 
-/** Last relayed input output value retained until the first synchronous settlement. */
-interface FieldNodeInputRelay<Self> {
-  /** Input occurrence whose final value is checked before omitting Refresh. */
+/** Input emission held by the open delivery, in caller entry order. */
+interface FieldNodeInputEmission<Self> {
+  /** Public record through which the input emitted. */
   node: Self;
-  /** Occurrence path when the relay was recorded, which must still match at settlement. */
+  /** Address at emission time, independent of the record's address at delivery. */
   path: string;
-  /** Copy of the evaluated output value, taken before the relay callback runs and compared by content. */
+  /** Copy of the input value or the evaluated updater result. */
   value: unknown;
+  /** Direct input channel; omitted for a parent-control relay. */
+  channel?: 'write' | 'update';
 }
 
 /** Minimal per-tree slots consumed by the first settlement engine. */
@@ -178,8 +180,8 @@ export interface FieldNodeRuntime<Self> extends FieldNodeRootRuntimeState {
   isFeedbackLimitReported?: boolean;
   /** Number of active nested batch callbacks. */
   batchDepth?: number;
-  /** Last relayed input output value per node, consumed by the first synchronous settlement. */
-  inputRelays?: FieldNodeInputRelay<Self>[];
+  /** Ordered input emissions, cleared when the outer delivery closes. */
+  inputRelays?: FieldNodeInputEmission<Self>[];
   /** First captured public readings and accumulated changes in an open batch. */
   pendingPublication?: Publication<Self>;
   /** Number of active nested `visitSubtree` walks on this tree. */
@@ -326,7 +328,7 @@ export interface FieldNodeRuntime<Self> extends FieldNodeRootRuntimeState {
   blueprint: Blueprint;
   /** Number of completed synchronous settlement calls. */
   commitNumber?: number;
-  /** Changed non-load paths in the last settlement, excluding the written input. */
+  /** Paths sent a refresh request in the last delivery. */
   refreshTargets?: Set<string>;
   /** Newly lit misfit records in the last committed batch. */
   misfitRecords?: readonly MisfitRecord[];

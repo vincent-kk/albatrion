@@ -8,8 +8,9 @@ import { queuePublishedDelivery } from './queuePublishedDelivery';
 export function publishSettlementEvents<Self extends FieldNodeRecord<Self>>(
   root: Self,
 ): void {
-  const edge = root.runtime.pendingPublication;
-  if (!edge) return;
-  root.runtime.pendingPublication = undefined;
-  queuePublishedDelivery(edge);
+  const runtime = root.runtime;
+  const edge = runtime.pendingPublication;
+  runtime.pendingPublication = undefined;
+  if (edge) queuePublishedDelivery(edge);
+  else runtime.inputRelays = undefined;
 }

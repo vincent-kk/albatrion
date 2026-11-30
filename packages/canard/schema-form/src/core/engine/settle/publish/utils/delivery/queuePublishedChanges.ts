@@ -18,13 +18,13 @@ import { collectWatchAffectedPaths } from '../events/collectWatchAffectedPaths';
 import { queueChildrenEvent } from '../events/queueChildrenEvent';
 import { queueControlledPropertiesEvent } from '../events/queueControlledPropertiesEvent';
 import { queuePathEvent } from '../events/queuePathEvent';
-import { queueRefreshRequest } from '../events/queueRefreshRequest';
 import { queueSchemaEvent } from '../events/queueSchemaEvent';
 import { queueStateEvent } from '../events/queueStateEvent';
 import { queueValueEvent } from '../events/queueValueEvent';
 import { releaseDepartedRecords } from '../events/releaseDepartedRecords';
 import { createWatchDeliveryIndex } from '../readings/createWatchDeliveryIndex';
 import { getWatchDeliveryPaths } from '../readings/getWatchDeliveryPaths';
+import { hasChangedEndpointValue } from '../readings/hasChangedEndpointValue';
 import { isSameDeliveryValue } from '../readings/isSameDeliveryValue';
 import { readFieldNodeWatchValues } from '../readings/readFieldNodeWatchValues';
 import { collectGlobalStateDeltas } from './collectGlobalStateDeltas';
@@ -34,10 +34,12 @@ import { collectGlobalStateDeltas } from './collectGlobalStateDeltas';
  * queue one event per changed fact, and advance the per-bit revision ledgers.
  * Each fact is decided in its own file under `utils/events/`.
  * @param context - Final settlement observations and write origin
+ * @param emittingInputs - Screen comparison for each surviving input that emitted
  * @returns Nothing; records hold committed baselines and pending deliveries
  */
 export const queuePublishedChanges = <Self extends FieldNodeRecord<Self>>(
   context: Publication<Self>,
+  emittingInputs: ReadonlyMap<Self, boolean> | undefined,
 ): void => {
   const runtime = context.root.runtime;
   runtime.deliveries ??= new Set();
@@ -47,6 +49,9 @@ export const queuePublishedChanges = <Self extends FieldNodeRecord<Self>>(
     const watchNodes = getFeatureNodeIndex(runtime.blueprint).watchNodes;
     const affectedPaths = collectWatchAffectedPaths(context);
     const candidates = new Set<unknown>();
+    for (const node of emittingInputs?.keys() ?? []) candidates.add(node);
+    const refreshTargets = (runtime.refreshTargets ??= new Set());
+    refreshTargets.clear();
     candidates.add(context.root);
     for (const change of context.pathChanges) candidates.add(change.node);
     if (watchIndex) {
@@ -152,7 +157,11 @@ export const queuePublishedChanges = <Self extends FieldNodeRecord<Self>>(
       const silent = canOmitFieldNodePayload(node);
       mark = silent ? markSilent : markFieldNodeEvent;
       silentMask = BIT_MASK_NONE;
-      queueValueEvent(node, context, mark, silent);
+      const refreshInput =
+        emittingInputs?.get(node) ??
+        (enteredNodes.has(node) ||
+          (changedNodes.has(node) && hasChangedEndpointValue(node)));
+      queueValueEvent(node, context, mark, silent, refreshInput);
       if (initialized) {
         queuePathEvent(node, mark, silent);
         queueChildrenEvent(node, mark);
@@ -160,7 +169,10 @@ export const queuePublishedChanges = <Self extends FieldNodeRecord<Self>>(
         queueControlledPropertiesEvent(node, mark, watchChanged);
         queueSchemaEvent(node, mark, silent);
       }
-      queueRefreshRequest(node, context, mark);
+      if (refreshInput) {
+        refreshTargets.add(node.path);
+        mark(node, FieldNodeEventType.RequestRefresh);
+      }
       node.__isDeliveryInitialized__ = true;
       if (hasWatch) node.__deliveryWatchValues__ = watched;
       clearFieldNodeChanges(node);

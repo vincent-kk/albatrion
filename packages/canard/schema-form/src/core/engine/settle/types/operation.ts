@@ -139,6 +139,18 @@ export type SettlementOutcome =
       readonly clearedInteractions: readonly InstanceId[];
       /** Array verb's synchronous return, when this entry has one. */
       readonly arrayResult?: unknown;
+      /** Effects of this member before it joins the enclosing delivery. */
+      readonly memberEffects?: {
+        /** Applied source addresses belonging to the selected checkpoint. */
+        readonly writtenPaths: ReadonlySet<string>;
+        /** Already copied argument or updater result from a value entry. */
+        readonly emission?: {
+          /** Route that produced this copied value. */
+          readonly channel: 'write' | 'update';
+          /** The value written or returned by the input updater. */
+          readonly value: unknown;
+        };
+      };
       /**
        * Pointers that a default or an `injectTo` handler wrote in the committed final solution, the caller's own
        * address included when a reaction rewrote it, each with the kind of the reaction that wrote it last, in the

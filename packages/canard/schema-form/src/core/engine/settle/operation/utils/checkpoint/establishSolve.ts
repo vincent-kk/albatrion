@@ -1,4 +1,4 @@
-import type { InstanceId } from '../../../types/address';
+import type { FieldPath, InstanceId } from '../../../types/address';
 import type { FieldMemory } from '../../../types/fieldMemory';
 import type { SettlementState } from '../../../types/settlementState';
 import type { LineageCounts, SolveResult } from '../../../types/solve';
@@ -20,6 +20,7 @@ import { rebindSourceSubtree } from '../arrays/rebindSourceSubtree';
  * @param inheritedLineage - Counts inherited when each lifetime was created
  * @param writes - Causes that supplied the previous step
  * @param itemWrites - Pre-write sources of the current folds written by that step
+ * @param recordSourceWrite - Collect addresses where the Solve installs derived values
  * @returns Slot bindings indexed only for the advances handed back by Solve
  */
 export function establishSolve(
@@ -31,6 +32,7 @@ export function establishSolve(
   inheritedLineage: Map<InstanceId, LineageCounts>,
   writes: readonly AppliedWrite[],
   itemWrites: Readonly<WriteStep['itemWrites']>,
+  recordSourceWrite?: (path: FieldPath) => void,
 ): void {
   for (const advance of result.lineageAdvances) {
     if (advance.kind === 'charged') {
@@ -110,7 +112,7 @@ export function establishSolve(
     const host = field.parent === undefined ? undefined : result.view.fields.get(field.parent);
     if (template && source)
       installRawSource(
-        { sources, baseline: result.view, mode: 'replace' },
+        { sources, baseline: result.view, mode: 'replace', recordSourceWrite },
         template,
         source,
         value,

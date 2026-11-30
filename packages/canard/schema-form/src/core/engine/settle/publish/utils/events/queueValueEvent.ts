@@ -13,12 +13,14 @@ import { readPendingPrevious } from './readPendingPrevious';
  * @param context - Edge facts: changed records, write provenance and the caller transport
  * @param mark - Records the event; a silent record counts the bit without a payload
  * @param silent - Whether no listener needs this record's payload
+ * @param refreshInput - Whether this edge replaces the input's displayed value
  */
 export function queueValueEvent<Self extends FieldNodeRecord<Self>>(
   node: Self,
   context: Publication<Self>,
   mark: (node: Self, bit: FieldNodeEventType, payload?: unknown, options?: unknown) => void,
   silent: boolean,
+  refreshInput: boolean,
 ): void {
   const isBranch = node.behavior.strategy === 'branch';
   const source = context.sourceKinds.get(node.path);
@@ -34,7 +36,7 @@ export function queueValueEvent<Self extends FieldNodeRecord<Self>>(
         ))
     )
       return;
-    if (isBranch && context.ownEmissions?.has(node.path))
+    if (isBranch && !refreshInput)
       node.__pendingRevisionMask__ |= INPUT_VALUE_REVISION;
   }
   if (silent) {

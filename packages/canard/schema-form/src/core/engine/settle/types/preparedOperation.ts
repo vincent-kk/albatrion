@@ -26,6 +26,8 @@ export interface PreparedOperation {
     SettlementInput,
     { kind: 'write' }
   >['write'][];
+  /** Addresses installed directly while planning an array edit. */
+  readonly writtenPaths?: readonly string[];
   /** Last readable value of a removed item or resulting array extent. */
   readonly arrayResult?: unknown;
   /**

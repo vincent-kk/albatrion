@@ -106,7 +106,12 @@ export function applyStepWrite(
     return true;
   for (const ancestor of chain.slice(0, -1))
     recordItemFoldWrite(step, ancestor.source, ancestor.template);
-  ensureWriteAncestors(step.sources, chain, readWorking);
+  const writtenPaths: string[] = [];
+  /** Register the canonical pointer only when the installer writes its source. */
+  const recordSourceWrite = (address: FieldPath): void => {
+    writtenPaths.push(joinPointer(address.map(String)));
+  };
+  ensureWriteAncestors(step.sources, chain, readWorking, recordSourceWrite);
   installRawSource(
     {
       sources: step.sources,
@@ -114,6 +119,7 @@ export function applyStepWrite(
       mode: write.mode,
       resetsScope: forceLoad,
       recordItemWrite: (source, node) => recordItemFoldWrite(step, source, node),
+      recordSourceWrite,
       wasSuppliedInStep: ({ path }) =>
         step.applied.some(({ suppliedPaths }) =>
           suppliedPaths.some(
@@ -132,6 +138,7 @@ export function applyStepWrite(
     path,
     value: working,
     suppliedPaths: collectSuppliedPaths(path, proposed),
+    writtenPaths,
     recursiveInputRefusal: bounded?.refusedPath,
     invalidatesDescendants:
       write.mode === 'replace' &&

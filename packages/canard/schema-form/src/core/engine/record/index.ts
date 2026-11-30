@@ -34,6 +34,7 @@ export { captureFieldNodeChange } from './utils/captureFieldNodeChange';
 export { clearFieldNodeChanges } from './utils/clearFieldNodeChanges';
 
 export { recordFieldNodeRevealBaseline } from './utils/recordFieldNodeRevealBaseline';
+export { recordInputEmission } from './utils/recordInputEmission';
 
 export { advanceFieldNodeRevealSequence } from './utils/advanceFieldNodeRevealSequence';
 export type { Publication } from './types/publication';

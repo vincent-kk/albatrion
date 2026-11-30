@@ -29,20 +29,8 @@ export interface Publication<Self> {
   readonly changedSource: Set<string>;
   /** Most recent transport to change each source. */
   readonly sourceKinds: Map<string, FieldNodeWriteKind>;
-  /**
-   * Stored source, at the end of the boundary, of each field whose own input wrote or relayed in it, by path; a
-   * virtual group's is the tuple of its members' stored sources. A later member that changes the source at a path
-   * removes the entry before recording its own.
-   */
-  readonly emissionSources: Map<string, unknown>;
-  /** Value each field's own input wrote in the boundary, by path; removed with its `emissionSources` entry. */
-  readonly writtenEmissions: Map<string, unknown>;
-  /** Paths whose stored source is their input's last emission; set by delivery before it queues events. */
-  ownEmissions?: ReadonlySet<string>;
-  /** Load scopes whose surviving nodes need refresh. */
+  /** Load scopes whose interaction and misfit readings must be republished. */
   readonly loadScopes: Set<Self>;
-  /** Nodes whose input was replaced by the first formula evaluation. */
-  readonly refreshPaths: Set<string>;
   /** Errors retained in this member for direct callers and diagnostics. */
   failures?: SchemaFormError[];
   /** Member-local declaration failure identities. */

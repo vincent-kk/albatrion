@@ -1,5 +1,7 @@
 import { isArray } from '@winglet/common-utils/filter';
 
+import { joinPointer } from '@/schema-form/helpers/jsonPointer';
+
 import { getItemEntries } from '../../../../blueprint';
 import type { ArrayOperation } from '../../../../record';
 import type { ModelValue } from '../../../types/modelData';
@@ -40,6 +42,7 @@ export function applyListEdit(
   | 'loadSnapshot'
   | 'hasCallerSourceEdits'
   | 'installedValue'
+  | 'writtenPaths'
 > {
   const { template, source } = binding;
   const { path } = source;
@@ -130,6 +133,7 @@ export function applyListEdit(
     writes,
     arrayResult,
     hasCallerSourceEdits: true,
+    writtenPaths: [joinPointer(path.map(String))],
     installedValue: writes.length > 0,
     loadSnapshot: writePath(state.loadSnapshot, path, aligned),
   };

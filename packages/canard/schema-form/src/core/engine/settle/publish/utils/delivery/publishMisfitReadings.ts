@@ -28,11 +28,13 @@ import { isDefaultFill } from '../warnings/isDefaultFill';
  * and the records that earlier members of the open batch lit.
  * @param context - Public records affected by the completed member.
  * @param readings - Published reading of each live record, the source of its effective types.
+ * @param writtenPaths - Source addresses applied by this member's committed writes.
  * @param automaticWrites - Addresses the member's reactions wrote with the writing reaction; a default's names a `fill`.
  */
 export function publishMisfitReadings<Self extends FieldNodeRecord<Self>>(
   context: Publication<Self>,
   readings: ReadonlyMap<Self, FieldReading>,
+  writtenPaths: ReadonlySet<string> | undefined,
   automaticWrites: ReadonlyMap<string, AutomaticWriteKind> | undefined,
 ): void {
   const runtime = context.root.runtime;
@@ -40,7 +42,7 @@ export function publishMisfitReadings<Self extends FieldNodeRecord<Self>>(
   const commit = runtime.commitNumber ?? 0;
   let warnings: Optional<MisfitRecord[]>;
   let warningTasks: Optional<Map<Self, Fn>>;
-  const candidates = collectMisfitCandidates(context);
+  const candidates = collectMisfitCandidates(context, writtenPaths);
   for (const node of candidates) {
     if (node.isDetached) continue;
     const schemaType = node.schemaType;
@@ -51,8 +53,9 @@ export function publishMisfitReadings<Self extends FieldNodeRecord<Self>>(
       continue;
     // A value this member wrote is judged as interpreted and an empty item as empty; a held value is judged as stored,
     // through the selected layout's stored part at a split address, since a narrowing reinterprets only the reading.
+    const wasWritten = writtenPaths?.has(node.path) === true;
     const judged =
-      context.changedSource.has(node.path) ||
+      wasWritten ||
       (node.behavior.strategy === 'terminal' && node.source === null)
         ? node.__value__
         : reading.hasSplitLayout === true
@@ -91,11 +94,11 @@ export function publishMisfitReadings<Self extends FieldNodeRecord<Self>>(
           received: receivedType(node.source),
           reason: ambiguous ? 'ambiguous' : 'unconvertible',
           ...(ambiguous ? { candidates } : {}),
-          source: isDefaultFill(node.path, automaticWrites)
+          source: wasWritten && isDefaultFill(node.path, automaticWrites)
             ? 'fill'
             : isReloaded
               ? 'load'
-              : context.changedSource.has(node.path)
+              : wasWritten
                 ? context.kind
                 : 'gate',
         };

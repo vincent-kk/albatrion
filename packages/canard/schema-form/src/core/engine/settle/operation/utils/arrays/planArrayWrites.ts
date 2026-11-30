@@ -1,6 +1,8 @@
 import { isArray } from '@winglet/common-utils/filter';
 import { stableEquals } from '@winglet/common-utils/object';
 
+import { joinPointer } from '@/schema-form/helpers/jsonPointer';
+
 import { getItemEntries } from '../../../../blueprint';
 import type { BlueprintNode } from '../../../../blueprint';
 import type { ArrayOperation } from '../../../../record';
@@ -61,6 +63,7 @@ export function planArrayWrites(
   | 'updatedPosition'
   | 'hasCallerSourceEdits'
   | 'installedValue'
+  | 'writtenPaths'
 > &
   Partial<Pick<PreparedOperation, 'loadSnapshot'>> {
   const baseline = state.baseline;
@@ -114,7 +117,15 @@ export function planArrayWrites(
         value: undefined,
         array: { ...array, rawExtras },
       });
-      return { writes: [], hasCallerSourceEdits: true, updatedPosition };
+      return {
+        writes: [],
+        hasCallerSourceEdits: true,
+        updatedPosition,
+        writtenPaths: [
+          joinPointer(source.path.map(String)),
+          joinPointer(path.map(String)),
+        ],
+      };
     }
     value[operation.index] = operation.value;
     return { writes: [callerWrite(target, value, option)], updatedPosition };

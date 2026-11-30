@@ -11,11 +11,13 @@ import { splitSource } from '../../../utils/sources/splitSource';
  * @param sources - Working version to edit
  * @param path - Parent-first resolved destination
  * @param read - Working values before this write
+ * @param recordWrite - Collect each ancestor address installed by this call
  */
 export function ensureWriteAncestors(
   sources: SourceEditor,
   path: ResolvedWritePath,
   read: (path: FieldPath) => ModelValue,
+  recordWrite: (path: FieldPath) => void,
 ): void {
   for (let index = 0; index + 1 < path.length; index++) {
     const { source } = path[index];
@@ -34,12 +36,15 @@ export function ensureWriteAncestors(
           rawExtras: array?.rawExtras ?? [],
         },
       });
-    } else if (!isPlainObject(value) || split.object === undefined)
+      recordWrite(source.path);
+    } else if (!isPlainObject(value) || split.object === undefined) {
       sources.set(source.slot, {
         ...split,
         value: undefined,
         rawContainer: 'object',
         object: split.object ?? {},
       });
+      recordWrite(source.path);
+    }
   }
 }

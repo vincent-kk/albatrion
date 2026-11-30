@@ -17,6 +17,8 @@ export interface AppliedWrite {
   readonly write: Write;
   /** Declared and raw places actually supplied by the payload. */
   readonly suppliedPaths: readonly FieldPath[];
+  /** Canonical addresses where the write layer installed sources, including recursive children. */
+  readonly writtenPaths: readonly string[];
   /** First address outside the supported depth of a supplied recursive value. */
   readonly recursiveInputRefusal?: FieldPath;
   /** Whether the whole write differs from the complete reading before this step. */

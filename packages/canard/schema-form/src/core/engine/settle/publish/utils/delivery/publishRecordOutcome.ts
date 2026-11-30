@@ -1,7 +1,11 @@
 import { publishMisfitReadings } from './publishMisfitReadings';
 import type { InstanceId } from '../../../types/address';
 import { advanceLoadInteractionEpochs } from '../record/advanceLoadInteractionEpochs';
-import { captureFieldNodeChange, shallowPatch } from '../../../../record';
+import {
+  captureFieldNodeChange,
+  recordInputEmission,
+  shallowPatch,
+} from '../../../../record';
 import type { FieldNodeRecord } from '../../../../record';
 import { FieldNodeState } from '../../../../types/state';
 import { FieldNodeWriteKind } from '../../../../types/value';
@@ -14,8 +18,6 @@ import { publishArrayValidationMoves } from '../validation/publishArrayValidatio
 import { reportActiveGatedBranches } from '../warnings/reportActiveGatedBranches';
 import { createRecordDelivery } from './createRecordDelivery';
 import { markAutomaticSources } from './markAutomaticSources';
-import { recordEmissionSources } from './recordEmissionSources';
-import { readCallerFormulaRefresh } from './readCallerFormulaRefresh';
 import { readTypeConflicts } from './readTypeConflicts';
 import { recordOperationReports } from './recordOperationReports';
 import { stagePublication } from './stagePublication';
@@ -43,17 +45,22 @@ export function publishRecordOutcome<Self extends FieldNodeRecord<Self>>(
   previousSnapshot: unknown,
 ): void {
   const runtime = node.rootNode.runtime;
+  const effects = outcome.memberEffects;
+  if (kind === FieldNodeWriteKind.Input && effects?.emission)
+    recordInputEmission(node, effects.emission.value, effects.emission.channel);
   if (outcome.published === previous && !outcome.reports.length) {
-    runtime.refreshTargets?.clear();
+    if (!runtime.batchDepth) {
+      runtime.inputRelays = undefined;
+      runtime.refreshTargets?.clear();
+    }
     return;
   }
   const delivery = createRecordDelivery(node, kind);
   if (kind === FieldNodeWriteKind.Load) delivery.loadScopes.add(node);
   if (outcome.checkpoint !== 'callerOnly' && (input.kind === 'reset' || (input.kind === 'load' && input.scope === 'formReset')))
     advanceLoadInteractionEpochs(node, input.kind === 'load', delivery);
-  const target = instances.get(node);
-  const targetPath =
-    target === undefined ? undefined : previous.fields.get(target)?.path;
+  if (input.kind === 'load' && outcome.published !== previous)
+    runtime.inputRelays = undefined;
   const records = publishRecordReadings(
     state,
     previous,
@@ -70,30 +77,8 @@ export function publishRecordOutcome<Self extends FieldNodeRecord<Self>>(
   }
   if (outcome.automaticWrites)
     markAutomaticSources(delivery, outcome.automaticWrites);
-  recordEmissionSources(
-    delivery,
-    state,
-    outcome.published,
-    instances,
-    input,
-    kind,
-  );
   if (input.kind === 'array' && input.operation.kind !== 'update')
     publishArrayValidationMoves(delivery);
-  for (const instance of readCallerFormulaRefresh(
-    input,
-    targetPath,
-    outcome.published,
-  )) {
-    const record = records.get(instance);
-    if (!record) continue;
-    delivery.refreshPaths.add(record.path);
-    delivery.changedNodes.add(record);
-    if (!node.isDetached) {
-      delivery.refreshPaths.add(node.path);
-      delivery.changedNodes.add(node);
-    }
-  }
   publishInactiveRecords(state, outcome.published, records);
   runtime.context = state.context;
   if (delivery.loadScopes.has(node.rootNode))
@@ -131,7 +116,12 @@ export function publishRecordOutcome<Self extends FieldNodeRecord<Self>>(
       }),
       commit,
     };
-  publishMisfitReadings(delivery, readings, outcome.automaticWrites);
+  publishMisfitReadings(
+    delivery,
+    readings,
+    effects?.writtenPaths,
+    outcome.automaticWrites,
+  );
   reportActiveGatedBranches(delivery, readings);
   stagePublication(delivery);
   throwUnclaimedOperationFailures(delivery);

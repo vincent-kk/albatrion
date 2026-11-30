@@ -95,7 +95,8 @@ export function publishRecordReadings<Self extends FieldNodeRecord<Self>>(
       throw new Error(
         `Live field ${joinPointer(field.path.map(String))} has no public node binding (template ${field.template})`,
       );
-    if (!retained) context.enteredNodes.add(node);
+    if (!retained || (isWholeLoad && !previous.fields.has(instance)))
+      context.enteredNodes.add(node);
     const name = String(field.path.at(-1) ?? '');
     if (
       parent &&

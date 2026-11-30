@@ -142,6 +142,17 @@ export function operation(
       new Map(),
       load !== undefined || prepared.installedValue,
     );
+  const writtenPaths = new Set(prepared.writtenPaths);
+  const reactionPaths = new Set<string>();
+  for (const { writtenPaths: applied } of writes)
+    for (const path of applied) writtenPaths.add(path);
+  const emission =
+    input.kind === 'write' || input.kind === 'update'
+      ? prepared.writes[0] && {
+          channel: input.kind,
+          value: prepared.writes[0].value,
+        }
+      : undefined;
   const automaticWrites = new Map<string, AutomaticWriteKind>();
   const recursiveInputRefusal =
     prepared.recursiveInputRefusal ??
@@ -161,6 +172,7 @@ export function operation(
       reports: [],
       clearedInteractions: [],
       arrayResult: readArrayResult(state, prepared),
+      memberEffects: { writtenPaths, emission },
     };
 
   let first:
@@ -213,6 +225,7 @@ export function operation(
       diagnostic = result.diagnostic;
       break;
     }
+    const checkpointPaths = first ? reactionPaths : writtenPaths;
     establishSolve(
       state,
       result,
@@ -222,6 +235,7 @@ export function operation(
       inheritedLineage,
       writes,
       itemWrites,
+      (path) => checkpointPaths.add(joinPointer(path.map(String))),
     );
     current = result.view;
     nextInstance = result.nextInstance;
@@ -292,12 +306,14 @@ export function operation(
         }));
         marks.add(origin.slot);
         keepDefaultMark(memory, origin.rule.instance);
-        for (const { path } of writes)
+        for (const { path, writtenPaths: applied } of writes) {
+          for (const address of applied) reactionPaths.add(address);
           recordLastAutomaticWrite(
             automaticWrites,
             joinPointer(path.map(String)),
             'default',
           );
+        }
         if (load) {
           const anchors = writes
             .filter(({ value }) => value !== undefined)
@@ -344,12 +360,14 @@ export function operation(
       warnings.push({ kind: 'handlerWriteRefused', ...refusal });
     recordEvaluations(failures, returned.evaluations);
     if (writes.length === 0) break;
-    for (const { path } of writes)
+    for (const { path, writtenPaths: applied } of writes) {
+      for (const address of applied) reactionPaths.add(address);
       recordLastAutomaticWrite(
         automaticWrites,
         joinPointer(path.map(String)),
         'inject',
       );
+    }
     seen = current;
   }
 
@@ -440,6 +458,8 @@ export function operation(
         { path: recursivePath },
       ),
     });
+  if (checkpoint === 'final')
+    for (const path of reactionPaths) writtenPaths.add(path);
   return {
     kind: 'settled',
     checkpoint,
@@ -447,6 +467,7 @@ export function operation(
     published: result.published,
     clearedInteractions: result.clearedInteractions,
     arrayResult: readArrayResult(state, prepared),
+    memberEffects: { writtenPaths, emission },
     ...(checkpoint === 'final' &&
       automaticWrites.size > 0 && { automaticWrites }),
   };
