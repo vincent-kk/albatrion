@@ -458,30 +458,36 @@ describe('blueprint diagnostic data and late collection', () => {
       details: { group: 'controls', key: 'unknown' },
     });
   });
-  it('warns once for a union host whose inline subtree carries reserved keys, never through a reference', () => {
-    const collect = vi.fn();
-    blueprint(
-      {
-        type: 'object',
-        $defs: { target: { type: 'string', controls: { visible: true } } },
-        properties: {
-          value: {
-            type: ['object', 'string'],
-            properties: {
-              inline: { type: 'string', controls: { visible: true } },
-              ref: { $ref: '#/$defs/target' },
+  it('warns once for a terminal union host whose inline subtree carries reserved keys, never through a reference, and not for a branch union host', () => {
+    const collectWarnings = (isTerminal: boolean) => {
+      const collect = vi.fn();
+      blueprint(
+        {
+          type: 'object',
+          $defs: { target: { type: 'string', controls: { visible: true } } },
+          properties: {
+            value: {
+              type: ['object', 'string'],
+              ...(isTerminal ? { options: { terminal: true } } : {}),
+              properties: {
+                inline: { type: 'string', controls: { visible: true } },
+                ref: { $ref: '#/$defs/target' },
+              },
             },
           },
         },
-      },
-      { collect },
-    );
-    const warnings = collect.mock.calls
-      .map(([diagnostic]) => diagnostic)
-      .filter(
-        (diagnostic) =>
-          diagnostic.code === FormWarningCode.TerminalSubtreeKeyIgnoredForForm,
+        { collect },
       );
+      return collect.mock.calls
+        .map(([diagnostic]) => diagnostic)
+        .filter(
+          (diagnostic) =>
+            diagnostic.code ===
+            FormWarningCode.TerminalSubtreeKeyIgnoredForForm,
+        );
+    };
+    expect(collectWarnings(false)).toEqual([]);
+    const warnings = collectWarnings(true);
     expect(warnings).toHaveLength(1);
     expect(warnings[0].schemaPath).toBe('#/properties/value');
     expect(warnings[0].details.paths).toEqual([

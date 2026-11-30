@@ -15,11 +15,11 @@ const SLOT_ORDER = [
 ];
 
 describe('behavior slot order', () => {
-  it('NODE-006 uses the identical fixed slot order in all ten rows', () => {
+  it('NODE-006 uses the identical fixed slot order in all eleven rows', () => {
     const rows = Object.values(BEHAVIORS).flatMap((strategies) =>
       Object.values(strategies),
     );
-    expect(rows).toHaveLength(10);
+    expect(rows).toHaveLength(11);
     for (const row of rows) expect(Object.keys(row)).toEqual(SLOT_ORDER);
     const nonArrays = rows.filter((row) => row.type !== 'array');
     for (const row of nonArrays) expect(row.arrange).toBe(nonArrays[0].arrange);

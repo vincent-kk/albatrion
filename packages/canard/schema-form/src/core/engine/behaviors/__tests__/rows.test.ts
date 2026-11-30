@@ -126,6 +126,7 @@ describe('behavior rows', () => {
       'array.branch',
       'array.terminal',
       'virtual.branch',
+      'union.branch',
       'union.terminal',
     ]);
   });
