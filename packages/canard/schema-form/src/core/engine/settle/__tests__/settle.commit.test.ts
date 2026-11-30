@@ -569,7 +569,7 @@ describe('settle commit', () => {
     expect(entries).toEqual([{ path: '/group/field', value: 'test' }]);
   });
 
-  it('26C-13 enumerates one entry for explicit latents of two kinds at a path', () => {
+  it('26C-13 enumerates one retained source across type alternatives', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -612,7 +612,7 @@ describe('settle commit', () => {
       WriteOption.Overwrite,
     );
     expect(readInactiveValuesAt(root, '')).toEqual([
-      { path: '/value', value: 'hello' },
+      { path: '/value', value: 3 },
     ]);
   });
 
