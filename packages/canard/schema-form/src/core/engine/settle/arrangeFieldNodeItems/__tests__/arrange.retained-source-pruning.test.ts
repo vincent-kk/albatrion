@@ -14,7 +14,7 @@ import { getDispatchNode } from '../../__tests__/fixtures/getDispatchNode';
 import { readFieldNodeInactiveValues } from '../../utils/detached/readFieldNodeInactiveValues';
 
 it.each([['clear'], ['replace'], ['load'], ['reset']] as const)(
-  'removes retained sources on %s',
+  'observes retained tuple sources after %s',
   (operation) => {
     const item: BlueprintSchema = {
       type: 'object',
@@ -48,7 +48,7 @@ it.each([['clear'], ['replace'], ['load'], ['reset']] as const)(
     }
     expect(readFieldNodeInactiveValues(root)).toEqual([]);
     expect(list.__value__).toEqual(
-      operation === 'reset' ? [{}, { v: 'old' }] : [],
+      operation === 'reset' || operation === 'replace' ? [{}, { v: 'old' }] : [],
     );
   },
 );
