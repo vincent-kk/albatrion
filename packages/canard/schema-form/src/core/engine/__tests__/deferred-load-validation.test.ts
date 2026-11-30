@@ -5,7 +5,7 @@ import { createTestValidator } from '@/schema-form/core/__tests__/fixtures/creat
 import { dispatchMount, dispatchValidate, subscribeFieldNode } from '../write';
 import { createTestTree } from './fixtures/createTestTree';
 
-// filid:contract fixed-first-load-validation
+// filid:contract deferred-load-validation
 it('T9 selects synchronous guards while whole compilation stays deferred on the authored copy', async () => {
   const schema = {
     type: 'object',

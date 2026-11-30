@@ -98,7 +98,7 @@ AuthoredSchema의 options는 알려진 옵션 형에 소비자 Options 제네릭
 
 ## Acceptance Criteria
 
-### fixed-first-load-validation — 구조 선택과 검증 시점을 구별합니다
+### deferred-load-validation — 구조 선택과 검증 시점을 구별합니다
 
 구조를 고르는 guard는 필요한 자리에서 동기로 실행하고 전체 검증 컴파일은 요청 경계를 따릅니다. 최초 검증이 원래 작성 루트를 사용하며 오류·검증 파동은 일반 마운트와 같습니다. 실행·예약 상세는 [validation](validation/DETAIL.md)과 [validationScheduling](validationScheduling/DETAIL.md)이 소유합니다.
 

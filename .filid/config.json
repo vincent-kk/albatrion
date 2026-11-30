@@ -101,8 +101,7 @@
         "**/packages/canard/schema-form/src/core/__tests__/boundary-scenes/refresh.test.ts",
         "**/packages/canard/schema-form/src/core/__tests__/boundary-scenes/settlement.test.ts",
         "**/packages/canard/schema-form/src/core/__tests__/boundary-scenes/supportLimits.test.ts",
-        "**/packages/canard/schema-form/src/core/__tests__/boundary-scenes/unionReading.test.ts",
-        "**/packages/canard/schema-form/src/core/engine/settle/__tests__/settle.gate-wheel-differential.test.ts"
+        "**/packages/canard/schema-form/src/core/__tests__/boundary-scenes/unionReading.test.ts"
       ]
     },
     "circular-dependency": {
