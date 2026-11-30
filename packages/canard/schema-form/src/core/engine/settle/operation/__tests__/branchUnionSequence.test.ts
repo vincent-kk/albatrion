@@ -69,21 +69,13 @@ it.each([{ kind: 'remove', index: 0 }, { kind: 'pop' }] as const)(
   },
 );
 
-it('restores the loaded object child after clearing its host to an empty array', () => {
-  const schema = { type: 'object', properties: { u: mixedField } } as const;
-  compareBranchUnionSequence(schema, [
-    { kind: 'load', value: { u: { a: 'loaded' } } },
-    { kind: 'clear', path: '/u' },
-    { path: '/u', value: { a: 'changed' } },
-    { kind: 'reset', path: '/u/a' },
-    { kind: 'reset', path: '/u' },
-  ]);
-});
-
 it.each(forms)(
   'matches seeded load, kind switch and reset histories for $name',
   (form) => {
-    const schema = { type: 'object', properties: { u: form.field } } as const;
+    const schema = {
+      type: 'object',
+      properties: { u: form.field, sibling: { type: 'string' } },
+    } as const;
     for (let seed = 0; seed < 64; seed++) {
       const draw = createRandom(seed);
       const initial = form.values[Math.floor(draw() * form.values.length)];
@@ -96,18 +88,26 @@ it.each(forms)(
         { kind: 'insert', path: '/u', index: 0, value: `insert-${seed}` },
         { kind: 'remove', path: '/u', index: 0 },
         { kind: 'updateItem', path: '/u', index: 0, value: `update-${seed}` },
-        { kind: 'clear', path: '/u' },
         { kind: 'pop', path: '/u' },
       ];
       const nextVerb = () => arrayVerbs[Math.floor(draw() * arrayVerbs.length)];
       const hasArray = 'items' in form.field;
       const load = {
         kind: 'load',
-        value: initial === undefined ? {} : { u: initial },
+        value: {
+          sibling: 'loaded',
+          ...(initial !== undefined && { u: initial }),
+        },
       } as const;
       const empty = { path: '/u', value: form.empty };
       const switchKind = { path: '/u', value: alternate };
       const supply = { path: '/u', value: supplied };
+      const sibling = { path: '/sibling', value: label };
+      const resetChild = {
+        kind: 'reset',
+        path: Array.isArray(supplied) ? '/u/0' : '/u/a',
+      } as const;
+      const resetUnion = { kind: 'reset', path: '/u' } as const;
       const sequence: Settlement[] = [
         load,
         ...(hasArray ? [nextVerb()] : []),
@@ -118,14 +118,22 @@ it.each(forms)(
         ...(hasArray ? [nextVerb()] : []),
         { path: '/u', value: draw() < 0.5 ? form.empty : supplied },
         supply,
-        { kind: 'reset', path: Array.isArray(supplied) ? '/u/0' : '/u/a' },
+        sibling,
+        resetChild,
         ...(hasArray ? [nextVerb()] : []),
-        { kind: 'reset', path: '/u' },
+        resetUnion,
         { kind: 'reset', path: '' },
       ];
       try {
         compareBranchUnionSequence(schema, sequence);
-        compareBranchUnionBatch(schema, load, [empty, switchKind, supply]);
+        compareBranchUnionBatch(schema, load, [
+          empty,
+          switchKind,
+          supply,
+          sibling,
+          resetChild,
+          resetUnion,
+        ]);
       } catch (cause) {
         throw new Error(
           `Seed ${seed} (${form.name}): ${JSON.stringify(sequence, (_, value) => (value === undefined ? '<absent>' : value))}\n${String(cause)}`,

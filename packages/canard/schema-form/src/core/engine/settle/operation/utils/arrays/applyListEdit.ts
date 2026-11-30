@@ -52,11 +52,10 @@ export function applyListEdit(
   const writes: PreparedOperation['writes'][number][] = [];
   const noChange = { writes, loadSnapshot: state.loadSnapshot };
   if (
-    (operation.kind === 'clear' &&
-      length === 0 &&
-      source.rawContainer === 'array') ||
-    ((operation.kind === 'pop' || operation.kind === 'remove') &&
-      length === 0)
+    (operation.kind === 'clear' ||
+      operation.kind === 'pop' ||
+      operation.kind === 'remove') &&
+    (source.value === null || length === 0)
   )
     return noChange;
   const extras = new Map(
@@ -132,9 +131,6 @@ export function applyListEdit(
     arrayResult,
     hasCallerSourceEdits: true,
     installedValue: writes.length > 0,
-    loadSnapshot:
-      operation.kind === 'clear' && !isArray(snapshot)
-        ? state.loadSnapshot
-        : writePath(state.loadSnapshot, path, aligned),
+    loadSnapshot: writePath(state.loadSnapshot, path, aligned),
   };
 }

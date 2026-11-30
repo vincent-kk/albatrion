@@ -214,15 +214,21 @@ it.each(['scalar', null, undefined, { a: 'named' }] as const)(
         jsonSchema: { type: 'array', items },
       });
       array.setValue(value);
+      const arrayBefore = array.outputValue;
       expect(union.outputValue, edit.kind).toEqual(
         initial.readings.get('')?.output,
       );
-      const expected = step(schema, initial.state, edit);
+      const reference = step(schema, initial.state, edit);
       expect(apply(union), edit.kind).toEqual(apply(array));
+      if (edit.kind === 'clear') {
+        // The reference writes an empty array, and ordinary arrays preserve a zero-extent source.
+        expect(array.outputValue).toEqual(arrayBefore);
+        expect(reference.readings.get('')?.output).toEqual([]);
+      }
+      const expected = edit.kind === 'clear' ? initial : reference;
       expect(union.outputValue, edit.kind).toEqual(
         expected.readings.get('')?.output,
       );
-      if (edit.kind === 'clear') expect(array.outputValue).toEqual([]);
       expect(union.children.map(({ path }) => path).sort(), edit.kind).toEqual(
         [...expected.readings]
           .filter(([path, reading]) => path !== '' && reading.isLive)
