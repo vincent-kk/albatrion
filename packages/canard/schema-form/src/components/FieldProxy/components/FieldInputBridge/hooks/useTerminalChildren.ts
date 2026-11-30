@@ -112,10 +112,8 @@ export const useTerminalChildren = (node: FieldNode): TerminalChildren => {
 };
 
 /**
- * Whether a terminal node's input can mistakenly read ChildFields (round 180).
- * Only an object or array node can be made terminal by an inline input while a container
- * input for the same schema would render children; string, number, boolean, null and union
- * nodes are terminal by nature, so a shared input reading the empty list there is no mistake.
+ * Whether to warn about reading ChildFields on an object or array with terminal strategy.
+ * A union input checks its child list to choose its layout, including on terminal unions.
  * @param node - Live node whose input receives ChildFields
  * @returns `true` for an object or array node rendered with the terminal strategy
  */
