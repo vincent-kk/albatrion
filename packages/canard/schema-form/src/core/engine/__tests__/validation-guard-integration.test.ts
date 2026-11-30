@@ -142,7 +142,7 @@ describe('guard records at public entry boundaries', () => {
     ]);
   });
 
-  it('ERROR-041 production skips unevaluated guards and reports first failure after commit', () => {
+  it('ERROR-041 production skips unevaluated guards and reports the failure in each operation after commit', () => {
     vi.stubEnv('NODE_ENV', 'production');
     const compileGuard = vi.fn(() => {
       throw new Error('bad guard');
@@ -179,7 +179,7 @@ describe('guard records at public entry boundaries', () => {
       records.filter(
         (record) => record.code === 'SCHEMA_FORM_ERROR.GUARD_FAILED',
       ),
-    ).toHaveLength(1);
+    ).toHaveLength(4);
     expect(compileGuard).toHaveBeenCalledTimes(1);
   });
 
