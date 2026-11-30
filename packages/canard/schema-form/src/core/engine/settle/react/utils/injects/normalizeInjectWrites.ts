@@ -31,11 +31,17 @@ export function normalizeInjectWrites(
     if (copy === undefined) continue;
     const segments = resolveWriteSegments(sourcePath, pointer);
     if (!segments) return { rejectedAddress: pointer };
+    const origin: InjectReturns['writes'][number]['origin'] = {
+      kind: 'inject',
+      rule,
+      returnIndex: index,
+    };
+    Object.defineProperty(origin, 'address', { value: pointer });
     writes.push({
       target: { segments },
       value: copy,
       mode: 'replace',
-      origin: { kind: 'inject', rule, returnIndex: index },
+      origin,
     });
   }
   return { writes };

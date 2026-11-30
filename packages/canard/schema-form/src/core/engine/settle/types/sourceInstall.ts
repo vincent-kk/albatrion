@@ -1,0 +1,26 @@
+import type { SolvedBaseline } from './solvedState';
+import type { FieldSource } from './sourceState';
+
+/** Source install capability limited to the current editing transaction. */
+export interface SourceEditor extends ReadonlyMap<string, FieldSource> {
+  /**
+   * Stage one raw source replacement or removal.
+   * @param slot - Unique storage binding
+   * @param source - Complete raw record or tombstone
+   */
+  set(slot: string, source: FieldSource | undefined): void;
+}
+
+/** The extent of source installation authorized by one write. */
+export interface SourceInstall {
+  /** Source records of the working step. */
+  readonly sources: SourceEditor;
+  /** Live bindings of the step's complete solution. */
+  readonly baseline: SolvedBaseline;
+  /** Replacement can clear omitted live named children. */
+  readonly mode: 'replace' | 'merge' | 'fill';
+  /** True when a load explicitly starts a new source scope. */
+  readonly resetsScope?: boolean;
+  /** Commit edits descendant policy separately for each departing field. */
+  readonly isDeparture?: boolean;
+}

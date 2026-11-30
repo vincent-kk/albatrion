@@ -7,10 +7,10 @@ import {
 } from '@/schema-form/helpers/jsonPointer';
 
 import type { ModelData } from '../../../types/modelData';
+import { readOutput } from '../../../utils/operation/readOutput';
 import type { BoundGate } from '../../types/boundGate';
 import type { ProjectedField } from '../../types/projectedField';
 import type { ProjectionState } from '../../types/projectionState';
-import { readOutput } from '../projection/readOutput';
 import { isGateSelected } from './isGateSelected';
 import { readConditionInput } from './readConditionInput';
 

@@ -1,6 +1,6 @@
 import type { FieldPath } from '../../../types/address';
 import type { SolveInput } from '../../../types/solve';
-import { isWithinPath } from './isWithinPath';
+import { isWithinPath } from '../../../utils/operation/isWithinPath';
 
 /**
  * Check whether an effective payload itself supplied this exact occurrence.

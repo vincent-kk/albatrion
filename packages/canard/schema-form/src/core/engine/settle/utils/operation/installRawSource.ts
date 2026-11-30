@@ -1,0 +1,126 @@
+import { isArray, isPlainObject } from '@winglet/common-utils/filter';
+import { hasOwnProperty } from '@winglet/common-utils/lib';
+
+import { getItemEntries } from '../../../blueprint';
+import type { BlueprintNode } from '../../../blueprint';
+import type { ModelValue } from '../../types/modelData';
+import type { SourceInstall } from '../../types/sourceInstall';
+import type { FieldSource } from '../../types/sourceState';
+import { findTemplate } from './findTemplate';
+import { readContainerKind } from './readContainerKind';
+import { readSourceAt } from './readSourceAt';
+import { splitSource } from './splitSource';
+
+/**
+ * Install one already authorized raw payload at a known binding.
+ * @param context - Working store and write extent
+ * @param template - Template admitting the binding
+ * @param source - Slot receiving the payload
+ * @param value - Raw value to install, possibly an explicit clear
+ */
+export function installRawSource(
+  context: SourceInstall,
+  template: BlueprintNode,
+  source: FieldSource,
+  value: ModelValue,
+): void {
+  if (template.kind === 'virtual') return;
+  const { sources, baseline, mode } = context;
+  if (template.strategy === 'terminal') {
+    const {
+      object: _object,
+      array: _array,
+      rawContainer: _container,
+      ...binding
+    } = source;
+    sources.set(source.slot, { ...binding, storage: 'whole', value });
+    return;
+  }
+  const split = splitSource(source);
+  const clearOmissions = mode === 'replace';
+  if (isPlainObject<Readonly<Record<string, ModelValue>>>(value)) {
+    const extras = Object.fromEntries(
+      Object.entries(value).filter(
+        ([key]) => !template.childEntries.some(({ name }) => name === key),
+      ),
+    );
+    sources.set(source.slot, {
+      ...split,
+      rawContainer: 'object',
+      value: undefined,
+      object: clearOmissions ? extras : { ...split.object, ...extras },
+      array: split.array && { length: split.array.length, rawExtras: [] },
+    });
+    if (context.isDeparture) return;
+    for (const { name, node } of template.childEntries) {
+      const child = readSourceAt(sources, node, [...source.path, name], source);
+      const wasLive =
+        child.instance !== undefined && baseline.fields.has(child.instance);
+      if (hasOwnProperty(value, name))
+        installRawSource(context, node, child, value[name]);
+      else if (
+        clearOmissions &&
+        (wasLive || (context.resetsScope && sources.has(child.slot)))
+      )
+        installRawSource(context, node, child, undefined);
+    }
+    return;
+  }
+  if (isModelArray(value)) {
+    const rawExtras: { value: ModelValue; index: number }[] = [];
+    sources.set(source.slot, {
+      ...split,
+      value: undefined,
+      rawContainer: 'array',
+      array: { length: value.length, rawExtras },
+    });
+    for (let index = 0; index < value.length; index++) {
+      const path = [...source.path, index];
+      const item = findTemplate(template, path, source.slot, sources, baseline);
+      if (!item) {
+        rawExtras.push({ index, value: value[index] });
+        continue;
+      }
+      const child = readSourceAt(sources, item, path, source);
+      if (context.isDeparture && sources.has(child.slot)) continue;
+      const pending =
+        getItemEntries(template, index).length > 1 &&
+        (child.instance === undefined || !baseline.fields.has(child.instance));
+      installRawSource(
+        context,
+        item,
+        pending ? { ...child, unboundItem: true } : child,
+        value[index],
+      );
+    }
+    return;
+  }
+  const kind = readContainerKind(template, source, baseline, undefined);
+  sources.set(source.slot, {
+    ...split,
+    value,
+    rawContainer: undefined,
+    object: kind === 'object' ? undefined : split.object,
+    array:
+      kind === 'array' || !split.array
+        ? undefined
+        : { length: split.array.length, rawExtras: [] },
+  });
+  if (context.isDeparture || kind !== 'object' || !clearOmissions) return;
+  for (const { name, node } of template.childEntries) {
+    const child = readSourceAt(sources, node, [...source.path, name], source);
+    const wasLive =
+      child.instance !== undefined && baseline.fields.has(child.instance);
+    if (wasLive || (context.resetsScope && sources.has(child.slot)))
+      installRawSource(context, node, child, undefined);
+  }
+}
+
+/**
+ * Narrow immutable array values as well as ordinary arrays.
+ * @param value - Model value after excluding the branch's object envelope
+ * @returns Whether the value owns positioned entries
+ */
+function isModelArray(value: ModelValue): value is readonly ModelValue[] {
+  return isArray(value);
+}

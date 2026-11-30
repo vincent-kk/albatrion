@@ -66,6 +66,8 @@ export interface DepartureSettings {
 export interface FieldReading {
   /** Stable lookup key within this mount, even if the path changed. */
   readonly instance: InstanceId;
+  /** Installed binding for this lifetime in the completed solution. */
+  readonly slot?: string;
   /** Parent lifetime in this observation, used for inherited departures. */
   readonly parent?: InstanceId;
   /** Absolute data address in this observation. */
@@ -79,7 +81,10 @@ export interface FieldReading {
   /** Selected value controls and projection options, including for nonempty fields. */
   readonly settings?: {
     /** Winning default, including a selected undefined that suppresses earlier values. */
-    readonly default?: { readonly declaration: DeclarationKey; readonly value: ModelValue };
+    readonly default?: {
+      readonly declaration: DeclarationKey;
+      readonly value: ModelValue;
+    };
     /** Authored identity of the attached formula, when one is defined. */
     readonly derived?: DeclarationKey;
     /** Effective projection after applying the authored options. */

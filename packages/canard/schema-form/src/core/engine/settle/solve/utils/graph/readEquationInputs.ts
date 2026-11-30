@@ -4,11 +4,11 @@ import {
 } from '@/schema-form/helpers/jsonPointer';
 
 import type { ModelData } from '../../../types/modelData';
+import { readOutput } from '../../../utils/operation/readOutput';
 import type { Equation } from '../../types/equation';
 import type { ProjectedField } from '../../types/projectedField';
 import type { ProjectionState } from '../../types/projectionState';
 import { findProjectedField } from '../projection/findProjectedField';
-import { readOutput } from '../projection/readOutput';
 import { readConditionInput } from '../selection/readConditionInput';
 import { readSelectedControl } from '../selection/readSelectedControl';
 

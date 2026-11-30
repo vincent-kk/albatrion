@@ -71,6 +71,8 @@ export type Write = {
         readonly rule: RuleInstance;
         /** Zero-based list index of this entry, retaining the authored merge order. */
         readonly returnIndex: number;
+        /** Raw handler address retained for a schema-level refusal report. */
+        readonly address?: string;
       };
     }
 );

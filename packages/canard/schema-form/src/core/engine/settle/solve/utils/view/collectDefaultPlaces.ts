@@ -6,13 +6,13 @@ import type {
   LatentDefaultPlace,
 } from '../../../types/solvedState';
 import type { LoadProtection } from '../../../types/sourceState';
+import { fillProtectedValue } from '../../../utils/operation/fillProtectedValue';
+import { isLoadScope } from '../../../utils/operation/isLoadScope';
+import { isModelValue } from '../../../utils/operation/isModelValue';
+import { readOutput } from '../../../utils/operation/readOutput';
+import { readProtectedValue } from '../../../utils/operation/readProtectedValue';
 import type { ProjectedField } from '../../types/projectedField';
-import { readOutput } from '../projection/readOutput';
 import { readSelectedDefault } from '../selection/readSelectedDefault';
-import { fillProtectedValue } from '../source/fillProtectedValue';
-import { isLoadScope } from '../source/isLoadScope';
-import { isModelValue } from '../source/isModelValue';
-import { readProtectedValue } from '../source/readProtectedValue';
 import { isEmptyDefaultPlace } from './isEmptyDefaultPlace';
 
 /**

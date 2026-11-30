@@ -1,8 +1,8 @@
 import { isArray, isPlainObject } from '@winglet/common-utils/filter';
 
 import type { LoadProtection } from '../../../types/sourceState';
+import { isLoadScope } from '../../../utils/operation/isLoadScope';
 import type { ProjectedField } from '../../types/projectedField';
-import { isLoadScope } from '../source/isLoadScope';
 
 /**
  * Inspect the unprotected source place before considering a default fill.

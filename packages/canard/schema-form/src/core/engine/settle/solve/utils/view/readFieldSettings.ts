@@ -1,9 +1,9 @@
 import type { FieldReading } from '../../../types/solvedState';
+import { isModelValue } from '../../../utils/operation/isModelValue';
 import type { ProjectedField } from '../../types/projectedField';
 import { readSelectedControl } from '../selection/readSelectedControl';
 import { readSelectedDefault } from '../selection/readSelectedDefault';
 import { readSelectedOptions } from '../selection/readSelectedOptions';
-import { isModelValue } from '../source/isModelValue';
 
 /**
  * Capture the winning value settings regardless of their present effect.

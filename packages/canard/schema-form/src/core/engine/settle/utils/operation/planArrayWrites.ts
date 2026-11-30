@@ -1,0 +1,80 @@
+import { isArray } from '@winglet/common-utils/filter';
+
+import type { ArrayOperation } from '../../../record';
+import type { WriteOption } from '../../../types/value';
+import type { PreparedOperation } from '../../types/preparedOperation';
+import type { SettlementState } from '../../types/settlementState';
+import type { WriteTarget } from '../../types/write';
+import { callerWrite } from './callerWrite';
+import { isModelValue } from './isModelValue';
+import { readPathValue } from './readPathValue';
+import { resolveWritePath } from './resolveWritePath';
+
+/**
+ * Normalize an array verb against the current extent.
+ * @param state - Committed form and its raw installation
+ * @param target - Array address or retained lifetime
+ * @param operation - Caller verb to plan
+ * @param option - Mode flags retained for this settlement
+ * @returns Caller writes and the synchronous array result
+ */
+export function planArrayWrites(
+  state: SettlementState,
+  target: WriteTarget,
+  operation: Readonly<ArrayOperation>,
+  option: WriteOption,
+): Pick<PreparedOperation, 'writes' | 'arrayResult'> {
+  const baseline = state.baseline;
+  const read = (path: readonly (string | number)[]) =>
+    readPathValue(baseline.output, path);
+  const binding = resolveWritePath(
+    state.blueprint,
+    state.sources,
+    baseline,
+    read,
+    target,
+  )?.at(-1);
+  if (!binding) return { writes: [] };
+  const { source, template } = binding;
+  const previous = read(source.path);
+  const length =
+    source.array?.length ?? (isArray(previous) ? previous.length : 0);
+  const prefix = template.prefixItems?.length ?? 0;
+  const value = Array.from({ length }, (_, index) =>
+    isArray(previous) ? previous[index] : undefined,
+  );
+  if (operation.kind === 'update') {
+    if (
+      !isModelValue(operation.value) ||
+      operation.index >= length ||
+      operation.index < 0
+    )
+      return { writes: [] };
+    const path = [...source.path, operation.index];
+    return { writes: [callerWrite({ path }, operation.value, option)] };
+  }
+  if (operation.kind === 'clear')
+    value.length = template.item ? Math.min(prefix, length) : 0;
+  else if (operation.kind === 'push' || operation.kind === 'insert') {
+    if (!isModelValue(operation.value))
+      return { writes: [], arrayResult: length };
+    const index = operation.kind === 'push' ? length : operation.index;
+    if (index < (template.item ? prefix : 0) || index > length)
+      return { writes: [], arrayResult: length };
+    value.splice(index, 0, operation.value);
+    return {
+      writes: [callerWrite(target, value, option)],
+      arrayResult: value.length,
+    };
+  } else {
+    const index = operation.kind === 'pop' ? length - 1 : operation.index;
+    if (index < (template.item ? prefix : 0) || index >= length)
+      return { writes: [] };
+    const [removed] = value.splice(index, 1);
+    return {
+      writes: [callerWrite(target, value, option)],
+      arrayResult: removed,
+    };
+  }
+  return { writes: [callerWrite(target, value, option)] };
+}

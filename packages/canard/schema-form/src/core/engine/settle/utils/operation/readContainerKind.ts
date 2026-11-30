@@ -1,0 +1,36 @@
+import { isArray, isPlainObject } from '@winglet/common-utils/filter';
+
+import type { BlueprintNode } from '../../../blueprint';
+import type { ModelValue } from '../../types/modelData';
+import type { SolvedBaseline } from '../../types/solvedState';
+import type { FieldSource } from '../../types/sourceState';
+
+/**
+ * Resolve a container for path token binding when no compound working value exists.
+ * @param template - Schema that permits the container when it is absent
+ * @param source - Currently installed slot at this address
+ * @param baseline - Solution at the beginning of the step
+ * @param working - Earlier overlay or current output at the path
+ * @returns Working container kind, when a compound write is possible
+ */
+export function readContainerKind(
+  template: BlueprintNode,
+  source: FieldSource,
+  baseline: SolvedBaseline,
+  working: ModelValue,
+): 'object' | 'array' | undefined {
+  if (isArray(working)) return 'array';
+  if (isPlainObject(working)) return 'object';
+  const types =
+    source.instance === undefined
+      ? undefined
+      : baseline.fields.get(source.instance)?.types;
+  if (types?.includes('array') && !types.includes('object')) return 'array';
+  if (types?.includes('object') && !types.includes('array')) return 'object';
+  if (source.rawContainer !== undefined) return source.rawContainer;
+  if (template.kind === 'array' || template.kind === 'object')
+    return template.kind;
+  if (template.childEntries.length > 0) return 'object';
+  if (template.item || template.prefixItems) return 'array';
+  return undefined;
+}

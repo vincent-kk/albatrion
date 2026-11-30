@@ -1,10 +1,10 @@
 import type { InstanceId, RuleInstance } from '../../../types/address';
 import type { SolveInput, SolveResult } from '../../../types/solve';
 import type { FieldReading, SolvedView } from '../../../types/solvedState';
+import { isWithinPath } from '../../../utils/operation/isWithinPath';
+import { readOutput } from '../../../utils/operation/readOutput';
 import type { EquationResult } from '../../types/equationResult';
 import type { ProjectedField } from '../../types/projectedField';
-import { readOutput } from '../projection/readOutput';
-import { isWithinPath } from '../source/isWithinPath';
 import { canAllocateChildren } from './canAllocateChildren';
 import { collectAttachments } from './collectAttachments';
 import { collectDefaultDependencies } from './collectDefaultDependencies';
@@ -127,6 +127,7 @@ export const collectSolvedView = (
       (attachments ??= collectAttachments(field, reading, expressions));
     const reading: FieldReading = {
       instance,
+      slot: source.slot,
       parent: parent?.instance,
       path: source.path,
       types: field.types,

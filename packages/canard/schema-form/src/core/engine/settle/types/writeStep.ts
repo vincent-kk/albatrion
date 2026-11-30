@@ -1,0 +1,36 @@
+import type { Blueprint } from '../../blueprint';
+import type { FieldPath } from './address';
+import type { ModelValue } from './modelData';
+import type { LineageCounts } from './solve';
+import type { SolvedBaseline } from './solvedState';
+import type { SourceEditor } from './sourceInstall';
+import type { LoadProtection } from './sourceState';
+import type { Write } from './write';
+
+/** One effective write, as observed by the next Solve and the remaining writes in this step. */
+export interface AppliedWrite {
+  /** Resolved target used by the overlay. */
+  readonly path: FieldPath;
+  /** Exact raw payload stamped over the solved output. */
+  readonly value: ModelValue;
+  /** Provenance within this step, including a clear or compound replacement. */
+  readonly write: Write;
+  /** Declared and raw places actually supplied by the payload. */
+  readonly suppliedPaths: readonly FieldPath[];
+  /** Causal chain of the firing that supplied this write. */
+  readonly inheritedCounts: LineageCounts;
+}
+
+/** Local transaction for one caller step, default, or injection layer. */
+export interface WriteStep {
+  /** Analysis used to bind decoded names. */
+  readonly blueprint: Blueprint;
+  /** Raw working version, frozen until the step finishes. */
+  readonly sources: SourceEditor;
+  /** Published readings used to judge the first write. */
+  readonly baseline: SolvedBaseline;
+  /** Additional filtering of a load operation. */
+  readonly load?: LoadProtection;
+  /** Edits staged before the current entry, in application order. */
+  readonly applied: AppliedWrite[];
+}

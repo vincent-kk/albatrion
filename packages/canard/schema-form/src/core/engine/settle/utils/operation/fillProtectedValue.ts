@@ -1,12 +1,11 @@
 import { isArray, isPlainObject } from '@winglet/common-utils/filter';
 import { hasOwnProperty } from '@winglet/common-utils/lib';
 
-import { getItemEntries } from '../../../../blueprint';
-import type { BlueprintNode } from '../../../../blueprint';
-import type { FieldPath } from '../../../types/address';
-import type { ModelValue } from '../../../types/modelData';
-import type { LoadProtection } from '../../../types/sourceState';
-import type { ModelObject } from '../../types/modelObject';
+import { getItemEntries } from '../../../blueprint';
+import type { BlueprintNode } from '../../../blueprint';
+import type { FieldPath } from '../../types/address';
+import type { ModelValue } from '../../types/modelData';
+import type { LoadProtection } from '../../types/sourceState';
 import { readProtectedValue } from './readProtectedValue';
 
 /**
@@ -42,8 +41,9 @@ export const fillProtectedValue = (
     );
   }
   if (
-    isPlainObject<ModelObject>(proposed) &&
-    (held === undefined || isPlainObject<ModelObject>(held))
+    isPlainObject<Readonly<Record<string, ModelValue>>>(proposed) &&
+    (held === undefined ||
+      isPlainObject<Readonly<Record<string, ModelValue>>>(held))
   ) {
     const declared = new Map<string, BlueprintNode>();
     for (const { name, node } of template?.childEntries ?? [])

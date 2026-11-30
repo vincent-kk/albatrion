@@ -1,5 +1,5 @@
-import type { FieldPath } from '../../../types/address';
-import type { LoadProtection } from '../../../types/sourceState';
+import type { FieldPath } from '../../types/address';
+import type { LoadProtection } from '../../types/sourceState';
 import { isWithinPath } from './isWithinPath';
 
 /**

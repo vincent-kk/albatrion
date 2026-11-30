@@ -3,6 +3,7 @@ import { expect } from 'vitest';
 import { parsePointerSegments } from '@/schema-form/helpers/jsonPointer';
 
 import type { inject } from '../../../../__tests__/step-reference/inject';
+import { withoutCallableIdentity } from '../../../__tests__/fixtures/withoutCallableIdentity';
 import type { SolvedView } from '../../../types/solvedState';
 import { collectInjects } from '../../utils/injects/collectInjects';
 import { comparisonStats } from './comparisonStats';
@@ -11,7 +12,6 @@ import { readBaseline } from './readBaseline';
 import { readInjectAttachments } from './readInjectAttachments';
 import { recordHandlerReturns } from './recordHandlerReturns';
 import { referenceCharges } from './referenceCharges';
-import { withoutCallableIdentity } from './withoutCallableIdentity';
 
 /**
  * Compare one real reference layer and an invocation over its fixed solved snapshots.

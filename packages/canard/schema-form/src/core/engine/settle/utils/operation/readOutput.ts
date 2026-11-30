@@ -3,8 +3,8 @@ import { hasOwnProperty } from '@winglet/common-utils/lib';
 
 import { parsePointerSegments } from '@/schema-form/helpers/jsonPointer';
 
-import { isCanonicalArrayIndex } from '../../../../utils/paths/isCanonicalArrayIndex';
-import type { ModelValue } from '../../../types/modelData';
+import { isCanonicalArrayIndex } from '../../../utils/paths/isCanonicalArrayIndex';
+import type { ModelValue } from '../../types/modelData';
 
 /**
  * Read an own-key address on the actual published value.

@@ -8,19 +8,19 @@ import {
 } from '@/schema-form/helpers/jsonPointer';
 
 import type { ModelData } from '../../../types/modelData';
+import { fillProtectedValue } from '../../../utils/operation/fillProtectedValue';
+import { isLoadScope } from '../../../utils/operation/isLoadScope';
+import { isModelValue } from '../../../utils/operation/isModelValue';
+import { readOutput } from '../../../utils/operation/readOutput';
+import { readProtectedValue } from '../../../utils/operation/readProtectedValue';
 import type { BoundDerived } from '../../types/boundDerived';
 import type { DerivedResult } from '../../types/derivedResult';
 import type { ProjectedField } from '../../types/projectedField';
 import type { ProjectionState } from '../../types/projectionState';
 import { findProjectedField } from '../projection/findProjectedField';
-import { readOutput } from '../projection/readOutput';
 import { isAtOrBelow } from '../selection/isAtOrBelow';
 import { readSelectedControl } from '../selection/readSelectedControl';
 import { readSelectedDefault } from '../selection/readSelectedDefault';
-import { fillProtectedValue } from '../source/fillProtectedValue';
-import { isLoadScope } from '../source/isLoadScope';
-import { isModelValue } from '../source/isModelValue';
-import { readProtectedValue } from '../source/readProtectedValue';
 
 /**
  * Evaluate the winning stale formula with incoming memory held fixed.

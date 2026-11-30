@@ -1,8 +1,8 @@
 import type { ModelValue } from '../../../types/modelData';
+import { readOutput } from '../../../utils/operation/readOutput';
 import type { BoundGate } from '../../types/boundGate';
 import type { ProjectedField } from '../../types/projectedField';
 import { findProjectedField } from '../projection/findProjectedField';
-import { readOutput } from '../projection/readOutput';
 
 /**
  * Read a condition dependency with the exact type-target exception.

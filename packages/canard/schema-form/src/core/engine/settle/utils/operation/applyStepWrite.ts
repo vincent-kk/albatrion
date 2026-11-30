@@ -1,0 +1,104 @@
+import { isArray } from '@winglet/common-utils/filter';
+import { stableEquals } from '@winglet/common-utils/object';
+
+import type { FieldPath } from '../../types/address';
+import type { ModelValue } from '../../types/modelData';
+import type { LineageCounts } from '../../types/solve';
+import type { Write, WriteTarget } from '../../types/write';
+import type { WriteStep } from '../../types/writeStep';
+import { collectSuppliedPaths } from './collectSuppliedPaths';
+import { ensureWriteAncestors } from './ensureWriteAncestors';
+import { fillProtectedValue } from './fillProtectedValue';
+import { installRawSource } from './installRawSource';
+import { isLoadScope } from './isLoadScope';
+import { isModelValue } from './isModelValue';
+import { mergeWorkingValue } from './mergeWorkingValue';
+import { readWorkingValue } from './readWorkingValue';
+import { resolveWritePath } from './resolveWritePath';
+
+/**
+ * Apply one raw write in its step's working overlay.
+ * @param step - Scoped transactional source editor and prior readings
+ * @param write - Caller input or a detached reaction result
+ * @param lineage - Counts inherited by a created binding
+ * @param forceLoad - Reset protection permits replacing even an equal published value
+ * @param member - Expanded virtual member, preserving the original provenance
+ * @returns Whether the target was valid, including when a valid write was dropped
+ */
+export function applyStepWrite(
+  step: WriteStep,
+  write: Write,
+  lineage: LineageCounts,
+  forceLoad = false,
+  member?: { readonly target: WriteTarget; readonly value: ModelValue },
+): boolean {
+  const incoming = member ? member.value : write.value;
+  if (!isModelValue(incoming)) return false;
+  const readWorking = (path: FieldPath) => readWorkingValue(step, path);
+  const chain = resolveWritePath(
+    step.blueprint,
+    step.sources,
+    step.baseline,
+    readWorking,
+    member?.target ?? write.target,
+  );
+  const target = chain?.at(-1);
+  if (!chain || !target) return false;
+  const { template, source } = target;
+  const path = source.path;
+  if (template.kind === 'virtual') {
+    const fields = template.fields ?? [];
+    if (
+      incoming !== undefined &&
+      (!isArray(incoming) || incoming.length !== fields.length)
+    )
+      return false;
+    return fields.every((name, index) =>
+      applyStepWrite(step, write, lineage, forceLoad, {
+        target: { path: [...path.slice(0, -1), name] },
+        value: incoming?.[index],
+      }),
+    );
+  }
+  const previous = readWorking(path);
+  const loaded = step.load && isLoadScope(step.load, path);
+  const proposed =
+    step.load && loaded && !forceLoad
+      ? fillProtectedValue(step.load, path, incoming, template)
+      : incoming;
+  const working =
+    write.mode === 'merge' ? mergeWorkingValue(previous, proposed) : proposed;
+  if (!forceLoad && stableEquals(previous, working)) return true;
+  if (
+    step.load &&
+    !forceLoad &&
+    chain
+      .slice(0, -1)
+      .some(
+        ({ source }) =>
+          readWorking(source.path) === null &&
+          isLoadScope(step.load, source.path),
+      )
+  )
+    return true;
+  ensureWriteAncestors(step.sources, chain, readWorking);
+  installRawSource(
+    {
+      sources: step.sources,
+      baseline: step.baseline,
+      mode: write.mode,
+      resetsScope: forceLoad,
+    },
+    template,
+    source,
+    proposed,
+  );
+  step.applied.push({
+    write,
+    path,
+    value: working,
+    suppliedPaths: collectSuppliedPaths(path, proposed),
+    inheritedCounts: lineage,
+  });
+  return true;
+}

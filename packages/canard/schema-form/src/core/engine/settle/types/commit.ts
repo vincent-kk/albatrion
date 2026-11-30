@@ -1,3 +1,4 @@
+import type { Blueprint } from '../../blueprint';
 import type { InactiveValueResolver } from '../../types/controls';
 import type { FieldPath, InstanceId } from './address';
 import type { MemoryByInstance } from './fieldMemory';
@@ -37,6 +38,8 @@ export type CommitInput =
   | {
       /** A completed solution, including the first-solution checkpoint. */
       readonly kind: 'solved';
+      /** Analysis of branch storage for departure replacements. */
+      readonly blueprint: Blueprint;
       /** Last successful commit, retained independently of working records. */
       readonly baseline: SolvedBaseline;
       /** Selected complete solution, including reset predicates. */
@@ -61,6 +64,8 @@ export type CommitInput =
       readonly loadScopes: readonly FieldPath[];
       /** Effective input option controlling departure replacements. */
       readonly disableAutomaticWrites: boolean;
+      /** Form fallback when no departing field owns a selected setting. */
+      readonly unsetOnInactive: boolean;
     }
   | {
       /** The operation has already restored caller-only sources and incoming memory. */

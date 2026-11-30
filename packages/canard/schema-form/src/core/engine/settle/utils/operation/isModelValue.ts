@@ -1,6 +1,6 @@
 import { isArray, isPlainObject } from '@winglet/common-utils/filter';
 
-import type { ModelValue } from '../../../types/modelData';
+import type { ModelValue } from '../../types/modelData';
 
 /**
  * Check whether a formula returned a value in the model domain.

@@ -1,0 +1,107 @@
+import type { InstanceId } from '../../../types/address';
+import type { CommitInput, CommitSourceEdit } from '../../../types/commit';
+import type { ModelValue } from '../../../types/modelData';
+import type { DeclarationEvaluation } from '../../../types/settlementFailure';
+import type { FieldSource } from '../../../types/sourceState';
+import { StoreOverlay } from '../../../utils/operation/StoreOverlay';
+import { installRawSource } from '../../../utils/operation/installRawSource';
+import { readPathValue } from '../../../utils/operation/readPathValue';
+import { readDeparture } from '../controls/readDeparture';
+import { shouldRestoreCallerSource } from './shouldRestoreCallerSource';
+
+/**
+ * Plan exact raw edits authorized by the selected checkpoint and no other sources.
+ * @param input - Store views and readings at the selected commit
+ * @param evaluations - Results from departure controls
+ * @returns Edits tagged with the single rule that authorizes each final assignment
+ */
+export function planSourceEdits(
+  input: Extract<CommitInput, { kind: 'solved' }>,
+  evaluations: DeclarationEvaluation[],
+): CommitSourceEdit[] {
+  const edits = new Map<string, CommitSourceEdit>();
+  const departures = new Map<InstanceId, { value: ModelValue } | null>();
+  const sources = new Map<InstanceId, FieldSource>();
+  for (const source of input.sources.values()) {
+    const { instance, slot } = source;
+    if (instance !== undefined) sources.set(instance, source);
+    if (shouldRestoreCallerSource(input, source)) {
+      const before = input.callerSources.get(slot);
+      if (before !== source)
+        edits.set(slot, {
+          source: before ?? {
+            slot,
+            template: source.template,
+            path: source.path,
+            parentSlot: source.parentSlot,
+            value: undefined,
+          },
+          reason: 'restoreCallerSource',
+        });
+    } else if (
+      instance !== undefined &&
+      typeof source.path.at(-1) === 'number'
+    ) {
+      const index = Number(source.path.at(-1));
+      const reading = input.solved.fields.get(instance);
+      const parent =
+        source.parentSlot === undefined
+          ? undefined
+          : input.sources.get(source.parentSlot);
+      if (
+        reading &&
+        source.value === undefined &&
+        index < (parent?.array?.length ?? 0) &&
+        reading.types.length > 0 &&
+        reading.types.every(
+          (kind) => kind !== 'null' && kind !== 'object' && kind !== 'array',
+        )
+      )
+        edits.set(slot, {
+          source: { ...source, value: null },
+          reason: 'emptyItem',
+        });
+    }
+  }
+  if (input.disableAutomaticWrites) return [...edits.values()];
+  const departing = [...input.baseline.fields.values()]
+    .filter(({ instance }) => !input.solved.fields.has(instance))
+    .sort((left, right) => left.path.length - right.path.length);
+  const view = new StoreOverlay(input.sources);
+  for (const reading of departing) {
+    const source = sources.get(reading.instance);
+    const template = source && input.blueprint.nodes[source.template];
+    if (!source || !template) continue;
+    const own = readDeparture(input, reading, evaluations);
+    const inherited =
+      reading.parent === undefined ? undefined : departures.get(reading.parent);
+    const decision =
+      own !== undefined
+        ? own
+        : inherited
+          ? { value: readPathValue(inherited.value, reading.path.slice(-1)) }
+          : inherited === null
+            ? null
+            : input.unsetOnInactive
+              ? { value: undefined }
+              : undefined;
+    if (decision === undefined) continue;
+    departures.set(reading.instance, decision);
+    if (decision !== null)
+      installRawSource(
+        {
+          sources: view,
+          baseline: input.baseline,
+          mode: 'replace',
+          isDeparture: true,
+        },
+        template,
+        source,
+        decision.value,
+      );
+  }
+  view.flush((slot, source) => {
+    if (source) edits.set(slot, { source, reason: 'departure' });
+  });
+  return [...edits.values()];
+}

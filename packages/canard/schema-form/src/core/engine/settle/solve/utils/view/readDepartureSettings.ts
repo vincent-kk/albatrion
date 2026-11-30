@@ -4,9 +4,9 @@ import type { BlueprintExpression } from '../../../../blueprint';
 import type { InactiveValueResolver } from '../../../../types/controls';
 import type { ModelValue } from '../../../types/modelData';
 import type { DepartureSettings } from '../../../types/solvedState';
+import { isModelValue } from '../../../utils/operation/isModelValue';
 import type { ProjectedField } from '../../types/projectedField';
 import { readSelectedControl } from '../selection/readSelectedControl';
-import { isModelValue } from '../source/isModelValue';
 
 /**
  * Capture departure controls from the current selected field.

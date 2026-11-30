@@ -1,6 +1,6 @@
-import type { FieldPath } from '../../../types/address';
-import type { ModelValue } from '../../../types/modelData';
-import type { FieldSource, LoadProtection } from '../../../types/sourceState';
+import type { FieldPath } from '../../types/address';
+import type { ModelValue } from '../../types/modelData';
+import type { FieldSource, LoadProtection } from '../../types/sourceState';
 import { isLoadScope } from './isLoadScope';
 import { isWithinPath } from './isWithinPath';
 import { readPathValue } from './readPathValue';
