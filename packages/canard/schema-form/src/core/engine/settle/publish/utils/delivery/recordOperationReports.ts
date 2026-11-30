@@ -57,9 +57,17 @@ export function recordOperationReports<Self extends FieldNodeRecord<Self>>(
               ? participants
               : participants.map(({ path }) => ({ path })),
           declarations: participants,
+          ...(failure.kind === 'loop' && {
+            participants: participants.map(({ path, schemaPath }) => ({
+              kind: schemaPath.slice(schemaPath.lastIndexOf('/') + 1),
+              path,
+              schemaPath,
+            })),
+          }),
         },
       );
       context.exceededBudget = report.phase;
+      if (failure.kind === 'loop') context.iterations = failure.iterations;
       cause = 'budget';
     } else if (report.kind === 'recursiveShape') {
       error = report.error;

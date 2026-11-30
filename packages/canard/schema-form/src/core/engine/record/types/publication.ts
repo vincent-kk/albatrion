@@ -41,4 +41,6 @@ export interface Publication<Self> {
   cause?: SettlementFailureCause;
   /** Rule whose budget prevented completion. */
   exceededBudget?: 'solve' | 'default' | 'inject' | 'materialize';
+  /** Evaluation cap a loop reached when its budget prevented completion; absent for other budgets. */
+  iterations?: number;
 }

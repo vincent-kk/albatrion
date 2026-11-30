@@ -1,9 +1,7 @@
 import { equals } from '@winglet/common-utils/object';
 
+import { LOOP_EVALUATION_LIMIT } from '../../constants/loopEvaluationLimit';
 import type { LoopCharge } from '../../types/loopCharge';
-
-/** One declaration may be evaluated with changed inputs fifty times per solve. */
-const ALLOWED_EVALUATIONS = 50;
 
 /**
  * Charge the initial or changed input tuple before an equation evaluates.
@@ -19,8 +17,8 @@ export const chargeLoopEvaluation = (
 ): boolean => {
   const previous = budget.get(member);
   if (previous && equals(previous.inputs, inputs))
-    return previous.count <= ALLOWED_EVALUATIONS;
+    return previous.count <= LOOP_EVALUATION_LIMIT;
   const count = (previous?.count ?? 0) + 1;
   budget.set(member, { count, inputs });
-  return count <= ALLOWED_EVALUATIONS;
+  return count <= LOOP_EVALUATION_LIMIT;
 };

@@ -95,7 +95,15 @@ export function publishRecordOutcome<Self extends FieldNodeRecord<Self>>(
   const commit = (runtime.commitNumber ?? 0) + 1;
   runtime.commitNumber = commit;
   if (delivery.failures?.length && runtime.diagnostics.status !== 'degraded')
-    runtime.diagnostics = { status: 'degraded', cause: delivery.cause, exceededBudget: delivery.exceededBudget, commit };
+    runtime.diagnostics = {
+      status: 'degraded',
+      cause: delivery.cause,
+      exceededBudget: delivery.exceededBudget,
+      ...(delivery.iterations !== undefined && {
+        iterations: delivery.iterations,
+      }),
+      commit,
+    };
   publishMisfitReadings(delivery, readings);
   stagePublication(delivery);
   throwUnclaimedOperationFailures(delivery);

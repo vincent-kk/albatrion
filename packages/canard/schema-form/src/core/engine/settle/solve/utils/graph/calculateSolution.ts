@@ -1,4 +1,5 @@
 import type { SolveInput, SolveResult } from '../../../types/solve';
+import { LOOP_EVALUATION_LIMIT } from '../../constants/loopEvaluationLimit';
 import { collectDerivedAdvances } from '../view/collectDerivedAdvances';
 import { collectEquationEvaluations } from '../view/collectEquationEvaluations';
 import { collectExhaustedMembers } from '../view/collectExhaustedMembers';
@@ -76,6 +77,7 @@ export const calculateSolution = (
       evaluations,
       failure: {
         kind: 'loop',
+        iterations: LOOP_EVALUATION_LIMIT,
         members: collectExhaustedMembers(exhausted, instancesByPath),
       },
     };

@@ -31,6 +31,8 @@ export type BudgetFailure =
   | {
       /** The first changed evaluation that exceeds a loop member's allowance. */
       readonly kind: 'loop';
+      /** Changed evaluations each exhausted member completed before the refused one: the loop's cap. */
+      readonly iterations: number;
       /** Members of the exhausted component in authored order. */
       readonly members: readonly (RuleInstance & {
         /** Bound address even if the diagnostic sweep leaves this occurrence inactive. */
