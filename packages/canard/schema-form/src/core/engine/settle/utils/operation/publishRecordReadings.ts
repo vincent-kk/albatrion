@@ -87,12 +87,7 @@ export function publishRecordReadings<Self extends FieldNodeRecord<Self>>(
       else children.set(parent, [node]);
     }
     survivors.set(instance, node);
-    publishRecordField(
-      node,
-      field,
-      field.slot === undefined ? undefined : state.sources.get(field.slot),
-      context,
-    );
+    publishRecordField(node, field, state, context);
   }
   for (const node of survivors.values())
     if (node.behavior.type !== 'virtual')
