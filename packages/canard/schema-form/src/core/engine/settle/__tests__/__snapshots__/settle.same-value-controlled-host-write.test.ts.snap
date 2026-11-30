@@ -1,0 +1,3154 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`same-value admission declines and the general path settles > a detached host and a changed key set 1`] = `
+{
+  "history": [
+    {
+      "delivered": [
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": [
+                    {
+                      "v": 1,
+                      "w": "a",
+                    },
+                  ],
+                  "value": [
+                    {
+                      "v": 1,
+                      "w": "a",
+                    },
+                  ],
+                },
+                "previous": {
+                  "outputValue": [
+                    {
+                      "v": 1,
+                      "w": "a",
+                    },
+                    {
+                      "v": 2,
+                      "w": "b",
+                    },
+                  ],
+                  "value": [
+                    {
+                      "v": 1,
+                      "w": "a",
+                    },
+                    {
+                      "v": 2,
+                      "w": "b",
+                    },
+                  ],
+                },
+              },
+            },
+            "type": 8324,
+          },
+          "path": "",
+        },
+        {
+          "event": {
+            "payload": {
+              "64": [],
+            },
+            "type": 64,
+          },
+          "path": "",
+        },
+      ],
+      "errors": [],
+      "nodes": [
+        {
+          "copied": true,
+          "defaultValue": "[{"v":1,"w":"a"}]",
+          "keys": [
+            "0",
+          ],
+          "misfits": [],
+          "path": "",
+        },
+        {
+          "copied": false,
+          "defaultValue": "{"v":1,"w":"a"}",
+          "keys": [
+            "v",
+            "w",
+          ],
+          "misfits": [],
+          "path": "/0",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/0/v",
+        },
+        {
+          "copied": false,
+          "defaultValue": ""a"",
+          "keys": null,
+          "misfits": [],
+          "path": "/0/w",
+        },
+      ],
+      "order": "[[{"v":1,"w":"a"}],[{"v":1,"w":"a"}]]",
+      "records": [],
+      "result": {
+        "v": 2,
+        "w": "b",
+      },
+    },
+    {
+      "delivered": [],
+      "errors": [],
+      "nodes": [
+        {
+          "copied": false,
+          "defaultValue": "[{"v":1,"w":"a"}]",
+          "keys": [
+            "0",
+          ],
+          "misfits": [],
+          "path": "",
+        },
+        {
+          "copied": false,
+          "defaultValue": "{"v":1,"w":"a"}",
+          "keys": [
+            "v",
+            "w",
+          ],
+          "misfits": [],
+          "path": "/0",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/0/v",
+        },
+        {
+          "copied": false,
+          "defaultValue": ""a"",
+          "keys": null,
+          "misfits": [],
+          "path": "/0/w",
+        },
+      ],
+      "order": "[[{"v":1,"w":"a"}],[{"v":1,"w":"a"}]]",
+      "records": [
+        [
+          {
+            "code": "SCHEMA_FORM_WARNING.DETACHED_NODE_WRITE",
+            "details": {
+              "path": "/1",
+            },
+            "level": "warning",
+            "message": "A write through a detached node reference has no effect",
+            "origin": "write",
+            "path": "/1",
+          },
+        ],
+      ],
+      "result": undefined,
+    },
+    {
+      "delivered": [
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": [
+                    {
+                      "v": 1,
+                    },
+                  ],
+                  "value": [
+                    {
+                      "v": 1,
+                    },
+                  ],
+                },
+                "previous": {
+                  "outputValue": [
+                    {
+                      "v": 1,
+                      "w": "a",
+                    },
+                  ],
+                  "value": [
+                    {
+                      "v": 1,
+                      "w": "a",
+                    },
+                  ],
+                },
+              },
+            },
+            "type": 8196,
+          },
+          "path": "",
+        },
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": {
+                    "v": 1,
+                  },
+                  "value": {
+                    "v": 1,
+                  },
+                },
+                "previous": {
+                  "outputValue": {
+                    "v": 1,
+                    "w": "a",
+                  },
+                  "value": {
+                    "v": 1,
+                    "w": "a",
+                  },
+                },
+              },
+            },
+            "type": 4,
+          },
+          "path": "/0",
+        },
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": undefined,
+                "previous": "a",
+              },
+            },
+            "type": 8196,
+          },
+          "path": "/0/w",
+        },
+      ],
+      "errors": [],
+      "nodes": [
+        {
+          "copied": true,
+          "defaultValue": "[{"v":1,"w":"a"}]",
+          "keys": [
+            "0",
+          ],
+          "misfits": [],
+          "path": "",
+        },
+        {
+          "copied": true,
+          "defaultValue": "{"v":1,"w":"a"}",
+          "keys": [
+            "v",
+          ],
+          "misfits": [],
+          "path": "/0",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/0/v",
+        },
+        {
+          "copied": true,
+          "defaultValue": ""a"",
+          "keys": null,
+          "misfits": [],
+          "path": "/0/w",
+        },
+      ],
+      "order": "[[{"v":1}],[{"v":1}]]",
+      "records": [],
+      "result": undefined,
+    },
+  ],
+  "reference": {
+    "compared": 3,
+    "outside": undefined,
+  },
+}
+`;
+
+exports[`same-value admission declines and the general path settles > a load, a multi-write batch and a visit walk with two writes 1`] = `
+{
+  "history": [
+    {
+      "delivered": [
+        {
+          "event": {
+            "options": undefined,
+            "payload": undefined,
+            "type": 73728,
+          },
+          "path": "",
+        },
+        {
+          "event": {
+            "options": undefined,
+            "payload": undefined,
+            "type": 8192,
+          },
+          "path": "/h",
+        },
+        {
+          "event": {
+            "options": undefined,
+            "payload": undefined,
+            "type": 8192,
+          },
+          "path": "/h/flag",
+        },
+        {
+          "event": {
+            "options": undefined,
+            "payload": undefined,
+            "type": 8192,
+          },
+          "path": "/h/key",
+        },
+        {
+          "event": {
+            "options": undefined,
+            "payload": undefined,
+            "type": 8192,
+          },
+          "path": "/h/field",
+        },
+        {
+          "event": {
+            "options": undefined,
+            "payload": undefined,
+            "type": 8192,
+          },
+          "path": "/s",
+        },
+        {
+          "event": {
+            "options": undefined,
+            "payload": undefined,
+            "type": 8192,
+          },
+          "path": "/rows",
+        },
+        {
+          "event": {
+            "options": undefined,
+            "payload": undefined,
+            "type": 8192,
+          },
+          "path": "/rows/0",
+        },
+        {
+          "event": {
+            "options": undefined,
+            "payload": undefined,
+            "type": 8192,
+          },
+          "path": "/rows/0/0",
+        },
+        {
+          "event": {
+            "options": undefined,
+            "payload": undefined,
+            "type": 8192,
+          },
+          "path": "/rows/1",
+        },
+        {
+          "event": {
+            "options": undefined,
+            "payload": undefined,
+            "type": 8192,
+          },
+          "path": "/rows/1/0",
+        },
+        {
+          "event": {
+            "payload": {
+              "64": [],
+            },
+            "type": 64,
+          },
+          "path": "",
+        },
+      ],
+      "errors": [],
+      "nodes": [
+        {
+          "copied": false,
+          "defaultValue": "{"h":{"flag":true,"key":1,"field":2},"s":"s","rows":[[1],[2]]}",
+          "keys": [
+            "h",
+            "s",
+            "rows",
+          ],
+          "misfits": [],
+          "path": "",
+        },
+        {
+          "copied": false,
+          "defaultValue": "{"flag":true,"key":1,"field":2}",
+          "keys": [
+            "flag",
+            "key",
+            "field",
+          ],
+          "misfits": [],
+          "path": "/h",
+        },
+        {
+          "copied": false,
+          "defaultValue": "true",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/flag",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/key",
+        },
+        {
+          "copied": false,
+          "defaultValue": "2",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/field",
+        },
+        {
+          "copied": false,
+          "defaultValue": ""s"",
+          "keys": null,
+          "misfits": [],
+          "path": "/s",
+        },
+        {
+          "copied": false,
+          "defaultValue": "[[1],[2]]",
+          "keys": [
+            "0",
+            "1",
+          ],
+          "misfits": [],
+          "path": "/rows",
+        },
+        {
+          "copied": false,
+          "defaultValue": "[1]",
+          "keys": [
+            "0",
+          ],
+          "misfits": [],
+          "path": "/rows/0",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/rows/0/0",
+        },
+        {
+          "copied": false,
+          "defaultValue": "[2]",
+          "keys": [
+            "0",
+          ],
+          "misfits": [],
+          "path": "/rows/1",
+        },
+        {
+          "copied": false,
+          "defaultValue": "2",
+          "keys": null,
+          "misfits": [],
+          "path": "/rows/1/0",
+        },
+      ],
+      "order": "[{"h":{"flag":true,"key":1,"field":2},"s":"s","rows":[[1],[2]]},{"h":{"flag":true,"key":1,"field":2},"s":"s","rows":[[1],[2]]}]",
+      "records": [],
+      "result": undefined,
+    },
+    {
+      "delivered": [
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": {
+                    "h": {
+                      "field": 2,
+                      "flag": true,
+                      "key": 1,
+                    },
+                    "rows": [
+                      [
+                        1,
+                      ],
+                      [
+                        2,
+                      ],
+                    ],
+                    "s": "t",
+                  },
+                  "value": {
+                    "h": {
+                      "field": 2,
+                      "flag": true,
+                      "key": 1,
+                    },
+                    "rows": [
+                      [
+                        1,
+                      ],
+                      [
+                        2,
+                      ],
+                    ],
+                    "s": "t",
+                  },
+                },
+                "previous": {
+                  "outputValue": {
+                    "h": {
+                      "field": 2,
+                      "flag": true,
+                      "key": 1,
+                    },
+                    "rows": [
+                      [
+                        1,
+                      ],
+                      [
+                        2,
+                      ],
+                    ],
+                    "s": "s",
+                  },
+                  "value": {
+                    "h": {
+                      "field": 2,
+                      "flag": true,
+                      "key": 1,
+                    },
+                    "rows": [
+                      [
+                        1,
+                      ],
+                      [
+                        2,
+                      ],
+                    ],
+                    "s": "s",
+                  },
+                },
+              },
+            },
+            "type": 4,
+          },
+          "path": "",
+        },
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": "t",
+                "previous": "s",
+              },
+            },
+            "type": 8196,
+          },
+          "path": "/s",
+        },
+      ],
+      "errors": [],
+      "nodes": [
+        {
+          "copied": true,
+          "defaultValue": "{"h":{"flag":true,"key":1,"field":2},"s":"s","rows":[[1],[2]]}",
+          "keys": [
+            "h",
+            "s",
+            "rows",
+          ],
+          "misfits": [],
+          "path": "",
+        },
+        {
+          "copied": false,
+          "defaultValue": "{"flag":true,"key":1,"field":2}",
+          "keys": [
+            "flag",
+            "key",
+            "field",
+          ],
+          "misfits": [],
+          "path": "/h",
+        },
+        {
+          "copied": false,
+          "defaultValue": "true",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/flag",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/key",
+        },
+        {
+          "copied": false,
+          "defaultValue": "2",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/field",
+        },
+        {
+          "copied": true,
+          "defaultValue": ""s"",
+          "keys": null,
+          "misfits": [],
+          "path": "/s",
+        },
+        {
+          "copied": false,
+          "defaultValue": "[[1],[2]]",
+          "keys": [
+            "0",
+            "1",
+          ],
+          "misfits": [],
+          "path": "/rows",
+        },
+        {
+          "copied": false,
+          "defaultValue": "[1]",
+          "keys": [
+            "0",
+          ],
+          "misfits": [],
+          "path": "/rows/0",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/rows/0/0",
+        },
+        {
+          "copied": false,
+          "defaultValue": "[2]",
+          "keys": [
+            "0",
+          ],
+          "misfits": [],
+          "path": "/rows/1",
+        },
+        {
+          "copied": false,
+          "defaultValue": "2",
+          "keys": null,
+          "misfits": [],
+          "path": "/rows/1/0",
+        },
+      ],
+      "order": "[{"h":{"flag":true,"key":1,"field":2},"s":"t","rows":[[1],[2]]},{"h":{"flag":true,"key":1,"field":2},"s":"t","rows":[[1],[2]]}]",
+      "records": [],
+      "result": undefined,
+    },
+    {
+      "delivered": [
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": {
+                    "h": {
+                      "field": 2,
+                      "flag": true,
+                      "key": 1,
+                    },
+                    "rows": [
+                      [
+                        1,
+                      ],
+                      [
+                        2,
+                      ],
+                    ],
+                    "s": "u",
+                  },
+                  "value": {
+                    "h": {
+                      "field": 2,
+                      "flag": true,
+                      "key": 1,
+                    },
+                    "rows": [
+                      [
+                        1,
+                      ],
+                      [
+                        2,
+                      ],
+                    ],
+                    "s": "u",
+                  },
+                },
+                "previous": {
+                  "outputValue": {
+                    "h": {
+                      "field": 2,
+                      "flag": true,
+                      "key": 1,
+                    },
+                    "rows": [
+                      [
+                        1,
+                      ],
+                      [
+                        2,
+                      ],
+                    ],
+                    "s": "t",
+                  },
+                  "value": {
+                    "h": {
+                      "field": 2,
+                      "flag": true,
+                      "key": 1,
+                    },
+                    "rows": [
+                      [
+                        1,
+                      ],
+                      [
+                        2,
+                      ],
+                    ],
+                    "s": "t",
+                  },
+                },
+              },
+            },
+            "type": 4,
+          },
+          "path": "",
+        },
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": "u",
+                "previous": "t",
+              },
+            },
+            "type": 8196,
+          },
+          "path": "/s",
+        },
+      ],
+      "errors": [],
+      "nodes": [
+        {
+          "copied": true,
+          "defaultValue": "{"h":{"flag":true,"key":1,"field":2},"s":"s","rows":[[1],[2]]}",
+          "keys": [
+            "h",
+            "s",
+            "rows",
+          ],
+          "misfits": [],
+          "path": "",
+        },
+        {
+          "copied": false,
+          "defaultValue": "{"flag":true,"key":1,"field":2}",
+          "keys": [
+            "flag",
+            "key",
+            "field",
+          ],
+          "misfits": [],
+          "path": "/h",
+        },
+        {
+          "copied": false,
+          "defaultValue": "true",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/flag",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/key",
+        },
+        {
+          "copied": false,
+          "defaultValue": "2",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/field",
+        },
+        {
+          "copied": true,
+          "defaultValue": ""s"",
+          "keys": null,
+          "misfits": [],
+          "path": "/s",
+        },
+        {
+          "copied": false,
+          "defaultValue": "[[1],[2]]",
+          "keys": [
+            "0",
+            "1",
+          ],
+          "misfits": [],
+          "path": "/rows",
+        },
+        {
+          "copied": false,
+          "defaultValue": "[1]",
+          "keys": [
+            "0",
+          ],
+          "misfits": [],
+          "path": "/rows/0",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/rows/0/0",
+        },
+        {
+          "copied": false,
+          "defaultValue": "[2]",
+          "keys": [
+            "0",
+          ],
+          "misfits": [],
+          "path": "/rows/1",
+        },
+        {
+          "copied": false,
+          "defaultValue": "2",
+          "keys": null,
+          "misfits": [],
+          "path": "/rows/1/0",
+        },
+      ],
+      "order": "[{"h":{"flag":true,"key":1,"field":2},"s":"u","rows":[[1],[2]]},{"h":{"flag":true,"key":1,"field":2},"s":"u","rows":[[1],[2]]}]",
+      "records": [],
+      "result": undefined,
+    },
+  ],
+  "reference": {
+    "compared": 6,
+    "outside": undefined,
+  },
+}
+`;
+
+exports[`same-value admission declines and the general path settles > a misfit under the written host declines; a misfit outside it does not 1`] = `
+{
+  "history": [
+    {
+      "delivered": [],
+      "errors": undefined,
+      "nodes": [
+        {
+          "copied": false,
+          "defaultValue": "{"a":{"v":1,"rows":[[1],[2]]},"b":{"w":"text"}}",
+          "keys": [
+            "a",
+            "b",
+          ],
+          "misfits": [
+            "/b/w",
+          ],
+          "path": "",
+        },
+        {
+          "copied": false,
+          "defaultValue": "{"v":1,"rows":[[1],[2]]}",
+          "keys": [
+            "v",
+            "rows",
+          ],
+          "misfits": [],
+          "path": "/a",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/a/v",
+        },
+        {
+          "copied": false,
+          "defaultValue": "[[1],[2]]",
+          "keys": [
+            "0",
+            "1",
+          ],
+          "misfits": [],
+          "path": "/a/rows",
+        },
+        {
+          "copied": false,
+          "defaultValue": "[1]",
+          "keys": [
+            "0",
+          ],
+          "misfits": [],
+          "path": "/a/rows/0",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/a/rows/0/0",
+        },
+        {
+          "copied": false,
+          "defaultValue": "[2]",
+          "keys": [
+            "0",
+          ],
+          "misfits": [],
+          "path": "/a/rows/1",
+        },
+        {
+          "copied": false,
+          "defaultValue": "2",
+          "keys": null,
+          "misfits": [],
+          "path": "/a/rows/1/0",
+        },
+        {
+          "copied": false,
+          "defaultValue": "{"w":"text"}",
+          "keys": [
+            "w",
+          ],
+          "misfits": [
+            "/b/w",
+          ],
+          "path": "/b",
+        },
+        {
+          "copied": false,
+          "defaultValue": ""text"",
+          "keys": null,
+          "misfits": [
+            "/b/w",
+          ],
+          "path": "/b/w",
+        },
+      ],
+      "order": "[{"a":{"v":1,"rows":[[1],[2]]},"b":{"w":"text"}},{"a":{"v":1,"rows":[[1],[2]]},"b":{"w":"text"}}]",
+      "records": [],
+      "result": undefined,
+    },
+    {
+      "delivered": [],
+      "errors": undefined,
+      "nodes": [
+        {
+          "copied": false,
+          "defaultValue": "{"a":{"v":1,"rows":[[1],[2]]},"b":{"w":"text"}}",
+          "keys": [
+            "a",
+            "b",
+          ],
+          "misfits": [
+            "/b/w",
+          ],
+          "path": "",
+        },
+        {
+          "copied": false,
+          "defaultValue": "{"v":1,"rows":[[1],[2]]}",
+          "keys": [
+            "v",
+            "rows",
+          ],
+          "misfits": [],
+          "path": "/a",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/a/v",
+        },
+        {
+          "copied": false,
+          "defaultValue": "[[1],[2]]",
+          "keys": [
+            "0",
+            "1",
+          ],
+          "misfits": [],
+          "path": "/a/rows",
+        },
+        {
+          "copied": false,
+          "defaultValue": "[1]",
+          "keys": [
+            "0",
+          ],
+          "misfits": [],
+          "path": "/a/rows/0",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/a/rows/0/0",
+        },
+        {
+          "copied": false,
+          "defaultValue": "[2]",
+          "keys": [
+            "0",
+          ],
+          "misfits": [],
+          "path": "/a/rows/1",
+        },
+        {
+          "copied": false,
+          "defaultValue": "2",
+          "keys": null,
+          "misfits": [],
+          "path": "/a/rows/1/0",
+        },
+        {
+          "copied": false,
+          "defaultValue": "{"w":"text"}",
+          "keys": [
+            "w",
+          ],
+          "misfits": [
+            "/b/w",
+          ],
+          "path": "/b",
+        },
+        {
+          "copied": false,
+          "defaultValue": ""text"",
+          "keys": null,
+          "misfits": [
+            "/b/w",
+          ],
+          "path": "/b/w",
+        },
+      ],
+      "order": "[{"a":{"v":1,"rows":[[1],[2]]},"b":{"w":"text"}},{"a":{"v":1,"rows":[[1],[2]]},"b":{"w":"text"}}]",
+      "records": [],
+      "result": undefined,
+    },
+    {
+      "delivered": [],
+      "errors": undefined,
+      "nodes": [
+        {
+          "copied": false,
+          "defaultValue": "{"a":{"v":1,"rows":[[1],[2]]},"b":{"w":"text"}}",
+          "keys": [
+            "a",
+            "b",
+          ],
+          "misfits": [
+            "/b/w",
+          ],
+          "path": "",
+        },
+        {
+          "copied": false,
+          "defaultValue": "{"v":1,"rows":[[1],[2]]}",
+          "keys": [
+            "v",
+            "rows",
+          ],
+          "misfits": [],
+          "path": "/a",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/a/v",
+        },
+        {
+          "copied": false,
+          "defaultValue": "[[1],[2]]",
+          "keys": [
+            "0",
+            "1",
+          ],
+          "misfits": [],
+          "path": "/a/rows",
+        },
+        {
+          "copied": false,
+          "defaultValue": "[1]",
+          "keys": [
+            "0",
+          ],
+          "misfits": [],
+          "path": "/a/rows/0",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/a/rows/0/0",
+        },
+        {
+          "copied": false,
+          "defaultValue": "[2]",
+          "keys": [
+            "0",
+          ],
+          "misfits": [],
+          "path": "/a/rows/1",
+        },
+        {
+          "copied": false,
+          "defaultValue": "2",
+          "keys": null,
+          "misfits": [],
+          "path": "/a/rows/1/0",
+        },
+        {
+          "copied": false,
+          "defaultValue": "{"w":"text"}",
+          "keys": [
+            "w",
+          ],
+          "misfits": [
+            "/b/w",
+          ],
+          "path": "/b",
+        },
+        {
+          "copied": false,
+          "defaultValue": ""text"",
+          "keys": null,
+          "misfits": [
+            "/b/w",
+          ],
+          "path": "/b/w",
+        },
+      ],
+      "order": "[{"a":{"v":1,"rows":[[1],[2]]},"b":{"w":"text"}},{"a":{"v":1,"rows":[[1],[2]]},"b":{"w":"text"}}]",
+      "records": [],
+      "result": undefined,
+    },
+  ],
+  "reference": {
+    "compared": 4,
+    "outside": undefined,
+  },
+}
+`;
+
+exports[`same-value admission declines and the general path settles > a root same-value write is admitted after an ignored detached write 1`] = `
+{
+  "history": [
+    {
+      "delivered": [
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": {
+                    "a": {
+                      "rows": [
+                        [
+                          1,
+                        ],
+                      ],
+                      "v": 1,
+                    },
+                    "b": {
+                      "w": 2,
+                    },
+                  },
+                  "value": {
+                    "a": {
+                      "rows": [
+                        [
+                          1,
+                        ],
+                      ],
+                      "v": 1,
+                    },
+                    "b": {
+                      "w": 2,
+                    },
+                  },
+                },
+                "previous": {
+                  "outputValue": {
+                    "a": {
+                      "rows": [
+                        [
+                          1,
+                        ],
+                        [
+                          2,
+                        ],
+                      ],
+                      "v": 1,
+                    },
+                    "b": {
+                      "w": 2,
+                    },
+                  },
+                  "value": {
+                    "a": {
+                      "rows": [
+                        [
+                          1,
+                        ],
+                        [
+                          2,
+                        ],
+                      ],
+                      "v": 1,
+                    },
+                    "b": {
+                      "w": 2,
+                    },
+                  },
+                },
+              },
+            },
+            "type": 4,
+          },
+          "path": "",
+        },
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": {
+                    "rows": [
+                      [
+                        1,
+                      ],
+                    ],
+                    "v": 1,
+                  },
+                  "value": {
+                    "rows": [
+                      [
+                        1,
+                      ],
+                    ],
+                    "v": 1,
+                  },
+                },
+                "previous": {
+                  "outputValue": {
+                    "rows": [
+                      [
+                        1,
+                      ],
+                      [
+                        2,
+                      ],
+                    ],
+                    "v": 1,
+                  },
+                  "value": {
+                    "rows": [
+                      [
+                        1,
+                      ],
+                      [
+                        2,
+                      ],
+                    ],
+                    "v": 1,
+                  },
+                },
+              },
+            },
+            "type": 4,
+          },
+          "path": "/a",
+        },
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": [
+                    [
+                      1,
+                    ],
+                  ],
+                  "value": [
+                    [
+                      1,
+                    ],
+                  ],
+                },
+                "previous": {
+                  "outputValue": [
+                    [
+                      1,
+                    ],
+                    [
+                      2,
+                    ],
+                  ],
+                  "value": [
+                    [
+                      1,
+                    ],
+                    [
+                      2,
+                    ],
+                  ],
+                },
+              },
+            },
+            "type": 8324,
+          },
+          "path": "/a/rows",
+        },
+        {
+          "event": {
+            "payload": {
+              "64": [],
+            },
+            "type": 64,
+          },
+          "path": "",
+        },
+      ],
+      "errors": [],
+      "nodes": [
+        {
+          "copied": true,
+          "defaultValue": "{"a":{"v":1,"rows":[[1]]},"b":{"w":2}}",
+          "keys": [
+            "a",
+            "b",
+          ],
+          "misfits": [],
+          "path": "",
+        },
+        {
+          "copied": true,
+          "defaultValue": "{"v":1,"rows":[[1]]}",
+          "keys": [
+            "v",
+            "rows",
+          ],
+          "misfits": [],
+          "path": "/a",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/a/v",
+        },
+        {
+          "copied": true,
+          "defaultValue": "[[1]]",
+          "keys": [
+            "0",
+          ],
+          "misfits": [],
+          "path": "/a/rows",
+        },
+        {
+          "copied": false,
+          "defaultValue": "[1]",
+          "keys": [
+            "0",
+          ],
+          "misfits": [],
+          "path": "/a/rows/0",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/a/rows/0/0",
+        },
+        {
+          "copied": false,
+          "defaultValue": "{"w":2}",
+          "keys": [
+            "w",
+          ],
+          "misfits": [],
+          "path": "/b",
+        },
+        {
+          "copied": false,
+          "defaultValue": "2",
+          "keys": null,
+          "misfits": [],
+          "path": "/b/w",
+        },
+      ],
+      "order": "[{"a":{"v":1,"rows":[[1]]},"b":{"w":2}},{"a":{"v":1,"rows":[[1]]},"b":{"w":2}}]",
+      "records": [],
+      "result": [
+        2,
+      ],
+    },
+    {
+      "delivered": [],
+      "errors": [],
+      "nodes": [
+        {
+          "copied": false,
+          "defaultValue": "{"a":{"v":1,"rows":[[1]]},"b":{"w":2}}",
+          "keys": [
+            "a",
+            "b",
+          ],
+          "misfits": [],
+          "path": "",
+        },
+        {
+          "copied": false,
+          "defaultValue": "{"v":1,"rows":[[1]]}",
+          "keys": [
+            "v",
+            "rows",
+          ],
+          "misfits": [],
+          "path": "/a",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/a/v",
+        },
+        {
+          "copied": false,
+          "defaultValue": "[[1]]",
+          "keys": [
+            "0",
+          ],
+          "misfits": [],
+          "path": "/a/rows",
+        },
+        {
+          "copied": false,
+          "defaultValue": "[1]",
+          "keys": [
+            "0",
+          ],
+          "misfits": [],
+          "path": "/a/rows/0",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/a/rows/0/0",
+        },
+        {
+          "copied": false,
+          "defaultValue": "{"w":2}",
+          "keys": [
+            "w",
+          ],
+          "misfits": [],
+          "path": "/b",
+        },
+        {
+          "copied": false,
+          "defaultValue": "2",
+          "keys": null,
+          "misfits": [],
+          "path": "/b/w",
+        },
+      ],
+      "order": "[{"a":{"v":1,"rows":[[1]]},"b":{"w":2}},{"a":{"v":1,"rows":[[1]]},"b":{"w":2}}]",
+      "records": [
+        [
+          {
+            "code": "SCHEMA_FORM_WARNING.DETACHED_NODE_WRITE",
+            "details": {
+              "path": "/a/rows/1",
+            },
+            "level": "warning",
+            "message": "A write through a detached node reference has no effect",
+            "origin": "write",
+            "path": "/a/rows/1",
+          },
+        ],
+      ],
+      "result": 1,
+    },
+    {
+      "delivered": [
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": {
+                    "a": {
+                      "rows": [
+                        [
+                          1,
+                        ],
+                      ],
+                      "v": 1,
+                    },
+                    "b": {
+                      "w": 3,
+                    },
+                  },
+                  "value": {
+                    "a": {
+                      "rows": [
+                        [
+                          1,
+                        ],
+                      ],
+                      "v": 1,
+                    },
+                    "b": {
+                      "w": 3,
+                    },
+                  },
+                },
+                "previous": {
+                  "outputValue": {
+                    "a": {
+                      "rows": [
+                        [
+                          1,
+                        ],
+                      ],
+                      "v": 1,
+                    },
+                    "b": {
+                      "w": 2,
+                    },
+                  },
+                  "value": {
+                    "a": {
+                      "rows": [
+                        [
+                          1,
+                        ],
+                      ],
+                      "v": 1,
+                    },
+                    "b": {
+                      "w": 2,
+                    },
+                  },
+                },
+              },
+            },
+            "type": 4,
+          },
+          "path": "",
+        },
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": {
+                    "w": 3,
+                  },
+                  "value": {
+                    "w": 3,
+                  },
+                },
+                "previous": {
+                  "outputValue": {
+                    "w": 2,
+                  },
+                  "value": {
+                    "w": 2,
+                  },
+                },
+              },
+            },
+            "type": 4,
+          },
+          "path": "/b",
+        },
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": 3,
+                "previous": 2,
+              },
+            },
+            "type": 8196,
+          },
+          "path": "/b/w",
+        },
+      ],
+      "errors": [],
+      "nodes": [
+        {
+          "copied": true,
+          "defaultValue": "{"a":{"v":1,"rows":[[1]]},"b":{"w":2}}",
+          "keys": [
+            "a",
+            "b",
+          ],
+          "misfits": [],
+          "path": "",
+        },
+        {
+          "copied": false,
+          "defaultValue": "{"v":1,"rows":[[1]]}",
+          "keys": [
+            "v",
+            "rows",
+          ],
+          "misfits": [],
+          "path": "/a",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/a/v",
+        },
+        {
+          "copied": false,
+          "defaultValue": "[[1]]",
+          "keys": [
+            "0",
+          ],
+          "misfits": [],
+          "path": "/a/rows",
+        },
+        {
+          "copied": false,
+          "defaultValue": "[1]",
+          "keys": [
+            "0",
+          ],
+          "misfits": [],
+          "path": "/a/rows/0",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/a/rows/0/0",
+        },
+        {
+          "copied": true,
+          "defaultValue": "{"w":2}",
+          "keys": [
+            "w",
+          ],
+          "misfits": [],
+          "path": "/b",
+        },
+        {
+          "copied": true,
+          "defaultValue": "2",
+          "keys": null,
+          "misfits": [],
+          "path": "/b/w",
+        },
+      ],
+      "order": "[{"a":{"v":1,"rows":[[1]]},"b":{"w":3}},{"a":{"v":1,"rows":[[1]]},"b":{"w":3}}]",
+      "records": [],
+      "result": undefined,
+    },
+    {
+      "delivered": [],
+      "errors": [],
+      "nodes": [
+        {
+          "copied": false,
+          "defaultValue": "{"a":{"v":1,"rows":[[1]]},"b":{"w":2}}",
+          "keys": [
+            "a",
+            "b",
+          ],
+          "misfits": [],
+          "path": "",
+        },
+        {
+          "copied": false,
+          "defaultValue": "{"v":1,"rows":[[1]]}",
+          "keys": [
+            "v",
+            "rows",
+          ],
+          "misfits": [],
+          "path": "/a",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/a/v",
+        },
+        {
+          "copied": false,
+          "defaultValue": "[[1]]",
+          "keys": [
+            "0",
+          ],
+          "misfits": [],
+          "path": "/a/rows",
+        },
+        {
+          "copied": false,
+          "defaultValue": "[1]",
+          "keys": [
+            "0",
+          ],
+          "misfits": [],
+          "path": "/a/rows/0",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/a/rows/0/0",
+        },
+        {
+          "copied": false,
+          "defaultValue": "{"w":2}",
+          "keys": [
+            "w",
+          ],
+          "misfits": [],
+          "path": "/b",
+        },
+        {
+          "copied": false,
+          "defaultValue": "2",
+          "keys": null,
+          "misfits": [],
+          "path": "/b/w",
+        },
+      ],
+      "order": "[{"a":{"v":1,"rows":[[1]]},"b":{"w":3}},{"a":{"v":1,"rows":[[1]]},"b":{"w":3}}]",
+      "records": [],
+      "result": undefined,
+    },
+  ],
+  "reference": {
+    "compared": 4,
+    "outside": undefined,
+  },
+}
+`;
+
+exports[`same-value admission declines and the general path settles > a static control form admits the same write 1`] = `
+{
+  "history": [
+    {
+      "delivered": [],
+      "errors": undefined,
+      "nodes": [
+        {
+          "copied": false,
+          "defaultValue": "{"h":{"flag":true,"key":1,"field":2},"s":"s","rows":[[1],[2]]}",
+          "keys": [
+            "h",
+            "s",
+            "rows",
+          ],
+          "misfits": [],
+          "path": "",
+        },
+        {
+          "copied": false,
+          "defaultValue": "{"flag":true,"key":1,"field":2}",
+          "keys": [
+            "flag",
+            "key",
+            "field",
+          ],
+          "misfits": [],
+          "path": "/h",
+        },
+        {
+          "copied": false,
+          "defaultValue": "true",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/flag",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/key",
+        },
+        {
+          "copied": false,
+          "defaultValue": "2",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/field",
+        },
+        {
+          "copied": false,
+          "defaultValue": ""s"",
+          "keys": null,
+          "misfits": [],
+          "path": "/s",
+        },
+        {
+          "copied": false,
+          "defaultValue": "[[1],[2]]",
+          "keys": [
+            "0",
+            "1",
+          ],
+          "misfits": [],
+          "path": "/rows",
+        },
+        {
+          "copied": false,
+          "defaultValue": "[1]",
+          "keys": [
+            "0",
+          ],
+          "misfits": [],
+          "path": "/rows/0",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/rows/0/0",
+        },
+        {
+          "copied": false,
+          "defaultValue": "[2]",
+          "keys": [
+            "0",
+          ],
+          "misfits": [],
+          "path": "/rows/1",
+        },
+        {
+          "copied": false,
+          "defaultValue": "2",
+          "keys": null,
+          "misfits": [],
+          "path": "/rows/1/0",
+        },
+      ],
+      "order": "[{"h":{"flag":true,"key":1,"field":2},"s":"s","rows":[[1],[2]]},{"h":{"flag":true,"key":1,"field":2},"s":"s","rows":[[1],[2]]}]",
+      "records": [],
+      "result": undefined,
+    },
+  ],
+  "reference": {
+    "compared": 2,
+    "outside": undefined,
+  },
+}
+`;
+
+exports[`same-value admission declines and the general path settles > derive 1`] = `
+{
+  "history": [
+    {
+      "delivered": [],
+      "errors": undefined,
+      "nodes": [
+        {
+          "copied": false,
+          "defaultValue": "{"h":{"flag":true,"key":1,"field":2},"s":"s","rows":[[1],[2]]}",
+          "keys": [
+            "h",
+            "s",
+            "rows",
+          ],
+          "misfits": [],
+          "path": "",
+        },
+        {
+          "copied": false,
+          "defaultValue": "{"flag":true,"key":1,"field":2}",
+          "keys": [
+            "flag",
+            "key",
+            "field",
+          ],
+          "misfits": [],
+          "path": "/h",
+        },
+        {
+          "copied": false,
+          "defaultValue": "true",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/flag",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/key",
+        },
+        {
+          "copied": false,
+          "defaultValue": "2",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/field",
+        },
+        {
+          "copied": false,
+          "defaultValue": ""s"",
+          "keys": null,
+          "misfits": [],
+          "path": "/s",
+        },
+        {
+          "copied": false,
+          "defaultValue": "[[1],[2]]",
+          "keys": [
+            "0",
+            "1",
+          ],
+          "misfits": [],
+          "path": "/rows",
+        },
+        {
+          "copied": false,
+          "defaultValue": "[1]",
+          "keys": [
+            "0",
+          ],
+          "misfits": [],
+          "path": "/rows/0",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/rows/0/0",
+        },
+        {
+          "copied": false,
+          "defaultValue": "[2]",
+          "keys": [
+            "0",
+          ],
+          "misfits": [],
+          "path": "/rows/1",
+        },
+        {
+          "copied": false,
+          "defaultValue": "2",
+          "keys": null,
+          "misfits": [],
+          "path": "/rows/1/0",
+        },
+      ],
+      "order": "[{"h":{"flag":true,"key":1,"field":2},"s":"s","rows":[[1],[2]]},{"h":{"flag":true,"key":1,"field":2},"s":"s","rows":[[1],[2]]}]",
+      "records": [],
+      "result": undefined,
+    },
+  ],
+  "reference": {
+    "compared": 2,
+    "outside": undefined,
+  },
+}
+`;
+
+exports[`same-value admission declines and the general path settles > expression 1`] = `
+{
+  "history": [
+    {
+      "delivered": [],
+      "errors": undefined,
+      "nodes": [
+        {
+          "copied": false,
+          "defaultValue": "{"h":{"flag":true,"key":1,"field":2},"s":"s","rows":[[1],[2]]}",
+          "keys": [
+            "h",
+            "s",
+            "rows",
+          ],
+          "misfits": [],
+          "path": "",
+        },
+        {
+          "copied": false,
+          "defaultValue": "{"flag":true,"key":1,"field":2}",
+          "keys": [
+            "flag",
+            "key",
+            "field",
+          ],
+          "misfits": [],
+          "path": "/h",
+        },
+        {
+          "copied": false,
+          "defaultValue": "true",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/flag",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/key",
+        },
+        {
+          "copied": false,
+          "defaultValue": "2",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/field",
+        },
+        {
+          "copied": false,
+          "defaultValue": ""s"",
+          "keys": null,
+          "misfits": [],
+          "path": "/s",
+        },
+        {
+          "copied": false,
+          "defaultValue": "[[1],[2]]",
+          "keys": [
+            "0",
+            "1",
+          ],
+          "misfits": [],
+          "path": "/rows",
+        },
+        {
+          "copied": false,
+          "defaultValue": "[1]",
+          "keys": [
+            "0",
+          ],
+          "misfits": [],
+          "path": "/rows/0",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/rows/0/0",
+        },
+        {
+          "copied": false,
+          "defaultValue": "[2]",
+          "keys": [
+            "0",
+          ],
+          "misfits": [],
+          "path": "/rows/1",
+        },
+        {
+          "copied": false,
+          "defaultValue": "2",
+          "keys": null,
+          "misfits": [],
+          "path": "/rows/1/0",
+        },
+      ],
+      "order": "[{"h":{"flag":true,"key":1,"field":2},"s":"s","rows":[[1],[2]]},{"h":{"flag":true,"key":1,"field":2},"s":"s","rows":[[1],[2]]}]",
+      "records": [],
+      "result": undefined,
+    },
+  ],
+  "reference": {
+    "compared": 0,
+    "outside": "readOnly",
+  },
+}
+`;
+
+exports[`same-value admission declines and the general path settles > gate 1`] = `
+{
+  "history": [
+    {
+      "delivered": [],
+      "errors": undefined,
+      "nodes": [
+        {
+          "copied": false,
+          "defaultValue": "{"h":{"flag":true,"key":1,"field":2},"s":"s","rows":[[1],[2]]}",
+          "keys": [
+            "h",
+            "s",
+            "rows",
+          ],
+          "misfits": [],
+          "path": "",
+        },
+        {
+          "copied": false,
+          "defaultValue": "{"flag":true,"key":1,"field":2}",
+          "keys": [
+            "flag",
+            "key",
+            "field",
+          ],
+          "misfits": [],
+          "path": "/h",
+        },
+        {
+          "copied": false,
+          "defaultValue": "true",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/flag",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/key",
+        },
+        {
+          "copied": false,
+          "defaultValue": "2",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/field",
+        },
+        {
+          "copied": false,
+          "defaultValue": ""s"",
+          "keys": null,
+          "misfits": [],
+          "path": "/s",
+        },
+        {
+          "copied": false,
+          "defaultValue": "[[1],[2]]",
+          "keys": [
+            "0",
+            "1",
+          ],
+          "misfits": [],
+          "path": "/rows",
+        },
+        {
+          "copied": false,
+          "defaultValue": "[1]",
+          "keys": [
+            "0",
+          ],
+          "misfits": [],
+          "path": "/rows/0",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/rows/0/0",
+        },
+        {
+          "copied": false,
+          "defaultValue": "[2]",
+          "keys": [
+            "0",
+          ],
+          "misfits": [],
+          "path": "/rows/1",
+        },
+        {
+          "copied": false,
+          "defaultValue": "2",
+          "keys": null,
+          "misfits": [],
+          "path": "/rows/1/0",
+        },
+      ],
+      "order": "[{"h":{"flag":true,"key":1,"field":2},"s":"s","rows":[[1],[2]]},{"h":{"flag":true,"key":1,"field":2},"s":"s","rows":[[1],[2]]}]",
+      "records": [],
+      "result": undefined,
+    },
+  ],
+  "reference": {
+    "compared": 2,
+    "outside": undefined,
+  },
+}
+`;
+
+exports[`same-value admission declines and the general path settles > ignored detached writes create no latent source and permit subsequent same-value admission 1`] = `
+{
+  "history": [
+    {
+      "delivered": [
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": {
+                    "a": {
+                      "rows": [
+                        [
+                          1,
+                        ],
+                      ],
+                      "v": 1,
+                    },
+                    "b": {
+                      "w": 2,
+                    },
+                  },
+                  "value": {
+                    "a": {
+                      "rows": [
+                        [
+                          1,
+                        ],
+                      ],
+                      "v": 1,
+                    },
+                    "b": {
+                      "w": 2,
+                    },
+                  },
+                },
+                "previous": {
+                  "outputValue": {
+                    "a": {
+                      "rows": [
+                        [
+                          1,
+                        ],
+                        [
+                          2,
+                        ],
+                      ],
+                      "v": 1,
+                    },
+                    "b": {
+                      "w": 2,
+                    },
+                  },
+                  "value": {
+                    "a": {
+                      "rows": [
+                        [
+                          1,
+                        ],
+                        [
+                          2,
+                        ],
+                      ],
+                      "v": 1,
+                    },
+                    "b": {
+                      "w": 2,
+                    },
+                  },
+                },
+              },
+            },
+            "type": 4,
+          },
+          "path": "",
+        },
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": {
+                    "rows": [
+                      [
+                        1,
+                      ],
+                    ],
+                    "v": 1,
+                  },
+                  "value": {
+                    "rows": [
+                      [
+                        1,
+                      ],
+                    ],
+                    "v": 1,
+                  },
+                },
+                "previous": {
+                  "outputValue": {
+                    "rows": [
+                      [
+                        1,
+                      ],
+                      [
+                        2,
+                      ],
+                    ],
+                    "v": 1,
+                  },
+                  "value": {
+                    "rows": [
+                      [
+                        1,
+                      ],
+                      [
+                        2,
+                      ],
+                    ],
+                    "v": 1,
+                  },
+                },
+              },
+            },
+            "type": 4,
+          },
+          "path": "/a",
+        },
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": [
+                    [
+                      1,
+                    ],
+                  ],
+                  "value": [
+                    [
+                      1,
+                    ],
+                  ],
+                },
+                "previous": {
+                  "outputValue": [
+                    [
+                      1,
+                    ],
+                    [
+                      2,
+                    ],
+                  ],
+                  "value": [
+                    [
+                      1,
+                    ],
+                    [
+                      2,
+                    ],
+                  ],
+                },
+              },
+            },
+            "type": 8324,
+          },
+          "path": "/a/rows",
+        },
+        {
+          "event": {
+            "payload": {
+              "64": [],
+            },
+            "type": 64,
+          },
+          "path": "",
+        },
+      ],
+      "errors": [],
+      "nodes": [
+        {
+          "copied": true,
+          "defaultValue": "{"a":{"v":1,"rows":[[1]]},"b":{"w":2}}",
+          "keys": [
+            "a",
+            "b",
+          ],
+          "misfits": [],
+          "path": "",
+        },
+        {
+          "copied": true,
+          "defaultValue": "{"v":1,"rows":[[1]]}",
+          "keys": [
+            "v",
+            "rows",
+          ],
+          "misfits": [],
+          "path": "/a",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/a/v",
+        },
+        {
+          "copied": true,
+          "defaultValue": "[[1]]",
+          "keys": [
+            "0",
+          ],
+          "misfits": [],
+          "path": "/a/rows",
+        },
+        {
+          "copied": false,
+          "defaultValue": "[1]",
+          "keys": [
+            "0",
+          ],
+          "misfits": [],
+          "path": "/a/rows/0",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/a/rows/0/0",
+        },
+        {
+          "copied": false,
+          "defaultValue": "{"w":2}",
+          "keys": [
+            "w",
+          ],
+          "misfits": [],
+          "path": "/b",
+        },
+        {
+          "copied": false,
+          "defaultValue": "2",
+          "keys": null,
+          "misfits": [],
+          "path": "/b/w",
+        },
+      ],
+      "order": "[{"a":{"v":1,"rows":[[1]]},"b":{"w":2}},{"a":{"v":1,"rows":[[1]]},"b":{"w":2}}]",
+      "records": [],
+      "result": [
+        2,
+      ],
+    },
+    {
+      "delivered": [],
+      "errors": [],
+      "nodes": [
+        {
+          "copied": false,
+          "defaultValue": "{"a":{"v":1,"rows":[[1]]},"b":{"w":2}}",
+          "keys": [
+            "a",
+            "b",
+          ],
+          "misfits": [],
+          "path": "",
+        },
+        {
+          "copied": false,
+          "defaultValue": "{"v":1,"rows":[[1]]}",
+          "keys": [
+            "v",
+            "rows",
+          ],
+          "misfits": [],
+          "path": "/a",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/a/v",
+        },
+        {
+          "copied": false,
+          "defaultValue": "[[1]]",
+          "keys": [
+            "0",
+          ],
+          "misfits": [],
+          "path": "/a/rows",
+        },
+        {
+          "copied": false,
+          "defaultValue": "[1]",
+          "keys": [
+            "0",
+          ],
+          "misfits": [],
+          "path": "/a/rows/0",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/a/rows/0/0",
+        },
+        {
+          "copied": false,
+          "defaultValue": "{"w":2}",
+          "keys": [
+            "w",
+          ],
+          "misfits": [],
+          "path": "/b",
+        },
+        {
+          "copied": false,
+          "defaultValue": "2",
+          "keys": null,
+          "misfits": [],
+          "path": "/b/w",
+        },
+      ],
+      "order": "[{"a":{"v":1,"rows":[[1]]},"b":{"w":2}},{"a":{"v":1,"rows":[[1]]},"b":{"w":2}}]",
+      "records": [
+        [
+          {
+            "code": "SCHEMA_FORM_WARNING.DETACHED_NODE_WRITE",
+            "details": {
+              "path": "/a/rows/1",
+            },
+            "level": "warning",
+            "message": "A write through a detached node reference has no effect",
+            "origin": "write",
+            "path": "/a/rows/1",
+          },
+        ],
+      ],
+      "result": 1,
+    },
+    {
+      "delivered": [
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": {
+                    "a": {
+                      "rows": [
+                        [
+                          1,
+                        ],
+                      ],
+                      "v": 1,
+                    },
+                    "b": {
+                      "w": 3,
+                    },
+                  },
+                  "value": {
+                    "a": {
+                      "rows": [
+                        [
+                          1,
+                        ],
+                      ],
+                      "v": 1,
+                    },
+                    "b": {
+                      "w": 3,
+                    },
+                  },
+                },
+                "previous": {
+                  "outputValue": {
+                    "a": {
+                      "rows": [
+                        [
+                          1,
+                        ],
+                      ],
+                      "v": 1,
+                    },
+                    "b": {
+                      "w": 2,
+                    },
+                  },
+                  "value": {
+                    "a": {
+                      "rows": [
+                        [
+                          1,
+                        ],
+                      ],
+                      "v": 1,
+                    },
+                    "b": {
+                      "w": 2,
+                    },
+                  },
+                },
+              },
+            },
+            "type": 4,
+          },
+          "path": "",
+        },
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": {
+                    "w": 3,
+                  },
+                  "value": {
+                    "w": 3,
+                  },
+                },
+                "previous": {
+                  "outputValue": {
+                    "w": 2,
+                  },
+                  "value": {
+                    "w": 2,
+                  },
+                },
+              },
+            },
+            "type": 4,
+          },
+          "path": "/b",
+        },
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": 3,
+                "previous": 2,
+              },
+            },
+            "type": 8196,
+          },
+          "path": "/b/w",
+        },
+      ],
+      "errors": [],
+      "nodes": [
+        {
+          "copied": true,
+          "defaultValue": "{"a":{"v":1,"rows":[[1]]},"b":{"w":2}}",
+          "keys": [
+            "a",
+            "b",
+          ],
+          "misfits": [],
+          "path": "",
+        },
+        {
+          "copied": false,
+          "defaultValue": "{"v":1,"rows":[[1]]}",
+          "keys": [
+            "v",
+            "rows",
+          ],
+          "misfits": [],
+          "path": "/a",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/a/v",
+        },
+        {
+          "copied": false,
+          "defaultValue": "[[1]]",
+          "keys": [
+            "0",
+          ],
+          "misfits": [],
+          "path": "/a/rows",
+        },
+        {
+          "copied": false,
+          "defaultValue": "[1]",
+          "keys": [
+            "0",
+          ],
+          "misfits": [],
+          "path": "/a/rows/0",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/a/rows/0/0",
+        },
+        {
+          "copied": true,
+          "defaultValue": "{"w":2}",
+          "keys": [
+            "w",
+          ],
+          "misfits": [],
+          "path": "/b",
+        },
+        {
+          "copied": true,
+          "defaultValue": "2",
+          "keys": null,
+          "misfits": [],
+          "path": "/b/w",
+        },
+      ],
+      "order": "[{"a":{"v":1,"rows":[[1]]},"b":{"w":3}},{"a":{"v":1,"rows":[[1]]},"b":{"w":3}}]",
+      "records": [],
+      "result": undefined,
+    },
+    {
+      "delivered": [],
+      "errors": [],
+      "nodes": [
+        {
+          "copied": false,
+          "defaultValue": "{"a":{"v":1,"rows":[[1]]},"b":{"w":2}}",
+          "keys": [
+            "a",
+            "b",
+          ],
+          "misfits": [],
+          "path": "",
+        },
+        {
+          "copied": false,
+          "defaultValue": "{"v":1,"rows":[[1]]}",
+          "keys": [
+            "v",
+            "rows",
+          ],
+          "misfits": [],
+          "path": "/a",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/a/v",
+        },
+        {
+          "copied": false,
+          "defaultValue": "[[1]]",
+          "keys": [
+            "0",
+          ],
+          "misfits": [],
+          "path": "/a/rows",
+        },
+        {
+          "copied": false,
+          "defaultValue": "[1]",
+          "keys": [
+            "0",
+          ],
+          "misfits": [],
+          "path": "/a/rows/0",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/a/rows/0/0",
+        },
+        {
+          "copied": false,
+          "defaultValue": "{"w":2}",
+          "keys": [
+            "w",
+          ],
+          "misfits": [],
+          "path": "/b",
+        },
+        {
+          "copied": false,
+          "defaultValue": "2",
+          "keys": null,
+          "misfits": [],
+          "path": "/b/w",
+        },
+      ],
+      "order": "[{"a":{"v":1,"rows":[[1]]},"b":{"w":3}},{"a":{"v":1,"rows":[[1]]},"b":{"w":3}}]",
+      "records": [],
+      "result": undefined,
+    },
+    {
+      "delivered": [],
+      "errors": [],
+      "nodes": [
+        {
+          "copied": false,
+          "defaultValue": "{"a":{"v":1,"rows":[[1]]},"b":{"w":2}}",
+          "keys": [
+            "a",
+            "b",
+          ],
+          "misfits": [],
+          "path": "",
+        },
+        {
+          "copied": false,
+          "defaultValue": "{"v":1,"rows":[[1]]}",
+          "keys": [
+            "v",
+            "rows",
+          ],
+          "misfits": [],
+          "path": "/a",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/a/v",
+        },
+        {
+          "copied": false,
+          "defaultValue": "[[1]]",
+          "keys": [
+            "0",
+          ],
+          "misfits": [],
+          "path": "/a/rows",
+        },
+        {
+          "copied": false,
+          "defaultValue": "[1]",
+          "keys": [
+            "0",
+          ],
+          "misfits": [],
+          "path": "/a/rows/0",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/a/rows/0/0",
+        },
+        {
+          "copied": false,
+          "defaultValue": "{"w":2}",
+          "keys": [
+            "w",
+          ],
+          "misfits": [],
+          "path": "/b",
+        },
+        {
+          "copied": false,
+          "defaultValue": "2",
+          "keys": null,
+          "misfits": [],
+          "path": "/b/w",
+        },
+      ],
+      "order": "[{"a":{"v":1,"rows":[[1]]},"b":{"w":3}},{"a":{"v":1,"rows":[[1]]},"b":{"w":3}}]",
+      "records": [],
+      "result": undefined,
+    },
+  ],
+  "reference": {
+    "compared": 5,
+    "outside": undefined,
+  },
+}
+`;
+
+exports[`same-value admission declines and the general path settles > watch 1`] = `
+{
+  "history": [
+    {
+      "delivered": [],
+      "errors": undefined,
+      "nodes": [
+        {
+          "copied": false,
+          "defaultValue": "{"h":{"flag":true,"key":1,"field":2},"s":"s","rows":[[1],[2]]}",
+          "keys": [
+            "h",
+            "s",
+            "rows",
+          ],
+          "misfits": [],
+          "path": "",
+        },
+        {
+          "copied": false,
+          "defaultValue": "{"flag":true,"key":1,"field":2}",
+          "keys": [
+            "flag",
+            "key",
+            "field",
+          ],
+          "misfits": [],
+          "path": "/h",
+        },
+        {
+          "copied": false,
+          "defaultValue": "true",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/flag",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/key",
+        },
+        {
+          "copied": false,
+          "defaultValue": "2",
+          "keys": null,
+          "misfits": [],
+          "path": "/h/field",
+        },
+        {
+          "copied": false,
+          "defaultValue": ""s"",
+          "keys": null,
+          "misfits": [],
+          "path": "/s",
+        },
+        {
+          "copied": false,
+          "defaultValue": "[[1],[2]]",
+          "keys": [
+            "0",
+            "1",
+          ],
+          "misfits": [],
+          "path": "/rows",
+        },
+        {
+          "copied": false,
+          "defaultValue": "[1]",
+          "keys": [
+            "0",
+          ],
+          "misfits": [],
+          "path": "/rows/0",
+        },
+        {
+          "copied": false,
+          "defaultValue": "1",
+          "keys": null,
+          "misfits": [],
+          "path": "/rows/0/0",
+        },
+        {
+          "copied": false,
+          "defaultValue": "[2]",
+          "keys": [
+            "0",
+          ],
+          "misfits": [],
+          "path": "/rows/1",
+        },
+        {
+          "copied": false,
+          "defaultValue": "2",
+          "keys": null,
+          "misfits": [],
+          "path": "/rows/1/0",
+        },
+      ],
+      "order": "[{"h":{"flag":true,"key":1,"field":2},"s":"s","rows":[[1],[2]]},{"h":{"flag":true,"key":1,"field":2},"s":"s","rows":[[1],[2]]}]",
+      "records": [],
+      "result": undefined,
+    },
+  ],
+  "reference": {
+    "compared": 2,
+    "outside": undefined,
+  },
+}
+`;
