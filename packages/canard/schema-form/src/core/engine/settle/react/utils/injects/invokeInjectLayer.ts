@@ -13,12 +13,13 @@ import type {
 import { invokeInject } from './invokeInject';
 
 /**
- * Evaluate the already charged handlers in their merge order.
+ * Invoke every already charged handler, then apply the returns in merge order.
  * @param firing - Ordered attached rules approved for this layer.
  * @param fields - Immutable field readings shared by the layer.
  * @param run - Optional mounted guard around an individual invocation.
  * @param apply - Capability that admits and installs a single firing's writes.
  * @returns Every normalized entry and one outcome per evaluation.
+ * @throws What `apply` throws, after every handler of the layer was invoked.
  */
 export function invokeInjectLayer(
   firing: readonly InjectAttachment[],
@@ -30,12 +31,15 @@ export function invokeInjectLayer(
   const evaluations: InjectReturns['evaluations'][number][] = [];
   const refusedWrites: NonNullable<InjectReturns['refusedWrites']>[number][] =
     [];
-  for (const attachment of firing) {
+  const invoked = firing.map((attachment) => {
     const invoke = () =>
       invokeInject(attachment, fields.get(attachment.rule.instance)?.output);
-    const { result, refusedPath } = run
-      ? run(invoke)
-      : { result: invoke(), refusedPath: undefined };
+    return {
+      attachment,
+      ...(run ? run(invoke) : { result: invoke(), refusedPath: undefined }),
+    };
+  });
+  for (const { attachment, result, refusedPath } of invoked) {
     const { rule, context } = attachment;
     if (refusedPath !== undefined) {
       refusedWrites.push({ rule, path: refusedPath });

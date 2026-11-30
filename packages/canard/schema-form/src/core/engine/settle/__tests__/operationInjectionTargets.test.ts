@@ -12,6 +12,7 @@ import { compareOperationReports } from './fixtures/compareOperationReports';
 import { operationInput } from './fixtures/operationInput';
 
 it('ends the operation without a commit when a handler writes a non-tuple to a virtual group', () => {
+  const calls: unknown[] = [];
   const schema = {
     type: 'object',
     properties: {
@@ -22,6 +23,16 @@ it('ends the operation without a commit when a handler writes a non-tuple to a v
         controls: {
           injectTo: (value: unknown) =>
             value === true ? { '/pair': null } : undefined,
+        },
+      },
+      later: {
+        type: 'boolean',
+        controls: {
+          derived: '../trigger',
+          injectTo: (value: unknown) => {
+            calls.push(value);
+            return undefined;
+          },
         },
       },
     },
@@ -53,12 +64,15 @@ it('ends the operation without a commit when a handler writes a non-tuple to a v
   };
   const baseline = state.baseline;
   const sources = [...state.sources.values()];
+  calls.length = 0;
   expect(code(() => step(schema, loaded.state, trigger))).toBe(
     FormErrorCode.InvalidVirtualNodeValues,
   );
+  const referenceCalls = calls.splice(0);
   expect(code(() => settle(state, operationInput(trigger)))).toBe(
     FormErrorCode.InvalidVirtualNodeValues,
   );
+  expect(calls).toEqual(referenceCalls);
   expect(state.baseline).toBe(baseline);
   expect([...state.sources.values()]).toEqual(sources);
   const next = { path: '/left', value: 'x' };
