@@ -1,0 +1,51 @@
+import { expect, it } from 'vitest';
+
+import { play } from '../../../__tests__/step-reference/play';
+import { solve } from '../solve';
+import { makeSolveInput } from './makeSolveInput';
+
+it('binds the field address and complete handler metadata independently of the rule address', () => {
+  const contexts: unknown[] = [];
+  const schema = {
+    type: 'object',
+    properties: {
+      box: {
+        type: 'object',
+        properties: {
+          write: {
+            type: 'string',
+            controls: { injectTo: () => ({ '/target': 'returned' }) },
+          },
+          read: {
+            type: ['string', 'number'],
+            controls: {
+              injectTo: (_value: unknown, context: unknown) => {
+                contexts.push(context);
+              },
+            },
+          },
+        },
+        allOf: [
+          {
+            controls: { active: true },
+            properties: { read: { type: 'number', minimum: 1 } },
+          },
+        ],
+      },
+      target: { type: 'string' },
+    },
+  };
+  const input = { box: { write: 'start', read: '3' } };
+  play(schema, input);
+  expect(contexts).toHaveLength(1);
+
+  const result = solve(makeSolveInput(schema, input));
+  if (result.kind !== 'solved') throw Error('Expected a complete solution');
+  const attachment = result.view.injects.find(
+    ({ context }) => context.dataPath === '/box/read',
+  );
+  expect(attachment?.rule.schemaPath).toBe(
+    '#/properties/box/properties/read/controls/injectTo',
+  );
+  expect(attachment?.context).toEqual(contexts[0]);
+});

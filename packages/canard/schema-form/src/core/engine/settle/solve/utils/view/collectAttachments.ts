@@ -46,7 +46,7 @@ export const collectAttachments = (
           preorder: declaration.id,
           arrayPositions,
           handler,
-          context: { ...reading.context, schemaPath },
+          context: reading.context,
         });
     }
     const reset = readSelectedControl([declaration], 'resetInteraction');

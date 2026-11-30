@@ -7,7 +7,6 @@ import { mergeEffectiveSchema } from '../../../../blueprint';
 import type { BlueprintChildEntry, BlueprintNode } from '../../../../blueprint';
 import type { FieldPath } from '../../../types/address';
 import type { ModelValue } from '../../../types/modelData';
-import type { HandlerContext } from '../../../types/solvedState';
 import type { FieldSource } from '../../../types/sourceState';
 import type { FormulaOrigin } from '../../types/arrayProjection';
 import type { BoundDeclaration } from '../../types/boundDeclaration';
@@ -30,6 +29,7 @@ import { assembleObject } from './assembleObject';
 import { interpretFieldSource } from './interpretFieldSource';
 import { projectValue } from './projectValue';
 import { readArrayBindings } from './readArrayBindings';
+import { readHandlerSchema } from './readHandlerSchema';
 import { readRecursiveDemand } from './readRecursiveDemand';
 import { readVirtualTuples } from './readVirtualTuples';
 
@@ -102,14 +102,6 @@ export const projectField = (
   );
   const types = readSelectedTypes(template, effective);
   const choices = readSelectedOptions(selected);
-  const effectiveSchema = effective.schema;
-  const schema =
-    typeof effectiveSchema === 'boolean' ||
-    isPlainObject<Exclude<HandlerContext['jsonSchema'], boolean>>(
-      effectiveSchema,
-    )
-      ? effectiveSchema
-      : {};
   const computed = state.computed.get(source.slot);
   const applied =
     isLive &&
@@ -263,7 +255,9 @@ export const projectField = (
         : raw,
     held,
     schemaPath: template.schemaPath,
-    schema,
+    get schema() {
+      return readHandlerSchema(template, declarations, selected, types);
+    },
     children: isObjectBranch ? readVirtualTuples(children) : children,
     value,
     output,
