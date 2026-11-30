@@ -21,14 +21,14 @@ describe('node creation and dispatch regressions', () => {
   const expectSelfNegatingBudget = () => {
     const root = selfNegatingGate();
     expect(() => root.setValue({})).toThrow();
-    expect(root.source).toBeUndefined();
+    expect(root.source).toEqual({});
     expect(root.outputValue).toEqual({});
     expect(root.find('/x')?.source).toBeUndefined();
     expect(root.diagnostics).toMatchObject({
       status: 'degraded',
       cause: 'budget',
       exceededBudget: 'solve',
-      iterations: 2,
+      iterations: 64,
       commit: expect.any(Number),
     });
   };

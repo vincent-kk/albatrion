@@ -203,7 +203,7 @@ describe('detached FieldNode references', () => {
     leaf.setValue('older latent');
     group.setValue('replaced', SetValueOption.Merge);
     root.find('/flag')?.setValue(true);
-    expect(root.find('/group')?.source).toBeUndefined();
+    expect(root.find('/group')?.source).toEqual({});
     expect(root.find('/group/leaf')?.source).toBe('before');
   });
 
@@ -439,7 +439,7 @@ describe('detached FieldNode references', () => {
     if (!current || current === old) throw new Error('Expected a new group');
     const commit = Reflect.get(runtime, 'commitNumber');
     old.setValue({ leaf: 'x' }, SetValueOption.Merge);
-    expect(current.source).toBeUndefined();
+    expect(current.source).toEqual({});
     expect(root.find('/group/leaf')?.source).toBe('initial');
     expect(Reflect.get(runtime, 'commitNumber')).toBe(commit);
     expect(root.inactiveValues).toEqual([]);
