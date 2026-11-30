@@ -122,7 +122,9 @@ describe('shared declaration conflicts', () => {
     expect(effective?.hasTypeConflict).toBe(conflict);
     if (types) {
       const schema = effective?.schema;
-      expect(schema ? [schema.type].flat() : []).toEqual(types);
+      expect(
+        schema && typeof schema === 'object' ? [schema.type].flat() : [],
+      ).toEqual(types);
     }
   });
 
