@@ -98,6 +98,11 @@ export function solveLayout(
  */
 function repeats(field: Field, items: Template): boolean {
   for (let owner: Field | undefined = field; owner; owner = owner.parent)
-    if (owner.template === items) return true;
+    if (
+      owner.template === items ||
+      (items.recursionKey !== undefined &&
+        items.recursionKey === owner.template.recursionKey)
+    )
+      return true;
   return false;
 }

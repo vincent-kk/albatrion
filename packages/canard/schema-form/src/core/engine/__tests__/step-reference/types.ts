@@ -153,6 +153,8 @@ export interface Gate {
 
 /** Schema identity shared by every runtime occurrence of the same declaration. */
 export interface Template {
+  /** Authored structural repetition detected independently of its relative guards. */
+  recursionKey?: string;
   /** Authored schema whose metadata is carried into solved readings. */
   schema: Schema;
   /** Pointer fragment locating the field's authored schema. */

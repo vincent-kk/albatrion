@@ -37,6 +37,9 @@ interface NumberedDeclaration {
   assign: () => void;
 }
 
+/** Kind of parent edge contributing one step to a relative condition coordinate. */
+type FrameEdge = 'property' | 'item' | 'prefix' | 'virtual';
+
 /** Data edge at which one child's declarations are gathered. */
 type ChildName = string | typeof REPEATED_ITEM;
 
@@ -51,7 +54,7 @@ export function compileSchema(
   conditionProvider: ConditionProvider = compileCondition,
 ): CompiledTemplate {
   const numbered: NumberedDeclaration[] = [];
-  const building = new Map<string, CompiledTemplate>();
+  const deferred = new WeakSet<CompiledTemplate>();
   let isRecursive = false;
   let hasItemFolds = false;
   let hasTerminals = false;
@@ -71,13 +74,19 @@ export function compileSchema(
     ],
     0,
   );
-  numbered.sort((a, b) => comparePosition(a.rank, b.rank));
-  for (const { assign } of numbered) assign();
+  assignDeclarations();
   if (isRecursive) root.isRecursive = true;
   if (hasItemFolds) root.hasItemFolds = true;
   if (hasTerminals) root.hasTerminals = true;
-  bindWatches(root);
+  bindWatches(root, deferred);
   return root;
+
+  /** Assign every newly materialized declaration in authored order. */
+  function assignDeclarations(): void {
+    const pending = numbered.splice(0);
+    pending.sort((a, b) => comparePosition(a.rank, b.rank));
+    for (const { assign } of pending) assign();
+  }
 
   /**
    * Collect every schema contribution to one occurrence before binding children.
@@ -86,6 +95,8 @@ export function compileSchema(
    * @param parent - Immediate owner of this field's gate bindings.
    * @param known - Conditions already guaranteed by the admission of an enclosing field.
    * @param isItem - This is a repeated or fixed positional item place.
+   * @param ancestors - Templates and authored shapes active on this structural chain.
+   * @param edges - Edge kinds from the root through this target.
    * @returns A template reused for occurrences at the same compiled edge.
    */
   function build(
@@ -94,9 +105,20 @@ export function compileSchema(
     parent?: CompiledTemplate,
     known: readonly ScopedCondition[] = [],
     isItem = false,
+    ancestors = {
+      templates: new Map<string, CompiledTemplate>(),
+      shapes: new Set<string>(),
+    },
+    edges: readonly FrameEdge[] = [],
   ): CompiledTemplate {
-    const key = JSON.stringify(inputs.map(({ schemaPath }) => schemaPath));
-    const recursive = building.get(key);
+    const shape = JSON.stringify(inputs.map(({ schemaPath }) => schemaPath));
+    const key = JSON.stringify([
+      shape,
+      inputs.map(({ conditions }) =>
+        conditions.map((gate) => relativeCondition(gate, edges)),
+      ),
+    ]);
+    const recursive = ancestors.templates.get(key);
     if (recursive) {
       isRecursive = true;
       return recursive;
@@ -120,7 +142,9 @@ export function compileSchema(
       gates: [],
       declarations,
     };
-    building.set(key, template);
+    const recurring = ancestors.shapes.has(shape);
+    Object.defineProperty(template, 'recursionKey', { value: shape });
+    if (recurring) isRecursive = true;
     const source = declarations.find((entry) => !entry.controlGroup);
     if (!source) throw new OutsideReferenceError('properties');
     template.schema = source.schema;
@@ -209,134 +233,202 @@ export function compileSchema(
 
     if (template.isTerminal) {
       hasTerminals = true;
-      building.delete(key);
       return template;
     }
-    const common =
-      shapes[0]?.conditions.filter((condition) =>
-        shapes.every(({ conditions }) => conditions.includes(condition)),
-      ) ?? [];
-    const childKnown = declarations.some((entry) => entry.reference)
-      ? [...known, ...common]
-      : known;
-    const properties = new Map<ChildName, SchemaDeclaration[]>();
-    const tuple = new Map<number, SchemaDeclaration[]>();
-    const tailInputs: {
-      firstIndex: number;
-      inputs: SchemaDeclaration[];
-    }[] = [];
-    for (const declaration of declarations) {
-      if (declaration.controlGroup) continue;
-      for (const [index, [key, child]] of Object.entries(
-        schemaRecord(declaration.schema.properties ?? {}, 'properties'),
-      ).entries()) {
-        const inputs = properties.get(key) ?? [];
-        properties.set(key, inputs);
-        const group = fragmentControls(declaration, depth);
-        if (group) inputs.push(group);
-        const input = childInput(declaration, 'properties', index, key, child);
-        const discriminator = input.conditions.findIndex(
-          (condition) =>
-            condition.depth === depth && condition.discriminatorName === key,
-        );
-        if (discriminator >= 0) {
-          inputs.push(input, {
-            ...input,
-            conditions: input.conditions.slice(0, discriminator),
-            declarationOnly: true,
-          });
-        } else inputs.push(input);
-      }
-      const { prefixItems, items, additionalItems } = declaration.schema;
-      const positions =
-        prefixItems ?? (Array.isArray(items) ? items : undefined);
-      if (positions !== undefined) {
-        if (!Array.isArray(positions))
-          throw new OutsideReferenceError('prefixItems');
-        const keyword = prefixItems === undefined ? 'items' : 'prefixItems';
-        positions.forEach((child, index) => {
-          const inputs = tuple.get(index) ?? [];
+    const scope = recurring
+      ? {
+          templates: new Map(ancestors.templates),
+          shapes: new Set(ancestors.shapes),
+        }
+      : ancestors;
+    if (recurring) {
+      deferred.add(template);
+      for (const name of ['properties', 'prefixItems', 'items'] as const)
+        Object.defineProperty(template, name, {
+          configurable: true,
+          get() {
+            const properties = new Map<string, CompiledTemplate>();
+            Object.defineProperty(template, 'properties', {
+              configurable: true,
+              enumerable: true,
+              writable: true,
+              value: properties,
+            });
+            delete template.prefixItems;
+            delete template.items;
+            deferred.delete(template);
+            populate();
+            assignDeclarations();
+            bindWatches(template, deferred);
+            return template[name];
+          },
+        });
+    } else populate();
+    return template;
+
+    /** Compile children while retaining the ancestor keys that this edge can return to. */
+    function populate(): void {
+      scope.templates.set(key, template);
+      scope.shapes.add(shape);
+      const common =
+        shapes[0]?.conditions.filter((condition) =>
+          shapes.every(({ conditions }) => conditions.includes(condition)),
+        ) ?? [];
+      const childKnown = declarations.some((entry) => entry.reference)
+        ? [...known, ...common]
+        : known;
+      const properties = new Map<ChildName, SchemaDeclaration[]>();
+      const tuple = new Map<number, SchemaDeclaration[]>();
+      const tailInputs: {
+        firstIndex: number;
+        inputs: SchemaDeclaration[];
+      }[] = [];
+      for (const declaration of declarations) {
+        if (declaration.controlGroup) continue;
+        for (const [index, [key, child]] of Object.entries(
+          schemaRecord(declaration.schema.properties ?? {}, 'properties'),
+        ).entries()) {
+          const inputs = properties.get(key) ?? [];
+          properties.set(key, inputs);
           const group = fragmentControls(declaration, depth);
           if (group) inputs.push(group);
-          inputs.push(
-            childInput(declaration, keyword, index, String(index), child),
+          const input = childInput(
+            declaration,
+            'properties',
+            index,
+            key,
+            child,
           );
-          tuple.set(index, inputs);
-        });
+          const discriminator = input.conditions.findIndex(
+            (condition) =>
+              condition.depth === depth && condition.discriminatorName === key,
+          );
+          if (discriminator >= 0) {
+            inputs.push(input, {
+              ...input,
+              conditions: input.conditions.slice(0, discriminator),
+              declarationOnly: true,
+            });
+          } else inputs.push(input);
+        }
+        const { prefixItems, items, additionalItems } = declaration.schema;
+        const positions =
+          prefixItems ?? (Array.isArray(items) ? items : undefined);
+        if (positions !== undefined) {
+          if (!Array.isArray(positions))
+            throw new OutsideReferenceError('prefixItems');
+          const keyword = prefixItems === undefined ? 'items' : 'prefixItems';
+          positions.forEach((child, index) => {
+            const inputs = tuple.get(index) ?? [];
+            const group = fragmentControls(declaration, depth);
+            if (group) inputs.push(group);
+            inputs.push(
+              childInput(declaration, keyword, index, String(index), child),
+            );
+            tuple.set(index, inputs);
+          });
+        }
+        const tail = Array.isArray(items) && prefixItems === undefined;
+        const wildcard = tail ? additionalItems : items;
+        if (
+          wildcard !== undefined &&
+          typeof wildcard !== 'boolean' &&
+          !Array.isArray(wildcard)
+        ) {
+          const group = fragmentControls(declaration, depth);
+          const declared: SchemaDeclaration[] = group ? [group] : [];
+          declared.push({
+            schema: schemaRecord(wildcard, tail ? 'additionalItems' : 'items'),
+            schemaPath: append(
+              declaration.schemaPath,
+              tail ? 'additionalItems' : 'items',
+            ),
+            rank: [
+              ...declaration.rank,
+              0,
+              tail && Array.isArray(items) ? items.length : 0,
+            ],
+            conditions: declaration.conditions,
+            declarationOnly: declaration.declarationOnly,
+          });
+          tailInputs.push({
+            firstIndex: positions?.length ?? 0,
+            inputs: declared,
+          });
+          properties.set(REPEATED_ITEM, [
+            ...(properties.get(REPEATED_ITEM) ?? []),
+            ...declared,
+          ]);
+        }
       }
-      const tail = Array.isArray(items) && prefixItems === undefined;
-      const wildcard = tail ? additionalItems : items;
-      if (
-        wildcard !== undefined &&
-        typeof wildcard !== 'boolean' &&
-        !Array.isArray(wildcard)
-      ) {
-        const group = fragmentControls(declaration, depth);
-        const declared: SchemaDeclaration[] = group ? [group] : [];
-        declared.push({
-          schema: schemaRecord(wildcard, tail ? 'additionalItems' : 'items'),
-          schemaPath: append(
-            declaration.schemaPath,
-            tail ? 'additionalItems' : 'items',
-          ),
-          rank: [
-            ...declaration.rank,
-            0,
-            tail && Array.isArray(items) ? items.length : 0,
-          ],
-          conditions: declaration.conditions,
-          declarationOnly: declaration.declarationOnly,
-        });
-        tailInputs.push({
-          firstIndex: positions?.length ?? 0,
-          inputs: declared,
-        });
-        properties.set(REPEATED_ITEM, [
-          ...(properties.get(REPEATED_ITEM) ?? []),
-          ...declared,
-        ]);
-      }
-    }
-    for (const declaration of declarations)
-      bindFields(declaration, properties, depth);
-    const groups = readVirtualGroups(
-      template,
-      [...properties.keys()].filter((key) => typeof key === 'string'),
-      depth,
-    );
-    const virtualViews = groups.map(({ name, schema, members, input }) => {
-      const view = build([input], depth + 1, template);
-      view.schema = schema;
-      view.virtualMembers = members;
-      return { name, view };
-    });
-    bindVirtualMembers(groups, properties);
-    for (const [key, inputs] of properties) {
-      const child = build(
-        inputs,
-        depth + 1,
+      for (const declaration of declarations)
+        bindFields(declaration, properties, depth);
+      const groups = readVirtualGroups(
         template,
-        childKnown,
-        key === REPEATED_ITEM,
+        [...properties.keys()].filter((key) => typeof key === 'string'),
+        depth,
       );
-      if (key === REPEATED_ITEM) template.items = child;
-      else template.properties.set(key, child);
+      const virtualViews = groups.map(({ name, schema, members, input }) => {
+        const view = build([input], depth + 1, template, [], false, scope, [
+          ...edges,
+          'virtual',
+        ]);
+        view.schema = schema;
+        view.virtualMembers = members;
+        return { name, view };
+      });
+      bindVirtualMembers(groups, properties);
+      for (const [key, inputs] of properties) {
+        const child = build(
+          inputs,
+          depth + 1,
+          template,
+          childKnown,
+          key === REPEATED_ITEM,
+          scope,
+          [...edges, key === REPEATED_ITEM ? 'item' : 'property'],
+        );
+        if (key === REPEATED_ITEM) template.items = child;
+        else template.properties.set(key, child);
+      }
+      for (const { name, view } of virtualViews)
+        template.properties.set(name, view);
+      if (tuple.size) {
+        if (template.properties.size)
+          throw new OutsideReferenceError('prefixItems');
+        template.prefixItems = [...tuple]
+          .sort(([a], [b]) => a - b)
+          .map(([index, inputs]) => {
+            for (const { firstIndex, inputs: declared } of tailInputs)
+              if (index >= firstIndex) inputs.push(...declared);
+            return build(inputs, depth + 1, template, childKnown, true, scope, [
+              ...edges,
+              'prefix',
+            ]);
+          });
+      }
+      scope.templates.delete(key);
+      if (!recurring) scope.shapes.delete(shape);
     }
-    for (const { name, view } of virtualViews)
-      template.properties.set(name, view);
-    if (tuple.size) {
-      if (template.properties.size)
-        throw new OutsideReferenceError('prefixItems');
-      template.prefixItems = [...tuple]
-        .sort(([a], [b]) => a - b)
-        .map(([index, inputs]) => {
-          for (const { firstIndex, inputs: declared } of tailInputs)
-            if (index >= firstIndex) inputs.push(...declared);
-          return build(inputs, depth + 1, template, childKnown, true);
-        });
-    }
-    building.delete(key);
-    return template;
+  }
+
+  /**
+   * Encode one condition relative to its target, including the owner prerequisites.
+   * @param gate - Authored condition scoped to an occurrence.
+   * @param edges - Edge kinds from the root through this target.
+   * @returns The clause and its relative host.
+   */
+  function relativeCondition(
+    gate: ScopedCondition,
+    edges: readonly FrameEdge[],
+  ): unknown {
+    return [
+      gate.kind,
+      gate.schemaPath,
+      gate.isNegated === true,
+      edges.slice(gate.depth),
+      gate.appliesWhen?.map((parent) => relativeCondition(parent, edges)),
+    ];
   }
 
   /**

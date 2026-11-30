@@ -22,7 +22,7 @@ export function createSlot(
   lineage: Lineage,
   target?: Slot,
 ): Slot {
-  const parents = new Set<Template>();
+  const parents = new Set<Template | string>();
   return populate(template, target);
 
   /**
@@ -40,12 +40,13 @@ export function createSlot(
       children: new Map(),
       lineage,
     };
-    if (parents.has(shape)) {
+    const key = shape.recursionKey ?? shape;
+    if (parents.has(key)) {
       slot.pendingChildren = true;
       return slot;
     }
     delete slot.pendingChildren;
-    parents.add(shape);
+    parents.add(key);
     if (shape.properties.size > 0 && isArrayTemplate(shape))
       slot.itemChildren ??= new Map();
     for (const [name, child] of shape.properties)
@@ -55,7 +56,7 @@ export function createSlot(
       const name = String(index);
       if (!items.has(name)) items.set(name, populate(item));
     });
-    parents.delete(shape);
+    parents.delete(key);
     return slot;
   }
 }

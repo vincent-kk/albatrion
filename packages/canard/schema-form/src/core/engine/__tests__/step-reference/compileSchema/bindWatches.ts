@@ -2,9 +2,13 @@ import type { Template } from '../types';
 
 /**
  * Subscribe potential derived declarations to their target's authored watches.
- * @param root - Fully bound template graph, which may share recursive nodes.
+ * @param root - Template graph, which may share recursive nodes.
+ * @param deferred - Templates whose children must not be traversed before demand.
  */
-export function bindWatches(root: Template): void {
+export function bindWatches(
+  root: Template,
+  deferred?: WeakSet<Template>,
+): void {
   const visited = new Set<Template>();
   visit(root);
 
@@ -35,6 +39,7 @@ export function bindWatches(root: Template): void {
               ? [...derived.expression.paths, ...new Set(watches)]
               : new Set([...derived.expression.paths, ...watches])),
           ];
+    if (deferred?.has(template)) return;
     for (const child of template.properties.values()) visit(child);
     for (const child of template.prefixItems ?? []) visit(child);
     if (template.items) visit(template.items);
