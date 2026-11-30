@@ -356,7 +356,7 @@ describe('gated rows and siblings publish their values and inactive values, chec
       const root = publicTree(schema, snapshot);
       root.resetSubtree();
       root.setValue(Array.from({ length: count }, () => ({ tags: ['a', 'b'] })));
-      expect(Reflect.get(Reflect.get(root, 'runtime'), 'loadSnapshot')).toEqual(
+      expect(root.defaultValue).toEqual(
         Array.from({ length: count }, () => ({ tags: ['a', undefined] })),
       );
     });

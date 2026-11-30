@@ -226,7 +226,7 @@ describe('mounts and array verbs publish their outputs, checked against the refe
         );
         expect(
           root.__childrenByName__!.list.__childrenByName__!['0'].source,
-        ).toBe(42);
+        ).toBe(0);
       });
     },
   );

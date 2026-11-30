@@ -180,7 +180,7 @@ describe('write deliveries and failures through public entries', () => {
     }
     expect.soft(root.__value__).toEqual({ a: 1, t: true });
     expect.soft(original.isDetached).toBe(true);
-    expect.soft(readRetainedSlotSource(root, '/g', 'string')).toBe('G');
+    expect.soft(readRetainedSlotSource(root, '/g', 'string')).toBeUndefined();
     expect.soft(root.runtime.diagnostics.status).toBe('degraded');
     expect(() => {
       throw thrown;

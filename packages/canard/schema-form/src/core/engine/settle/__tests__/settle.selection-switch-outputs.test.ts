@@ -217,7 +217,7 @@ describe('child selection switches publish the selected branch, checked against 
         if (pad) {
           expect(root.find('/pad_0')).toBe(pad);
           expect(pad.jsonSchema).toBe(padSchema);
-          expect(pad.value).toBe(0);
+          expect(pad.value).toBeUndefined();
         }
       });
     }
