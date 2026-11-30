@@ -48,7 +48,7 @@ export type BudgetFailure =
       readonly path: FieldPath;
     }
   | {
-      /** The first attempted 51st charge for an occurrence's lineage. */
+      /** The first attempted 65th charge for an occurrence's lineage. */
       readonly kind: 'lineage';
       /** Repeated authored declaration and the involved lifetimes. */
       readonly members: readonly (RuleInstance & {

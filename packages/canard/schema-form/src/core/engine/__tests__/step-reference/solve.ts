@@ -375,7 +375,7 @@ export function solve(
    * Charge the first evaluation and every change of a loop member's input tuple.
    * @param index - Identity in the running loop.
    * @param inputs - Complete state read by this member.
-   * @returns Whether this is its 51st charged evaluation.
+   * @returns Whether this is its 65th charged evaluation.
    */
   function exceeded(index: number, inputs: Value[]): boolean {
     const rule = rules[index];
