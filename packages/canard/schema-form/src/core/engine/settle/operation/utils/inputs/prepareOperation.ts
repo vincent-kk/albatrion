@@ -8,6 +8,7 @@ import { isModelValue } from '../../../utils/readings/isModelValue';
 import { isWithinPath } from '../../../utils/readings/isWithinPath';
 import { readPathValue } from '../../../utils/readings/readPathValue';
 import { StoreOverlay } from '../../../utils/sources/StoreOverlay';
+import { markItemInput } from '../../../utils/sources/markItemInput';
 import { callerWrite } from '../../../utils/writes/callerWrite';
 import { copyCallerInput } from '../../../utils/writes/copyCallerInput';
 import { planArrayWrites } from '../arrays/planArrayWrites';
@@ -112,16 +113,25 @@ export function prepareOperation(
   }
   for (const source of state.sources.values()) {
     if (!scopes.some((scope) => isWithinPath(scope, source.path))) continue;
-    if (input.kind === 'load' || source.instance === undefined)
+    if (input.kind === 'load' || source.instance === undefined) {
       sources.set(source.slot, undefined);
-    else
-      sources.set(source.slot, {
-        ...source,
+      continue;
+    }
+    const { isCurrentItemFold: _current, ...unbound } = source;
+    const parent =
+      source.parentSlot === undefined
+        ? undefined
+        : state.sources.get(source.parentSlot);
+    sources.set(
+      source.slot,
+      markItemInput(parent && state.blueprint.nodes[parent.template], {
+        ...unbound,
         value: undefined,
         rawContainer: undefined,
         object: undefined,
         array: undefined,
-      });
+      }),
+    );
   }
   const load: LoadProtection = {
     scopes,
