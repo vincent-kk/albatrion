@@ -3,19 +3,19 @@ import { expect, it } from 'vitest';
 import { startSceneRun } from '@/schema-form/core/__tests__/boundary-scenes/fixtures/utils/startSceneRun';
 import { isArrayNode } from '@/schema-form/core/surface';
 
-it('reads the last commit before queued value writes are flushed', () => {
+it('reads the preceding completed write inside the batch', () => {
   const { root } = startSceneRun(
     { schema: { type: 'object', properties: { a: { type: 'number' } } } },
     { a: 0 },
   );
   root.batch(() => {
     root.find('/a')?.setValue(1);
-    expect(root.find('/a')?.value).toBe(0);
+    expect(root.find('/a')?.value).toBe(1);
   });
   expect(root.find('/a')?.value).toBe(1);
 });
 
-it('composes writes to a handler source before settling a batch', () => {
+it('keeps the reaction to an intermediate handler input during a batch', () => {
   const { root } = startSceneRun(
     {
       schema: {
@@ -39,10 +39,10 @@ it('composes writes to a handler source before settling a batch', () => {
     root.find('/a')?.setValue(1);
     root.find('/a')?.setValue(0);
   });
-  expect(root.outputValue).toEqual({ a: 0, b: 0 });
+  expect(root.outputValue).toEqual({ a: 0, b: 7 });
 });
 
-it('arranges a pushed item immediately but queues writes into that item', () => {
+it('reads edits to a pushed item immediately inside the batch', () => {
   const { root } = startSceneRun(
     { schema: { type: 'array', items: { type: 'number' } } },
     [0],
@@ -52,7 +52,7 @@ it('arranges a pushed item immediately but queues writes into that item', () => 
     root.push(1);
     expect(root.find('/1')?.value).toBe(1);
     root.find('/1')?.setValue(2);
-    expect(root.find('/1')?.value).toBe(1);
+    expect(root.find('/1')?.value).toBe(2);
   });
   expect(root.outputValue).toEqual([0, 2]);
 });
