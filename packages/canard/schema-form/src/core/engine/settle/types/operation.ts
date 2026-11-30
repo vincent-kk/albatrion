@@ -136,8 +136,6 @@ export type SettlementOutcome =
       readonly clearedInteractions: readonly InstanceId[];
       /** Array verb's synchronous return, when this entry has one. */
       readonly arrayResult?: unknown;
-      /** Completed live fields whose caller input was replaced by a formula in the first Solve. */
-      readonly formulaRefresh?: readonly InstanceId[];
     }
   | {
       /** The held lifetime is retired, so the operation leaves the current endpoint unchanged. */

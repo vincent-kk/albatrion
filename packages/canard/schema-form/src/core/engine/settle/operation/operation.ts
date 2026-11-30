@@ -28,7 +28,6 @@ import { isLoadScope } from '../utils/loadProtection/isLoadScope';
 import { keepDefaultMark } from './utils/checkpoint/keepDefaultMark';
 import { prepareOperation } from './utils/inputs/prepareOperation';
 import { readBudgetParticipants } from './utils/budget/readBudgetParticipants';
-import { readCallerFormulaRefresh } from './utils/checkpoint/readCallerFormulaRefresh';
 import { readCausalLineage } from './utils/budget/readCausalLineage';
 import { readDetachedOutcome } from './utils/inputs/readDetachedOutcome';
 import { readInputAddress } from './utils/inputs/readInputAddress';
@@ -165,7 +164,6 @@ export function operation(
     | Extract<CommitInput, { kind: 'firstSolveFailed' }>['diagnostic']
     | undefined;
   let current: SolvedView | undefined;
-  let formulaRefresh: readonly InstanceId[] | undefined;
   sources = new StoreOverlay(callerSources);
   for (;;) {
     const result = solve({
@@ -214,8 +212,6 @@ export function operation(
     previous = current;
     for (const instance of current.fields.keys()) completed.add(instance);
     if (!first) {
-      if (!prepared.load)
-        formulaRefresh = readCallerFormulaRefresh(caller, result);
       first = { sources, memory, completed, view: current, nextInstance };
       sources = new StoreOverlay(sources);
       memory = new StoreOverlay(memory);
@@ -412,6 +408,5 @@ export function operation(
     published: result.published,
     clearedInteractions: result.clearedInteractions,
     arrayResult: prepared.arrayResult,
-    ...(formulaRefresh?.length && { formulaRefresh }),
   };
 }

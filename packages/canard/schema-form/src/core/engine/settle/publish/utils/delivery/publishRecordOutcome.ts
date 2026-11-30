@@ -12,6 +12,7 @@ import { publishInactiveRecords } from '../record/publishInactiveRecords';
 import { publishRecordReadings } from '../record/publishRecordReadings';
 import { publishArrayValidationMoves } from '../validation/publishArrayValidationMoves';
 import { createRecordDelivery } from './createRecordDelivery';
+import { readCallerFormulaRefresh } from './readCallerFormulaRefresh';
 import { recordOperationReports } from './recordOperationReports';
 import { stagePublication } from './stagePublication';
 import { throwUnclaimedOperationFailures } from './throwUnclaimedOperationFailures';
@@ -43,6 +44,9 @@ export function publishRecordOutcome<Self extends FieldNodeRecord<Self>>(
   if (kind === FieldNodeWriteKind.Load) delivery.loadScopes.add(node);
   if (outcome.checkpoint !== 'callerOnly' && (input.kind === 'reset' || (input.kind === 'load' && input.scope === 'formReset')))
     advanceLoadInteractionEpochs(node, input.kind === 'load', delivery);
+  const target = instances.get(node);
+  const targetPath =
+    target === undefined ? undefined : previous.fields.get(target)?.path;
   const records = publishRecordReadings(
     state,
     previous,
@@ -59,7 +63,11 @@ export function publishRecordOutcome<Self extends FieldNodeRecord<Self>>(
   }
   if (input.kind === 'array' && input.operation.kind !== 'update')
     publishArrayValidationMoves(delivery);
-  for (const instance of outcome.formulaRefresh ?? []) {
+  for (const instance of readCallerFormulaRefresh(
+    input,
+    targetPath,
+    outcome.published,
+  )) {
     const record = records.get(instance);
     if (record) delivery.refreshPaths.add(record.path);
   }
