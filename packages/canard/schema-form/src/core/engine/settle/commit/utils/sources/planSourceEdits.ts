@@ -74,7 +74,10 @@ export function planSourceEdits(
         (sources.get(left.instance)?.template ?? 0) -
           (sources.get(right.instance)?.template ?? 0),
     );
-  const view = new StoreOverlay(input.sources);
+  const restored = new StoreOverlay(input.sources);
+  for (const [slot, { source, reason }] of edits)
+    if (reason === 'restoreCallerSource') restored.set(slot, source);
+  const view = new StoreOverlay(restored);
   const written = new Set<string>();
   for (const reading of departing) {
     const source = sources.get(reading.instance);
