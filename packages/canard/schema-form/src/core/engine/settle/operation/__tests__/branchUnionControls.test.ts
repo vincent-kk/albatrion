@@ -108,3 +108,32 @@ it('routes a handler write to a declared child under a scalar host', () => {
     ],
   );
 });
+
+it('reapplies child defaults, derived values and admission after a kind switch', () => {
+  compareBranchUnionSequence(
+    {
+      type: 'object',
+      properties: {
+        open: { type: 'boolean' },
+        seed: { type: 'number' },
+        u: {
+          type: ['object', 'array'],
+          items: { type: 'number' },
+          properties: {
+            fill: { type: 'string', default: 'default' },
+            derived: { type: 'number', controls: { derived: '../../seed * 2' } },
+            gated: { type: 'string', controls: { active: '../../open' } },
+          },
+        },
+      },
+    },
+    [
+      { kind: 'load', value: { open: true, seed: 2, u: { gated: 'kept' } } },
+      { path: '/u', value: [1] },
+      { path: '/open', value: false },
+      { path: '/seed', value: 3 },
+      { path: '/u', value: {} },
+      { path: '/open', value: true },
+    ],
+  );
+});
