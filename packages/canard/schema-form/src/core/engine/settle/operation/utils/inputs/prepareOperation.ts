@@ -76,11 +76,9 @@ export function prepareOperation(
     };
   }
   const root = state.blueprint.root;
-  const supplied =
-    input.kind === 'load' ? copyCallerInput(input.value, root) : undefined;
   const bounded =
-    input.kind === 'load' && isModelValue(supplied, true)
-      ? boundSuppliedInput(root, supplied)
+    input.kind === 'load' && isModelValue(input.value, true)
+      ? boundSuppliedInput(root, input.value)
       : undefined;
   let scopes: readonly FieldPath[] = [[]];
   let values = [bounded?.value];

@@ -59,7 +59,7 @@ export type SettlementInput =
       readonly kind: 'load';
       /** Select first mount or public form reset. */
       readonly scope: 'mount' | 'formReset';
-      /** Whole-form caller input, including absent initial data. */
+      /** Whole-form input, copied at the caller boundary before starting the operation. */
       readonly value: unknown;
       /** Context supplied for this load, if it changes at the same boundary. */
       readonly context?: FormContext;

@@ -1,15 +1,16 @@
-import { operation } from '../../../operation';
 import type { FieldNodeRecord } from '../../../../record';
 import type { FieldNodeWriteKind } from '../../../../types/value';
-import type { SettlementInput, SettlementOutcome } from '../../../types/operation';
-import { attachRecordSettlement } from '../state/attachRecordSettlement';
+import { operation } from '../../../operation';
 import { publishRecordOutcome } from '../../../publish';
+import type { SettlementInput, SettlementOutcome } from '../../../types/operation';
+import { copyCallerInput } from '../../../utils/writes/copyCallerInput';
+import { attachRecordSettlement } from '../state/attachRecordSettlement';
 import { readOperationServices } from '../state/readOperationServices';
 
 /**
  * Run a normalized operation and publish its outcome on the active chain.
  * @param node - Live caller target holding the mounted root
- * @param input - Value, shape or load request for the root operation
+ * @param input - Value or shape request, or a load carrying raw caller data
  * @param kind - Caller origin carried by delivery
  * @returns Synchronous outcome before the edge drains its chain
  */
@@ -19,11 +20,25 @@ export function runRecordOperation<Self extends FieldNodeRecord<Self>>(
   kind: FieldNodeWriteKind,
 ): SettlementOutcome {
   const root = node.rootNode;
-  const record = attachRecordSettlement(root);
+  const normalized =
+    input.kind === 'load'
+      ? {
+          ...input,
+          value: copyCallerInput(input.value, root.runtime.blueprint.root),
+        }
+      : input;
+  const record = attachRecordSettlement(
+    root,
+    normalized.kind === 'load' ? normalized : undefined,
+  );
   const { state } = record;
   const previous = state.diagnostic ?? state.baseline;
   const previousSnapshot = state.loadSnapshot;
-  const outcome = operation(state, input, readOperationServices(root, record));
+  const outcome = operation(
+    state,
+    normalized,
+    readOperationServices(root, record),
+  );
   if (outcome.kind === 'settled')
     publishRecordOutcome(
       node,
@@ -32,7 +47,7 @@ export function runRecordOperation<Self extends FieldNodeRecord<Self>>(
       previous,
       outcome,
       kind,
-      input,
+      normalized,
       previousSnapshot,
     );
   return outcome;
