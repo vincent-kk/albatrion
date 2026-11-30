@@ -11,7 +11,7 @@ import {
   dispatchWriteInput,
 } from '../../write';
 
-it('keeps caller whole coverage after a later automatic write in its batch', () => {
+it('uses the last committed value when a later batch member closes the field', () => {
   const resolver = vi.fn(() => 'resolved');
   const { root } = createDispatchTree({
     type: 'object',
@@ -37,10 +37,13 @@ it('keeps caller whole coverage after a later automatic write in its batch', () 
     dispatchFinishInput(x);
     dispatchSetValue(root.__childrenByName__!.open, false);
   });
-  expect(resolver).not.toHaveBeenCalled();
+  expect(resolver).toHaveBeenCalledExactlyOnceWith(
+    'caller',
+    expect.objectContaining({ dataPath: '/group/x' }),
+  );
   dispatchSetValue(root.__childrenByName__!.open, true);
   expect(root.__childrenByName__!.group.__childrenByName__!.x.__value__).toBe(
-    'caller',
+    'resolved',
   );
 });
 
@@ -167,9 +170,9 @@ it.each([false, true])(
     root.batch(() => {
       root.find('/open')!.setValue(false);
       root.find('/stable')!.setValue('next');
-      if (explicit) root.find('/value')!.setValue('explicit');
+      if (explicit) root.setValue({ value: 'explicit' }, WriteOption.Merge);
     });
-    expect(resolver).toHaveBeenCalledTimes(explicit ? 0 : 1);
+    expect(resolver).toHaveBeenCalledTimes(1);
     expect(root.inactiveValues).toEqual([
       { path: '/value', value: explicit ? 'explicit' : 'resolved' },
     ]);
