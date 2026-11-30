@@ -35,11 +35,11 @@ it('keeps a nested source when its selected type changes while hidden', () => {
   dispatchSetValue(getDispatchNode(root, 'kind'), 'number');
   dispatchSetValue(getDispatchNode(root, 'open'), true);
   const numeric = getDispatchNode(root, 'group', 'value');
-  expect(numeric.__schema__.schema.type).toBe('number');
+  expect(numeric.__schema__.schema).toMatchObject({ type: 'number' });
   expect(numeric.__value__).toBe('saved');
   dispatchSetValue(getDispatchNode(root, 'kind'), 'string');
   const text = getDispatchNode(root, 'group', 'value');
-  expect(text.__schema__.schema.type).toBe('string');
+  expect(text.__schema__.schema).toMatchObject({ type: 'string' });
   expect(text.__value__).toBe('saved');
 });
 
