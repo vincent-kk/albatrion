@@ -140,13 +140,14 @@ function readImports(file: string): { specifier: string; line: number }[] {
   return imports;
 }
 
-it('keeps the published settlement path independent of retired settlement modules', () => {
+it('keeps the settlement roles and the published path on the role modules, their shared foundations and contracts', () => {
   const engine = join(sourceRoot, 'core/engine');
   const settle = join(engine, 'settle');
   const implementation = ['entries', 'operation', 'solve', 'react', 'commit', 'publish'];
   const foundations = [
     'loadProtection',
     'modelState',
+    'order',
     'readings',
     'sources',
     'writes',
