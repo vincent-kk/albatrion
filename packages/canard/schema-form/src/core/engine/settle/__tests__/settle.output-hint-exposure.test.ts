@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 
-import { BEHAVIORS } from '@/schema-form/core/engine/behaviors';
+import { BEHAVIORS } from '@/schema-form/core/engine/behaviors/behaviors';
 import { WriteOption } from '@/schema-form/core/engine/types/value';
 import {
   dispatchMount,

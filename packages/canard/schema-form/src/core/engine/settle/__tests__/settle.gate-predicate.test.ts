@@ -8,7 +8,7 @@ import {
 import { FormErrorCode } from '@/schema-form/errors';
 
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
-import { engineModes } from '../../utils/cache/engineModes';
+import { engineModes } from '../../__tests__/fixtures/engineModes';
 import { settleFieldNodeMount } from '../entries';
 import { createGatePredicateSchema } from './fixtures/createGatePredicateSchema';
 import { writeSettlementFixture } from './fixtures/writeSettlementFixture';

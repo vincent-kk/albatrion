@@ -23,12 +23,10 @@ import type {
   mountFieldNode,
   writeFieldNodeInput,
 } from '../../src/core';
-import type {
-  PathKeyedMap,
-  PathKeyedSet,
-  loadFieldNodeAtMount,
-} from '../../src/core/engine';
-import type { BEHAVIORS } from '../../src/core/engine/behaviors';
+import type { PathKeyedSet } from '../../src/core/engine';
+import type { BEHAVIORS } from '../../src/core/engine/behaviors/behaviors';
+import type { settleFieldNodeMount as loadFieldNodeAtMount } from '../../src/core/engine/settle';
+import type { PathKeyedMap } from '../../src/core/engine/utils/pathIndex/PathKeyedMap';
 import type { sameValue } from '../../src/core/engine/utils/compute/sameValue';
 
 type DistEngine = {

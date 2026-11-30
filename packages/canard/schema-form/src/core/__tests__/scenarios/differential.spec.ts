@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { validationScenarios } from '@aileron/schema-form-scenarios';
 
 import type { BlueprintSchema } from '@/schema-form/core/engine';
-import { loadFieldNodeAtMount } from '@/schema-form/core/engine';
+import { settleFieldNodeMount as loadFieldNodeAtMount } from '@/schema-form/core/engine/settle';
 import { ValidationMode } from '@/schema-form/core/engine';
 import { SetValueOption } from '@/schema-form/core/surface';
 

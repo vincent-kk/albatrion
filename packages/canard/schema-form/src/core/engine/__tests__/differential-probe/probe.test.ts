@@ -1,7 +1,7 @@
 import { writeFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 
-import { engineModes } from '../../utils/cache/engineModes';
+import { engineModes } from '../fixtures/engineModes';
 import { generateCorpus } from './corpus/generateCorpus';
 import {
   differenceRegistry,

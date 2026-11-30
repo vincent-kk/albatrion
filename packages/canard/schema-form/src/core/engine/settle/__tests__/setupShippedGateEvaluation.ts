@@ -1,6 +1,6 @@
 import { afterAll } from 'vitest';
 
-import { engineModes } from '../../utils/cache/engineModes';
+import { engineModes } from '../../__tests__/fixtures/engineModes';
 
 // Loaded by Vitest setupFiles for unit, render and react18; each file starts with shipped modes.
 

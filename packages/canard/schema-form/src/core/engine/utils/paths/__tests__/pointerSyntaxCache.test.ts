@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { PointerSegment } from '@/schema-form/helpers/jsonPointer';
 
 import { getHostDerived } from '../../cache/derivedRecords';
-import { engineModes } from '../../cache/engineModes';
+import { engineModes } from '../../../__tests__/fixtures/engineModes';
 import { getCachedPointerSegments } from '../getCachedPointerSegments';
 
 /** Counts every full-pointer decode, including the jsonPointer fractal's own callers. */

@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import { createItemFoldTree } from '../../__tests__/fixtures/createItemFoldTree';
-import { StaticFirstLoadCapability } from '../StaticFirstLoadCapability';
 import { getItemEntries } from '../utils/itemEntry/getItemEntries';
-import { getItemEntry } from '../utils/itemEntry/getItemEntry';
+import { getItemEntry } from './fixtures/getItemEntry';
 
 describe('array item fold candidates', () => {
   it.each(['items', 'prefixItems'] satisfies readonly (
@@ -32,7 +31,6 @@ describe('array item fold candidates', () => {
       );
       expect(getItemEntries(host, 0)).toBe(candidates);
       expect(Object.isFrozen(candidates)).toBe(true);
-      expect(StaticFirstLoadCapability.has(blueprint)).toBe(false);
     },
   );
 });

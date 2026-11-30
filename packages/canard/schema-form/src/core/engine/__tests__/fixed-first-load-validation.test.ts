@@ -2,7 +2,7 @@ import { expect, it, vi } from 'vitest';
 
 import { createTestValidator } from '@/schema-form/core/__tests__/fixtures/createTestValidator';
 
-import { engineModes } from '../utils/cache/engineModes';
+import { engineModes } from './fixtures/engineModes';
 import { dispatchMount, dispatchValidate, subscribeFieldNode } from '../write';
 import { createTestTree } from './fixtures/createTestTree';
 

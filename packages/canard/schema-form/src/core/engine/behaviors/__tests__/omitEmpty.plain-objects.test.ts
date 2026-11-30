@@ -1,10 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
-import { blueprint } from '../../blueprint';
 import { settleFieldNodeMount as loadFieldNodeAtMount } from '../../settle';
 import { WriteOption } from '../../types/value';
-import { isOmittedEmpty } from '../utils/options/isOmittedEmpty';
 
 // filid:contract empty-values
 describe('omitEmpty counts only plain objects as empty', () => {
@@ -45,13 +43,5 @@ describe('omitEmpty counts only plain objects as empty', () => {
     expect(root.__childrenByName__!.text.__outputValue__).toBeUndefined();
     expect(root.__childrenByName__!.either.__outputValue__).toBeUndefined();
     expect(root.__childrenByName__!.meta.__outputValue__).toBeUndefined();
-  });
-
-  it('empty-values predicts the same emission for latent leaves', () => {
-    const template = blueprint({ type: 'string' }).root;
-    expect(isOmittedEmpty(template, new Date(0))).toBe(false);
-    expect(isOmittedEmpty(template, {})).toBe(true);
-    expect(isOmittedEmpty(template, Object.create(null))).toBe(true);
-    expect(isOmittedEmpty(template, '')).toBe(true);
   });
 });

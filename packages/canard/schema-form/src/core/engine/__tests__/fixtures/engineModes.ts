@@ -1,6 +1,6 @@
-import { resetEngineDerivedRecords } from './derivedRecords';
+import { resetEngineDerivedRecords } from '../../utils/cache/derivedRecords';
 
-/** Internal controls; package entry points never expose modes or reset hooks. */
+/** Test switches that no product code reads; setting one only resets the derived record caches. */
 interface Modes {
   /** Shipped pure-input reuse or the full-input reference path. */
   gatePredicate: 'on' | 'off';

@@ -1,7 +1,7 @@
 import { setProjectAnnotations } from '@storybook/react-vite';
 import { afterAll } from 'vitest';
 
-import { engineModes } from '../src/core/engine/utils/cache/engineModes';
+import { engineModes } from '../src/core/engine/__tests__/fixtures/engineModes';
 import { withStoryPanels } from '../stories/components/panels/withStoryPanels';
 import preview from './preview';
 

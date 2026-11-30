@@ -3,7 +3,7 @@ import type {
   FormScenarioStep,
 } from '@aileron/schema-form-scenarios';
 
-import { resetFieldNodeForm } from '@/schema-form/core/engine';
+import { settleFieldNodeFormReset as resetFieldNodeForm } from '@/schema-form/core/engine/settle';
 import type { ArrayNode } from '@/schema-form/core/surface';
 import { SetValueOption } from '@/schema-form/core/surface';
 

@@ -1,7 +1,7 @@
 import type { Optional } from '@aileron/declare';
 
 import type { BlueprintChildEntry, BlueprintNode } from '../../types/node';
-import { getItemEntries } from './getItemEntries';
+import { getItemEntries } from '../../utils/itemEntry/getItemEntries';
 
 /**
  * Read the first authored candidate for an array position.

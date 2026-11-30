@@ -1,5 +1,4 @@
 export { scheduleValidationSlot } from './validationScheduling';
-export { engineModes } from './utils/cache/engineModes';
 export {
   adoptFieldNodeChain,
   createFormErrorRecord,
@@ -60,14 +59,11 @@ export {
   readFieldNodeIsMisfit,
   readFieldNodeMisfits,
   readFieldNodeWatchValues,
-  settleFieldNodeMount as loadFieldNodeAtMount,
-  settleFieldNodeFormReset as resetFieldNodeForm,
 } from './settle';
 export { ValidationMode, FieldNodeState } from './types/state';
 export { WriteOption } from './types/value';
 export { interpret, isMember, selectBehavior } from './behaviors';
 export { find, findNodes } from './navigation';
-export { PathKeyedMap } from './utils/pathIndex/PathKeyedMap';
 export { PathKeyedSet } from './utils/pathIndex/PathKeyedSet';
 export type { FieldNodeListener } from './write';
 export type {

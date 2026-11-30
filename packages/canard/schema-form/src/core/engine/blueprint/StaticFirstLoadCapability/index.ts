@@ -1,1 +1,0 @@
-export { StaticFirstLoadCapability } from './StaticFirstLoadCapability';

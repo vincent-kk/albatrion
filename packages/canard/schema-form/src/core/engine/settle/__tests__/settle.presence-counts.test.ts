@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest';
 
 import type { BlueprintSchema } from '../../blueprint';
-import { engineModes } from '../../utils/cache/engineModes';
+import { engineModes } from '../../__tests__/fixtures/engineModes';
 import { dispatchSetValue } from '../../write';
 import { getDispatchNode } from './fixtures/getDispatchNode';
 import { mountPresenceTree } from './helpers/mountPresenceTree';

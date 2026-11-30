@@ -18,7 +18,7 @@ import {
 } from '../../effectiveSchema';
 import type { BlueprintSchema } from '../../types/schema';
 import { getFeatureNodeIndex } from '../../utils/features/getFeatureNodeIndex';
-import { getItemEntry } from '../../utils/itemEntry/getItemEntry';
+import { getItemEntry } from '../../__tests__/fixtures/getItemEntry';
 import { createBlueprintGate } from '../utils/gates/createBlueprintGate';
 
 /** Module selection matches producer environment selection. */

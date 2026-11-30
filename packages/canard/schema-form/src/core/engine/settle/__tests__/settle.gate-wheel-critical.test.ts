@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { engineModes } from '../../utils/cache/engineModes';
+import { engineModes } from '../../__tests__/fixtures/engineModes';
 import { gateWheelCases } from './fixtures/gateWheelCases';
 import { runGateSelectionCase } from './helpers/runGateSelectionCase';
 

@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 
-import { engineModes } from '../../utils/cache/engineModes';
+import { engineModes } from '../../__tests__/fixtures/engineModes';
 import { runGateSelectionCase } from './helpers/runGateSelectionCase';
 
 it.each(['record', 'skip', 'shadow'] as const)(

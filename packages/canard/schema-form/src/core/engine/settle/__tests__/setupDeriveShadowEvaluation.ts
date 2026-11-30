@@ -1,7 +1,7 @@
 // Loaded by Vitest setupFiles for verify-unit and verify-render; each file owns its shadow checks.
 import { afterAll } from 'vitest';
 
-import { engineModes } from '../../utils/cache/engineModes';
+import { engineModes } from '../../__tests__/fixtures/engineModes';
 
 const previousModes = {
   gateSelection: engineModes.gateSelection,

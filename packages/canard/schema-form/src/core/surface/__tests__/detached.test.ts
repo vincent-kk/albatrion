@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
 import { makeFieldNodeTree } from '@/schema-form/core/__tests__/makeFieldNodeTree';
+import { FieldNodeEventType } from '@/schema-form/core/engine';
 import {
-  FieldNodeEventType,
-  loadFieldNodeAtMount,
-  resetFieldNodeForm,
-} from '@/schema-form/core/engine';
+  settleFieldNodeFormReset as resetFieldNodeForm,
+  settleFieldNodeMount as loadFieldNodeAtMount,
+} from '@/schema-form/core/engine/settle';
 
 import { FieldNode } from '../runtime/FieldNode';
 import { SetValueOption } from '../type';

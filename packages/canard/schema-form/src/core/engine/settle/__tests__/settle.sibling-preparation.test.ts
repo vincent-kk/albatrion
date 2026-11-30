@@ -4,7 +4,7 @@ import { hasOwnProperty } from '@winglet/common-utils/lib';
 
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
 import { FieldNodeWriteKind, WriteOption } from '../../types/value';
-import { engineModes } from '../../utils/cache/engineModes';
+import { engineModes } from '../../__tests__/fixtures/engineModes';
 import { settleFieldNodeMount } from '../entries';
 import { writeSettlementFixture } from './fixtures/writeSettlementFixture';
 

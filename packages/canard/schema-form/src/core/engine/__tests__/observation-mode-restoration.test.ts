@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 
 import { engineModeFooter } from '../../__benchmarks__/fixtures/observationIdentity/engineModeFooter';
-import { engineModes } from '../utils/cache/engineModes';
+import { engineModes } from './fixtures/engineModes';
 
 it('restores every mode changed by a generated observation fixture, including exceptional exits', () => {
   const gateSelectionTable = { violations: 0, assertions: {} };

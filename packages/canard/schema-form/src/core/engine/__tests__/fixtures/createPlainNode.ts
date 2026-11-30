@@ -1,4 +1,4 @@
-import { BEHAVIORS } from '@/schema-form/core/engine/behaviors';
+import { BEHAVIORS } from '@/schema-form/core/engine/behaviors/behaviors';
 import { mergeEffectiveSchema } from '@/schema-form/core/engine/blueprint';
 import type {
   BlueprintChildEntry,

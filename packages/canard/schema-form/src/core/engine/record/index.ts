@@ -1,5 +1,4 @@
 export type { FieldNodeRecord, FieldNodeDelivery } from './types/record';
-export type { InactiveSlotBaseline, InactiveSlotOverlay } from './types/slots';
 export type {
   Behavior,
   ArrayOperation,
@@ -7,12 +6,8 @@ export type {
   UnionSpec,
 } from './types/behavior';
 export type {
-  Distribution,
   FieldNodeRuntime,
-  SettlementBudget,
-  SettlementEntryApi,
   SettlementFailureCause,
-  SettlementScratch,
   MisfitRecord,
 } from './types/runtime';
 export { EMPTY_REVISION_LEDGER } from './constants/emptyRevisionLedger';

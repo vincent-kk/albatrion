@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 
-import { engineModes } from '../../utils/cache/engineModes';
+import { engineModes } from '../../__tests__/fixtures/engineModes';
 
 /** Restore the package setup's switch after each consumer-mode counterexample. */
 const setupEnabled = engineModes.isDeriveShadowEnabled;
@@ -12,6 +12,6 @@ afterEach(() => {
 
 it('defaults to off in a fresh module without package test setup', async () => {
   vi.resetModules();
-  const fresh = await import('../../utils/cache/engineModes');
+  const fresh = await import('../../__tests__/fixtures/engineModes');
   expect(fresh.engineModes.isDeriveShadowEnabled).toBe(false);
 });

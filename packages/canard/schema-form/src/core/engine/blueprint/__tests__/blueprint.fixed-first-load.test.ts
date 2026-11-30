@@ -1,7 +1,6 @@
 import { afterEach, expect, it } from 'vitest';
 
-import { engineModes } from '../../utils/cache/engineModes';
-import { StaticFirstLoadCapability } from '../StaticFirstLoadCapability';
+import { engineModes } from '../../__tests__/fixtures/engineModes';
 import { blueprint } from '../blueprint';
 import type { BlueprintCacheEntry } from '../types/blueprint';
 
@@ -26,7 +25,6 @@ it('T1 stores immutable mount-only evidence without broadening either old proof'
   expect(Object.keys(result)).not.toContain('fixedFirstLoadPlan');
   expect(result.capabilities.isBranchless).toBe(false);
   expect(result.isStaticFirstLoadEligible).toBe(false);
-  expect(StaticFirstLoadCapability.has(result)).toBe(false);
   engineModes.setMode('gateSelection', 'off');
   expect(blueprint(schema, { cache })).toBe(result);
   expect(Reflect.get(result, 'fixedFirstLoadPlan')).toBe(plan);

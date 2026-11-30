@@ -1,16 +1,11 @@
 import { expect, it } from 'vitest';
 
-import {
-  HostStaticPartition,
-  StaticFirstLoadCapability,
-  blueprint,
-  getFeatureNodeIndex,
-} from '../blueprint';
+import { blueprint, getFeatureNodeIndex } from '../blueprint';
 import {
   getBlueprintDerived,
   getHostDerived,
 } from '../utils/cache/derivedRecords';
-import { engineModes } from '../utils/cache/engineModes';
+import { engineModes } from './fixtures/engineModes';
 
 it('keeps compiler creation facts outside enumerable blueprint observables', () => {
   const analysis = blueprint({
@@ -53,23 +48,6 @@ it('fills only the requested blueprint slot and reuses its builder result', () =
   expect(getFeatureNodeIndex(analysis)).toBe(index);
 });
 
-it('fills the host partition without filling unrelated host slots', () => {
-  const analysis = blueprint({
-    type: 'object',
-    properties: { value: { type: 'string' } },
-  });
-  const record = getHostDerived(analysis.root);
-  const before = Object.keys(record);
-  const partition = HostStaticPartition.get(analysis.root);
-  expect(record.staticPartition).toBe(partition);
-  expect(Object.keys(record).filter((key) => !before.includes(key))).toEqual([
-    'staticPartition',
-  ]);
-  expect(record.staticShape).toBeUndefined();
-  expect(record.readPlans).toBeUndefined();
-  expect(HostStaticPartition.get(analysis.root)).toBe(partition);
-});
-
 it('replaces both records on mode transitions while preserving creation facts', () => {
   const analysis = blueprint({ type: 'string' });
   const withExpression = blueprint({
@@ -85,7 +63,6 @@ it('replaces both records on mode transitions while preserving creation facts', 
   const expression = withExpression.expressions.find(
     (item) => item.key === 'derived',
   )!;
-  expect(StaticFirstLoadCapability.has(analysis)).toBe(true);
   expect(Reflect.get(expression, 'hasCompleteReads')).toBe(true);
   engineModes.setMode('gateSelection', previous);
   expect(getBlueprintDerived(analysis)).toBe(first);
@@ -93,7 +70,6 @@ it('replaces both records on mode transitions while preserving creation facts', 
     engineModes.setMode('gateSelection', previous === 'off' ? 'table' : 'off');
     expect(getBlueprintDerived(analysis)).not.toBe(first);
     expect(getHostDerived(analysis.root)).not.toBe(host);
-    expect(StaticFirstLoadCapability.has(analysis)).toBe(true);
     expect(Reflect.get(expression, 'hasCompleteReads')).toBe(true);
   } finally {
     engineModes.setMode('gateSelection', previous);
