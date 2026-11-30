@@ -10,7 +10,7 @@ import { createTestTree } from '../../__tests__/fixtures/createTestTree';
 import { settleFieldNodeItems } from '../entries';
 import { readRetainedSlotSource } from './fixtures/readRetainedSlotSource';
 import { hasRetainedSlotOwnSource } from './fixtures/readRetainedSlotSource';
-import { writeSettlementFixture } from './fixtures/writeSettlementFixture';
+import { writeSettlementFixture } from '../../__tests__/fixtures/writeSettlementFixture';
 
 // filid:contract settle-array-rekey
 describe('array path movement', () => {

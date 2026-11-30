@@ -12,7 +12,7 @@ import {
   hasRetainedSlotOwnSource,
   readRetainedSlotSource,
 } from './fixtures/readRetainedSlotSource';
-import { writeSettlementFixture as writeFieldNode } from './fixtures/writeSettlementFixture';
+import { writeSettlementFixture as writeFieldNode } from '../../__tests__/fixtures/writeSettlementFixture';
 
 // filid:contract settle-array-lifecycle
 describe('array settlement lifecycle', () => {

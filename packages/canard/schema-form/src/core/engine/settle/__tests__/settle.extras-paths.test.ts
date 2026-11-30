@@ -6,7 +6,7 @@ import {
 } from '@/schema-form/core/engine/types/value';
 
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
-import { writeSettlementFixture as writeFieldNode } from './fixtures/writeSettlementFixture';
+import { writeSettlementFixture as writeFieldNode } from '../../__tests__/fixtures/writeSettlementFixture';
 
 describe('nested extras path projection', () => {
   it('active #/payload/flag should read extras payload.flag, not root.flag', () => {

@@ -6,7 +6,7 @@ import {
 } from '@/schema-form/core/engine/types/value';
 
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
-import { writeSettlementFixture as writeFieldNode } from './fixtures/writeSettlementFixture';
+import { writeSettlementFixture as writeFieldNode } from '../../__tests__/fixtures/writeSettlementFixture';
 
 // filid:contract settle-discriminator-comparison
 describe('판별 게이트의 엄격 비교', () => {

@@ -48,21 +48,6 @@ export function spySettlement() {
     },
     read() {
       return {
-        routes: {
-          'static-first': false,
-          'fixed-first': false,
-          'scalar-write': false,
-          'literal-table': false,
-          'predicate-table': false,
-          'predicate-memo-reuse': false,
-          'gate-wheel-skip': false,
-          'derive-confirmation-skip': false,
-          'same-value-distribution': false,
-          'same-value-virtual': false,
-          'source-prune-skip': false,
-          'static-array-append': false,
-          'array-splice': false,
-        },
         evaluations: Object.fromEntries(evaluations),
         handlers: Object.fromEntries(handlers),
       };

@@ -4,14 +4,11 @@ import { hasOwnProperty } from '@winglet/common-utils/lib';
 
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
 import { FieldNodeWriteKind, WriteOption } from '../../types/value';
-import { engineModes } from '../../__tests__/fixtures/engineModes';
 import { settleFieldNodeMount } from '../entries';
-import { writeSettlementFixture } from './fixtures/writeSettlementFixture';
+import { writeSettlementFixture } from '../../__tests__/fixtures/writeSettlementFixture';
 
-const selectionMode = engineModes.gateSelection;
 afterEach(() => {
   vi.restoreAllMocks();
-  engineModes.setMode('gateSelection', selectionMode);
 });
 
 it('publishes ordinary shapes in numeric-key order with reserved static names', () => {

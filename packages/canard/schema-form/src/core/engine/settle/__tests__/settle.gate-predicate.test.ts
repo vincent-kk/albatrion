@@ -8,26 +8,17 @@ import {
 import { FormErrorCode } from '@/schema-form/errors';
 
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
-import { engineModes } from '../../__tests__/fixtures/engineModes';
+import { writeSettlementFixture } from '../../__tests__/fixtures/writeSettlementFixture';
 import { settleFieldNodeMount } from '../entries';
 import { createGatePredicateSchema } from './fixtures/createGatePredicateSchema';
-import { writeSettlementFixture } from './fixtures/writeSettlementFixture';
 
-/** Modes are test-owned; restore before another tree is analyzed. */
-const modes = {
-  wheel: engineModes.gateWheel,
-  selection: engineModes.gateSelection,
-};
 afterEach(() => {
   vi.restoreAllMocks();
-  engineModes.setMode('gateWheel', modes.wheel);
-  engineModes.setMode('gateSelection', modes.selection);
 });
 
 // filid:contract gate-predicate
 describe('unified gate predicates', () => {
-  it('preserves guard failure surfaces when a selected table branch exits', () => {
-    engineModes.setMode('gateSelection', 'table');
+  it('preserves guard failure surfaces when a selected branch exits', () => {
     const validator = createTestValidator();
     const compile = validator.compileGuard;
     validator.compileGuard = (schema, pointer) => {

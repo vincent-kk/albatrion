@@ -10,7 +10,7 @@ import {
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
 import { settleFieldNodeMount as loadFieldNodeAtMount } from '../entries';
 import { setTestInteractionState } from './fixtures/setTestInteractionState';
-import { writeSettlementFixture as writeFieldNode } from './fixtures/writeSettlementFixture';
+import { writeSettlementFixture as writeFieldNode } from '../../__tests__/fixtures/writeSettlementFixture';
 
 // filid:contract settle-derive
 describe('settle derivation', () => {

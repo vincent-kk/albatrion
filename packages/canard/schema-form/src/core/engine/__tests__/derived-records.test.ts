@@ -5,7 +5,6 @@ import {
   getBlueprintDerived,
   getHostDerived,
 } from '../utils/cache/derivedRecords';
-import { engineModes } from './fixtures/engineModes';
 
 it('keeps compiler creation facts outside enumerable blueprint observables', () => {
   const analysis = blueprint({
@@ -45,32 +44,4 @@ it('fills only the requested blueprint slot and reuses its builder result', () =
   expect(record.featureNodeIndex).toBe(index);
   expect(Object.keys(record)).toEqual(['featureNodeIndex']);
   expect(getFeatureNodeIndex(analysis)).toBe(index);
-});
-
-it('replaces both records on mode transitions while preserving creation facts', () => {
-  const analysis = blueprint({ type: 'string' });
-  const withExpression = blueprint({
-    type: 'object',
-    properties: {
-      source: { type: 'number' },
-      target: { type: 'number', controls: { derived: '../source' } },
-    },
-  });
-  const previous = engineModes.gateSelection;
-  const first = getBlueprintDerived(analysis);
-  const host = getHostDerived(analysis.root);
-  const expression = withExpression.expressions.find(
-    (item) => item.key === 'derived',
-  )!;
-  expect(Reflect.get(expression, 'hasCompleteReads')).toBe(true);
-  engineModes.setMode('gateSelection', previous);
-  expect(getBlueprintDerived(analysis)).toBe(first);
-  try {
-    engineModes.setMode('gateSelection', previous === 'off' ? 'table' : 'off');
-    expect(getBlueprintDerived(analysis)).not.toBe(first);
-    expect(getHostDerived(analysis.root)).not.toBe(host);
-    expect(Reflect.get(expression, 'hasCompleteReads')).toBe(true);
-  } finally {
-    engineModes.setMode('gateSelection', previous);
-  }
 });

@@ -2,11 +2,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 
 import { makeFieldNodeTree } from '@/schema-form/core/__tests__/makeFieldNodeTree';
 
-import { engineModes } from '../../__tests__/fixtures/engineModes';
-
-const previousMode = engineModes.gateSelection;
 afterEach(() => {
-  engineModes.setMode('gateSelection', previousMode);
   vi.restoreAllMocks();
 });
 

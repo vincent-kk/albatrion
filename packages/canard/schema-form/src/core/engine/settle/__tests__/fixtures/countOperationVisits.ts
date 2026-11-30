@@ -1,6 +1,6 @@
 import { vi } from 'vitest';
 
-import * as solving from '../../solve/solve';
+import * as solving from '../../solve';
 import * as publication from '../../publish/utils/record/publishRecordField';
 
 /**

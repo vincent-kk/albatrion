@@ -7,7 +7,7 @@ import {
 
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
 import { sameValue } from '../../utils/compute/sameValue';
-import { writeSettlementFixture as writeFieldNode } from './fixtures/writeSettlementFixture';
+import { writeSettlementFixture as writeFieldNode } from '../../__tests__/fixtures/writeSettlementFixture';
 
 // filid:contract settle-derive-same-value
 describe('settle value equivalence', () => {

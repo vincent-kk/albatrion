@@ -11,7 +11,7 @@ import { fieldNodeFactory } from '@/schema-form/core/surface';
 
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
 import { settleFieldNodeMount as loadFieldNodeAtMount } from '../entries';
-import { writeSettlementFixture as writeFieldNode } from './fixtures/writeSettlementFixture';
+import { writeSettlementFixture as writeFieldNode } from '../../__tests__/fixtures/writeSettlementFixture';
 
 /** Create a runtime surface tree for commit-scoped getter checks. */
 const createSurfaceTree = (schema: BlueprintSchema) =>

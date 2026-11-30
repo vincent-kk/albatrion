@@ -10,7 +10,7 @@ import {
 } from '../../write';
 import { getDispatchNode } from './fixtures/getDispatchNode';
 import { readRetainedSlotSource } from './fixtures/readRetainedSlotSource';
-import { writeSettlementFixture as writeFieldNode } from './fixtures/writeSettlementFixture';
+import { writeSettlementFixture as writeFieldNode } from '../../__tests__/fixtures/writeSettlementFixture';
 
 describe('candidate cleanup preserves broad clearing contracts', () => {
   it.each([

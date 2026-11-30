@@ -9,7 +9,7 @@ import {
 
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
 import { hasRetainedSlotOwnSource } from './fixtures/readRetainedSlotSource';
-import { writeSettlementFixture as writeFieldNode } from './fixtures/writeSettlementFixture';
+import { writeSettlementFixture as writeFieldNode } from '../../__tests__/fixtures/writeSettlementFixture';
 
 // filid:contract settle-array-writes
 describe('array settlement writes', () => {

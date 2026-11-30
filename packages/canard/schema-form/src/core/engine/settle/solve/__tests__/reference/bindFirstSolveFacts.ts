@@ -9,7 +9,7 @@ import type { FieldSource } from '../../../types/sourceState';
 import { isModelValue } from '../../../utils/readings/isModelValue';
 import { collectSuppliedPaths } from './collectSuppliedPaths';
 import type { FirstSolveFacts } from './firstSolveFacts';
-import { indexReferenceDeclarations } from './indexReferenceDeclarations';
+import { indexReferenceDeclarations } from '../../../__tests__/fixtures/indexReferenceDeclarations';
 import { readInstalledPath } from './readInstalledPath';
 
 /**

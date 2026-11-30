@@ -4,7 +4,7 @@ import { FieldNodeWriteKind, WriteOption } from '../../types/value';
 import { settleFieldNodeMount as loadFieldNodeAtMount } from '../entries';
 import { createUnionFoldTree } from './fixtures/createUnionFoldTree';
 import { readRetainedSlotSource } from './fixtures/readRetainedSlotSource';
-import { writeSettlementFixture as writeFieldNode } from './fixtures/writeSettlementFixture';
+import { writeSettlementFixture as writeFieldNode } from '../../__tests__/fixtures/writeSettlementFixture';
 
 describe('union fold pending exits and retained source', () => {
   it.each([

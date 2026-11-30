@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 
-import { writeSettlementFixture as writeFieldNode } from '../../../settle/__tests__/fixtures/writeSettlementFixture';
+import { writeSettlementFixture as writeFieldNode } from '../../fixtures/writeSettlementFixture';
 
 import { FieldNodeWriteKind, WriteOption } from '../../../types/value';
 import { createTestTree } from '../../fixtures/createTestTree';

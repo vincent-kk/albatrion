@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
 import { createTestTree } from '@/schema-form/core/engine/__tests__/fixtures/createTestTree';
-import { settleFieldNodeMount as loadFieldNodeAtMount } from '@/schema-form/core/engine/settle';
 import {
   FieldNodeWriteKind,
   WriteOption,
 } from '@/schema-form/core/engine/types/value';
 
-import { writeSettlementFixture as writeFieldNode } from './fixtures/writeSettlementFixture';
+import { writeSettlementFixture as writeFieldNode } from '../../__tests__/fixtures/writeSettlementFixture';
+import { settleFieldNodeMount as loadFieldNodeAtMount } from '../entries';
 
 describe('derive expression failures', () => {
   it('ERROR-122 throwing derived leaves fills and later derive rounds running', () => {

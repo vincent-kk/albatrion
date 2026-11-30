@@ -11,12 +11,8 @@ import { operationTimeoutMs, processTimeoutMs } from './limits';
 /**
  * Replay one Vitest case in a process whose synchronous work can be terminated.
  * @param title - Name of the case to execute in the child.
- * @param verify - Whether to use the package's shadow-verification configuration.
  */
-export async function runIsolatedProbe(
-  title: string,
-  verify: boolean,
-): Promise<void> {
+export async function runIsolatedProbe(title: string): Promise<void> {
   const require = createRequire(import.meta.url);
   const cli = join(
     dirname(require.resolve('vitest/package.json')),
@@ -54,9 +50,9 @@ export async function runIsolatedProbe(
         '1',
         '--no-color',
         '--config',
-        verify ? 'vitest.verify.config.ts' : 'vite.config.ts',
+        'vite.config.ts',
         '--project',
-        verify ? 'verify-unit' : 'unit',
+        'unit',
         '--testNamePattern',
         title,
         suite,

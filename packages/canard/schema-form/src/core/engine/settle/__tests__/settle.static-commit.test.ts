@@ -3,7 +3,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
 import { FieldNodeWriteKind, WriteOption } from '../../types/value';
 import { settleFieldNodeMount } from '../entries';
-import { writeSettlementFixture } from './fixtures/writeSettlementFixture';
+import { writeSettlementFixture } from '../../__tests__/fixtures/writeSettlementFixture';
 
 afterEach(() => vi.restoreAllMocks());
 

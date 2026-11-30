@@ -9,7 +9,7 @@ import {
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
 import { settleFieldNodeMount as loadFieldNodeAtMount } from '../entries';
 import { readRetainedSlotSource } from './fixtures/readRetainedSlotSource';
-import { writeSettlementFixture as writeFieldNode } from './fixtures/writeSettlementFixture';
+import { writeSettlementFixture as writeFieldNode } from '../../__tests__/fixtures/writeSettlementFixture';
 
 /** Source files whose pending-exit key building is counted. */
 const KEY_SITES =

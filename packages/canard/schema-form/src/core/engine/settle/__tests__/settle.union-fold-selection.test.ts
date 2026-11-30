@@ -4,7 +4,7 @@ import { FieldNodeWriteKind, WriteOption } from '../../types/value';
 import { getBlueprintNodeIdentity } from '../../utils/nodeIdentity/getBlueprintNodeIdentity';
 import { settleFieldNodeMount } from '../entries';
 import { createUnionFoldTree } from './fixtures/createUnionFoldTree';
-import { writeSettlementFixture } from './fixtures/writeSettlementFixture';
+import { writeSettlementFixture } from '../../__tests__/fixtures/writeSettlementFixture';
 
 afterEach(() => {
   vi.restoreAllMocks();

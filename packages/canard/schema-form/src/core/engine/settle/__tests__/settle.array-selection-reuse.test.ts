@@ -19,7 +19,7 @@ import { createTestTree } from '../../__tests__/fixtures/createTestTree';
 import * as records from '../../record';
 import { settleFieldNodeItems } from '../entries';
 import { compareArraySelection } from './fixtures/compareArraySelection';
-import { writeSettlementFixture } from './fixtures/writeSettlementFixture';
+import { writeSettlementFixture } from '../../__tests__/fixtures/writeSettlementFixture';
 
 afterEach(() => vi.restoreAllMocks());
 

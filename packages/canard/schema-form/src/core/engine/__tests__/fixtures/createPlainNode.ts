@@ -1,4 +1,4 @@
-import { BEHAVIORS } from '@/schema-form/core/engine/behaviors/behaviors';
+import { selectBehavior } from '@/schema-form/core/engine/behaviors';
 import { mergeEffectiveSchema } from '@/schema-form/core/engine/blueprint';
 import type {
   BlueprintChildEntry,
@@ -32,7 +32,7 @@ export const createPlainNode = (
   const template = 'node' in entry ? entry.node : entry;
   const name = 'node' in entry ? entry.name : '';
   const escapedName = name.replace(/~/g, '~0').replace(/\//g, '~1');
-  const row = BEHAVIORS[template.kind]?.[template.strategy];
+  const row = selectBehavior(template, false);
   if (!row)
     throw new Error(
       `Missing behavior for ${template.kind}/${template.strategy}`,

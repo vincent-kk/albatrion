@@ -1,4 +1,3 @@
-import type { Blueprint } from '@/schema-form/core/engine/blueprint';
 import {
   FieldNodeWriteKind,
   WriteOption,
@@ -6,36 +5,23 @@ import {
 
 import type { PlainNode } from '../../../__tests__/fixtures/createPlainNode';
 import { createTestTree } from '../../../__tests__/fixtures/createTestTree';
-import {
-  settleFieldNodeContext,
-  settleFieldNodeFormReset,
-  settleFieldNodeMount,
-  settleFieldNodeSubtreeReset,
-  settleFieldNodeValue,
-} from '../../entries';
+import { settleFieldNodeMount, settleFieldNodeValue } from '../../entries';
 import { collectRetainedSlotSources } from '../fixtures/collectRetainedSlotSources';
-import type { gateSelectionCases } from '../fixtures/gateSelectionCases';
+import type { GateHistoryCase } from '../fixtures/gateHistoryCases';
 
 /**
  * Run one authored history and capture values, shape, delivery order and failures.
- * @param fixture - Fixed verifier boundary and its input history
- * @param configure - Internal mode hook before the first baseline evaluation
+ * @param fixture - Authored schema, first load and caller writes, each write addressed by an existing data path
  * @param observe - Optional extra observation of the root, recorded as `extra` after every settlement
  * @param snapshot - Optional checkpoint copier before later settlements can mutate retained payloads
  * @returns Deterministic observations immediately after every settlement
  */
 export const runGateSelectionCase = (
-  fixture: (typeof gateSelectionCases)[number],
-  configure: (analysis: Blueprint) => void = () => {},
+  fixture: GateHistoryCase,
   observe?: (root: PlainNode) => unknown,
   snapshot?: (observation: unknown) => unknown,
 ) => {
-  const { root, visits } = createTestTree(
-    fixture.schema,
-    undefined,
-    {},
-    configure,
-  );
+  const { root, visits } = createTestTree(fixture.schema);
   root.runtime.context = { gate: () => true };
   const observations: unknown[] = [];
   const capture = (failure: unknown): void => {
@@ -85,27 +71,19 @@ export const runGateSelectionCase = (
   capture(failure);
   for (const write of fixture.writes) {
     let target = root;
-    for (const segment of write.path?.slice(1).split('/') ?? [])
+    for (const segment of write.path.slice(1).split('/'))
       target =
         target.__childrenByName__![
           segment.replace(/~1/g, '/').replace(/~0/g, '~')
         ];
     failure = undefined;
     try {
-      if (write.context) settleFieldNodeContext(root, write.context);
-      if (write.reset === 'form')
-        settleFieldNodeFormReset(root, write.value, WriteOption.Overwrite);
-      else if (write.reset === 'subtree')
-        settleFieldNodeSubtreeReset(target, WriteOption.Overwrite);
-      else
-        settleFieldNodeValue(
-          target,
-          write.value,
-          write.merge ? WriteOption.Merge : WriteOption.Overwrite,
-          write.merge
-            ? FieldNodeWriteKind.CallerPartial
-            : FieldNodeWriteKind.CallerReplace,
-        );
+      settleFieldNodeValue(
+        target,
+        write.value,
+        WriteOption.Overwrite,
+        FieldNodeWriteKind.CallerReplace,
+      );
     } catch (cause) {
       failure = cause;
     }

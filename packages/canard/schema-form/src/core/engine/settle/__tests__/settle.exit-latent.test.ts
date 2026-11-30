@@ -12,7 +12,7 @@ import {
   hasRetainedSlotOwnSource,
   readRetainedSlotSource,
 } from './fixtures/readRetainedSlotSource';
-import { writeSettlementFixture as writeFieldNode } from './fixtures/writeSettlementFixture';
+import { writeSettlementFixture as writeFieldNode } from '../../__tests__/fixtures/writeSettlementFixture';
 
 describe('latent descendant exit policies', () => {
   it('SETTLE-017 small exit parses no unrelated committed policies', () => {

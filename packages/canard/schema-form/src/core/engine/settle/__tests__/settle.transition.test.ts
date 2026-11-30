@@ -15,7 +15,7 @@ import {
 import { readFieldNodeDefaultValue } from '../publish';
 import { readRetainedSlotSource } from './fixtures/readRetainedSlotSource';
 import { setTestInteractionState } from './fixtures/setTestInteractionState';
-import { writeSettlementFixture as writeFieldNode } from './fixtures/writeSettlementFixture';
+import { writeSettlementFixture as writeFieldNode } from '../../__tests__/fixtures/writeSettlementFixture';
 
 // filid:contract settle-write
 describe('settle transitions and loads', () => {

@@ -25,7 +25,7 @@ import { compareArrayInsert } from './fixtures/compareArrayInsert';
 import { readRetainedSlotSource } from './fixtures/readRetainedSlotSource';
 import { runArrayWrite } from './fixtures/runArrayWrite';
 import type { ArrayWriteRun } from './fixtures/runArrayWrite';
-import { writeSettlementFixture as writeFieldNode } from './fixtures/writeSettlementFixture';
+import { writeSettlementFixture as writeFieldNode } from '../../__tests__/fixtures/writeSettlementFixture';
 
 /** Item nodes, keys, names and paths of a run's root array after its write. */
 const itemsOf = (run: ArrayWriteRun) =>

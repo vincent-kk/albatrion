@@ -7,7 +7,7 @@ import { joinPointer } from '@/schema-form/helpers/jsonPointer';
 import { compileSchema } from '../../../__tests__/step-reference/compileSchema';
 import { listFields } from '../../../__tests__/step-reference/listFields';
 import type { Result, Schema } from '../../../__tests__/step-reference/types';
-import { indexReferenceDeclarations } from '../../solve/__tests__/reference/indexReferenceDeclarations';
+import { indexReferenceDeclarations } from './indexReferenceDeclarations';
 import type { SettlementOutcome } from '../../types/operation';
 import type { SettlementState } from '../../types/settlementState';
 import { readInstalledSource } from '../../utils/sources/readInstalledSource';

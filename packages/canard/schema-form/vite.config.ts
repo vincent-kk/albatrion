@@ -9,11 +9,6 @@ import { bundleTests, renderTests } from './vitest.projectFiles';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
-/** Shadow setup contracts and stored full-visitation histories run only in the vitest.verify.config.ts projects. */
-const verifyOnlyTests = [
-  'src/core/engine/settle/__tests__/settle.derive-shadow-setup.test.ts',
-];
-
 const resolvePackage = createRequire(import.meta.url).resolve;
 const react18Aliases = [
   'react/jsx-runtime',
@@ -47,24 +42,18 @@ export default defineConfig({
         extends: true,
         test: {
           name: 'unit',
-          setupFiles: [
-            'src/core/engine/settle/__tests__/setupShippedGateEvaluation.ts',
-          ],
           environment: 'node',
           include: [
             'src/**/*.{spec,test}.ts',
             'stories/components/panels/utils/__tests__/*.test.ts',
           ],
-          exclude: [...renderTests, ...verifyOnlyTests, ...bundleTests],
+          exclude: [...renderTests, ...bundleTests],
         },
       },
       {
         extends: true,
         test: {
           name: 'render',
-          setupFiles: [
-            'src/core/engine/settle/__tests__/setupShippedGateEvaluation.ts',
-          ],
           environment: 'jsdom',
           include: renderTests,
           provide: { reactMajor: '19' },
@@ -100,9 +89,6 @@ export default defineConfig({
         },
         test: {
           name: 'react18',
-          setupFiles: [
-            'src/core/engine/settle/__tests__/setupShippedGateEvaluation.ts',
-          ],
           environment: 'jsdom',
           include: renderTests,
           provide: { reactMajor: '18' },

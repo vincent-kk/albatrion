@@ -3,7 +3,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { PointerSegment } from '@/schema-form/helpers/jsonPointer';
 
 import { getHostDerived } from '../../cache/derivedRecords';
-import { engineModes } from '../../../__tests__/fixtures/engineModes';
 import { getCachedPointerSegments } from '../getCachedPointerSegments';
 
 /** Counts every full-pointer decode, including the jsonPointer fractal's own callers. */
@@ -69,17 +68,5 @@ describe('runtime pointer syntax ownership', () => {
     expect(rebuilt).toEqual(first);
     expect(rebuilt).not.toBe(first);
     expect(getCachedPointerSegments(firstRuntime, '/value')).toBe(first);
-  });
-
-  it('follows the existing derived-record generation on an actual mode change', () => {
-    const runtime = {};
-    const first = getCachedPointerSegments(runtime, '/value');
-    const previous = engineModes.gateWheel;
-    try {
-      engineModes.setMode('gateWheel', previous === 'skip' ? 'record' : 'skip');
-      expect(getCachedPointerSegments(runtime, '/value')).not.toBe(first);
-    } finally {
-      engineModes.setMode('gateWheel', previous);
-    }
   });
 });

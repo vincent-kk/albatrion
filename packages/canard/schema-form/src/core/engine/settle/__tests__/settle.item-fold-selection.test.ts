@@ -17,7 +17,7 @@ import {
   subscribeFieldNode,
 } from '../../write';
 import { settleFieldNodeMount } from '../entries';
-import { writeSettlementFixture as writeFieldNode } from './fixtures/writeSettlementFixture';
+import { writeSettlementFixture as writeFieldNode } from '../../__tests__/fixtures/writeSettlementFixture';
 
 afterEach(() => vi.restoreAllMocks());
 

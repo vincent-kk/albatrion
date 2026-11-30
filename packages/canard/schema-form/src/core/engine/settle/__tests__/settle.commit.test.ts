@@ -10,7 +10,7 @@ import { createTestTree } from '../../__tests__/fixtures/createTestTree';
 import { settleFieldNodeMount } from '../entries';
 import { readInactiveValuesAt } from './fixtures/readInactiveValuesAt';
 import { hasRetainedSlotOwnSource } from './fixtures/readRetainedSlotSource';
-import { writeSettlementFixture } from './fixtures/writeSettlementFixture';
+import { writeSettlementFixture } from '../../__tests__/fixtures/writeSettlementFixture';
 
 // filid:contract settle-write-commit
 describe('settle commit', () => {

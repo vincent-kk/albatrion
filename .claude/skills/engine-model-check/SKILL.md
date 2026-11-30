@@ -34,11 +34,10 @@ Read `MODEL.md` sections "Principle" and "Change permissions" first. Then answer
 
 ## 4. Run, and read the result
 
-From the repository root, run the reference and the probe in both projects.
+From the repository root, run the reference and the probe.
 
 ```sh
 yarn workspace @canard/schema-form test --run --project unit src/core/engine/__tests__/step-reference src/core/engine/__tests__/differential-probe --testTimeout 120000
-yarn workspace @canard/schema-form test:verify --run --project verify-unit src/core/engine/__tests__/step-reference src/core/engine/__tests__/differential-probe --testTimeout 120000
 ```
 
 - **The pinned table of requirement lines and boundary scenes** (`step-reference/scene-comparison/`). Every row that moves is a consumer-visible change and needs a reason; rows that pin the old behavior change with the owner's agreement.

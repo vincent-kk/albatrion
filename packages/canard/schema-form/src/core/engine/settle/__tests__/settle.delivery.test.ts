@@ -17,7 +17,7 @@ import {
   settleFieldNodeMount as loadFieldNodeAtMount,
   settleFieldNodeSubtreeReset as resetFieldNodeSubtree,
 } from '../entries';
-import { writeSettlementFixture as writeFieldNode } from './fixtures/writeSettlementFixture';
+import { writeSettlementFixture as writeFieldNode } from '../../__tests__/fixtures/writeSettlementFixture';
 
 // filid:contract settle-delivery
 describe('settlement delivery ledger', () => {

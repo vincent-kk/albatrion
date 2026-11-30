@@ -1,7 +1,6 @@
 import { writeFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 
-import { engineModes } from '../fixtures/engineModes';
 import { generateCorpus } from './corpus/generateCorpus';
 import {
   differenceRegistry,
@@ -44,8 +43,7 @@ function replay(expanded: boolean, progress: string) {
 it(
   pinnedTitle,
   async () => {
-    if (!boundaryFile)
-      return runIsolatedProbe(pinnedTitle, engineModes.isDeriveShadowEnabled);
+    if (!boundaryFile) return runIsolatedProbe(pinnedTitle);
     const summary = replay(false, boundaryFile);
     const report = process.env.SCHEMA_FORM_PROBE_REPORT;
     if (report) writeFileSync(report, stringify(summary));
@@ -77,17 +75,6 @@ it(
         summary.rejections.map(({ form, reason }) => [form, reason]),
       ),
     ).toStrictEqual(outsideReferenceRegistry);
-    if (
-      engineModes.gateWheel === 'skip' &&
-      engineModes.gateSelection === 'table' &&
-      engineModes.gatePredicate === 'on' &&
-      !engineModes.isDeriveShadowEnabled
-    )
-      expect(
-        Object.entries(summary.fastPaths).flatMap(([name, hits]) =>
-          hits === 0 ? [name] : [],
-        ),
-      ).toStrictEqual([]);
   },
   replayTestTimeoutMs,
 );
@@ -95,8 +82,7 @@ it(
 it.runIf(process.env.SCHEMA_FORM_PROBE_RANGE === 'wide')(
   expandedTitle,
   async () => {
-    if (!boundaryFile)
-      return runIsolatedProbe(expandedTitle, engineModes.isDeriveShadowEnabled);
+    if (!boundaryFile) return runIsolatedProbe(expandedTitle);
     const summary = replay(true, boundaryFile);
     const report = process.env.SCHEMA_FORM_PROBE_WIDE_REPORT;
     if (report) writeFileSync(report, stringify(summary));

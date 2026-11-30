@@ -4,10 +4,9 @@ import { joinPointer } from '@/schema-form/helpers/jsonPointer';
 
 import { blueprint } from '../../../blueprint';
 import { WriteOption } from '../../../types/value';
-import { operation as settle } from '../../operation/operation';
+import { createSettlementState, operation as settle } from '../../operation';
 import type { CommitChanges } from '../../types/commit';
 import { callerWrite } from '../../utils/writes/callerWrite';
-import { createSettlementState } from '../../operation/utils/state/createSettlementState';
 import * as commitModule from '../commit';
 
 it('only commit rules can edit sources during commit', () => {

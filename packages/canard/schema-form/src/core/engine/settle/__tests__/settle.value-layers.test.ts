@@ -8,7 +8,7 @@ import {
 
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
 import { settleFieldNodeMount as loadFieldNodeAtMount } from '../entries';
-import { writeSettlementFixture as writeFieldNode } from './fixtures/writeSettlementFixture';
+import { writeSettlementFixture as writeFieldNode } from '../../__tests__/fixtures/writeSettlementFixture';
 
 describe('settled value rule layers', () => {
   it('CONTROLS-073 fields derived reaches each addressed target', () => {

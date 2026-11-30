@@ -21,8 +21,8 @@ type SlotValue<Record, Slot extends keyof Record, Value> = Omit<
  * Owners fill only the requested property. `blueprintRecords` is keyed by immutable analyses; `hostRecords` is keyed
  * by blueprint nodes and tree runtimes. Values keyed by a field node live in that node's own field.
  */
-let blueprintRecords = new WeakMap<object, BlueprintDerived>();
-let hostRecords = new WeakMap<object, HostDerived>();
+const blueprintRecords = new WeakMap<object, BlueprintDerived>();
+const hostRecords = new WeakMap<object, HostDerived>();
 
 /** Read one analysis record without preparing any slot. */
 export const getBlueprintDerived = <
@@ -52,10 +52,4 @@ export const getHostDerived = <
     hostRecords.set(host, record);
   }
   return record as SlotValue<HostDerived, Slot, Value>;
-};
-
-/** Only mode transitions replace the two roots; creation facts are not stored here. */
-export const resetEngineDerivedRecords = (): void => {
-  blueprintRecords = new WeakMap<object, BlueprintDerived>();
-  hostRecords = new WeakMap<object, HostDerived>();
 };

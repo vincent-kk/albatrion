@@ -5,7 +5,7 @@ import { createDispatchTree } from '@/schema-form/core/engine/__tests__/fixtures
 import type { DispatchTestNode } from '@/schema-form/core/engine/__tests__/fixtures/createDispatchTree';
 import { FieldNodeEventType as E } from '@/schema-form/core/engine/record';
 import type { FieldNodeDelivery } from '@/schema-form/core/engine/record';
-import { writeSettlementFixture as writeFieldNode } from '../../settle/__tests__/fixtures/writeSettlementFixture';
+import { writeSettlementFixture as writeFieldNode } from '../../__tests__/fixtures/writeSettlementFixture';
 import {
   FieldNodeWriteKind,
   WriteOption,

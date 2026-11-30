@@ -22,7 +22,7 @@ export interface Observation extends Difference {
  * Replay and aggregate the corpus without losing witnesses or engine work measurements.
  * @param forms - Independent authored work histories.
  * @param reportBoundary - Publishes the currently executing form and boundary.
- * @returns Form and observation counts, named rejections, route hits, and maximum evaluation work.
+ * @returns Form and observation counts, named rejections, and maximum evaluation work.
  */
 export function summarizeProbe(
   forms: readonly ProbeForm[],
@@ -31,7 +31,6 @@ export function summarizeProbe(
   const spies = spySettlement();
   const outside: Record<string, number> = {};
   const rejections: { form: string; reason: string }[] = [];
-  const fastPaths: Record<string, number> = {};
   const observations: Observation[] = [];
   let operations = 0;
   let maxEvaluations = { count: 0, declaration: '', operation: 0, form: '' };
@@ -49,9 +48,7 @@ export function summarizeProbe(
           form: form.name,
           classification: classifyDifference(form, difference),
         });
-      for (const [operation, { routes, evaluations }] of run.work.entries()) {
-        for (const [name, hit] of Object.entries(routes))
-          fastPaths[name] = (fastPaths[name] ?? 0) + Number(hit);
+      for (const [operation, { evaluations }] of run.work.entries()) {
         for (const [declaration, count] of Object.entries(evaluations))
           if (count > maxEvaluations.count)
             maxEvaluations = { count, declaration, operation, form: form.name };
@@ -102,7 +99,6 @@ export function summarizeProbe(
     histogram,
     byClass,
     outside,
-    fastPaths,
     maxEvaluations,
     engineDefects,
     decided: deliberateClasses.reduce(

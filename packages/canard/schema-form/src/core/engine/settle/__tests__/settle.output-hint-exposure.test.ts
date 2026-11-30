@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 
-import { BEHAVIORS } from '@/schema-form/core/engine/behaviors/behaviors';
+import { selectBehavior } from '@/schema-form/core/engine/behaviors';
 import { WriteOption } from '@/schema-form/core/engine/types/value';
 import {
   dispatchMount,
@@ -44,7 +44,7 @@ it('never exposes any hint through emitted values or delivered payloads', () => 
   const hints: object[] = [];
   const payloads: unknown[] = [];
   const attach = (node: PlainNode) => {
-    const row = BEHAVIORS[node.behavior.type]?.[node.behavior.strategy];
+    const row = selectBehavior(node.blueprintNode, false);
     if (!row) throw new Error(`No behavior row for ${node.path}`);
     vi.spyOn(node.behavior, 'assemble').mockImplementation(
       (current, children, changed, hint) => {

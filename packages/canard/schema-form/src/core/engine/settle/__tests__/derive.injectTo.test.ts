@@ -1,14 +1,16 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { createTestTree } from '@/schema-form/core/engine/__tests__/fixtures/createTestTree';
-import { settleFieldNodeMount as loadFieldNodeAtMount } from '@/schema-form/core/engine/settle';
-import { settleFieldNodeSubtreeReset as resetFieldNodeSubtree } from '@/schema-form/core/engine/settle';
 import {
   FieldNodeWriteKind,
   WriteOption,
 } from '@/schema-form/core/engine/types/value';
 
-import { writeSettlementFixture as writeFieldNode } from './fixtures/writeSettlementFixture';
+import { writeSettlementFixture as writeFieldNode } from '../../__tests__/fixtures/writeSettlementFixture';
+import {
+  settleFieldNodeMount as loadFieldNodeAtMount,
+  settleFieldNodeSubtreeReset as resetFieldNodeSubtree,
+} from '../entries';
 
 // filid:contract derive-rank derive-inject-to
 describe('injectTo and same-target settlement', () => {

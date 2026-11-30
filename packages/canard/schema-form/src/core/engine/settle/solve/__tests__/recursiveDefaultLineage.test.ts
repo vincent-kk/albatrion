@@ -6,8 +6,7 @@ import { step } from '../../../__tests__/step-reference/step';
 import type { Schema } from '../../../__tests__/step-reference/types';
 import { blueprint } from '../../../blueprint';
 import { operationInput } from '../../__tests__/fixtures/operationInput';
-import { operation as settle } from '../../operation/operation';
-import { createSettlementState } from '../../operation/utils/state/createSettlementState';
+import { createSettlementState, operation as settle } from '../../operation';
 
 it('passes a sibling default charge through the recursive shape it opens', () => {
   const entry = catalogue.find(
