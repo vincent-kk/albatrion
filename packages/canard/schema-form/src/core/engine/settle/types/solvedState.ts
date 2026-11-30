@@ -99,6 +99,13 @@ export interface FieldReading {
   readonly isRequired?: true;
   /** Selected declaration identities, including distinct entries with the same schema path. */
   readonly selectedDeclarationIds?: readonly number[];
+  /** Each `oneOf` of which more than one branch gated inside itself contributes to this live field; absent otherwise. */
+  readonly activeGatedBranches?: readonly {
+    /** Authored location of the `oneOf` array. */
+    readonly schemaPath: string;
+    /** Selected branch positions in declaration order. */
+    readonly branches: readonly number[];
+  }[];
   /** Selected value controls and projection options, including for nonempty fields. */
   readonly settings?: {
     /** Winning default, including a selected undefined that suppresses earlier values. */

@@ -12,6 +12,7 @@ import { collectDefaultDependencies } from './collectDefaultDependencies';
 import { collectDefaultPlaces } from './collectDefaultPlaces';
 import { createFlagEvaluator } from './createFlagEvaluator';
 import { preferredArrayAllocations } from './preferredArrayAllocations';
+import { readActiveGatedBranches } from './readActiveGatedBranches';
 import { readDepartureSettings } from './readDepartureSettings';
 import { readFieldSettings } from './readFieldSettings';
 import { readPresentationFlags } from './readPresentationFlags';
@@ -152,6 +153,9 @@ export const collectSolvedView = (
     let attachments: ReturnType<typeof collectAttachments> | undefined;
     const getAttachments = () =>
       (attachments ??= collectAttachments(field, reading, expressions));
+    const activeGatedBranches = field.isLive
+      ? readActiveGatedBranches(field.selected)
+      : undefined;
     const reading: FieldReading = {
       instance,
       slot: source.slot,
@@ -162,6 +166,7 @@ export const collectSolvedView = (
       ...(field.isRequired ? { isRequired: true } : {}),
       rank: field.rank,
       selectedDeclarationIds: field.selected.map(({ id }) => id),
+      ...(activeGatedBranches && { activeGatedBranches }),
       settings: readFieldSettings(field),
       value: field.value,
       localOutput: field.output,

@@ -11,6 +11,7 @@ import type { FieldReading, PublishedReadings } from '../../../types/solvedState
 import { publishInactiveRecords } from '../record/publishInactiveRecords';
 import { publishRecordReadings } from '../record/publishRecordReadings';
 import { publishArrayValidationMoves } from '../validation/publishArrayValidationMoves';
+import { reportActiveGatedBranches } from '../warnings/reportActiveGatedBranches';
 import { createRecordDelivery } from './createRecordDelivery';
 import { readCallerFormulaRefresh } from './readCallerFormulaRefresh';
 import { recordOperationReports } from './recordOperationReports';
@@ -105,6 +106,7 @@ export function publishRecordOutcome<Self extends FieldNodeRecord<Self>>(
       commit,
     };
   publishMisfitReadings(delivery, readings);
+  reportActiveGatedBranches(delivery, readings);
   stagePublication(delivery);
   throwUnclaimedOperationFailures(delivery);
 }
