@@ -115,7 +115,7 @@ it.each([
   },
 );
 
-it('keeps a failed collection expression degraded until a form reset', () => {
+it('reports a recurring collection expression failure until reset', () => {
   const handle = createRef<FormHandle>();
   render(
     <Form
@@ -141,7 +141,9 @@ it('keeps a failed collection expression degraded until a form reset', () => {
   expect(root.find('/count')!.value).toBe(2);
   expect(() => act(() => root.find('/items')!.setValue([]))).toThrow();
   expect(root.diagnostics.status).toBe('degraded');
-  act(() => root.find('/other')!.setValue('unrelated'));
+  expect(() => act(() => root.find('/other')!.setValue('unrelated'))).toThrow(
+    expect.objectContaining({ code: FormErrorCode.ExpressionThrew }),
+  );
   expect(root.diagnostics.status).toBe('degraded');
   act(() => handle.current!.reset());
   expect(root.diagnostics.status).toBe('stable');
