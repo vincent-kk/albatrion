@@ -6,7 +6,7 @@ import { SetValueOption } from '../type';
 
 {
   for (const keep of [true, false])
-    it(`applies an ordinary parent's clearing policy to an inactive star with keep=${keep}`, () => {
+    it(`preserves an already inactive star during the parent's departure with keep=${keep}`, () => {
       const { root } = makeFieldNodeTree({
         type: 'object',
         properties: {
@@ -36,14 +36,12 @@ import { SetValueOption } from '../type';
       });
       root.find('/starOpen')!.setValue(false);
       root.find('/open')!.setValue(false);
-      expect(root.inactiveValues).toEqual(
-        keep ? [{ path: '/group/%2A/x', value: 'held' }] : [],
-      );
+      expect(root.inactiveValues).toEqual([
+        { path: '/group/%2A/x', value: 'held' },
+      ]);
       root.find('/open')!.setValue(true);
       root.find('/starOpen')!.setValue(true);
-      expect(root.find('/group')!.value).toEqual(
-        keep ? { '*': { x: 'held' } } : {},
-      );
+      expect(root.find('/group')!.value).toEqual({ '*': { x: 'held' } });
     });
 
   it(`resets mixed sources while retaining an unread detached parent's wildcard entry`, () => {

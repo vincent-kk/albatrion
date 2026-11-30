@@ -16,7 +16,7 @@ it('applies a host JSON overlay at clone while ignoring the old leaf write', () 
   });
 });
 
-it('clears absent slot descendants on whole replacement through a live host', () => {
+it('keeps omitted inactive descendants during a root replacement', () => {
   const tree = createRetainedSlotTree();
   tree.close();
   tree.group.setValue({ leaf: 'ignored' });
@@ -24,7 +24,9 @@ it('clears absent slot descendants on whole replacement through a live host', ()
   tree.open();
   expect(tree.root.find('/group/leaf')!.source).toBe('replacement');
   expect(tree.root.find('/group')!.extras).toBeUndefined();
-  expect(tree.root.find('/group')!.inactiveValues).toEqual([]);
+  expect(tree.root.find('/group')!.inactiveValues).toEqual([
+    { path: '/group/held', value: 'hidden' },
+  ]);
   expect(tree.leaf.source).toBe('kept');
 });
 
@@ -44,28 +46,40 @@ it('merges a host overlay while retaining unwritten descendants and extras', () 
   ]);
 });
 
-it('drops slot sources absent from a live root whole replacement', () => {
+it('retains the omitted inactive group through a root replacement', () => {
   const tree = createRetainedSlotTree();
   tree.close();
   tree.root.setValue({ open: false });
-  expect(tree.root.inactiveValues).toEqual([]);
+  expect(tree.root.inactiveValues).toEqual([
+    { path: '/group/childOpen', value: false },
+    { path: '/group/leaf', value: 'kept' },
+    { path: '/group/held', value: 'hidden' },
+    { path: '/group/list', value: [{ text: 'first' }] },
+  ]);
   tree.open();
-  expect(tree.root.find('/group/leaf')!.source).toBeUndefined();
-  expect(tree.root.find('/group')!.extras).toBeUndefined();
+  expect(tree.root.find('/group/leaf')!.source).toBe('kept');
+  expect(tree.root.find('/group')!.extras).toEqual({
+    extra: { retained: true },
+  });
   expect(tree.leaf.source).toBe('kept');
 });
 
-it('replaces a supplied inactive subtree through a root write without mutating its slot', () => {
+it('replaces a named inactive leaf while retaining omitted descendants', () => {
   const tree = createRetainedSlotTree();
   tree.close();
   tree.root.setValue({ open: false, group: { leaf: 'root overlay' } });
   expect(tree.group.value).toMatchObject({ leaf: 'kept' });
   expect(tree.root.inactiveValues).toEqual([
+    { path: '/group/childOpen', value: false },
     { path: '/group/leaf', value: 'root overlay' },
+    { path: '/group/held', value: 'hidden' },
+    { path: '/group/list', value: [{ text: 'first' }] },
   ]);
   tree.open();
   expect(tree.root.find('/group/leaf')!.source).toBe('root overlay');
-  expect(tree.root.find('/group')!.inactiveValues).toEqual([]);
+  expect(tree.root.find('/group')!.inactiveValues).toEqual([
+    { path: '/group/held', value: 'hidden' },
+  ]);
   expect(tree.root.find('/group')!.extras).toBeUndefined();
 });
 

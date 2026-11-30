@@ -48,7 +48,7 @@ for (const scenario of ['retained', 'input-only', 'replace'] as const)
     root.find('/open')!.setValue(true);
     expect(root.find('/group')!.value).toEqual(
       scenario === 'replace'
-        ? { plain: 'replacement' }
+        ? { '*': { x: 'overlay' }, plain: 'replacement' }
         : { '*': { x: 'overlay' }, plain: 'patched' },
     );
     expect(root.inactiveValues).toEqual([]);
