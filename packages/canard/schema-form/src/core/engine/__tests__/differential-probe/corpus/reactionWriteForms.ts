@@ -4,6 +4,7 @@ import {
   inactiveTupleWrite,
   revivalThenDeparture,
 } from '../../step-reference/fixtures/inactiveReactionForms';
+import { transientAlternatives } from '../../step-reference/fixtures/transientAlternatives';
 import type { ProbeForm } from '../types';
 
 /**
@@ -39,5 +40,15 @@ export function reactionWriteForms(): ProbeForm[] {
         { path: '', value: revivalThenDeparture.write, merge: true },
       ],
     },
+    ...transientAlternatives.map(({ name, schema, initial }) => ({
+      name,
+      schema,
+      data: initial,
+      operations: [
+        { path: '/numeric', value: false },
+        { path: '/phase', value: 1 },
+        { path: '/numeric', value: true },
+      ],
+    })),
   ];
 }

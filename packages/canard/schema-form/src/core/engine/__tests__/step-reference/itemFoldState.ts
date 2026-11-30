@@ -1,9 +1,9 @@
 import type { Slot } from './types';
 
-/** Retained sources for one item fold, apart from its live instance identity. */
-type ItemFoldSource = Pick<
+/** Sources and the lifetime that last owned them in this item fold. */
+export type ItemFoldSource = Pick<
   Slot,
-  'raw' | 'children' | 'itemCount' | 'itemChildren' | 'objectSource'
+  'instance' | 'raw' | 'children' | 'itemCount' | 'itemChildren' | 'objectSource'
 >;
 
 /** Per-position sources of its independent candidate occurrences. */

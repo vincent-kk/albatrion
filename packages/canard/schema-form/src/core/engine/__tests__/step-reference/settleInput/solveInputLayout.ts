@@ -38,9 +38,14 @@ interface Input {
  * Solve the current layout and advance derived memory on success.
  * @param work - Current settlement layout and previous Solve.
  * @param input - Stable solver inputs and operation-owned storage.
+ * @param onLayout - Observes the completed layout before derived values advance the sources.
  * @returns Result of state-type computation before change-type effects.
  */
-export function solveInputLayout(work: SettlementWork, input: Input): Solved {
+export function solveInputLayout(
+  work: SettlementWork,
+  input: Input,
+  onLayout?: (sources: Slot) => void,
+): Solved {
   const {
     template,
     sources,
@@ -96,6 +101,7 @@ export function solveInputLayout(work: SettlementWork, input: Input): Solved {
     }
     if (reading?.isLive) work.liveDuringSolve.add(field.slot.instance);
   }
+  onLayout?.(sources);
   work.prior = indexReadings(solved.projection.readings);
   advanceDerived(
     work.fields,

@@ -8,6 +8,7 @@ export function recordItemFoldWrite(slot: FoldedSlot): void {
   const fold = slot.itemFold;
   if (fold && !fold.beforeWrite)
     fold.beforeWrite = {
+      instance: slot.instance,
       raw: structuredClone(slot.raw),
       children: structuredClone(slot.children),
       itemCount: slot.itemCount,

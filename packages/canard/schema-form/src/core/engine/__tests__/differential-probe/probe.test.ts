@@ -41,7 +41,9 @@ function replay(expanded: boolean, progress: string) {
   }
 }
 
-it(pinnedTitle, async () => {
+it(
+  pinnedTitle,
+  async () => {
     if (!boundaryFile)
       return runIsolatedProbe(pinnedTitle, engineModes.isDeriveShadowEnabled);
     const summary = replay(false, boundaryFile);
@@ -85,7 +87,9 @@ it(pinnedTitle, async () => {
           hits === 0 ? [name] : [],
         ),
       ).toStrictEqual([]);
-  }, replayTestTimeoutMs);
+  },
+  replayTestTimeoutMs,
+);
 
 it.runIf(process.env.SCHEMA_FORM_PROBE_RANGE === 'wide')(
   expandedTitle,

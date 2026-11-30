@@ -90,6 +90,12 @@ export const differenceRegistry: Readonly<
       '9df1b203adc575ef2000d88b19f867d36fa86c434665e9d166bc4a3f47ae0a89',
     witness: { form: 'supplied-derived', operation: 0 },
   },
+  'middle-only-source-restoration': {
+    forms: 2,
+    signature:
+      'bfb6ab600db38f2120efd972279bab53df1059134400cebfd5a81251fea966d1',
+    witness: { form: 'item-fold-live-only-mid-operation', operation: 3 },
+  },
   'one-read-rule': {
     forms: 2,
     signature:

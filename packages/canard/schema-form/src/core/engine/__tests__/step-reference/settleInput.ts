@@ -302,14 +302,17 @@ export function settleInput(
   } else throw new OutsideReferenceError(String(kind));
   if (!isEffective && baseline) return unchangedResult(baseline);
   const callerSources = structuredClone(sources);
-  const caller = new Map(
-    listFields(template, callerSources).map((field) => [
-      field.slot.id,
-      field.slot,
-    ]),
-  );
   const callerNext = nextInstance;
-  const first = solveInputLayout(work, layoutContext);
+  let commitSources = callerSources;
+  const first = solveInputLayout(
+    work,
+    layoutContext,
+    template.hasItemFolds
+      ? (layout) => {
+          commitSources = structuredClone(layout);
+        }
+      : undefined,
+  );
   if (first.error) {
     refreshSources(template, callerSources, first.projection.readings, false);
     const state = {
@@ -468,7 +471,7 @@ export function settleInput(
     last.projection,
     startByInstance,
     work.liveDuringSolve,
-    caller,
+    commitSources,
     memory,
     allocate,
     automatic,

@@ -40,6 +40,7 @@ export function switchItemFold(
   fold.retained.set(
     fold.key,
     pending ?? {
+      instance: slot.instance,
       raw: slot.raw,
       children: slot.children,
       itemCount: slot.itemCount,

@@ -11,6 +11,7 @@ export const deliberateClasses = [
   'handler-write-refused',
   'layer-rank',
   'load-protects-initial-values',
+  'middle-only-source-restoration',
   'one-read-rule',
   'rules-after-defaults',
   'throw-changes-nothing',
