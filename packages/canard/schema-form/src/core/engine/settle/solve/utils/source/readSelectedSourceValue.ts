@@ -9,7 +9,8 @@ import type { FieldSource } from '../../../types/sourceState';
  * @param input - Installed sources and stable slot lookup
  * @param source - Bound field with unsplit input or separately held contents
  * @param template - Authored names and positions that own their own sources
- * @param types - A selected container kind can read its envelope independently of the last write
+ * @param types - A selected container kind reads its envelope independently of the last write when the template
+ * declares both properties and positions; otherwise the last raw write's container is read as written
  * @param includeProperties - Include raw named children for a container read or item transfer
  * @returns The field's own source, reconstructing installed array positions and requested properties
  */
@@ -23,7 +24,11 @@ export const readSelectedSourceValue = (
   if (source.storage !== 'split' || source.value !== undefined)
     return source.value;
   const kind = types.find((type) => type !== 'null');
+  const declaresBoth =
+    template.childEntries.length > 0 &&
+    (template.item !== undefined || template.prefixItems !== undefined);
   const container =
+    declaresBoth &&
     (kind === 'object' || kind === 'array') &&
     types.every((type) => type === kind || type === 'null')
       ? kind
