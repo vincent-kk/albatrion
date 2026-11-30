@@ -2,8 +2,7 @@ import { captureFieldNodeChange, shallowPatch } from '../../../record';
 import type { FieldNodeRecord } from '../../../record';
 import { FieldNodeState } from '../../../types/state';
 import { FieldNodeWriteKind } from '../../../types/value';
-import type { WriteOption } from '../../../types/value';
-import type { SettlementOutcome } from '../../types/operation';
+import type { SettlementInput, SettlementOutcome } from '../../types/operation';
 import type { PublishedReadings } from '../../types/solvedState';
 import { publishCommitDelivery } from '../commit/publishCommitDelivery';
 import { publishStateKeys } from '../compute/publishStateKeys';
@@ -11,6 +10,7 @@ import { getSettlementScratch } from '../scratch/getSettlementScratch';
 import { releaseSettlementScratch } from '../scratch/releaseSettlementScratch';
 import type { SettlementRecord } from './SettlementRecord';
 import { createRecordDelivery } from './createRecordDelivery';
+import { operationOptions } from './operationOptions';
 import { publishInactiveRecords } from './publishInactiveRecords';
 import { publishRecordReadings } from './publishRecordReadings';
 import { recordOperationReports } from './recordOperationReports';
@@ -22,7 +22,7 @@ import { recordOperationReports } from './recordOperationReports';
  * @param previous - Endpoint the public records currently represent
  * @param outcome - Completed operation with reports owned by the active chain
  * @param kind - Origin of the public entry
- * @param option - Original flags supplied at that boundary
+ * @param input - Original operation, including its delivery flags
  */
 export function publishRecordOutcome<Self extends FieldNodeRecord<Self>>(
   node: Self,
@@ -30,14 +30,20 @@ export function publishRecordOutcome<Self extends FieldNodeRecord<Self>>(
   previous: PublishedReadings,
   outcome: Extract<SettlementOutcome, { kind: 'settled' }>,
   kind: FieldNodeWriteKind,
-  option: WriteOption,
+  input: SettlementInput,
 ): void {
   if (outcome.published === previous && !outcome.reports.length) return;
   const runtime = node.rootNode.runtime;
   const scratch = getSettlementScratch(runtime);
   const { state } = record;
   try {
-    const delivery = createRecordDelivery(node, kind, option, scratch);
+    const delivery = createRecordDelivery(
+      node,
+      kind,
+      operationOptions(input),
+      scratch,
+    );
+    if (input.kind === 'context') delivery.entryApi = 'setContext';
     if (kind === FieldNodeWriteKind.Load) delivery.loadScope = node;
     const records = publishRecordReadings(
       state,
@@ -55,8 +61,8 @@ export function publishRecordOutcome<Self extends FieldNodeRecord<Self>>(
         cleared,
         '__state__',
         shallowPatch(cleared.__state__, {
-          [FieldNodeState.Edited]: undefined,
-          [FieldNodeState.Touched]: undefined,
+          [FieldNodeState.Edited]: false,
+          [FieldNodeState.Touched]: false,
         }),
       );
       delivery.changedNodes.add(cleared);

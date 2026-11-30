@@ -1,4 +1,5 @@
 export {
+  settleFieldNodeContext as changeFieldNodeContext,
   settleFieldNodeItems as arrangeFieldNodeItems,
   settleFieldNodeValue,
 } from './settle';
@@ -16,7 +17,6 @@ export { readFieldNodeInactiveValues } from './utils/detached/readFieldNodeInact
 export { readFieldNodeIsMisfit } from './utils/detached/readFieldNodeIsMisfit';
 export { readFieldNodeMisfits } from './utils/detached/readFieldNodeMisfits';
 export { readFieldNodeWatchValues } from './utils/controls/readFieldNodeWatchValues';
-export { changeFieldNodeContext } from './utils/context/changeFieldNodeContext';
 export { readStoredInput } from './utils/input/readStoredInput';
 export { hasCallerInputOutput } from './utils/input/hasCallerInputOutput';
 export type { WriteRange } from './types/writeRange';

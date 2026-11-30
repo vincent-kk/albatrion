@@ -1,10 +1,13 @@
 import { isArray } from '@winglet/common-utils/filter';
 
+import type { Dictionary } from '@aileron/declare';
+
 import { FormErrorCode, SchemaFormError } from '@/schema-form/errors';
 import { joinPointer } from '@/schema-form/helpers/jsonPointer';
 
 import type { ArrayOperation, FieldNodeRecord } from '../record';
 import { FieldNodeWriteKind, WriteOption } from '../types/value';
+import { sameValue } from '../utils/compute/sameValue';
 import { commit } from './commit';
 import { collectInjects, selectDefault } from './react';
 import { solve } from './solve';
@@ -29,6 +32,7 @@ import { closeSettlement } from './utils/operation/closeSettlement';
 import { establishSolve } from './utils/operation/establishSolve';
 import { isAutomaticDisabled } from './utils/operation/isAutomaticDisabled';
 import { isLoadScope } from './utils/operation/isLoadScope';
+import { isModelData } from './utils/operation/isModelData';
 import { keepDefaultMark } from './utils/operation/keepDefaultMark';
 import { prepareOperation } from './utils/operation/prepareOperation';
 import { readDetachedOutcome } from './utils/operation/readDetachedOutcome';
@@ -47,6 +51,9 @@ const settleValueEntry = settle;
 
 /** Select the route for array membership and positional edits. */
 const settleArrayEntry = settle;
+
+/** Select the route for a change to the form context. */
+const settleContextEntry = settle;
 
 /**
  * Apply one value or updater from the public record boundary.
@@ -118,6 +125,24 @@ export function settleFieldNodeItems<Self extends FieldNodeRecord<Self>>(
       ? node.__value__[operation.index]
       : undefined;
   return outcome.arrayResult;
+}
+
+/**
+ * Replace the form context through the same committed boundary as value writes.
+ * @param root - Form record whose context is supplied to authored declarations
+ * @param context - Merged context supplied by the binding
+ */
+export function settleFieldNodeContext<Self extends FieldNodeRecord<Self>>(
+  root: Self,
+  context: Readonly<Dictionary<unknown>>,
+): void {
+  if (sameValue(root.runtime.context, context) || !isModelData(context)) return;
+  runRecordOperation(
+    root,
+    { kind: 'context', context, option: WriteOption.Overwrite },
+    FieldNodeWriteKind.Automatic,
+    settleContextEntry,
+  );
 }
 
 /**

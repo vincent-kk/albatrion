@@ -3,7 +3,6 @@ import type { FieldNodeWriteKind } from '../../../types/value';
 import type { SettlementInput, SettlementOutcome } from '../../types/operation';
 import type { SettlementState } from '../../types/settlementState';
 import { attachRecordSettlement } from './attachRecordSettlement';
-import { operationOptions } from './operationOptions';
 import { publishRecordOutcome } from './publishRecordOutcome';
 import { syncRecordInteraction } from './syncRecordInteraction';
 
@@ -31,13 +30,6 @@ export function runRecordOperation<Self extends FieldNodeRecord<Self>>(
   const previous = state.diagnostic ?? state.baseline;
   const outcome = execute(state, input);
   if (outcome.kind === 'settled')
-    publishRecordOutcome(
-      node,
-      record,
-      previous,
-      outcome,
-      kind,
-      operationOptions(input),
-    );
+    publishRecordOutcome(node, record, previous, outcome, kind, input);
   return outcome;
 }

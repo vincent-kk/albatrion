@@ -24,6 +24,7 @@ export const publishStateKeys = <Self extends FieldNodeRecord<Self>>(
     context.selectedDeclarationIds,
     (source) =>
       context.kind === FieldNodeWriteKind.Load ||
+      context.entryApi === 'setContext' ||
       isDependencyOwner(context, source.path) ||
       context.shapeDirtyPaths.has(source.path),
   );
