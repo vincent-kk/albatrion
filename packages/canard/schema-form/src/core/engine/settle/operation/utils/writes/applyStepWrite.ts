@@ -1,5 +1,8 @@
 import { isArray } from '@winglet/common-utils/filter';
 
+import { FormErrorCode, SchemaFormError } from '@/schema-form/errors';
+import { joinPointer } from '@/schema-form/helpers/jsonPointer';
+
 import type { FieldPath } from '../../../types/address';
 import type { ModelValue } from '../../../types/modelData';
 import type { LineageCounts } from '../../../types/solve';
@@ -28,6 +31,8 @@ import { resolveWritePath } from './resolveWritePath';
  * @param forceLoad - Reset protection permits replacing even an equal published value
  * @param member - Expanded virtual member, preserving the original provenance
  * @returns Whether the target was valid, including when a valid write was dropped
+ * @throws SchemaFormError `INVALID_VIRTUAL_NODE_VALUES` when a virtual group receives
+ * neither `undefined` nor an array as long as its member list; nothing is committed
  */
 export function applyStepWrite(
   step: WriteStep,
@@ -55,8 +60,14 @@ export function applyStepWrite(
     if (
       incoming !== undefined &&
       (!isArray(incoming) || incoming.length !== fields.length)
-    )
-      return false;
+    ) {
+      const pointer = joinPointer(path.map(String));
+      throw new SchemaFormError(
+        FormErrorCode.InvalidVirtualNodeValues,
+        `Invalid virtual node values at ${pointer}`,
+        { path: pointer, expected: fields.length, received: incoming },
+      );
+    }
     return fields.every((name, index) =>
       applyStepWrite(step, write, lineage, forceLoad, {
         target: { path: [...path.slice(0, -1), name] },
