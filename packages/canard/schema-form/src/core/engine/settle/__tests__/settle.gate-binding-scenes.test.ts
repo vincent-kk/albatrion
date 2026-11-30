@@ -387,3 +387,58 @@ describe('an item keyword follows its own discriminator', () => {
     });
   });
 });
+
+describe('a presence gate read across references through a finite chain', () => {
+  it('finite chain: the third link follows /grow through the chain gate', () => {
+    const root = mount(chainB3, {
+      grow: true,
+      chain: [
+        {
+          enabled: true,
+          next: [{ enabled: true, next: [{ enabled: false }] }],
+        },
+      ],
+    });
+    const third = '/chain/0/next/0/next/0';
+    const before = { present: !!at(root, third) };
+    const off = write(root, '/grow', false);
+    const offPresent = !!at(root, third);
+    const on = write(root, '/grow', true);
+    const observed = {
+      before,
+      off,
+      offPresent,
+      on,
+      onPresent: !!at(root, third),
+    };
+    expect(observed).toEqual({
+      before: { present: true },
+      off: 'ok',
+      offPresent: false,
+      on: 'ok',
+      onPresent: true,
+    });
+  });
+});
+
+describe('first-occurrence templates', () => {
+  it('if form: depth 1 and depth 2 items share one template whose path is the first occurrence', () => {
+    const root = mount(makeB2('if'), [
+      {
+        kind: 'strict',
+        value: 'a',
+        children: [{ kind: 'loose', value: 'a', children: [leaf('loose')] }],
+      },
+    ]);
+    const depth1 = at(root, '/0/children/0');
+    const depth2 = at(root, '/0/children/0/children/0');
+    const observed = {
+      sharedTemplate: depth1?.blueprintNode === depth2?.blueprintNode,
+      templatePath: depth2?.blueprintNode.path,
+    };
+    expect(observed).toEqual({
+      sharedTemplate: true,
+      templatePath: '/*/children/*',
+    });
+  });
+});

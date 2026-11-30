@@ -4,6 +4,43 @@ import { makeFieldNodeTree } from '@/schema-form/core/__tests__/makeFieldNodeTre
 import { WriteOption } from '@/schema-form/core/engine/types/value';
 import { SchemaFormError } from '@/schema-form/errors';
 
+/**
+ * Build an object whose constituent `data` is narrowed while `flag` is true and grouped with `y` under `pair`.
+ * @param group - Extra keys of the virtual group `pair`
+ * @returns Authored object schema
+ */
+const narrowedPairSchema = (group: object = {}) => ({
+  type: 'object',
+  properties: {
+    flag: { type: 'boolean' },
+    groupOn: { type: 'boolean' },
+    data: { type: 'string' },
+    y: { type: 'string' },
+  },
+  options: { virtual: { pair: { fields: ['data', 'y'], ...group } } },
+  allOf: [
+    {
+      controls: { active: './flag === true' },
+      properties: { data: { minLength: 3 } },
+    },
+  ],
+});
+
+/**
+ * Find a live node, failing the case when the path is absent.
+ * @param root - Tree root
+ * @param path - Absolute pointer of the node
+ * @returns The live node at the path
+ */
+const at = (
+  root: ReturnType<typeof makeFieldNodeTree>['root'],
+  path: string,
+) => {
+  const node = root.find(path);
+  if (!node) throw new Error(`No node at ${path}`);
+  return node;
+};
+
 const periodSchema = {
   type: 'object',
   properties: {
@@ -168,4 +205,49 @@ describe('virtual writes and referenced siblings', () => {
       expect(period.value).toEqual(['2021-04-01', '2021-04-02']);
     },
   );
+
+  it('42C-02 starts a group on its parent constituents without creating nodes at load', () => {
+    const { root } = makeFieldNodeTree(narrowedPairSchema(), {
+      snapshot: { flag: true, data: 'abcd', y: 'a' },
+    });
+    root.resetSubtree();
+    expect(at(root, '/pair').children).toEqual([
+      at(root, '/data'),
+      at(root, '/y'),
+    ]);
+    expect(at(root, '/data').jsonSchema).toEqual({
+      type: 'string',
+      minLength: 3,
+    });
+  });
+
+  it('42C-02 starts a group whose own gate turns on without creating nodes', () => {
+    const { root } = makeFieldNodeTree(
+      narrowedPairSchema({ controls: { active: '../groupOn === true' } }),
+      { snapshot: { flag: true, groupOn: false, data: 'abcd', y: 'a' } },
+    );
+    root.resetSubtree();
+    expect(root.find('/pair')).toBeNull();
+    at(root, '/groupOn').setValue(true);
+    expect(at(root, '/pair').children).toEqual([
+      at(root, '/data'),
+      at(root, '/y'),
+    ]);
+  });
+
+  it('42C-02 starts a group inside a new array item without creating nodes', () => {
+    const { root } = makeFieldNodeTree(
+      {
+        type: 'object',
+        properties: { list: { type: 'array', items: narrowedPairSchema() } },
+      },
+      { snapshot: { list: [] } },
+    );
+    root.resetSubtree();
+    at(root, '/list').setValue([{ flag: true, data: 'abcd', y: 'a' }]);
+    expect(at(root, '/list/0/pair').children).toEqual([
+      at(root, '/list/0/data'),
+      at(root, '/list/0/y'),
+    ]);
+  });
 });

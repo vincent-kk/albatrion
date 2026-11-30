@@ -54,6 +54,10 @@ const keyword = (root: Node, path: string, name: string): unknown => {
   return Reflect.get(schema, name);
 };
 
+/** The same keyword read at several paths, in path order. */
+const keywords = (root: Node, paths: readonly string[], name: string) =>
+  paths.map((path) => keyword(root, path, name));
+
 const aliasTarget = {
   type: 'object',
   properties: { kind: { type: 'string' }, value: { type: 'string' } },
@@ -344,5 +348,199 @@ describe('an item-local type conflict', () => {
     expect(pushThrownAfterWrite.slice(writeThrown.length)).toEqual(
       pushThrownAfterLoad.slice(loadThrown.length),
     );
+  });
+});
+
+describe('a root fragment', () => {
+  it('every row consumes the root decision', () => {
+    const rows = Array.from({ length: 8 }, () => ({ kind: 'b', v: 'x' }));
+    const root = mount(
+      {
+        type: 'object',
+        properties: {
+          flag: { type: 'boolean' },
+          rows: {
+            type: 'array',
+            items: {
+              type: 'object',
+              properties: { kind: { type: 'string' }, v: { type: 'string' } },
+            },
+          },
+        },
+        allOf: [
+          {
+            controls: { active: './flag === true' },
+            properties: {
+              rows: { items: { properties: { v: { minLength: 2 } } } },
+            },
+          },
+        ],
+      },
+      { flag: false, rows },
+    );
+    const targets = rows.map((_, index) => `/rows/${index}/v`);
+    const mounted = keywords(root, targets, 'minLength');
+    dispatchSetValue(need(root, '/flag'), true);
+    const flipped = keywords(root, targets, 'minLength');
+    dispatchSetValue(need(root, '/flag'), false);
+    const restored = keywords(root, targets, 'minLength');
+    expect({ mounted, flipped, restored }).toEqual({
+      mounted: targets.map(() => undefined),
+      flipped: targets.map(() => 2),
+      restored: targets.map(() => undefined),
+    });
+  });
+});
+
+describe('tuple and nested arrays', () => {
+  it('the item at /1/4/2 reads its own kind and each selector consumes its own edge', () => {
+    const root = mount(
+      {
+        type: 'array',
+        prefixItems: [
+          { type: 'string' },
+          {
+            type: 'array',
+            items: {
+              type: 'array',
+              items: {
+                type: 'object',
+                properties: { kind: { type: 'string' } },
+                if: {
+                  properties: { kind: { const: 'n' } },
+                  required: ['kind'],
+                },
+                then: { minProperties: 2 },
+              },
+            },
+          },
+        ],
+      },
+      ['s', [[], [], [], [], [{ kind: 's' }, { kind: 's' }, { kind: 'n' }]]],
+    );
+    const targets = ['/1/4/0', '/1/4/1', '/1/4/2'];
+    const mounted = keywords(root, targets, 'minProperties');
+    dispatchSetValue(need(root, '/1/4/0/kind'), 'n');
+    dispatchSetValue(need(root, '/1/4/2/kind'), 's');
+    const written = keywords(root, targets, 'minProperties');
+    expect({ mounted, written }).toEqual({
+      mounted: [undefined, undefined, 2],
+      written: [2, undefined, undefined],
+    });
+  });
+});
+
+describe('a read above a recursive item', () => {
+  it('only the subtree of the item whose parent changes follows the read', () => {
+    const root = mount(
+      {
+        type: 'object',
+        properties: {
+          enabled: { type: 'boolean' },
+          rows: { type: 'array', items: { $ref: '#/$defs/item' } },
+        },
+        $defs: {
+          item: {
+            type: 'object',
+            properties: {
+              enabled: { type: 'boolean' },
+              value: { type: 'string' },
+              children: { type: 'array', items: { $ref: '#/$defs/item' } },
+            },
+            allOf: [
+              {
+                controls: { active: '../../enabled === true' },
+                properties: { value: { minLength: 3 } },
+              },
+            ],
+          },
+        },
+      },
+      {
+        enabled: false,
+        rows: [
+          {
+            enabled: true,
+            value: 'a',
+            children: [{ enabled: false, value: 'a', children: [] }],
+          },
+          {
+            enabled: false,
+            value: 'a',
+            children: [{ enabled: false, value: 'a', children: [] }],
+          },
+        ],
+      },
+    );
+    const targets = [
+      '/rows/0/value',
+      '/rows/0/children/0/value',
+      '/rows/1/value',
+      '/rows/1/children/0/value',
+    ];
+    const mounted = keywords(root, targets, 'minLength');
+    dispatchSetValue(need(root, '/rows/1/enabled'), true);
+    const second = keywords(root, targets, 'minLength');
+    dispatchSetValue(need(root, '/rows/0/enabled'), false);
+    const first = keywords(root, targets, 'minLength');
+    expect({ mounted, second, first }).toEqual({
+      mounted: [undefined, 3, undefined, undefined],
+      second: [undefined, 3, undefined, 3],
+      first: [undefined, undefined, undefined, 3],
+    });
+  });
+});
+
+describe('an alias inside and outside a cycle', () => {
+  it('a standalone-only overlay never enters the forest', () => {
+    const children = { type: 'array', items: { $ref: '#/$defs/item' } };
+    const root = mount(
+      {
+        type: 'object',
+        properties: {
+          standalone: {
+            $ref: '#/$defs/item',
+            if: { properties: { kind: { const: 'x' } }, required: ['kind'] },
+            then: {
+              properties: {
+                children: {
+                  items: { properties: { value: { maxLength: 4 } } },
+                },
+              },
+            },
+          },
+          forest: { type: 'array', items: { $ref: '#/$defs/item' } },
+        },
+        $defs: { item: branchItem({ children }) },
+      },
+      {
+        standalone: {
+          kind: 'x',
+          value: 'a',
+          children: [{ kind: 'y', value: 'a', children: [] }],
+        },
+        forest: [
+          {
+            kind: 'x',
+            value: 'a',
+            children: [{ kind: 'y', value: 'a', children: [] }],
+          },
+        ],
+      },
+    );
+    const read = (path: string) => [
+      keyword(root, path, 'minLength'),
+      keyword(root, path, 'maxLength'),
+    ];
+    const observed = {
+      standaloneChild: read('/standalone/children/0/value'),
+      forestParent: read('/forest/0/value'),
+      forestChild: read('/forest/0/children/0/value'),
+    };
+    expect(observed).toEqual({
+      standaloneChild: [5, 4],
+      forestParent: [3, undefined],
+      forestChild: [5, undefined],
+    });
   });
 });
