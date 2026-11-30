@@ -5,7 +5,7 @@ import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSO
 import { ValidationMode } from '../types/state';
 import { WriteOption } from '../types/value';
 
-it('keeps a revived right when a different candidate later owns the same path', () => {
+it('clears a revived field according to its last committed departure policy', () => {
   const root = nodeFromJSONSchema({
     jsonSchema: {
       type: 'object',
@@ -68,5 +68,7 @@ it('keeps a revived right when a different candidate later owns the same path', 
   });
 
   root.setValue({ on: true, kind: 'text' }, WriteOption.Merge);
-  expect(root.find('/o/y')?.value).toBe('named');
+  const reopened = root.find('/o/y');
+  expect(reopened).not.toBeNull();
+  expect(reopened?.value).toBeUndefined();
 });

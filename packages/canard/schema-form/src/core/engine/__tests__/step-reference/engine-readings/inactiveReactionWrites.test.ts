@@ -46,7 +46,7 @@ it('keeps the members written through a virtual group under a hidden owner', () 
   expect(reports).toEqual([]);
 });
 
-it('keeps the revival write after calling the departing instance’s resolver', () => {
+it('keeps the resolver replacement when a revived field departs again', () => {
   const { schema, initial, write } = revivalThenDeparture;
   const { root, reports } = startSceneRun({ schema }, initial);
   const leaf = root.find('/o/y');
@@ -56,7 +56,7 @@ it('keeps the revival write after calling the departing instance’s resolver', 
   root.setValue(write, SetValueOption.Merge);
 
   expect(root.outputValue).toEqual({ ...write, closeAgain: 'closed' });
-  expect(root.inactiveValues).toEqual([{ path: '/o/y', value: 'new' }]);
+  expect(root.inactiveValues).toEqual([{ path: '/o/y', value: 'resolved' }]);
   expect(resolver).toHaveBeenCalledOnce();
   expect(reports).toEqual([]);
 });
