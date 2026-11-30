@@ -6,6 +6,7 @@ import { blueprint } from '../../blueprint';
 import { WriteOption } from '../../types/value';
 import { settle } from '../settle';
 import type { ModelValue } from '../types/modelData';
+import { callerWrite } from '../utils/operation/callerWrite';
 import { createSettlementState } from '../utils/operation/createSettlementState';
 
 it.each([256, 257, 5000])(
@@ -45,5 +46,51 @@ it.each([256, 257, 5000])(
           error: { code: FormErrorCode.RecursiveShapeDiverged },
         },
       ]);
+  },
+);
+
+it.each([257, 5000])(
+  'bounds a supplied recursive replacement at depth %i',
+  (depth) => {
+    const schema = {
+      $defs: {
+        node: {
+          type: ['object', 'null'],
+          properties: { next: { $ref: '#/$defs/node' } },
+        },
+      },
+      $ref: '#/$defs/node',
+    };
+    let value: ModelValue = null;
+    for (let index = 0; index < depth; index++) value = { next: value };
+    const state = createSettlementState(blueprint(schema), {
+      disableAutomaticWrites: false,
+      unsetOnInactive: false,
+    });
+    settle(state, {
+      kind: 'load',
+      scope: 'mount',
+      value: null,
+      option: WriteOption.None,
+    });
+    const result = settle(state, {
+      kind: 'write',
+      write: callerWrite({ path: [] }, value, WriteOption.None),
+    });
+    expect(result).toMatchObject({
+      checkpoint: 'firstSolved',
+      reports: [
+        {
+          kind: 'recursiveShape',
+          error: { code: FormErrorCode.RecursiveShapeDiverged },
+        },
+      ],
+    });
+    if (result.kind !== 'settled') throw Error('Expected a caller checkpoint');
+    expect(
+      Math.max(
+        ...[...result.published.fields.values()].map(({ path }) => path.length),
+      ),
+    ).toBe(256);
   },
 );

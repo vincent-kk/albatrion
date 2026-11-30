@@ -365,6 +365,8 @@ export function settle(
   const heldRecursion = state.recursiveInputRefusal;
   let recursiveInputRefusal =
     prepared.recursiveInputRefusal ??
+    writes.find((write) => write.recursiveInputRefusal)
+      ?.recursiveInputRefusal ??
     (input.kind !== 'load' &&
     heldRecursion &&
     !writes.some(({ path }) => isWithinPath(path, heldRecursion))

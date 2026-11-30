@@ -17,6 +17,8 @@ export interface AppliedWrite {
   readonly write: Write;
   /** Declared and raw places actually supplied by the payload. */
   readonly suppliedPaths: readonly FieldPath[];
+  /** First address outside the supported depth of a supplied recursive value. */
+  readonly recursiveInputRefusal?: FieldPath;
   /** Whether the whole write differs from the complete reading before this step. */
   readonly invalidatesDescendants: boolean;
   /** Causal chain of the firing that supplied this write. */

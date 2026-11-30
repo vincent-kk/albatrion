@@ -5,6 +5,7 @@ import type { ModelValue } from '../../types/modelData';
 import type { LineageCounts } from '../../types/solve';
 import type { Write, WriteTarget } from '../../types/write';
 import type { WriteStep } from '../../types/writeStep';
+import { boundSuppliedInput } from './boundSuppliedInput';
 import { collectSuppliedPaths } from './collectSuppliedPaths';
 import { ensureWriteAncestors } from './ensureWriteAncestors';
 import { equalWorkingValue } from './equalWorkingValue';
@@ -65,13 +66,23 @@ export function applyStepWrite(
   }
   const previous = readWorking(path);
   const loaded = step.load && isLoadScope(step.load, path);
+  const bounded =
+    write.origin.kind === 'caller' && !step.load
+      ? boundSuppliedInput(template, incoming, path)
+      : undefined;
+  const proposedInput = bounded ? bounded.value : incoming;
   const proposed =
     step.load && loaded && !forceLoad
-      ? fillProtectedValue(step.load, path, incoming, template)
-      : incoming;
+      ? fillProtectedValue(step.load, path, proposedInput, template)
+      : proposedInput;
   const working =
     write.mode === 'merge' ? mergeWorkingValue(previous, proposed) : proposed;
-  if (!forceLoad && equalWorkingValue(previous, working)) return true;
+  if (
+    !forceLoad &&
+    !bounded?.refusedPath &&
+    equalWorkingValue(previous, working)
+  )
+    return true;
   if (
     step.load &&
     !forceLoad &&
@@ -104,6 +115,7 @@ export function applyStepWrite(
     path,
     value: working,
     suppliedPaths: collectSuppliedPaths(path, proposed),
+    recursiveInputRefusal: bounded?.refusedPath,
     invalidatesDescendants:
       write.mode === 'replace' &&
       !equalWorkingValue(readPathValue(step.baseline.output, path), working),
