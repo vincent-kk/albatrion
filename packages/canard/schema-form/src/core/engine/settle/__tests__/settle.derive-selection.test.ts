@@ -625,7 +625,7 @@ describe('active derive declarations', () => {
       WriteOption.Overwrite,
     );
     expect(shared.__childrenByName__?.output?.source).toBe('from-A');
-    expect(injectTo).not.toHaveBeenCalled();
+    expect(injectTo).toHaveBeenCalledExactlyOnceWith('A', expect.any(Object));
     writeFieldNode(
       shared.__childrenByName__!['source'],
       'B',
@@ -1004,7 +1004,7 @@ describe('newly selected declaration baselines', () => {
       WriteOption.Overwrite,
     );
     expect(root.__childrenByName__?.out?.source).toBe('from-A');
-    expect(injectTo).not.toHaveBeenCalled();
+    expect(injectTo).toHaveBeenCalledExactlyOnceWith('A', expect.any(Object));
     writeFieldNode(
       root.__childrenByName__!.src,
       'B',
