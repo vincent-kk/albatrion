@@ -5,6 +5,7 @@ import { append } from '../append';
 import type { ConditionProvider } from '../compileCondition';
 import { compileExpression } from '../compileExpression';
 import { same } from '../same';
+import type { Value } from '../types';
 import type { SchemaDeclaration } from './compiledTemplate';
 import { conditionExpression } from './conditionExpression';
 import type { localReferences } from './localReferences';
@@ -227,8 +228,8 @@ export function collectSchemaDeclarations(
                 discriminatorName: discriminator,
                 expression: {
                   paths: [append('.', discriminator)],
-                  run: ([value]: unknown[]) =>
-                    tags.some((tag) => tag === value),
+                  run: ([value]: Value[]) =>
+                    tags.some((tag) => same(tag, value)),
                 },
               },
             ]
