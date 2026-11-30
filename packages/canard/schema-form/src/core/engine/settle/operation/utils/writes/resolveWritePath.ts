@@ -45,15 +45,19 @@ export function resolveWritePath(
   const chain = [{ template, source }];
   for (const name of names) {
     if (template.strategy === 'terminal') return undefined;
-    const kind = readContainerKind(
-      template,
-      source,
-      baseline,
-      working(source.path),
-    );
-    if (kind === undefined) return undefined;
-    const token = kind === 'array' ? readArrayIndex(name) : String(name);
-    if (token === undefined) return undefined;
+    let token = name;
+    if ('segments' in target) {
+      const kind = readContainerKind(
+        template,
+        source,
+        baseline,
+        working(source.path),
+      );
+      if (kind === undefined) return undefined;
+      const decoded = kind === 'array' ? readArrayIndex(name) : String(name);
+      if (decoded === undefined) return undefined;
+      token = decoded;
+    }
     const path = [...source.path, token];
     const next = findTemplate(template, path, source.slot, sources, baseline);
     if (next === undefined) return undefined;

@@ -8,6 +8,26 @@ import { createSettlementState } from '../utils/state/createSettlementState';
 import { compareSettlementReading } from '../../__tests__/fixtures/compareSettlementReading';
 import { operationInput } from '../../__tests__/fixtures/operationInput';
 
+it('inserts a positioned source when the array starts with a wrong-kind object value', () => {
+  const schema = { type: 'array', items: { type: 'string' } };
+  const state = createSettlementState(blueprint(schema), {
+    disableAutomaticWrites: false,
+    unsetOnInactive: false,
+  });
+  const operations: Settlement[] = [
+    { kind: 'load', value: { a: 1 } },
+    { kind: 'insert', path: '', index: 1, value: 'ignored' },
+    { kind: 'insert', path: '', index: 0, value: 'x' },
+  ];
+  let previous: State | undefined;
+  for (const operation of operations) {
+    const reference = step(schema, previous, operation);
+    compareSettlementReading(state, settle(state, operationInput(operation)), reference);
+    previous = reference.state;
+  }
+  expect(previous?.committed.get('')?.output).toEqual(['x']);
+});
+
 it.each([false, true])(
   'compares every array action at its commit boundary (terminal=%s)',
   (terminal) => {
