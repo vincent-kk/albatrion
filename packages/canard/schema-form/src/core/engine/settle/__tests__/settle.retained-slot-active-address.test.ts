@@ -2,7 +2,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 
 import { createDispatchTree } from '../../__tests__/fixtures/createDispatchTree';
 import { dispatchMount, dispatchSetValue } from '../../write';
-import { readFieldNodeInactiveValues } from '../utils/detached/readFieldNodeInactiveValues';
+import { readFieldNodeInactiveValues } from '../publish';
 import { getDispatchNode } from './fixtures/getDispatchNode';
 
 afterEach(() => vi.restoreAllMocks());

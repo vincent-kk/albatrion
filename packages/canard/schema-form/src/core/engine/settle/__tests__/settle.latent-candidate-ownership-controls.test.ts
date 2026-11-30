@@ -8,9 +8,9 @@ import {
   dispatchResetSubtree,
   dispatchSetValue,
 } from '../../write';
-import { writeFieldNode } from '../utils/write/writeFieldNode';
 import { getDispatchNode } from './fixtures/getDispatchNode';
 import { readRetainedSlotSource } from './fixtures/readRetainedSlotSource';
+import { writeSettlementFixture as writeFieldNode } from './fixtures/writeSettlementFixture';
 
 describe('candidate cleanup preserves broad clearing contracts', () => {
   it.each([

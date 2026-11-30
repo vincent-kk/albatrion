@@ -7,7 +7,7 @@ import {
 } from '@/schema-form/core/engine/types/value';
 
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
-import { writeFieldNode } from '../utils/write/writeFieldNode';
+import { writeSettlementFixture as writeFieldNode } from './fixtures/writeSettlementFixture';
 
 // filid:contract settle-reference-revival
 describe('settlement reference revival against the previous commit', () => {

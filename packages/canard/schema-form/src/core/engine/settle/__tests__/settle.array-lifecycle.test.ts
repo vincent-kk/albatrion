@@ -7,12 +7,12 @@ import {
 } from '@/schema-form/core/engine/types/value';
 
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
-import { writeSettlementFixture as writeFieldNode } from './fixtures/writeSettlementFixture';
-import { readFieldNodeIsMisfit } from '../utils/detached/readFieldNodeIsMisfit';
+import { readFieldNodeIsMisfit } from '../publish';
 import {
   hasRetainedSlotOwnSource,
   readRetainedSlotSource,
 } from './fixtures/readRetainedSlotSource';
+import { writeSettlementFixture as writeFieldNode } from './fixtures/writeSettlementFixture';
 
 // filid:contract settle-array-lifecycle
 describe('array settlement lifecycle', () => {

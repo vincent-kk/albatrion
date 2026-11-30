@@ -3,8 +3,8 @@ import { expect, it } from 'vitest';
 import { createDispatchTree } from '../../__tests__/fixtures/createDispatchTree';
 import { WriteOption } from '../../types/value';
 import { dispatchMount, dispatchSetValue } from '../../write';
-import { readFieldNodeInactiveValues } from '../utils/detached/readFieldNodeInactiveValues';
-import { resetFieldNodeForm } from '../utils/reset/resetFieldNodeForm';
+import { settleFieldNodeFormReset as resetFieldNodeForm } from '../entries';
+import { readFieldNodeInactiveValues } from '../publish';
 import { getDispatchNode } from './fixtures/getDispatchNode';
 
 it.each(['off', 'on', 'verify'] as const)(

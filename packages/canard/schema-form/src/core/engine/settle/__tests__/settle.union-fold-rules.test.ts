@@ -2,13 +2,13 @@ import { describe, expect, it } from 'vitest';
 
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
 import { FieldNodeWriteKind, WriteOption } from '../../types/value';
-import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount/loadFieldNodeAtMount';
-import { writeFieldNode } from '../utils/write/writeFieldNode';
+import { settleFieldNodeMount as loadFieldNodeAtMount } from '../entries';
 import { createUnionFoldTree } from './fixtures/createUnionFoldTree';
 import {
   hasRetainedSlotOwnSource,
   readRetainedSlotSource,
 } from './fixtures/readRetainedSlotSource';
+import { writeSettlementFixture as writeFieldNode } from './fixtures/writeSettlementFixture';
 
 describe('union fold committed rule identities', () => {
   it('commits derive source and target fold keys while switching derived nodes', () => {

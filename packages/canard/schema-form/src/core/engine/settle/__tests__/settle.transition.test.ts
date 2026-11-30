@@ -1,4 +1,3 @@
-import { writeSettlementFixture as writeFieldNode } from './fixtures/writeSettlementFixture';
 import { describe, expect, it } from 'vitest';
 
 import { FieldNodeState } from '@/schema-form/core/engine/types/state';
@@ -13,9 +12,10 @@ import {
   settleFieldNodeFormReset as resetFieldNodeForm,
   settleFieldNodeSubtreeReset as resetFieldNodeSubtree,
 } from '../entries';
-import { readFieldNodeDefaultValue } from '../utils/loadValues/readFieldNodeDefaultValue';
+import { readFieldNodeDefaultValue } from '../publish';
 import { readRetainedSlotSource } from './fixtures/readRetainedSlotSource';
 import { setTestInteractionState } from './fixtures/setTestInteractionState';
+import { writeSettlementFixture as writeFieldNode } from './fixtures/writeSettlementFixture';
 
 // filid:contract settle-write
 describe('settle transitions and loads', () => {

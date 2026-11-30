@@ -4,7 +4,7 @@ import { ValidationMode } from '@/schema-form/core/engine/types/state';
 import { WriteOption } from '@/schema-form/core/engine/types/value';
 
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
-import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount/loadFieldNodeAtMount';
+import { settleFieldNodeMount as loadFieldNodeAtMount } from '../entries';
 
 // filid:contract settle-reporter-boundary
 

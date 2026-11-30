@@ -19,9 +19,9 @@ import {
 
 import { createTestTree } from '../../../__tests__/fixtures/createTestTree';
 import { readRetainedSlotSource } from '../../__tests__/fixtures/readRetainedSlotSource';
-import { readFieldNodeDefaultValue } from '../../utils/loadValues/readFieldNodeDefaultValue';
-import { writeFieldNode } from '../../utils/write/writeFieldNode';
-import { arrangeFieldNodeItems } from '../arrangeFieldNodeItems';
+import { writeSettlementFixture as writeFieldNode } from '../../__tests__/fixtures/writeSettlementFixture';
+import { settleFieldNodeItems as arrangeFieldNodeItems } from '../../entries';
+import { readFieldNodeDefaultValue } from '../../publish';
 import { compareArrayAppend } from './fixtures/compareArrayAppend';
 import { compareArrayInsert } from './fixtures/compareArrayInsert';
 import { runArrayWrite } from './fixtures/runArrayWrite';

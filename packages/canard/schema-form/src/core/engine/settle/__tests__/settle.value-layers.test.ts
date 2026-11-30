@@ -7,8 +7,8 @@ import {
 } from '@/schema-form/core/engine/types/value';
 
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
-import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount/loadFieldNodeAtMount';
-import { writeFieldNode } from '../utils/write/writeFieldNode';
+import { settleFieldNodeMount as loadFieldNodeAtMount } from '../entries';
+import { writeSettlementFixture as writeFieldNode } from './fixtures/writeSettlementFixture';
 
 describe('settled value rule layers', () => {
   it('CONTROLS-073 fields derived reaches each addressed target', () => {

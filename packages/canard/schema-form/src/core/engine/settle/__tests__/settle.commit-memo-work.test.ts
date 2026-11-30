@@ -6,8 +6,8 @@ import {
 } from '@/schema-form/core/engine/types/value';
 
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
-import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount/loadFieldNodeAtMount';
-import { writeFieldNode } from '../utils/write/writeFieldNode';
+import { settleFieldNodeMount as loadFieldNodeAtMount } from '../entries';
+import { writeSettlementFixture as writeFieldNode } from './fixtures/writeSettlementFixture';
 
 afterEach(() => vi.restoreAllMocks());
 

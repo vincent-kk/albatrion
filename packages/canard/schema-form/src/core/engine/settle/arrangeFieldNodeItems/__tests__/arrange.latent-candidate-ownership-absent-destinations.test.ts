@@ -9,7 +9,7 @@ import {
   dispatchSetValue,
 } from '../../../write';
 import { getDispatchNode } from '../../__tests__/fixtures/getDispatchNode';
-import { readFieldNodeInactiveValues } from '../../utils/detached/readFieldNodeInactiveValues';
+import { readFieldNodeInactiveValues } from '../../publish';
 
 /** One literal latent entry in the order observed on base 24964a8bc. */
 interface ExpectedEntry {

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { WriteOption } from '@/schema-form/core/engine/types/value';
 
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
-import { arrangeFieldNodeItems } from '../arrangeFieldNodeItems';
+import { settleFieldNodeItems as arrangeFieldNodeItems } from '../entries';
 import { settleFieldNodeMount as loadFieldNodeAtMount } from '../entries';
 
 /** Recursive items terminate at their empty children array (BLUEPRINT-030). */

@@ -9,7 +9,7 @@ import {
   dispatchSetValue,
 } from '../../../write';
 import { getDispatchNode } from '../../__tests__/fixtures/getDispatchNode';
-import { readFieldNodeInactiveValues } from '../../utils/detached/readFieldNodeInactiveValues';
+import { readFieldNodeInactiveValues } from '../../publish';
 
 it('retains one field source through an undeclared tail and old writes', () => {
   const item: BlueprintSchema = {

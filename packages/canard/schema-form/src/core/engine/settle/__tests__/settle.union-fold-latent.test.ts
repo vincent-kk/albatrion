@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
 import { FieldNodeWriteKind, WriteOption } from '../../types/value';
-import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount/loadFieldNodeAtMount';
-import { writeFieldNode } from '../utils/write/writeFieldNode';
+import { settleFieldNodeMount as loadFieldNodeAtMount } from '../entries';
 import { createUnionFoldTree } from './fixtures/createUnionFoldTree';
 import { readRetainedSlotSource } from './fixtures/readRetainedSlotSource';
+import { writeSettlementFixture as writeFieldNode } from './fixtures/writeSettlementFixture';
 
 describe('union fold pending exits and retained source', () => {
   it.each([

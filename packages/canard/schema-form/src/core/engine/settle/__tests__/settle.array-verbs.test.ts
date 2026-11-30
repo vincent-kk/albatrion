@@ -4,7 +4,7 @@ import type { TestFieldNode } from '@/schema-form/core/__tests__/fixtures/testFi
 import { isTestFieldNode } from '@/schema-form/core/__tests__/fixtures/testFieldNode';
 import { makeFieldNodeTree } from '@/schema-form/core/__tests__/makeFieldNodeTree';
 
-import { arrangeFieldNodeItems } from '../arrangeFieldNodeItems';
+import { settleFieldNodeItems as arrangeFieldNodeItems } from '../entries';
 import { readRetainedSlotSource } from './fixtures/readRetainedSlotSource';
 
 const makeRecordTree = (...args: Parameters<typeof makeFieldNodeTree>) => {

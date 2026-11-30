@@ -4,8 +4,7 @@ import type { FormErrorRecord } from '../../../../errors';
 import { createDispatchTree } from '../../__tests__/fixtures/createDispatchTree';
 import type { BlueprintSchema } from '../../blueprint';
 import { dispatchInsert, dispatchMount, dispatchRemove } from '../../write';
-import { readFieldNodeInactiveValues } from '../utils/detached/readFieldNodeInactiveValues';
-import { readFieldNodeMisfits } from '../utils/detached/readFieldNodeMisfits';
+import { readFieldNodeInactiveValues, readFieldNodeMisfits } from '../publish';
 import { getDispatchNode } from './fixtures/getDispatchNode';
 
 it.each([

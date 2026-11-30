@@ -10,7 +10,7 @@ import { dispatchBatch } from '../../write';
 import { dispatchMount } from '../../write';
 import { dispatchPush } from '../../write';
 import { dispatchSetValue } from '../../write';
-import { readFieldNodeInactiveValues } from '../utils/detached/readFieldNodeInactiveValues';
+import { readFieldNodeInactiveValues } from '../publish';
 import { getDispatchNode as getDispatchChild } from './fixtures/getDispatchNode';
 import { hasRetainedSlotOwnSource } from './fixtures/readRetainedSlotSource';
 

@@ -8,7 +8,7 @@ import {
   dispatchSetValue,
 } from '../../../write';
 import { getDispatchNode } from '../../__tests__/fixtures/getDispatchNode';
-import { readFieldNodeInactiveValues } from '../../utils/detached/readFieldNodeInactiveValues';
+import { readFieldNodeInactiveValues } from '../../publish';
 
 it.each([{ position: 3 }, { position: 4 }])(
   'R2 unused candidate at $position preserves unrelated inactive sources',

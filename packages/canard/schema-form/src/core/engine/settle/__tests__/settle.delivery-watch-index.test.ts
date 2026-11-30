@@ -9,9 +9,11 @@ import {
 } from '@/schema-form/core/engine/types/value';
 
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
-import { changeFieldNodeContext } from '../utils/context/changeFieldNodeContext';
-import { resetFieldNodeSubtree } from '../utils/reset/resetFieldNodeSubtree';
-import { writeFieldNode } from '../utils/write/writeFieldNode';
+import {
+  settleFieldNodeContext as changeFieldNodeContext,
+  settleFieldNodeSubtreeReset as resetFieldNodeSubtree,
+} from '../entries';
+import { writeSettlementFixture as writeFieldNode } from './fixtures/writeSettlementFixture';
 
 // filid:contract settle-delivery-watch-index
 describe('44C-01 EVENT-064 watch delivery candidates', () => {

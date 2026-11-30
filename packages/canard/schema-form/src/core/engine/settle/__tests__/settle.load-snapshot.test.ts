@@ -3,9 +3,11 @@ import { describe, expect, it } from 'vitest';
 import { WriteOption } from '@/schema-form/core/engine/types/value';
 
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
-import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount/loadFieldNodeAtMount';
-import { readFieldNodeDefaultValue } from '../utils/loadValues/readFieldNodeDefaultValue';
-import { resetFieldNodeSubtree } from '../utils/reset/resetFieldNodeSubtree';
+import {
+  settleFieldNodeMount as loadFieldNodeAtMount,
+  settleFieldNodeSubtreeReset as resetFieldNodeSubtree,
+} from '../entries';
+import { readFieldNodeDefaultValue } from '../publish';
 
 describe('settle load snapshot', () => {
   it('WRITE-085 preserves the root default snapshot on an equal subtree reset', () => {

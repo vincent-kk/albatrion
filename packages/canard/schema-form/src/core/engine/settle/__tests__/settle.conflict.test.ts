@@ -6,9 +6,9 @@ import {
 } from '@/schema-form/core/engine/types/value';
 
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
-import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount/loadFieldNodeAtMount';
-import { writeFieldNode } from '../utils/write/writeFieldNode';
+import { settleFieldNodeMount as loadFieldNodeAtMount } from '../entries';
 import { hasRetainedSlotOwnSource } from './fixtures/readRetainedSlotSource';
+import { writeSettlementFixture as writeFieldNode } from './fixtures/writeSettlementFixture';
 
 // filid:contract settle-gates-conflicts
 describe('shared declaration conflicts', () => {
@@ -223,7 +223,9 @@ describe('shared declaration conflicts', () => {
     expect(root.source).toEqual({ enabled: true });
     expect(root.extras).toEqual({ enabled: true });
     expect(root.__childrenByName__?.value?.source).toBe(3);
-    expect(root.__childrenByName__?.value?.__schema__.hasTypeConflict).toBe(true);
+    expect(root.__childrenByName__?.value?.__schema__.hasTypeConflict).toBe(
+      true,
+    );
     expect(root.runtime.diagnostics.status).toBe('stable');
   });
 

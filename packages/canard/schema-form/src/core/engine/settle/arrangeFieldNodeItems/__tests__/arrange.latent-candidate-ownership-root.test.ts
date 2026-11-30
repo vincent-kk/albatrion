@@ -16,7 +16,7 @@ import {
 import { getDispatchNode } from '../../__tests__/fixtures/getDispatchNode';
 import { hasRetainedSlotOwnSource } from '../../__tests__/fixtures/readRetainedSlotSource';
 import { readRetainedSlotSource } from '../../__tests__/fixtures/readRetainedSlotSource';
-import { readFieldNodeInactiveValues } from '../../utils/detached/readFieldNodeInactiveValues';
+import { readFieldNodeInactiveValues } from '../../publish';
 
 describe('moving tuple slot-root candidate sources', () => {
   it.each([
@@ -157,9 +157,7 @@ describe('moving tuple slot-root candidate sources', () => {
       a: true,
       b: false,
       list:
-        operation === 'insert'
-          ? [inserted, expectedValue]
-          : [expectedValue],
+        operation === 'insert' ? [inserted, expectedValue] : [expectedValue],
     };
     expect(original.isDetached).toBe(true);
     expect(moved).not.toBe(original);

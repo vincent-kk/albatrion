@@ -11,7 +11,7 @@ import {
   dispatchSetValue,
 } from '../../../write';
 import { getDispatchNode } from '../../__tests__/fixtures/getDispatchNode';
-import { readFieldNodeInactiveValues } from '../../utils/detached/readFieldNodeInactiveValues';
+import { readFieldNodeInactiveValues } from '../../publish';
 
 it.each([['clear'], ['replace'], ['load'], ['reset']] as const)(
   'observes retained tuple sources after %s',
@@ -48,7 +48,9 @@ it.each([['clear'], ['replace'], ['load'], ['reset']] as const)(
     }
     expect(readFieldNodeInactiveValues(root)).toEqual([]);
     expect(list.__value__).toEqual(
-      operation === 'reset' || operation === 'replace' ? [{}, { v: 'old' }] : [],
+      operation === 'reset' || operation === 'replace'
+        ? [{}, { v: 'old' }]
+        : [],
     );
   },
 );
