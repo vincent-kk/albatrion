@@ -35,7 +35,7 @@ it('clears a host source while preserving an explicitly retained descendant', ()
   expect(outer.extras).toEqual({ extra: 'clear' });
 });
 
-it('preserves source slots when a throwing gate causes the exit', () => {
+it('clears the source when a throwing gate triggers the departure policy', () => {
   const { root } = makeFieldNodeTree({
     type: 'object',
     properties: {
@@ -54,8 +54,8 @@ it('preserves source slots when a throwing gate causes the exit', () => {
   const old = root.find('/value')!;
   expect(() => root.find('/tick')!.setValue(1)).toThrow();
   expect(root.find('/value')).toBeNull();
-  expect(root.inactiveValues).toEqual([{ path: '/value', value: 'preserved' }]);
+  expect(root.inactiveValues).toEqual([]);
   root.find('/tick')!.setValue(2);
-  expect(root.find('/value')!.value).toBe('preserved');
+  expect(root.find('/value')!.value).toBeUndefined();
   expect(root.find('/value')).not.toBe(old);
 });
