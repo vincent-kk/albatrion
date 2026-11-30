@@ -3,6 +3,7 @@ import type { EquationFact } from '../../types/equationFact';
 import type { EquationResult } from '../../types/equationResult';
 import type { LoopCharge } from '../../types/loopCharge';
 import type { RecursiveAdmission } from '../../types/recursiveDemand';
+import type { TupleEvaluation } from '../../types/tupleEvaluation';
 import { compareDeclarations } from '../selection/compareDeclarations';
 import { growArrayLayout } from './growArrayLayout';
 import { growRecursiveLayout } from './growRecursiveLayout';
@@ -31,6 +32,7 @@ export const settleEquations = (
   const budget = new Map<string, LoopCharge>();
   const folds = new Map<string, string>();
   const schemaMemo = new WeakMap();
+  const tupleEvaluations = new Map<string, TupleEvaluation>();
   const outcomes = new Map<string, EquationFact>();
   for (;;) {
     const next = settleLayout(
@@ -43,6 +45,7 @@ export const settleEquations = (
         folds,
         decisions: new Map(),
         computed: new Map(),
+        tupleEvaluations,
       },
       budget,
       reverseIndependent,

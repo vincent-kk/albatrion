@@ -18,8 +18,9 @@ export const collectDerived = (
 ): BoundDerived[] => {
   const rules = new Map<string, BoundDerived>();
   const pending = [root];
-  for (const { children, declarations, pointer, source } of pending) {
+  for (const { children, declarations, pointer, source, template } of pending) {
     pending.push(...children);
+    if (template.kind === 'virtual') continue;
     const watches = readAuthoredWatches(declarations, pointer);
     for (const declaration of declarations) {
       const setting = readSelectedControl([declaration], 'derived');
@@ -42,6 +43,7 @@ export const collectDerived = (
         pointer,
         declaration,
         expression,
+        element: declaration.tupleElement,
         arguments: args,
         reads: [...reads.values()],
       });

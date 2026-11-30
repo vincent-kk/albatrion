@@ -19,6 +19,7 @@ import { readChildControlDeclarations } from '../selection/readChildControlDecla
 import { readSelectedControl } from '../selection/readSelectedControl';
 import { readSelectedOptions } from '../selection/readSelectedOptions';
 import { readSelectedTypes } from '../selection/readSelectedTypes';
+import { readVirtualMemberDeclarations } from '../selection/readVirtualMemberDeclarations';
 import { restoreOwnGate } from '../selection/restoreOwnGate';
 import { selectDeclarations } from '../selection/selectDeclarations';
 import { readFieldSource } from '../source/readFieldSource';
@@ -62,6 +63,8 @@ export const projectField = (
     requiredNames?: readonly unknown[];
     rank: readonly number[];
     host?: BlueprintNode;
+    /** The owner's child edges, whose virtual groups declare controls for their members. */
+    entries?: readonly BlueprintChildEntry[];
   },
   supplied?: ModelValue,
   entry?: BlueprintChildEntry,
@@ -96,10 +99,18 @@ export const projectField = (
     addresses: new Set(authored.map(({ path }) => path)),
     parent: parent?.frame,
   };
-  const declarations = authored.map((declaration) => ({
-    ...declaration,
-    frame,
-  }));
+  const declarations = [
+    ...authored.map((declaration) => ({ ...declaration, frame })),
+    ...(parent?.entries && typeof name === 'string'
+      ? readVirtualMemberDeclarations(
+          parent.entries,
+          parent.pointer,
+          parent.frame,
+          own,
+          name,
+        )
+      : EMPTY_ARRAY),
+  ];
   const selected = selectDeclarations(state, declarations, pointer);
   const isLive =
     (parent?.isLive ?? true) &&
@@ -218,6 +229,7 @@ export const projectField = (
             requiredNames,
             rank: [...rank, index],
             host: template,
+            entries: template.childEntries,
           },
           object && hasOwnProperty(object, child.name)
             ? object[child.name]

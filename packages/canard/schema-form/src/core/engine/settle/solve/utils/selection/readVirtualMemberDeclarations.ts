@@ -1,0 +1,71 @@
+import { isArray, isPlainObject } from '@winglet/common-utils/filter';
+import { hasOwnProperty } from '@winglet/common-utils/lib';
+
+import { appendSegment } from '@/schema-form/helpers/jsonPointer';
+
+import type {
+  BlueprintChildEntry,
+  PropertyDeclaration,
+} from '../../../../blueprint';
+import type { BoundDeclaration, GateFrame } from '../../types/boundDeclaration';
+import { childControlContribution } from './childControlContribution';
+
+/**
+ * Bind what the owner's virtual groups declare for one member, as declarations of that member.
+ * A group's `default` contributes its element at the member's position; its `derived` is kept
+ * whole and the member takes its element when the formula is evaluated.
+ * @param entries - The owner's child edges, its virtual groups included
+ * @param host - Bound owner pointer in the current layout
+ * @param frame - The owner's gate frame, enclosing each group's frame
+ * @param target - The member's own declarations; the first supplies its address
+ * @param name - The member's property name
+ * @returns Contributions at the group's rank and gates, whose expressions and conditions read from the group's address
+ */
+export const readVirtualMemberDeclarations = (
+  entries: readonly BlueprintChildEntry[],
+  host: string,
+  frame: GateFrame | undefined,
+  target: readonly PropertyDeclaration[],
+  name: string,
+): BoundDeclaration[] => {
+  const first = target[0];
+  if (!first) return [];
+  const additions: BoundDeclaration[] = [];
+  for (const { name: group, node, declarations } of entries) {
+    const fields = node.kind === 'virtual' ? node.fields : undefined;
+    const index = fields?.indexOf(name) ?? -1;
+    if (!fields || index < 0) continue;
+    const pointer = appendSegment(host, group);
+    const groupFrame: GateFrame = {
+      pointer,
+      addresses: new Set([node.path]),
+      parent: frame,
+    };
+    for (const declaration of declarations) {
+      const { schema } = declaration;
+      if (typeof schema !== 'object' || !isPlainObject(schema.controls))
+        continue;
+      const { controls } = schema;
+      const member: Record<string, unknown> = {};
+      if (hasOwnProperty(controls, 'default'))
+        member.default = isArray(controls.default)
+          ? controls.default[index]
+          : undefined;
+      if (hasOwnProperty(controls, 'derived'))
+        member.derived = controls.derived;
+      if (Object.keys(member).length === 0) continue;
+      additions.push({
+        ...childControlContribution(
+          declaration,
+          first,
+          pointer,
+          declaration.schemaPath,
+          member,
+        ),
+        frame: groupFrame,
+        tupleElement: { index, length: fields.length },
+      });
+    }
+  }
+  return additions;
+};

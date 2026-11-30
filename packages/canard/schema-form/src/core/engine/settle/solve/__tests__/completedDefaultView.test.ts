@@ -59,6 +59,7 @@ it('keeps completed projection records free of working-store readers', () => {
       folds: new Map(),
       decisions: new Map(),
       computed: new Map(),
+      tupleEvaluations: new Map(),
     },
     input.blueprint.root,
     [],

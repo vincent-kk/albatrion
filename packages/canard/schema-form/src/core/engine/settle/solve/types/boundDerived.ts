@@ -3,6 +3,7 @@ import type {
   PropertyDeclaration,
 } from '../../../blueprint';
 import type { FieldSource } from '../../types/sourceState';
+import type { TupleElement } from './boundDeclaration';
 
 /** An authored formula bound to one candidate slot. */
 export interface BoundDerived {
@@ -16,6 +17,8 @@ export interface BoundDerived {
   readonly declaration: PropertyDeclaration;
   /** Compiled expression and immutable authored identity. */
   readonly expression: BlueprintExpression;
+  /** Present for a virtual group's formula: the expression yields the group's tuple and this field takes one element. */
+  readonly element?: TupleElement;
   /** Published and context paths passed as expression arguments. */
   readonly arguments: readonly string[];
   /** Key dependencies: expression reads, then every array-valued watch on the target, de-duplicated by authored text. */

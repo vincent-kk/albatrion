@@ -102,6 +102,23 @@ export const populateVirtualNodes = (
           );
         }
       }
+      const controls = schema.controls;
+      if (
+        isPlainObject(controls) &&
+        controls.default !== undefined &&
+        (!isArray(controls.default) ||
+          controls.default.length !== fields.length)
+      )
+        throwBlueprintError(
+          FormErrorCode.InvalidControlShape,
+          appendSegment(appendSegment(schemaPath, 'controls'), 'default'),
+          {
+            group: 'controls',
+            key: 'default',
+            expected: `array of ${fields.length}`,
+          },
+          context.options,
+        );
       const group = groups.get(name);
       if (group) {
         let mismatched = group.fields.length !== fields.length;

@@ -10,10 +10,20 @@ export interface GateFrame {
   readonly parent?: GateFrame;
 }
 
+/** A member's position in the tuple of a virtual group that declares its controls. */
+export interface TupleElement {
+  /** Position of the member in the group's `fields`. */
+  readonly index: number;
+  /** Number of members, the length a group `derived` result must have. */
+  readonly length: number;
+}
+
 /** Authored contribution with a concrete host for child-addressed controls. */
 export interface BoundDeclaration extends PropertyDeclaration {
-  /** Bound parent pointer for controls declared on an owner rather than this field. */
+  /** Bound pointer of the owner or virtual group that declares these controls for this field. */
   readonly controlHost?: string;
   /** Projected ancestry used to locate inherited gate hosts. */
   readonly frame?: GateFrame;
+  /** Present when a virtual group declares these controls; its `derived` supplies this element. */
+  readonly tupleElement?: TupleElement;
 }

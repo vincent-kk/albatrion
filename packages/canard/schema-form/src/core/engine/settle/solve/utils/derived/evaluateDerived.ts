@@ -9,9 +9,9 @@ import {
 
 import { fillProtectedValue } from '../../../utils/loadProtection/fillProtectedValue';
 import { isLoadScope } from '../../../utils/loadProtection/isLoadScope';
+import { readProtectedValue } from '../../../utils/loadProtection/readProtectedValue';
 import { isModelValue } from '../../../utils/readings/isModelValue';
 import { readOutput } from '../../../utils/readings/readOutput';
-import { readProtectedValue } from '../../../utils/loadProtection/readProtectedValue';
 import type { BoundDerived } from '../../types/boundDerived';
 import type { DerivedResult } from '../../types/derivedResult';
 import type { ProjectedField } from '../../types/projectedField';
@@ -20,6 +20,7 @@ import { findProjectedField } from '../projection/findProjectedField';
 import { isAtOrBelow } from '../selection/isAtOrBelow';
 import { readSelectedControl } from '../selection/readSelectedControl';
 import { readSelectedDefault } from '../selection/readSelectedDefault';
+import { evaluateTupleElement } from './evaluateTupleElement';
 
 /**
  * Evaluate the winning stale formula with incoming memory held fixed.
@@ -71,9 +72,10 @@ export const evaluateDerived = (
   if (defersToDefault) return { ...held, value: protectedValue };
   if (!stale || input.disableAutomaticWrites) return held;
   try {
-    const proposal: unknown = rule.expression.evaluate(
-      rule.arguments.map(read),
-    );
+    const inputs = rule.arguments.map(read);
+    const proposal: unknown = rule.element
+      ? evaluateTupleElement(state, rule, rule.element, inputs)
+      : rule.expression.evaluate(inputs);
     const value =
       protectedValue === undefined && isModelValue(proposal)
         ? load && proposal !== undefined
