@@ -39,8 +39,11 @@ export function publishRecordOutcome<Self extends FieldNodeRecord<Self>>(
   input: SettlementInput,
   previousSnapshot: unknown,
 ): void {
-  if (outcome.published === previous && !outcome.reports.length) return;
   const runtime = node.rootNode.runtime;
+  if (outcome.published === previous && !outcome.reports.length) {
+    runtime.refreshTargets?.clear();
+    return;
+  }
   const delivery = createRecordDelivery(node, kind);
   if (kind === FieldNodeWriteKind.Load) delivery.loadScopes.add(node);
   if (outcome.checkpoint !== 'callerOnly' && (input.kind === 'reset' || (input.kind === 'load' && input.scope === 'formReset')))
@@ -73,6 +76,10 @@ export function publishRecordOutcome<Self extends FieldNodeRecord<Self>>(
     if (!record) continue;
     delivery.refreshPaths.add(record.path);
     delivery.changedNodes.add(record);
+    if (!node.isDetached) {
+      delivery.refreshPaths.add(node.path);
+      delivery.changedNodes.add(node);
+    }
   }
   publishInactiveRecords(state, outcome.published, records);
   runtime.context = state.context;
