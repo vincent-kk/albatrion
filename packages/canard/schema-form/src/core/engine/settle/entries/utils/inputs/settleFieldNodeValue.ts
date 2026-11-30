@@ -1,7 +1,6 @@
 import type { FieldNodeRecord } from '../../../../record';
 import type { FieldNodeWriteKind, WriteOption } from '../../../../types/value';
 import type { SettlementInput } from '../../../types/operation';
-import { assertVirtualWriteShape } from './assertVirtualWriteShape';
 import { callerWrite } from '../../../utils/writes/callerWrite';
 import { readRecordWriteTarget } from './readRecordWriteTarget';
 import { runRecordOperation } from './runRecordOperation';
@@ -20,21 +19,9 @@ export function settleFieldNodeValue<Self extends FieldNodeRecord<Self>>(
   kind: FieldNodeWriteKind,
 ): void {
   const target = readRecordWriteTarget(node.path);
-  const validate = (value: unknown) => {
-    if (node.behavior.type === 'virtual') assertVirtualWriteShape(node, value);
-    return value;
-  };
   const normalized: SettlementInput =
     typeof input === 'function'
-      ? {
-          kind: 'update',
-          target,
-          update: (value) => validate(input(value)),
-          option,
-        }
-      : {
-          kind: 'write',
-          write: callerWrite(target, validate(input), option),
-        };
+      ? { kind: 'update', target, update: (value) => input(value), option }
+      : { kind: 'write', write: callerWrite(target, input, option) };
   runRecordOperation(node, normalized, kind);
 }

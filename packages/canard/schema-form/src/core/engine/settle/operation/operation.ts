@@ -35,6 +35,7 @@ import { readInputAddress } from './utils/inputs/readInputAddress';
 import { recordEvaluations } from './utils/budget/recordEvaluations';
 import type { FailedEvaluation } from './utils/budget/recordEvaluations';
 import { runGuardedCallback } from './utils/budget/runGuardedCallback';
+import { sameModelValue } from '../utils/readings/sameModelValue';
 import { sourceSlot } from '../utils/sources/sourceSlot';
 import { alignWrittenArraySnapshot } from './utils/load/alignWrittenArraySnapshot';
 import { SUPPLIED_RECURSIVE_DEPTH } from '../utils/loadProtection/suppliedRecursiveDepth';
@@ -137,7 +138,7 @@ export function operation(
   if (
     writes.length === 0 &&
     !prepared.hasCallerSourceEdits &&
-    input.kind !== 'context' &&
+    (input.kind !== 'context' || sameModelValue(input.context, state.context)) &&
     !prepared.load
   )
     return {
