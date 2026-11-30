@@ -11,7 +11,7 @@ import { getDispatchNode } from '../../__tests__/fixtures/getDispatchNode';
 import { readFieldNodeInactiveValues } from '../../utils/detached/readFieldNodeInactiveValues';
 
 it.each([[false], [true]] as const)(
-  'applies the exit policy after conversion, candidate=%s',
+  'retains children already inactive before their array exits, candidate=%s',
   (candidate) => {
     const item: BlueprintSchema = {
       type: 'object',
@@ -57,12 +57,19 @@ it.each([[false], [true]] as const)(
     dispatchSetValue(getDispatchNode(root, 'show'), false);
     dispatchInsert(list, 0, {});
     dispatchSetValue(getDispatchNode(root, 'open'), false);
-    const kept = [{ path: '/list/0/keep', value: 'held' }];
-    expect(readFieldNodeInactiveValues(root)).toEqual(kept);
+    expect(readFieldNodeInactiveValues(root)).toEqual([
+      { path: '/list', value: [{}, { keep: 'held', drop: 'gone' }] },
+    ]);
     dispatchSetValue(getDispatchNode(root, 'open'), true);
-    expect(getDispatchNode(root, 'list').__itemCount__).toBe(1);
-    expect(readFieldNodeInactiveValues(root)).toEqual(kept);
+    expect(getDispatchNode(root, 'list').__itemCount__).toBe(2);
+    expect(readFieldNodeInactiveValues(root)).toEqual([
+      { path: '/list/1/keep', value: 'held' },
+      { path: '/list/1/drop', value: 'gone' },
+    ]);
     dispatchSetValue(getDispatchNode(root, 'show'), true);
-    expect(getDispatchNode(root, 'list').__value__).toEqual([{ keep: 'held' }]);
+    expect(getDispatchNode(root, 'list').__value__).toEqual([
+      {},
+      { keep: 'held', drop: 'gone' },
+    ]);
   },
 );
