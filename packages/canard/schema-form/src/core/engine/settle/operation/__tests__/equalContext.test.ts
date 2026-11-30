@@ -1,10 +1,10 @@
 import { expect, it } from 'vitest';
 
-import { blueprint } from '../../blueprint';
-import { WriteOption } from '../../types/value';
-import { operation } from '../operation/operation';
-import { createSettlementState } from '../operation/utils/state/createSettlementState';
-import { operationInput } from './fixtures/operationInput';
+import { blueprint } from '../../../blueprint';
+import { WriteOption } from '../../../types/value';
+import { operation } from '../operation';
+import { createSettlementState } from '../utils/state/createSettlementState';
+import { operationInput } from '../../__tests__/fixtures/operationInput';
 
 it('leaves no trace for a context equal to the current one and settles a different one', () => {
   const label = { calls: 0 };
