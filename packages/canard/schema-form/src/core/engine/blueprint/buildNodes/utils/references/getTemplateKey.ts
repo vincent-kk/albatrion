@@ -1,5 +1,6 @@
 import type { AnalysisContext, SchemaInput } from '../../../types/analysis';
 import { readSchemaObject } from '../../../utils/analyze/readSchemaObject';
+import { describeGate } from '../gates/describeGate';
 import { resolveReference } from './resolveReference';
 
 /** Fixed contribution contexts in the inner JSON and its enclosing string. */
@@ -62,22 +63,7 @@ export const getTemplateKey = (
       const gate = input.gates[gateIndex];
       if (gateIndex > 0) hostPaths += ',';
       hostPaths += JSON.stringify(gate.hostPath);
-      const owners: string[] = [];
-      const appliesWhen = gate.appliesWhen;
-      if (appliesWhen) {
-        for (let owner = 0; owner < appliesWhen.length; owner++) {
-          const path = appliesWhen[owner].schemaPath;
-          if (owners.indexOf(path) === -1) owners.push(path);
-        }
-      }
-      const descriptor =
-        gate.kind +
-        ':' +
-        gate.schemaPath +
-        ':' +
-        !!gate.isNegated +
-        ':' +
-        owners.join(',');
+      const descriptor = describeGate(gate);
       if (gates.indexOf(descriptor) !== -1) continue;
       const encodedGate = encodeLeaf(descriptor);
       if (gates.length > 0) {
