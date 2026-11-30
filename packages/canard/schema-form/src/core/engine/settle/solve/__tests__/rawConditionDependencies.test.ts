@@ -50,6 +50,41 @@ it('follows the reference when projection omits the exact raw type target', () =
   ).toEqual(expected.readings.get('/p')?.types);
 });
 
+it('settles an exact target’s own trailing-omission option before a raw type read', () => {
+  const schema = {
+    type: 'object',
+    properties: {
+      trim: { type: 'boolean' },
+      p: { type: ['array', 'string'], items: { type: ['string', 'null'] } },
+    },
+    allOf: [
+      {
+        controls: { active: 'typeof ./p === "object"' },
+        properties: { p: { type: 'array' } },
+      },
+      {
+        controls: { active: './trim' },
+        properties: { p: { options: { omitTrailingEmpty: true } } },
+      },
+    ],
+  };
+  const value = { trim: true, p: [null] };
+  const reference = step(schema, undefined, { kind: 'load', value });
+  const expected = reference.readings.get('/p')?.types;
+  expect(expected).toEqual(['array', 'string']);
+
+  const input = makeSolveInput(schema, value);
+  const forward = solve(input);
+  expect(forward.kind).toBe('solved');
+  if (forward.kind !== 'solved') throw new Error('Expected solution');
+  expect(
+    [...forward.view.fields.values()].find(
+      ({ context }) => context.dataPath === '/p',
+    )?.types,
+  ).toEqual(expected);
+  expect(calculateSolution(input, true)).toEqual(forward);
+});
+
 it('does not evaluate an inner condition when its enclosing clause is off', () => {
   const schema = {
     type: 'object',
