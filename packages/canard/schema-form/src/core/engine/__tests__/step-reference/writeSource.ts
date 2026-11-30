@@ -12,6 +12,7 @@ import { mergeValue } from './mergeValue';
 import { selectedContainer } from './selectedContainer';
 import type { Lineage, Reading, Slot, Template, Value, Write } from './types';
 import { recordItemFoldWrite } from './writeSource/recordItemFoldWrite';
+import { decodeToken } from './decodeToken';
 
 /** Snapshot and allocation context for a source write. */
 export interface WriteContext {
@@ -60,7 +61,7 @@ export function writeSource(
     recordItemFoldWrite(slot);
     if ('pendingChildren' in slot)
       createSlot(template, context.allocate, context.lineage, slot);
-    const name = token.replace(/~1/g, '/').replace(/~0/g, '~');
+    const name = decodeToken(token);
     const named = template.properties.get(name);
     const kind = selectedContainer(context.before.get(path)?.types);
     const useItems =

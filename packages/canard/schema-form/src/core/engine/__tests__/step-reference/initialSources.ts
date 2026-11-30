@@ -8,6 +8,7 @@ import { loadDefaultEntries } from './loadDefaultEntries';
 import { templateAtPath } from './templateAtPath';
 import type { Value, Write } from './types';
 import { workingOutput } from './workingOutput';
+import { decodeToken } from './decodeToken';
 
 /**
  * Track initialization ownership separately from values written by reacting rules.
@@ -130,7 +131,7 @@ export function initialSources(
         const parent = child.slice(0, separator);
         const held = installed(parent);
         const token = child.slice(separator + 1);
-        const key = token.replace(/~1/g, '/').replace(/~0/g, '~');
+        const key = decodeToken(token);
         if (held !== undefined && !isRecord(held) && !Array.isArray(held))
           return undefined;
         const length = limit(parent);

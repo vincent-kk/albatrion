@@ -4,6 +4,7 @@ import { arrayItemTemplate } from './arrayItemTemplate';
 import { isArrayTemplate } from './isArrayTemplate';
 import { isRecord } from './isRecord';
 import type { Template, Value } from './types';
+import { decodeToken } from './decodeToken';
 
 /** A mutable comparison view for successive writes in one step. */
 interface WorkingOutput {
@@ -59,7 +60,7 @@ function tokens(path: string): string[] {
     : path
         .slice(1)
         .split('/')
-        .map((key) => key.replace(/~1/g, '/').replace(/~0/g, '~'));
+        .map(decodeToken);
 }
 
 /** Read only an existing own output entry. */

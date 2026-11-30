@@ -2,6 +2,7 @@ import { ABSENT } from '@/schema-form/core/__tests__/boundary-scenes/fixtures/ty
 
 import { keptSource } from '../keptSource';
 import type { Result, Slot } from '../types';
+import { decodeToken } from '../decodeToken';
 
 /** The commit and observation channels at one scene boundary. */
 interface SceneSnapshot {
@@ -145,7 +146,7 @@ function sourceAt(
   const tokens = path === '' ? [] : path.slice(1).split('/');
   let candidates = [root];
   for (const token of tokens) {
-    const key = token.replace(/~1/g, '/').replace(/~0/g, '~');
+    const key = decodeToken(token);
     candidates = candidates
       .flatMap((slot) => [slot.children.get(key), slot.itemChildren?.get(key)])
       .filter((slot) => slot !== undefined);

@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 
 import { append } from './append';
+import { decodeToken } from './decodeToken';
 
 it('addresses a property named * by its percent escape and leaves other names to the tilde escapes', () => {
   expect(append('', '*')).toBe('/%2A');
@@ -15,4 +16,9 @@ it('addresses properties named @, . and .. by their percent escapes and leaves l
   expect(append('/a/0', '..')).toBe('/a/0/%2E%2E');
   expect(append('', '@x')).toBe('/@x');
   expect(append('', '...')).toBe('/...');
+});
+
+it('reads every escaped name back from its token', () => {
+  for (const name of ['*', '@', '.', '..', 'a/b~c', '%40x'])
+    expect(decodeToken(append('', name).slice(1))).toBe(name);
 });

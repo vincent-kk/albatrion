@@ -2,6 +2,7 @@ import { append } from './append';
 import { arrayItemTemplate } from './arrayItemTemplate';
 import { selectedContainer } from './selectedContainer';
 import type { Reading, Template } from './types';
+import { decodeToken } from './decodeToken';
 
 /**
  * Find the authored schema at a canonical path, including fixed array positions.
@@ -20,7 +21,7 @@ export function templateAtPath(
   let owner = '';
   for (const token of path.slice(1).split('/')) {
     if (!template) return undefined;
-    const key = token.replace(/~1/g, '/').replace(/~0/g, '~');
+    const key = decodeToken(token);
     const named: Template | undefined = template.properties.get(key);
     const item: Template | undefined = /^(0|[1-9][0-9]*)$/.test(key)
       ? arrayItemTemplate(template, Number(key))
