@@ -106,12 +106,15 @@ it('charges recursive demand by its authored declaration along the lineage', () 
 it('discovers sixty supplied recursive positions without charging them', () => {
   const schema = {
     $defs: {
-      L: { type: 'object', properties: { next: { $ref: '#/$defs/L' } } },
+      L: {
+        type: 'object',
+        properties: { next: { type: 'array', items: { $ref: '#/$defs/L' } } },
+      },
     },
     $ref: '#/$defs/L',
   };
   let source: ModelValue = { value: 0 };
-  for (let depth = 0; depth < 60; depth++) source = { next: source };
+  for (let depth = 0; depth < 60; depth++) source = { next: [source] };
   expectReferenceOutput(schema, source);
 });
 
@@ -121,7 +124,9 @@ it('charges a recursive shape supplied only by a derived object proposal', () =>
       L: {
         type: 'object',
         controls: { derived: '({ next: {} })' },
-        properties: { next: { $ref: '#/$defs/L' } },
+        properties: {
+          next: { $ref: '#/$defs/L', controls: { active: true } },
+        },
       },
     },
     $ref: '#/$defs/L',

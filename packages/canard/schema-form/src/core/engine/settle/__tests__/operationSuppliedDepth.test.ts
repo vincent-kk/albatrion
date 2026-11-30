@@ -16,7 +16,9 @@ it.each([256, 257, 5000])(
       $defs: {
         node: {
           type: ['object', 'null'],
-          properties: { next: { $ref: '#/$defs/node' } },
+          properties: {
+            next: { $ref: '#/$defs/node', controls: { active: true } },
+          },
         },
       },
       $ref: '#/$defs/node',
@@ -54,7 +56,9 @@ it('reports deep input under an inactive field in the operation that supplies it
     $defs: {
       node: {
         type: ['object', 'null'],
-        properties: { next: { $ref: '#/$defs/node' } },
+        properties: {
+          next: { $ref: '#/$defs/node', controls: { active: true } },
+        },
       },
     },
     type: 'object',
@@ -93,7 +97,9 @@ it.each([257, 5000])(
       $defs: {
         node: {
           type: ['object', 'null'],
-          properties: { next: { $ref: '#/$defs/node' } },
+          properties: {
+            next: { $ref: '#/$defs/node', controls: { active: true } },
+          },
         },
       },
       $ref: '#/$defs/node',
