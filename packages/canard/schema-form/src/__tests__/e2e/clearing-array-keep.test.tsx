@@ -3,7 +3,7 @@ import { expect, it } from 'vitest';
 import { renderForm } from '../renderForm';
 
 it.each([false, true])(
-  'restores compacted kept inputs on screen with previously inactive=%s',
+  'restores kept inputs at their original positions with previously inactive=%s',
   async (inactive) => {
     const form = await renderForm(
       {
@@ -40,17 +40,17 @@ it.each([false, true])(
       await form.toggle('/open');
       expect(form.exists('/list/1/keep')).toBe(false);
       expect(form.handle.node!.inactiveValues).toEqual([
-        { path: '/list/0/keep', value: 'held' },
+        { path: '/list', value: [undefined, { keep: 'held' }] },
       ]);
       await form.toggle('/open');
-      expect(form.node('/list')!.children).toHaveLength(1);
-      expect(form.exists('/list/0/keep')).toBe(!inactive);
+      expect(form.node('/list')!.children).toHaveLength(2);
+      expect(form.exists('/list/1/keep')).toBe(!inactive);
       if (inactive) await form.toggle('/show');
-      expect(form.value('/list/0/keep')).toBe('held');
+      expect(form.value('/list/1/keep')).toBe('held');
       expect(form.getValue()).toEqual({
         open: true,
         show: true,
-        list: [{ keep: 'held' }],
+        list: [{}, { keep: 'held' }],
       });
     } finally {
       form.unmount();
