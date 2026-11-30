@@ -6,7 +6,11 @@ import { solve } from '../solve';
 import type { InstanceId } from '../types/address';
 import type { CommitInput } from '../types/commit';
 import type { FieldMemory } from '../types/fieldMemory';
-import type { SettlementInput, SettlementOutcome } from '../types/operation';
+import type {
+  AutomaticWriteKind,
+  SettlementInput,
+  SettlementOutcome,
+} from '../types/operation';
 import type { BudgetFailure } from '../types/settlementFailure';
 import type {
   OperationServices,
@@ -138,7 +142,7 @@ export function operation(
       new Map(),
       load !== undefined || prepared.installedValue,
     );
-  const automaticWrites = new Set<string>();
+  const automaticWrites = new Map<string, AutomaticWriteKind>();
   const recomputed = new Set<InstanceId>();
   const recursiveInputRefusal =
     prepared.recursiveInputRefusal ??
@@ -290,7 +294,7 @@ export function operation(
         marks.add(origin.slot);
         keepDefaultMark(memory, origin.rule.instance);
         for (const { path } of writes)
-          automaticWrites.add(joinPointer(path.map(String)));
+          automaticWrites.set(joinPointer(path.map(String)), 'default');
         if (load) {
           const anchors = writes
             .filter(({ value }) => value !== undefined)
@@ -338,7 +342,7 @@ export function operation(
     recordEvaluations(failures, returned.evaluations);
     if (writes.length === 0) break;
     for (const { path } of writes)
-      automaticWrites.add(joinPointer(path.map(String)));
+      automaticWrites.set(joinPointer(path.map(String)), 'inject');
     seen = current;
   }
 

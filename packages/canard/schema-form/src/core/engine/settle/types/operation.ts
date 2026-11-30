@@ -121,6 +121,9 @@ type SettlementReport =
       }[];
     };
 
+/** Reaction that wrote an address: a selected default (`default`) or an `injectTo` handler (`inject`). */
+export type AutomaticWriteKind = 'default' | 'inject';
+
 /** One operation's result consumed by the edge, before any delivery or feedback. */
 export type SettlementOutcome =
   | {
@@ -138,10 +141,10 @@ export type SettlementOutcome =
       readonly arrayResult?: unknown;
       /**
        * Pointers that a default or an `injectTo` handler wrote in the committed final solution, the caller's own
-       * address included when a reaction rewrote it; absent when no reaction write survives the checkpoint.
-       * Working memory of this operation.
+       * address included when a reaction rewrote it, each with the kind of the reaction that wrote it last; absent
+       * when no reaction write survives the checkpoint. Working memory of this operation.
        */
-      readonly automaticWrites?: ReadonlySet<string>;
+      readonly automaticWrites?: ReadonlyMap<string, AutomaticWriteKind>;
       /**
        * Pointers of formula fields whose source this operation's derivation replaced while the formula's comparison key
        * is the same in the incoming and the final memory; absent when there is none or the checkpoint is not final.

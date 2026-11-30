@@ -19,17 +19,21 @@ import { isMisfit } from '../warnings/isMisfit';
 import { isInPublishedLoad } from './isInPublishedLoad';
 import { readEffectiveType } from '../warnings/readEffectiveType';
 import { receivedType } from '../warnings/receivedType';
+import type { AutomaticWriteKind } from '../../../types/operation';
 import type { FieldReading } from '../../../types/solvedState';
+import { isDefaultFill } from '../warnings/isDefaultFill';
 
 /**
  * Publish current misfit readings while retaining any warnings on the open chain
  * and the records that earlier members of the open batch lit.
  * @param context - Public records affected by the completed member.
  * @param readings - Published reading of each live record, the source of its effective types.
+ * @param automaticWrites - Addresses the member's reactions wrote with the writing reaction; a default's names a `fill`.
  */
 export function publishMisfitReadings<Self extends FieldNodeRecord<Self>>(
   context: Publication<Self>,
   readings: ReadonlyMap<Self, FieldReading>,
+  automaticWrites: ReadonlyMap<string, AutomaticWriteKind> | undefined,
 ): void {
   const runtime = context.root.runtime;
   const development = process.env.NODE_ENV !== 'production';
@@ -45,8 +49,12 @@ export function publishMisfitReadings<Self extends FieldNodeRecord<Self>>(
     // Only a virtual node lacks a JSON type, and it never misfits.
     if (schemaType === undefined || effective === undefined || !reading)
       continue;
+    // A split layout, a terminal value written in this member, and a stored null are judged on the reading; a held
+    // source under a changed type selection is judged as it is, since a narrowing reinterprets only the reading.
     const usesSelectedReading =
-      node.behavior.strategy === 'terminal' || reading.hasSplitLayout === true;
+      reading.hasSplitLayout === true ||
+      (node.behavior.strategy === 'terminal' &&
+        (node.source === null || context.changedSource.has(node.path)));
     const misfit = isMisfit(
       usesSelectedReading ? node.__value__ : node.source,
       effective,
@@ -84,7 +92,9 @@ export function publishMisfitReadings<Self extends FieldNodeRecord<Self>>(
           received: receivedType(node.source),
           reason: ambiguous ? 'ambiguous' : 'unconvertible',
           ...(ambiguous ? { candidates } : {}),
-          source: isReloaded
+          source: isDefaultFill(node.path, automaticWrites)
+            ? 'fill'
+            : isReloaded
               ? 'load'
               : context.changedSource.has(node.path)
                 ? context.kind

@@ -124,7 +124,7 @@ export function publishRecordOutcome<Self extends FieldNodeRecord<Self>>(
       }),
       commit,
     };
-  publishMisfitReadings(delivery, readings);
+  publishMisfitReadings(delivery, readings, outcome.automaticWrites);
   reportActiveGatedBranches(delivery, readings);
   stagePublication(delivery);
   throwUnclaimedOperationFailures(delivery);
