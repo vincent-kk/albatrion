@@ -11,6 +11,7 @@ import { publishStateKeys } from '../compute/publishStateKeys';
 import { captureDeriveBaseline } from '../derivation/captureDeriveBaseline';
 import { runDeriveRounds } from '../derivation/runDeriveRounds';
 import { recordSettlementFailure } from '../errors/recordSettlementFailure';
+import { throwUnclaimedSettlementFailures } from '../errors/throwUnclaimedSettlementFailures';
 import { alignArraySnapshotSlots } from '../loadValues/alignArraySnapshotSlots';
 import { finalizeExits } from '../transition/finalizeExits';
 import { restoreSourceB } from '../transition/restoreSourceB';
@@ -118,16 +119,5 @@ export const finishSettlement = <Self extends FieldNodeRecord<Self>>(
   const failures = context.failures;
   if (failures?.length || context.pathChanges.length > 0)
     discardStaticHostPreparation(context);
-  if (!failures?.length) return;
-  const runtime = context.root.runtime;
-  if (runtime.entryDepth && runtime.chainErrors) return;
-  throw failures.length === 1
-    ? failures[0]
-    : new SchemaFormError(
-        FormErrorCode.MultipleErrors,
-        'Multiple settlement errors',
-        {
-          errors: failures,
-        },
-      );
+  throwUnclaimedSettlementFailures(context);
 };

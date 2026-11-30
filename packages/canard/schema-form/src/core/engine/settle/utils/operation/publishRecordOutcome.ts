@@ -7,6 +7,7 @@ import type { PublishedReadings } from '../../types/solvedState';
 import type { WriteRange } from '../../types/writeRange';
 import { publishCommitDelivery } from '../commit/publishCommitDelivery';
 import { publishStateKeys } from '../compute/publishStateKeys';
+import { throwUnclaimedSettlementFailures } from '../errors/throwUnclaimedSettlementFailures';
 import { alignArraySnapshotSlots } from '../loadValues/alignArraySnapshotSlots';
 import { clearSubtreeState } from '../reset/clearSubtreeState';
 import { getSettlementScratch } from '../scratch/getSettlementScratch';
@@ -103,6 +104,7 @@ export function publishRecordOutcome<Self extends FieldNodeRecord<Self>>(
     publishStateKeys(delivery);
     recordOperationReports(delivery, outcome.reports);
     publishCommitDelivery(delivery);
+    throwUnclaimedSettlementFailures(delivery);
   } finally {
     releaseSettlementScratch(scratch);
   }

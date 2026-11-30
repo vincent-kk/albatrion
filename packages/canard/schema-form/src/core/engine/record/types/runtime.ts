@@ -480,7 +480,11 @@ export type SettlementBudget =
   | 'hostWheel'
   | 'derive'
   | 'transition'
-  | 'recursion';
+  | 'recursion'
+  | 'solve'
+  | 'default'
+  | 'inject'
+  | 'materialize';
 
 /** Name of the entry that started a settlement: a write kind, or a binding entry without one. */
 export type SettlementEntryApi = `${FieldNodeWriteKind}` | 'setContext';

@@ -7,6 +7,7 @@ import { StoreOverlay } from '../../../utils/operation/StoreOverlay';
 import { installRawSource } from '../../../utils/operation/installRawSource';
 import { readPathValue } from '../../../utils/operation/readPathValue';
 import { readDeparture } from '../controls/readDeparture';
+import { retainDepartureContainers } from './retainDepartureContainers';
 import { shouldRestoreCallerSource } from './shouldRestoreCallerSource';
 
 /**
@@ -100,6 +101,7 @@ export function planSourceEdits(
         decision.value,
       );
   }
+  retainDepartureContainers(view, departing, sources, departures);
   view.flush((slot, source) => {
     if (source) edits.set(slot, { source, reason: 'departure' });
   });

@@ -59,6 +59,7 @@ export function recordOperationReports<Self extends FieldNodeRecord<Self>>(
           declarations: participants,
         },
       );
+      context.exceededBudget = report.phase;
       cause = 'budget';
     } else if (report.kind === 'recursiveShape') {
       error = report.error;

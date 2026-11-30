@@ -52,7 +52,9 @@ export const publishCommitDelivery = <Self extends FieldNodeRecord<Self>>(
       ...(context.exceededBudget
         ? {
             exceededBudget: context.exceededBudget,
-            iterations: context.iterations,
+            ...(context.iterations !== undefined && {
+              iterations: context.iterations,
+            }),
           }
         : {}),
       commit,
