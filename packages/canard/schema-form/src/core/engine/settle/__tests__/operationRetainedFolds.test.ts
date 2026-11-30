@@ -27,10 +27,10 @@ it('restores the caller source of an item fold live only in an intervening compl
       },
     },
   };
-  const state = createSettlementState(
-    blueprint(schema, { bindUnionChildren: true, deferRecursiveShape: true }),
-    { disableAutomaticWrites: false, unsetOnInactive: false },
-  );
+  const state = createSettlementState(blueprint(schema), {
+    disableAutomaticWrites: false,
+    unsetOnInactive: false,
+  });
   settle(state, {
     kind: 'load',
     scope: 'mount',

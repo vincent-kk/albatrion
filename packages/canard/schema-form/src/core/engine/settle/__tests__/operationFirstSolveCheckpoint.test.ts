@@ -42,10 +42,7 @@ it('a failed operation leaves the state of its checkpoint', () => {
     { path: '/go', value: true },
     { path: '/go', value: false },
   ] as const;
-  const analysis = blueprint(schema, {
-    bindUnionChildren: true,
-    deferRecursiveShape: true,
-  });
+  const analysis = blueprint(schema);
   const options = { disableAutomaticWrites: false, unsetOnInactive: false };
   const first = createSettlementState(analysis, options);
   const replay = createSettlementState(analysis, options);

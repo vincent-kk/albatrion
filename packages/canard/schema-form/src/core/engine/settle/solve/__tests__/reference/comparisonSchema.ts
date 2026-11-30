@@ -13,7 +13,7 @@ import { blueprint } from '../../../../blueprint';
  */
 export const comparisonSchema = (schema: Schema): Schema => {
   try {
-    blueprint(schema, { deferRecursiveShape: true, bindUnionChildren: true });
+    blueprint(schema);
     return schema;
   } catch (error) {
     if (!(error instanceof JSONSchemaError)) throw error;

@@ -23,13 +23,10 @@ it('matches generated histories starting from each interpreter’s own source an
       annotateGeneratedSchema(schema),
       observations,
     );
-    const mounted = createSettlementState(
-      blueprint(authored, {
-        bindUnionChildren: true,
-        deferRecursiveShape: true,
-      }),
-      { disableAutomaticWrites: false, unsetOnInactive: false },
-    );
+    const mounted = createSettlementState(blueprint(authored), {
+      disableAutomaticWrites: false,
+      unsetOnInactive: false,
+    });
     let prior: State | undefined;
     for (const [index, { operation }] of operations.entries()) {
       try {

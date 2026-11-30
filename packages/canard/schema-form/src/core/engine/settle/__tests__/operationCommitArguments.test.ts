@@ -35,10 +35,10 @@ it('passes the same published arguments to interaction and departure predicates'
       return true;
     },
   };
-  const state = createSettlementState(
-    blueprint(schema, { bindUnionChildren: true, deferRecursiveShape: true }),
-    { disableAutomaticWrites: false, unsetOnInactive: false },
-  );
+  const state = createSettlementState(blueprint(schema), {
+    disableAutomaticWrites: false,
+    unsetOnInactive: false,
+  });
   let reference: State | undefined;
   const operations: Settlement[] = [
     { kind: 'load', value: { amount: 1, target: 'held' }, context },

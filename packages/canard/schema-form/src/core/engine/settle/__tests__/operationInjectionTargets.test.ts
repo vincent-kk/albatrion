@@ -47,10 +47,10 @@ it.each(['load', 'write'] as const)(
         },
       },
     };
-    const state = createSettlementState(
-      blueprint(schema, { bindUnionChildren: true, deferRecursiveShape: true }),
-      { disableAutomaticWrites: false, unsetOnInactive: false },
-    );
+    const state = createSettlementState(blueprint(schema), {
+      disableAutomaticWrites: false,
+      unsetOnInactive: false,
+    });
     const loaded = settle(state, {
       kind: 'load',
       scope: 'mount',

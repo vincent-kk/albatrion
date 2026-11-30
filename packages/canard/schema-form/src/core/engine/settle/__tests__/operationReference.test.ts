@@ -33,10 +33,10 @@ it('keeps a write to a field inactive throughout and restores a field live only 
       },
     },
   };
-  const state = createSettlementState(
-    blueprint(schema, { bindUnionChildren: true, deferRecursiveShape: true }),
-    { disableAutomaticWrites: false, unsetOnInactive: false },
-  );
+  const state = createSettlementState(blueprint(schema), {
+    disableAutomaticWrites: false,
+    unsetOnInactive: false,
+  });
   const value = {
     open: false,
     kick: false,
@@ -54,11 +54,7 @@ it('keeps a write to a field inactive throughout and restores a field live only 
     }),
     loaded,
   );
-  const reference = step(
-    schema,
-    loaded.state,
-    { path: '/kick', value: true },
-  );
+  const reference = step(schema, loaded.state, { path: '/kick', value: true });
   const outcome = settle(state, {
     kind: 'write',
     write: callerWrite({ path: ['kick'] }, true, WriteOption.None),
@@ -95,13 +91,10 @@ it('compares each published reaction, derived key and default across an independ
       d: { type: 'number', controls: { derived: '../x * 10' } },
     },
   };
-  const state = createSettlementState(
-    blueprint(schema, {
-      bindUnionChildren: true,
-      deferRecursiveShape: true,
-    }),
-    { disableAutomaticWrites: false, unsetOnInactive: false },
-  );
+  const state = createSettlementState(blueprint(schema), {
+    disableAutomaticWrites: false,
+    unsetOnInactive: false,
+  });
   const value = {};
   let reference = step(schema, undefined, { kind: 'load', value });
   const expected = observations.splice(0);
@@ -151,13 +144,10 @@ it('publishes only the first complete checkpoint when the next layer exceeds its
       d: { type: 'number', controls: { derived: '../x * 2' } },
     },
   };
-  const state = createSettlementState(
-    blueprint(schema, {
-      bindUnionChildren: true,
-      deferRecursiveShape: true,
-    }),
-    { disableAutomaticWrites: false, unsetOnInactive: false },
-  );
+  const state = createSettlementState(blueprint(schema), {
+    disableAutomaticWrites: false,
+    unsetOnInactive: false,
+  });
   const value = { x: 0 };
   const loaded = step(schema, undefined, { kind: 'load', value });
   compareSettlementReading(

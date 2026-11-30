@@ -91,7 +91,7 @@ export type SolveResult = Readonly<{
 /** Read-only data and pure providers sufficient to evaluate one solution. */
 export interface SolveInput {
   /**
-   * Analyze with both `deferRecursiveShape` and `bindUnionChildren` enabled.
+   * Uses the canonical finite template graph shared with mounted records.
    * Solve expands recursive occurrences and admits the declared children of a selected container.
    */
   readonly blueprint: Blueprint;

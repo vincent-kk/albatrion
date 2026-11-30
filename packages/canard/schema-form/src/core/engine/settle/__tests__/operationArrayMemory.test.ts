@@ -21,10 +21,10 @@ it('moves derived keys and default marks with a surviving item through removal a
     },
   };
   const data = [{ x: 1 }, { x: 2 }];
-  const mounted = createSettlementState(
-    blueprint(schema, { bindUnionChildren: true, deferRecursiveShape: true }),
-    { disableAutomaticWrites: false, unsetOnInactive: false },
-  );
+  const mounted = createSettlementState(blueprint(schema), {
+    disableAutomaticWrites: false,
+    unsetOnInactive: false,
+  });
   let reference = step(schema, undefined, { kind: 'load', value: data });
   compareSettlementReading(
     mounted,

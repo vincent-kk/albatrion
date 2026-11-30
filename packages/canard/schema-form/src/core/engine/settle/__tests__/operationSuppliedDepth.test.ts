@@ -22,10 +22,10 @@ it.each([256, 257, 5000])(
     };
     let value: ModelValue = null;
     for (let index = 0; index < depth; index++) value = { next: value };
-    const state = createSettlementState(
-      blueprint(schema, { bindUnionChildren: true, deferRecursiveShape: true }),
-      { disableAutomaticWrites: false, unsetOnInactive: false },
-    );
+    const state = createSettlementState(blueprint(schema), {
+      disableAutomaticWrites: false,
+      unsetOnInactive: false,
+    });
     const result = settle(state, {
       kind: 'load',
       scope: 'mount',

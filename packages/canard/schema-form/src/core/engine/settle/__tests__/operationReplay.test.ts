@@ -19,10 +19,7 @@ it('equal form states behave equally', () => {
         note: { type: 'string', controls: { active: '../amount >= 0' } },
       },
     };
-    const analysis = blueprint(schema, {
-      bindUnionChildren: true,
-      deferRecursiveShape: true,
-    });
+    const analysis = blueprint(schema);
     const options = { disableAutomaticWrites: false, unsetOnInactive: false };
     const left = createSettlementState(analysis, options);
     const right = createSettlementState(analysis, options);

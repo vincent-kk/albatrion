@@ -16,7 +16,6 @@ import { markInactiveValueNodes } from './utils/features/markInactiveValueNodes'
 import { markKeepDescendants } from './utils/features/markKeepDescendants';
 import { buildFixedFirstLoadPlan } from './utils/staticFirst/buildFixedFirstLoadPlan';
 import { validateChildTargets } from './validateChildTargets';
-import { validateShape } from './validateShape';
 
 /** Shared options for a build without injected predicates, collector, or cache. */
 const DEFAULT_BLUEPRINT_OPTIONS: BlueprintOptions = {};
@@ -32,15 +31,11 @@ export const blueprint = (
   options: BlueprintOptions = DEFAULT_BLUEPRINT_OPTIONS,
 ): Blueprint => {
   const { cache } = options;
-  const deferRecursiveShape = options.deferRecursiveShape === true;
-  const bindUnionChildren = options.bindUnionChildren === true;
   const entries = typeof schema === 'object' ? cache?.get(schema) : undefined;
   const cached = entries?.find(
     (entry) =>
       entry.isTerminal === options.isTerminal &&
-      entry.isAtomic === options.isAtomic &&
-      (entry.deferRecursiveShape === true) === deferRecursiveShape &&
-      (entry.bindUnionChildren === true) === bindUnionChildren,
+      entry.isAtomic === options.isAtomic,
   );
   if (cached) {
     replayBlueprintDiagnostics(
@@ -89,8 +84,6 @@ export const blueprint = (
     ],
     $.Root,
   );
-  if (context.hasTemplateRecursion && !options.deferRecursiveShape)
-    validateShape(context);
   if (context.hasChildTargets) validateChildTargets(context);
   markCandidateDescendants(context.nodes);
   markKeepDescendants(context.nodes);
@@ -177,8 +170,6 @@ export const blueprint = (
       blueprint: result,
       isTerminal: options.isTerminal,
       isAtomic: options.isAtomic,
-      deferRecursiveShape,
-      bindUnionChildren,
       collectors: new WeakSet(),
     };
     replayBlueprintDiagnostics(

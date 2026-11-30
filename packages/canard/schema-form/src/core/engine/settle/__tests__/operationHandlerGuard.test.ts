@@ -34,10 +34,7 @@ it('handler public writes are refused', () => {
       otherTarget: { type: 'string' },
     },
   };
-  const { root, blueprint } = createTestTree(schema, undefined, {
-    bindUnionChildren: true,
-    deferRecursiveShape: true,
-  });
+  const { root, blueprint } = createTestTree(schema, undefined);
   const state = createSettlementState(blueprint, {
     disableAutomaticWrites: false,
     unsetOnInactive: false,

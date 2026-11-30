@@ -1,4 +1,3 @@
-import { blueprint } from '../../../blueprint';
 import type { FieldNodeRecord } from '../../../record';
 import { readFieldNodeGuard } from '../../../validation';
 import { SettlementRecord } from './SettlementRecord';
@@ -13,15 +12,8 @@ export function createRecordSettlement<Self extends FieldNodeRecord<Self>>(
   root: Self,
 ): SettlementRecord {
   const runtime = root.runtime;
-  const { schema, isAtomic, isTerminal } = runtime.blueprint;
-  const analysis = blueprint(schema, {
-    isAtomic,
-    isTerminal,
-    deferRecursiveShape: true,
-    bindUnionChildren: true,
-  });
   return new SettlementRecord(
-    createSettlementState(analysis, {
+    createSettlementState(runtime.blueprint, {
       disableAutomaticWrites: runtime.disableAutomaticWrites === true,
       unsetOnInactive: runtime.unsetOnInactive === true,
       predicate: (_condition, value, gate) => {

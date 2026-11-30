@@ -27,7 +27,7 @@ export function runRecordOperation<Self extends FieldNodeRecord<Self>>(
   coverage?: readonly WriteRange[],
 ): SettlementOutcome {
   const root = node.rootNode;
-  const record = attachRecordSettlement(root, execute, input.kind === 'load');
+  const record = attachRecordSettlement(root);
   const { state } = record;
   syncRecordInteraction(root, state);
   const previous = state.diagnostic ?? state.baseline;

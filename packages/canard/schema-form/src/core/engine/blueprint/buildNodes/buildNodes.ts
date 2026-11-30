@@ -80,7 +80,6 @@ export const buildNodes = (
         ? 'number'
         : schemaType;
     const bindUnionChildren =
-      context.options.bindUnionChildren === true &&
       kind === 'union' &&
       group.declarations.some(({ schema }) => {
         if (typeof schema === 'boolean') return false;

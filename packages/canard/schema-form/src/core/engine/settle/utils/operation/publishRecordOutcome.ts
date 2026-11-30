@@ -93,7 +93,6 @@ export function publishRecordOutcome<Self extends FieldNodeRecord<Self>>(
     publishStateKeys(delivery);
     recordOperationReports(delivery, outcome.published, outcome.reports);
     publishCommitDelivery(delivery);
-    record.publishedCommit = runtime.commitNumber;
   } finally {
     releaseSettlementScratch(scratch);
   }
