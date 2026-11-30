@@ -1,7 +1,8 @@
+import { BUDGET_LIMIT } from '../../../utils/budget/budgetLimit';
 import type { ProjectedField } from '../../types/projectedField';
 
-/** One array occurrence may repeatedly discover positions fifty times in a solve. */
-const ARRAY_EXPANSION_LIMIT = 50;
+/** Times one array occurrence may discover new positions in one solve. */
+const ARRAY_EXPANSION_LIMIT = BUDGET_LIMIT;
 
 /**
  * Extend graph capacity to the item positions of completed formula proposals.
