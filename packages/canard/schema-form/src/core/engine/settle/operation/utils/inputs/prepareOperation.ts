@@ -7,6 +7,7 @@ import type { LoadProtection } from '../../../types/sourceState';
 import { StoreOverlay } from '../../../utils/sources/StoreOverlay';
 import { boundSuppliedInput } from '../budget/boundSuppliedInput';
 import { callerWrite } from '../../../utils/writes/callerWrite';
+import { copyCallerInput } from '../../../utils/writes/copyCallerInput';
 import { isModelValue } from '../../../utils/readings/isModelValue';
 import { isWithinPath } from '../../../utils/readings/isWithinPath';
 import { planArrayWrites } from '../arrays/planArrayWrites';
@@ -68,18 +69,18 @@ export function prepareOperation(
       writes: [
         callerWrite(
           input.target,
-          input.update(local),
+          copyCallerInput(input.update(local), template),
           option,
-          undefined,
-          template,
         ),
       ],
     };
   }
   const root = state.blueprint.root;
+  const supplied =
+    input.kind === 'load' ? copyCallerInput(input.value, root) : undefined;
   const bounded =
-    input.kind === 'load' && isModelValue(input.value, true)
-      ? boundSuppliedInput(root, input.value)
+    input.kind === 'load' && isModelValue(supplied, true)
+      ? boundSuppliedInput(root, supplied)
       : undefined;
   let scopes: readonly FieldPath[] = [[]];
   let values = [bounded?.value];

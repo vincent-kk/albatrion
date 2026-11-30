@@ -2,6 +2,7 @@ import type { FieldNodeRecord } from '../../../../record';
 import type { FieldNodeWriteKind, WriteOption } from '../../../../types/value';
 import type { SettlementInput } from '../../../types/operation';
 import { callerWrite } from '../../../utils/writes/callerWrite';
+import { copyCallerInput } from '../../../utils/writes/copyCallerInput';
 import { readHeldWriteTarget } from './readHeldWriteTarget';
 import { runRecordOperation } from './runRecordOperation';
 
@@ -26,10 +27,8 @@ export function settleFieldNodeValue<Self extends FieldNodeRecord<Self>>(
           kind: 'write',
           write: callerWrite(
             target,
-            input,
+            copyCallerInput(input, node.blueprintNode),
             option,
-            undefined,
-            node.blueprintNode,
           ),
         };
   runRecordOperation(node, normalized, kind);

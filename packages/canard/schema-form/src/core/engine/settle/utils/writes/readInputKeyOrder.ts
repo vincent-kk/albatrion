@@ -10,8 +10,9 @@ import type { BlueprintNode } from '../../../blueprint';
  * @param template - Branch template the value is written to, when known
  * @returns Keys to read with the template of each child: without a template every own key in
  * own-key order; under an object template its declared keys present in the value in declaration
- * order, then the enumerable undeclared keys; under an array template every own index with its
- * first item template
+ * order, each name once with the template of its first declaration however many alternatives
+ * declare it, then the enumerable undeclared keys; under an array template every own index with
+ * its first item template
  */
 export function readInputKeyOrder(
   value: object,
@@ -27,8 +28,10 @@ export function readInputKeyOrder(
     return own.map(
       (key) => [key, getItemEntries(template, Number(key))[0]?.node] as const,
     );
-  const declared = template.childEntries.filter(({ name }) =>
-    hasOwnProperty(value, name),
+  const declared = template.childEntries.filter(
+    ({ name }, index, entries) =>
+      hasOwnProperty(value, name) &&
+      entries.findIndex((entry) => entry.name === name) === index,
   );
   const undeclared = own.filter(
     (key) =>

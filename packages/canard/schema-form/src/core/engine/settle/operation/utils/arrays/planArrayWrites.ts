@@ -10,6 +10,7 @@ import type { SourceEditor } from '../../../types/sourceInstall';
 import type { WriteTarget } from '../../../types/write';
 import { applyListEdit } from './applyListEdit';
 import { callerWrite } from '../../../utils/writes/callerWrite';
+import { copyCallerInput } from '../../../utils/writes/copyCallerInput';
 import { isModelValue } from '../../../utils/readings/isModelValue';
 import { readArrayItemValue } from './readArrayItemValue';
 import { readPathValue } from '../../../utils/readings/readPathValue';
@@ -21,7 +22,7 @@ import { splitSource } from '../../../utils/sources/splitSource';
  * @param state - Committed form and its raw installation
  * @param target - Array address or retained lifetime
  * @param sources - Caller checkpoint version that will own structural changes
- * @param operation - Caller verb to plan
+ * @param request - Caller verb to plan; its value is read once into a copy before any inspection
  * @param option - Mode flags retained for this settlement
  * @returns Caller writes and the synchronous array result
  */
@@ -29,7 +30,7 @@ export function planArrayWrites(
   state: SettlementState,
   target: WriteTarget,
   sources: SourceEditor,
-  operation: Readonly<ArrayOperation>,
+  request: Readonly<ArrayOperation>,
   option: WriteOption,
 ): Pick<
   PreparedOperation,
@@ -40,6 +41,10 @@ export function planArrayWrites(
   | 'installedValue'
 > &
   Partial<Pick<PreparedOperation, 'loadSnapshot'>> {
+  const operation: Readonly<ArrayOperation> =
+    'value' in request
+      ? { ...request, value: copyCallerInput(request.value) }
+      : request;
   const baseline = state.baseline;
   const read = (path: readonly (string | number)[]) =>
     readPathValue(baseline.output, path);
