@@ -113,7 +113,7 @@ export const projectField = (
     { mode: 'runtime' },
     state.schemaMemo,
   );
-  const types = readSelectedTypes(template, effective);
+  const types = readSelectedTypes(template, effective, selected);
   const requiredNames =
     template.kind === 'object' &&
     typeof effective.schema === 'object' &&

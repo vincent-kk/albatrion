@@ -36029,6 +36029,13 @@ exports[`splice admission declines and the general path settles > untemplated po
 }
 `;
 
+exports[`splice admission declines and the general path settles > virtual 1`] = `
+{
+  "length": 77207,
+  "sha256": "42c8a95e72c4967522311cfac16f260dfac218f7a4012e3431f5b3570ab52a5f",
+}
+`;
+
 exports[`splice admission declines and the general path settles > watch 1`] = `
 {
   "history": [
