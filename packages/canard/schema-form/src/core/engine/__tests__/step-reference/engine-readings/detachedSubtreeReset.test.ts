@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 
 import { startSceneRun } from '@/schema-form/core/__tests__/boundary-scenes/fixtures/utils/startSceneRun';
+import { FormWarningCode } from '@/schema-form/errors';
 
 it.each(['outside the batch', 'inside the batch', 'by inactive path'] as const)(
   'leaves the retained subtree unchanged when reset is addressed %s after its departure',
@@ -46,7 +47,9 @@ it.each(['outside the batch', 'inside the batch', 'by inactive path'] as const)(
       { path: '/target/child', value: 'edited' },
     ]);
     expect(root.defaultValue).toEqual({ on: true, target: { child: 'load' } });
-    expect(reports).toEqual([]);
+    expect(reports.map(({ code }) => code)).toEqual(
+      addressing === 'by inactive path' ? [] : [FormWarningCode.DetachedNodeWrite],
+    );
     on.setValue(true);
     expect(root.find('/target/child')?.value).toBe('edited');
   },
