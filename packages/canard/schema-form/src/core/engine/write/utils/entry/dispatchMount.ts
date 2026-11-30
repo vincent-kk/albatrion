@@ -10,6 +10,7 @@ import { exitFailedFieldNodeChain } from '../chain/exitFailedFieldNodeChain';
 import { exitFieldNodeChain } from '../chain/exitFieldNodeChain';
 import { restoreAdoptedExternalErrors } from '../chain/restoreAdoptedExternalErrors';
 import { clearWarningKeys } from '../report/clearWarningKeys';
+import { queueConditionalSchemaWarning } from '../report/queueConditionalSchemaWarning';
 
 /** Annotates the lazily created `pendingWarningRecords`; an argument-less `new Map()` would be `Map<any, any>`. */
 type PendingWarningRecords = Map<string, PendingFormErrorRecord>;
@@ -71,6 +72,7 @@ export const dispatchMount = <Self extends FieldNodeRecord<Self>>(
         records.set(FormWarningCode.ValidatorMissing, record);
         runtime.chainOccurrences?.push({ kind: 'record', record });
       }
+      queueConditionalSchemaWarning(root);
     }
   } catch (error) {
     root.runtime.validationLoadStamp = root.runtime.validationStamp ?? 0;
