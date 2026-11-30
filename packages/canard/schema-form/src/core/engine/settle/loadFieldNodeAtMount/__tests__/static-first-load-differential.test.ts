@@ -19,7 +19,7 @@ import type { PlainNode } from '../../../__tests__/fixtures/createPlainNode';
 import { createTestTree } from '../../../__tests__/fixtures/createTestTree';
 import * as independentDefaults from '../../utils/compute/utils/hasIndependentLeafDefaults';
 import { writeFieldNode } from '../../utils/write/writeFieldNode';
-import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount/loadFieldNodeAtMount';
+import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount';
 import * as staticFirstLoad from '../utils/staticFirst/canLoadStaticFirstTree';
 
 afterEach(() => vi.restoreAllMocks());

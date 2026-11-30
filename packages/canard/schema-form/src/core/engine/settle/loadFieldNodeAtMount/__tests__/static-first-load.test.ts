@@ -14,7 +14,7 @@ import { getSettlementScratch } from '../../utils/scratch/getSettlementScratch';
 import { createSettlementContext } from '../../utils/settlement/createSettlementContext';
 import { readDefault } from '../../utils/transition/readDefault';
 import { writeFieldNode } from '../../utils/write/writeFieldNode';
-import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount/loadFieldNodeAtMount';
+import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount';
 import { canLoadStaticFirstTree } from '../utils/staticFirst/canLoadStaticFirstTree';
 
 // filid:contract settle-static-first-load-assembly
