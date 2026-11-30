@@ -1,6 +1,7 @@
 import { expect, it, vi } from 'vitest';
 
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
+import { FormWarningCode, type FormErrorRecord } from '@/schema-form/errors';
 
 import type { AuthoredSchema } from '../types/jsonSchema';
 import { ValidationMode } from '../types/state';
@@ -148,7 +149,7 @@ const observe = (
   write: (root: Root) => void,
   neighbor?: Neighbor,
 ) => {
-  const report = vi.fn();
+  const report = vi.fn<(record: FormErrorRecord) => void>();
   const resolver = vi.fn(() => 'resolved');
   const root = nodeFromJSONSchema({
     jsonSchema: createSchema(target, policy, neighbor),
@@ -172,7 +173,7 @@ const observe = (
       root.inactiveValues.map(({ path, value }) => [path, value]),
     ),
     resolverCalls: resolver.mock.calls.length,
-    diagnostics: report.mock.calls,
+    diagnostics: report.mock.calls.map(([record]) => record.code),
   };
 };
 
@@ -238,7 +239,12 @@ it.each([
         : neighbor === 'live overwrite'
           ? { '/o/y': 'new' }
           : retained;
-    const batchExpected = { ...expected, retained: batchRetained };
+    const batchExpected = {
+      ...expected,
+      retained: batchRetained,
+      diagnostics:
+        neighbor === 'subtree reset' ? [FormWarningCode.DetachedNodeWrite] : [],
+    };
     for (const target of [
       'own path',
       'parent object',
@@ -355,7 +361,10 @@ it.each([
             retained: y === undefined ? {} : { [address]: y },
             resolverCalls:
               policy === 'onInactive' && on && !isMerge ? 1 : resolverCalls,
-            diagnostics,
+            diagnostics:
+              neighbor === 'subtree reset' && !isMerge
+                ? [FormWarningCode.DetachedNodeWrite]
+                : diagnostics,
           });
         }
       }
