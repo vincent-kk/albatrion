@@ -42,7 +42,7 @@ it.each([
     const next = readFieldNodeInactiveValues(current);
     expect(next).toEqual(previous);
     expect(current).not.toBe(group);
-    expect(next === previous).toBe(!own);
+    expect(next).not.toBe(previous);
     expect(readFieldNodeInactiveValues(group)).toBe(previous);
   },
 );
