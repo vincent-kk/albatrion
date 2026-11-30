@@ -53,7 +53,7 @@ export const projectField = (
     entry,
   ),
 ): ProjectedField => {
-  const { bound, name, pointer, frame, declarations, selected, effective } =
+  const { bound, name, pointer, gateFrame, declarations, selected, effective } =
     prepared;
   const isLive = parent?.position?.isLive ?? prepared.isLive;
   const types = parent?.position?.types ?? prepared.types;
@@ -149,6 +149,7 @@ export const projectField = (
     !isDeferred &&
     (state.input.suppliedDepthLimit === undefined ||
       path.length < state.input.suppliedDepthLimit);
+  if (discoverChildren) template.materializeChildren?.();
   const groups = discoverChildren
     ? template.childEntries.filter(({ node }) => node.kind === 'virtual')
     : EMPTY_ARRAY;
@@ -165,7 +166,7 @@ export const projectField = (
             origin,
             ancestors,
             declarations,
-            frame,
+            gateFrame,
             usesFoldInput,
             requiredNames: isObjectBranch ? requiredNames : undefined,
             rank: [...rank, index],
@@ -200,7 +201,8 @@ export const projectField = (
         origin,
         ancestors,
         declarations,
-        frame,
+        gateFrame,
+        itemEdge: template.prefixItems?.[position] ? 'prefix' : 'item',
         fold,
         usesFoldInput,
         rank: [...rank, template.childEntries.length + position],

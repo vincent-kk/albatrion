@@ -4,6 +4,7 @@ export { getFeatureNodeIndex } from './utils/features/getFeatureNodeIndex';
 export { collectBlueprintWarnings } from './collectBlueprintWarnings';
 export { mergeEffectiveSchema } from './effectiveSchema';
 export { getDeclaredChildNames } from './utils/children/getDeclaredChildNames';
+export { descendGateHosts } from './utils/children/descendGateHosts';
 export { getItemEntries } from './utils/itemEntry/getItemEntries';
 export { intersectAllowedTypes } from './utils/allowedTypes/intersectAllowedTypes';
 export type {
@@ -16,6 +17,7 @@ export type {
   BlueprintNode,
   BlueprintChildEntry,
   BlueprintGate,
+  BlueprintGateEdge,
   PropertyDeclaration,
   SchemaFragment,
 } from './types/node';

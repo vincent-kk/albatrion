@@ -1,6 +1,6 @@
 import type { BoundDeclaration } from '../../types/boundDeclaration';
 import type { ProjectionState } from '../../types/projectionState';
-import { bindGate } from './bindGate';
+import { bindDeclarationGates } from './bindDeclarationGates';
 import { compareDeclarations } from './compareDeclarations';
 import { isGateSelected } from './isGateSelected';
 
@@ -17,11 +17,12 @@ export const selectDeclarations = (
   path: string,
 ): BoundDeclaration[] =>
   declarations
-    .filter(
-      (declaration) =>
-        !declaration.isValidationOnly &&
-        declaration.gates.every((gate) =>
-          isGateSelected(state, bindGate(state, gate, declaration, path)),
-        ),
-    )
+    .filter((declaration) => {
+      if (declaration.isValidationOnly) return false;
+      if (declaration.gates.length === 0) return true;
+      const checked = new Map();
+      return bindDeclarationGates(state, declaration, path).every((gate) =>
+        isGateSelected(state, gate, checked),
+      );
+    })
     .sort(compareDeclarations);

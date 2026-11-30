@@ -89,7 +89,9 @@ describe('getItemEntry', () => {
       hostPath: '/arr',
       schemaPath: '#/properties/arr/items',
     });
-    expect(entry.declarations[0].gates[0].hostPath).toBe('/arr/*');
+    expect(Reflect.get(entry.declarations[0].gates[0], 'hostPath')).toBe(
+      '/arr/*',
+    );
   });
 
   it('35C-08 rebinds a shared item reference to its array declaration', () => {

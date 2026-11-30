@@ -11,6 +11,7 @@ import { ValidationMode } from '@/schema-form/core/engine/types/state';
 
 import { collectOwnedInlineRecords } from '../../__tests__/fixtures/collectOwnedInlineRecords';
 import { createEffectiveFieldNode } from '../../__tests__/fixtures/createEffectiveFieldNode';
+import { getItemEntry } from '../../__tests__/fixtures/getItemEntry';
 import { blueprint } from '../../blueprint';
 import {
   mergeEffectiveSchema,
@@ -18,7 +19,6 @@ import {
 } from '../../effectiveSchema';
 import type { BlueprintSchema } from '../../types/schema';
 import { getFeatureNodeIndex } from '../../utils/features/getFeatureNodeIndex';
-import { getItemEntry } from '../../__tests__/fixtures/getItemEntry';
 import { createBlueprintGate } from '../utils/gates/createBlueprintGate';
 
 /** Module selection matches producer environment selection. */
@@ -198,7 +198,6 @@ describe('owned-inline ownership and protection', () => {
     const gate = createBlueprintGate({
       kind: 'active',
       schemaPath: '#/controls/active',
-      hostPath: '',
       condition: true,
     });
     const narrowed = createEffectiveFieldNode(
@@ -271,14 +270,12 @@ describe('owned-inline ownership and protection', () => {
     const parent = createBlueprintGate({
       kind: 'active',
       schemaPath: '#',
-      hostPath: '',
       condition: '../enabled',
     });
     const appliesWhen = [parent];
     const gate = createBlueprintGate({
       kind: 'active',
       schemaPath: '#/children',
-      hostPath: '',
       condition: false,
       appliesWhen,
     });

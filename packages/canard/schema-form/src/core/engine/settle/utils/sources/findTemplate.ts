@@ -23,6 +23,7 @@ export function findTemplate(
   sources: ReadonlyMap<string, FieldSource>,
   baseline: SolvedBaseline,
 ): BlueprintNode | undefined {
+  template.materializeChildren?.();
   const token = path.at(-1);
   if (token === undefined) return undefined;
   const entries =
@@ -31,9 +32,8 @@ export function findTemplate(
       : template.childEntries.filter(({ name }) => name === token);
   if (typeof token === 'number')
     return (
-      findItemBinding(
-        entries,
-        ({ node }) => sources.get(sourceSlot(path, node.id, parentSlot)),
+      findItemBinding(entries, ({ node }) =>
+        sources.get(sourceSlot(path, node.id, parentSlot)),
       )?.entry.node ?? entries[0]?.node
     );
   const first = entries[0]?.node;

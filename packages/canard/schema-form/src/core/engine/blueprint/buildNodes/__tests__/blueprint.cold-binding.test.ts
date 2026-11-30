@@ -162,17 +162,19 @@ describe('cold blueprint child declaration binding', () => {
       (context, inputs) => {
         if (!checked) {
           checked = true;
-          const owner: BlueprintGate = {
+          const owner: BlueprintGate & { hostPath: string } = {
             kind: 'active',
             schemaPath: 'a,b',
             hostPath: '/owner',
+            hostEdges: [],
             evaluationReads: [],
             condition: true,
           };
-          const gate: BlueprintGate = {
+          const gate: BlueprintGate & { hostPath: string } = {
             kind: 'if',
             schemaPath: '#/quote"\\\n\ud800',
             hostPath: '/first"\\\t',
+            hostEdges: [],
             evaluationReads: [],
             condition: {},
             isNegated: true,

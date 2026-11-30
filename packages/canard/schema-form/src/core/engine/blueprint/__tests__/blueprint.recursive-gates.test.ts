@@ -41,13 +41,16 @@ describe('gates of an edge that re-enters a recursive template (211C-01 B)', () 
     expect(gates.length).toBeGreaterThan(0);
     expect(
       gates.every(
-        (gate) => gate.hostPath === '' || gate.hostPath === '/children/*',
+        (gate) =>
+          Reflect.get(gate, 'hostPath') === '' ||
+          Reflect.get(gate, 'hostPath') === '/children/*',
       ),
     ).toBe(true);
     expect(
       gates.some(
         (gate) =>
-          gate.hostPath === '/children/*' && !gate.schemaPath.includes('allOf'),
+          Reflect.get(gate, 'hostPath') === '/children/*' &&
+          !gate.schemaPath.includes('allOf'),
       ),
     ).toBe(true);
   });
@@ -57,7 +60,7 @@ describe('gates of an edge that re-enters a recursive template (211C-01 B)', () 
     expect(
       gates.some(
         (gate) =>
-          gate.hostPath === '/children/*' &&
+          Reflect.get(gate, 'hostPath') === '/children/*' &&
           gate.schemaPath.includes('allOf/0'),
       ),
     ).toBe(true);

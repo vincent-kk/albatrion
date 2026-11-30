@@ -12,7 +12,7 @@ import { mergeEffectiveSchema } from '../utils/merge/mergeEffectiveSchema';
 const gate: BlueprintGate = {
   kind: 'active',
   condition: './enabled',
-  hostPath: '',
+  hostEdges: [],
   evaluationReads: [],
   schemaPath: '#/oneOf/0/controls/active',
 };

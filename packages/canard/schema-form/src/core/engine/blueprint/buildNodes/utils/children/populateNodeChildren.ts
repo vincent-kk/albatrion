@@ -21,11 +21,10 @@ import type {
   SchemaInput,
 } from '../../../types/analysis';
 import { readSchemaObject } from '../../../utils/analyze/readSchemaObject';
+import { descendGateHosts } from '../../../utils/children/descendGateHosts';
 import { throwBlueprintError } from '../../../utils/diagnostics/throwBlueprintError';
-import { createBlueprintGate } from '../gates/createBlueprintGate';
 import { appendChildEntries } from './appendChildEntries';
 import { assertAddressableName } from './assertAddressableName';
-import { bindEdgeGates } from './bindEdgeGates';
 import { hasLeafTemplate } from './hasLeafTemplate';
 import { populateVirtualNodes } from './populateVirtualNodes';
 
@@ -84,15 +83,12 @@ export const populateNodeChildren = (
           schemaPath: rebasePointer(path, node.path, propertiesPath),
           order: [...declaration.order, 0, index],
         };
-        input.gates = [];
         appendChildEntries(
           node,
           name,
           path,
           input.schemaPath,
           build(context, [input], path),
-          [input],
-          context.declarationInputs,
         );
       }
       populateVirtualNodes(context, node);
@@ -113,31 +109,7 @@ export const populateNodeChildren = (
       (
         entry: { targets: string[]; controls?: Dictionary<unknown> },
         index: number,
-      ) => ({
-        entry,
-        gate:
-          entry.controls?.active === undefined
-            ? undefined
-            : createBlueprintGate({
-                kind: 'active' as const,
-                schemaPath: appendSegment(
-                  appendSegment(
-                    appendSegment(
-                      appendSegment(
-                        appendSegment(owner.schemaPath, 'controls'),
-                        'fields',
-                      ),
-                      index,
-                    ),
-                    'controls',
-                  ),
-                  'active',
-                ),
-                hostPath: node.path,
-                condition: entry.controls.active,
-                ...(owner.gates.length ? { appliesWhen: owner.gates } : {}),
-              }),
-      }),
+      ) => ({ entry, gate: owner.childActiveGates?.[index] }),
     ),
   );
   for (const declaration of node.declarations) {
@@ -196,6 +168,7 @@ export const populateNodeChildren = (
         const discriminatorIndex = input.gates.findIndex(
           (gate) =>
             gate.kind === 'discriminator' &&
+            gate.hostEdges.length === 0 &&
             gate.condition.propertyName === name,
         );
         const discriminator = input.gates[discriminatorIndex];
@@ -206,11 +179,17 @@ export const populateNodeChildren = (
           continue;
         const entry = existing ?? { path, inputs: [] };
         if (!existing) properties.set(name, entry);
-        entry.inputs.push(input);
+        entry.inputs.push({
+          ...input,
+          gates: descendGateHosts(input.gates, 'property'),
+        });
         if (discriminatorIndex >= 0)
           entry.inputs.push({
             ...input,
-            gates: input.gates.slice(0, discriminatorIndex),
+            gates: descendGateHosts(
+              input.gates.slice(0, discriminatorIndex),
+              'property',
+            ),
             context: 'declaration',
           });
       }
@@ -243,6 +222,7 @@ export const populateNodeChildren = (
           ),
           order: [...declaration.order, 0, index],
         };
+        input.gates = descendGateHosts(input.gates, 'prefix');
         const existing = tuples.get(index);
         if (existing) existing.push(input);
         else tuples.set(index, [input]);
@@ -266,7 +246,10 @@ export const populateNodeChildren = (
         schemaPath: appendSegment(declaration.schemaPath, 'items'),
         order: [...declaration.order, 0, 0],
       };
-      itemInputs.push(input);
+      itemInputs.push({
+        ...input,
+        gates: descendGateHosts(input.gates, 'item'),
+      });
       tailInputs.push({ firstIndex: tuple?.length ?? 0, input });
     }
     const additionalItems =
@@ -284,25 +267,24 @@ export const populateNodeChildren = (
         schemaPath: appendSegment(declaration.schemaPath, 'additionalItems'),
         order: [...declaration.order, 0, schema.items.length],
       };
-      itemInputs.push(input);
+      itemInputs.push({
+        ...input,
+        gates: descendGateHosts(input.gates, 'item'),
+      });
       tailInputs.push({ firstIndex: schema.items.length, input });
     }
   }
   for (const [index, inputs] of tuples)
     for (const { firstIndex, input } of tailInputs)
-      if (index >= firstIndex) inputs.push(input);
+      if (index >= firstIndex)
+        inputs.push({
+          ...input,
+          gates: descendGateHosts(input.gates, 'prefix'),
+        });
   for (const [name, entry] of properties) {
     const { inputs, path } = entry;
     const children = build(context, inputs, path);
-    appendChildEntries(
-      node,
-      name,
-      path,
-      inputs[0].schemaPath,
-      children,
-      inputs,
-      context.declarationInputs,
-    );
+    appendChildEntries(node, name, path, inputs[0].schemaPath, children);
   }
   if (itemInputs.length) {
     const itemPath = joinPointer([
@@ -314,30 +296,12 @@ export const populateNodeChildren = (
     if (!context.hasLeafItems)
       context.hasLeafItems = hasLeafTemplate(candidates);
     if (candidates.length > 1) node.itemCandidates = candidates;
-    node.itemGates = mapArray(
-      candidates,
-      (child) =>
-        bindEdgeGates(child, itemPath, itemInputs, context.declarationInputs)
-          .templateGates,
-    );
   }
 
   if (tuples.size) {
     const positions = [...tuples].sort(([a], [b]) => a - b);
     const candidates = mapArray(positions, ([index, inputs]) =>
       build(context, inputs, appendSegment(node.path, index)),
-    );
-    node.prefixItemGates = mapArray(positions, ([index, inputs], position) =>
-      mapArray(
-        candidates[position],
-        (child) =>
-          bindEdgeGates(
-            child,
-            appendSegment(node.path, index),
-            inputs,
-            context.declarationInputs,
-          ).templateGates,
-      ),
     );
     node.prefixItems = mapArray(candidates, (items) => items[0]);
     for (let index = 0; index < candidates.length; index++)
@@ -355,11 +319,6 @@ export const populateNodeChildren = (
     if (hasPrefixCandidates) node.prefixItemCandidates = candidates;
   }
   if (process.env.NODE_ENV !== 'production') {
-    if (node.itemGates) Object.freeze(node.itemGates);
-    if (node.prefixItemGates) {
-      for (const gates of node.prefixItemGates) Object.freeze(gates);
-      Object.freeze(node.prefixItemGates);
-    }
     if (node.itemCandidates) Object.freeze(node.itemCandidates);
     if (node.prefixItemCandidates) {
       for (const candidates of node.prefixItemCandidates)

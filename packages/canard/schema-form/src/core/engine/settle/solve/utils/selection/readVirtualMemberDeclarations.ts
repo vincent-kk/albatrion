@@ -16,17 +16,17 @@ import { childControlContribution } from './childControlContribution';
  * whole and the member takes its element when the formula is evaluated.
  * @param entries - The owner's virtual group edges; any other edge is skipped
  * @param host - Bound owner pointer in the current layout
- * @param frame - The owner's gate frame, enclosing each group's frame
  * @param target - The member's own declarations; the first supplies its address
  * @param name - The member's property name
+ * @param frame - Member's normal field frame before the group edge is attached.
  * @returns Contributions at the group's rank and gates, whose expressions and conditions read from the group's address
  */
 export const readVirtualMemberDeclarations = (
   entries: readonly BlueprintChildEntry[],
   host: string,
-  frame: GateFrame | undefined,
   target: readonly PropertyDeclaration[],
   name: string,
+  frame: GateFrame,
 ): BoundDeclaration[] => {
   const first = target[0];
   if (!first) return [];
@@ -36,10 +36,9 @@ export const readVirtualMemberDeclarations = (
     const index = fields?.indexOf(name) ?? -1;
     if (!fields || index < 0) continue;
     const pointer = appendSegment(host, group);
-    const groupFrame: GateFrame = {
-      pointer,
-      addresses: new Set([node.path]),
-      parent: frame,
+    const memberFrame = {
+      pointer: frame.pointer,
+      parent: { pointer, parent: frame.parent },
     };
     for (const declaration of declarations) {
       const { schema } = declaration;
@@ -61,8 +60,8 @@ export const readVirtualMemberDeclarations = (
           pointer,
           declaration.schemaPath,
           member,
+          { frame: memberFrame, edge: 'virtual-member' },
         ),
-        frame: groupFrame,
         tupleElement: { index, length: fields.length },
       });
     }

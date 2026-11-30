@@ -3,6 +3,7 @@ import { expect, it } from 'vitest';
 import { settleFieldNodeMount as loadFieldNodeAtMount } from '../../../settle';
 import { WriteOption } from '../../../types/value';
 import { createTestTree } from '../../fixtures/createTestTree';
+import { ancestorAddress } from '../front-end-parity/ancestorAddress';
 import {
   alternativeAdmission,
   nestedConjunction,
@@ -17,12 +18,14 @@ it.each([
   'conjoins the outer if and inner active on the deep declaration (%s, %s)',
   (enabled, ready, value) => {
     const { root, blueprint } = createTestTree(nestedConjunction);
-    const leaf = blueprint.nodes.find(
-      ({ path }) => path === '/box/inner/value',
-    );
+    const target = '/box/inner/value';
+    const leaf = blueprint.nodes.find(({ path }) => path === target);
     expect(
       leaf?.declarations.map(({ gates }) =>
-        gates.map(({ kind, hostPath }) => [kind, hostPath]),
+        gates.map(({ kind, hostEdges }) => [
+          kind,
+          ancestorAddress(target, hostEdges.length),
+        ]),
       ),
     ).toEqual([
       [],

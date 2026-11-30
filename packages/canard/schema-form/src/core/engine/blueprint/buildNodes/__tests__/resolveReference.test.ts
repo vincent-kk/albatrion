@@ -28,7 +28,7 @@ const createContext = (
   declarationOwners: undefined,
   templates: new Map(),
   constructing: new Map(),
-  declarationInputs: new Map(),
+  recursiveShapes: new Map(),
   dependencies: undefined,
 });
 

@@ -3,8 +3,11 @@ import { hasOwnProperty } from '@winglet/common-utils/lib';
 
 import { appendSegment } from '@/schema-form/helpers/jsonPointer';
 
-import type { PropertyDeclaration } from '../../../../blueprint';
-import type { BoundDeclaration } from '../../types/boundDeclaration';
+import type {
+  BlueprintGateEdge,
+  PropertyDeclaration,
+} from '../../../../blueprint';
+import type { BoundDeclaration, GateFrame } from '../../types/boundDeclaration';
 import { childControlContribution } from './childControlContribution';
 
 /**
@@ -34,6 +37,8 @@ const declaresPosition = (
  * @param host - Bound owner address in the current layout
  * @param target - The child's own structural and overlay declarations
  * @param name - Current property name or fixed/repeated array index
+ * @param frame - Target's frame, with this owner as its parent.
+ * @param edge - Kind of edge joining the owner and target.
  * @returns Authored contributions from fields groups and child-declaring fragments
  */
 export const readChildControlDeclarations = (
@@ -41,6 +46,8 @@ export const readChildControlDeclarations = (
   host: string,
   target: readonly PropertyDeclaration[],
   name: string | number,
+  frame: GateFrame,
+  edge: BlueprintGateEdge,
 ): BoundDeclaration[] => {
   const first = target[0];
   if (!first) return [];
@@ -72,6 +79,7 @@ export const readChildControlDeclarations = (
           host,
           owner.schemaPath,
           controls,
+          { frame, edge },
         ),
       );
     if (typeof name !== 'string' || !isArray(fields)) continue;
@@ -87,13 +95,6 @@ export const readChildControlDeclarations = (
         appendSegment(appendSegment(owner.schemaPath, 'controls'), 'fields'),
         index,
       );
-      const activePath = appendSegment(
-        appendSegment(schemaPath, 'controls'),
-        'active',
-      );
-      const gate = target
-        .flatMap(({ gates }) => gates)
-        .find((gate) => gate.schemaPath === activePath);
       additions.push(
         childControlContribution(
           owner,
@@ -101,7 +102,8 @@ export const readChildControlDeclarations = (
           host,
           schemaPath,
           group.controls,
-          gate,
+          { frame, edge },
+          owner.childActiveGates?.[index],
         ),
       );
     }

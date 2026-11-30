@@ -68,8 +68,10 @@ export interface AnalysisContext {
   declarationOwners: Optional<Map<number, number>>;
   templates: Map<string, MutableNode[]>;
   constructing: Map<string, MutableNode[]>;
-  /** Index, in its template's construction inputs, of the input each declaration was collected from. */
-  declarationInputs: Map<number, number>;
+  /** Recurring shapes used for static metadata without expanding their descendants. */
+  recursiveShapes: Map<MutableNode, readonly MutableNode[]>;
+  /** True after the cold graph and its static diagnostics have been published. */
+  isPublished?: true;
   /** Authored branch locations converted into explicit discriminator gates. */
   discriminatorBranches?: Set<string>;
   dependencies: Optional<Dictionary<number[]>>;

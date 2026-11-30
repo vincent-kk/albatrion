@@ -1,6 +1,5 @@
 import {
   JSONPointer as $,
-  isDescendantPath,
   resolvePointer,
 } from '@/schema-form/helpers/jsonPointer';
 
@@ -17,7 +16,7 @@ interface DeclarationEvidence {
 /**
  * Prepare the immutable part of declaration-to-host binding once per routing pass.
  * @param blueprint - Declaration origins, including host-specific reference entries.
- * @returns Gate evidence indexed by selected declaration identity; unrelated hosts are omitted.
+ * @returns Gate evidence indexed by selected declaration identity
  */
 export const prepareDeclarationEvidence = (
   blueprint: Blueprint,
@@ -34,16 +33,8 @@ export const prepareDeclarationEvidence = (
   for (const declaration of declarations.values()) {
     const bindings: DeclarationEvidence[] = [];
     for (const gate of declaration.gates) {
-      let path = declaration.path;
-      if (path !== gate.hostPath && !isDescendantPath(path, gate.hostPath))
-        continue;
-      let distance = 0;
-      while (path !== gate.hostPath) {
-        path = resolvePointer(path, $.Parent);
-        distance++;
-      }
       bindings.push({
-        distance,
+        distance: gate.hostEdges.length,
         schemaPath:
           gate.kind === 'active'
             ? resolvePointer(

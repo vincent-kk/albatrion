@@ -25,19 +25,7 @@ export function recordBinding<Self extends FieldNodeRecord<Self>>(
       ? getItemEntries(parent.blueprintNode, token)
       : parent.blueprintNode.childEntries;
   const name = String(token);
-  return (
-    candidates.find(
-      ({ name: key, node }) => key === name && node.id === template.id,
-    ) ?? {
-      name,
-      node: template,
-      declarations: template.declarations,
-      hostPath: parent.path,
-      templateGates: new Map(
-        template.declarations.flatMap(({ gates }) =>
-          gates.map((gate) => [gate, gate] as const),
-        ),
-      ),
-    }
+  return candidates.find(
+    ({ name: key, node }) => key === name && node.id === template.id,
   );
 }

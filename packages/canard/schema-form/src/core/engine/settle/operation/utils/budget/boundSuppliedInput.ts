@@ -47,6 +47,7 @@ export function boundSuppliedInput(
   }
   if (!isPlainObject<Readonly<Record<string, ModelValue>>>(value))
     return { value };
+  template.materializeChildren?.();
   let bounded: Record<string, ModelValue> | undefined;
   let refusedPath: FieldPath | undefined;
   for (const { name, node } of template.childEntries) {

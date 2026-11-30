@@ -16,6 +16,7 @@ import { readGateHost } from './readGateHost';
  * @param gate - Authored condition, possibly reused across targets
  * @param declaration - Contribution bearing the condition in its template
  * @param target - Concrete data pointer of the contribution
+ * @param bound - Bindings already calculated for this contribution and target
  * @returns Condition occurrence with its argument addresses
  */
 export const bindGate = (
@@ -23,8 +24,11 @@ export const bindGate = (
   gate: BlueprintGate,
   declaration: BoundDeclaration,
   target: string,
+  bound: Map<BlueprintGate, BoundGate>,
 ): BoundGate => {
-  const host = readGateHost(gate, declaration, target);
+  const existing = bound.get(gate);
+  if (existing) return existing;
+  const host = readGateHost(gate, declaration.gateFrame);
   const expression = state.expressions.get(gate.schemaPath);
   const names: string[] = [];
   const ifNames =
@@ -45,11 +49,12 @@ export const bindGate = (
       ? target
       : undefined;
   const previous = declaration.gates[declaration.gates.indexOf(gate) - 1];
-  const owner = gate.appliesWhen?.at(-1);
-  const prerequisites = [...new Set([previous, owner])].flatMap((clause) =>
-    clause ? [bindGate(state, clause, declaration, target)] : [],
+  const owners = gate.appliesWhen ?? [];
+  const clauses = previous ? [previous, ...owners] : owners;
+  const prerequisites = clauses.map((clause) =>
+    bindGate(state, clause, declaration, target, bound),
   );
-  return {
+  const occurrence = {
     key: JSON.stringify([gate.kind, gate.schemaPath, host, rawTarget]),
     gate,
     host,
@@ -60,4 +65,6 @@ export const bindGate = (
     declaration,
     prerequisites,
   };
+  bound.set(gate, occurrence);
+  return occurrence;
 };

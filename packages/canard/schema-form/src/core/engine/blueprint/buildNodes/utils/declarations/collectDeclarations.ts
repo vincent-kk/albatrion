@@ -14,6 +14,7 @@ import type {
 import type { BlueprintGate, PropertyDeclaration } from '../../../types/node';
 import { readAllowedTypes } from '../../../utils/allowedTypes/readAllowedTypes';
 import { readSchemaObject } from '../../../utils/analyze/readSchemaObject';
+import { collectFieldActiveGates } from '../gates/collectFieldActiveGates';
 import { createBlueprintGate } from '../gates/createBlueprintGate';
 import { resolveReference } from '../references/resolveReference';
 import { getResourceIndex } from '../references/resources/getResourceIndex';
@@ -69,9 +70,11 @@ export const collectDeclarations = (
   validateSchemaOptions(context, schema.options, input.schemaPath);
   validatePresentation(context, schema.presentation, input.schemaPath);
   readAllowedTypes(input.schema, input.schemaPath, context.options);
-  collectSchemaCapabilities(context, input.schema);
-  if (input.gates.length || input.context === 'declaration')
-    context.capabilities.isBranchless = false;
+  if (!context.isPublished) {
+    collectSchemaCapabilities(context, input.schema);
+    if (input.gates.length || input.context === 'declaration')
+      context.capabilities.isBranchless = false;
+  }
   const gates: BlueprintGate[] = input.gates.slice();
   if (schema.controls?.active !== undefined) {
     gates.push(
@@ -81,7 +84,6 @@ export const collectDeclarations = (
           appendSegment(input.schemaPath, 'controls'),
           'active',
         ),
-        hostPath: path,
         condition: schema.controls.active,
       }),
     );
@@ -109,7 +111,6 @@ export const collectDeclarations = (
               appendSegment(target.schemaPath, 'controls'),
               'active',
             ),
-            hostPath: path,
             condition: targetSchema.controls.active,
           }),
         );
@@ -133,7 +134,13 @@ export const collectDeclarations = (
     children: [],
   };
   context.fragments.push(fragment);
-  input.fragment?.children.push(fragment.id);
+  if (input.fragment && !context.isPublished)
+    input.fragment.children.push(fragment.id);
+  const childActiveGates = collectFieldActiveGates({
+    schema: input.schema,
+    schemaPath: input.schemaPath,
+    gates,
+  });
   const declaration: PropertyDeclaration = {
     id: context.declarationId++,
     name: readFormattedPointerSegment(path, -1) ?? '',
@@ -146,6 +153,7 @@ export const collectDeclarations = (
     isValidationOnly: false,
     context: input.context,
     gates: fragment.gates.slice(),
+    ...(childActiveGates === undefined ? {} : { childActiveGates }),
     order: fragment.order.slice(),
     isInherited: input.isInherited,
     hostPath: input.hostPath,
@@ -233,7 +241,6 @@ export const collectDeclarations = (
           createBlueprintGate({
             kind: 'discriminator',
             schemaPath: childPath,
-            hostPath: path,
             condition: discriminator,
           }),
         );
@@ -242,7 +249,6 @@ export const collectDeclarations = (
           createBlueprintGate({
             kind: 'if',
             schemaPath: appendSegment(input.schemaPath, 'if'),
-            hostPath: path,
             condition: schema.if,
             isNegated: keyword === 'else',
           }),

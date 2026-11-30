@@ -7,12 +7,20 @@ import type {
   BlueprintSchemaType,
 } from './schema';
 
+/** Kind of frame edge traversed from a target toward its gate host. */
+export type BlueprintGateEdge =
+  | 'property'
+  | 'item'
+  | 'prefix'
+  | 'virtual'
+  | 'virtual-member';
+
 /** Location and ownership metadata shared by every declarative gate. */
 interface BlueprintGateBase {
   /** Authored location of the condition. */
   readonly schemaPath: string;
-  /** First template host; settlement rebinds it for each live occurrence. */
-  readonly hostPath: string;
+  /** Ordered edges from the target frame up to the frame supplying the host. */
+  readonly hostEdges: readonly BlueprintGateEdge[];
   /** Absolute read paths or relative parent-climb counts; context reads are excluded. */
   readonly evaluationReads: readonly (string | number)[];
   /** Select the complementary if branch without executing it. */
@@ -80,6 +88,8 @@ export interface PropertyDeclaration {
   readonly context: 'conjunction' | 'declaration';
   /** All conditions that must hold for this contribution. Empty means always active. */
   readonly gates: readonly BlueprintGate[];
+  /** Active controls addressed by fields-group index and relative to this owner. */
+  readonly childActiveGates?: readonly (BlueprintGate | undefined)[];
   /** Lexicographic keyword-rank/index path, independent of object key order. */
   readonly order: readonly number[];
   /** True for overlays inherited from a referring host. */
@@ -134,6 +144,8 @@ export interface BlueprintNode {
   readonly declarations: readonly PropertyDeclaration[];
   /** Canonical named edges; host bindings stay separate from reusable templates. */
   readonly childEntries: readonly BlueprintChildEntry[];
+  /** Construct descendant templates when a recursive occurrence reaches this node. */
+  readonly materializeChildren?: () => void;
   /** At least one named property binds multiple candidate templates. */
   readonly hasPropertyCandidates?: boolean;
   /** A reachable host, including this one, binds multiple slot candidates. */
@@ -158,13 +170,6 @@ export interface BlueprintNode {
   readonly prefixItemCandidates?: readonly (readonly BlueprintNode[])[];
   /** Ordered real-field names backing a virtual node. */
   readonly fields?: readonly string[];
-  /** Each repeated candidate's `templateGates` at this host's item edge, aligned with `itemCandidates` (or `item`). */
-  readonly itemGates?: readonly ReadonlyMap<BlueprintGate, BlueprintGate>[];
-  /** Each tuple position candidate's `templateGates`, aligned with `prefixItems` and their candidate lists. */
-  readonly prefixItemGates?: readonly (readonly ReadonlyMap<
-    BlueprintGate,
-    BlueprintGate
-  >[])[];
 }
 
 /** One data-host binding of a child template, including recursive references. */
@@ -177,8 +182,4 @@ export interface BlueprintChildEntry {
   readonly declarations: readonly PropertyDeclaration[];
   /** Referring data host; relative template paths are rebound at this edge. */
   readonly hostPath: string;
-  /** Every gate of the template's declarations, keyed to the one gate of this edge, in the host's coordinates, that carries it. */
-  readonly templateGates: ReadonlyMap<BlueprintGate, BlueprintGate>;
-  /** Present on array item edges, whose bindings keep the template's own paths and gates; `templateGates` carries them to the host. */
-  readonly isTemplateBound?: true;
 }

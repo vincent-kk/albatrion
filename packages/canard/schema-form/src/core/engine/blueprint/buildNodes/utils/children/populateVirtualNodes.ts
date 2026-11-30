@@ -15,22 +15,19 @@ import type {
   PropertyDeclaration,
 } from '../../../types/node';
 import { readSchemaObject } from '../../../utils/analyze/readSchemaObject';
+import { createChildEntry } from '../../../utils/children/createChildEntry';
+import { descendGateHosts } from '../../../utils/children/descendGateHosts';
 import { throwBlueprintError } from '../../../utils/diagnostics/throwBlueprintError';
 import { collectDeclarations } from '../declarations/collectDeclarations';
 import { copyBlueprintDeclarations } from '../declarations/copyBlueprintDeclarations';
 import { resolveNodeStrategy } from '../nodeTypes/resolveNodeStrategy';
-import { createChildEntry } from './createChildEntry';
 
-/** Declarations of one virtual group name across the host's declarations, with the inputs they came from. */
+/** Declarations of one virtual group name across the host's declarations. */
 type VirtualGroup = {
   /** Member names shared by every declaration of the group. */
   fields: readonly string[];
   /** Group declarations in authored order. */
   declarations: PropertyDeclaration[];
-  /** One construction input per host declaration that declares the group. */
-  inputs: SchemaInput[];
-  /** Group declaration id to the index of its input. */
-  declarationInputs: Map<number, number>;
 };
 
 /**
@@ -154,7 +151,7 @@ export const populateVirtualNodes = (
         schema,
         schemaPath,
         context: declaration.context,
-        gates: declaration.gates,
+        gates: descendGateHosts(declaration.gates, 'virtual'),
         order: [
           ...declaration.order,
           0,
@@ -176,12 +173,7 @@ export const populateVirtualNodes = (
             ? Object.freeze([...fields])
             : [...fields],
         declarations: [],
-        inputs: [],
-        declarationInputs: new Map(),
       };
-      for (const { id } of declarations)
-        owner.declarationInputs.set(id, owner.inputs.length);
-      owner.inputs.push(input);
       owner.declarations.push(...declarations);
       if (!group) groups.set(name, owner);
     }
@@ -218,15 +210,7 @@ export const populateVirtualNodes = (
     };
     context.nodes.push(node);
     host.childEntries.push(
-      createChildEntry(
-        node,
-        name,
-        node.path,
-        host.path,
-        node.schemaPath,
-        group.inputs,
-        group.declarationInputs,
-      ),
+      createChildEntry(node, name, node.path, host.path, node.schemaPath),
     );
   }
 };

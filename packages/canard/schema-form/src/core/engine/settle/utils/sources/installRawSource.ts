@@ -59,6 +59,7 @@ export function installRawSource(
   const split = splitSource(source);
   const clearOmissions = mode === 'replace';
   if (isObject) {
+    template.materializeChildren?.();
     const inputKeys = readObjectInputKeys(value, [template]);
     const extras = Object.fromEntries(
       [...inputKeys].flatMap(([key, candidates]) =>
@@ -97,6 +98,7 @@ export function installRawSource(
     return;
   }
   if (isArrayValue) {
+    template.materializeChildren?.();
     const whole: SourceInstall =
       mode === 'merge' ? { ...context, mode: 'replace' } : context;
     const rawExtras: { value: ModelValue; index: number }[] = [];

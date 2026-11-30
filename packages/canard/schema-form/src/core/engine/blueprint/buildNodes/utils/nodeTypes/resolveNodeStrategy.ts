@@ -66,7 +66,7 @@ export const resolveNodeStrategy = (
       const key = JSON.stringify([
         gate.kind,
         gate.schemaPath,
-        gate.hostPath,
+        gate.hostEdges,
         gate.isNegated,
       ]);
       let child = current.children.get(key);

@@ -40,7 +40,7 @@ export const getTemplateKeysHead = (
     const gates = inputs[index].gates;
     const paths: string[] = [];
     for (let gate = 0; gate < gates.length; gate++)
-      paths.push(gates[gate].hostPath);
+      paths.push(Reflect.get(gates[gate], 'hostPath'));
     hostPaths.push(paths);
   }
   return { key, boundKey: JSON.stringify([key, hostPaths]) };

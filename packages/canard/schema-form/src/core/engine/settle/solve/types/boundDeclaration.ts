@@ -1,17 +1,10 @@
-import type {
-  BlueprintChildEntry,
-  PropertyDeclaration,
-} from '../../../blueprint';
+import type { PropertyDeclaration } from '../../../blueprint';
 
-/** Hosts introduced along the current projected occurrence, including reusable template addresses. */
+/** One projected frame, linked to its parent by the incoming schema edge. */
 export interface GateFrame {
-  /** Concrete address reached by projection. */
+  /** Pointer whose data can be read from this frame. */
   readonly pointer: string;
-  /** Authored addresses introduced at this concrete node. */
-  readonly addresses: ReadonlySet<string>;
-  /** Referring edge that binds the template's inherited gates at this occurrence. */
-  readonly entry?: BlueprintChildEntry;
-  /** Enclosing frame survives repeated uses of the same child template. */
+  /** Enclosing frame, absent at the root. */
   readonly parent?: GateFrame;
 }
 
@@ -27,8 +20,8 @@ export interface TupleElement {
 export interface BoundDeclaration extends PropertyDeclaration {
   /** Bound pointer of the owner or virtual group that declares these controls for this field. */
   readonly controlHost?: string;
-  /** Projected ancestry used to locate inherited gate hosts. */
-  readonly frame?: GateFrame;
+  /** Concrete frame from which this declaration's relative gate hosts are reached. */
+  readonly gateFrame: GateFrame;
   /** Present when a virtual group declares these controls; its `derived` supplies this element. */
   readonly tupleElement?: TupleElement;
 }

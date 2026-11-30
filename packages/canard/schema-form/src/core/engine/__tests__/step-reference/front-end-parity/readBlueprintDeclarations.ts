@@ -89,9 +89,7 @@ export function readBlueprintDeclarations(
                   target,
                 ),
             ),
-            gates: entry.gates.map((gate) =>
-              observeGate(gate, target, entry.path),
-            ),
+            gates: entry.gates.map((gate) => observeGate(gate, target)),
           },
         })),
         ...groups.map((group) => ({
@@ -161,9 +159,7 @@ export function readBlueprintDeclarations(
   ): DeclarationObservation {
     const { owner, source, controls } = group;
     const host = ancestorAddress(target, 1);
-    const gates = owner.gates.map((gate) =>
-      observeGate(gate, host, owner.path),
-    );
+    const gates = owner.gates.map((gate) => observeGate(gate, host));
     if (controls.active !== undefined)
       gates.push({
         kind: 'active ' + append(source, 'active'),
@@ -198,16 +194,10 @@ export function readBlueprintDeclarations(
    * Read an engine condition as authored, including its compiled dependency list.
    * @param gate - Blueprint condition descriptor.
    * @param target - Rebound address of the candidate field.
-   * @param origin - Blueprint's own first target address before rebinding.
    * @returns Comparable guard record.
    */
-  function observeGate(
-    gate: BlueprintGate,
-    target: string,
-    origin: string,
-  ): GateObservation {
-    const climb = origin.split('/').length - gate.hostPath.split('/').length;
-    const host = ancestorAddress(target, climb);
+  function observeGate(gate: BlueprintGate, target: string): GateObservation {
+    const host = ancestorAddress(target, gate.hostEdges.length);
     const reads =
       gate.kind === 'if'
         ? (readIfGateNames?.(gate.condition, blueprint)?.map((name) =>
@@ -223,7 +213,7 @@ export function readBlueprintDeclarations(
       ...(gate.appliesWhen?.length
         ? {
             appliesWhen: gate.appliesWhen.map((clause) =>
-              observeGate(clause, target, origin),
+              observeGate(clause, target),
             ),
           }
         : {}),

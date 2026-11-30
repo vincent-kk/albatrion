@@ -62,7 +62,7 @@ export const blueprint = (
     declarationOwners: undefined,
     templates: new Map(),
     constructing: new Map(),
-    declarationInputs: new Map(),
+    recursiveShapes: new Map(),
     dependencies: undefined,
   };
   const [root] = buildNodes(
@@ -85,13 +85,21 @@ export const blueprint = (
   markCandidateDescendants(context.nodes);
   markKeepDescendants(context.nodes);
   if (context.hasInactiveValues) markInactiveValueNodes(context.nodes);
+  for (const [node, shape] of context.recursiveShapes) {
+    if (shape.some((item) => item.hasCandidateDescendants))
+      node.hasCandidateDescendants = true;
+    if (shape.some((item) => item.hasKeepDescendants))
+      node.hasKeepDescendants = true;
+    if (shape.some((item) => item.hasInactiveValue))
+      node.hasInactiveValue = true;
+  }
   const expressions =
     context.capabilities.hasExpressions || context.capabilities.hasWatch
       ? compileBlueprintExpressions(context)
       : [];
   for (let index = 0; index < context.nodes.length; index++) {
     const node = context.nodes[index];
-    if (process.env.NODE_ENV !== 'production') {
+    if (process.env.NODE_ENV !== 'production' && !node.materializeChildren) {
       Object.freeze(node.childEntries);
       Object.freeze(node);
     }
@@ -130,13 +138,16 @@ export const blueprint = (
     });
   if (process.env.NODE_ENV !== 'production') {
     Object.freeze(context.capabilities);
-    Object.freeze(context.nodes);
-    Object.freeze(context.fragments);
+    if (context.recursiveShapes.size === 0) {
+      Object.freeze(context.nodes);
+      Object.freeze(context.fragments);
+    }
     Object.freeze(result.dependencies);
     if (!context.capabilities.hasExpressions && !context.capabilities.hasWatch)
       Object.freeze(expressions);
     Object.freeze(result);
   }
+  context.isPublished = true;
   if (typeof schema === 'object' && cache) {
     const entry: BlueprintCacheEntry = {
       blueprint: result,

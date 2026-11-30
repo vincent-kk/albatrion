@@ -11,10 +11,7 @@ import {
   type ValidatedControls,
   readValidatedControls,
 } from '../../../utils/controls/readValidatedControls';
-import type {
-  Blueprint,
-  BlueprintFeatureNodeIndex,
-} from '../../types/blueprint';
+import type { Blueprint } from '../../types/blueprint';
 
 /** Local control groups whose declared values can differ from the default keys. */
 const hasStateKeys = (controls: Optional<ValidatedControls>): boolean => {
@@ -27,15 +24,22 @@ const hasStateKeys = (controls: Optional<ValidatedControls>): boolean => {
 /**
  * Index possible state and watch targets without selecting gates or reading values.
  * @param blueprint - Completed finite graph, including recursive and array templates
+ * @param start - First template absent from the index.
+ * @param index - Mutable memberships from the earlier templates, when any.
  * @returns Static bounds keyed by template identity and parent-addressed child name
  */
 export const buildFeatureNodeIndex = (
   blueprint: Blueprint,
-): BlueprintFeatureNodeIndex => {
-  const stateKeyNodes = new Set<number>();
-  const stateKeyChildren = new Map<number, Set<string>>();
-  const watchNodes = new Set<number>();
-  for (const node of blueprint.nodes) {
+  start = 0,
+  index = {
+    stateKeyNodes: new Set<number>(),
+    stateKeyChildren: new Map<number, Set<string>>(),
+    watchNodes: new Set<number>(),
+  },
+) => {
+  const { stateKeyNodes, stateKeyChildren, watchNodes } = index;
+  for (let position = start; position < blueprint.nodes.length; position++) {
+    const node = blueprint.nodes[position];
     const targets = new Set<string>();
     const children = [
       ...node.childEntries,
@@ -111,5 +115,5 @@ export const buildFeatureNodeIndex = (
       }
     if (targets.size) stateKeyChildren.set(node.id, targets);
   }
-  return { stateKeyNodes, stateKeyChildren, watchNodes };
+  return index;
 };

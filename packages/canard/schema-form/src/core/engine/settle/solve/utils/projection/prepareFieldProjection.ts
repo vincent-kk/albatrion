@@ -6,7 +6,6 @@ import { mergeEffectiveSchema } from '../../../../blueprint';
 import type { BlueprintChildEntry, BlueprintNode } from '../../../../blueprint';
 import type { FieldPath } from '../../../types/address';
 import type { ModelValue } from '../../../types/modelData';
-import type { GateFrame } from '../../types/boundDeclaration';
 import type { ProjectionParent } from '../../types/projectionParent';
 import type { ProjectionState } from '../../types/projectionState';
 import { readChildControlDeclarations } from '../selection/readChildControlDeclarations';
@@ -43,6 +42,7 @@ export function prepareFieldProjection(
   const name = path.at(-1);
   const pointer =
     name === undefined ? '' : appendSegment(parent?.pointer ?? '', name);
+  const gateFrame = { pointer, parent: parent?.gateFrame };
   const own = entry?.declarations ?? template.declarations;
   const controls =
     parent && name !== undefined
@@ -51,28 +51,20 @@ export function prepareFieldProjection(
           parent.pointer,
           own,
           name,
+          gateFrame,
+          parent.itemEdge ?? 'property',
         )
       : EMPTY_ARRAY;
-  const frame: GateFrame = {
-    pointer,
-    addresses: new Set(own.map(({ path }) => path)),
-    entry,
-    parent: parent?.frame,
-  };
   const declarations = [
-    ...own.map((declaration) => ({ ...declaration, frame })),
-    // Controls an owner declares for this child carry the owner's gates, bound where the owner is.
-    ...controls.map((declaration) => ({
-      ...declaration,
-      frame: parent?.frame,
-    })),
+    ...own.map((declaration) => ({ ...declaration, gateFrame })),
+    ...controls,
     ...(parent?.groups?.length && typeof name === 'string'
       ? readVirtualMemberDeclarations(
           parent.groups,
           parent.pointer,
-          parent.frame,
           own,
           name,
+          gateFrame,
         )
       : EMPTY_ARRAY),
   ];
@@ -93,7 +85,7 @@ export function prepareFieldProjection(
     bound,
     name,
     pointer,
-    frame,
+    gateFrame,
     declarations,
     selected,
     isLive,

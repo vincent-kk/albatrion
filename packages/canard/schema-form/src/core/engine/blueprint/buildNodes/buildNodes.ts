@@ -34,18 +34,18 @@ export const buildNodes = (
   context: AnalysisContext,
   inputs: readonly SchemaInput[],
   path: string,
+  constructing = context.constructing,
 ): MutableNode[] => {
-  const { key, boundKey } = getTemplateKey(context, inputs);
-  const cached =
-    context.templates.get(boundKey) ?? context.constructing.get(key);
+  const { key, shape } = getTemplateKey(context, inputs);
+  const cached = context.templates.get(key);
   if (cached) {
     if (cached.some((node) => node.path !== path))
       context.hasTemplateAliases = true;
     return cached;
   }
+  const recurring = constructing.get(shape);
   const declarations: PropertyDeclaration[] = [];
   for (let index = 0; index < inputs.length; index++) {
-    const start = declarations.length;
     collectDeclarations(
       context,
       inputs[index],
@@ -54,8 +54,6 @@ export const buildNodes = (
       undefined,
       declarations,
     );
-    for (let item = start; item < declarations.length; item++)
-      context.declarationInputs.set(declarations[item].id, index);
   }
   const groups = resolveNodeTypes(context, declarations);
   const nodes: MutableNode[] = [];
@@ -168,13 +166,36 @@ export const buildNodes = (
     }
     nodes.push(node);
   }
-  context.templates.set(boundKey, nodes);
-  context.constructing.set(key, nodes);
-  for (let index = 0; index < nodes.length; index++) {
-    const node = nodes[index];
-    if (node.strategy === 'branch')
-      populateNodeChildren(context, node, buildNodes);
+  context.templates.set(key, nodes);
+  if (recurring) context.hasTemplateAliases = true;
+  const ancestry = recurring ? new Map(constructing) : constructing;
+  if (!recurring) ancestry.set(shape, nodes);
+  for (const node of nodes) {
+    if (node.strategy !== 'branch') continue;
+    const populate = () => {
+      populateNodeChildren(context, node, (owner, entries, location) =>
+        buildNodes(owner, entries, location, ancestry),
+      );
+    };
+    if (recurring) {
+      node.materializeChildren = () => {
+        populate();
+        delete node.materializeChildren;
+        if (process.env.NODE_ENV !== 'production') {
+          Object.freeze(node.childEntries);
+          Object.freeze(node);
+        }
+      };
+      if (context.isPublished) {
+        if (recurring.some((item) => item.hasCandidateDescendants))
+          node.hasCandidateDescendants = true;
+        if (recurring.some((item) => item.hasKeepDescendants))
+          node.hasKeepDescendants = true;
+        if (recurring.some((item) => item.hasInactiveValue))
+          node.hasInactiveValue = true;
+      } else context.recursiveShapes.set(node, recurring);
+    } else populate();
   }
-  context.constructing.delete(key);
+  if (!recurring) ancestry.delete(shape);
   return nodes;
 };

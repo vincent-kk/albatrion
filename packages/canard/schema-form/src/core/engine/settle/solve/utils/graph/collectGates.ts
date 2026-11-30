@@ -2,7 +2,7 @@ import type { PropertyDeclaration } from '../../../../blueprint';
 import type { BoundGate } from '../../types/boundGate';
 import type { ProjectedField } from '../../types/projectedField';
 import type { ProjectionState } from '../../types/projectionState';
-import { bindGate } from '../selection/bindGate';
+import { bindDeclarationGates } from '../selection/bindDeclarationGates';
 import { canChangeRaw } from '../selection/canChangeRaw';
 import { compareDeclarations } from '../selection/compareDeclarations';
 import { hasValueFacet } from '../selection/hasValueFacet';
@@ -41,10 +41,21 @@ export const collectGates = (
   const pending = [root];
   for (const field of pending) {
     pending.push(...field.children);
-    for (const declaration of field.declarations)
-      for (const gate of declaration.gates) {
-        const stack = [bindGate(state, gate, declaration, field.pointer)];
+    for (const declaration of field.declarations) {
+      if (declaration.gates.length === 0) continue;
+      const visited = new Map<BoundGate, boolean>();
+      for (const gate of bindDeclarationGates(
+        state,
+        declaration,
+        field.pointer,
+      )) {
+        const stack = [gate];
+        const changesRaw = canChangeRaw(field, declaration, gate.gate);
         for (const occurrence of stack) {
+          const previous = visited.get(occurrence);
+          if (previous === true || (previous === false && !changesRaw))
+            continue;
+          visited.set(occurrence, changesRaw);
           stack.push(...occurrence.prerequisites);
           let entry = gates.get(occurrence.key);
           if (!entry) {
@@ -65,11 +76,11 @@ export const collectGates = (
                   0)
             )
               entry.reportingDeclaration = declaration;
-            if (canChangeRaw(field, declaration, gate))
-              entry.rawTargets.add(field.pointer);
+            if (changesRaw) entry.rawTargets.add(field.pointer);
           }
         }
       }
+    }
   }
   return [...gates.values()].sort((left, right) =>
     compareDeclarations(

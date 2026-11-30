@@ -1,5 +1,6 @@
 import type {
   BlueprintChildEntry,
+  BlueprintGateEdge,
   BlueprintNode,
   SchemaTypeName,
 } from '../../../blueprint';
@@ -26,8 +27,10 @@ export interface ProjectionParent {
   ancestors: ReadonlySet<string>;
   /** Declarations through which the parent can contribute child controls. */
   declarations: readonly BoundDeclaration[];
-  /** Concrete gate frame of the parent occurrence. */
-  frame?: GateFrame;
+  /** Owner frame linked directly from each ordinary child. */
+  gateFrame: GateFrame;
+  /** Incoming positional edge when this parent projects an array element. */
+  itemEdge?: Extract<BlueprintGateEdge, 'item' | 'prefix'>;
   /** Names required by the parent's effective object schema. */
   requiredNames?: readonly unknown[];
   /** Child position within each ancestor's authored layout. */

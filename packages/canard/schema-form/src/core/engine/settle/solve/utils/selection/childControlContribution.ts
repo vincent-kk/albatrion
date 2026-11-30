@@ -1,5 +1,10 @@
-import type { BlueprintGate, PropertyDeclaration } from '../../../../blueprint';
-import type { BoundDeclaration } from '../../types/boundDeclaration';
+import { descendGateHosts } from '../../../../blueprint';
+import type {
+  BlueprintGate,
+  BlueprintGateEdge,
+  PropertyDeclaration,
+} from '../../../../blueprint';
+import type { BoundDeclaration, GateFrame } from '../../types/boundDeclaration';
 
 /**
  * Bind controls to a child while keeping their owner's authorship and rank.
@@ -8,6 +13,7 @@ import type { BoundDeclaration } from '../../types/boundDeclaration';
  * @param controlHost - Concrete pointer of the owner occurrence
  * @param schemaPath - Authored scope immediately before the controls keyword
  * @param controls - Validated child-addressed settings
+ * @param binding - Target frame and edge leading back to the owning declaration
  * @param additionalGate - The field group's own active condition, when authored
  * @returns A facet-only contribution, ordered at its authored owner
  */
@@ -17,6 +23,7 @@ export const childControlContribution = (
   controlHost: string,
   schemaPath: string,
   controls: Readonly<Record<string, unknown>>,
+  binding: { frame: GateFrame; edge: BlueprintGateEdge },
   additionalGate?: BlueprintGate,
 ): BoundDeclaration => ({
   ...owner,
@@ -24,8 +31,12 @@ export const childControlContribution = (
   path: target.path,
   schemaPath,
   schema: { controls },
-  gates: additionalGate ? [...owner.gates, additionalGate] : owner.gates,
+  gates: descendGateHosts(
+    additionalGate ? [...owner.gates, additionalGate] : owner.gates,
+    binding.edge,
+  ),
   role: 'overlay',
   scope: 'node',
   controlHost,
+  gateFrame: binding.frame,
 });
