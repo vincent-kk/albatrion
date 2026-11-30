@@ -238,7 +238,8 @@ export function solve(
       let didThrow = false;
       if (context.automatic !== 'off' && !givesDefault && isStale) {
         const { element, expression } = rule.derived;
-        const schemaPath = expression.schemaPath ?? field.template.schemaPath;
+        const { host } = rule;
+        const schemaPath = expression.schemaPath ?? host.template.schemaPath;
         try {
           formula = element
             ? evaluateTupleElement(
@@ -249,14 +250,14 @@ export function solve(
                 inputs,
               )
             : expression.run(inputs);
-          context.clearFailure?.(field.slot.instance, schemaPath);
+          context.clearFailure?.(host.slot.instance, schemaPath);
         } catch (cause) {
           didThrow = true;
           context.recordFailure?.({
             kind: 'derived',
-            path: field.path,
-            instance: field.slot.instance,
-            declaration: rule.order,
+            path: host.path,
+            instance: host.slot.instance,
+            declaration: element ? host.template.order : rule.order,
             schemaPath,
             cause,
           });

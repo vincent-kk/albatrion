@@ -35,7 +35,7 @@ const load = (schema: Schema, data: Value): Value =>
 
 const failure = {
   kind: 'derived',
-  path: '/a',
+  path: '/group',
   schemaPath: '#/options/virtual/group/controls/derived',
 };
 
