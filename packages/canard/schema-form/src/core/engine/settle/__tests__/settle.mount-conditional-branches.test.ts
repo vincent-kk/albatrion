@@ -7,7 +7,7 @@ import { createTestTree } from '../../__tests__/fixtures/createTestTree';
 import { ajvConditionProvider } from '../../__tests__/step-reference/ajvConditionProvider';
 import type { BlueprintSchema } from '../../blueprint';
 import { WriteOption } from '../../types/value';
-import { engineModes } from '../../utils/cache/engineModes';
+import { engineModes } from '../../__tests__/fixtures/engineModes';
 import type { Validator } from '../../validation';
 import {
   dispatchMount,
