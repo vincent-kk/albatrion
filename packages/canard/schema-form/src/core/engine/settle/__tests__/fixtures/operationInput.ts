@@ -68,6 +68,17 @@ export function operationInput(
   if (operation.kind === 'reset') return { kind: 'reset', target, option };
   if (operation.kind === 'update')
     return { kind: 'update', target, update: operation.update, option };
+  if (operation.kind === 'updateItem')
+    return {
+      kind: 'array',
+      target,
+      operation: {
+        kind: 'update',
+        index: operation.index,
+        value: operation.value,
+      },
+      option,
+    };
   return { kind: 'array', target, operation, option };
 }
 

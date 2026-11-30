@@ -31,6 +31,9 @@ it('matches generated histories starting from each interpreter’s own source an
     push: 0,
     insert: 0,
     remove: 0,
+    pop: 0,
+    clear: 0,
+    updateItem: 0,
     context: 0,
   };
   for (let seed = 0; seed < 380; seed++) {
@@ -97,7 +100,6 @@ it('matches generated histories starting from each interpreter’s own source an
           }
           if (
             'kind' in member &&
-            member.kind in covered &&
             member.kind !== 'setHeld' &&
             member.kind !== 'resetHeld' &&
             member.kind !== 'update'
