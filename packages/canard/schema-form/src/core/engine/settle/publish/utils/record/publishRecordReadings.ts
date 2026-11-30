@@ -23,6 +23,7 @@ import { recordBinding } from './recordBinding';
  * @param published - Readings of the checkpoint selected at this boundary
  * @param context - Synchronous edge workspace holding the previous public readings
  * @param isWholeLoad - Bind the reused public shape by place after the load creates fresh lifetimes
+ * @param previousSnapshot - Aligned load snapshot of the preceding commit, kept by retired records
  * @returns Surviving public records for interaction delivery
  */
 export function publishRecordReadings<Self extends FieldNodeRecord<Self>>(
@@ -30,7 +31,8 @@ export function publishRecordReadings<Self extends FieldNodeRecord<Self>>(
   previous: PublishedReadings,
   published: PublishedReadings,
   context: Publication<Self>,
-  isWholeLoad = false,
+  isWholeLoad: boolean,
+  previousSnapshot: unknown,
 ): ReadonlyMap<InstanceId, Self> {
   const { root } = context;
   const prior = indexLiveRecords(root);
@@ -54,7 +56,7 @@ export function publishRecordReadings<Self extends FieldNodeRecord<Self>>(
         : undefined;
     if (next !== undefined) survivors.set(next, node);
     else if (node !== root) {
-      retirePublishedChild(node, context);
+      retirePublishedChild(node, context, previousSnapshot);
       context.exitedNodes.add(node);
     }
   }

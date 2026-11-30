@@ -22,6 +22,7 @@ export function runRecordOperation<Self extends FieldNodeRecord<Self>>(
   const record = attachRecordSettlement(root);
   const { state } = record;
   const previous = state.diagnostic ?? state.baseline;
+  const previousSnapshot = state.loadSnapshot;
   const outcome = operation(state, input, readOperationServices(root, record));
   if (outcome.kind === 'settled')
     publishRecordOutcome(
@@ -32,6 +33,7 @@ export function runRecordOperation<Self extends FieldNodeRecord<Self>>(
       outcome,
       kind,
       input,
+      previousSnapshot,
     );
   return outcome;
 }

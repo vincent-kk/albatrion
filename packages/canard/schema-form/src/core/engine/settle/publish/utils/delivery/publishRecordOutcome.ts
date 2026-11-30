@@ -26,6 +26,7 @@ import { throwUnclaimedOperationFailures } from './throwUnclaimedOperationFailur
  * @param outcome - Selected endpoint and reports for this member.
  * @param kind - Caller transport for event provenance.
  * @param input - Operation whose channel determines publication metadata.
+ * @param previousSnapshot - Aligned load snapshot committed before this operation.
  */
 export function publishRecordOutcome<Self extends FieldNodeRecord<Self>>(
   node: Self,
@@ -35,6 +36,7 @@ export function publishRecordOutcome<Self extends FieldNodeRecord<Self>>(
   outcome: Extract<SettlementOutcome, { kind: 'settled' }>,
   kind: FieldNodeWriteKind,
   input: SettlementInput,
+  previousSnapshot: unknown,
 ): void {
   if (outcome.published === previous && !outcome.reports.length) return;
   const runtime = node.rootNode.runtime;
@@ -42,7 +44,14 @@ export function publishRecordOutcome<Self extends FieldNodeRecord<Self>>(
   if (kind === FieldNodeWriteKind.Load) delivery.loadScopes.add(node);
   if (outcome.checkpoint !== 'callerOnly' && (input.kind === 'reset' || (input.kind === 'load' && input.scope === 'formReset')))
     advanceLoadInteractionEpochs(node, input.kind === 'load', delivery);
-  const records = publishRecordReadings(state, previous, outcome.published, delivery, input.kind === 'load');
+  const records = publishRecordReadings(
+    state,
+    previous,
+    outcome.published,
+    delivery,
+    input.kind === 'load',
+    previousSnapshot,
+  );
   for (const [instance, record] of records) instances.set(record, instance);
   if (input.kind === 'array' && input.operation.kind !== 'update')
     publishArrayValidationMoves(delivery);
@@ -52,7 +61,6 @@ export function publishRecordOutcome<Self extends FieldNodeRecord<Self>>(
   }
   publishInactiveRecords(state, outcome.published, records);
   runtime.context = state.context;
-  runtime.loadSnapshot = state.loadSnapshot;
   if (delivery.loadScopes.has(node.rootNode))
     runtime.loadBaseline = { value: node.rootNode.__outputValue__ };
   for (const instance of outcome.clearedInteractions) {
