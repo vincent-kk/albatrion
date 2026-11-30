@@ -23,6 +23,6 @@ export const isEmptyDefaultPlace = (
   )
     return true;
   return field.types.includes('object') || field.types.includes('array')
-    ? field.held === undefined && field.origin === undefined
+    ? field.raw === undefined
     : field.value === undefined;
 };
