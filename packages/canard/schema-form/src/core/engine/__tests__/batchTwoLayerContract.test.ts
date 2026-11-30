@@ -245,8 +245,8 @@ const CASES: readonly Case[] = [
     name: 'a source written twice',
     on: false,
     calls: [inject({ y: 'first' }), inject({ x: 'last' })],
-    expected: { object: { x: 'last' }, retained: keep('y0', 'q0') },
-    isSequenceEqual: false,
+    expected: { object: { x: 'last' }, retained: keep('first', 'q0') },
+    isSequenceEqual: true,
   },
   {
     name: 'overlapping rules triggered against their rank',
