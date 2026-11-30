@@ -18,6 +18,8 @@
 
 게시는 필드 읽기의 `activeGatedBranches`를 `MultipleGatedBranchesActive` 경고로 보고합니다. 보고 대상이 있을 때만, 폼 런타임마다 (경고 코드, 필드 경로, `oneOf` 위치) 하나에 한 번이며, 메시지는 `Multiple gated oneOf branches are active at <oneOf 위치>`이고 `details.branches`에 선택된 가지 번호를 담습니다. 같은 조건을 정착마다 다시 보고하면 작성자가 같은 경고를 반복해 받습니다.
 
+필드 읽기의 `hasTypeConflict`(선택된 타입 기여의 교집합이 빈 해, `MODEL.md` Selection and facets)는 이번 구성원이 바꾼 레코드에 대해 정착 실패 `SharedNodeConflict`로 보고합니다. 메시지는 `Active declarations conflict at <필드 경로>`, `details.path`는 그 경로, 진단 원인은 `sharedConflict`이며, 조작의 다른 보고와는 필드의 작성 순서(`rank`)로 섞어 발생 순서를 지킵니다. 판정은 유도가 해의 읽기로 남기고 게시는 복사만 하므로 게시가 선언을 평가하지 않습니다. 보고하지 않으면 작성자는 정적 타입으로 읽히는 필드에서 선언이 서로 어긋난 것을 알 수 없습니다.
+
 레코드의 `source`·`extras`·`__itemCount__`·선택 선언 id와 런타임의 `context`·`loadBaseline`은 정착 밖 독자를 위한 투영입니다. 조작·풀이·반응·확정은 이 사본을 입력으로 읽지 않으며(`recordProjections.test.ts`), 읽으면 게시 시점에 따라 다음 정착의 입력이 달라집니다. 정착 밖에서 사본을 다음 조작의 입력으로 읽는 곳은 입력 완료의 자동 쓰기 판정 하나입니다. 문자열 행동의 `finishInput`이 레코드의 `source`를 다듬어 다를 때만 쓰기를 보냅니다.
 
 정렬된 로드 스냅숏의 집은 정착 상태 하나이며, 게시 경계는 런타임에 그 사본을 쓰지 않습니다. 마운트된 레코드의 `defaultValue`는 확정된 스냅숏을 읽습니다. 이 조작으로 은퇴한 레코드는 조작 전 스냅숏에서 자기 경로의 값을 보존합니다. 확정된 스냅숏은 배열 편집으로 이미 이동했으므로 거기서 읽으면 뒤따르는 항목의 로드 값을 보게 됩니다.
