@@ -1,4 +1,4 @@
-import { expect, vi } from 'vitest';
+import { vi } from 'vitest';
 
 import type { BlueprintSchema } from '@/schema-form/core/engine/blueprint';
 import { find } from '@/schema-form/core/engine/navigation';
@@ -13,8 +13,10 @@ import {
 
 import { createDispatchTree } from '../../../__tests__/fixtures/createDispatchTree';
 import type { DispatchTestNode } from '../../../__tests__/fixtures/createDispatchTree';
+import { followStepReference } from './followStepReference';
+import { pinPresentReadings } from './pinPresentReadings';
 
-/** One write applied identically to the candidate and the oracle. */
+/** One write; every operation it settles is replayed on the model's reference. */
 export type WatchExitStep = WatchExitInput | WatchExitVerb;
 
 /** One input write settled through the public chain. */
@@ -33,7 +35,7 @@ export interface WatchExitVerb {
   apply: (target: DispatchTestNode) => void;
 }
 
-/** Observations of one step, identical between the candidate and the oracle. */
+/** Observations of one step; the reference publishes none of them except the root output value. */
 export interface WatchExitObservation {
   /** Every `markFieldNodeEvent` call: path, bit, payload and options, in call order; compared per path. */
   marks: unknown[];
@@ -48,21 +50,23 @@ export interface WatchExitObservation {
 }
 
 /**
- * Run identical input writes on two independently owned trees.
- * Marks are compared per path in call order, deliveries in full delivery order.
- * @param schema - Authored declarations for two independently owned trees
+ * Run input writes on one tree and compare every settled operation with the model's reference on the same form and
+ * operations. Marks per path in call order, deliveries in full delivery order, the root output and the indexed
+ * watchers are pinned as a snapshot of the present engine, since the reference publishes no deliveries.
+ * @param schema - Authored record schema of the tree and the reference
  * @param input - Source mounted through the public chain before the history
  * @param steps - Input writes or dispatches, each settled and delivered before the next
- * @returns Per-step observations of the candidate, after asserting the oracle's are equal
+ * @returns Per-step observations of the tree
  */
 export const compareWatchExitDeliveries = (
   schema: BlueprintSchema,
   input: unknown,
   steps: readonly WatchExitStep[],
 ): WatchExitObservation[] => {
-  const histories: WatchExitObservation[][] = [];
   const mark = record.markFieldNodeEvent;
-  for (let run = 0; run < 2; run++) {
+  const follower = followStepReference(schema);
+  const history: WatchExitObservation[] = [];
+  try {
     const { root } = createDispatchTree(schema);
     root.runtime.validationMode = 0;
     const delivered: unknown[] = [];
@@ -91,11 +95,11 @@ export const compareWatchExitDeliveries = (
           mark(node, bit, payload, options);
         },
       );
-    const history: WatchExitObservation[] = [];
     try {
       dispatchMount(root, input, WriteOption.Overwrite, {
         deferValidation: true,
       });
+      follower.check();
       for (const step of steps) {
         marks.length = 0;
         delivered.length = 0;
@@ -103,6 +107,7 @@ export const compareWatchExitDeliveries = (
         if (!target) throw new Error(`No live field at ${step.path}`);
         if ('apply' in step) step.apply(target);
         else dispatchWriteInput(target, step.value, WriteOption.Overwrite);
+        follower.check();
         const commit = root.runtime.commitNumber;
         const watchers: string[] = [];
         const reread: string[] = [];
@@ -122,9 +127,9 @@ export const compareWatchExitDeliveries = (
     } finally {
       markSpy.mockRestore();
     }
-    histories.push(history);
+  } finally {
+    follower.restore();
   }
-  const [candidate, oracle] = histories;
   // Listeners receive a wave in document order, so only each node's own mark order is observable.
   const shared = ({
     marks,
@@ -139,11 +144,11 @@ export const compareWatchExitDeliveries = (
     outputValue,
     watchers,
   });
-  expect(
-    candidate.map(shared),
-    'two independent trees deliver the same exits',
-  ).toEqual(oracle.map(shared));
-  return candidate;
+  pinPresentReadings({
+    reference: { compared: follower.compared, outside: follower.outside },
+    history: history.map(shared),
+  });
+  return history;
 };
 
 /**

@@ -1,0 +1,3959 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`extras-only static array appends > keeps dense append snapshots equivalent when the old snapshot is sparse 1`] = `
+{
+  "history": [
+    {
+      "defaults": [
+        [
+          "",
+          [
+            1,
+            2,
+            3,
+          ],
+        ],
+      ],
+      "delivered": [],
+      "outputValue": [
+        1,
+        2,
+        3,
+      ],
+      "owners": [],
+      "result": undefined,
+      "settlement": {
+        "commit": 1,
+        "counts": [],
+        "declarations": [],
+        "deliveryOrder": [],
+        "diagnostics": {
+          "status": "stable",
+        },
+        "globalState": {},
+        "inactive": [],
+        "inactiveMemo": [],
+        "latent": [],
+        "misfits": [],
+        "misfitsMemo": [
+          [
+            "",
+            {
+              "commit": 1,
+              "paths": [],
+            },
+          ],
+        ],
+        "nodes": [
+          {
+            "count": 3,
+            "delivery": undefined,
+            "extras": [
+              1,
+              2,
+              3,
+            ],
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": null,
+            "name": "",
+            "nextKey": 0,
+            "output": [
+              1,
+              2,
+              3,
+            ],
+            "path": "",
+            "revisions": {
+              "counts": [
+                ,
+                ,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "type": "array",
+            },
+            "source": [
+              1,
+              2,
+              3,
+            ],
+            "state": {},
+            "value": [
+              1,
+              2,
+              3,
+            ],
+          },
+        ],
+        "snapshot": [
+          ,
+          "saved",
+          ,
+        ],
+        "warningRecords": [],
+        "warnings": [],
+      },
+      "value": [
+        1,
+        2,
+        3,
+      ],
+    },
+    {
+      "defaults": [
+        [
+          "",
+          [
+            1,
+            2,
+            3,
+            4,
+          ],
+        ],
+      ],
+      "delivered": [
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": [
+                    1,
+                    2,
+                    3,
+                    4,
+                  ],
+                  "value": [
+                    1,
+                    2,
+                    3,
+                    4,
+                  ],
+                },
+                "previous": {
+                  "outputValue": [
+                    1,
+                    2,
+                    3,
+                  ],
+                  "value": [
+                    1,
+                    2,
+                    3,
+                  ],
+                },
+              },
+            },
+            "type": 8196,
+          },
+          "path": "",
+        },
+      ],
+      "outputValue": [
+        1,
+        2,
+        3,
+        4,
+      ],
+      "owners": [],
+      "result": 4,
+      "settlement": {
+        "commit": 2,
+        "counts": [],
+        "declarations": [],
+        "deliveryOrder": [],
+        "diagnostics": {
+          "status": "stable",
+        },
+        "globalState": {},
+        "inactive": [],
+        "inactiveMemo": [],
+        "latent": [],
+        "misfits": [],
+        "misfitsMemo": [
+          [
+            "",
+            {
+              "commit": 1,
+              "paths": [],
+            },
+          ],
+        ],
+        "nodes": [
+          {
+            "count": 4,
+            "delivery": undefined,
+            "extras": [
+              1,
+              2,
+              3,
+              4,
+            ],
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": null,
+            "name": "",
+            "nextKey": 0,
+            "output": [
+              1,
+              2,
+              3,
+              4,
+            ],
+            "path": "",
+            "revisions": {
+              "counts": [
+                ,
+                ,
+                2,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                2,
+              ],
+            },
+            "schema": {
+              "type": "array",
+            },
+            "source": [
+              1,
+              2,
+              3,
+              4,
+            ],
+            "state": {},
+            "value": [
+              1,
+              2,
+              3,
+              4,
+            ],
+          },
+        ],
+        "snapshot": [
+          ,
+          "saved",
+          ,
+        ],
+        "warningRecords": [],
+        "warnings": [],
+      },
+      "value": [
+        1,
+        2,
+        3,
+        4,
+      ],
+    },
+  ],
+  "reference": {
+    "compared": 1,
+    "outside": "push",
+  },
+}
+`;
+
+exports[`extras-only static array appends > matches all general-path deliveries from an empty source 1`] = `
+{
+  "history": [
+    {
+      "defaults": [
+        [
+          "",
+          [
+            {
+              "untouched": [
+                3,
+                4,
+              ],
+            },
+          ],
+        ],
+      ],
+      "delivered": [
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": [
+                    {
+                      "untouched": [
+                        3,
+                        4,
+                      ],
+                    },
+                  ],
+                  "value": [
+                    {
+                      "untouched": [
+                        3,
+                        4,
+                      ],
+                    },
+                  ],
+                },
+                "previous": {
+                  "outputValue": [],
+                  "value": [],
+                },
+              },
+            },
+            "type": 8196,
+          },
+          "path": "",
+        },
+      ],
+      "outputValue": [
+        {
+          "untouched": [
+            3,
+            4,
+          ],
+        },
+      ],
+      "owners": [],
+      "result": 1,
+      "settlement": {
+        "commit": 2,
+        "counts": [],
+        "declarations": [],
+        "deliveryOrder": [],
+        "diagnostics": {
+          "status": "stable",
+        },
+        "globalState": {},
+        "inactive": [],
+        "inactiveMemo": [],
+        "latent": [],
+        "misfits": [],
+        "misfitsMemo": [
+          [
+            "",
+            {
+              "commit": 1,
+              "paths": [],
+            },
+          ],
+        ],
+        "nodes": [
+          {
+            "count": 1,
+            "delivery": undefined,
+            "extras": [
+              {
+                "untouched": [
+                  3,
+                  4,
+                ],
+              },
+            ],
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": null,
+            "name": "",
+            "nextKey": 0,
+            "output": [
+              {
+                "untouched": [
+                  3,
+                  4,
+                ],
+              },
+            ],
+            "path": "",
+            "revisions": {
+              "counts": [
+                ,
+                ,
+                2,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                2,
+              ],
+            },
+            "schema": {
+              "type": "array",
+            },
+            "source": [
+              {
+                "untouched": [
+                  3,
+                  4,
+                ],
+              },
+            ],
+            "state": {},
+            "value": [
+              {
+                "untouched": [
+                  3,
+                  4,
+                ],
+              },
+            ],
+          },
+        ],
+        "snapshot": undefined,
+        "warningRecords": [],
+        "warnings": [],
+      },
+      "value": [
+        {
+          "untouched": [
+            3,
+            4,
+          ],
+        },
+      ],
+    },
+    {
+      "defaults": [
+        [
+          "",
+          [
+            {
+              "untouched": [
+                3,
+                4,
+              ],
+            },
+            "undefined",
+          ],
+        ],
+      ],
+      "delivered": [
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": [
+                    {
+                      "untouched": [
+                        3,
+                        4,
+                      ],
+                    },
+                    undefined,
+                  ],
+                  "value": [
+                    {
+                      "untouched": [
+                        3,
+                        4,
+                      ],
+                    },
+                    undefined,
+                  ],
+                },
+                "previous": {
+                  "outputValue": [
+                    {
+                      "untouched": [
+                        3,
+                        4,
+                      ],
+                    },
+                  ],
+                  "value": [
+                    {
+                      "untouched": [
+                        3,
+                        4,
+                      ],
+                    },
+                  ],
+                },
+              },
+            },
+            "type": 8196,
+          },
+          "path": "",
+        },
+      ],
+      "outputValue": [
+        {
+          "untouched": [
+            3,
+            4,
+          ],
+        },
+        "undefined",
+      ],
+      "owners": [],
+      "result": 2,
+      "settlement": {
+        "commit": 3,
+        "counts": [],
+        "declarations": [],
+        "deliveryOrder": [],
+        "diagnostics": {
+          "status": "stable",
+        },
+        "globalState": {},
+        "inactive": [],
+        "inactiveMemo": [],
+        "latent": [],
+        "misfits": [],
+        "misfitsMemo": [
+          [
+            "",
+            {
+              "commit": 1,
+              "paths": [],
+            },
+          ],
+        ],
+        "nodes": [
+          {
+            "count": 2,
+            "delivery": undefined,
+            "extras": [
+              {
+                "untouched": [
+                  3,
+                  4,
+                ],
+              },
+              undefined,
+            ],
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": null,
+            "name": "",
+            "nextKey": 0,
+            "output": [
+              {
+                "untouched": [
+                  3,
+                  4,
+                ],
+              },
+              undefined,
+            ],
+            "path": "",
+            "revisions": {
+              "counts": [
+                ,
+                ,
+                3,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                3,
+              ],
+            },
+            "schema": {
+              "type": "array",
+            },
+            "source": [
+              {
+                "untouched": [
+                  3,
+                  4,
+                ],
+              },
+              undefined,
+            ],
+            "state": {},
+            "value": [
+              {
+                "untouched": [
+                  3,
+                  4,
+                ],
+              },
+              undefined,
+            ],
+          },
+        ],
+        "snapshot": undefined,
+        "warningRecords": [],
+        "warnings": [],
+      },
+      "value": [
+        {
+          "untouched": [
+            3,
+            4,
+          ],
+        },
+        "undefined",
+      ],
+    },
+    {
+      "defaults": [
+        [
+          "",
+          [
+            {
+              "untouched": [
+                3,
+                4,
+              ],
+            },
+            "undefined",
+            9,
+          ],
+        ],
+      ],
+      "delivered": [
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": [
+                    {
+                      "untouched": [
+                        3,
+                        4,
+                      ],
+                    },
+                    undefined,
+                    9,
+                  ],
+                  "value": [
+                    {
+                      "untouched": [
+                        3,
+                        4,
+                      ],
+                    },
+                    undefined,
+                    9,
+                  ],
+                },
+                "previous": {
+                  "outputValue": [
+                    {
+                      "untouched": [
+                        3,
+                        4,
+                      ],
+                    },
+                    undefined,
+                  ],
+                  "value": [
+                    {
+                      "untouched": [
+                        3,
+                        4,
+                      ],
+                    },
+                    undefined,
+                  ],
+                },
+              },
+            },
+            "type": 8196,
+          },
+          "path": "",
+        },
+      ],
+      "outputValue": [
+        {
+          "untouched": [
+            3,
+            4,
+          ],
+        },
+        "undefined",
+        9,
+      ],
+      "owners": [],
+      "result": 3,
+      "settlement": {
+        "commit": 4,
+        "counts": [],
+        "declarations": [],
+        "deliveryOrder": [],
+        "diagnostics": {
+          "status": "stable",
+        },
+        "globalState": {},
+        "inactive": [],
+        "inactiveMemo": [],
+        "latent": [],
+        "misfits": [],
+        "misfitsMemo": [
+          [
+            "",
+            {
+              "commit": 1,
+              "paths": [],
+            },
+          ],
+        ],
+        "nodes": [
+          {
+            "count": 3,
+            "delivery": undefined,
+            "extras": [
+              {
+                "untouched": [
+                  3,
+                  4,
+                ],
+              },
+              undefined,
+              9,
+            ],
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": null,
+            "name": "",
+            "nextKey": 0,
+            "output": [
+              {
+                "untouched": [
+                  3,
+                  4,
+                ],
+              },
+              undefined,
+              9,
+            ],
+            "path": "",
+            "revisions": {
+              "counts": [
+                ,
+                ,
+                4,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                4,
+              ],
+            },
+            "schema": {
+              "type": "array",
+            },
+            "source": [
+              {
+                "untouched": [
+                  3,
+                  4,
+                ],
+              },
+              undefined,
+              9,
+            ],
+            "state": {},
+            "value": [
+              {
+                "untouched": [
+                  3,
+                  4,
+                ],
+              },
+              undefined,
+              9,
+            ],
+          },
+        ],
+        "snapshot": undefined,
+        "warningRecords": [],
+        "warnings": [],
+      },
+      "value": [
+        {
+          "untouched": [
+            3,
+            4,
+          ],
+        },
+        "undefined",
+        9,
+      ],
+    },
+  ],
+  "reference": {
+    "compared": 1,
+    "outside": "push",
+  },
+}
+`;
+
+exports[`extras-only static array appends > matches all general-path deliveries from an sparse source 1`] = `
+{
+  "history": [
+    {
+      "defaults": [
+        [
+          "",
+          [
+            1,
+            "undefined",
+            "NaN",
+            {
+              "untouched": [
+                3,
+                4,
+              ],
+            },
+          ],
+        ],
+      ],
+      "delivered": [
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": [
+                    1,
+                    undefined,
+                    NaN,
+                    {
+                      "untouched": [
+                        3,
+                        4,
+                      ],
+                    },
+                  ],
+                  "value": [
+                    1,
+                    undefined,
+                    NaN,
+                    {
+                      "untouched": [
+                        3,
+                        4,
+                      ],
+                    },
+                  ],
+                },
+                "previous": {
+                  "outputValue": [
+                    1,
+                    undefined,
+                    NaN,
+                  ],
+                  "value": [
+                    1,
+                    undefined,
+                    NaN,
+                  ],
+                },
+              },
+            },
+            "type": 8196,
+          },
+          "path": "",
+        },
+      ],
+      "outputValue": [
+        1,
+        "undefined",
+        "NaN",
+        {
+          "untouched": [
+            3,
+            4,
+          ],
+        },
+      ],
+      "owners": [],
+      "result": 4,
+      "settlement": {
+        "commit": 2,
+        "counts": [],
+        "declarations": [],
+        "deliveryOrder": [],
+        "diagnostics": {
+          "status": "stable",
+        },
+        "globalState": {},
+        "inactive": [],
+        "inactiveMemo": [],
+        "latent": [],
+        "misfits": [],
+        "misfitsMemo": [
+          [
+            "",
+            {
+              "commit": 1,
+              "paths": [],
+            },
+          ],
+        ],
+        "nodes": [
+          {
+            "count": 4,
+            "delivery": undefined,
+            "extras": [
+              1,
+              undefined,
+              NaN,
+              {
+                "untouched": [
+                  3,
+                  4,
+                ],
+              },
+            ],
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": null,
+            "name": "",
+            "nextKey": 0,
+            "output": [
+              1,
+              undefined,
+              NaN,
+              {
+                "untouched": [
+                  3,
+                  4,
+                ],
+              },
+            ],
+            "path": "",
+            "revisions": {
+              "counts": [
+                ,
+                ,
+                2,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                2,
+              ],
+            },
+            "schema": {
+              "type": "array",
+            },
+            "source": [
+              1,
+              undefined,
+              NaN,
+              {
+                "untouched": [
+                  3,
+                  4,
+                ],
+              },
+            ],
+            "state": {},
+            "value": [
+              1,
+              undefined,
+              NaN,
+              {
+                "untouched": [
+                  3,
+                  4,
+                ],
+              },
+            ],
+          },
+        ],
+        "snapshot": undefined,
+        "warningRecords": [],
+        "warnings": [],
+      },
+      "value": [
+        1,
+        "undefined",
+        "NaN",
+        {
+          "untouched": [
+            3,
+            4,
+          ],
+        },
+      ],
+    },
+    {
+      "defaults": [
+        [
+          "",
+          [
+            1,
+            "undefined",
+            "NaN",
+            {
+              "untouched": [
+                3,
+                4,
+              ],
+            },
+            "undefined",
+          ],
+        ],
+      ],
+      "delivered": [
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": [
+                    1,
+                    undefined,
+                    NaN,
+                    {
+                      "untouched": [
+                        3,
+                        4,
+                      ],
+                    },
+                    undefined,
+                  ],
+                  "value": [
+                    1,
+                    undefined,
+                    NaN,
+                    {
+                      "untouched": [
+                        3,
+                        4,
+                      ],
+                    },
+                    undefined,
+                  ],
+                },
+                "previous": {
+                  "outputValue": [
+                    1,
+                    undefined,
+                    NaN,
+                    {
+                      "untouched": [
+                        3,
+                        4,
+                      ],
+                    },
+                  ],
+                  "value": [
+                    1,
+                    undefined,
+                    NaN,
+                    {
+                      "untouched": [
+                        3,
+                        4,
+                      ],
+                    },
+                  ],
+                },
+              },
+            },
+            "type": 8196,
+          },
+          "path": "",
+        },
+      ],
+      "outputValue": [
+        1,
+        "undefined",
+        "NaN",
+        {
+          "untouched": [
+            3,
+            4,
+          ],
+        },
+        "undefined",
+      ],
+      "owners": [],
+      "result": 5,
+      "settlement": {
+        "commit": 3,
+        "counts": [],
+        "declarations": [],
+        "deliveryOrder": [],
+        "diagnostics": {
+          "status": "stable",
+        },
+        "globalState": {},
+        "inactive": [],
+        "inactiveMemo": [],
+        "latent": [],
+        "misfits": [],
+        "misfitsMemo": [
+          [
+            "",
+            {
+              "commit": 1,
+              "paths": [],
+            },
+          ],
+        ],
+        "nodes": [
+          {
+            "count": 5,
+            "delivery": undefined,
+            "extras": [
+              1,
+              undefined,
+              NaN,
+              {
+                "untouched": [
+                  3,
+                  4,
+                ],
+              },
+              undefined,
+            ],
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": null,
+            "name": "",
+            "nextKey": 0,
+            "output": [
+              1,
+              undefined,
+              NaN,
+              {
+                "untouched": [
+                  3,
+                  4,
+                ],
+              },
+              undefined,
+            ],
+            "path": "",
+            "revisions": {
+              "counts": [
+                ,
+                ,
+                3,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                3,
+              ],
+            },
+            "schema": {
+              "type": "array",
+            },
+            "source": [
+              1,
+              undefined,
+              NaN,
+              {
+                "untouched": [
+                  3,
+                  4,
+                ],
+              },
+              undefined,
+            ],
+            "state": {},
+            "value": [
+              1,
+              undefined,
+              NaN,
+              {
+                "untouched": [
+                  3,
+                  4,
+                ],
+              },
+              undefined,
+            ],
+          },
+        ],
+        "snapshot": undefined,
+        "warningRecords": [],
+        "warnings": [],
+      },
+      "value": [
+        1,
+        "undefined",
+        "NaN",
+        {
+          "untouched": [
+            3,
+            4,
+          ],
+        },
+        "undefined",
+      ],
+    },
+    {
+      "defaults": [
+        [
+          "",
+          [
+            1,
+            "undefined",
+            "NaN",
+            {
+              "untouched": [
+                3,
+                4,
+              ],
+            },
+            "undefined",
+            9,
+          ],
+        ],
+      ],
+      "delivered": [
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": [
+                    1,
+                    undefined,
+                    NaN,
+                    {
+                      "untouched": [
+                        3,
+                        4,
+                      ],
+                    },
+                    undefined,
+                    9,
+                  ],
+                  "value": [
+                    1,
+                    undefined,
+                    NaN,
+                    {
+                      "untouched": [
+                        3,
+                        4,
+                      ],
+                    },
+                    undefined,
+                    9,
+                  ],
+                },
+                "previous": {
+                  "outputValue": [
+                    1,
+                    undefined,
+                    NaN,
+                    {
+                      "untouched": [
+                        3,
+                        4,
+                      ],
+                    },
+                    undefined,
+                  ],
+                  "value": [
+                    1,
+                    undefined,
+                    NaN,
+                    {
+                      "untouched": [
+                        3,
+                        4,
+                      ],
+                    },
+                    undefined,
+                  ],
+                },
+              },
+            },
+            "type": 8196,
+          },
+          "path": "",
+        },
+      ],
+      "outputValue": [
+        1,
+        "undefined",
+        "NaN",
+        {
+          "untouched": [
+            3,
+            4,
+          ],
+        },
+        "undefined",
+        9,
+      ],
+      "owners": [],
+      "result": 6,
+      "settlement": {
+        "commit": 4,
+        "counts": [],
+        "declarations": [],
+        "deliveryOrder": [],
+        "diagnostics": {
+          "status": "stable",
+        },
+        "globalState": {},
+        "inactive": [],
+        "inactiveMemo": [],
+        "latent": [],
+        "misfits": [],
+        "misfitsMemo": [
+          [
+            "",
+            {
+              "commit": 1,
+              "paths": [],
+            },
+          ],
+        ],
+        "nodes": [
+          {
+            "count": 6,
+            "delivery": undefined,
+            "extras": [
+              1,
+              undefined,
+              NaN,
+              {
+                "untouched": [
+                  3,
+                  4,
+                ],
+              },
+              undefined,
+              9,
+            ],
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": null,
+            "name": "",
+            "nextKey": 0,
+            "output": [
+              1,
+              undefined,
+              NaN,
+              {
+                "untouched": [
+                  3,
+                  4,
+                ],
+              },
+              undefined,
+              9,
+            ],
+            "path": "",
+            "revisions": {
+              "counts": [
+                ,
+                ,
+                4,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                4,
+              ],
+            },
+            "schema": {
+              "type": "array",
+            },
+            "source": [
+              1,
+              undefined,
+              NaN,
+              {
+                "untouched": [
+                  3,
+                  4,
+                ],
+              },
+              undefined,
+              9,
+            ],
+            "state": {},
+            "value": [
+              1,
+              undefined,
+              NaN,
+              {
+                "untouched": [
+                  3,
+                  4,
+                ],
+              },
+              undefined,
+              9,
+            ],
+          },
+        ],
+        "snapshot": undefined,
+        "warningRecords": [],
+        "warnings": [],
+      },
+      "value": [
+        1,
+        "undefined",
+        "NaN",
+        {
+          "untouched": [
+            3,
+            4,
+          ],
+        },
+        "undefined",
+        9,
+      ],
+    },
+  ],
+  "reference": {
+    "compared": 1,
+    "outside": "push",
+  },
+}
+`;
+
+exports[`extras-only static array appends > matches all general-path deliveries from an undefined and NaN source 1`] = `
+{
+  "history": [
+    {
+      "defaults": [
+        [
+          "",
+          [
+            1,
+            "undefined",
+            "NaN",
+            {
+              "untouched": [
+                3,
+                4,
+              ],
+            },
+          ],
+        ],
+      ],
+      "delivered": [
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": [
+                    1,
+                    undefined,
+                    NaN,
+                    {
+                      "untouched": [
+                        3,
+                        4,
+                      ],
+                    },
+                  ],
+                  "value": [
+                    1,
+                    undefined,
+                    NaN,
+                    {
+                      "untouched": [
+                        3,
+                        4,
+                      ],
+                    },
+                  ],
+                },
+                "previous": {
+                  "outputValue": [
+                    1,
+                    undefined,
+                    NaN,
+                  ],
+                  "value": [
+                    1,
+                    undefined,
+                    NaN,
+                  ],
+                },
+              },
+            },
+            "type": 8196,
+          },
+          "path": "",
+        },
+      ],
+      "outputValue": [
+        1,
+        "undefined",
+        "NaN",
+        {
+          "untouched": [
+            3,
+            4,
+          ],
+        },
+      ],
+      "owners": [],
+      "result": 4,
+      "settlement": {
+        "commit": 2,
+        "counts": [],
+        "declarations": [],
+        "deliveryOrder": [],
+        "diagnostics": {
+          "status": "stable",
+        },
+        "globalState": {},
+        "inactive": [],
+        "inactiveMemo": [],
+        "latent": [],
+        "misfits": [],
+        "misfitsMemo": [
+          [
+            "",
+            {
+              "commit": 1,
+              "paths": [],
+            },
+          ],
+        ],
+        "nodes": [
+          {
+            "count": 4,
+            "delivery": undefined,
+            "extras": [
+              1,
+              undefined,
+              NaN,
+              {
+                "untouched": [
+                  3,
+                  4,
+                ],
+              },
+            ],
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": null,
+            "name": "",
+            "nextKey": 0,
+            "output": [
+              1,
+              undefined,
+              NaN,
+              {
+                "untouched": [
+                  3,
+                  4,
+                ],
+              },
+            ],
+            "path": "",
+            "revisions": {
+              "counts": [
+                ,
+                ,
+                2,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                2,
+              ],
+            },
+            "schema": {
+              "type": "array",
+            },
+            "source": [
+              1,
+              undefined,
+              NaN,
+              {
+                "untouched": [
+                  3,
+                  4,
+                ],
+              },
+            ],
+            "state": {},
+            "value": [
+              1,
+              undefined,
+              NaN,
+              {
+                "untouched": [
+                  3,
+                  4,
+                ],
+              },
+            ],
+          },
+        ],
+        "snapshot": undefined,
+        "warningRecords": [],
+        "warnings": [],
+      },
+      "value": [
+        1,
+        "undefined",
+        "NaN",
+        {
+          "untouched": [
+            3,
+            4,
+          ],
+        },
+      ],
+    },
+    {
+      "defaults": [
+        [
+          "",
+          [
+            1,
+            "undefined",
+            "NaN",
+            {
+              "untouched": [
+                3,
+                4,
+              ],
+            },
+            "undefined",
+          ],
+        ],
+      ],
+      "delivered": [
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": [
+                    1,
+                    undefined,
+                    NaN,
+                    {
+                      "untouched": [
+                        3,
+                        4,
+                      ],
+                    },
+                    undefined,
+                  ],
+                  "value": [
+                    1,
+                    undefined,
+                    NaN,
+                    {
+                      "untouched": [
+                        3,
+                        4,
+                      ],
+                    },
+                    undefined,
+                  ],
+                },
+                "previous": {
+                  "outputValue": [
+                    1,
+                    undefined,
+                    NaN,
+                    {
+                      "untouched": [
+                        3,
+                        4,
+                      ],
+                    },
+                  ],
+                  "value": [
+                    1,
+                    undefined,
+                    NaN,
+                    {
+                      "untouched": [
+                        3,
+                        4,
+                      ],
+                    },
+                  ],
+                },
+              },
+            },
+            "type": 8196,
+          },
+          "path": "",
+        },
+      ],
+      "outputValue": [
+        1,
+        "undefined",
+        "NaN",
+        {
+          "untouched": [
+            3,
+            4,
+          ],
+        },
+        "undefined",
+      ],
+      "owners": [],
+      "result": 5,
+      "settlement": {
+        "commit": 3,
+        "counts": [],
+        "declarations": [],
+        "deliveryOrder": [],
+        "diagnostics": {
+          "status": "stable",
+        },
+        "globalState": {},
+        "inactive": [],
+        "inactiveMemo": [],
+        "latent": [],
+        "misfits": [],
+        "misfitsMemo": [
+          [
+            "",
+            {
+              "commit": 1,
+              "paths": [],
+            },
+          ],
+        ],
+        "nodes": [
+          {
+            "count": 5,
+            "delivery": undefined,
+            "extras": [
+              1,
+              undefined,
+              NaN,
+              {
+                "untouched": [
+                  3,
+                  4,
+                ],
+              },
+              undefined,
+            ],
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": null,
+            "name": "",
+            "nextKey": 0,
+            "output": [
+              1,
+              undefined,
+              NaN,
+              {
+                "untouched": [
+                  3,
+                  4,
+                ],
+              },
+              undefined,
+            ],
+            "path": "",
+            "revisions": {
+              "counts": [
+                ,
+                ,
+                3,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                3,
+              ],
+            },
+            "schema": {
+              "type": "array",
+            },
+            "source": [
+              1,
+              undefined,
+              NaN,
+              {
+                "untouched": [
+                  3,
+                  4,
+                ],
+              },
+              undefined,
+            ],
+            "state": {},
+            "value": [
+              1,
+              undefined,
+              NaN,
+              {
+                "untouched": [
+                  3,
+                  4,
+                ],
+              },
+              undefined,
+            ],
+          },
+        ],
+        "snapshot": undefined,
+        "warningRecords": [],
+        "warnings": [],
+      },
+      "value": [
+        1,
+        "undefined",
+        "NaN",
+        {
+          "untouched": [
+            3,
+            4,
+          ],
+        },
+        "undefined",
+      ],
+    },
+    {
+      "defaults": [
+        [
+          "",
+          [
+            1,
+            "undefined",
+            "NaN",
+            {
+              "untouched": [
+                3,
+                4,
+              ],
+            },
+            "undefined",
+            9,
+          ],
+        ],
+      ],
+      "delivered": [
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": [
+                    1,
+                    undefined,
+                    NaN,
+                    {
+                      "untouched": [
+                        3,
+                        4,
+                      ],
+                    },
+                    undefined,
+                    9,
+                  ],
+                  "value": [
+                    1,
+                    undefined,
+                    NaN,
+                    {
+                      "untouched": [
+                        3,
+                        4,
+                      ],
+                    },
+                    undefined,
+                    9,
+                  ],
+                },
+                "previous": {
+                  "outputValue": [
+                    1,
+                    undefined,
+                    NaN,
+                    {
+                      "untouched": [
+                        3,
+                        4,
+                      ],
+                    },
+                    undefined,
+                  ],
+                  "value": [
+                    1,
+                    undefined,
+                    NaN,
+                    {
+                      "untouched": [
+                        3,
+                        4,
+                      ],
+                    },
+                    undefined,
+                  ],
+                },
+              },
+            },
+            "type": 8196,
+          },
+          "path": "",
+        },
+      ],
+      "outputValue": [
+        1,
+        "undefined",
+        "NaN",
+        {
+          "untouched": [
+            3,
+            4,
+          ],
+        },
+        "undefined",
+        9,
+      ],
+      "owners": [],
+      "result": 6,
+      "settlement": {
+        "commit": 4,
+        "counts": [],
+        "declarations": [],
+        "deliveryOrder": [],
+        "diagnostics": {
+          "status": "stable",
+        },
+        "globalState": {},
+        "inactive": [],
+        "inactiveMemo": [],
+        "latent": [],
+        "misfits": [],
+        "misfitsMemo": [
+          [
+            "",
+            {
+              "commit": 1,
+              "paths": [],
+            },
+          ],
+        ],
+        "nodes": [
+          {
+            "count": 6,
+            "delivery": undefined,
+            "extras": [
+              1,
+              undefined,
+              NaN,
+              {
+                "untouched": [
+                  3,
+                  4,
+                ],
+              },
+              undefined,
+              9,
+            ],
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": null,
+            "name": "",
+            "nextKey": 0,
+            "output": [
+              1,
+              undefined,
+              NaN,
+              {
+                "untouched": [
+                  3,
+                  4,
+                ],
+              },
+              undefined,
+              9,
+            ],
+            "path": "",
+            "revisions": {
+              "counts": [
+                ,
+                ,
+                4,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                4,
+              ],
+            },
+            "schema": {
+              "type": "array",
+            },
+            "source": [
+              1,
+              undefined,
+              NaN,
+              {
+                "untouched": [
+                  3,
+                  4,
+                ],
+              },
+              undefined,
+              9,
+            ],
+            "state": {},
+            "value": [
+              1,
+              undefined,
+              NaN,
+              {
+                "untouched": [
+                  3,
+                  4,
+                ],
+              },
+              undefined,
+              9,
+            ],
+          },
+        ],
+        "snapshot": undefined,
+        "warningRecords": [],
+        "warnings": [],
+      },
+      "value": [
+        1,
+        "undefined",
+        "NaN",
+        {
+          "untouched": [
+            3,
+            4,
+          ],
+        },
+        "undefined",
+        9,
+      ],
+    },
+  ],
+  "reference": {
+    "compared": 1,
+    "outside": "push",
+  },
+}
+`;
+
+exports[`extras-only static array appends > matches host and ancestor deliveries for nested append and insertion 1`] = `
+{
+  "history": [
+    {
+      "defaults": [
+        [
+          "",
+          {
+            "list": [
+              1,
+              2,
+              3,
+            ],
+          },
+        ],
+        [
+          "/list",
+          [
+            1,
+            2,
+            3,
+          ],
+        ],
+      ],
+      "delivered": [
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": {
+                    "list": [
+                      1,
+                      2,
+                      3,
+                    ],
+                  },
+                  "value": {
+                    "list": [
+                      1,
+                      2,
+                      3,
+                    ],
+                  },
+                },
+                "previous": {
+                  "outputValue": {
+                    "list": [
+                      1,
+                      2,
+                    ],
+                  },
+                  "value": {
+                    "list": [
+                      1,
+                      2,
+                    ],
+                  },
+                },
+              },
+            },
+            "type": 4,
+          },
+          "path": "",
+        },
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": [
+                    1,
+                    2,
+                    3,
+                  ],
+                  "value": [
+                    1,
+                    2,
+                    3,
+                  ],
+                },
+                "previous": {
+                  "outputValue": [
+                    1,
+                    2,
+                  ],
+                  "value": [
+                    1,
+                    2,
+                  ],
+                },
+              },
+            },
+            "type": 8196,
+          },
+          "path": "/list",
+        },
+      ],
+      "outputValue": [
+        1,
+        2,
+        3,
+      ],
+      "owners": [],
+      "result": 3,
+      "settlement": {
+        "commit": 2,
+        "counts": [],
+        "declarations": [],
+        "deliveryOrder": [],
+        "diagnostics": {
+          "status": "stable",
+        },
+        "globalState": {},
+        "inactive": [],
+        "inactiveMemo": [],
+        "latent": [],
+        "misfits": [],
+        "misfitsMemo": [
+          [
+            "",
+            {
+              "commit": 1,
+              "paths": [],
+            },
+          ],
+        ],
+        "nodes": [
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": null,
+            "name": "",
+            "nextKey": 0,
+            "output": {
+              "list": [
+                1,
+                2,
+                3,
+              ],
+            },
+            "path": "",
+            "revisions": {
+              "counts": [
+                ,
+                ,
+                2,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "properties": {
+                "list": {
+                  "type": "array",
+                },
+              },
+              "type": "object",
+            },
+            "source": {},
+            "state": {},
+            "value": {
+              "list": [
+                1,
+                2,
+                3,
+              ],
+            },
+          },
+          {
+            "count": 3,
+            "delivery": undefined,
+            "extras": [
+              1,
+              2,
+              3,
+            ],
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": null,
+            "name": "list",
+            "nextKey": 0,
+            "output": [
+              1,
+              2,
+              3,
+            ],
+            "path": "/list",
+            "revisions": {
+              "counts": [
+                ,
+                ,
+                2,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                2,
+              ],
+            },
+            "schema": {
+              "type": "array",
+            },
+            "source": [
+              1,
+              2,
+              3,
+            ],
+            "state": {},
+            "value": [
+              1,
+              2,
+              3,
+            ],
+          },
+        ],
+        "snapshot": undefined,
+        "warningRecords": [],
+        "warnings": [],
+      },
+      "value": [
+        1,
+        2,
+        3,
+      ],
+    },
+    {
+      "defaults": [
+        [
+          "",
+          {
+            "list": [
+              1,
+              2,
+              3,
+              4,
+            ],
+          },
+        ],
+        [
+          "/list",
+          [
+            1,
+            2,
+            3,
+            4,
+          ],
+        ],
+      ],
+      "delivered": [
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": {
+                    "list": [
+                      1,
+                      2,
+                      3,
+                      4,
+                    ],
+                  },
+                  "value": {
+                    "list": [
+                      1,
+                      2,
+                      3,
+                      4,
+                    ],
+                  },
+                },
+                "previous": {
+                  "outputValue": {
+                    "list": [
+                      1,
+                      2,
+                      3,
+                    ],
+                  },
+                  "value": {
+                    "list": [
+                      1,
+                      2,
+                      3,
+                    ],
+                  },
+                },
+              },
+            },
+            "type": 4,
+          },
+          "path": "",
+        },
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": [
+                    1,
+                    2,
+                    3,
+                    4,
+                  ],
+                  "value": [
+                    1,
+                    2,
+                    3,
+                    4,
+                  ],
+                },
+                "previous": {
+                  "outputValue": [
+                    1,
+                    2,
+                    3,
+                  ],
+                  "value": [
+                    1,
+                    2,
+                    3,
+                  ],
+                },
+              },
+            },
+            "type": 8196,
+          },
+          "path": "/list",
+        },
+      ],
+      "outputValue": [
+        1,
+        2,
+        3,
+        4,
+      ],
+      "owners": [],
+      "result": 4,
+      "settlement": {
+        "commit": 3,
+        "counts": [],
+        "declarations": [],
+        "deliveryOrder": [],
+        "diagnostics": {
+          "status": "stable",
+        },
+        "globalState": {},
+        "inactive": [],
+        "inactiveMemo": [],
+        "latent": [],
+        "misfits": [],
+        "misfitsMemo": [
+          [
+            "",
+            {
+              "commit": 1,
+              "paths": [],
+            },
+          ],
+        ],
+        "nodes": [
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": null,
+            "name": "",
+            "nextKey": 0,
+            "output": {
+              "list": [
+                1,
+                2,
+                3,
+                4,
+              ],
+            },
+            "path": "",
+            "revisions": {
+              "counts": [
+                ,
+                ,
+                3,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "properties": {
+                "list": {
+                  "type": "array",
+                },
+              },
+              "type": "object",
+            },
+            "source": {},
+            "state": {},
+            "value": {
+              "list": [
+                1,
+                2,
+                3,
+                4,
+              ],
+            },
+          },
+          {
+            "count": 4,
+            "delivery": undefined,
+            "extras": [
+              1,
+              2,
+              3,
+              4,
+            ],
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": null,
+            "name": "list",
+            "nextKey": 0,
+            "output": [
+              1,
+              2,
+              3,
+              4,
+            ],
+            "path": "/list",
+            "revisions": {
+              "counts": [
+                ,
+                ,
+                3,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                3,
+              ],
+            },
+            "schema": {
+              "type": "array",
+            },
+            "source": [
+              1,
+              2,
+              3,
+              4,
+            ],
+            "state": {},
+            "value": [
+              1,
+              2,
+              3,
+              4,
+            ],
+          },
+        ],
+        "snapshot": undefined,
+        "warningRecords": [],
+        "warnings": [],
+      },
+      "value": [
+        1,
+        2,
+        3,
+        4,
+      ],
+    },
+  ],
+  "reference": {
+    "compared": 1,
+    "outside": "push",
+  },
+}
+`;
+
+exports[`extras-only static array appends > retains gates and does not widen pop admission 1`] = `
+{
+  "history": [
+    {
+      "defaults": [
+        [
+          "",
+          {
+            "flag": true,
+            "list": [
+              1,
+              2,
+            ],
+          },
+        ],
+        [
+          "/flag",
+          true,
+        ],
+        [
+          "/list",
+          [
+            1,
+            2,
+          ],
+        ],
+      ],
+      "delivered": [
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": {
+                    "flag": true,
+                    "list": [
+                      1,
+                      2,
+                    ],
+                  },
+                  "value": {
+                    "flag": true,
+                    "list": [
+                      1,
+                      2,
+                    ],
+                  },
+                },
+                "previous": {
+                  "outputValue": {
+                    "flag": true,
+                    "list": [
+                      1,
+                    ],
+                  },
+                  "value": {
+                    "flag": true,
+                    "list": [
+                      1,
+                    ],
+                  },
+                },
+              },
+            },
+            "type": 4,
+          },
+          "path": "",
+        },
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": [
+                    1,
+                    2,
+                  ],
+                  "value": [
+                    1,
+                    2,
+                  ],
+                },
+                "previous": {
+                  "outputValue": [
+                    1,
+                  ],
+                  "value": [
+                    1,
+                  ],
+                },
+              },
+            },
+            "type": 8196,
+          },
+          "path": "/list",
+        },
+      ],
+      "outputValue": [
+        1,
+        2,
+      ],
+      "owners": [],
+      "result": 2,
+      "settlement": {
+        "commit": 2,
+        "counts": [],
+        "declarations": [],
+        "deliveryOrder": [],
+        "diagnostics": {
+          "status": "stable",
+        },
+        "globalState": {},
+        "inactive": [],
+        "inactiveMemo": [],
+        "latent": [],
+        "misfits": [],
+        "misfitsMemo": [
+          [
+            "",
+            {
+              "commit": 1,
+              "paths": [],
+            },
+          ],
+        ],
+        "nodes": [
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": null,
+            "name": "",
+            "nextKey": 0,
+            "output": {
+              "flag": true,
+              "list": [
+                1,
+                2,
+              ],
+            },
+            "path": "",
+            "revisions": {
+              "counts": [
+                ,
+                ,
+                2,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "properties": {
+                "flag": {
+                  "type": "boolean",
+                },
+                "list": {
+                  "controls": {
+                    "active": "../flag",
+                  },
+                  "type": "array",
+                },
+              },
+              "type": "object",
+            },
+            "source": {},
+            "state": {},
+            "value": {
+              "flag": true,
+              "list": [
+                1,
+                2,
+              ],
+            },
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": null,
+            "name": "flag",
+            "nextKey": 0,
+            "output": true,
+            "path": "/flag",
+            "revisions": {
+              "counts": [
+                ,
+                ,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "type": "boolean",
+            },
+            "source": true,
+            "state": {},
+            "value": true,
+          },
+          {
+            "count": 2,
+            "delivery": undefined,
+            "extras": [
+              1,
+              2,
+            ],
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": null,
+            "name": "list",
+            "nextKey": 0,
+            "output": [
+              1,
+              2,
+            ],
+            "path": "/list",
+            "revisions": {
+              "counts": [
+                ,
+                ,
+                2,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                2,
+              ],
+            },
+            "schema": {
+              "type": "array",
+            },
+            "source": [
+              1,
+              2,
+            ],
+            "state": {},
+            "value": [
+              1,
+              2,
+            ],
+          },
+        ],
+        "snapshot": undefined,
+        "warningRecords": [],
+        "warnings": [],
+      },
+      "value": [
+        1,
+        2,
+      ],
+    },
+  ],
+  "reference": {
+    "compared": 1,
+    "outside": "push",
+  },
+}
+`;
+
+exports[`extras-only static array appends > retains gates and does not widen pop admission 2`] = `
+{
+  "history": [
+    {
+      "defaults": [
+        [
+          "",
+          [],
+        ],
+      ],
+      "delivered": [
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": [],
+                  "value": [],
+                },
+                "previous": {
+                  "outputValue": [
+                    1,
+                  ],
+                  "value": [
+                    1,
+                  ],
+                },
+              },
+            },
+            "type": 8196,
+          },
+          "path": "",
+        },
+      ],
+      "outputValue": [],
+      "owners": [],
+      "result": 1,
+      "settlement": {
+        "commit": 2,
+        "counts": [],
+        "declarations": [],
+        "deliveryOrder": [],
+        "diagnostics": {
+          "status": "stable",
+        },
+        "globalState": {},
+        "inactive": [],
+        "inactiveMemo": [],
+        "latent": [],
+        "misfits": [],
+        "misfitsMemo": [
+          [
+            "",
+            {
+              "commit": 1,
+              "paths": [],
+            },
+          ],
+        ],
+        "nodes": [
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": null,
+            "name": "",
+            "nextKey": 0,
+            "output": [],
+            "path": "",
+            "revisions": {
+              "counts": [
+                ,
+                ,
+                2,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                2,
+              ],
+            },
+            "schema": {
+              "type": "array",
+            },
+            "source": [],
+            "state": {},
+            "value": [],
+          },
+        ],
+        "snapshot": undefined,
+        "warningRecords": [],
+        "warnings": [],
+      },
+      "value": [],
+    },
+  ],
+  "reference": {
+    "compared": 1,
+    "outside": "remove",
+  },
+}
+`;
+
+exports[`extras-only static array appends > retains the batch exclusion 1`] = `
+{
+  "history": [
+    {
+      "defaults": [
+        [
+          "",
+          [
+            1,
+            2,
+          ],
+        ],
+      ],
+      "delivered": [
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": [
+                    1,
+                    2,
+                  ],
+                  "value": [
+                    1,
+                    2,
+                  ],
+                },
+                "previous": {
+                  "outputValue": [
+                    1,
+                  ],
+                  "value": [
+                    1,
+                  ],
+                },
+              },
+            },
+            "type": 8196,
+          },
+          "path": "",
+        },
+      ],
+      "outputValue": [
+        1,
+        2,
+      ],
+      "owners": [],
+      "result": undefined,
+      "settlement": {
+        "commit": 2,
+        "counts": [],
+        "declarations": [],
+        "deliveryOrder": [],
+        "diagnostics": {
+          "status": "stable",
+        },
+        "globalState": {},
+        "inactive": [],
+        "inactiveMemo": [],
+        "latent": [],
+        "misfits": [],
+        "misfitsMemo": [
+          [
+            "",
+            {
+              "commit": 1,
+              "paths": [],
+            },
+          ],
+        ],
+        "nodes": [
+          {
+            "count": 2,
+            "delivery": undefined,
+            "extras": [
+              1,
+              2,
+            ],
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": null,
+            "name": "",
+            "nextKey": 0,
+            "output": [
+              1,
+              2,
+            ],
+            "path": "",
+            "revisions": {
+              "counts": [
+                ,
+                ,
+                2,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                2,
+              ],
+            },
+            "schema": {
+              "type": "array",
+            },
+            "source": [
+              1,
+              2,
+            ],
+            "state": {},
+            "value": [
+              1,
+              2,
+            ],
+          },
+        ],
+        "snapshot": undefined,
+        "warningRecords": [],
+        "warnings": [],
+      },
+      "value": [
+        1,
+        2,
+      ],
+    },
+  ],
+  "reference": {
+    "compared": 1,
+    "outside": "push",
+  },
+}
+`;
+
+exports[`extras-only static array appends > retains the load exclusion 1`] = `
+{
+  "history": [
+    {
+      "defaults": [
+        [
+          "",
+          [
+            1,
+            2,
+          ],
+        ],
+      ],
+      "delivered": [
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "load",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": [
+                    1,
+                    2,
+                  ],
+                  "value": [
+                    1,
+                    2,
+                  ],
+                },
+                "previous": {
+                  "outputValue": [
+                    1,
+                  ],
+                  "value": [
+                    1,
+                  ],
+                },
+              },
+            },
+            "type": 73732,
+          },
+          "path": "",
+        },
+      ],
+      "outputValue": [
+        1,
+        2,
+      ],
+      "owners": [],
+      "result": undefined,
+      "settlement": {
+        "commit": 2,
+        "counts": [],
+        "declarations": [],
+        "deliveryOrder": [],
+        "diagnostics": {
+          "status": "stable",
+        },
+        "globalState": {},
+        "inactive": [],
+        "inactiveMemo": [],
+        "latent": [],
+        "misfits": [],
+        "misfitsMemo": [
+          [
+            "",
+            {
+              "commit": 1,
+              "paths": [],
+            },
+          ],
+        ],
+        "nodes": [
+          {
+            "count": 2,
+            "delivery": undefined,
+            "extras": [
+              1,
+              2,
+            ],
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": null,
+            "name": "",
+            "nextKey": 0,
+            "output": [
+              1,
+              2,
+            ],
+            "path": "",
+            "revisions": {
+              "counts": [
+                ,
+                ,
+                2,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                2,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "type": "array",
+            },
+            "source": [
+              1,
+              2,
+            ],
+            "state": {},
+            "value": [
+              1,
+              2,
+            ],
+          },
+        ],
+        "snapshot": undefined,
+        "warningRecords": [],
+        "warnings": [],
+      },
+      "value": [
+        1,
+        2,
+      ],
+    },
+  ],
+  "reference": {
+    "compared": 2,
+    "outside": undefined,
+  },
+}
+`;
+
+exports[`extras-only static array appends > retains the omitTrailingEmpty exclusion 1`] = `
+{
+  "history": [
+    {
+      "defaults": [
+        [
+          "",
+          [
+            1,
+            2,
+          ],
+        ],
+      ],
+      "delivered": [
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": [
+                    1,
+                    2,
+                  ],
+                  "value": [
+                    1,
+                    2,
+                  ],
+                },
+                "previous": {
+                  "outputValue": [
+                    1,
+                  ],
+                  "value": [
+                    1,
+                  ],
+                },
+              },
+            },
+            "type": 8196,
+          },
+          "path": "",
+        },
+      ],
+      "outputValue": [
+        1,
+        2,
+      ],
+      "owners": [],
+      "result": 2,
+      "settlement": {
+        "commit": 2,
+        "counts": [],
+        "declarations": [],
+        "deliveryOrder": [],
+        "diagnostics": {
+          "status": "stable",
+        },
+        "globalState": {},
+        "inactive": [],
+        "inactiveMemo": [],
+        "latent": [],
+        "misfits": [],
+        "misfitsMemo": [
+          [
+            "",
+            {
+              "commit": 1,
+              "paths": [],
+            },
+          ],
+        ],
+        "nodes": [
+          {
+            "count": 2,
+            "delivery": undefined,
+            "extras": [
+              1,
+              2,
+            ],
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": null,
+            "name": "",
+            "nextKey": 0,
+            "output": [
+              1,
+              2,
+            ],
+            "path": "",
+            "revisions": {
+              "counts": [
+                ,
+                ,
+                2,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                2,
+              ],
+            },
+            "schema": {
+              "options": {
+                "omitTrailingEmpty": true,
+              },
+              "type": "array",
+            },
+            "source": [
+              1,
+              2,
+            ],
+            "state": {},
+            "value": [
+              1,
+              2,
+            ],
+          },
+        ],
+        "snapshot": undefined,
+        "warningRecords": [],
+        "warnings": [],
+      },
+      "value": [
+        1,
+        2,
+      ],
+    },
+  ],
+  "reference": {
+    "compared": 1,
+    "outside": "push",
+  },
+}
+`;
+
+exports[`extras-only static array appends > retains the tuple tail exclusion 1`] = `
+{
+  "history": [
+    {
+      "defaults": [
+        [
+          "",
+          [
+            1,
+            2,
+          ],
+        ],
+        [
+          "/0",
+          1,
+        ],
+      ],
+      "delivered": [
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": [
+                    1,
+                    2,
+                  ],
+                  "value": [
+                    1,
+                    2,
+                  ],
+                },
+                "previous": {
+                  "outputValue": [
+                    1,
+                  ],
+                  "value": [
+                    1,
+                  ],
+                },
+              },
+            },
+            "type": 8196,
+          },
+          "path": "",
+        },
+      ],
+      "outputValue": [
+        1,
+        2,
+      ],
+      "owners": [
+        true,
+      ],
+      "result": 2,
+      "settlement": {
+        "commit": 2,
+        "counts": [],
+        "declarations": [],
+        "deliveryOrder": [],
+        "diagnostics": {
+          "status": "stable",
+        },
+        "globalState": {},
+        "inactive": [],
+        "inactiveMemo": [],
+        "latent": [],
+        "misfits": [],
+        "misfitsMemo": [
+          [
+            "",
+            {
+              "commit": 1,
+              "paths": [],
+            },
+          ],
+        ],
+        "nodes": [
+          {
+            "count": 2,
+            "delivery": undefined,
+            "extras": [
+              2,
+            ],
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": null,
+            "name": "",
+            "nextKey": 1,
+            "output": [
+              1,
+              2,
+            ],
+            "path": "",
+            "revisions": {
+              "counts": [
+                ,
+                ,
+                2,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                2,
+              ],
+            },
+            "schema": {
+              "prefixItems": [
+                {
+                  "type": "number",
+                },
+              ],
+              "type": "array",
+            },
+            "source": [
+              1,
+              2,
+            ],
+            "state": {},
+            "value": [
+              1,
+              2,
+            ],
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": 0,
+            "name": "0",
+            "nextKey": 0,
+            "output": 1,
+            "path": "/0",
+            "revisions": {
+              "counts": [
+                ,
+                ,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "type": "number",
+            },
+            "source": 1,
+            "state": {},
+            "value": 1,
+          },
+        ],
+        "snapshot": undefined,
+        "warningRecords": [],
+        "warnings": [],
+      },
+      "value": [
+        1,
+        2,
+      ],
+    },
+  ],
+  "reference": {
+    "compared": 2,
+    "outside": undefined,
+  },
+}
+`;
+
+exports[`extras-only static array appends > retains the whole source exclusion 1`] = `
+{
+  "history": [
+    {
+      "defaults": [
+        [
+          "",
+          [
+            2,
+          ],
+        ],
+      ],
+      "delivered": [
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": [
+                    2,
+                  ],
+                  "value": [
+                    2,
+                  ],
+                },
+                "previous": {
+                  "outputValue": "source",
+                  "value": "source",
+                },
+              },
+            },
+            "type": 8196,
+          },
+          "path": "",
+        },
+      ],
+      "outputValue": [
+        2,
+      ],
+      "owners": [],
+      "result": 1,
+      "settlement": {
+        "commit": 2,
+        "counts": [],
+        "declarations": [],
+        "deliveryOrder": [],
+        "diagnostics": {
+          "status": "stable",
+        },
+        "globalState": {},
+        "inactive": [],
+        "inactiveMemo": [],
+        "latent": [],
+        "misfits": [],
+        "misfitsMemo": [
+          [
+            "",
+            {
+              "commit": 2,
+              "paths": [],
+            },
+          ],
+        ],
+        "nodes": [
+          {
+            "count": 1,
+            "delivery": undefined,
+            "extras": [
+              2,
+            ],
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": null,
+            "name": "",
+            "nextKey": 0,
+            "output": [
+              2,
+            ],
+            "path": "",
+            "revisions": {
+              "counts": [
+                ,
+                ,
+                2,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                2,
+              ],
+            },
+            "schema": {
+              "type": "array",
+            },
+            "source": [
+              2,
+            ],
+            "state": {},
+            "value": [
+              2,
+            ],
+          },
+        ],
+        "snapshot": undefined,
+        "warningRecords": [],
+        "warnings": [],
+      },
+      "value": [
+        2,
+      ],
+    },
+  ],
+  "reference": {
+    "compared": 1,
+    "outside": "push",
+  },
+}
+`;

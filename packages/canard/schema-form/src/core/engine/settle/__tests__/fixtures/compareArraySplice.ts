@@ -10,11 +10,13 @@ import {
 import { createDispatchTree } from '../../../__tests__/fixtures/createDispatchTree';
 import type { DispatchTestNode } from '../../../__tests__/fixtures/createDispatchTree';
 import { defaultsOf } from './defaultsOf';
+import { followStepReference } from './followStepReference';
+import { pinPresentReadings } from './pinPresentReadings';
 import { observeArraySelection } from './observeArraySelection';
 import { observeDetachedReads } from './observeDetachedReads';
 import { slotsOf } from './slotsOf';
 
-/** One public write applied identically to the candidate and the oracle. */
+/** One public write; every operation it settles is replayed on the model's reference. */
 export interface SpliceStep {
   /** Public verb or write; its return value is compared. */
   apply: (root: DispatchTestNode) => unknown;
@@ -25,24 +27,24 @@ export interface SpliceStep {
 }
 
 /**
- * Run identical public writes on two independently owned trees.
- * After each step it compares results, deliveries with payloads in order, settlement observations (source, keys, names, paths, revisions and latent source included),
- * default sources, where every former item now sits, departed nodes' detached reads and the contents of every container retained before the step.
- * @param schema - Authored declarations for two independently owned trees
+ * Run public writes on one tree and compare every settled operation with the model's reference on the same form
+ * and operations. After each step it also checks that containers retained before the step are unchanged, and pins
+ * the readings the reference does not publish (results, deliveries with payloads, settlement observations, default
+ * sources, departed reads and where every former item now sits) as a snapshot of the present engine.
+ * @param schema - Authored record schema of the tree and the reference
  * @param input - Source mounted through the public chain before the history
  * @param steps - Writes and whether each must take the splice path
  * @param select - Array host whose retained containers and positions are checked; the root by default
- * @returns The candidate and oracle roots after matching histories
+ * @returns The tree after its history
  */
 export const compareArraySplice = (
   schema: BlueprintSchema,
   input: unknown,
   steps: readonly SpliceStep[],
   select: (root: DispatchTestNode) => DispatchTestNode = (root) => root,
-): { candidate: DispatchTestNode; oracle: DispatchTestNode } => {
-  const histories: unknown[][] = [];
-  const roots: DispatchTestNode[] = [];
-  for (let run = 0; run < 2; run++) {
+): { candidate: DispatchTestNode } => {
+  const follower = followStepReference(schema);
+  try {
     const { root } = createDispatchTree(schema);
     const delivered: unknown[] = [];
     root.runtime.validationMode = 0;
@@ -61,6 +63,7 @@ export const compareArraySplice = (
     dispatchMount(root, input, WriteOption.Overwrite, {
       deferValidation: true,
     });
+    follower.check();
     const history: unknown[] = [];
     for (let index = 0; index < steps.length; index++) {
       const step = steps[index];
@@ -81,6 +84,7 @@ export const compareArraySplice = (
       } catch (error) {
         result = error;
       }
+      follower.check();
       expect(children ? [...children] : children).toEqual(
         children ? formerChildren : children,
       );
@@ -106,9 +110,12 @@ export const compareArraySplice = (
         })),
       });
     }
-    histories.push(history);
-    roots.push(root);
+    pinPresentReadings({
+      reference: { compared: follower.compared, outside: follower.outside },
+      history,
+    });
+    return { candidate: root };
+  } finally {
+    follower.restore();
   }
-  expect(histories[0]).toEqual(histories[1]);
-  return { candidate: roots[0], oracle: roots[1] };
 };
