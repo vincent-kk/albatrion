@@ -1,4 +1,4 @@
-import type { PublishedReadings } from '../../../types/solvedState';
+import type { PublishedReadings } from '../../types/solvedState';
 
 /**
  * Copy endpoint rows in lifetime order and replace compiled functions with authored syntax data.

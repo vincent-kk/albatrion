@@ -1,6 +1,6 @@
 import type { ReadFormState } from '../../types/formState';
 import { SettlementRecord } from '../../utils/modelState/SettlementRecord';
-import { snapshotSettlement } from '../../operation/utils/checkpoint/snapshotSettlement';
+import { snapshotSettlement } from './snapshotSettlement';
 
 /**
  * Read the mounted root's complete semantic state, separate from delivery and validation.

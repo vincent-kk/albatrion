@@ -1,8 +1,8 @@
 import { cloneLite } from '@winglet/common-utils/object';
 
-import type { FormState } from '../../../types/formState';
-import type { SettlementState } from '../../../types/settlementState';
-import { isModelData } from '../../../utils/readings/isModelData';
+import type { FormState } from '../../types/formState';
+import type { SettlementState } from '../../types/settlementState';
+import { isModelData } from '../../utils/readings/isModelData';
 import { serializeReadings } from './serializeReadings';
 
 /**

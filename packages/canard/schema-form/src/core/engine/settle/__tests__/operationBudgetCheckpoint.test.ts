@@ -6,7 +6,7 @@ import type { Settlement, State } from '../../__tests__/step-reference/types';
 import { blueprint } from '../../blueprint';
 import { operation as settle } from '../operation/operation';
 import { createSettlementState } from '../operation/utils/state/createSettlementState';
-import { snapshotSettlement } from '../operation/utils/checkpoint/snapshotSettlement';
+import { snapshotSettlement } from './fixtures/snapshotSettlement';
 import { compareSettlementReading } from './fixtures/compareSettlementReading';
 import { operationInput } from './fixtures/operationInput';
 
