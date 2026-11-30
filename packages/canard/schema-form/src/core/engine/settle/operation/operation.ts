@@ -307,7 +307,13 @@ export function operation(
       break;
     }
     const returned = layer.collectWrites(
-      (invoke) => runGuardedCallback(state, invoke),
+      (invoke) => {
+        let refusedPath: string | undefined;
+        const result = runGuardedCallback(state, invoke, (path) => {
+          refusedPath ??= path;
+        });
+        return { result, refusedPath };
+      },
       (writes, rule, refusal) =>
         applyFiringWrites(
           step,
@@ -349,12 +355,10 @@ export function operation(
           sources: chosen.sources,
           callerSources,
           resolvers: services.resolvers,
-          runResolver: (invoke) => {
-            const { result, refusedPaths } = runGuardedCallback(state, invoke);
-            for (const path of refusedPaths)
+          runResolver: (invoke) =>
+            runGuardedCallback(state, invoke, (path) => {
               warnings.push({ kind: 'resolverWriteRefused', path });
-            return result;
-          },
+            }),
           loadScopes: prepared.load?.scopes ?? [],
           disableAutomaticWrites: automaticOff,
           unsetOnInactive: services.unsetOnInactive,

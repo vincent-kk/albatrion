@@ -1,24 +1,23 @@
 import type { SettlementState } from '../../../types/settlementState';
 
 /**
- * Run one declaration while retaining every attempted reentrant write.
+ * Run one declaration while refusing every public write it attempts on its own form.
  * @typeParam Result - Callback's returned value, including its failure record
  * @param state - Form whose own public writes the callback may not perform
  * @param invoke - Operation-owned invocation for this callback
- * @returns Callback result, the first refused address and every refused address in attempt order
+ * @param refuse - Receives each refused address at its attempt, in attempt order, also when the callback then throws
+ * @returns The callback's result
+ * @throws What the callback throws, after its refused addresses were received
  */
 export function runGuardedCallback<Result>(
   state: SettlementState,
   invoke: () => Result,
-) {
+  refuse: (path: string) => void,
+): Result {
   const previous = state.refuseCallbackWrite;
-  const refusedPaths: string[] = [];
-  state.refuseCallbackWrite = (path) => {
-    refusedPaths.push(path);
-  };
+  state.refuseCallbackWrite = refuse;
   try {
-    const result = invoke();
-    return { result, refusedPath: refusedPaths[0], refusedPaths };
+    return invoke();
   } finally {
     state.refuseCallbackWrite = previous;
   }

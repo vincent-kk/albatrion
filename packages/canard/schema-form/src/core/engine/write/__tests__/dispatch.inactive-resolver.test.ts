@@ -160,6 +160,47 @@ it('does not recursively report a refused write from the error reporter', () => 
   }
 });
 
+it('reports both the refused write and the failure of a resolver that writes and then throws', () => {
+  const report = vi.fn();
+  const cause = new Error('inactive resolver failed');
+  const { root } = makeFieldNodeTree(
+    {
+      type: 'object',
+      properties: {
+        open: { type: 'boolean' },
+        stable: { type: 'string' },
+        value: {
+          type: 'string',
+          controls: {
+            active: '../open',
+            inactiveValue: () => {
+              root.find('/stable')!.setValue('illegal');
+              throw cause;
+            },
+          },
+        },
+      },
+    },
+    { errorReporter: { hasConsumer: () => true, report } },
+  );
+  root.setValue({ open: true, stable: 'before', value: 'before' });
+  expect(() => root.find('/open')!.setValue(false)).toThrow(
+    expect.objectContaining({ code: FormErrorCode.ExpressionThrew }),
+  );
+  expect(root.find('/stable')!.value).toBe('before');
+  expect(
+    report.mock.calls.filter(
+      ([record]) => record.code === FormWarningCode.WriteInInactiveResolver,
+    ),
+  ).toHaveLength(1);
+  expect(report).toHaveBeenCalledWith(
+    expect.objectContaining({
+      code: FormErrorCode.ExpressionThrew,
+      details: expect.objectContaining({ cause, path: '/value' }),
+    }),
+  );
+});
+
 it('restores normal writes after resolver completion', () => {
   const { root } = makeFieldNodeTree({
     type: 'object',
