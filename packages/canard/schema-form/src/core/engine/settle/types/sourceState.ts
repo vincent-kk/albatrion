@@ -18,8 +18,6 @@ interface FieldSourceBinding {
   readonly template: BlueprintNode['id'];
   /** Supplied position whose initial item kind has yet to be selected. */
   readonly unboundItem?: true;
-  /** This recursive binding's existing shape can be projected without a new declaration charge. */
-  readonly expandedRecursive?: true;
 }
 
 /** Data held by a branch independently of the currently selected kind. */

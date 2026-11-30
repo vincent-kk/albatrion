@@ -48,12 +48,6 @@ export function establishSolve(
       rebindSourceSubtree(sources, advance.fromSlot, advance.toSlot, source);
       continue;
     }
-    if (advance.kind === 'expanded') {
-      const source = sources.get(advance.slot);
-      if (source)
-        sources.set(advance.slot, { ...source, expandedRecursive: true });
-      continue;
-    }
     const { source, demands, writeOrdinals } = advance.instance;
     sources.set(source.slot, source);
     created.set(source.instance, source);

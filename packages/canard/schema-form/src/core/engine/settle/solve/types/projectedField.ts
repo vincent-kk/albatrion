@@ -21,8 +21,6 @@ export interface ProjectedField {
   readonly origin?: FormulaOrigin;
   /** Deferred recursive expansion requested by an admitted declaration. */
   readonly recursion?: RecursiveDemand;
-  /** An admitted back edge whose descendants can now be projected. */
-  readonly expandedRecursive?: boolean;
   /** Whether this binding is admitted in the working projection. */
   readonly isLive: boolean;
   /** All declarations at the bound occurrence, including inactive alternatives. */

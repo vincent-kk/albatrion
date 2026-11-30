@@ -76,12 +76,6 @@ export type SolveResult = Readonly<{
               /** Repetitions at the admitted shape after the effective writes' lineage. */
               readonly count: number;
             }
-          | {
-              /** A completed projection materialized the children of a deferred binding. */
-              readonly kind: 'expanded';
-              /** Existing or newly installed source slot for the admitted shape. */
-              readonly slot: string;
-            }
         )[];
         /** Next free mount-local identity after the completed solve. */
         readonly nextInstance: InstanceId;

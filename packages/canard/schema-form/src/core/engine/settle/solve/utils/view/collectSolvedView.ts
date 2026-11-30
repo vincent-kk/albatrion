@@ -149,8 +149,6 @@ export const collectSolvedView = (
         instance,
       });
     }
-    if (field.expandedRecursive && !source.expandedRecursive)
-      lineageAdvances.push({ kind: 'expanded', slot: source.slot });
     let attachments: ReturnType<typeof collectAttachments> | undefined;
     const getAttachments = () =>
       (attachments ??= collectAttachments(field, reading, expressions));
