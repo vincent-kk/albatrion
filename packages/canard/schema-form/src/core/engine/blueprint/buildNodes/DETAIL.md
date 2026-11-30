@@ -6,7 +6,7 @@
 
 ## API Contracts
 
-부모가 주입하는 predicate로 전략과 원자성을 판정합니다. 정적 힌트 교차는 [effectiveSchema](../effectiveSchema/DETAIL.md), 무조건 순환 검사는 [validateShape](../validateShape/DETAIL.md), 완성된 직계 자식 대상 검사는 [validateChildTargets](../validateChildTargets/DETAIL.md)가 소유합니다. 실제 게이트 충돌과 발생별 재귀 확장은 [settle](../../settle/DETAIL.md)로 넘깁니다.
+부모가 주입하는 predicate로 전략과 원자성을 판정합니다. 정적 힌트 교차는 [effectiveSchema](../effectiveSchema/DETAIL.md), 완성된 직계 자식 대상 검사는 [validateChildTargets](../validateChildTargets/DETAIL.md)가 소유합니다. 실제 게이트 충돌과 발생별 재귀 확장은 [settle](../../settle/DETAIL.md)로 넘깁니다.
 
 `createReferenceResolver`는 블루프린트의 리소스 색인과 참조 해석을 검증 라우팅과 공유합니다. 라우팅에는 해석 실패를 null로, 경유한 객체의 문자열 `$ref` 존재를 해석 결과와 함께 알립니다. 동일한 경로와 범위를 사용해야 검증기가 적용할 가능성이 있는 오류를 잘못 숨기지 않습니다.
 

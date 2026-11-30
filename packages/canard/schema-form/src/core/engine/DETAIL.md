@@ -54,7 +54,7 @@ fields는 직계 실제 프로퍼티 이름만 허용합니다. 중복은 VIRTUA
 
 VALUE-021. 원시는 SameValueZero로 비교하여 NaN끼리, -0과 0을 같은 값으로 봅니다. 배열은 길이·원소 순서, 평범한 객체는 prototype과 own 열거 키의 순서·값을 비교하고 다른 객체·함수는 참조로 봅니다. 같은 참조에는 내려가지 않습니다. 배달·감시·파생에서 서로 다른 같음 판정을 쓰면 같은 값을 새 변경으로 알리거나 에지를 반복 소비합니다. 호출자가 같은 객체를 제자리 변경한 사실과 순환 객체의 구조 동등성을 보장하지 않습니다.
 
-깊은 비교의 지름길은 불변 입력의 공유를 전제로 합니다. 통째 교체한 컨테이너의 원소를 훑는 비용과 바뀌지 않은 원소 내부까지 내려가는 비용을 구별합니다. 참조 복원 시점·배달 후보는 [settle](settle/DETAIL.md), 에지 기준은 [derive](derive/DETAIL.md)가 소유합니다. 값 의미를 포기해 성능 선을 맞추지 않습니다(TEST-071).
+깊은 비교의 지름길은 불변 입력의 공유를 전제로 합니다. 통째 교체한 컨테이너의 원소를 훑는 비용과 바뀌지 않은 원소 내부까지 내려가는 비용을 구별합니다. 참조 복원 시점·배달 후보는 [settle](settle/DETAIL.md), 반응의 발화 조건은 [계산 모델](assets/MODEL.md)의 Reactions 절이 정합니다. 값 의미를 포기해 성능 선을 맞추지 않습니다(TEST-071).
 
 ### engine-derived-lifetimes — 파생 레코드와 생성 사실
 
@@ -90,35 +90,11 @@ AuthoredSchema의 options는 알려진 옵션 형에 소비자 Options 제네릭
 
 ### 포인터 문법과 차등 프로브의 제한된 호출 계측
 
-- 다음 여덟 시험은 `helpers/jsonPointer`의 내부 모듈 하나를 `vi.mock`으로 감싸 호출 수를 센다. 호출 수는 jsonPointer index로 나가지 않는 내부 함수의 일이고, 감싸기는 import 간선을 만들지 않으므로 파일마다 하나의 내부 모듈만 선언한다. 패턴이 아니라 파일 목록이며, 여기에 없는 시험은 같은 방식으로 내부를 감쌀 수 없다.
+- 다음 두 시험은 `helpers/jsonPointer`의 내부 모듈 하나를 `vi.mock`으로 감싸 호출 수를 센다. 호출 수는 jsonPointer index로 나가지 않는 내부 함수의 일이고, 감싸기는 import 간선을 만들지 않으므로 파일마다 하나의 내부 모듈만 선언한다. 패턴이 아니라 파일 목록이며, 여기에 없는 시험은 같은 방식으로 내부를 감쌀 수 없다.
   - `utils/paths/__tests__/pointerSyntaxCache.test.ts`: 런타임 문법 캐시의 적중이 `utils/parsePointerSegments`를 다시 부르지 않음을 센다.
-  - `settle/__tests__/settle.pointer-path-work.test.ts`: mount 뒤 첫 실제 쓰기가 `utils/parsePointerSegments`를 부르지 않음을 센다.
-  - `settle/__tests__/settle.pointer-slot-work.test.ts`: 슬롯 경로 작업이 `utils/parsePointerSegments`를 부르지 않음을 센다.
-  - `settle/__tests__/settle.pointer-watch-work.test.ts`: watch 해석과 전달이 `utils/parsePointerSegments`를 부르지 않음을 센다.
-  - `settle/utils/dependencies/__tests__/getDependencyIndex.live-paths.test.ts`: 살아 있는 배열 경로의 확장이 `utils/parsePointerSegments`를 부르지 않음을 센다.
-  - `settle/utils/dependencies/__tests__/getDependencyIndex.pointer-work.test.ts`: 의존 색인의 조회와 캐시 재충전이 부르는 `utils/parsePointerSegments` 횟수를 센다.
   - `blueprint/__tests__/blueprint.owned-inline-path-work.test.ts`: 자식 생산자의 이름 이스케이프 횟수를 `utils/formatSegment` 감싸기로 센다.
-  - `settle/utils/gates/__tests__/getGateBudgetCap.pointer-work.test.ts`: 같은 gate의 예산 분류가 `utils/parsePointerSegments`를 한 번만 부르고 준비된 예산을 재사용함을 센다.
 
-- 다음 차등 프로브 파일은 각자 blueprint, derive, settle 또는 write의 내부 모듈 하나를 문자열 `vi.mock`으로 감싼다. 모듈의 실제 값을 사용해 연산 경계마다 호출, 반환 또는 공유 계측 값을 읽는다.
-  - `__tests__/differential-probe/engine/spySettlement/observeLoadStaticFirstTree.ts`: 정적 최초 로드 진입을 센다.
-  - `__tests__/differential-probe/engine/spySettlement/observeLoadFixedFirstTree.ts`: 고정 최초 로드 진입을 센다.
-  - `__tests__/differential-probe/engine/spySettlement/observeFinishSettlement.ts`: 정착의 스칼라 표시와 적용된 파생 라운드를 읽는다.
-  - `__tests__/differential-probe/engine/spySettlement/observeSelectLiteralTableChildren.ts`: 리터럴 표 선택 진입을 센다.
-  - `__tests__/differential-probe/engine/spySettlement/observeSelectPredicateTableChildren.ts`: 술어 표 선택 진입을 센다.
-  - `__tests__/differential-probe/engine/spySettlement/observeKeepsHostKeys.ts`: 분배에서 호스트 키 보존 판정의 반환값을 읽는다.
-  - `__tests__/differential-probe/engine/spySettlement/observeStaticSpec.ts`: 정적 입력 해석과 값 비교의 호출 순서를 읽는다.
-  - `__tests__/differential-probe/engine/spySettlement/observePrepareSourcePruner.ts`: 원본 정리 준비가 반환하는 함수를 읽는다.
-  - `__tests__/differential-probe/engine/spySettlement/observeDispatchSetValue.ts`: 가상 노드의 공개 값 쓰기 진입을 센다.
-  - `__tests__/differential-probe/engine/spySettlement/observeEvaluateDeriveRound.ts`: 실제로 평가한 파생 라운드를 센다.
-  - `__tests__/differential-probe/engine/spySettlement/observePrepareArrayAppend.ts`: 한 칸 추가의 정적 계획 반환을 읽는다.
-  - `__tests__/differential-probe/engine/spySettlement/observeApplyArraySplice.ts`: 배열 splice 적용 진입을 센다.
-  - `__tests__/differential-probe/engine/spySettlement/observeCompileBlueprintExpressions.ts`: 작성된 식의 스키마 경로별 실행을 센다.
-  - `__tests__/differential-probe/engine/spySettlement/observeCreateGatePredicate.ts`: 새로 실행한 gate 술어의 횟수를 센다.
-  - `__tests__/differential-probe/engine/spySettlement/observeEvaluateGate.ts`: 술어가 재실행되지 않는 gate 메모 적중을 읽는다.
-  - `__tests__/differential-probe/engine/spySettlement/observeEvaluateInjectTo.ts`: 함수 주입의 스키마 경로와 소스별 실행을 센다.
-  - `__tests__/differential-probe/engine/spySettlement/observeGateWheelEvaluation.ts`: gate wheel의 건너뛴 횟수를 읽는다.
-  - `__tests__/differential-probe/engine/spySettlement/observePruneInactiveSources.ts`: 원본 정리 준비가 반환한 함수와 실제 정리 함수의 동일성을 비교한다.
+- 차등 프로브의 `__tests__/differential-probe/engine/spySettlement.ts`는 settle의 내부 함수 셋(`solve/utils/selection/evaluateCondition`, `solve/utils/derived/evaluateDerived`, `react/utils/injects/invokeInject`)을 `vi.spyOn`으로 감싸 실제 값을 돌려주면서 연산마다 선언 평가 수와 핸들러 호출 경로를 센다. 세 함수는 settle index로 나가지 않으므로 프로브가 내부 파일을 직접 import합니다.
 
 ## Acceptance Criteria
 
@@ -136,7 +112,7 @@ AuthoredSchema의 options는 알려진 옵션 형에 소비자 Options 제네릭
 
 ### engine-entry — 조합 경계는 구현을 복제하지 않습니다
 
-필요한 이름만 명명 재수출하며 내부 helpers와 시험·벤치 모드가 패키지 표면으로 새지 않습니다. 내부 모드의 검증은 실제 존재하는 선택·술어·바퀴·파생 경로를 대상으로 하며 슬롯 보존을 끄는 별도 원본 모델을 가정하지 않습니다.
+필요한 이름만 명명 재수출하며 내부 helpers와 시험·벤치 모드가 패키지 표면으로 새지 않습니다. 시험의 엔진 모드 스위치(`__tests__/fixtures/engineModes.ts`)는 제품 코드가 읽지 않는 시험 자료이며, 설정하면 파생 저장소만 교체합니다.
 
 ## Boundary Exemptions
 

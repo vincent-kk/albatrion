@@ -7,7 +7,7 @@ import { bundleTests, renderTests } from './vitest.projectFiles';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
-/** Shadow wheel, verify table and derive shadow checks over the unit and render suites. */
+/** The unit and render suites rerun under the test mode switches of the derive shadow setup file; no product code reads those switches. */
 export default defineConfig({
   resolve: {
     alias: {
