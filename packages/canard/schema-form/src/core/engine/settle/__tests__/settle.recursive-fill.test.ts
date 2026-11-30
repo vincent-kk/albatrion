@@ -7,12 +7,12 @@ import {
 } from '@/schema-form/core/engine/types/value';
 
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
-import { arrangeFieldNodeItems } from '../arrangeFieldNodeItems';
-import { writeSettlementFixture as writeFieldNode } from './fixtures/writeSettlementFixture';
+import { settleFieldNodeItems } from '../entries';
 import * as calculation from '../utils/compute/computeNode';
 import * as independentDefaults from '../utils/compute/utils/hasIndependentLeafDefaults';
 import * as descendants from '../utils/transition/collectFillDescendants';
 import * as transitionCap from '../utils/transition/getTransitionCap';
+import { writeSettlementFixture as writeFieldNode } from './fixtures/writeSettlementFixture';
 
 /** Load through the generic path used as the static-first-load oracle. */
 const loadGeneric = (
@@ -60,7 +60,7 @@ describe('92C-01 원본 없는 재귀 사슬', () => {
       { id: 'root', children: [] },
     );
     expect(
-      arrangeFieldNodeItems(root.__childrenByName__!.children, {
+      settleFieldNodeItems(root.__childrenByName__!.children, {
         kind: 'push',
         value: undefined,
       }),

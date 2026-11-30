@@ -6,10 +6,12 @@ import { createTestTree } from '../../__tests__/fixtures/createTestTree';
 import { FieldNodeWriteKind, WriteOption } from '../../types/value';
 import { getHostDerived } from '../../utils/cache/derivedRecords';
 import { engineModes } from '../../utils/cache/engineModes';
+import { settleFieldNodeMount } from '../entries';
 import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount/loadFieldNodeAtMount';
 import * as reuser from '../utils/compute/childSelection/utils/createStaticEntryReuser';
 import * as childLists from '../utils/structure/isSameChildList';
 import { writeFieldNode } from '../utils/write/writeFieldNode';
+import { writeSettlementFixture } from './fixtures/writeSettlementFixture';
 
 const selectionMode = engineModes.gateSelection;
 afterEach(() => {
@@ -125,8 +127,8 @@ it('publishes ordinary shapes in numeric-key order with reserved static names', 
       },
     ],
   });
-  loadFieldNodeAtMount(root, {}, WriteOption.Overwrite);
-  writeFieldNode(
+  settleFieldNodeMount(root, {}, WriteOption.Overwrite);
+  writeSettlementFixture(
     root.__childrenByName__!.kind,
     true,
     FieldNodeWriteKind.Input,
@@ -135,7 +137,7 @@ it('publishes ordinary shapes in numeric-key order with reserved static names', 
   const childrenByName = root.__childrenByName__!;
   const names = Object.keys(childrenByName);
   const children = [...root.children!];
-  writeFieldNode(
+  writeSettlementFixture(
     root.__childrenByName__!.kind,
     false,
     FieldNodeWriteKind.Input,

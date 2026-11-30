@@ -2,7 +2,7 @@ import { expect, it, vi } from 'vitest';
 
 import { createDispatchTree } from '../../__tests__/fixtures/createDispatchTree';
 import { dispatchMount, dispatchSetValue } from '../../write';
-import { readFieldNodeInactiveValues } from '../utils/detached/readFieldNodeInactiveValues';
+import { readFieldNodeInactiveValues } from '../publish';
 import * as policy from '../utils/slots/readSlotExitPolicy';
 import { getDispatchNode } from './fixtures/getDispatchNode';
 

@@ -6,6 +6,7 @@ import { FieldNodeEventType } from '../../record';
 import { FieldNodeWriteKind, WriteOption } from '../../types/value';
 import * as declarationKeys from '../../utils/controls/getCommittedDeclarationKey';
 import { dispatchMount, dispatchSetValue } from '../../write';
+import { settleFieldNodeMount } from '../entries';
 import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount/loadFieldNodeAtMount';
 import { markCommitDeliveries } from '../utils/commit/markCommitDeliveries';
 import * as requiredChildren from '../utils/commit/utils/getRequiredChildren';
@@ -14,8 +15,8 @@ import { getSettlementScratch } from '../utils/scratch/getSettlementScratch';
 import { releaseSettlementScratch } from '../utils/scratch/releaseSettlementScratch';
 import { createSettlementContext } from '../utils/settlement/createSettlementContext';
 import { readDefault } from '../utils/transition/readDefault';
-import { writeFieldNode } from '../utils/write/writeFieldNode';
 import { countOperationVisits } from './fixtures/countOperationVisits';
+import { writeSettlementFixture } from './fixtures/writeSettlementFixture';
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -95,10 +96,10 @@ it('updates existing required flags when branch required identities differ', () 
       required: kind ? ['shared'] : [],
     })),
   });
-  loadFieldNodeAtMount(root, {}, WriteOption.Overwrite);
+  settleFieldNodeMount(root, {}, WriteOption.Overwrite);
   const shared = root.__childrenByName__!.shared;
   expect(shared.isRequired).toBe(false);
-  writeFieldNode(
+  writeSettlementFixture(
     root.__childrenByName__!.kind,
     true,
     FieldNodeWriteKind.Input,
@@ -106,7 +107,7 @@ it('updates existing required flags when branch required identities differ', () 
   );
   expect(root.__childrenByName__!.shared).toBe(shared);
   expect(shared.isRequired).toBe(true);
-  writeFieldNode(
+  writeSettlementFixture(
     root.__childrenByName__!.kind,
     false,
     FieldNodeWriteKind.Input,
@@ -125,9 +126,9 @@ it('sets required on newly entering children when the required array is retained
       properties: { [kind ? 'b' : 'a']: { type: 'string' } },
     })),
   });
-  loadFieldNodeAtMount(root, {}, WriteOption.Overwrite);
+  settleFieldNodeMount(root, {}, WriteOption.Overwrite);
   expect(root.__childrenByName__!.a.isRequired).toBe(true);
-  writeFieldNode(
+  writeSettlementFixture(
     root.__childrenByName__!.kind,
     true,
     FieldNodeWriteKind.Input,

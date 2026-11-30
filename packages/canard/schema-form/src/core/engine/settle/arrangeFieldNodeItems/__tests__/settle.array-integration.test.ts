@@ -14,13 +14,14 @@ import {
 import { FormErrorCode, SchemaFormError } from '@/schema-form/errors';
 
 import { createTestTree } from '../../../__tests__/fixtures/createTestTree';
+import { writeSettlementFixture } from '../../__tests__/fixtures/writeSettlementFixture';
+import { settleFieldNodeItems } from '../../entries';
 import { markCommitDeliveries } from '../../utils/commit/markCommitDeliveries';
 import { getSettlementScratch } from '../../utils/scratch/getSettlementScratch';
 import { releaseSettlementScratch } from '../../utils/scratch/releaseSettlementScratch';
 import { createSettlementContext } from '../../utils/settlement/createSettlementContext';
 import { prunePerishedPaths } from '../../utils/transition/prunePerishedPaths';
 import { writeFieldNode } from '../../utils/write/writeFieldNode';
-import { arrangeFieldNodeItems } from '../arrangeFieldNodeItems';
 import { rekeyArrayRuntimePaths } from '../utils/rekey/rekeyArrayRuntimePaths';
 
 // filid:contract settle-array-integration
@@ -51,7 +52,7 @@ describe('array integration runtime stores', () => {
     });
     let caught: unknown;
     try {
-      writeFieldNode(
+      writeSettlementFixture(
         root,
         { a: 0, list: [1, 2] },
         FieldNodeWriteKind.CallerReplace,
@@ -133,7 +134,7 @@ describe('array integration runtime stores', () => {
           properties: { n: { type: 'number' } },
         },
       });
-      writeFieldNode(
+      writeSettlementFixture(
         root,
         [{ n: 1 }, { n: 2 }],
         FieldNodeWriteKind.CallerReplace,
@@ -151,7 +152,7 @@ describe('array integration runtime stores', () => {
       }
       publishGlobalStateDeltas(root, deltas);
       expect(root.runtime.globalState).toEqual({ touched: true, edited: true });
-      arrangeFieldNodeItems(
+      settleFieldNodeItems(
         root,
         kind === 'pop' ? { kind } : { kind, index: 0 },
       );
@@ -169,7 +170,7 @@ describe('array integration runtime stores', () => {
         properties: { n: { type: 'number', controls: { watch: ['.'] } } },
       },
     });
-    writeFieldNode(
+    writeSettlementFixture(
       root,
       [{ n: 1 }],
       FieldNodeWriteKind.CallerReplace,
@@ -195,7 +196,7 @@ describe('array integration runtime stores', () => {
       node.__pendingDelivery__ = { type: 1 };
     }
     expect(runtime.deliveryWatchIndex?.allNodes.has(leaf)).toBe(true);
-    arrangeFieldNodeItems(root, { kind: 'clear' });
+    settleFieldNodeItems(root, { kind: 'clear' });
     for (const node of [item, leaf]) {
       expect(node.__deliveryChanges__).toBe(0);
       expect(node.__deliveryPreviousState__).toBeUndefined();
@@ -274,7 +275,7 @@ describe('array integration runtime stores', () => {
     });
     let caught: unknown;
     try {
-      writeFieldNode(
+      writeSettlementFixture(
         root,
         [1, 2, 3],
         FieldNodeWriteKind.CallerReplace,

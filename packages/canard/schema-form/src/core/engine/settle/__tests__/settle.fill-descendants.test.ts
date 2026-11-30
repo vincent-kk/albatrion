@@ -7,9 +7,9 @@ import {
 } from '@/schema-form/core/engine/types/value';
 
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
-import { arrangeFieldNodeItems } from '../arrangeFieldNodeItems';
-import { writeSettlementFixture as writeFieldNode } from './fixtures/writeSettlementFixture';
+import { settleFieldNodeItems } from '../entries';
 import * as independentDefaults from '../utils/compute/utils/hasIndependentLeafDefaults';
+import { writeSettlementFixture as writeFieldNode } from './fixtures/writeSettlementFixture';
 
 /** Load through the generic path used as the static-first-load oracle. */
 const loadGeneric = (
@@ -117,7 +117,7 @@ describe('90C-01 같은 전이 라운드의 호스트 채움 자손', () => {
     ]);
     const first = root.children![0];
     expect(
-      arrangeFieldNodeItems(root, { kind: 'push', value: { value: 4 } }),
+      settleFieldNodeItems(root, { kind: 'push', value: { value: 4 } }),
     ).toBe(2);
     expect(root.children![0]).toBe(first);
     expect(root.__outputValue__).toEqual([

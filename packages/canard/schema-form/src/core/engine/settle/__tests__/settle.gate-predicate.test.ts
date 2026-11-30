@@ -11,6 +11,7 @@ import type { PlainNode } from '../../__tests__/fixtures/createPlainNode';
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
 import * as compiler from '../../blueprint/compileBlueprintExpressions/createDynamicFunction';
 import { engineModes } from '../../utils/cache/engineModes';
+import { settleFieldNodeMount } from '../entries';
 import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount/loadFieldNodeAtMount';
 import type { SettlementContext } from '../types/settlement';
 import { getDirectChildSelectionPlan } from '../utils/compute/childSelection/getDirectChildSelectionPlan';
@@ -22,6 +23,7 @@ import { getGateRegistry } from '../utils/gates/getGateRegistry';
 import { getIfGateReadNames } from '../utils/gates/predicates/getIfGateReadNames';
 import { writeFieldNode } from '../utils/write/writeFieldNode';
 import { createGatePredicateSchema } from './fixtures/createGatePredicateSchema';
+import { writeSettlementFixture } from './fixtures/writeSettlementFixture';
 
 /** Modes are test-owned; restore before another tree is analyzed. */
 const modes = {
@@ -441,10 +443,10 @@ describe('unified gate predicates', () => {
       createGatePredicateSchema('if', 2),
       validator,
     );
-    loadFieldNodeAtMount(root, undefined, WriteOption.Overwrite);
+    settleFieldNodeMount(root, undefined, WriteOption.Overwrite);
     let failure: unknown;
     try {
-      writeFieldNode(
+      writeSettlementFixture(
         root.__childrenByName__!.kind,
         'tag_1',
         FieldNodeWriteKind.Input,

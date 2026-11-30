@@ -3,10 +3,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
 import { FieldNodeWriteKind, WriteOption } from '../../types/value';
 import { getBlueprintNodeIdentity } from '../../utils/nodeIdentity/getBlueprintNodeIdentity';
+import { settleFieldNodeMount } from '../entries';
 import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount/loadFieldNodeAtMount';
 import * as selection from '../utils/compute/childSelection/selectChildren';
 import { writeFieldNode } from '../utils/write/writeFieldNode';
 import { createUnionFoldTree } from './fixtures/createUnionFoldTree';
+import { writeSettlementFixture } from './fixtures/writeSettlementFixture';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -83,7 +85,7 @@ describe('same-name union fold selection', () => {
   it('mounts only the later fold without exhausting the host wheel', () => {
     const { root, blueprint } = createUnionFoldTree();
     expect(() =>
-      loadFieldNodeAtMount(
+      settleFieldNodeMount(
         root,
         { left: false, right: true, shared: true },
         WriteOption.Overwrite,
@@ -109,14 +111,14 @@ describe('same-name union fold selection', () => {
     'converges on an exclusive $from → $to switch and back',
     ({ from, to, value, index }) => {
       const { root, blueprint } = createUnionFoldTree();
-      loadFieldNodeAtMount(
+      settleFieldNodeMount(
         root,
         { [from]: true, [to]: false, shared: value },
         WriteOption.Overwrite,
       );
       const original = root.__childrenByName__!.shared;
       expect(() =>
-        writeFieldNode(
+        writeSettlementFixture(
           root,
           { [from]: false, [to]: true },
           FieldNodeWriteKind.CallerPartial,
@@ -132,7 +134,7 @@ describe('same-name union fold selection', () => {
       expect(root.__childrenByName__?.shared).toBe(original);
       expect(root.runtime.diagnostics.status).toBe('stable');
       expect(() =>
-        writeFieldNode(
+        writeSettlementFixture(
           root,
           { [from]: true, [to]: false },
           FieldNodeWriteKind.CallerPartial,
@@ -148,7 +150,7 @@ describe('same-name union fold selection', () => {
 
   it('FRAGMENT-049 keeps the field when its active type lists intersect', () => {
     const { root, blueprint } = createUnionFoldTree();
-    loadFieldNodeAtMount(
+    settleFieldNodeMount(
       root,
       { left: false, right: true, shared: true },
       WriteOption.Overwrite,
@@ -156,7 +158,7 @@ describe('same-name union fold selection', () => {
     const later = root.__childrenByName__!.shared;
     let conflict: unknown;
     try {
-      writeFieldNode(
+      writeSettlementFixture(
         root,
         { left: true },
         FieldNodeWriteKind.CallerPartial,

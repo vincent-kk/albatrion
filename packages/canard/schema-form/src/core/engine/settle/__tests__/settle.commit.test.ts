@@ -7,11 +7,13 @@ import {
 } from '@/schema-form/core/engine/types/value';
 
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
+import { settleFieldNodeMount } from '../entries';
 import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount/loadFieldNodeAtMount';
 import * as slotValues from '../utils/slots/collectHostSlotValues';
 import { writeFieldNode } from '../utils/write/writeFieldNode';
 import { readInactiveValuesAt } from './fixtures/readInactiveValuesAt';
 import { hasRetainedSlotOwnSource } from './fixtures/readRetainedSlotSource';
+import { writeSettlementFixture } from './fixtures/writeSettlementFixture';
 
 // filid:contract settle-write-commit
 describe('settle commit', () => {
@@ -26,7 +28,7 @@ describe('settle commit', () => {
         value: { type: ['string', 'boolean'], default: 0 },
       },
     });
-    loadFieldNodeAtMount(root, {}, WriteOption.Overwrite);
+    settleFieldNodeMount(root, {}, WriteOption.Overwrite);
     expect(root.__childrenByName__?.value?.source).toBe(0);
     expect(root.runtime.misfitRecords).toEqual([
       expect.objectContaining({
@@ -44,7 +46,7 @@ describe('settle commit', () => {
         value: { type: ['string', 'boolean'], default: 1 },
       },
     });
-    loadFieldNodeAtMount(root, { value: 0 }, WriteOption.Overwrite);
+    settleFieldNodeMount(root, { value: 0 }, WriteOption.Overwrite);
     expect(root.__childrenByName__?.value?.source).toBe(0);
     expect(root.runtime.misfitRecords).toEqual([
       expect.objectContaining({
@@ -65,7 +67,7 @@ describe('settle commit', () => {
         z: { type: 'string' },
       },
     });
-    writeFieldNode(
+    writeSettlementFixture(
       root,
       { x: 1, b: 'B', a: 'A', z: 'Z' },
       FieldNodeWriteKind.CallerReplace,
@@ -85,7 +87,7 @@ describe('settle commit', () => {
         b: { type: 'string' },
       },
     });
-    writeFieldNode(
+    writeSettlementFixture(
       root,
       { a: 'A', b: 'B' },
       FieldNodeWriteKind.CallerReplace,
@@ -96,7 +98,7 @@ describe('settle commit', () => {
     Reflect.deleteProperty(root.__value__, 'a');
     Reflect.set(root.__value__, 'a', 'edited');
     Reflect.set(root.__value__, 'ghost', true);
-    writeFieldNode(
+    writeSettlementFixture(
       root.__childrenByName__!.a,
       'A2',
       FieldNodeWriteKind.Input,
@@ -121,14 +123,14 @@ describe('settle commit', () => {
         },
       ],
     });
-    writeFieldNode(
+    writeSettlementFixture(
       root,
       { flag: false, a: 'A', b: 'B' },
       FieldNodeWriteKind.CallerReplace,
       WriteOption.Overwrite,
     );
     expect(Object.keys(root.__outputValue__!)).toEqual(['flag', 'a', 'b']);
-    writeFieldNode(
+    writeSettlementFixture(
       root.__childrenByName__!.flag,
       true,
       FieldNodeWriteKind.Input,
@@ -145,7 +147,7 @@ describe('settle commit', () => {
         kept: { type: 'object', options: { omitEmpty: false } },
       },
     });
-    writeFieldNode(
+    writeSettlementFixture(
       root,
       { hidden: {}, kept: {} },
       FieldNodeWriteKind.CallerReplace,
@@ -153,7 +155,7 @@ describe('settle commit', () => {
     );
     expect(root.__outputValue__).toEqual({ kept: {} });
     const empty = createTestTree({ type: 'object' }).root;
-    writeFieldNode(
+    writeSettlementFixture(
       empty,
       {},
       FieldNodeWriteKind.CallerReplace,
@@ -169,7 +171,7 @@ describe('settle commit', () => {
         constructor: { type: 'string' },
       },
     });
-    writeFieldNode(
+    writeSettlementFixture(
       root,
       {},
       FieldNodeWriteKind.CallerReplace,
@@ -178,7 +180,7 @@ describe('settle commit', () => {
     expect(
       root.children?.find((child) => child.name === 'constructor')?.source,
     ).toBeUndefined();
-    writeFieldNode(
+    writeSettlementFixture(
       root,
       { constructor: 'own' },
       FieldNodeWriteKind.CallerReplace,
@@ -196,7 +198,7 @@ describe('settle commit', () => {
         amount: { type: 'number' },
       },
     });
-    writeFieldNode(
+    writeSettlementFixture(
       root,
       { amount: 'bad' },
       FieldNodeWriteKind.CallerReplace,
@@ -216,14 +218,14 @@ describe('settle commit', () => {
         source: 'callerReplace',
       }),
     ]);
-    writeFieldNode(
+    writeSettlementFixture(
       root.__childrenByName__!.amount,
       2,
       FieldNodeWriteKind.Input,
       WriteOption.Overwrite,
     );
     expect(root.runtime.misfitPaths.size).toBe(0);
-    writeFieldNode(
+    writeSettlementFixture(
       root.__childrenByName__!.amount,
       'bad',
       FieldNodeWriteKind.Input,
@@ -243,14 +245,14 @@ describe('settle commit', () => {
       if: { properties: { enabled: { const: true } }, required: ['enabled'] },
       then: { properties: { value: { type: 'string' } } },
     });
-    writeFieldNode(
+    writeSettlementFixture(
       root,
       { enabled: false, value: 7 },
       FieldNodeWriteKind.CallerReplace,
       WriteOption.Overwrite,
     );
     expect(root.runtime.misfitPaths.size).toBe(0);
-    writeFieldNode(
+    writeSettlementFixture(
       root.__childrenByName__!.enabled,
       true,
       FieldNodeWriteKind.Input,
@@ -275,7 +277,7 @@ describe('settle commit', () => {
 
   it('VALUE-037 records every admissible scalar conversion as ambiguous candidates', () => {
     const { root } = createTestTree({ type: ['string', 'boolean'] });
-    writeFieldNode(
+    writeSettlementFixture(
       root,
       1,
       FieldNodeWriteKind.CallerReplace,
@@ -296,13 +298,13 @@ describe('settle commit', () => {
         b: { type: 'string' },
       },
     });
-    writeFieldNode(
+    writeSettlementFixture(
       root,
       { a: 'old', b: 'same' },
       FieldNodeWriteKind.CallerReplace,
       WriteOption.Overwrite,
     );
-    writeFieldNode(
+    writeSettlementFixture(
       root,
       { a: 'new', b: 'same' },
       FieldNodeWriteKind.CallerReplace,
@@ -311,7 +313,7 @@ describe('settle commit', () => {
     expect([...root.runtime.refreshTargets!]).toEqual(['/a']);
     expect(root.runtime.commitNumber).toBe(2);
     const revision = root.__childrenByName__!.a.__revisionLedger__;
-    writeFieldNode(
+    writeSettlementFixture(
       root,
       root.__outputValue__,
       FieldNodeWriteKind.CallerReplace,
@@ -328,20 +330,20 @@ describe('settle commit', () => {
         a: { type: 'string' },
       },
     });
-    writeFieldNode(
+    writeSettlementFixture(
       root,
       { a: 'old' },
       FieldNodeWriteKind.CallerReplace,
       WriteOption.Overwrite,
     );
-    writeFieldNode(
+    writeSettlementFixture(
       root.__childrenByName__!.a,
       'caller',
       FieldNodeWriteKind.CallerReplace,
       WriteOption.Overwrite,
     );
     expect([...root.runtime.refreshTargets!]).toEqual(['/a']);
-    writeFieldNode(
+    writeSettlementFixture(
       root.__childrenByName__!.a,
       'typed',
       FieldNodeWriteKind.Input,
@@ -358,13 +360,13 @@ describe('settle commit', () => {
         secret: { type: 'string', controls: { active: '../flag' } },
       },
     });
-    writeFieldNode(
+    writeSettlementFixture(
       root,
       { flag: true, secret: 'held' },
       FieldNodeWriteKind.CallerReplace,
       WriteOption.Overwrite,
     );
-    writeFieldNode(
+    writeSettlementFixture(
       root.__childrenByName__!.flag,
       false,
       FieldNodeWriteKind.Input,
@@ -384,7 +386,7 @@ describe('settle commit', () => {
         secret: { type: 'string', controls: { active: '../flag' } },
       },
     });
-    writeFieldNode(
+    writeSettlementFixture(
       root,
       { flag: false, secret: 'latent' },
       FieldNodeWriteKind.CallerReplace,
@@ -411,7 +413,7 @@ describe('settle commit', () => {
         },
       },
     });
-    loadFieldNodeAtMount(
+    settleFieldNodeMount(
       root,
       {
         flag: true,
@@ -422,7 +424,7 @@ describe('settle commit', () => {
       },
       WriteOption.Overwrite,
     );
-    writeFieldNode(
+    writeSettlementFixture(
       root.__childrenByName__!.flag,
       false,
       FieldNodeWriteKind.Input,
@@ -451,14 +453,14 @@ describe('settle commit', () => {
     } as const;
     const source = { flag: false, group: { leaf: 'a', deep: { x: 1 } } };
     const initial = createTestTree(schema).root;
-    loadFieldNodeAtMount(initial, source, WriteOption.Overwrite);
+    settleFieldNodeMount(initial, source, WriteOption.Overwrite);
     const exited = createTestTree(schema).root;
-    loadFieldNodeAtMount(
+    settleFieldNodeMount(
       exited,
       { ...source, flag: true },
       WriteOption.Overwrite,
     );
-    writeFieldNode(
+    writeSettlementFixture(
       exited.__childrenByName__!.flag,
       false,
       FieldNodeWriteKind.Input,
@@ -470,7 +472,7 @@ describe('settle commit', () => {
     ];
     expect(readInactiveValuesAt(initial, '')).toEqual(expected);
     expect(readInactiveValuesAt(exited, '')).toEqual(expected);
-    writeFieldNode(
+    writeSettlementFixture(
       initial.__childrenByName__!.flag,
       true,
       FieldNodeWriteKind.Input,
@@ -508,12 +510,12 @@ describe('settle commit', () => {
         },
       ],
     });
-    loadFieldNodeAtMount(
+    settleFieldNodeMount(
       root,
       { kind: 'a', group: { leaf: 'kept' } },
       WriteOption.Overwrite,
     );
-    writeFieldNode(
+    writeSettlementFixture(
       root.__childrenByName__!.kind,
       'b',
       FieldNodeWriteKind.Input,
@@ -524,7 +526,7 @@ describe('settle commit', () => {
     expect(readInactiveValuesAt(root, '')).toEqual([
       { path: '/group/leaf', value: 'kept' },
     ]);
-    writeFieldNode(
+    writeSettlementFixture(
       root.__childrenByName__!.kind,
       'a',
       FieldNodeWriteKind.Input,
@@ -559,7 +561,7 @@ describe('settle commit', () => {
         },
       },
     });
-    loadFieldNodeAtMount(
+    settleFieldNodeMount(
       root,
       { flag: false, group: { sel: 1, field: 'test' } },
       WriteOption.Overwrite,
@@ -589,24 +591,24 @@ describe('settle commit', () => {
         },
       ],
     });
-    loadFieldNodeAtMount(
+    settleFieldNodeMount(
       root,
       { kind: 'a', value: 'hello' },
       WriteOption.Overwrite,
     );
-    writeFieldNode(
+    writeSettlementFixture(
       root.__childrenByName__!.kind,
       'b',
       FieldNodeWriteKind.Input,
       WriteOption.Overwrite,
     );
-    writeFieldNode(
+    writeSettlementFixture(
       root.__childrenByName__!.value,
       3,
       FieldNodeWriteKind.Input,
       WriteOption.Overwrite,
     );
-    writeFieldNode(
+    writeSettlementFixture(
       root.__childrenByName__!.kind,
       'none',
       FieldNodeWriteKind.Input,
@@ -633,32 +635,32 @@ describe('settle commit', () => {
       },
     } as const;
     const { root } = createTestTree(schema);
-    loadFieldNodeAtMount(
+    settleFieldNodeMount(
       root,
       { flag: true, group: { leaf: 'a', deep: { x: 1 } } },
       WriteOption.Overwrite,
     );
     const group = root.__childrenByName__!.group;
-    writeFieldNode(
+    writeSettlementFixture(
       root.__childrenByName__!.flag,
       false,
       FieldNodeWriteKind.Input,
       WriteOption.Overwrite,
     );
-    writeFieldNode(
+    writeSettlementFixture(
       group,
       { leaf: 'z', deep: { x: 9 } },
       FieldNodeWriteKind.CallerReplace,
       WriteOption.Overwrite,
     );
-    writeFieldNode(
+    writeSettlementFixture(
       root.__childrenByName__!.flag,
       false,
       FieldNodeWriteKind.Input,
       WriteOption.Overwrite,
     );
     const initial = createTestTree(schema).root;
-    loadFieldNodeAtMount(
+    settleFieldNodeMount(
       initial,
       { flag: false, group: { leaf: 'a', deep: { x: 1 } } },
       WriteOption.Overwrite,
@@ -671,7 +673,7 @@ describe('settle commit', () => {
     expect(readInactiveValuesAt(root, '')).toEqual(
       readInactiveValuesAt(initial, ''),
     );
-    writeFieldNode(
+    writeSettlementFixture(
       root.__childrenByName__!.flag,
       true,
       FieldNodeWriteKind.Input,
@@ -701,13 +703,13 @@ describe('settle commit', () => {
         },
       },
     });
-    loadFieldNodeAtMount(
+    settleFieldNodeMount(
       root,
       { flag: true, group: { leaf: 'a', deep: { x: 1 } } },
       WriteOption.Overwrite,
     );
     const leaf = root.__childrenByName__!.group.__childrenByName__!.leaf;
-    writeFieldNode(
+    writeSettlementFixture(
       root.__childrenByName__!.flag,
       false,
       FieldNodeWriteKind.Input,
@@ -716,13 +718,13 @@ describe('settle commit', () => {
     const unchangedX = readInactiveValuesAt(root, '')?.find(
       (entry) => entry.path === '/group/deep/x',
     );
-    writeFieldNode(
+    writeSettlementFixture(
       leaf,
       'newer',
       FieldNodeWriteKind.CallerReplace,
       WriteOption.Overwrite,
     );
-    writeFieldNode(
+    writeSettlementFixture(
       root.__childrenByName__!.flag,
       false,
       FieldNodeWriteKind.Input,
@@ -737,7 +739,7 @@ describe('settle commit', () => {
         (entry) => entry.path === '/group/deep/x',
       ),
     ).toBe(unchangedX);
-    writeFieldNode(
+    writeSettlementFixture(
       root.__childrenByName__!.flag,
       true,
       FieldNodeWriteKind.Input,
@@ -761,12 +763,12 @@ describe('settle commit', () => {
         alpha: { type: 'string', controls: { active: '../flag' } },
       },
     });
-    loadFieldNodeAtMount(
+    settleFieldNodeMount(
       root,
       { flag: true, zeta: 'Z', alpha: 'A' },
       WriteOption.Overwrite,
     );
-    writeFieldNode(
+    writeSettlementFixture(
       root.__childrenByName__!.flag,
       false,
       FieldNodeWriteKind.Input,
@@ -826,12 +828,12 @@ describe('settle commit', () => {
         },
       },
     });
-    loadFieldNodeAtMount(
+    settleFieldNodeMount(
       root,
       { flag: true, group: 'wrong' },
       WriteOption.Overwrite,
     );
-    writeFieldNode(
+    writeSettlementFixture(
       root.__childrenByName__!.flag,
       false,
       FieldNodeWriteKind.Input,
@@ -849,14 +851,14 @@ describe('settle commit', () => {
         value: { type: 'number' },
       },
     });
-    writeFieldNode(
+    writeSettlementFixture(
       root,
       { value: 1 },
       FieldNodeWriteKind.CallerReplace,
       WriteOption.Overwrite,
     );
     const effective = root.__childrenByName__!.value.__schema__;
-    writeFieldNode(
+    writeSettlementFixture(
       root.__childrenByName__!.value,
       2,
       FieldNodeWriteKind.Input,
@@ -873,7 +875,7 @@ describe('settle commit', () => {
         value: { type: 'string', controls: { active: '../flag' } },
       },
     });
-    writeFieldNode(
+    writeSettlementFixture(
       root,
       { flag: true, value: 'same' },
       FieldNodeWriteKind.CallerReplace,
@@ -883,7 +885,7 @@ describe('settle commit', () => {
     const value = root.__value__;
     const children = root.children;
     const revision = root.__childrenByName__!.value.__revisionLedger__;
-    writeFieldNode(
+    writeSettlementFixture(
       root,
       outputValue,
       FieldNodeWriteKind.CallerReplace,
@@ -904,7 +906,7 @@ describe('settle commit', () => {
         sibling: { type: 'string' },
       },
     });
-    writeFieldNode(
+    writeSettlementFixture(
       root,
       { amount: NaN, sibling: 'same' },
       FieldNodeWriteKind.CallerReplace,
@@ -914,7 +916,7 @@ describe('settle commit', () => {
     const value = root.__value__;
     const sibling = root.__childrenByName__?.sibling;
     if (!sibling) throw new Error('Expected a sibling after the initial write');
-    writeFieldNode(
+    writeSettlementFixture(
       sibling,
       'same',
       FieldNodeWriteKind.Input,
@@ -931,7 +933,7 @@ describe('settle commit', () => {
       type: 'object',
       options: { terminal: true },
     }).root;
-    writeFieldNode(
+    writeSettlementFixture(
       first,
       { bad: undefined },
       FieldNodeWriteKind.CallerReplace,
@@ -950,7 +952,7 @@ describe('settle commit', () => {
       type: 'object',
       options: { terminal: true },
     }).root;
-    writeFieldNode(
+    writeSettlementFixture(
       second,
       { bad: undefined },
       FieldNodeWriteKind.CallerReplace,

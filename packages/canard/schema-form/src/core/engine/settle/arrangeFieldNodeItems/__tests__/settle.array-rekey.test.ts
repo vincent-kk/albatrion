@@ -9,6 +9,8 @@ import { SchemaFormError } from '@/schema-form/errors';
 import { createTestTree } from '../../../__tests__/fixtures/createTestTree';
 import { readRetainedSlotSource } from '../../__tests__/fixtures/readRetainedSlotSource';
 import { hasRetainedSlotOwnSource } from '../../__tests__/fixtures/readRetainedSlotSource';
+import { writeSettlementFixture } from '../../__tests__/fixtures/writeSettlementFixture';
+import { settleFieldNodeItems } from '../../entries';
 import { getGateRegistry } from '../../utils/gates/getGateRegistry';
 import { writeFieldNode } from '../../utils/write/writeFieldNode';
 import { arrangeFieldNodeItems } from '../arrangeFieldNodeItems';
@@ -69,15 +71,15 @@ describe('array path movement', () => {
       type: 'array',
       items: { type: 'string' },
     });
-    writeFieldNode(
+    writeSettlementFixture(
       root,
       ['a', 'b'],
       FieldNodeWriteKind.CallerReplace,
       WriteOption.Overwrite,
     );
     const popped = root.children![1];
-    expect(arrangeFieldNodeItems(root, { kind: 'pop' })).toBe('b');
-    writeFieldNode(
+    expect(settleFieldNodeItems(root, { kind: 'pop' })).toBe('b');
+    writeSettlementFixture(
       popped,
       'latent',
       FieldNodeWriteKind.CallerReplace,
@@ -85,10 +87,10 @@ describe('array path movement', () => {
     );
     expect(readRetainedSlotSource(root, '/1', 'string')).toBeUndefined();
     const removed = root.children![0];
-    arrangeFieldNodeItems(root, { kind: 'push', value: 'c' });
-    expect(arrangeFieldNodeItems(root, { kind: 'remove', index: 0 })).toBe('a');
+    settleFieldNodeItems(root, { kind: 'push', value: 'c' });
+    expect(settleFieldNodeItems(root, { kind: 'remove', index: 0 })).toBe('a');
     const commit = root.runtime.commitNumber;
-    writeFieldNode(
+    writeSettlementFixture(
       removed,
       'ignored',
       FieldNodeWriteKind.CallerReplace,
@@ -111,23 +113,23 @@ describe('array path movement', () => {
         },
       },
     });
-    writeFieldNode(
+    writeSettlementFixture(
       root,
       { show: true, list: ['a'] },
       FieldNodeWriteKind.CallerReplace,
       WriteOption.Overwrite,
     );
     const former = root.__childrenByName__!.list;
-    writeFieldNode(
+    writeSettlementFixture(
       root.__childrenByName__!.show,
       false,
       FieldNodeWriteKind.CallerReplace,
       WriteOption.Overwrite,
     );
     expect(former.isDetached).toBe(true);
-    expect(arrangeFieldNodeItems(former, { kind: 'push', value: 'b' })).toBe(1);
+    expect(settleFieldNodeItems(former, { kind: 'push', value: 'b' })).toBe(1);
     expect(readRetainedSlotSource(root, '/list', 'array')).toEqual(['a']);
-    writeFieldNode(
+    writeSettlementFixture(
       root.__childrenByName__!.show,
       true,
       FieldNodeWriteKind.CallerReplace,
@@ -135,7 +137,7 @@ describe('array path movement', () => {
     );
     expect(root.__childrenByName__!.list.__value__).toEqual(['a']);
     const commit = root.runtime.commitNumber;
-    arrangeFieldNodeItems(former, { kind: 'push', value: 'ignored' });
+    settleFieldNodeItems(former, { kind: 'push', value: 'ignored' });
     expect(root.runtime.commitNumber).toBe(commit);
     expect(root.__childrenByName__!.list.__value__).toEqual(['a']);
   });
@@ -164,7 +166,7 @@ describe('array path movement', () => {
     });
     let caught: unknown;
     try {
-      writeFieldNode(
+      writeSettlementFixture(
         root,
         { a: 0 },
         FieldNodeWriteKind.CallerReplace,
@@ -181,7 +183,7 @@ describe('array path movement', () => {
     const spent = host.__nextItemKey__;
     expect(spent).toBeGreaterThan(0);
     root.runtime.disableAutomaticWrites = true;
-    arrangeFieldNodeItems(host, { kind: 'push', value: 'caller' });
+    settleFieldNodeItems(host, { kind: 'push', value: 'caller' });
     expect(host.children![0].__itemKey__).toBe(spent);
     expect(host.__nextItemKey__).toBeGreaterThan(spent);
   });

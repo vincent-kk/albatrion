@@ -18,10 +18,10 @@ import { FormErrorCode } from '@/schema-form/errors';
 import type { PlainNode } from '../../__tests__/fixtures/createPlainNode';
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
 import * as records from '../../record';
-import { arrangeFieldNodeItems } from '../arrangeFieldNodeItems';
+import { settleFieldNodeItems } from '../entries';
 import * as ids from '../utils/compute/childSelection/staticIds';
-import { writeFieldNode } from '../utils/write/writeFieldNode';
 import { compareArraySelection } from './fixtures/compareArraySelection';
+import { writeSettlementFixture } from './fixtures/writeSettlementFixture';
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -355,7 +355,7 @@ describe('static array selection matches the full route', () => {
         properties: { value: { type: 'number' } },
       },
     });
-    writeFieldNode(
+    writeSettlementFixture(
       root,
       Array.from({ length: 100 }, (_, value) => ({ value })),
       FieldNodeWriteKind.CallerReplace,
@@ -364,7 +364,7 @@ describe('static array selection matches the full route', () => {
     const prefix = [...(root.children ?? [])];
     const capture = vi.spyOn(records, 'captureFieldNodeChange');
     visits.length = 0;
-    arrangeFieldNodeItems(root, { kind: 'push', value: { value: 100 } });
+    settleFieldNodeItems(root, { kind: 'push', value: { value: 100 } });
     for (const child of prefix) {
       expect(
         capture.mock.calls.filter(
@@ -381,7 +381,7 @@ describe('static array selection matches the full route', () => {
     expect(visits.filter((path) => path === '/100/value')).toHaveLength(1);
     capture.mockClear();
     visits.length = 0;
-    arrangeFieldNodeItems(root, { kind: 'remove', index: 100 });
+    settleFieldNodeItems(root, { kind: 'remove', index: 100 });
     expect(
       capture.mock.calls.filter(
         ([node, field]) =>
