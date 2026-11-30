@@ -32,7 +32,10 @@ export type BudgetFailure =
       /** The first changed evaluation that exceeds a loop member's allowance. */
       readonly kind: 'loop';
       /** Members of the exhausted component in authored order. */
-      readonly members: readonly RuleInstance[];
+      readonly members: readonly (RuleInstance & {
+        /** Bound address even if the diagnostic sweep leaves this occurrence inactive. */
+        readonly dataPath: string;
+      })[];
     }
   | {
       /** The first expansion that exceeds an array occurrence's allowance. */

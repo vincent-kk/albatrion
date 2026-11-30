@@ -1,4 +1,5 @@
-import type { InstanceId, RuleInstance } from '../../../types/address';
+import type { InstanceId } from '../../../types/address';
+import type { BudgetFailure } from '../../../types/settlementFailure';
 import type { Equation } from '../../types/equation';
 
 /**
@@ -10,7 +11,7 @@ import type { Equation } from '../../types/equation';
 export const collectExhaustedMembers = (
   equations: readonly Equation[],
   instances: ReadonlyMap<string, InstanceId>,
-): RuleInstance[] =>
+): Extract<BudgetFailure, { kind: 'loop' }>['members'] =>
   equations.flatMap((equation) => {
     const pointer =
       equation.kind === 'gate' ? equation.rule.host : equation.rule.pointer;
@@ -21,5 +22,5 @@ export const collectExhaustedMembers = (
     const instance = instances.get(pointer);
     return instance === undefined
       ? []
-      : [{ instance, declaration: schemaPath, schemaPath }];
+      : [{ instance, declaration: schemaPath, schemaPath, dataPath: pointer }];
   });

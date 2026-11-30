@@ -17,6 +17,11 @@ export function readBudgetParticipants(
   readonly path: string | undefined;
   readonly schemaPath: string;
 }[] {
+  if (failure.kind === 'loop')
+    return failure.members.map(({ dataPath, schemaPath }) => ({
+      path: dataPath,
+      schemaPath,
+    }));
   const members: readonly (RuleInstance & { materializedPath?: FieldPath })[] =
     failure.kind === 'arrayExpansion' ? [failure.formula] : failure.members;
   return members.map((member) => {

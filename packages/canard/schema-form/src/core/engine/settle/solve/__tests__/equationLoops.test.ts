@@ -63,3 +63,21 @@ it('discovers the declarations of positions created by a computed array', () => 
   expect(actual.view.output).toEqual(reference.readings.get('')?.output);
   expect(actual.lineageAdvances).toHaveLength(reference.state.nextInstance);
 });
+
+it('names an exhausted condition even when its field is absent in the diagnostic', () => {
+  const schema = {
+    type: 'object',
+    properties: {
+      x: { type: 'string', controls: { active: '../x === undefined' } },
+    },
+  };
+  const value = { x: 'D' };
+  const reference = step(schema, undefined, { kind: 'load', value });
+  const actual = solve(makeSolveInput(schema, value));
+  if (actual.kind !== 'budget' || actual.failure.kind !== 'loop')
+    throw Error('Expected an unstable condition');
+  expect(reference.error?.kind).toBe('solve');
+  expect(actual.failure.members.map(({ dataPath }) => dataPath)).toEqual(
+    reference.error?.members.map(({ path }) => path),
+  );
+});
