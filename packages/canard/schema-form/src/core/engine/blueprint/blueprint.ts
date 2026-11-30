@@ -15,6 +15,7 @@ import { markCandidateDescendants } from './utils/features/markCandidateDescenda
 import { markInactiveValueNodes } from './utils/features/markInactiveValueNodes';
 import { markKeepDescendants } from './utils/features/markKeepDescendants';
 import { validateChildTargets } from './validateChildTargets';
+import { validateShape } from './validateShape';
 
 /** Shared options for a build without injected predicates, collector, or cache. */
 const DEFAULT_BLUEPRINT_OPTIONS: BlueprintOptions = {};
@@ -82,6 +83,7 @@ export const blueprint = (
     ],
     $.Root,
   );
+  if (context.hasTemplateRecursion) validateShape(context);
   if (context.hasChildTargets) validateChildTargets(context);
   markCandidateDescendants(context.nodes);
   markKeepDescendants(context.nodes);
