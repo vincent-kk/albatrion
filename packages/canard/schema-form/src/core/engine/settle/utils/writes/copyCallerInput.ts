@@ -9,7 +9,7 @@ interface CopyFrame {
   readonly source: object;
   /** Plain copy receiving the read values. */
   readonly copy: object;
-  /** Keys in the order the write recognizes them, each with the template of its child. */
+  /** Keys in the order the write recognizes them, each with all its child templates. */
   readonly keys: ReturnType<typeof readInputKeyOrder>;
   /** Next key to read. */
   index: number;
@@ -31,7 +31,10 @@ export function copyCallerInput(
 ): unknown {
   const active = new Set<object>();
   const frames: CopyFrame[] = [];
-  const enter = (input: unknown, node: BlueprintNode | undefined): unknown => {
+  const enter = (
+    input: unknown,
+    templates: readonly BlueprintNode[] | undefined,
+  ): unknown => {
     if (input === null || typeof input !== 'object' || active.has(input))
       return input;
     const list = isArray(input);
@@ -41,12 +44,12 @@ export function copyCallerInput(
     frames.push({
       source: input,
       copy,
-      keys: readInputKeyOrder(input, list, node),
+      keys: readInputKeyOrder(input, list, templates),
       index: 0,
     });
     return copy;
   };
-  const result = enter(value, template);
+  const result = enter(value, template && [template]);
   while (frames.length > 0) {
     const frame = frames[frames.length - 1];
     if (frame.index === frame.keys.length) {
@@ -54,7 +57,7 @@ export function copyCallerInput(
       frames.pop();
       continue;
     }
-    const [key, child] = frame.keys[frame.index++];
+    const [key, candidates] = frame.keys[frame.index++];
     const descriptor = Object.getOwnPropertyDescriptor(frame.source, key);
     if (!descriptor) continue;
     const read =
@@ -62,7 +65,7 @@ export function copyCallerInput(
         ? descriptor.value
         : descriptor.get?.call(frame.source);
     Object.defineProperty(frame.copy, key, {
-      value: enter(read, child),
+      value: enter(read, candidates),
       enumerable: descriptor.enumerable,
       writable: true,
       configurable: true,

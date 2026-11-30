@@ -1,10 +1,10 @@
 import { isArray, isPlainObject } from '@winglet/common-utils/filter';
-import { hasOwnProperty } from '@winglet/common-utils/lib';
 
 import type { BlueprintNode } from '../../../blueprint';
 import type { ModelValue } from '../../types/modelData';
 import type { SourceInstall } from '../../types/sourceInstall';
 import type { FieldSource } from '../../types/sourceState';
+import { readObjectInputKeys } from '../writes/readObjectInputKeys';
 import { discardItemSubtrees } from './discardItemSubtrees';
 import { findTemplate } from './findTemplate';
 import { markItemInput } from './markItemInput';
@@ -47,9 +47,10 @@ export function installRawSource(
   const split = splitSource(source);
   const clearOmissions = mode === 'replace';
   if (isPlainObject<Readonly<Record<string, ModelValue>>>(value)) {
+    const inputKeys = readObjectInputKeys(value, [template]);
     const extras = Object.fromEntries(
-      Object.entries(value).filter(
-        ([key]) => !template.childEntries.some(({ name }) => name === key),
+      [...inputKeys].flatMap(([key, candidates]) =>
+        candidates === undefined ? [[key, value[key]] as const] : [],
       ),
     );
     sources.set(source.slot, {
@@ -70,7 +71,7 @@ export function installRawSource(
       const child = readSourceAt(sources, node, path, source);
       const wasLive =
         child.instance !== undefined && baseline.fields.has(child.instance);
-      if (hasOwnProperty(value, name))
+      if (inputKeys.has(name))
         installRawSource(context, node, child, value[name]);
       else if (
         clearOmissions &&

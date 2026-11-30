@@ -111,6 +111,90 @@ it('reads a key that two gated alternatives declare once', () => {
   expect(root.value).toEqual({ mode: 'count', p: 1 });
 });
 
+it('reads a non-enumerable key declared only by a later container alternative', () => {
+  const { root } = makeFieldNodeTree({
+    type: 'object',
+    properties: { mode: { type: 'string' } },
+    allOf: [
+      {
+        controls: { active: './mode === "a"' },
+        properties: { p: { type: 'array', items: { type: 'string' } } },
+      },
+      {
+        controls: { active: './mode === "b"' },
+        properties: {
+          p: { type: 'object', properties: { b: { type: 'string' } } },
+        },
+      },
+    ],
+  });
+  mountFieldNode(root, { mode: 'b', p: { b: 'initial' } });
+  let reads = 0;
+  let unknownReads = 0;
+  const p = Object.defineProperties(
+    {},
+    {
+      b: {
+        get() {
+          reads += 1;
+          return 'B';
+        },
+      },
+      unknown: {
+        get() {
+          unknownReads += 1;
+          return 'ignored';
+        },
+      },
+    },
+  );
+
+  root.setValue({ mode: 'b', p });
+
+  expect({ reads, unknownReads, output: root.outputValue }).toEqual({
+    reads: 1,
+    unknownReads: 0,
+    output: { mode: 'b', p: { b: 'B' } },
+  });
+});
+
+it('reads a non-enumerable key declared only by a later array item alternative', () => {
+  const { root } = makeFieldNodeTree({
+    type: 'object',
+    properties: {
+      mode: { type: 'string' },
+      list: {
+        type: 'array',
+        allOf: [
+          {
+            controls: { active: '#/mode === "a"' },
+            items: { type: 'array', items: { type: 'string' } },
+          },
+          {
+            controls: { active: '#/mode === "b"' },
+            items: { type: 'object', properties: { b: { type: 'string' } } },
+          },
+        ],
+      },
+    },
+  });
+  mountFieldNode(root, { mode: 'b', list: [{ b: 'initial' }] });
+  let reads = 0;
+  const item = Object.defineProperty({}, 'b', {
+    get() {
+      reads += 1;
+      return 'B';
+    },
+  });
+
+  root.setValue({ mode: 'b', list: [item] });
+
+  expect({ reads, output: root.outputValue }).toEqual({
+    reads: 1,
+    output: { mode: 'b', list: [{ b: 'B' }] },
+  });
+});
+
 it('restores the mounted data on a reset after the caller changed the object it mounted', () => {
   const mounted = { name: 'mounted', tags: ['a'] };
   const { root } = makeFieldNodeTree(
