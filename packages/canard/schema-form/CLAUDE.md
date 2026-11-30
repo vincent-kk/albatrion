@@ -52,8 +52,9 @@ npx -p @slats/agents-assets-sync inject-agents-settings --package=@canard/schema
 ### Node System
 
 - **`FieldNode` is the single runtime class** (`src/core/surface/runtime/FieldNode.ts`). Node kinds are public discriminated union types distinguished by `type`, rather than separate classes (`src/core/surface/type.ts`).
-- **Terminal**: `StringNode`, `NumberNode`, `BooleanNode`, `NullNode`, `UnionNode` (`type` holds several kinds)
-- **Branch**: `ObjectNode`, `ArrayNode`, `VirtualNode` (sibling fields grouped with `options.virtual`). An `object` or `array` is terminal when `options.terminal: true`. The schema determines this once; it does not change during execution.
+- **Always terminal**: `StringNode`, `NumberNode`, `BooleanNode`, `NullNode`.
+- **Schema-selected strategy**: `ObjectNode`, `ArrayNode`, `UnionNode`. A union can own children when its type list accepts `object` with declared `properties` or `array` with declared `items` or `prefixItems`. Where container strategy applies, `options.terminal: true` makes the whole value one field. The chosen strategy stays fixed as values change.
+- **Always branch**: `VirtualNode` groups sibling fields through `options.virtual`.
 - **Discrimination**: Use guards such as `isStringNode` and `node.strategy` (`'branch'` | `'terminal'`).
 - Node creation: `<Form>` creates and mounts the tree from `jsonSchema` and `defaultValue`. External access uses `FormHandle.node`, `findNode`, `findNodes`, the `node` in the `children` function, and the FieldInput `node` prop. Direct tree creation is not public (tests and benchmarks use `src/__tests__/fixtures/nodeFromJSONSchema.ts`).
 

@@ -212,7 +212,7 @@ AJV8's built-in instances set `allowUnionTypes: true`. This removes the strictTy
 
 ## UI plugin union inputs {#plugin-unions}
 
-Upgrade the UI plugin with the core. With core 0.16.1 and UI plugins 0.16.0, a multiple-non-null declaration such as `type: ['string', 'number']` fails schema loading; a nullable single kind is not that case. The current engine creates a terminal `UnionNode`. None of the four official UI plugins automatically selects its single-kind input for that union, so the core draft input handles it unless you provide an earlier union definition or a path/inline override.
+Upgrade the UI plugin with the core. With core 0.16.1 and UI plugins 0.16.0, a multiple-non-null declaration such as `type: ['string', 'number']` fails schema loading; a nullable single kind is not that case. The current engine creates a `UnionNode` with a [schema-selected strategy](./core-concepts#node-types). None of the four official UI plugins automatically selects its single-kind input for that union, so the core union input handles it unless you provide an earlier union definition or a path/inline override.
 
 | UI plugin                                | Union migration                                                                                                                                                          | Preserved selection to check                                                                  |
 | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------- |

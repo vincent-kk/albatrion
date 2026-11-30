@@ -17,10 +17,10 @@ Choose between the [active and visible controls](./schema-reference#controls) fo
 | ------------------------------------------------ | ------------------------------------------------------------------------------- |
 | StringNode / NumberNode / BooleanNode / NullNode | Terminal values; integer uses NumberNode                                        |
 | ObjectNode / ArrayNode                           | Child nodes in branch strategy, or one whole-value input in terminal strategy   |
-| UnionNode                                        | Terminal node for multiple non-null kinds                                       |
+| UnionNode                                        | Branch or terminal node for multiple non-null kinds                                       |
 | VirtualNode                                      | Synthetic branch grouping existing sibling properties through `options.virtual` |
 
-Virtual nodes are layout groups, not conditional branches. Object/array strategy follows explicit `options.terminal` first, then a component in `presentation.FieldInput`, then branch strategy. See [strategy invariants](./schema-reference#terminal-strategy).
+Virtual nodes are layout groups, not conditional branches. Object/array strategy follows explicit `options.terminal` first, then a component in `presentation.FieldInput`, then branch strategy. A union can use the branch strategy when its type list includes object with declared `properties` or array with declared `items` or `prefixItems`. Its `type` stays `union` as the value changes. The default input renders live `ChildFields` when available and uses the text fallback otherwise. Switch kinds with `setValue` or a custom input. See [strategy invariants](./schema-reference#terminal-strategy).
 
 ## Array data and array UI {#arrays}
 

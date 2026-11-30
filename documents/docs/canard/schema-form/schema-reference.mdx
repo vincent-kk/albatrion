@@ -50,7 +50,7 @@ A group's `controls.default` and `controls.derived` declare values for its membe
 
 ## Terminal strategy invariants {#terminal-strategy}
 
-The strategy choice described in [node types](./core-concepts#node-types) must remain valid across gates. Opposite `options.terminal` settings on fixed-strategy scalar, union, or virtual nodes produce `TerminalOptionUnsupported`. A gate that could change one node between branch and terminal produces `TerminalStrategyMismatch`.
+The strategy choice described in [node types](./core-concepts#node-types) must remain valid across gates. Opposite `options.terminal` settings on fixed-strategy scalar, virtual, or union nodes without declared container children produce `TerminalOptionUnsupported`. A gate that could change one node between branch and terminal produces `TerminalStrategyMismatch`.
 
 Among static ungated declarations, later `options.terminal` values win; a `$ref` target is treated after the referencing declaration. An ungated `oneOf`/`anyOf` branch's terminal option does not choose the host's strategy.
 

@@ -38,7 +38,7 @@ Knowledge base for `@canard/schema-form`. Answer questions, show usage examples,
 
 ### Node System
 
-- Terminal nodes: `StringNode`, `NumberNode`, `BooleanNode`, `NullNode`, `UnionNode`. Branch nodes: `ObjectNode`, `ArrayNode` (each with a Branch or Terminal strategy). Special: `VirtualNode`.
+- `StringNode`, `NumberNode`, `BooleanNode`, and `NullNode` are terminal. `ObjectNode`, `ArrayNode`, and `UnionNode` have a schema-selected strategy. Use `isBranchNode` before reading `children`. `VirtualNode` is a synthetic branch.
 - The JSON Schema is the contract; the node tree derives from it; the UI is a projection of the node tree.
 
 ### FieldInput Resolution Priority (highest → lowest)

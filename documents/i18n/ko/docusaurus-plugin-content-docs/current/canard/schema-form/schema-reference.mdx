@@ -50,7 +50,7 @@ object의 virtual 그룹은 `options.virtual: { groupName: { fields: ['first', '
 
 ## 말단 전략 불변 조건 {#terminal-strategy}
 
-[노드 종류](./core-concepts#node-types)의 전략 선택은 게이트가 바뀌어도 유효해야 합니다. 전략이 고정된 스칼라·유니온·virtual에 반대 `options.terminal`을 지정하면 `TerminalOptionUnsupported`, 게이트에 따라 한 노드가 분기와 말단 사이에서 바뀔 수 있으면 `TerminalStrategyMismatch`입니다.
+[노드 종류](./core-concepts#node-types)의 전략 선택은 게이트가 바뀌어도 유효해야 합니다. 전략이 고정된 스칼라·virtual·컨테이너 자식 선언이 없는 유니온에 반대 `options.terminal`을 지정하면 `TerminalOptionUnsupported`, 게이트에 따라 한 노드가 분기와 말단 사이에서 바뀔 수 있으면 `TerminalStrategyMismatch`입니다.
 
 정적인 게이트 없는 선언끼리는 뒤의 `options.terminal`이 우선하며 `$ref` 대상은 참조 선언보다 뒤로 취급합니다. 게이트 없는 `oneOf`·`anyOf` 분기의 말단 옵션은 호스트 전략을 정하지 않습니다.
 
