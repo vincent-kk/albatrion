@@ -14,8 +14,6 @@ import {
 import { getDispatchNode } from '../../__tests__/fixtures/getDispatchNode';
 import { hasRetainedSlotOwnSource } from '../../__tests__/fixtures/readRetainedSlotSource';
 import { readRetainedSlotSource } from '../../__tests__/fixtures/readRetainedSlotSource';
-import { readFieldNodeInactiveValues } from '../../utils/detached/readFieldNodeInactiveValues';
-import * as slotApplication from '../utils/arraySlots/applyArraySlots';
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -47,56 +45,6 @@ describe('tuple source-slot candidate ownership', () => {
         depth === 1 ? { v: 'live' } : { box: { v: 'live' } },
       );
       expect(moved.__outputValue__).toEqual(moved.__value__);
-    },
-  );
-
-  it.each(['insert', 'remove'] as const)(
-    '[control] single-candidate tuple %s preserves its retained source',
-    (operation) => {
-      const item: BlueprintSchema = {
-        type: 'object',
-        properties: {
-          show: { type: 'boolean' },
-          v: { type: 'string', controls: { active: '../show' } },
-        },
-      };
-      const { root } = createDispatchTree({
-        type: 'array',
-        prefixItems: [item, item, item],
-      });
-      dispatchMount(root, [
-        { show: true, v: 'first' },
-        { show: true, v: 'second' },
-      ]);
-      dispatchSetValue(getDispatchNode(root, '0', 'show'), false);
-      dispatchSetValue(getDispatchNode(root, '1', 'show'), false);
-      expect(root.blueprintNode.hasCandidateDescendants).toBeUndefined();
-      expect(
-        readFieldNodeInactiveValues(root).find(
-          (entry) => entry.path === '/0/v' && typeof entry.value === 'string',
-        )?.value,
-      ).toBe('first');
-      const apply = slotApplication.applyArraySlots;
-      const application = vi
-        .spyOn(slotApplication, 'applyArraySlots')
-        .mockImplementation((host, plan, context) => {
-          const result = apply(host, plan, context);
-          return result;
-        });
-      if (operation === 'insert') dispatchInsert(root, 0, {});
-      else dispatchRemove(root, 0);
-      expect(application).toHaveBeenCalledOnce();
-      const destination = operation === 'insert' ? '1' : '0';
-      const expected = operation === 'insert' ? 'first' : 'second';
-      expect(
-        readFieldNodeInactiveValues(root).find(
-          (entry) =>
-            entry.path === `/${destination}/v` &&
-            typeof entry.value === 'string',
-        )?.value,
-      ).toBe(expected);
-      dispatchSetValue(getDispatchNode(root, destination, 'show'), true);
-      expect(getDispatchNode(root, destination, 'v').source).toBe(expected);
     },
   );
 

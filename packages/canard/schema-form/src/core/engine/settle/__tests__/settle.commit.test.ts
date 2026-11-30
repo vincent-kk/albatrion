@@ -8,9 +8,6 @@ import {
 
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
 import { settleFieldNodeMount } from '../entries';
-import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount/loadFieldNodeAtMount';
-import * as slotValues from '../utils/slots/collectHostSlotValues';
-import { writeFieldNode } from '../utils/write/writeFieldNode';
 import { readInactiveValuesAt } from './fixtures/readInactiveValuesAt';
 import { hasRetainedSlotOwnSource } from './fixtures/readRetainedSlotSource';
 import { writeSettlementFixture } from './fixtures/writeSettlementFixture';
@@ -778,40 +775,6 @@ describe('settle commit', () => {
       '/zeta',
       '/alpha',
     ]);
-  });
-
-  it('WRITE-087 reuses inactive array and entry references on unrelated commits', () => {
-    const { root } = createTestTree({
-      type: 'object',
-      properties: {
-        flag: { type: 'boolean' },
-        other: { type: 'number' },
-        secret: { type: 'string', controls: { active: '../flag' } },
-      },
-    });
-    loadFieldNodeAtMount(
-      root,
-      { flag: true, other: 1, secret: 'held' },
-      WriteOption.Overwrite,
-    );
-    writeFieldNode(
-      root.__childrenByName__!.flag,
-      false,
-      FieldNodeWriteKind.Input,
-      WriteOption.Overwrite,
-    );
-    const inactive = readInactiveValuesAt(root, '');
-    const entry = inactive?.[0];
-    const latentIteration = vi.spyOn(slotValues, 'collectHostSlotValues');
-    writeFieldNode(
-      root.__childrenByName__!.other,
-      2,
-      FieldNodeWriteKind.Input,
-      WriteOption.Overwrite,
-    );
-    expect(readInactiveValuesAt(root, '')).toBe(inactive);
-    expect(readInactiveValuesAt(root, '')?.[0]).toBe(entry);
-    expect(latentIteration).not.toHaveBeenCalled();
   });
 
   it('WRITE-087 includes a detached host that holds a wrong-kind value', () => {

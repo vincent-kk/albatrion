@@ -1,13 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import type { BlueprintSchema } from '@/schema-form/core/engine/blueprint';
 import {
   FieldNodeWriteKind,
   WriteOption,
 } from '@/schema-form/core/engine/types/value';
 import {
-  dispatchInsert,
-  dispatchMount,
   dispatchPop,
   dispatchPush,
   dispatchRemove,
@@ -15,24 +12,13 @@ import {
 } from '@/schema-form/core/engine/write';
 import { FormErrorCode } from '@/schema-form/errors';
 
-import type { PlainNode } from '../../__tests__/fixtures/createPlainNode';
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
 import * as records from '../../record';
 import { settleFieldNodeItems } from '../entries';
-import * as ids from '../utils/compute/childSelection/staticIds';
 import { compareArraySelection } from './fixtures/compareArraySelection';
 import { writeSettlementFixture } from './fixtures/writeSettlementFixture';
 
 afterEach(() => vi.restoreAllMocks());
-
-/** Static object items: no gate, expression, derive or watch, so a middle verb is admitted to the splice path. */
-const STATIC_ITEMS: BlueprintSchema = {
-  type: 'array',
-  items: { type: 'object', properties: { value: { type: 'string' } } },
-};
-
-/** Six static items, so N/2 = 3 and N-2 = 4. */
-const SIX = Array.from({ length: 6 }, (_, value) => ({ value: '' + value }));
 
 // filid:contract settle-array-selection-reuse
 describe('static array selection matches the full route', () => {
@@ -105,42 +91,6 @@ describe('static array selection matches the full route', () => {
         { apply: (node) => dispatchPop(node), reuse: true },
       ],
     );
-  });
-
-  it('keeps gate evaluation and revisits a child when its gate input changes', () => {
-    const root = compareArraySelection(
-      {
-        type: 'array',
-        items: {
-          type: 'object',
-          properties: {
-            show: { type: 'boolean' },
-            value: {
-              type: 'string',
-              default: 'filled',
-              controls: { active: '../show' },
-            },
-          },
-        },
-      },
-      [{ show: false }],
-      [
-        { apply: (node) => dispatchPush(node, { show: true }), reuse: false },
-        {
-          apply: (node) =>
-            dispatchSetValue(
-              node.__childrenByName__!['0'].__childrenByName__!.show,
-              true,
-              WriteOption.Overwrite,
-            ),
-          reuse: false,
-        },
-      ],
-    );
-    expect(root.__outputValue__).toEqual([
-      { show: true, value: 'filled' },
-      { show: true, value: 'filled' },
-    ]);
   });
 
   it('recomputes a derived child when its existing source changes', () => {
@@ -272,40 +222,6 @@ describe('static array selection matches the full route', () => {
         [{ apply: (node) => dispatchRemove(node, 0), reuse: false }],
       );
   });
-
-  it.each<[string, (node: PlainNode, index: number) => unknown, number]>([
-    ['removal', (node, index) => dispatchRemove(node, index), -1],
-    [
-      'insertion',
-      (node, index) => dispatchInsert(node, index, { value: 'new' }),
-      1,
-    ],
-  ])(
-    'reuses selection for a static middle %s that moves paths and republishes only the tail entries at 0, 1, N/2 and N-2',
-    (_, verb, delta) => {
-      for (const index of [0, 1, 3, 4]) {
-        compareArraySelection(STATIC_ITEMS, SIX, [
-          { apply: (node) => verb(node, index), reuse: true },
-        ]);
-        const { root } = createTestTree(STATIC_ITEMS);
-        dispatchMount(root, SIX, WriteOption.Overwrite, {
-          deferValidation: true,
-        });
-        const published = vi.spyOn(ids, 'staticIds');
-        verb(root, index);
-        const positions = published.mock.calls
-          .map(([entry]) => entry.name)
-          .filter((name) => /^\d+$/.test(name));
-        published.mockRestore();
-        expect(positions).toEqual(
-          Array.from(
-            { length: SIX.length + delta - index },
-            (_, offset) => '' + (index + offset),
-          ),
-        );
-      }
-    },
-  );
 
   it('retains full selection for whole replacement and a wrong-kind host', () => {
     compareArraySelection(

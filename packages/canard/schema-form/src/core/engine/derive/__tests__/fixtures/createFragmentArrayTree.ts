@@ -1,9 +1,8 @@
+import type { DERIVE_CONTROL_KEYS } from '@/schema-form/constants/reservedSchemaKeys';
 import { isTestFieldNode } from '@/schema-form/core/__tests__/fixtures/testFieldNode';
 import { makeFieldNodeTree } from '@/schema-form/core/__tests__/makeFieldNodeTree';
 import type { BlueprintSchema } from '@/schema-form/core/engine/blueprint';
 import { isArrayNode } from '@/schema-form/core/surface';
-
-import type { DeriveRuleKind } from '../../types/rules';
 
 /**
  * Mount an array fragment with stable base items and a switchable value rule.
@@ -14,7 +13,7 @@ import type { DeriveRuleKind } from '../../types/rules';
  * @returns Public root and array operations plus the runtime edge ledger
  */
 export const createFragmentArrayTree = (
-  kind: Exclude<DeriveRuleKind, 'injectTo'>,
+  kind: Exclude<(typeof DERIVE_CONTROL_KEYS)[number], 'injectTo'>,
   fragment: Exclude<BlueprintSchema, boolean> = { items: { type: 'string' } },
   base: Exclude<BlueprintSchema, boolean> = fragment,
   values: readonly unknown[] = ['a', 'b', 'c'],

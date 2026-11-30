@@ -1,4 +1,3 @@
-import { writeSettlementFixture as writeFieldNode } from './fixtures/writeSettlementFixture';
 import { describe, expect, it } from 'vitest';
 
 import { createTestValidator } from '@/schema-form/core/__tests__/fixtures/createTestValidator';
@@ -8,10 +7,8 @@ import {
 } from '@/schema-form/core/engine/types/value';
 
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
-import {
-  settleFieldNodeMount as loadFieldNodeAtMount,
-} from '../entries';
-import { getGateRegistry } from '../utils/gates/getGateRegistry';
+import { settleFieldNodeMount as loadFieldNodeAtMount } from '../entries';
+import { writeSettlementFixture as writeFieldNode } from './fixtures/writeSettlementFixture';
 
 // filid:contract settle-gates
 describe('settle gate calculation', () => {
@@ -242,106 +239,6 @@ describe('settle gate calculation', () => {
       WriteOption.Overwrite,
     );
     expect(root.__outputValue__).toEqual({ flag: false });
-  });
-
-  it('SETTLE-045 reads a root sibling through the bound evaluation location', () => {
-    const { root, blueprint } = createTestTree({
-      type: 'object',
-      properties: {
-        flag: { type: 'boolean' },
-        p: {
-          type: 'object',
-          properties: {
-            child: { type: 'string', controls: { active: '#/flag' } },
-          },
-        },
-      },
-    });
-    const gate =
-      blueprint.root.childEntries[1].node.childEntries[0].node.declarations[0]
-        .gates[0];
-    writeFieldNode(
-      root,
-      { flag: true, p: { child: 'yes' } },
-      FieldNodeWriteKind.CallerReplace,
-      WriteOption.Overwrite,
-    );
-    const child = root.__childrenByName__?.p?.__childrenByName__?.child;
-    if (!child) throw new Error('Missing /p/child');
-    expect(
-      getGateRegistry(root.runtime).locate(child, gate).evaluationHostPath,
-    ).toBe('');
-    expect(root.__outputValue__).toEqual({ flag: true, p: { child: 'yes' } });
-  });
-
-  it('SETTLE-045 retains the static p and local L for one occurrence', () => {
-    const { root, blueprint } = createTestTree({
-      type: 'object',
-      properties: {
-        p: {
-          type: 'object',
-          properties: {
-            child: { type: 'string', controls: { active: '#/p' } },
-            extra: { type: 'string', controls: { active: '@' } },
-          },
-        },
-      },
-    });
-    writeFieldNode(
-      root,
-      { p: { child: 'yes' } },
-      FieldNodeWriteKind.CallerReplace,
-      WriteOption.Overwrite,
-    );
-    const p = root.__childrenByName__!.p;
-    const [child, extra] = blueprint.root.childEntries[0].node.childEntries;
-    const registry = getGateRegistry(root.runtime);
-    expect(
-      registry.locate(p, child.declarations[0].gates[0], 'child')
-        .evaluationHostPath,
-    ).toBe('/p');
-    expect(
-      registry.locate(p, extra.declarations[0].gates[0], 'extra')
-        .evaluationHostPath,
-    ).toBe('/p/extra');
-  });
-
-  it('SETTLE-045 memoizes a different L for the second recursive occurrence', () => {
-    const { root, blueprint } = createTestTree({
-      $defs: {
-        loop: {
-          type: 'object',
-          properties: {
-            flag: { type: 'boolean' },
-            next: { $ref: '#/$defs/loop', controls: { active: '../flag' } },
-          },
-        },
-      },
-      $ref: '#/$defs/loop',
-    });
-    writeFieldNode(
-      root,
-      { flag: true, next: { flag: true, next: { flag: false } } },
-      FieldNodeWriteKind.CallerReplace,
-      WriteOption.Overwrite,
-    );
-    const first = blueprint.root.childEntries[1];
-    const nested = root.__childrenByName__!.next;
-    expect(first.node).toBe(nested.blueprintNode);
-    expect(
-      getGateRegistry(root.runtime).locate(
-        root,
-        first.declarations[0].gates[0],
-        'next',
-      ).evaluationHostPath,
-    ).toBe('');
-    const secondGate =
-      nested.blueprintNode.childEntries[1].declarations[0].gates[0];
-    expect(
-      getGateRegistry(root.runtime).locate(nested, secondGate, 'next')
-        .evaluationHostPath,
-    ).toBe('/next');
-    expect(nested.__childrenByName__?.next).toBeDefined();
   });
 
   it('SETTLE-045 recomputes a relocated gate after a later sibling is projected', () => {

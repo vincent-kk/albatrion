@@ -1,4 +1,4 @@
-import { expect, it} from 'vitest';
+import { expect, it } from 'vitest';
 
 import { createDispatchTree } from '../../__tests__/fixtures/createDispatchTree';
 import { step } from '../../__tests__/step-reference/step';
@@ -30,9 +30,7 @@ it('publishes a mount from protected caller data, defaults and the solved handle
   const expectedCalls = called.splice(0);
   const { root } = createDispatchTree(schema);
   dispatchMount(root, initial);
-  expect(root.__outputValue__).toStrictEqual(
-    expected.readings.get('')?.output,
-  );
+  expect(root.__outputValue__).toStrictEqual(expected.readings.get('')?.output);
   expect(withoutCallableIdentity(called)).toEqual(
     withoutCallableIdentity(expectedCalls),
   );

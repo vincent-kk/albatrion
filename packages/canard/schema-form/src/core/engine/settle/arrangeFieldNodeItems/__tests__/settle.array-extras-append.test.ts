@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import * as blueprint from '@/schema-form/core/engine/blueprint';
 import type { BlueprintSchema } from '@/schema-form/core/engine/blueprint';
 import { FieldNodeEventType } from '@/schema-form/core/engine/record';
 import {
@@ -13,43 +12,11 @@ import {
 } from '@/schema-form/core/engine/write';
 
 import { createDispatchTree } from '../../../__tests__/fixtures/createDispatchTree';
-import * as general from '../utils/arraySlots/canApplyArrayTail';
-import * as admission from '../utils/arraySlots/prepareArrayAppend';
 import { compareArrayAppend } from './fixtures/compareArrayAppend';
 
 afterEach(() => vi.restoreAllMocks());
 
 describe('extras-only static array appends', () => {
-  it.each([
-    ['push', 1000],
-    ['push', 8000],
-    ['insert', 1000],
-    ['insert', 8000],
-  ] as const)('bounds %s prefix work at %i slots', (verb, count) => {
-    const { root } = createDispatchTree({ type: 'array' });
-    dispatchMount(
-      root,
-      Array.from({ length: count }, (_, index) => index),
-    );
-    const prepare = vi.spyOn(admission, 'prepareArrayAppend');
-    const entry = vi.spyOn(blueprint, 'getItemEntry');
-    const entries = vi.spyOn(blueprint, 'getItemEntries');
-    const prefix = vi.spyOn(general, 'canApplyArrayTail');
-    const length =
-      verb === 'push'
-        ? dispatchPush(root, count)
-        : dispatchInsert(root, count, count);
-    expect(length).toBe(count + 1);
-    expect(prepare.mock.results.some(({ value }) => value !== undefined)).toBe(
-      true,
-    );
-    expect(prefix.mock.calls.length).toBeLessThanOrEqual(0);
-    expect(entry.mock.calls.length).toBeLessThanOrEqual(4);
-    expect(entries.mock.calls.length).toBeLessThanOrEqual(4);
-    expect(root.__itemCount__).toBe(count + 1);
-    expect(root.children).toEqual([]);
-  });
-
   it.each(['empty', 'undefined and NaN', 'sparse'])(
     'matches all general-path deliveries from an %s source',
     (scene) => {

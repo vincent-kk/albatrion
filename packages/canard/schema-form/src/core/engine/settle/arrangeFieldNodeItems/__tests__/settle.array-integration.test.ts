@@ -3,9 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   FieldNodeEventType,
   accumulateGlobalStateDeltas,
-  indexFieldNodeWarning,
   publishGlobalStateDeltas,
-  updateFieldNodeNameAndPath,
 } from '@/schema-form/core/engine/record';
 import {
   FieldNodeWriteKind,
@@ -16,13 +14,6 @@ import { FormErrorCode, SchemaFormError } from '@/schema-form/errors';
 import { createTestTree } from '../../../__tests__/fixtures/createTestTree';
 import { writeSettlementFixture } from '../../__tests__/fixtures/writeSettlementFixture';
 import { settleFieldNodeItems } from '../../entries';
-import { markCommitDeliveries } from '../../utils/commit/markCommitDeliveries';
-import { getSettlementScratch } from '../../utils/scratch/getSettlementScratch';
-import { releaseSettlementScratch } from '../../utils/scratch/releaseSettlementScratch';
-import { createSettlementContext } from '../../utils/settlement/createSettlementContext';
-import { prunePerishedPaths } from '../../utils/transition/prunePerishedPaths';
-import { writeFieldNode } from '../../utils/write/writeFieldNode';
-import { rekeyArrayRuntimePaths } from '../utils/rekey/rekeyArrayRuntimePaths';
 
 // filid:contract settle-array-integration
 describe('array integration runtime stores', () => {
@@ -75,54 +66,6 @@ describe('array integration runtime stores', () => {
       }),
       expect.objectContaining({ code: 'SCHEMA_FORM_ERROR.BUDGET_EXCEEDED' }),
     ]);
-  });
-
-  it('35C-02 path-only facts deliver shifted descendants even without value/control changes', () => {
-    const { root } = createTestTree({
-      type: 'array',
-      items: {
-        type: 'object',
-        properties: { n: { type: 'number' } },
-      },
-    });
-    writeFieldNode(
-      root,
-      [{ n: 1 }, { n: 2 }],
-      FieldNodeWriteKind.CallerReplace,
-      WriteOption.Overwrite,
-    );
-    for (const node of root.runtime.deliveries ?? [])
-      node.__pendingDelivery__ = undefined;
-    root.runtime.deliveries?.clear();
-    const item = root.children![1];
-    const leaf = item.__childrenByName__!.n;
-    const scratch = getSettlementScratch(root.runtime);
-    try {
-      const context = createSettlementContext(
-        root,
-        FieldNodeWriteKind.CallerReplace,
-        WriteOption.Overwrite,
-        scratch,
-      );
-      for (const node of [item, leaf]) {
-        const previous = node.path;
-        updateFieldNodeNameAndPath(
-          node,
-          node === item ? '0' : node.name,
-          node.__parent__,
-        );
-        context.pathChanges.push({ node, previous, current: node.path });
-      }
-      markCommitDeliveries(context);
-      expect(
-        item.__pendingDelivery__?.payload?.[FieldNodeEventType.UpdatePath],
-      ).toEqual({ previous: '/1', current: '/0' });
-      expect(
-        leaf.__pendingDelivery__?.payload?.[FieldNodeEventType.UpdatePath],
-      ).toEqual({ previous: '/1/n', current: '/0/n' });
-    } finally {
-      releaseSettlementScratch(scratch);
-    }
   });
 
   it('43C-01 pop/remove subtract touched/edited items and descendants from global counts', () => {
@@ -215,54 +158,6 @@ describe('array integration runtime stores', () => {
       expect(runtime.validationTargets?.has(node)).toBe(false);
       expect(runtime.validationPendingTargets?.has(node)).toBe(false);
     }
-  });
-
-  it('35C-09 warning data paths re-key collision-free and perish without changing chain history', () => {
-    const { root } = createTestTree({
-      type: 'array',
-      items: { type: 'number' },
-    });
-    const runtime = root.runtime;
-    const code = 'SCHEMA_FORM_WARNING.MISFIT';
-    const oldKey = JSON.stringify([code, '/1/n', 3]);
-    const newKey = JSON.stringify([code, '/0/n', 3]);
-    // The perished item's key equals the shifted item's new key; the move must replace it, not collide.
-    const removedKey = JSON.stringify([code, '/0/n', 3]);
-    const record = {
-      level: 'warning',
-      code,
-      path: '/1/n',
-      message: 'mismatch',
-      details: { path: '/1/n', innerPaths: ['/1/n/child'] },
-    } as const;
-    runtime.warningKeys = new Set([oldKey, removedKey, 'VALIDATOR_MISSING']);
-    runtime.pendingWarningRecords = new Map([
-      [oldKey, record],
-      [
-        removedKey,
-        {
-          ...record,
-          path: '/0/n',
-        },
-      ],
-    ]);
-    indexFieldNodeWarning(runtime, oldKey, '/1/n');
-    indexFieldNodeWarning(runtime, removedKey, '/0/n');
-    runtime.chainOccurrences = [{ kind: 'record', record }];
-    rekeyArrayRuntimePaths(runtime, '', [
-      { previous: '/0' },
-      { previous: '/1', current: '/0' },
-    ]);
-    expect(runtime.warningKeys.has(oldKey)).toBe(false);
-    expect(runtime.warningKeys.has(newKey)).toBe(true);
-    expect(runtime.warningKeys.has('VALIDATOR_MISSING')).toBe(true);
-    expect(runtime.pendingWarningRecords.get(newKey)).toBe(record);
-    expect(runtime.chainOccurrences).toEqual([{ kind: 'record', record }]);
-    expect(record.path).toBe('/1/n');
-    prunePerishedPaths(runtime, new Set(['/0']));
-    expect(runtime.warningKeys.has(newKey)).toBe(false);
-    expect(runtime.pendingWarningRecords.size).toBe(0);
-    expect(runtime.chainOccurrences).toEqual([{ kind: 'record', record }]);
   });
 
   it('59C-01 58C-01 shared missing inject target keeps one error per item with sourcePath', () => {

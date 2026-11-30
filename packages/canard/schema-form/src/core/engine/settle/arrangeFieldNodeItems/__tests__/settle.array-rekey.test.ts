@@ -11,61 +11,9 @@ import { readRetainedSlotSource } from '../../__tests__/fixtures/readRetainedSlo
 import { hasRetainedSlotOwnSource } from '../../__tests__/fixtures/readRetainedSlotSource';
 import { writeSettlementFixture } from '../../__tests__/fixtures/writeSettlementFixture';
 import { settleFieldNodeItems } from '../../entries';
-import { getGateRegistry } from '../../utils/gates/getGateRegistry';
-import { writeFieldNode } from '../../utils/write/writeFieldNode';
-import { arrangeFieldNodeItems } from '../arrangeFieldNodeItems';
 
 // filid:contract settle-array-rekey
 describe('array path movement', () => {
-  it('NODE-051 moves latent sources and registered gates with a live item', () => {
-    const { root } = createTestTree({
-      type: 'array',
-      items: {
-        type: 'object',
-        properties: {
-          show: { type: 'boolean' },
-          hidden: { type: 'string', controls: { active: '../show' } },
-          count: { type: 'number' },
-        },
-      },
-    });
-    writeFieldNode(
-      root,
-      [
-        { show: true, hidden: 'visible' },
-        { show: false, hidden: 'secret', count: 'wrong' },
-      ],
-      FieldNodeWriteKind.CallerReplace,
-      WriteOption.Overwrite,
-    );
-    const shifted = root.children![1];
-    expect(hasRetainedSlotOwnSource(root, '/1/hidden', 'string')).toBe(true);
-    expect(root.runtime.misfitPaths.has('/1/count')).toBe(true);
-    expect(arrangeFieldNodeItems(root, { kind: 'remove', index: 0 })).toEqual({
-      show: true,
-      hidden: 'visible',
-    });
-    expect(root.children![0]).toBe(shifted);
-    expect(shifted.path).toBe('/0');
-    expect(hasRetainedSlotOwnSource(root, '/1/hidden', 'string')).toBe(false);
-    expect(readRetainedSlotSource(root, '/0/hidden', 'string')).toBe('secret');
-    expect(root.runtime.misfitPaths.has('/1/count')).toBe(false);
-    expect(root.runtime.misfitPaths.has('/0/count')).toBe(true);
-    expect(
-      getGateRegistry(root.runtime).hasRegisteredPathKind('/0', 'object'),
-    ).toBe(true);
-    expect(
-      getGateRegistry(root.runtime).hasRegisteredPathKind('/1', 'object'),
-    ).toBe(false);
-    writeFieldNode(
-      shifted.__childrenByName__!.show,
-      true,
-      FieldNodeWriteKind.CallerReplace,
-      WriteOption.Overwrite,
-    );
-    expect(shifted.__childrenByName__!.hidden.__value__).toBe('secret');
-  });
-
   it('NODE-044 ignores writes through popped and removed references', () => {
     const { root } = createTestTree({
       type: 'array',

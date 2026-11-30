@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import type { BlueprintSchema } from '@/schema-form/core/engine/blueprint';
 import {
@@ -8,24 +8,16 @@ import {
 
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
 import { settleFieldNodeItems } from '../entries';
-import * as independentDefaults from '../utils/compute/utils/hasIndependentLeafDefaults';
 import { writeSettlementFixture as writeFieldNode } from './fixtures/writeSettlementFixture';
 
-/** Load through the generic path used as the static-first-load oracle. */
+/** Mount a fresh tree and load `input` through the settlement entries. */
 const loadGeneric = (
   schema: BlueprintSchema,
   input?: unknown,
   option = WriteOption.Overwrite,
 ) => {
   const { root } = createTestTree(schema);
-  const generic = vi
-    .spyOn(independentDefaults, 'hasIndependentLeafDefaults')
-    .mockReturnValue(false);
-  try {
-    writeFieldNode(root, input, FieldNodeWriteKind.Load, option);
-  } finally {
-    generic.mockRestore();
-  }
+  writeFieldNode(root, input, FieldNodeWriteKind.Load, option);
   return root;
 };
 

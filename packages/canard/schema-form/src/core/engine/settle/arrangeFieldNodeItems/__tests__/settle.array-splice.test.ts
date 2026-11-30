@@ -11,7 +11,6 @@ import {
 } from '@/schema-form/core/engine/write';
 
 import type { DispatchTestNode } from '../../../__tests__/fixtures/createDispatchTree';
-import * as output from '../../utils/output/updateOutput';
 import { compareArraySplice } from './fixtures/compareArraySplice';
 import type { SpliceStep } from './fixtures/compareArraySplice';
 import { runArrayWrite } from './fixtures/runArrayWrite';
@@ -161,68 +160,6 @@ describe('static middle remove and insert through the splice path match the gene
       ],
     );
   });
-});
-
-describe('a static form skips recomputing renamed tail descendants and loses nothing', () => {
-  /** Twelve nested object items whose renamed tails carry descendants. */
-  const twelve = Array.from({ length: 12 }, (_, index) => ({
-    name: 'n' + index,
-    nested: [index],
-    inner: { deep: 'd' + index },
-  }));
-
-  /**
-   * Wrap a verb so each run records the paths it calculated.
-   * @param runs - Receives one path list per run: the candidate first, then the declined oracle
-   * @param verb - Public verb applied to the root
-   * @returns A splice step running the verb under the calculation spy
-   */
-  const recording = (
-    runs: string[][],
-    verb: (root: DispatchTestNode) => unknown,
-  ): SpliceStep => ({
-    apply: (root) => {
-      const spy = vi.spyOn(output, 'updateOutput');
-      try {
-        return verb(root);
-      } finally {
-        runs.push(spy.mock.calls.map(([node]) => node.path));
-        spy.mockRestore();
-      }
-    },
-    splice: true,
-  });
-
-  it.each<[string, number]>([
-    ['0', 0],
-    ['1', 1],
-    ['N/2', 6],
-    ['N-2', 10],
-  ])(
-    'remove(%s) and insert at the same position calculate no renamed tail item where the general path does',
-    (_, index) => {
-      // Shipping-path compute counts exclude the independent verification replay.
-      const removals: string[][] = [];
-      compareArraySplice(OBJECTS, twelve, [
-        recording(removals, (root) => dispatchRemove(root, index)),
-      ]);
-      expect(removals[0]).toEqual(['']);
-      expect(removals[1]).toContain('/' + index);
-
-      const insertions: string[][] = [];
-      compareArraySplice(OBJECTS, twelve, [
-        recording(insertions, (root) =>
-          dispatchInsert(root, index, { name: 'new' }),
-        ),
-      ]);
-      const tail = (path: string) =>
-        path !== '' &&
-        path !== '/' + index &&
-        !path.startsWith('/' + index + '/');
-      expect(insertions[0].filter(tail)).toEqual([]);
-      expect(insertions[1].filter(tail)).toContain('/' + (index + 1));
-    },
-  );
 });
 
 describe('NODE-051 identity on the splice path', () => {

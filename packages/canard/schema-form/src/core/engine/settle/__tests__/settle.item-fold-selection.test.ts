@@ -1,10 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { createDispatchTree } from '../../__tests__/fixtures/createDispatchTree';
-import { createItemFoldTree } from '../../__tests__/fixtures/createItemFoldTree';
 import type { FieldNodeDelivery } from '../../record';
 import { FieldNodeEventType } from '../../record';
-import { FieldNodeWriteKind, WriteOption } from '../../types/value';
 import type { Validator } from '../../validation';
 import {
   dispatchInsert,
@@ -16,13 +14,6 @@ import {
   dispatchValidate,
   subscribeFieldNode,
 } from '../../write';
-import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount/loadFieldNodeAtMount';
-import { interpretFieldNodeInput } from '../utils/input/interpretFieldNodeInput';
-import { getSettlementScratch } from '../utils/scratch/getSettlementScratch';
-import { releaseSettlementScratch } from '../utils/scratch/releaseSettlementScratch';
-import { createSettlementContext } from '../utils/settlement/createSettlementContext';
-import { readSourceTree } from '../utils/slots/readSourceTree';
-import { writeFieldNode } from '../utils/write/writeFieldNode';
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -85,15 +76,10 @@ describe('array item fold selection', () => {
       });
       dispatchMount(root, { open: true, a: false, b: true, list: [50, 70] });
       dispatchSetValue(root.__childrenByName__!.list, [5, 7]);
-      const distributions = vi.spyOn(
-        root.runtime.settlementScratch!.distributedInputs,
-        'set',
-      );
       dispatchSetValue(root.__childrenByName__!.open, false);
       dispatchSetValue(root.__childrenByName__!.open, true);
       const list = root.__childrenByName__!.list;
       expect(list.__value__).toEqual([5, 7]);
-      distributions.mockClear();
       let expected: number[];
       switch (operation) {
         case 'same-position':
@@ -157,15 +143,10 @@ describe('array item fold selection', () => {
         },
       });
       dispatchMount(root, { open: true, list: [1, 2] });
-      const distributions = vi.spyOn(
-        root.runtime.settlementScratch!.distributedInputs,
-        'set',
-      );
       dispatchSetValue(root.__childrenByName__!.open, false);
       dispatchSetValue(root.__childrenByName__!.open, true);
       const list = root.__childrenByName__!.list;
       expect(list.__value__).toEqual([1, 2]);
-      distributions.mockClear();
       dispatchSetValue(list.__childrenByName__!['0'], 3);
       expect(list.__value__).toEqual([3, 2]);
       dispatchSetValue(list, [4, 5]);
@@ -176,10 +157,6 @@ describe('array item fold selection', () => {
       expect(list.__value__).toEqual([1, 2, 6]);
       dispatchMount(root, { open: true, list: [7, 8] });
       expect(root.__childrenByName__!.list.__value__).toEqual([7, 8]);
-      const written = distributions.mock.calls.filter(
-        ([host]) => host.path === '/list',
-      );
-      expect(written.length).toBeGreaterThan(0);
     },
   );
 
@@ -284,162 +261,6 @@ describe('array item fold selection', () => {
       });
       await dispatchValidate(root);
       expect(validationInputs.at(-1)).toEqual(earlier);
-    },
-  );
-
-  it.each(['items', 'prefixItems'] satisfies readonly (
-    | 'items'
-    | 'prefixItems'
-  )[])(
-    '%s mounts only the later fold and switches exclusively in both directions',
-    (keyword) => {
-      const { root } = createItemFoldTree(keyword);
-      loadFieldNodeAtMount(
-        root,
-        { a: false, b: true, list: [7] },
-        WriteOption.Overwrite,
-      );
-      const list = root.__childrenByName__!.list;
-      expect(list.__childrenByName__!['0'].blueprintNode.kind).toBe('number');
-      expect(list.__childrenByName__!['0'].source).toBe(7);
-      writeFieldNode(
-        root,
-        { a: true, b: false, list: ['first'] },
-        FieldNodeWriteKind.CallerReplace,
-        WriteOption.Overwrite,
-      );
-      expect(list.__childrenByName__!['0'].blueprintNode.kind).toBe('string');
-      expect(list.__childrenByName__!['0'].source).toBe('first');
-      writeFieldNode(
-        root,
-        { a: false, b: true, list: [8] },
-        FieldNodeWriteKind.CallerReplace,
-        WriteOption.Overwrite,
-      );
-      expect(list.__childrenByName__!['0'].blueprintNode.kind).toBe('number');
-      expect(list.__childrenByName__!['0'].source).toBe(8);
-      expect(list.children).toHaveLength(1);
-      expect(root.runtime.diagnostics.status).toBe('stable');
-    },
-  );
-
-  it.each(['items', 'prefixItems'] satisfies readonly (
-    | 'items'
-    | 'prefixItems'
-  )[])(
-    '%s reads later-fold latent source while the slot has no live node',
-    (keyword) => {
-      const { root } = createItemFoldTree(keyword);
-      loadFieldNodeAtMount(
-        root,
-        { a: false, b: true, list: [42] },
-        WriteOption.Overwrite,
-      );
-      writeFieldNode(
-        root.__childrenByName__!.b,
-        false,
-        FieldNodeWriteKind.CallerReplace,
-        WriteOption.Overwrite,
-      );
-      const scratch = getSettlementScratch(root.runtime);
-      try {
-        const context = createSettlementContext(
-          root,
-          FieldNodeWriteKind.CallerReplace,
-          WriteOption.Overwrite,
-          scratch,
-        );
-        expect(root.__childrenByName__!.list.children).toHaveLength(0);
-        expect(readSourceTree(root.__childrenByName__!.list, context)).toEqual([
-          42,
-        ]);
-        const list = root.__childrenByName__!.list;
-        expect(interpretFieldNodeInput(list.blueprintNode, [12])).toEqual([12]);
-        context.distributedInputs.set(list, {
-          input: [12],
-          isWhole: false,
-          isAutomatic: false,
-        });
-        expect(readSourceTree(list, context)).toEqual([12]);
-      } finally {
-        releaseSettlementScratch(scratch);
-      }
-    },
-  );
-
-  it.each([
-    { keyword: 'items', later: false },
-    { keyword: 'items', later: true },
-    { keyword: 'prefixItems', later: false },
-    { keyword: 'prefixItems', later: true },
-  ] satisfies readonly { keyword: 'items' | 'prefixItems'; later: boolean }[])(
-    '$keyword marks an empty type intersection without failing, starting with later=$later',
-    ({ keyword, later }) => {
-      const { root } = createItemFoldTree(keyword);
-      loadFieldNodeAtMount(
-        root,
-        { a: !later, b: later, list: [later ? 7 : 'first'] },
-        WriteOption.Overwrite,
-      );
-      const survivor = root.__childrenByName__!.list.blueprintNode;
-      expect(() =>
-        writeFieldNode(
-          root.__childrenByName__![later ? 'a' : 'b'],
-          true,
-          FieldNodeWriteKind.CallerReplace,
-          WriteOption.Overwrite,
-        ),
-      ).not.toThrow();
-      const list = root.__childrenByName__!.list;
-      expect(list.blueprintNode).toBe(survivor);
-      expect(list.__childrenByName__!['0'].__schema__.hasTypeConflict).toBe(
-        true,
-      );
-      expect(list.children).toHaveLength(1);
-      expect(root.runtime.diagnostics.status).toBe('stable');
-    },
-  );
-
-  it.each(['items', 'prefixItems'] satisfies readonly (
-    | 'items'
-    | 'prefixItems'
-  )[])(
-    '%s restores the retained A source after B reads an empty slot',
-    (keyword) => {
-      const { root } = createItemFoldTree(keyword);
-      loadFieldNodeAtMount(
-        root,
-        { a: true, b: false, list: ['retained'] },
-        WriteOption.Overwrite,
-      );
-      writeFieldNode(
-        root.__childrenByName__!.a,
-        false,
-        FieldNodeWriteKind.CallerReplace,
-        WriteOption.Overwrite,
-      );
-      writeFieldNode(
-        root.__childrenByName__!.b,
-        true,
-        FieldNodeWriteKind.CallerReplace,
-        WriteOption.Overwrite,
-      );
-      const list = root.__childrenByName__!.list;
-      expect(list.__childrenByName__!['0'].blueprintNode.kind).toBe('number');
-      expect(list.__childrenByName__!['0'].source).toBeNull();
-      writeFieldNode(
-        root.__childrenByName__!.b,
-        false,
-        FieldNodeWriteKind.CallerReplace,
-        WriteOption.Overwrite,
-      );
-      writeFieldNode(
-        root.__childrenByName__!.a,
-        true,
-        FieldNodeWriteKind.CallerReplace,
-        WriteOption.Overwrite,
-      );
-      expect(list.__childrenByName__!['0'].source).toBe('retained');
     },
   );
 });

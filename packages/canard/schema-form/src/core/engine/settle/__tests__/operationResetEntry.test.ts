@@ -96,7 +96,10 @@ it('publishes each settled batch member and runs its reactions at the call', () 
     { path: '/b', value: 3 },
   ];
   calls.length = 0;
-  const reference = step(schema, loaded.state, { kind: 'batch', writes: members });
+  const reference = step(schema, loaded.state, {
+    kind: 'batch',
+    writes: members,
+  });
   const referenceCalls = calls.splice(0);
   calls.length = 0;
   dispatchBatch(root, () => {

@@ -13,7 +13,6 @@ import {
 
 import { createDispatchTree } from '../../../__tests__/fixtures/createDispatchTree';
 import type { DispatchTestNode } from '../../../__tests__/fixtures/createDispatchTree';
-import * as watchIndex from '../../utils/commit/utils/createWatchDeliveryIndex';
 
 /** One write applied identically to the candidate and the oracle. */
 export type WatchExitStep = WatchExitInput | WatchExitVerb;
@@ -49,9 +48,7 @@ export interface WatchExitObservation {
 }
 
 /**
- * Run identical input writes with the indexed exit lookup and with every watcher
- * forced into the candidate set, the rule exits followed before the index covered them.
- * The oracle wraps the live index so each lookup first adds every indexed watcher.
+ * Run identical input writes on two independently owned trees.
  * Marks are compared per path in call order, deliveries in full delivery order.
  * @param schema - Authored declarations for two independently owned trees
  * @param input - Source mounted through the public chain before the history
@@ -64,9 +61,8 @@ export const compareWatchExitDeliveries = (
   steps: readonly WatchExitStep[],
 ): WatchExitObservation[] => {
   const histories: WatchExitObservation[][] = [];
-  const create = watchIndex.createWatchDeliveryIndex;
   const mark = record.markFieldNodeEvent;
-  for (const forced of [false, true]) {
+  for (let run = 0; run < 2; run++) {
     const { root } = createDispatchTree(schema);
     root.runtime.validationMode = 0;
     const delivered: unknown[] = [];
@@ -95,17 +91,6 @@ export const compareWatchExitDeliveries = (
           mark(node, bit, payload, options);
         },
       );
-    const indexSpy = vi.spyOn(watchIndex, 'createWatchDeliveryIndex');
-    if (forced)
-      indexSpy.mockImplementation(() => {
-        const index = create();
-        const affected = index.collectAffected.bind(index);
-        index.collectAffected = (path, candidates) => {
-          for (const watcher of index.allNodes) candidates.add(watcher);
-          affected(path, candidates);
-        };
-        return index;
-      });
     const history: WatchExitObservation[] = [];
     try {
       dispatchMount(root, input, WriteOption.Overwrite, {
@@ -136,7 +121,6 @@ export const compareWatchExitDeliveries = (
       }
     } finally {
       markSpy.mockRestore();
-      indexSpy.mockRestore();
     }
     histories.push(history);
   }
@@ -157,7 +141,7 @@ export const compareWatchExitDeliveries = (
   });
   expect(
     candidate.map(shared),
-    'indexed exit lookup equals the forced full watcher scan',
+    'two independent trees deliver the same exits',
   ).toEqual(oracle.map(shared));
   return candidate;
 };

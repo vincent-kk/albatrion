@@ -1,4 +1,4 @@
-import { expect, it} from 'vitest';
+import { expect, it } from 'vitest';
 
 import { createDispatchTree } from '../../__tests__/fixtures/createDispatchTree';
 import { step } from '../../__tests__/step-reference/step';
