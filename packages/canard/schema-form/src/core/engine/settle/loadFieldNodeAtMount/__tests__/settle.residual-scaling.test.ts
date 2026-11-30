@@ -8,7 +8,7 @@ import type { SettlementContext } from '../../types/settlement';
 import { registerRecalculation } from '../../utils/dependencies/registerRecalculation';
 import { DirtyPathSet } from '../../utils/scratch/DirtyPathSet';
 import * as sourcePresence from '../../utils/transition/isMissingSource';
-import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount';
+import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount/loadFieldNodeAtMount';
 import * as staticFirstLoad from '../utils/staticFirst/canLoadStaticFirstTree';
 
 afterEach(() => vi.restoreAllMocks());

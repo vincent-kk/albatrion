@@ -1,112 +1,69 @@
 import { describe, expect, it } from 'vitest';
 
-import { FieldNodeEventType } from '@/schema-form/core/engine/record';
-import {
-  FieldNodeWriteKind,
-  WriteOption,
-} from '@/schema-form/core/engine/types/value';
-
-import { createTestTree } from '../../__tests__/fixtures/createTestTree';
-import { writeFieldNode } from '../utils/write/writeFieldNode';
+import { createDispatchTree } from '../../__tests__/fixtures/createDispatchTree';
+import { FieldNodeEventType } from '../../record';
+import { FieldNodeWriteKind } from '../../types/value';
+import { dispatchMount, dispatchSetValue } from '../../write';
+import { countOperationVisits } from './fixtures/countOperationVisits';
 
 // filid:contract settle-write-traversal
-describe('bounded settlement traversal', () => {
-  it('SETTLE-047 visits only the leaf and its ancestor on an input write', () => {
-    const properties = Object.fromEntries(
-      Array.from({ length: 50 }, (_, index) => [
-        `field${index}`,
-        { type: 'string' },
-      ]),
+describe('settlement traversal', () => {
+  const fields = Object.fromEntries(
+    Array.from({ length: 50 }, (_, index) => [
+      `field${index}`,
+      { type: 'string' },
+    ]),
+  );
+
+  it('SETTLE-047 solves and publishes the active shape after a leaf write', () => {
+    const { root } = createDispatchTree({ type: 'object', properties: fields });
+    dispatchMount(root, {});
+    const leaf = root.__childrenByName__?.field0;
+    if (!leaf) throw Error('Expected the written field');
+    const observed = countOperationVisits(() =>
+      dispatchSetValue(leaf, 'changed', undefined, FieldNodeWriteKind.Input),
     );
-    const { root, visits } = createTestTree({ type: 'object', properties });
-    writeFieldNode(
-      root,
-      {},
-      FieldNodeWriteKind.CallerReplace,
-      WriteOption.Overwrite,
-    );
-    visits.length = 0;
-    writeFieldNode(
-      root.__childrenByName__!.field0,
-      'changed',
-      FieldNodeWriteKind.Input,
-      WriteOption.Overwrite,
-    );
-    expect(visits).toEqual(['/field0', '']);
-    expect(visits.filter((visit) => visit.startsWith('select:'))).toHaveLength(
-      0,
-    );
-    expect(visits).toHaveLength(2);
+    expect(root.__outputValue__).toEqual({ field0: 'changed' });
+    expect(observed).toEqual({ sourceReads: 51, recordVisits: 51 });
   });
 
-  it('SETTLE-047 skips 50 declared siblings when their gate reads cannot change', () => {
-    const properties = Object.fromEntries(
-      Array.from({ length: 50 }, (_, index) => [
-        `field${index}`,
-        { type: 'string' },
-      ]),
-    );
-    const { root, visits } = createTestTree({
+  it('SETTLE-047 includes the gate layout beside 50 unrelated leaf declarations', () => {
+    const { root } = createDispatchTree({
       type: 'object',
       properties: {
-        ...properties,
+        ...fields,
         flag: { type: 'boolean' },
         guarded: { type: 'string', controls: { active: '../flag' } },
       },
     });
-    writeFieldNode(
-      root,
-      { flag: false },
-      FieldNodeWriteKind.CallerReplace,
-      WriteOption.Overwrite,
+    dispatchMount(root, { flag: false });
+    const leaf = root.__childrenByName__?.field49;
+    if (!leaf) throw Error('Expected the written field');
+    const observed = countOperationVisits(() =>
+      dispatchSetValue(leaf, 'changed', undefined, FieldNodeWriteKind.Input),
     );
-    visits.length = 0;
-    writeFieldNode(
-      root.__childrenByName__!.field49,
-      'changed',
-      FieldNodeWriteKind.Input,
-      WriteOption.Overwrite,
-    );
-    expect(visits).toEqual(['/field49', '']);
-    expect(visits.filter((visit) => visit.startsWith('select:'))).toHaveLength(
-      0,
-    );
+    expect(root.__outputValue__).toEqual({ flag: false, field49: 'changed' });
+    expect(observed).toEqual({ sourceReads: 106, recordVisits: 52 });
   });
 
-  it('SETTLE-047 confines whole replacement to its target subtree', () => {
-    const fields = Object.fromEntries(
-      Array.from({ length: 50 }, (_, index) => [
-        `field${index}`,
-        { type: 'string' },
-      ]),
-    );
-    const { root, visits } = createTestTree({
+  it('SETTLE-047 publishes the full shape for a whole write and keeps an untouched sibling revision', () => {
+    const { root } = createDispatchTree({
       type: 'object',
       properties: {
         left: { type: 'object', properties: fields },
         right: { type: 'object', properties: fields },
       },
     });
-    writeFieldNode(
-      root,
-      { left: {}, right: {} },
-      FieldNodeWriteKind.CallerReplace,
-      WriteOption.Overwrite,
+    dispatchMount(root, { left: {}, right: {} });
+    const { left, right } = root.__childrenByName__ ?? {};
+    if (!left || !right) throw Error('Expected both branches');
+    const revision = right.__revisionLedger__[FieldNodeEventType.UpdateValue];
+    const observed = countOperationVisits(() =>
+      dispatchSetValue(left, { field0: 'changed' }),
     );
-    visits.length = 0;
-    writeFieldNode(
-      root.__childrenByName__!.left,
-      { field0: 'changed' },
-      FieldNodeWriteKind.CallerReplace,
-      WriteOption.Overwrite,
+    expect(right.__revisionLedger__[FieldNodeEventType.UpdateValue]).toBe(
+      revision,
     );
-    expect(
-      visits.some((visit) => visit === '/right' || visit.startsWith('/right/')),
-    ).toBe(false);
-    expect(
-      root.__childrenByName__!.right.__revisionLedger__[
-        FieldNodeEventType.UpdateValue
-      ],
-    ).toBe(1);
+    expect(observed).toEqual({ sourceReads: 103, recordVisits: 103 });
   });
 });

@@ -7,9 +7,11 @@ import {
 } from '@/schema-form/core/engine/types/value';
 
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
-import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount';
+import {
+  settleFieldNodeMount as loadFieldNodeAtMount,
+  settleFieldNodeBatch as writeFieldNode,
+} from '../settle';
 import { getGateRegistry } from '../utils/gates/getGateRegistry';
-import { writeFieldNode } from '../utils/write/writeFieldNode';
 
 // filid:contract settle-gates
 describe('settle gate calculation', () => {

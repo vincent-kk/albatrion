@@ -9,7 +9,7 @@ import { createTestTree } from '../../__tests__/fixtures/createTestTree';
 import * as compiler from '../../blueprint/compileBlueprintExpressions/createDynamicFunction';
 import * as recognizer from '../../blueprint/compileBlueprintExpressions/recognizeEqualityExpression';
 import { engineModes } from '../../utils/cache/engineModes';
-import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount';
+import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount/loadFieldNodeAtMount';
 import * as selection from '../utils/compute/childSelection/selectChildren';
 import * as priming from '../utils/compute/primeHost';
 import * as gates from '../utils/gates/evaluateGate';

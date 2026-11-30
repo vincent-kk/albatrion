@@ -6,7 +6,7 @@ import {
 
 import type { PlainNode } from '../../../__tests__/fixtures/createPlainNode';
 import { createTestTree } from '../../../__tests__/fixtures/createTestTree';
-import { loadFieldNodeAtMount } from '../../loadFieldNodeAtMount';
+import { loadFieldNodeAtMount } from '../../loadFieldNodeAtMount/loadFieldNodeAtMount';
 import { resetFieldNodeForm } from '../../utils/reset/resetFieldNodeForm';
 import { resetFieldNodeSubtree } from '../../utils/reset/resetFieldNodeSubtree';
 import { writeFieldNode } from '../../utils/write/writeFieldNode';

@@ -1,10 +1,12 @@
 import { afterEach, expect, it, vi } from 'vitest';
 
+import { createDispatchTree } from '../../__tests__/fixtures/createDispatchTree';
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
 import { FieldNodeEventType } from '../../record';
 import { FieldNodeWriteKind, WriteOption } from '../../types/value';
 import * as declarationKeys from '../../utils/controls/getCommittedDeclarationKey';
-import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount';
+import { dispatchMount, dispatchSetValue } from '../../write';
+import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount/loadFieldNodeAtMount';
 import { markCommitDeliveries } from '../utils/commit/markCommitDeliveries';
 import * as requiredChildren from '../utils/commit/utils/getRequiredChildren';
 import { getControlLayers } from '../utils/controls/getControlLayers';
@@ -13,12 +15,13 @@ import { releaseSettlementScratch } from '../utils/scratch/releaseSettlementScra
 import { createSettlementContext } from '../utils/settlement/createSettlementContext';
 import { readDefault } from '../utils/transition/readDefault';
 import { writeFieldNode } from '../utils/write/writeFieldNode';
+import { countOperationVisits } from './fixtures/countOperationVisits';
 
 afterEach(() => vi.restoreAllMocks());
 
 // filid:contract settle-b9-static-commit
-it('does not revisit 1000 retained required flags and bounds declaration-key work', () => {
-  const { root } = createTestTree({
+it('counts source reads, record visits and retained required flags without path-key lookup', () => {
+  const { root } = createDispatchTree({
     type: 'object',
     properties: {
       type: { type: 'string', default: 'a' },
@@ -34,13 +37,8 @@ it('does not revisit 1000 retained required flags and bounds declaration-key wor
       properties: { x: { type: 'string', default: type } },
     })),
   });
-  loadFieldNodeAtMount(root, {}, WriteOption.Overwrite);
-  writeFieldNode(
-    root.__childrenByName__!.type,
-    'b',
-    FieldNodeWriteKind.Input,
-    WriteOption.Overwrite,
-  );
+  dispatchMount(root, {});
+  dispatchSetValue(root.__childrenByName__!.type, 'b');
   let requiredReads = 0;
   for (let index = 0; index < 1000; index++) {
     const child = root.__childrenByName__![`pad_${index}`];
@@ -58,18 +56,16 @@ it('does not revisit 1000 retained required flags and bounds declaration-key wor
     });
   }
   const keys = vi.spyOn(declarationKeys, 'getCommittedDeclarationKey');
-  writeFieldNode(
-    root.__childrenByName__!.type,
-    'a',
-    FieldNodeWriteKind.Input,
-    WriteOption.Overwrite,
+  const visits = countOperationVisits(() =>
+    dispatchSetValue(root.__childrenByName__!.type, 'a'),
   );
+  expect(visits).toEqual({ sourceReads: 3009, recordVisits: 1003 });
   expect(requiredReads).toBe(0);
-  expect(keys.mock.calls.length).toBeLessThanOrEqual(16);
-});
+  expect(keys).not.toHaveBeenCalled();
+}, 120_000);
 
 it('reads static control and default declarations without a committed-key lookup', () => {
-  const { root } = createTestTree({
+  const { root } = createDispatchTree({
     type: 'object',
     properties: {
       kind: { type: 'boolean', default: false },
@@ -80,14 +76,9 @@ it('reads static control and default declarations without a committed-key lookup
       properties: { x: { type: 'string' } },
     })),
   });
-  loadFieldNodeAtMount(root, {}, WriteOption.Overwrite);
-  writeFieldNode(
-    root.__childrenByName__!.kind,
-    true,
-    FieldNodeWriteKind.Input,
-    WriteOption.Overwrite,
-  );
-  const get = vi.spyOn(root.runtime.committedDeclarationIds!, 'get');
+  dispatchMount(root, {});
+  dispatchSetValue(root.__childrenByName__!.kind, true);
+  const get = vi.spyOn(declarationKeys, 'getCommittedDeclarationKey');
   const fixed = root.__childrenByName__!.fixed;
   expect(getControlLayers(fixed, new Map()).length).toBeGreaterThan(0);
   expect(readDefault(fixed, new Map())).toBe(7);

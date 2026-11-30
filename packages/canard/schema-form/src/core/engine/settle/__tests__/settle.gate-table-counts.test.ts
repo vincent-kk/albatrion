@@ -7,7 +7,7 @@ import {
 
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
 import { engineModes } from '../../utils/cache/engineModes';
-import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount';
+import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount/loadFieldNodeAtMount';
 import * as steps from '../utils/compute/childSelection/selectEntryStep';
 import * as roots from '../utils/compute/selectNodeSchema';
 import * as evaluating from '../utils/gates/evaluateGate';

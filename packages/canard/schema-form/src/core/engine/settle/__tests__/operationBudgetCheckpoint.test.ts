@@ -117,3 +117,38 @@ it('discards a default mark when its later reaction fails the budget', () => {
     reference = expected.state;
   }
 });
+
+it('refuses the fifty-first repeated handler before it is called', () => {
+  const seen: number[] = [];
+  const schema = {
+    type: 'object',
+    properties: {
+      counter: {
+        type: 'number',
+        controls: {
+          injectTo: (value: unknown) => {
+            if (typeof value !== 'number' || value < 1 || value >= 60)
+              return undefined;
+            seen.push(value);
+            return { '/counter': value + 1 };
+          },
+        },
+      },
+    },
+  };
+  const state = createSettlementState(blueprint(schema), {
+    disableAutomaticWrites: false,
+    unsetOnInactive: false,
+  });
+  const load = { kind: 'load' as const, value: { counter: 0 } };
+  const initial = step(schema, undefined, load);
+  expect(seen.splice(0)).toEqual([]);
+  compareSettlementReading(state, settle(state, operationInput(load)), initial);
+  const write = { path: '/counter', value: 1 };
+  const expected = step(schema, initial.state, write);
+  const expectedCalls = seen.splice(0);
+  const actual = settle(state, operationInput(write));
+  expect(seen).toEqual(expectedCalls);
+  expect(seen).toHaveLength(50);
+  compareSettlementReading(state, actual, expected);
+});

@@ -400,6 +400,8 @@ export interface FieldNodeRuntime<Self> extends FieldNodeRootRuntimeState {
   context: Readonly<Dictionary<unknown>>;
   /** Last committed expression inputs, keyed by live authored rule occurrence. */
   committedRuleValues?: PathKeyedMap<unknown>;
+  /** Form-local allocator used by legacy round verification. */
+  legacyRuleOwner?: number;
   /** Committed rule keys indexed by their source path for bounded pruning. */
   committedRuleKeysBySource?: Map<string, Set<string>>;
   /** Committed rule keys indexed by live value target for exited-subtree pruning. */

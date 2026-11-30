@@ -8,7 +8,7 @@ import {
 } from '../../blueprint';
 import { FieldNodeWriteKind, WriteOption } from '../../types/value';
 import { getHostDerived } from '../../utils/cache/derivedRecords';
-import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount';
+import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount/loadFieldNodeAtMount';
 import { readAdmittedEdgeSchema } from '../utils/compute/childSelection/readAdmittedEdgeSchema';
 import { staticIds } from '../utils/compute/childSelection/staticIds';
 import { staticShape } from '../utils/compute/childSelection/staticShape';

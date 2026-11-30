@@ -6,7 +6,7 @@ import { createTestTree } from '../../../__tests__/fixtures/createTestTree';
 import { getHostDerived } from '../../../utils/cache/derivedRecords';
 import { observeHostSlotWrites } from '../../__tests__/fixtures/observeHostSlotWrites';
 import * as gateSelection from '../../utils/compute/childSelection/getGateSelectionTable';
-import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount';
+import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount/loadFieldNodeAtMount';
 import * as staticLoader from '../utils/staticFirst/loadStaticFirstTree';
 
 afterEach(() => vi.restoreAllMocks());

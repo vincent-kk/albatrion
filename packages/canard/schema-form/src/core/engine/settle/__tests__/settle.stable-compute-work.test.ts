@@ -6,7 +6,7 @@ import {
 } from '@/schema-form/core/engine/types/value';
 
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
-import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount';
+import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount/loadFieldNodeAtMount';
 import * as selections from '../utils/compute/childSelection/selectChildren';
 import { computeNode } from '../utils/compute/computeNode';
 import { registerRecalculation } from '../utils/dependencies/registerRecalculation';

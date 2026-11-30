@@ -4,7 +4,7 @@ import { createTestTree } from '../../__tests__/fixtures/createTestTree';
 import { FieldNodeWriteKind, WriteOption } from '../../types/value';
 import { getHostDerived } from '../../utils/cache/derivedRecords';
 import { engineModes } from '../../utils/cache/engineModes';
-import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount';
+import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount/loadFieldNodeAtMount';
 import * as budget from '../utils/gates/getGateBudgetCap';
 import * as expressions from '../utils/gates/getGateExpression';
 import { getGateRegistry } from '../utils/gates/getGateRegistry';

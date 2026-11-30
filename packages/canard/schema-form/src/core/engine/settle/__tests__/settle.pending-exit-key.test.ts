@@ -7,9 +7,11 @@ import {
 } from '@/schema-form/core/engine/types/value';
 
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
-import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount';
+import {
+  settleFieldNodeMount as loadFieldNodeAtMount,
+  settleFieldNodeBatch as writeFieldNode,
+} from '../settle';
 import * as priming from '../utils/compute/primeHost';
-import { writeFieldNode } from '../utils/write/writeFieldNode';
 import { readRetainedSlotSource } from './fixtures/readRetainedSlotSource';
 
 /** Source files whose pending-exit key building is counted. */

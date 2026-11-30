@@ -11,7 +11,7 @@ import type { PlainNode } from '../../__tests__/fixtures/createPlainNode';
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
 import * as compiler from '../../blueprint/compileBlueprintExpressions/createDynamicFunction';
 import { engineModes } from '../../utils/cache/engineModes';
-import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount';
+import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount/loadFieldNodeAtMount';
 import type { SettlementContext } from '../types/settlement';
 import { getDirectChildSelectionPlan } from '../utils/compute/childSelection/getDirectChildSelectionPlan';
 import { getGateSelectionTable } from '../utils/compute/childSelection/getGateSelectionTable';

@@ -78,6 +78,22 @@ ERROR-122. resetInteraction 식의 실패는 거짓으로 판정하고 해당 �
 - **Direct import**: `not allowed`
 - **Reason**: settle과 공유하는 판정 형을 organ에 유지하고 필요한 이름만 진입점으로 제공합니다.
 
+레코드 기반 조작의 파생 기억은 정착의 폼 내 수명에 귀속합니다. 이전 경로의 내부 검증은 자신의 폼 안에서만 진단용 대상 번호를 발급합니다.
+
+## Boundary Exemptions
+
+### `utils/evaluate/evaluateResetInteraction.ts` — 이전 라운드 검증
+
+- **Consumers**: `../settle/utils/commit/commitDeriveRules.ts`
+- **Direct import**: `allowed`
+- **Reason**: 이전 라운드를 직접 실행하는 비교 픽스처는 독립 진입을 보존합니다. 공개 진입의 의존 경로는 이 실행기를 가져오지 않습니다.
+
+### `constants/deriveRoundCap.ts` — 이전 예산 검증
+
+- **Consumers**: `../settle/utils/derivation/runDeriveRounds.ts`
+- **Direct import**: `allowed`
+- **Reason**: 이전 라운드의 비교 픽스처만 이 제한을 사용합니다. 공개 조작의 계보 예산에는 포함되지 않습니다.
+
 ## Last Updated
 
 기준점·규칙 결합·발생 수명·상호작용 초기화 또는 판정 경계가 바뀔 때 갱신합니다.

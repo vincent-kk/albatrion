@@ -7,7 +7,7 @@ import {
 
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
 import { engineModes } from '../../utils/cache/engineModes';
-import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount';
+import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount/loadFieldNodeAtMount';
 import { selectChildren } from '../utils/compute/childSelection/selectChildren';
 import { primeHost } from '../utils/compute/primeHost';
 import { getSettlementScratch } from '../utils/scratch/getSettlementScratch';

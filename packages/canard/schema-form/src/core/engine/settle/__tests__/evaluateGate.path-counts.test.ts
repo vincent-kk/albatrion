@@ -10,7 +10,7 @@ import * as compiler from '../../blueprint/compileBlueprintExpressions/createDyn
 import * as recognizer from '../../blueprint/compileBlueprintExpressions/recognizeEqualityExpression';
 import { engineModes } from '../../utils/cache/engineModes';
 import * as paths from '../../utils/paths/resolveDependencyPath';
-import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount';
+import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount/loadFieldNodeAtMount';
 import * as gates from '../utils/gates/evaluateGate';
 import * as publication from '../utils/gates/flushPendingGateReads';
 import { writeFieldNode } from '../utils/write/writeFieldNode';

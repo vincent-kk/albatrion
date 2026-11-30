@@ -9,7 +9,7 @@ import { freezeObservation } from './fixtures/freezeObservation';
 import { makeInjectionView } from './fixtures/makeInjectionView';
 import { makeReactionView } from './fixtures/makeReactionView';
 
-it('leaves deeply frozen solved observations and charge inputs unchanged', () => {
+it('reactions cannot mutate the solved view', () => {
   const defaultPlace: DefaultPlace = freezeObservation({
     rule: { instance: 1, declaration: 'default', schemaPath: '#' },
     slot: 'source',
@@ -46,7 +46,7 @@ it('leaves deeply frozen solved observations and charge inputs unchanged', () =>
   expect(marks.size + installed.size).toBe(0);
 });
 
-it('isolates argument, context data, schema and handler returns within a layer', () => {
+it('handler mutations cannot change form readings', () => {
   const schemaFunction = Object.assign(() => true, { label: 'schema' });
   const contextFunction = () => 'provider';
   const source = { data: { message: 'observed' } };

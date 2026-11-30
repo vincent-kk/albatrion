@@ -4,7 +4,7 @@ import { WriteOption } from '@/schema-form/core/engine/types/value';
 import { SchemaFormError } from '@/schema-form/errors';
 
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
-import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount';
+import { settleFieldNodeMount as loadFieldNodeAtMount } from '../settle';
 
 // filid:contract settle-budget-expression-errors
 describe('expression failures on load', () => {

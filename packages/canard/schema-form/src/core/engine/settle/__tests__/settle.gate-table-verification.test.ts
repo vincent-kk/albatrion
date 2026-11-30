@@ -7,7 +7,7 @@ import {
 
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
 import { engineModes } from '../../utils/cache/engineModes';
-import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount';
+import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount/loadFieldNodeAtMount';
 import * as selection from '../utils/compute/childSelection/selectEntryStep';
 import * as registration from '../utils/dependencies/registerRecalculation';
 import * as supplementation from '../utils/dependencies/supplementSplitOwner';

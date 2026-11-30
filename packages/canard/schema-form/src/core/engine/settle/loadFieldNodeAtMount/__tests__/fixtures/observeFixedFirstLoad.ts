@@ -15,7 +15,7 @@ import * as selection from '../../../utils/compute/childSelection/selectChildren
 import * as entries from '../../../utils/compute/childSelection/selectEntryStep';
 import * as compute from '../../../utils/compute/computeNode';
 import * as assembly from '../../../utils/output/updateOutput';
-import { loadFieldNodeAtMount } from '../../loadFieldNodeAtMount';
+import { loadFieldNodeAtMount } from '../../loadFieldNodeAtMount/loadFieldNodeAtMount';
 import * as fixedLoader from '../../utils/staticFirst/loadFixedFirstTree';
 
 /** Differential controls preserve the ordinary evaluator and disable only the new plan. */

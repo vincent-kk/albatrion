@@ -5,7 +5,7 @@ import { createTestTree } from '../../__tests__/fixtures/createTestTree';
 import { FieldNodeEventType } from '../../record';
 import { FieldNodeWriteKind, WriteOption } from '../../types/value';
 import { getHostDerived } from '../../utils/cache/derivedRecords';
-import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount';
+import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount/loadFieldNodeAtMount';
 import type { PreparedStaticHost } from '../utils/compute/childSelection/utils/prepareStaticHost';
 import { collectPresenceChangeNames } from '../utils/dependencies/collectPresenceChangeNames';
 import { getSettlementScratch } from '../utils/scratch/getSettlementScratch';

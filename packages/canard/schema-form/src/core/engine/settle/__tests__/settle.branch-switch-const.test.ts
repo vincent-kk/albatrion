@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
 import type { BlueprintGate, BlueprintSchema } from '../../blueprint';
 import { FieldNodeWriteKind, WriteOption } from '../../types/value';
-import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount';
+import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount/loadFieldNodeAtMount';
 import * as selection from '../utils/compute/childSelection/selectChildren';
 import * as relocation from '../utils/compute/relocatedGates';
 import * as budget from '../utils/gates/getGateBudgetCap';

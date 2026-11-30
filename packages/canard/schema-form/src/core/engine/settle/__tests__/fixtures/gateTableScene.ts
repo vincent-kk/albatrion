@@ -4,7 +4,7 @@ import {
 } from '@/schema-form/core/engine/types/value';
 
 import { createTestTree } from '../../../__tests__/fixtures/createTestTree';
-import { loadFieldNodeAtMount } from '../../loadFieldNodeAtMount';
+import { loadFieldNodeAtMount } from '../../loadFieldNodeAtMount/loadFieldNodeAtMount';
 import { getSettlementScratch } from '../../utils/scratch/getSettlementScratch';
 import { createSettlementContext } from '../../utils/settlement/createSettlementContext';
 

@@ -5,7 +5,7 @@ import * as pointer from '@/schema-form/helpers/jsonPointer';
 import { createTestTree } from '../../../../__tests__/fixtures/createTestTree';
 import { WriteOption } from '../../../../types/value';
 import { resetEngineDerivedRecords } from '../../../../utils/cache/derivedRecords';
-import { loadFieldNodeAtMount } from '../../../loadFieldNodeAtMount';
+import { loadFieldNodeAtMount } from '../../../loadFieldNodeAtMount/loadFieldNodeAtMount';
 import { getGateSelectionTable } from '../../compute/childSelection/getGateSelectionTable';
 import { getDependencyIndex } from '../getDependencyIndex';
 import { getLivePresenceNode } from '../getLivePresenceNode';

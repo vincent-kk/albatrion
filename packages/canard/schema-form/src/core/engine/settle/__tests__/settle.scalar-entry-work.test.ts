@@ -6,7 +6,7 @@ import {
 } from '@/schema-form/core/engine/types/value';
 
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
-import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount';
+import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount/loadFieldNodeAtMount';
 import * as types from '../utils/commit/effectiveType';
 import * as writable from '../utils/dispose/assertFieldNodeWritable';
 import * as wrongKind from '../utils/write/releaseWrongKindHosts';

@@ -1,7 +1,7 @@
 import { createTestTree } from '../../../__tests__/fixtures/createTestTree';
 import type { BlueprintSchema } from '../../../blueprint';
 import { FieldNodeWriteKind, WriteOption } from '../../../types/value';
-import { loadFieldNodeAtMount } from '../../loadFieldNodeAtMount';
+import { loadFieldNodeAtMount } from '../../loadFieldNodeAtMount/loadFieldNodeAtMount';
 import { getSettlementScratch } from '../../utils/scratch/getSettlementScratch';
 import { releaseSettlementScratch } from '../../utils/scratch/releaseSettlementScratch';
 import { createSettlementContext } from '../../utils/settlement/createSettlementContext';

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { createItemFoldTree } from '../../../__tests__/fixtures/createItemFoldTree';
 import { createTestTree } from '../../../__tests__/fixtures/createTestTree';
 import { WriteOption } from '../../../types/value';
-import { loadFieldNodeAtMount } from '../../loadFieldNodeAtMount';
+import { loadFieldNodeAtMount } from '../../loadFieldNodeAtMount/loadFieldNodeAtMount';
 import { arrangeFieldNodeItems } from '../arrangeFieldNodeItems';
 import { admitsStaticArrayTail } from '../utils/arraySlots/admitsStaticArrayTail';
 import { canApplyArrayTail } from '../utils/arraySlots/canApplyArrayTail';

@@ -1,9 +1,6 @@
 import { getBlueprintNodeIdentity } from '../../../utils/nodeIdentity/getBlueprintNodeIdentity';
 import type { DeriveRule } from '../../types/rules';
 
-/** Next ID separates a reborn record from its prior occurrence. */
-let nextTargetId = 0;
-
 /**
  * Address one authored rule at a live occurrence across settlement calls.
  * @param path - Current absolute occurrence path
@@ -19,12 +16,16 @@ export const getDeriveRuleKey = (
   target: {
     readonly path: string;
     readonly blueprintNode: Parameters<typeof getBlueprintNodeIdentity>[0];
+    readonly runtime: { legacyRuleOwner?: number };
     __deriveTargetId__?: number;
   },
 ): string => {
   let targetId = target.__deriveTargetId__;
-  if (targetId === undefined)
-    target.__deriveTargetId__ = targetId = ++nextTargetId;
+  if (targetId === undefined) {
+    targetId = (target.runtime.legacyRuleOwner ?? 0) + 1;
+    target.runtime.legacyRuleOwner = targetId;
+    target.__deriveTargetId__ = targetId;
+  }
   return JSON.stringify([
     path,
     kind,

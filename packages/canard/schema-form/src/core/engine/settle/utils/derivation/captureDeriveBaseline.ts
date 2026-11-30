@@ -1,4 +1,4 @@
-import { evaluateDeriveRound } from '../../../derive';
+import { evaluateDeriveRound } from '../../../derive/evaluateDeriveRound';
 import type { FieldNodeRecord } from '../../../record';
 import type { SettlementContext } from '../../types/settlement';
 import { getDeriveState } from './getDeriveState';

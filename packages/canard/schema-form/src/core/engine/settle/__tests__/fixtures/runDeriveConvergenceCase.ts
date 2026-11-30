@@ -14,9 +14,9 @@ import {
 import type { PlainNode } from '../../../__tests__/fixtures/createPlainNode';
 import { createTestTree } from '../../../__tests__/fixtures/createTestTree';
 import * as blueprintApi from '../../../blueprint';
-import * as deriveApi from '../../../derive';
+import * as deriveApi from '../../../derive/evaluateDeriveRound';
 import { engineModes } from '../../../utils/cache/engineModes';
-import { loadFieldNodeAtMount } from '../../loadFieldNodeAtMount';
+import { loadFieldNodeAtMount } from '../../loadFieldNodeAtMount/loadFieldNodeAtMount';
 import type { SettlementContext } from '../../types/settlement';
 import * as settlementApi from '../../utils/settlement/createSettlementContext';
 import { writeFieldNode } from '../../utils/write/writeFieldNode';

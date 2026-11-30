@@ -4,7 +4,7 @@ import type { PlainNode } from '../../__tests__/fixtures/createPlainNode';
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
 import { FieldNodeWriteKind, WriteOption } from '../../types/value';
 import { engineModes } from '../../utils/cache/engineModes';
-import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount';
+import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount/loadFieldNodeAtMount';
 import * as buckets from '../utils/compute/childSelection/gateSelection/readGateBucket';
 import * as selection from '../utils/compute/childSelection/selectChildren';
 import { gateSelectionTable } from '../utils/gates/gateSelectionTable';

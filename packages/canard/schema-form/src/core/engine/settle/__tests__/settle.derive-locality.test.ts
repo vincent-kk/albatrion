@@ -7,8 +7,10 @@ import {
 } from '@/schema-form/core/engine/types/value';
 
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
-import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount';
-import { writeFieldNode } from '../utils/write/writeFieldNode';
+import {
+  settleFieldNodeMount as loadFieldNodeAtMount,
+  settleFieldNodeBatch as writeFieldNode,
+} from '../settle';
 
 // filid:contract settle-derive-locality
 describe('derive rule locality', () => {

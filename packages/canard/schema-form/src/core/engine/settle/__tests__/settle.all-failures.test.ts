@@ -11,7 +11,7 @@ import type { Validator } from '@/schema-form/core/engine/validation';
 import { SchemaFormError } from '@/schema-form/errors';
 
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
-import { writeFieldNode } from '../utils/write/writeFieldNode';
+import { settleFieldNodeBatch as writeFieldNode } from '../settle';
 
 const conflict: BlueprintSchema = {
   type: 'object',

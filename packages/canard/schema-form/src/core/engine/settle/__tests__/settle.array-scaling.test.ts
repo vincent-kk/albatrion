@@ -9,7 +9,7 @@ import {
 import type { ArrayNode } from '@/schema-form/core/surface';
 
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
-import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount';
+import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount/loadFieldNodeAtMount';
 import { dirtyChildren } from '../utils/compute/dirtyChildren';
 import { getDependencyIndex } from '../utils/dependencies/getDependencyIndex';
 import { getSettlementScratch } from '../utils/scratch/getSettlementScratch';

@@ -16,7 +16,7 @@ import {
   dispatchValidate,
   subscribeFieldNode,
 } from '../../write';
-import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount';
+import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount/loadFieldNodeAtMount';
 import { interpretFieldNodeInput } from '../utils/input/interpretFieldNodeInput';
 import { getSettlementScratch } from '../utils/scratch/getSettlementScratch';
 import { releaseSettlementScratch } from '../utils/scratch/releaseSettlementScratch';

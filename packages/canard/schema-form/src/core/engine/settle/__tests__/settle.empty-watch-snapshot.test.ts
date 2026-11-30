@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
 import { WriteOption } from '../../types/value';
 import * as derived from '../../utils/cache/derivedRecords';
-import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount';
+import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount/loadFieldNodeAtMount';
 import { readFieldNodeWatchValues } from '../utils/controls/readFieldNodeWatchValues';
 import { captureDetachedFieldNodeReads } from '../utils/detached/captureDetachedFieldNodeReads';
 

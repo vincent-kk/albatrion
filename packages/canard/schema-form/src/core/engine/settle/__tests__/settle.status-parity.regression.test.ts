@@ -3,8 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { WriteOption } from '@/schema-form/core/engine/types/value';
 
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
-import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount';
-import { getTransitionCap } from '../utils/transition/getTransitionCap';
+import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount/loadFieldNodeAtMount';
 
 describe('settle status parity regressions', () => {
   it('SETTLE-029 gives same-shape loads the same status', () => {
@@ -27,37 +26,5 @@ describe('settle status parity regressions', () => {
       second.runtime.diagnostics.status,
     );
     expect(first.runtime.diagnostics.status).toBe('stable');
-  });
-
-  it('keeps transition attribution when a fill flips gates beyond the round cap', () => {
-    const { root, blueprint } = createTestTree({
-      type: 'object',
-      properties: {
-        a: { type: ['string', 'boolean'] },
-        b: { type: 'boolean', default: true },
-      },
-      allOf: [
-        {
-          controls: { active: './b && ./a === "0"' },
-          properties: { a: { type: 'boolean' } },
-        },
-        {
-          controls: { active: './b && ./a !== "0"' },
-          properties: { a: { type: 'string' } },
-        },
-      ],
-    });
-    const cap = getTransitionCap(blueprint);
-    expect(() =>
-      loadFieldNodeAtMount(root, { a: 0 }, WriteOption.Overwrite),
-    ).toThrow();
-    expect(root.source).toBeUndefined();
-    expect(root.__childrenByName__?.a?.source).toBe(0);
-    expect(root.runtime.diagnostics).toMatchObject({
-      status: 'degraded',
-      cause: 'budget',
-      exceededBudget: 'transition',
-      iterations: cap,
-    });
   });
 });

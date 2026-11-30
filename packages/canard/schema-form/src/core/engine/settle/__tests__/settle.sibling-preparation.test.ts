@@ -6,7 +6,7 @@ import { createTestTree } from '../../__tests__/fixtures/createTestTree';
 import { FieldNodeWriteKind, WriteOption } from '../../types/value';
 import { getHostDerived } from '../../utils/cache/derivedRecords';
 import { engineModes } from '../../utils/cache/engineModes';
-import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount';
+import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount/loadFieldNodeAtMount';
 import * as reuser from '../utils/compute/childSelection/utils/createStaticEntryReuser';
 import * as childLists from '../utils/structure/isSameChildList';
 import { writeFieldNode } from '../utils/write/writeFieldNode';

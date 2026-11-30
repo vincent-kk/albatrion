@@ -2,11 +2,16 @@ import { expect } from 'vitest';
 
 import { isPlainObject } from '@winglet/common-utils/filter';
 
+import { joinPointer } from '@/schema-form/helpers/jsonPointer';
+
 import { compileSchema } from '../../../__tests__/step-reference/compileSchema';
 import { listFields } from '../../../__tests__/step-reference/listFields';
 import type { Result, Schema } from '../../../__tests__/step-reference/types';
+import { indexReferenceDeclarations } from '../../solve/__tests__/reference/indexReferenceDeclarations';
 import type { SettlementOutcome } from '../../types/operation';
 import type { SettlementState } from '../../types/settlementState';
+import { readInstalledSource } from '../../utils/operation/readInstalledSource';
+import { compareOperationReports } from './compareOperationReports';
 
 /**
  * Compare a completed operation from each interpreter without sharing their state.
@@ -21,11 +26,7 @@ export function compareSettlementReading(
 ): void {
   if (actual.kind !== 'settled') throw Error('Expected a completed operation');
   expect(actual.published.output).toEqual(reference.readings.get('')?.output);
-  const reported = actual.reports.filter(({ kind }) => kind === 'declaration');
-  expect(reported).toHaveLength(reference.failures?.length ?? 0);
-  expect(actual.reports.some(({ kind }) => kind === 'budget')).toBe(
-    Boolean(reference.error),
-  );
+  compareOperationReports(actual, reference);
   const fields = new Map(
     [...actual.published.fields.values()].map((field) => [
       field.context.dataPath,
@@ -37,26 +38,63 @@ export function compareSettlementReading(
   const schema = state.blueprint.schema;
   if (!isPlainObject<Schema>(schema))
     throw Error('Reference comparison requires an authored record');
-  const referenceSlots = new Map(
-    listFields(compileSchema(schema), reference.state.sources).map(
-      ({ slot }) => [slot.instance, slot.id],
-    ),
+  const referenceFields = listFields(
+    compileSchema(schema),
+    reference.state.sources,
   );
+  const referenceSlots = new Map(
+    referenceFields.map(({ slot }) => [slot.instance, slot.id]),
+  );
+  const declarations = indexReferenceDeclarations(referenceFields);
   for (const [path, reading] of live) {
     const field = fields.get(path);
     expect(field?.types, path).toEqual(reading.types);
     expect(field?.output, path).toEqual(reading.output);
-    if (field && !reference.error) {
-      const memory = state.memory.get(field.instance);
-      const slot = referenceSlots.get(reading.instance);
-      if (slot === undefined)
-        throw Error('No source binding in reference at ' + path);
-      expect(memory?.hasTakenDefault === true, path).toBe(
-        reference.state.memory.marks.has(slot),
-      );
-      expect(memory?.derivedKey?.inputs, path).toEqual(
-        reference.state.memory.keys.get(slot)?.inputs,
-      );
-    }
+  }
+  for (const [path, reading] of reference.state.committed) {
+    if (!reading.isLive) continue;
+    const field = [...state.baseline.fields.values()].find(
+      (candidate) => candidate.context.dataPath === path,
+    );
+    if (!field) throw Error('No committed engine binding at ' + path);
+    const memory = state.memory.get(field.instance);
+    const slot = referenceSlots.get(reading.instance);
+    if (slot === undefined) continue;
+    expect(memory?.hasTakenDefault === true, path).toBe(
+      reference.state.memory.marks.has(slot),
+    );
+    const key = reference.state.memory.keys.get(slot);
+    expect(memory?.derivedKey, path).toEqual(
+      key && {
+        declaration: declarations.get(key.declaration),
+        inputs: key.inputs,
+      },
+    );
+  }
+  const inactive = new Map(
+    [...state.sources.values()]
+      .filter(
+        ({ instance }) =>
+          instance === undefined || !state.baseline.fields.has(instance),
+      )
+      .map((source) => [joinPointer(source.path.map(String)), source]),
+  );
+  for (const [path, reading] of reference.readings) {
+    if (reading.isLive) continue;
+    const source = inactive.get(path);
+    const template = source && state.blueprint.nodes[source.template];
+    expect(
+      source?.rawContainer === 'object'
+        ? source.object
+        : source &&
+            template &&
+            readInstalledSource(
+              state.sources,
+              state.baseline,
+              template,
+              source,
+            ),
+      path,
+    ).toEqual(reading.keptSource);
   }
 }

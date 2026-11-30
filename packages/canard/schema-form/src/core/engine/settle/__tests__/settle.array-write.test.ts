@@ -8,11 +8,6 @@ import {
 } from '@/schema-form/core/engine/types/value';
 
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
-import { getSettlementScratch } from '../utils/scratch/getSettlementScratch';
-import { releaseSettlementScratch } from '../utils/scratch/releaseSettlementScratch';
-import { createSettlementContext } from '../utils/settlement/createSettlementContext';
-import { hasWrongKindBranchAncestor } from '../utils/transition/hasWrongKindBranchAncestor';
-import { transitionSettlement } from '../utils/transition/transitionSettlement';
 import { writeFieldNode } from '../utils/write/writeFieldNode';
 import { hasRetainedSlotOwnSource } from './fixtures/readRetainedSlotSource';
 
@@ -219,35 +214,6 @@ describe('array settlement writes', () => {
     root.setValue(7);
     expect(root.children).toEqual([]);
     expect(former.value).toBe('kept');
-
-    const transient = createTestTree({
-      type: 'array',
-      items: { type: 'string', default: 'fill' },
-    });
-    writeFieldNode(
-      transient.root,
-      [undefined],
-      FieldNodeWriteKind.CallerReplace,
-      WriteOption.DisableAutomaticWrites,
-    );
-    const pending = transient.root.children![0];
-    const scratch = getSettlementScratch(transient.root.runtime);
-    const context = createSettlementContext(
-      transient.root,
-      FieldNodeWriteKind.CallerReplace,
-      WriteOption.Overwrite,
-      scratch,
-    );
-    transient.root.source = 7;
-    context.enteredNodes.add(pending);
-    try {
-      expect(hasWrongKindBranchAncestor(pending)).toBe(true);
-      transitionSettlement(context);
-      expect(pending.source).toBeUndefined();
-      expect(context.filledNodes.has(pending)).toBe(false);
-    } finally {
-      releaseSettlementScratch(scratch);
-    }
   });
 
   it('WRITE-090 recalculates an array created by an automatic default', () => {

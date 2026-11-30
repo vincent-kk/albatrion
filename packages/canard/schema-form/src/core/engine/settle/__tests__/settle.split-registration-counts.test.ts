@@ -7,7 +7,7 @@ import {
 
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
 import { engineModes } from '../../utils/cache/engineModes';
-import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount';
+import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount/loadFieldNodeAtMount';
 import * as traversal from '../utils/compute/dirtyChildren';
 import { getDependencyIndex } from '../utils/dependencies/getDependencyIndex';
 import * as registration from '../utils/dependencies/registerRecalculation';

@@ -10,7 +10,7 @@ import type { PlainNode } from '../../__tests__/fixtures/createPlainNode';
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
 import { engineModes } from '../../utils/cache/engineModes';
 import { resolveDependencyPath } from '../../utils/paths/resolveDependencyPath';
-import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount';
+import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount/loadFieldNodeAtMount';
 import type { SettlementContext } from '../types/settlement';
 import * as gateEvaluation from '../utils/gates/evaluateGate';
 import { writeFieldNode } from '../utils/write/writeFieldNode';

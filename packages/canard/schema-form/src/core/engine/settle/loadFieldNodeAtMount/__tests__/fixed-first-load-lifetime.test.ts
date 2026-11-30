@@ -7,7 +7,7 @@ import { dispatchSetValue } from '../../../write';
 import { dispatchResetForm, subscribeFieldNode } from '../../../write';
 import * as compute from '../../utils/compute/computeNode';
 import * as output from '../../utils/output/updateOutput';
-import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount';
+import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount/loadFieldNodeAtMount';
 import * as fixedLoader from '../utils/staticFirst/loadFixedFirstTree';
 import {
   expectFixedFirstLoadRoute,

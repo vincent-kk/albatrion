@@ -1,5 +1,5 @@
 import { FormErrorCode, SchemaFormError } from '../../../../../errors';
-import { evaluateResetInteraction } from '../../../derive';
+import { evaluateResetInteraction } from '../../../derive/utils/evaluate/evaluateResetInteraction';
 import { visitFieldNodes } from '../../../navigation';
 import { captureFieldNodeChange, shallowPatch } from '../../../record';
 import type { FieldNodeRecord } from '../../../record';

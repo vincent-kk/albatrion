@@ -4,7 +4,7 @@ import { blueprint } from '@/schema-form/core/engine/blueprint';
 import { WriteOption } from '@/schema-form/core/engine/types/value';
 
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
-import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount';
+import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount/loadFieldNodeAtMount';
 import type { SettlementContext } from '../types/settlement';
 import { hasRecursiveExpansion } from '../utils/compute/hasRecursiveExpansion';
 import { getDependencyIndex } from '../utils/dependencies/getDependencyIndex';

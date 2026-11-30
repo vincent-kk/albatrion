@@ -7,7 +7,7 @@ import {
 
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
 import { getHostDerived } from '../../utils/cache/derivedRecords';
-import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount';
+import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount/loadFieldNodeAtMount';
 import * as directSelection from '../utils/compute/childSelection/getDirectChildSelectionPlan';
 import * as gateSelection from '../utils/compute/childSelection/getGateSelectionTable';
 import * as writer from '../utils/write/writeFieldNode';

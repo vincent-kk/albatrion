@@ -5,7 +5,7 @@ import { createTestValidator } from '@/schema-form/core/__tests__/fixtures/creat
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
 import { FieldNodeWriteKind, WriteOption } from '../../types/value';
 import { engineModes } from '../../utils/cache/engineModes';
-import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount';
+import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount/loadFieldNodeAtMount';
 import type { GatePredicateInputs } from '../types/gatePredicate';
 import { getGateRegistry } from '../utils/gates/getGateRegistry';
 import * as preparation from '../utils/gates/prepareGateTableRound';

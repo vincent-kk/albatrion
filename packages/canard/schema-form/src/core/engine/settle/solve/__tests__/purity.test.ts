@@ -20,7 +20,7 @@ const form = {
   },
 };
 
-it('Solves a deeply frozen input without changing its sources or memory', () => {
+it('Solve leaves installed sources untouched', () => {
   const input = freezeSolveInput(makeSolveInput(form, { seed: 3 }));
   const sources = [...input.sources];
   const memory = [...input.memory];

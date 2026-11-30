@@ -8,11 +8,11 @@ import {
 
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
 import { arrangeFieldNodeItems } from '../arrangeFieldNodeItems';
+import { settleFieldNodeBatch as writeFieldNode } from '../settle';
 import * as calculation from '../utils/compute/computeNode';
 import * as independentDefaults from '../utils/compute/utils/hasIndependentLeafDefaults';
 import * as descendants from '../utils/transition/collectFillDescendants';
 import * as transitionCap from '../utils/transition/getTransitionCap';
-import { writeFieldNode } from '../utils/write/writeFieldNode';
 
 /** Load through the generic path used as the static-first-load oracle. */
 const loadGeneric = (

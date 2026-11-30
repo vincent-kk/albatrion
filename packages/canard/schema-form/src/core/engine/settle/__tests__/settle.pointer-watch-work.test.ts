@@ -9,7 +9,7 @@ import { FieldNodeWriteKind, WriteOption } from '../../types/value';
 import { getCachedPointerSegments } from '../../utils/paths/getCachedPointerSegments';
 import * as dependencyPaths from '../../utils/paths/resolveDependencyPath';
 import { dispatchMount, dispatchRemove, dispatchSetValue } from '../../write';
-import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount';
+import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount/loadFieldNodeAtMount';
 import { markCommitDeliveries } from '../utils/commit/markCommitDeliveries';
 import { createWatchDeliveryIndex } from '../utils/commit/utils/createWatchDeliveryIndex';
 import { getWatchDeliveryPaths } from '../utils/commit/utils/getWatchDeliveryPaths';

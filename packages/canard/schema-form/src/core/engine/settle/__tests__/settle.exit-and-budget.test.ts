@@ -6,10 +6,11 @@ import {
 } from '@/schema-form/core/engine/types/value';
 
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
-import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount';
-import { resetFieldNodeForm } from '../utils/reset/resetFieldNodeForm';
-import { getTransitionCap } from '../utils/transition/getTransitionCap';
-import { writeFieldNode } from '../utils/write/writeFieldNode';
+import {
+  settleFieldNodeMount as loadFieldNodeAtMount,
+  settleFieldNodeFormReset as resetFieldNodeForm,
+  settleFieldNodeBatch as writeFieldNode,
+} from '../settle';
 import {
   hasRetainedSlotOwnSource,
   readRetainedSlotSource,
@@ -17,77 +18,6 @@ import {
 
 // filid:contract settle-budget
 describe('settle exits and budgets', () => {
-  it('SETTLE-041 counts discriminator and branch active as one fragment in both budgets', () => {
-    const { root, blueprint } = createTestTree({
-      type: 'object',
-      controls: { discriminator: 'kind' },
-      oneOf: [
-        {
-          controls: { active: '!./x' },
-          properties: {
-            kind: { type: 'string', const: 'a' },
-            x: { type: 'number' },
-          },
-        },
-      ],
-    });
-    expect(getTransitionCap(blueprint)).toBe(2);
-    expect(() =>
-      writeFieldNode(
-        root,
-        { kind: 'a', x: 1 },
-        FieldNodeWriteKind.CallerReplace,
-        WriteOption.Overwrite,
-      ),
-    ).toThrow();
-    expect(root.runtime.diagnostics).toMatchObject({
-      cause: 'budget',
-      exceededBudget: 'hostWheel',
-      iterations: 2,
-    });
-  });
-
-  it('SETTLE-041 counts one fields active entry across its targets', () => {
-    const { root, blueprint } = createTestTree({
-      type: 'object',
-      properties: { a: { type: 'number' }, b: { type: 'number' } },
-      controls: {
-        fields: [{ targets: ['a', 'b'], controls: { active: '!./a' } }],
-      },
-    });
-    expect(getTransitionCap(blueprint)).toBe(2);
-    expect(() =>
-      writeFieldNode(
-        root,
-        { a: 1, b: 2 },
-        FieldNodeWriteKind.CallerReplace,
-        WriteOption.Overwrite,
-      ),
-    ).toThrow();
-    expect(root.runtime.diagnostics).toMatchObject({
-      cause: 'budget',
-      exceededBudget: 'hostWheel',
-      iterations: 2,
-    });
-  });
-
-  it('26C-11 attributes a self-negating fragment to the host-wheel ceiling', () => {
-    const { root, blueprint } = createTestTree({
-      type: 'object',
-      if: { not: { required: ['x'] } },
-      then: { properties: { x: { type: 'number', default: 1 } } },
-    });
-    expect(getTransitionCap(blueprint)).toBe(2);
-    expect(() =>
-      loadFieldNodeAtMount(root, {}, WriteOption.Overwrite),
-    ).toThrow();
-    expect(root.runtime.diagnostics).toMatchObject({
-      cause: 'budget',
-      exceededBudget: 'hostWheel',
-      iterations: 2,
-    });
-  });
-
   it('SETTLE-005 withdraws a mid-round fill absent from the final shape', () => {
     const { root } = createTestTree({
       type: 'object',

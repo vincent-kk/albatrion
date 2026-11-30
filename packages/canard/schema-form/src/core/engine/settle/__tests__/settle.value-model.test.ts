@@ -6,9 +6,11 @@ import {
 } from '@/schema-form/core/engine/types/value';
 
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
-import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount';
-import { resetFieldNodeSubtree } from '../utils/reset/resetFieldNodeSubtree';
-import { writeFieldNode } from '../utils/write/writeFieldNode';
+import {
+  settleFieldNodeMount as loadFieldNodeAtMount,
+  settleFieldNodeSubtreeReset as resetFieldNodeSubtree,
+  settleFieldNodeBatch as writeFieldNode,
+} from '../settle';
 import { collectRetainedSlotSources } from './fixtures/collectRetainedSlotSources';
 import { readInactiveValuesAt } from './fixtures/readInactiveValuesAt';
 import {

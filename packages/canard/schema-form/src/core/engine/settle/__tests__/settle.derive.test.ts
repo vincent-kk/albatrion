@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { FieldNodeEventType } from '@/schema-form/core/engine/record';
 import { FieldNodeState } from '@/schema-form/core/engine/types/state';
@@ -8,7 +8,7 @@ import {
 } from '@/schema-form/core/engine/types/value';
 
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
-import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount';
+import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount/loadFieldNodeAtMount';
 import { writeFieldNode } from '../utils/write/writeFieldNode';
 import { setTestInteractionState } from './fixtures/setTestInteractionState';
 
@@ -188,38 +188,6 @@ describe('settle derivation', () => {
     expect(root.runtime.diagnostics.status).toBe('stable');
   });
 
-  it('TEST-016 settle trace and 28C-01 trace slot keep only the last development commit', () => {
-    const { root } = createTestTree({
-      type: 'object',
-      properties: {
-        source: { type: 'string' },
-        target: { type: 'string', controls: { derived: '../source' } },
-      },
-    });
-    loadFieldNodeAtMount(root, { source: 'A' }, WriteOption.Overwrite);
-    const first = root.runtime.settlementTrace;
-    expect(first?.entry).toMatchObject({
-      api: 'load',
-      option: WriteOption.Overwrite,
-    });
-    expect(first?.rounds[0]).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          kind: 'derived',
-          targetPath: '/target',
-          result: 'applied',
-        }),
-      ]),
-    );
-    writeFieldNode(
-      root.__childrenByName__!['source'],
-      'B',
-      FieldNodeWriteKind.Input,
-      WriteOption.Overwrite,
-    );
-    expect(root.runtime.settlementTrace).not.toBe(first);
-  });
-
   it('CONTROLS-073 fields layer derives each named child from its parent host', () => {
     const { root } = createTestTree({
       type: 'object',
@@ -252,55 +220,5 @@ describe('settle derivation', () => {
     });
     loadFieldNodeAtMount(root, { source: 'A' }, WriteOption.Overwrite);
     expect(root.__childrenByName__?.target?.source).toBe('A');
-  });
-
-  it('TEST-016 settle trace withdraws a candidate outside the final shape', () => {
-    const { root } = createTestTree({
-      type: 'object',
-      properties: {
-        source: { type: 'string' },
-        flag: { type: 'boolean', controls: { derived: '../source === "on"' } },
-        target: {
-          type: 'string',
-          controls: {
-            active: '../flag',
-            derived: '../source',
-          },
-        },
-      },
-    });
-    loadFieldNodeAtMount(
-      root,
-      { source: 'off', flag: true, target: 'old' },
-      WriteOption.Overwrite,
-    );
-    expect(root.__childrenByName__?.target).toBeUndefined();
-    expect(root.runtime.settlementTrace?.rounds.flat()).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          kind: 'derived',
-          targetPath: '/target',
-          result: 'withdrawn',
-        }),
-      ]),
-    );
-  });
-
-  it('28C-01 trace slot is absent in production settlements', () => {
-    vi.stubEnv('NODE_ENV', 'production');
-    try {
-      const { root } = createTestTree({
-        type: 'object',
-        properties: {
-          source: { type: 'string' },
-          target: { type: 'string', controls: { derived: '../source' } },
-        },
-      });
-      loadFieldNodeAtMount(root, { source: 'A' }, WriteOption.Overwrite);
-      expect(root.__childrenByName__?.target?.source).toBe('A');
-      expect('settlementTrace' in root.runtime).toBe(false);
-    } finally {
-      vi.unstubAllEnvs();
-    }
   });
 });

@@ -16,7 +16,7 @@
 
 ### BLUEPRINT-001 — 분석과 실행의 경계
 
-노드 할당과 값 평가 없이 정적 오류를 생성 시점에 확정합니다. [buildNodes](buildNodes/DETAIL.md)는 선언·형·연결을, [validateShape](validateShape/DETAIL.md)는 무조건 무한 형상을, [effectiveSchema](effectiveSchema/DETAIL.md)는 힌트를, [compileBlueprintExpressions](compileBlueprintExpressions/DETAIL.md)는 식을 소유합니다. 정적 검사를 첫 쓰기까지 미루면 잘못된 스키마가 정상 마운트로 보이므로 허용하지 않습니다. 청사진의 내부 기록 모양과 노드 공유의 관측 계약은 구별하며, 후자는 값 보존까지 바꾸므로 내부 표현 정리만으로 변경하지 않습니다.
+분석은 노드 할당과 값 평가 없이 작성 언어의 정적 오류를 확정합니다. 형상 분석은 유한 템플릿을 만들고 재귀 확장 요구와 계보 제한은 정착에서 판단합니다. 유효 힌트와 작성 선언의 공유는 서로 다른 증거로 보존합니다.
 
 ### BLUEPRINT-013 — 게이트 배타성을 증명하지 않습니다
 
@@ -24,7 +24,7 @@
 
 ### BLUEPRINT-035 — union과 variant를 구별합니다
 
-union은 다중 형을 값 전체로 담는 터미널 종류이고, oneOf·anyOf를 가진 호스트와 그 분기는 variant 호스트·variant입니다. 두 개념을 혼동해 수동 분기 선택 상태를 만들지 않습니다. 선언 이름은 PropertyDeclaration처럼 풀어 쓰고 조각 타입은 SchemaFragment로 불러 React Fragment와의 혼동을 막습니다.
+union은 한 칸에 허용 병합 형을 제공합니다. 컨테이너 종류를 허용할 때에는 명시 터미널 판정이 없다면 작성된 자식 형판을 결합합니다. oneOf·anyOf의 호스트와 그 분기는 variant 호스트·variant입니다. 두 개념을 혼동해 수동 분기 선택 상태를 만들지 않습니다. 선언 이름은 PropertyDeclaration처럼 풀어 쓰고 조각 타입은 SchemaFragment로 불러 React Fragment와의 혼동을 막습니다.
 
 ### CONTROLS-001 — 예약 그룹은 의미로 나눕니다
 
@@ -60,15 +60,9 @@ capabilities.hasLeafItems는 어떤 branch 배열이 정적 선언으로 nullabl
 
 배열·union·가상·재귀·whole-value 컨테이너·컨테이너 기본값·대체 자식 정체성·식·파생·감시·상태·의존·controls·게이트의 선행 조건·중첩 게이트 호스트는 자격 밖입니다. 계획이 없으면 첫 변경 전에 일반 정착을 사용합니다. 완료 선언·간선에 비례해 증명하고 기존 childEntries를 빌리며, 새 보유량은 게이트 호스트와 영향 엔트리에 비례합니다. 분기 없는 경우는 고정 검사로 종료합니다.
 
-### shape-validation-counts — 순환 가능성 증거로만 검사를 생략합니다
+### shape-validation-equivalence — 하나의 유한 분석
 
-구성 중인 템플릿을 다시 만난 경우에만 형상 검증을 호출합니다. 단순 참조 재사용은 재귀 증거가 아닙니다. 증거가 없으면 그래프가 비순환이므로 순회를 생략할 수 있고, 있으면 검증과 오류 순서를 그대로 유지합니다.
-
-### shape-validation-equivalence — 검사 생략의 관측 조건
-
-검사를 항상 실행하는 대조와 같은 선언·형상·오류·진단을 유지합니다. 자식 대상 검사도 fields 존재 증거가 있을 때만 호출하며, 판별자만으로 그 증거를 세우지 않습니다. 대상 검사의 경계는 [validateChildTargets](validateChildTargets/DETAIL.md)를 따릅니다.
-
-레코드와 유도는 하나의 청사진 분석을 공유합니다. 분석은 재귀 참조를 유한한 템플릿으로 유지하고, 컨테이너를 허용하는 유니온은 선언된 자식을 결합합니다. 유도는 실제 원본과 물질화 요구를 읽어 형상과 계보 예산을 계산합니다. 호출자 캐시는 스키마와 렌더러 판정 함수의 동일성으로 분석을 재사용합니다.
+레코드와 유도는 하나의 청사진 분석을 공유합니다. 분석은 재귀 참조를 유한한 템플릿으로 유지하고, 컨테이너를 허용하는 유니온은 선언된 자식을 결합합니다. 유도는 실제 원본과 물질화 요구를 읽어 형상과 계보 예산을 계산합니다. 호출자 캐시는 스키마와 렌더러 판정 함수의 동일성으로 분석을 재사용합니다. 자식 대상의 정적 검사는 해당 선언의 증거가 있을 때 호출합니다.
 
 ### owned-inline-differential — 소유권 변경의 관측 조건
 
