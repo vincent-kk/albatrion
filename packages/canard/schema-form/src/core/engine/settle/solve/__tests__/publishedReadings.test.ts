@@ -59,3 +59,28 @@ it('keeps the virtual tuple local even when a source uses the virtual name', () 
     output: undefined,
   });
 });
+
+it('marks the reading of an address with object and array alternatives as a split layout', () => {
+  const schema = {
+    type: 'object',
+    properties: { flag: { type: 'boolean' }, plain: { type: 'array', items: { type: 'string' } } },
+    allOf: [
+      {
+        controls: { active: './flag' },
+        properties: { v: { type: 'object', properties: { x: { type: 'string' } } } },
+      },
+      {
+        controls: { active: '!./flag' },
+        properties: { v: { type: 'array', items: { type: 'string' } } },
+      },
+    ],
+  };
+  const actual = solve(makeSolveInput(schema, { flag: false, plain: ['p'], v: ['a'] }));
+  if (actual.kind !== 'solved') throw new Error('Expected a complete solution');
+  const byPath = new Map(
+    [...actual.view.fields.values()].map((field) => [field.context.dataPath, field]),
+  );
+  expect(byPath.get('/v')?.hasSplitLayout).toBe(true);
+  expect(byPath.get('/plain')?.hasSplitLayout).toBeUndefined();
+  expect(byPath.get('/flag')?.hasSplitLayout).toBeUndefined();
+});

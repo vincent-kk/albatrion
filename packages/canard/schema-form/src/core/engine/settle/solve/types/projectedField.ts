@@ -50,6 +50,8 @@ export interface ProjectedField {
   readonly raw: ModelValue;
   /** Whether an exact type read assembles the installed object's own declared properties. */
   readonly readsInstalledObject: boolean;
+  /** Whether the address declares named and positioned children, so its source is read through the selected layout. */
+  readonly hasSplitLayout: boolean;
   /** Interpreted value before applying the field's projection options. */
   readonly value: ModelValue;
   /** Value supplied to the parent, including absence. */

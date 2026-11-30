@@ -196,6 +196,7 @@ export const collectSolvedView = (
           : types,
       ...(hasTypeConflict && { hasTypeConflict: true }),
       ...(field.isRequired ? { isRequired: true } : {}),
+      ...(field.hasSplitLayout && { hasSplitLayout: true }),
       rank: field.rank,
       selectedDeclarationIds: field.selected.map(({ id }) => id),
       ...(activeGatedBranches && { activeGatedBranches }),

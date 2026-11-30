@@ -105,6 +105,11 @@ export interface FieldReading {
   readonly hasTypeConflict?: true;
   /** True when the parent object's selected `required` list names this field; absent otherwise. */
   readonly isRequired?: true;
+  /**
+   * True when the address declares named and positioned children together, so its value is
+   * read through the layout of the selected kind rather than from the whole source.
+   */
+  readonly hasSplitLayout?: true;
   /** Selected declaration identities, including distinct entries with the same schema path. */
   readonly selectedDeclarationIds?: readonly number[];
   /** Each `oneOf` of which more than one branch gated inside itself contributes to this live field; absent otherwise. */

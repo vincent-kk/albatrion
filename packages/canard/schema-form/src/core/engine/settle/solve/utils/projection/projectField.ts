@@ -158,13 +158,15 @@ export const projectField = (
       ? { pointer, declaration: applied.key.declaration }
       : undefined
     : parent?.origin;
+  const hasSplitLayout =
+    readSplitContainerLayout(template, path, parent?.host) !== undefined;
   const held = parent?.fold
     ? parent.fold.value
     : readSelectedSourceValue(
         state.input,
         source,
         template,
-        readSplitContainerLayout(template, path, parent?.host) ? types : [],
+        hasSplitLayout ? types : [],
       );
   const raw =
     template.kind === 'virtual'
@@ -336,6 +338,7 @@ export const projectField = (
       parent?.conflictTypes !== undefined || effective.hasTypeConflict,
     raw,
     readsInstalledObject: raw === held && !parent?.fold && isPlainObject(raw),
+    hasSplitLayout,
     held,
     schemaPath: template.schemaPath,
     children: isObjectBranch ? readVirtualTuples(children) : children,

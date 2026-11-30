@@ -20,7 +20,6 @@ import { isInPublishedLoad } from './isInPublishedLoad';
 import { readEffectiveType } from '../warnings/readEffectiveType';
 import { receivedType } from '../warnings/receivedType';
 import type { FieldReading } from '../../../types/solvedState';
-import { readSplitContainerLayout } from '../../../utils/sources/readSplitContainerLayout';
 
 /**
  * Publish current misfit readings while retaining any warnings on the open chain
@@ -47,12 +46,7 @@ export function publishMisfitReadings<Self extends FieldNodeRecord<Self>>(
     if (schemaType === undefined || effective === undefined || !reading)
       continue;
     const usesSelectedReading =
-      node.behavior.strategy === 'terminal' ||
-      readSplitContainerLayout(
-        node.blueprintNode,
-        reading.path,
-        node.__parent__?.blueprintNode,
-      ) !== undefined;
+      node.behavior.strategy === 'terminal' || reading.hasSplitLayout === true;
     const misfit = isMisfit(
       usesSelectedReading ? node.__value__ : node.source,
       effective,
