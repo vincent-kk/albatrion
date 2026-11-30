@@ -144,7 +144,7 @@ object·nullable-object 호스트에 `controls.discriminator`를 비어 있지 �
 
 `controls.derived`는 의존 값으로 대상을 유지합니다. `controls.injectTo`는 원본 변경을 다른 경로에 복사하며 대상을 이후에도 편집할 수 있습니다. 함수는 경로·값 맵, 순서 있는 `[path, value]` 배열, 또는 건너뛰기 위한 null을 반환합니다. 상대·절대 대상 경로를 섞을 수 있습니다.
 
-핸들러는 원본 값을 별도 인수로 받으며 context는 `dataPath`, `schemaPath`, `jsonSchema`, `parentValue`, `parentJSONSchema`, `rootValue`, `rootJSONSchema`, 폼 `context`를 제공합니다. 주입 순환이 수렴하지 않으면 25 파생 라운드 후 호출자 쓰기는 유지하고 그 정착의 자동 쓰기를 되돌리며 derive의 degraded 진단과 예외를 남깁니다. 핸들러가 예외를 던지면 그 round의 규칙을 건너뛰고 expression의 degraded 진단과 `ExpressionThrew`를 호출자에 보고합니다.
+핸들러는 원본 값을 별도 인수로 받으며 context는 `dataPath`, `schemaPath`, `jsonSchema`, `parentValue`, `parentJSONSchema`, `rootValue`, `rootJSONSchema`, 폼 `context`를 제공합니다. 주입 순환이 수렴하지 않으면 한 계보를 따라 한 선언의 65번째 발화에서 멈춥니다(예산은 과금된 시도 64회). 호출자 쓰기는 유지하고 그 정착의 자동 쓰기를 되돌리며, `exceededBudget: 'inject'`인 degraded 진단과 예외 `Settlement budget exceeded at <path>`를 남깁니다. 핸들러가 예외를 던지면 그 round의 규칙을 건너뛰고 expression의 degraded 진단과 `ExpressionThrew`를 호출자에 보고합니다.
 
 ## 입력 선택 {#input-resolution}
 

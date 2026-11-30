@@ -144,7 +144,7 @@ Diagnostics include `propertyName` and `reason`, not tag values. Ignored warning
 
 `controls.derived` maintains a target from its dependencies. `controls.injectTo` copies a changed source to other paths without preventing later edits at the targets. It is a function, returning a path/value map, an ordered array of `[path, value]` entries, or null to skip. Relative and absolute target paths can be mixed.
 
-The handler receives the source value separately; its context contains `dataPath`, `schemaPath`, `jsonSchema`, `parentValue`, `parentJSONSchema`, `rootValue`, `rootJSONSchema`, and form `context`. A nonconvergent injection cycle stops after 25 derive rounds: caller writes remain, that settlement's automatic writes roll back, and a derive-degraded diagnostic and exception remain. A throwing handler skips that round's rule, leaves expression-degraded diagnostics, and reports `ExpressionThrew` to the caller.
+The handler receives the source value separately; its context contains `dataPath`, `schemaPath`, `jsonSchema`, `parentValue`, `parentJSONSchema`, `rootValue`, `rootJSONSchema`, and form `context`. A nonconvergent injection cycle stops at the 65th firing of one declaration along one lineage (the budget is 64 charged attempts): caller writes remain, that settlement's automatic writes roll back, and diagnostics degrade with `exceededBudget: 'inject'` and the exception `Settlement budget exceeded at <path>`. A throwing handler skips that round's rule, leaves expression-degraded diagnostics, and reports `ExpressionThrew` to the caller.
 
 ## Input resolution {#input-resolution}
 
