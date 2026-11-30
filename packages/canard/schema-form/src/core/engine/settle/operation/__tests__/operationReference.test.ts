@@ -128,6 +128,71 @@ it('compares each published reaction, derived key and default across an independ
   }
 });
 
+it.each([
+  {
+    prefixItems: [{ type: 'string' }],
+    allOf: [
+      {
+        controls: { derived: '../seed' },
+        items: { type: 'string', minLength: 3 },
+      },
+    ],
+  },
+  {
+    items: { type: 'string', minLength: 2 },
+    allOf: [{ prefixItems: [{ type: 'string' }] }],
+  },
+  {
+    prefixItems: [{ type: 'string' }],
+    items: { type: 'string', minLength: 2 },
+    allOf: [
+      {
+        controls: { derived: '../seed' },
+        prefixItems: [{ type: 'string' }, { type: 'string' }, { type: 'string' }],
+        items: { type: 'string', minLength: 5 },
+      },
+    ],
+  },
+])(
+  'gives each declaration’s items to every position beyond its own prefix, like the reference (%#)',
+  (list) => {
+    const schema = {
+      type: 'object',
+      properties: { seed: { type: 'string' }, list: { type: 'array', ...list } },
+    };
+    const state = createSettlementState(blueprint(schema), {
+      disableAutomaticWrites: false,
+      unsetOnInactive: false,
+    });
+    const value = { seed: 'S', list: ['a', 'b', 'c', 'd'] };
+    const loaded = step(schema, undefined, { kind: 'load', value });
+    const load = settle(state, {
+      kind: 'load',
+      scope: 'mount',
+      value,
+      option: WriteOption.None,
+    });
+    compareSettlementReading(state, load, loaded);
+    const reference = step(schema, loaded.state, { path: '/seed', value: 'T' });
+    const outcome = settle(state, {
+      kind: 'write',
+      write: callerWrite({ path: ['seed'] }, 'T', WriteOption.None),
+    });
+    compareSettlementReading(state, outcome, reference);
+    if (outcome.kind !== 'settled') throw Error('Expected a completed operation');
+    for (const { context } of outcome.published.fields.values()) {
+      const engine = context.jsonSchema;
+      const expected =
+        reference.state.committedCallbacks?.schemas.get(context.dataPath)
+          ?.jsonSchema;
+      expect(
+        typeof engine === 'object' ? engine.minLength : undefined,
+        context.dataPath,
+      ).toBe(typeof expected === 'object' ? expected.minLength : undefined);
+    }
+  },
+);
+
 it('publishes only the first complete checkpoint when the next layer exceeds its allowance', () => {
   const schema = {
     type: 'object',

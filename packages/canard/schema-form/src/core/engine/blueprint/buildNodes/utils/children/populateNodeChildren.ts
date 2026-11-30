@@ -105,6 +105,7 @@ export const populateNodeChildren = (
   const properties = new Map<string, { path: string; inputs: SchemaInput[] }>();
   const itemInputs: SchemaInput[] = [];
   const tuples = new Map<number, SchemaInput[]>();
+  const tailInputs: { firstIndex: number; input: SchemaInput }[] = [];
   const fieldControls = node.declarations.flatMap((owner) =>
     mapArray(
       readSchemaObject(owner.schema).controls?.fields ?? [],
@@ -258,12 +259,14 @@ export const populateNodeChildren = (
           { items: schema.items },
           context.options,
         );
-      itemInputs.push({
+      const input: SchemaInput = {
         ...base,
         schema: schema.items,
         schemaPath: appendSegment(declaration.schemaPath, 'items'),
         order: [...declaration.order, 0, 0],
-      });
+      };
+      itemInputs.push(input);
+      tailInputs.push({ firstIndex: tuple?.length ?? 0, input });
     }
     const additionalItems =
       isArray(schema.items) && schema.prefixItems === undefined
@@ -273,14 +276,20 @@ export const populateNodeChildren = (
       additionalItems !== null &&
       typeof additionalItems === 'object' &&
       !isArray(additionalItems)
-    )
-      itemInputs.push({
+    ) {
+      const input: SchemaInput = {
         ...base,
         schema: additionalItems,
         schemaPath: appendSegment(declaration.schemaPath, 'additionalItems'),
         order: [...declaration.order, 0, schema.items.length],
-      });
+      };
+      itemInputs.push(input);
+      tailInputs.push({ firstIndex: schema.items.length, input });
+    }
   }
+  for (const [index, inputs] of tuples)
+    for (const { firstIndex, input } of tailInputs)
+      if (index >= firstIndex) inputs.push(input);
   for (const [name, entry] of properties) {
     const { inputs, path } = entry;
     const children = build(context, inputs, path);
