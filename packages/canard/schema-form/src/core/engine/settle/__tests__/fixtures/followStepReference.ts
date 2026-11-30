@@ -15,6 +15,7 @@ import * as entry from '../../operation';
 import type { SettlementOutcome } from '../../types/operation';
 import type { SettlementState } from '../../types/settlementState';
 import { compareSettlementReading } from './compareSettlementReading';
+import { copyPlainData } from './copyPlainData';
 import { referenceOperationOf } from './referenceOperationOf';
 
 /** Reference replay attached to every settlement of the trees built while it is active. */
@@ -51,6 +52,9 @@ export function followStepReference(
 ): StepReferenceFollower {
   if (!isPlainObject<Schema>(schema))
     throw Error('Reference comparison requires an authored record');
+  const authored = copyPlainData(schema);
+  if (!isPlainObject<Schema>(authored))
+    throw Error('Reference comparison requires an authored record');
   const run = entry.operation;
   const failures: unknown[] = [];
   let prior: State | undefined;
@@ -68,7 +72,7 @@ export function followStepReference(
       )
         return outcome;
       try {
-        const reference = step(schema, prior, operation, switches);
+        const reference = step(authored, prior, operation, switches);
         prior = reference.state;
         compared++;
         compare(state, outcome, reference);

@@ -1,11 +1,15 @@
+import { isPlainObject } from '@winglet/common-utils/filter';
+
 import { joinPointer } from '@/schema-form/helpers/jsonPointer';
 
 import type { Settlement } from '../../../__tests__/step-reference/types';
 import { WriteOption } from '../../../types/value';
+import type { FormContext } from '../../types/modelData';
 import type { SettlementInput } from '../../types/operation';
 import type { SettlementState } from '../../types/settlementState';
 import type { WriteTarget } from '../../types/write';
 import { isModelValue } from '../../utils/readings/isModelValue';
+import { copyPlainData } from './copyPlainData';
 
 /**
  * Translate one engine entry back into the reference's operation syntax, the inverse of `operationInput`.
@@ -28,20 +32,20 @@ export function referenceOperationOf(
   if (input.kind === 'load')
     return {
       kind: 'load',
-      value: input.value,
-      context: input.context,
+      value: copyPlainData(input.value),
+      context: input.context && copyContext(input.context),
       ...(state.disableAutomaticWrites ? { disableAutomaticWrites: true } : {}),
       ...flags,
     };
   if (input.kind === 'context')
-    return { kind: 'context', value: input.context, ...flags };
+    return { kind: 'context', value: copyContext(input.context), ...flags };
   const target = input.kind === 'write' ? input.write.target : input.target;
   const path = addressOf(target, state);
   if (path === undefined) return undefined;
   if (input.kind === 'write')
     return input.write.mode === 'merge'
-      ? { path, value: input.write.value, merge: true, ...flags }
-      : { path, value: input.write.value, ...flags };
+      ? { path, value: copyPlainData(input.write.value), merge: true, ...flags }
+      : { path, value: copyPlainData(input.write.value), ...flags };
   if (input.kind === 'reset') return { kind: 'reset', path, ...flags };
   if (input.kind === 'update') {
     const { update } = input;
@@ -62,17 +66,17 @@ export function referenceOperationOf(
       kind: 'updateItem',
       path,
       index: edit.index,
-      value: edit.value,
+      value: copyPlainData(edit.value),
       ...flags,
     };
   if (edit.kind === 'push')
-    return { kind: 'push', path, value: edit.value, ...flags };
+    return { kind: 'push', path, value: copyPlainData(edit.value), ...flags };
   if (edit.kind === 'insert')
     return {
       kind: 'insert',
       path,
       index: edit.index,
-      value: edit.value,
+      value: copyPlainData(edit.value),
       ...flags,
     };
   if (edit.kind === 'remove')
@@ -93,4 +97,16 @@ function addressOf(
   if ('segments' in target) return joinPointer([...target.segments]);
   if ('path' in target) return joinPointer(target.path.map(String));
   return state.baseline.fields.get(target.instance)?.context.dataPath;
+}
+
+/**
+ * Copy a context record for the reference.
+ * @param context - Context supplied with a load or a context operation
+ * @returns An independent copy with the same function leaves
+ */
+function copyContext(context: FormContext): FormContext {
+  const copied = copyPlainData(context);
+  if (!isPlainObject<FormContext>(copied))
+    throw Error('Expected a context record');
+  return copied;
 }
