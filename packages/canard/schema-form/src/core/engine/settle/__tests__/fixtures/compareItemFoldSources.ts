@@ -50,6 +50,7 @@ export function compareItemFoldSources(
       continue;
     }
     const actual = new Map<string, unknown>();
+    const current: string[] = [];
     for (const { node } of entries) {
       const types = node.schemaType;
       const key = itemFoldKey(
@@ -57,6 +58,7 @@ export function compareItemFoldSources(
       );
       const binding = sourceSlot(path, node.id, parentSlot);
       const source = state.sources.get(binding);
+      if (source?.isCurrentItemFold) current.push(key);
       if (key === fold.key) bindings.set(slot.id, binding);
       actual.set(
         key,
@@ -71,6 +73,7 @@ export function compareItemFoldSources(
       ]),
     );
     expected.set(fold.key, keptSource(slot, true));
+    expect(current, field.path + ' current item fold').toEqual([fold.key]);
     for (const key of new Set([...actual.keys(), ...expected.keys()]))
       expect(
         actual.get(key),

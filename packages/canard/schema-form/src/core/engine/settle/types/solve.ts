@@ -69,6 +69,14 @@ export type SolveResult = Readonly<{
               readonly instance: InstanceId;
             }
           | {
+              /** A completed solution binds this position to its selected fold. */
+              readonly kind: 'itemFold';
+              /** Current binding in the installed tree, if an earlier solution bound it. */
+              readonly previous?: string;
+              /** Selected binding to record in the tree. */
+              readonly slot: string;
+            }
+          | {
               /** A raw write was read by another alternative than the one its shared slot names. */
               readonly kind: 'selected';
               /** Slot shared by the alternatives of one named field. */

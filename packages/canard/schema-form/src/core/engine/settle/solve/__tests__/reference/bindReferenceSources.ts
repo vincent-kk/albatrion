@@ -105,11 +105,10 @@ export const bindReferenceSources = (
       slot,
       occurrenceParent,
     );
-    const owned =
-      field.itemIndex !== undefined &&
-      candidates.length > 1 &&
-      fold === undefined
-        ? { ...source, unboundItem: true as const }
+    const owned: FieldSource = fold
+      ? { ...source, isCurrentItemFold: true }
+      : field.itemIndex !== undefined && candidates.length > 1
+        ? { ...source, unboundItem: true }
         : source;
     bindings.set(field.slot.id, candidates);
     byReferenceSlot.set(field.slot.id, owned);

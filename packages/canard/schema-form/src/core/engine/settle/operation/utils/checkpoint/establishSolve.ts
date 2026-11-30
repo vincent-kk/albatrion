@@ -53,6 +53,17 @@ export function establishSolve(
       rebindSourceSubtree(sources, advance.fromSlot, advance.toSlot, source);
       continue;
     }
+    if (advance.kind === 'itemFold') {
+      const prior = advance.previous && sources.get(advance.previous);
+      if (prior) {
+        const { isCurrentItemFold: _current, ...retained } = prior;
+        sources.set(prior.slot, retained);
+      }
+      const current = sources.get(advance.slot);
+      if (current)
+        sources.set(current.slot, { ...current, isCurrentItemFold: true });
+      continue;
+    }
     const { source, demands, writeOrdinals } = advance.instance;
     sources.set(source.slot, source);
     created.set(source.instance, source);

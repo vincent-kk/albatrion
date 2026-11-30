@@ -16,6 +16,8 @@ interface FieldSourceBinding {
   readonly instance?: InstanceId;
   /** Template identity within this form's analysis. */
   readonly template: BlueprintNode['id'];
+  /** This fold's slot is the current binding of its array position, also while inactive. */
+  readonly isCurrentItemFold?: true;
   /** Supplied position whose initial item kind has yet to be selected. */
   readonly unboundItem?: true;
 }

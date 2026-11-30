@@ -3,7 +3,7 @@ import type { BlueprintNode } from '../../../blueprint';
 import type { FieldPath } from '../../types/address';
 import type { SolvedBaseline } from '../../types/solvedState';
 import type { FieldSource } from '../../types/sourceState';
-import { findItemOwner } from './findItemOwner';
+import { findItemBinding } from './findItemBinding';
 import { sourceSlot } from './sourceSlot';
 
 /**
@@ -31,10 +31,9 @@ export function findTemplate(
       : template.childEntries.filter(({ name }) => name === token);
   if (typeof token === 'number')
     return (
-      findItemOwner(
+      findItemBinding(
         entries,
         ({ node }) => sources.get(sourceSlot(path, node.id, parentSlot)),
-        (instance) => baseline.fields.has(instance),
       )?.entry.node ?? entries[0]?.node
     );
   const first = entries[0]?.node;

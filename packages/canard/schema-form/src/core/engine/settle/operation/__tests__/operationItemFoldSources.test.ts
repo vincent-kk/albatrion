@@ -35,13 +35,18 @@ type Edit =
  * Load the same value into the engine and the reference, then compare every step.
  * @param value - Loaded form value
  * @param edits - Caller steps in order
+ * @param schema - Form with the desired authoring order
  */
-const compareHistory = (value: Value, edits: readonly Edit[]) => {
-  const state = createSettlementState(blueprint(hiddenFolds), {
+const compareHistory = (
+  value: Value,
+  edits: readonly Edit[],
+  schema = hiddenFolds,
+) => {
+  const state = createSettlementState(blueprint(schema), {
     disableAutomaticWrites: false,
     unsetOnInactive: false,
   });
-  let reference: Result = step(hiddenFolds, undefined, { kind: 'load', value });
+  let reference: Result = step(schema, undefined, { kind: 'load', value });
   compareSettlementReading(
     state,
     settle(state, {
@@ -55,7 +60,7 @@ const compareHistory = (value: Value, edits: readonly Edit[]) => {
   for (const edit of edits) {
     if (edit[0] === 'insert') {
       const [, index, inserted] = edit;
-      reference = step(hiddenFolds, reference.state, {
+      reference = step(schema, reference.state, {
         kind: 'insert',
         path: '/list',
         index,
@@ -74,7 +79,7 @@ const compareHistory = (value: Value, edits: readonly Edit[]) => {
       continue;
     }
     const [name, written] = edit;
-    reference = step(hiddenFolds, reference.state, {
+    reference = step(schema, reference.state, {
       path: '/' + name,
       value: written,
     });
@@ -105,3 +110,29 @@ it('gives the fold that enters a hidden position the value inserted there', () =
     ['numeric', false],
     ['numeric', true],
   ]));
+
+it.each(['string', 'number'])(
+  'keeps the last selected fold when the list exits with the %s fragment authored first',
+  (first) => {
+    const list = hiddenFolds.properties.list;
+    compareHistory(
+      { open: true, numeric: false, list: ['A'] },
+      [
+        ['numeric', true],
+        ['open', false],
+        ['open', true],
+        ['numeric', false],
+      ],
+      {
+        ...hiddenFolds,
+        properties: {
+          ...hiddenFolds.properties,
+          list: {
+            ...list,
+            allOf: first === 'string' ? list.allOf : [...list.allOf].reverse(),
+          },
+        },
+      },
+    );
+  },
+);

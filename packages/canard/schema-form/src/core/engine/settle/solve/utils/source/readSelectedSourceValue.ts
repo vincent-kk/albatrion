@@ -3,7 +3,7 @@ import type { BlueprintNode, SchemaTypeName } from '../../../../blueprint';
 import type { ModelValue } from '../../../types/modelData';
 import type { SolveInput } from '../../../types/solve';
 import type { FieldSource } from '../../../types/sourceState';
-import { findItemOwner } from '../../../utils/sources/findItemOwner';
+import { findItemBinding } from '../../../utils/sources/findItemBinding';
 
 /**
  * Read retained content through its only storage home, before interpretation.
@@ -51,14 +51,19 @@ export const readSelectedSourceValue = (
   );
   return Array.from({ length: source.array.length }, (_, index) => {
     const path = [...source.path, index];
-    const owner = findItemOwner(
+    const binding = findItemBinding(
       getItemEntries(template, index),
       ({ node }) =>
         input.sources.get(input.resolveSourceSlot(path, node.id, source.slot)),
-      (instance) => input.previouslyLiveInstances.has(instance),
     );
-    return owner
-      ? readSelectedSourceValue(input, owner.source, owner.entry.node, [], true)
+    return binding
+      ? readSelectedSourceValue(
+          input,
+          binding.source,
+          binding.entry.node,
+          [],
+          true,
+        )
       : extras.get(index);
   });
 };

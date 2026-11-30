@@ -1,7 +1,7 @@
 import type { BlueprintChildEntry } from '../../../../blueprint';
 import type { ModelValue } from '../../../types/modelData';
 import type { FieldSource } from '../../../types/sourceState';
-import { findItemOwner } from '../../../utils/sources/findItemOwner';
+import { findItemBinding } from '../../../utils/sources/findItemBinding';
 import type { FoldProjection } from '../../types/foldProjection';
 import type { ProjectionState } from '../../types/projectionState';
 import { readSelectedSourceValue } from './readSelectedSourceValue';
@@ -29,12 +29,19 @@ export const readFoldProjection = (
   const path = [...parent.path, index];
   const readSlot = ({ node }: BlueprintChildEntry) =>
     input.resolveSourceSlot(path, node.id, parent.slot);
+  const binding = findItemBinding(entries, (entry) =>
+    input.sources.get(readSlot(entry)),
+  );
+  const current = binding?.source.isCurrentItemFold
+    ? binding.source.slot
+    : undefined;
   const switched = state.folds.get(position);
   if (switched !== undefined) {
     const entry = entries.find((candidate) => readSlot(candidate) === switched);
     const source = input.sources.get(switched);
     return {
       position,
+      current,
       slot: switched,
       value:
         source &&
@@ -42,20 +49,15 @@ export const readFoldProjection = (
         readSelectedSourceValue(input, source, entry.node, [], true),
     };
   }
-  const owner = findItemOwner(
-    entries,
-    (entry) => input.sources.get(readSlot(entry)),
-    (instance) => input.previouslyLiveInstances.has(instance),
-  );
-  if (!owner) return { position, value: supplied };
+  if (!binding) return { position, value: supplied };
   const value = readSelectedSourceValue(
     input,
-    owner.source,
-    owner.entry.node,
+    binding.source,
+    binding.entry.node,
     [],
     true,
   );
-  return owner.source.unboundItem
-    ? { position, unbound: owner.source, value }
-    : { position, slot: owner.source.slot, value };
+  return binding.source.unboundItem
+    ? { position, current, unbound: binding.source, value }
+    : { position, current, slot: binding.source.slot, value };
 };
