@@ -285,9 +285,12 @@ export function settleInput(
             ...operation,
             value: copyWriteInput(
               operation.value,
-              operation.kind === 'insert'
-                ? arrayItemTemplate(array.template, operation.index)
-                : array.template.items,
+              arrayItemTemplate(
+                array.template,
+                operation.kind === 'insert'
+                  ? operation.index
+                  : (array.slot.itemCount ?? 0),
+              ),
             ),
           };
     const previousCount = editArray(

@@ -2,7 +2,7 @@ import { OutsideReferenceError } from './OutsideReferenceError';
 import { append } from './append';
 import { arraySlots } from './arraySlots';
 import { createSlot } from './createSlot';
-import { editTupleExtras } from './editArray/editTupleExtras';
+import { editTuple } from './editArray/editTuple';
 import { isArrayTemplate } from './isArrayTemplate';
 import type { ArrayEdit, Field } from './types';
 import { writeSource } from './writeSource';
@@ -27,13 +27,7 @@ export function editArray(
   if (!isArrayTemplate(array.template))
     throw new OutsideReferenceError(operation.kind);
   const { prefixItems, items: tail } = array.template;
-  const fixed = prefixItems?.length ?? 0;
-  const extent = array.slot.itemCount ?? 0;
-  const includesExtras = prefixItems !== undefined && !tail;
-  const previousCount =
-    includesExtras && operation.kind === 'remove'
-      ? extent
-      : Math.max(fixed, extent);
+  const previousCount = array.slot.itemCount ?? 0;
   const index = operation.kind === 'push' ? previousCount : operation.index;
   if (
     !Number.isInteger(index) ||
@@ -42,10 +36,9 @@ export function editArray(
     (index === previousCount && operation.kind === 'remove')
   )
     return undefined;
-  if (includesExtras) {
-    editTupleExtras(
+  if (prefixItems !== undefined) {
+    editTuple(
       array,
-      prefixItems,
       operation,
       index,
       previousCount,
@@ -54,7 +47,6 @@ export function editArray(
     );
     return previousCount;
   }
-  if (index < fixed) return undefined;
   const items = [...arraySlots(array.slot).values()].slice(0, previousCount);
   if (operation.kind === 'remove') items.splice(index, 1);
   else {

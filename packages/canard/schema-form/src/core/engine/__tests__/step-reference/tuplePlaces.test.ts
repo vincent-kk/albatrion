@@ -98,12 +98,14 @@ it('preserves fixed identities and allows edits in the declared homogeneous tail
     index: 1,
     value: 8,
   });
-  for (const result of [removedPrefix, insertedPrefix]) {
-    expect(result.state).toEqual(loaded.state);
-    expect(result.readings).toEqual(loaded.readings);
-    expect(result.calls).toEqual([]);
-    expect(result.failures).toBeUndefined();
-  }
+  expect(removedPrefix.readings.get('/tup')?.output).toEqual(['1', 7]);
+  expect(insertedPrefix.readings.get('/tup')?.output).toEqual(['z', 8, 1, 7]);
+  expect(removedPrefix.readings.get('/tup/0')?.instance).not.toBe(
+    loaded.readings.get('/tup/0')?.instance,
+  );
+  expect(insertedPrefix.readings.get('/tup/0')?.instance).toBe(
+    loaded.readings.get('/tup/0')?.instance,
+  );
   const tail = step(schema, pushed.state, {
     kind: 'remove',
     path: '/tup',
@@ -115,7 +117,7 @@ it('preserves fixed identities and allows edits in the declared homogeneous tail
   );
 });
 
-it('ignores a fixed-position removal that would move a gate input out of a templated tuple prefix', () => {
+it('rebinds a gate input that moves into a fixed position during removal', () => {
   const { schema, initial } = tupleWithTemplatedTail;
   const loaded = play(schema, initial);
   const removed = step(schema, loaded.state, {
@@ -123,9 +125,15 @@ it('ignores a fixed-position removal that would move a gate input out of a templ
     path: '/rows',
     index: 0,
   });
-  expect(removed.readings.get('')?.output).toEqual(initial);
-  expect(removed.state).toEqual(loaded.state);
-  expect(removed.readings).toEqual(loaded.readings);
+  expect(removed.readings.get('')?.output).toEqual({
+    rows: [{ on: false }, { on: true }],
+  });
+  expect(removed.readings.get('/rows/0')?.instance).not.toBe(
+    loaded.readings.get('/rows/1')?.instance,
+  );
+  expect(removed.readings.get('/rows/1')?.instance).toBe(
+    loaded.readings.get('/rows/2')?.instance,
+  );
   expect(removed.calls).toEqual([]);
 });
 
