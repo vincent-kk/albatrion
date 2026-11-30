@@ -22,7 +22,10 @@ export const queuePublishedDelivery = <Self extends FieldNodeRecord<Self>>(
     if (isInPublishedLoad(context, path)) continue;
     const node = changed.get(path);
     if (node && !hasChangedEndpointValue(node)) continue;
-    if (context.sourceKinds.get(path) === FieldNodeWriteKind.Input)
+    if (
+      context.sourceKinds.get(path) === FieldNodeWriteKind.Input ||
+      context.equalInputRecomputations.has(path)
+    )
       continue;
     if (relays !== undefined && isRelayedInput(relays, path))
       continue;

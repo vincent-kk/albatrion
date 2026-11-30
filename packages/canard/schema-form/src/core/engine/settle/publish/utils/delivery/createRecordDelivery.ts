@@ -26,5 +26,6 @@ export function createRecordDelivery<Self extends FieldNodeRecord<Self>>(
     sourceKinds: new Map(),
     loadScopes: new Set(),
     refreshPaths: new Set(),
+    equalInputRecomputations: new Set(),
   };
 }
