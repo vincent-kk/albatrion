@@ -74,6 +74,8 @@ export const publishCommitDelivery = <Self extends FieldNodeRecord<Self>>(
       continue;
     refreshTargets.add(path);
   }
+  for (const path of context.formulaRefreshPaths ?? [])
+    refreshTargets.add(path);
   runtime.refreshTargets = refreshTargets;
   let warnings: Optional<MisfitRecord[]>;
   let warningTasks: Optional<Map<Self, Fn>>;

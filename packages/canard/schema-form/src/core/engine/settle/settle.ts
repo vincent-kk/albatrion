@@ -41,6 +41,7 @@ import { keepDefaultMark } from './utils/operation/keepDefaultMark';
 import { prepareComposedWrites } from './utils/operation/prepareComposedWrites';
 import { prepareOperation } from './utils/operation/prepareOperation';
 import { readBudgetParticipants } from './utils/operation/readBudgetParticipants';
+import { readCallerFormulaRefresh } from './utils/operation/readCallerFormulaRefresh';
 import { readCausalLineage } from './utils/operation/readCausalLineage';
 import { readDetachedOutcome } from './utils/operation/readDetachedOutcome';
 import { readInputAddress } from './utils/operation/readInputAddress';
@@ -402,6 +403,7 @@ export function settle(
     | Extract<CommitInput, { kind: 'firstSolveFailed' }>['diagnostic']
     | undefined;
   let current: SolvedView | undefined;
+  let formulaRefresh: readonly InstanceId[] | undefined;
   sources = new StoreOverlay(callerSources);
   for (;;) {
     const result = solve({
@@ -450,6 +452,8 @@ export function settle(
     previous = current;
     for (const instance of current.fields.keys()) completed.add(instance);
     if (!first) {
+      if (!prepared.load)
+        formulaRefresh = readCallerFormulaRefresh(caller, result);
       first = { sources, memory, completed, view: current, nextInstance };
       sources = new StoreOverlay(sources);
       memory = new StoreOverlay(memory);
@@ -637,5 +641,6 @@ export function settle(
     published: result.published,
     clearedInteractions: result.clearedInteractions,
     arrayResult: prepared.arrayResult,
+    ...(formulaRefresh?.length && { formulaRefresh }),
   };
 }

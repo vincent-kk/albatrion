@@ -67,6 +67,13 @@ export function publishRecordOutcome<Self extends FieldNodeRecord<Self>>(
     );
     if (input.kind === 'array' && input.operation.kind !== 'update')
       publishArrayValidationMoves(delivery);
+    if (outcome.formulaRefresh)
+      delivery.formulaRefreshPaths = outcome.formulaRefresh.flatMap(
+        (instance) => {
+          const record = records.get(instance);
+          return record ? [record.path] : [];
+        },
+      );
     publishInactiveRecords(state, outcome.published, records);
     runtime.context = state.context;
     runtime.loadSnapshot = state.loadSnapshot;

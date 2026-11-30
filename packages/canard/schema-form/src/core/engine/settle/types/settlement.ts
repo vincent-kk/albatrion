@@ -210,6 +210,8 @@ export interface SettlementContext<Self extends FieldNodeRecord<Self>> {
   source?: FieldNodeWriteKind;
   /** Call-ordered origins, resolved by the final write covering each path. */
   writeOrigins?: readonly WriteRange[];
+  /** Input refreshes due to a completed formula rewriting an effective caller value. */
+  formulaRefreshPaths?: readonly string[];
   /** Public bit mask retained for the development trace entry. */
   option: number;
   /** Binding entry name when the settlement has no public write kind. */
