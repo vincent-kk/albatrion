@@ -14,6 +14,7 @@ import { publishArrayValidationMoves } from '../validation/publishArrayValidatio
 import { reportActiveGatedBranches } from '../warnings/reportActiveGatedBranches';
 import { createRecordDelivery } from './createRecordDelivery';
 import { markAutomaticSources } from './markAutomaticSources';
+import { recordEmissionSources } from './recordEmissionSources';
 import { readCallerFormulaRefresh } from './readCallerFormulaRefresh';
 import { readTypeConflicts } from './readTypeConflicts';
 import { recordOperationReports } from './recordOperationReports';
@@ -69,6 +70,14 @@ export function publishRecordOutcome<Self extends FieldNodeRecord<Self>>(
   }
   if (outcome.automaticWrites)
     markAutomaticSources(delivery, outcome.automaticWrites);
+  recordEmissionSources(
+    delivery,
+    state,
+    outcome.published,
+    instances,
+    input,
+    kind,
+  );
   if (input.kind === 'array' && input.operation.kind !== 'update')
     publishArrayValidationMoves(delivery);
   for (const instance of readCallerFormulaRefresh(

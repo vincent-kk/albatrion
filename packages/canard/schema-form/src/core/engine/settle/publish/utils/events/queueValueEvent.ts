@@ -2,9 +2,7 @@ import { INPUT_VALUE_REVISION } from '@/schema-form/constants/externalValueRevis
 
 import { FieldNodeEventType } from '../../../../record';
 import type { FieldNodeRecord, Publication } from '../../../../record';
-import { FieldNodeWriteKind } from '../../../../types/value';
 import { sameModelValue } from '../../../utils/readings/sameModelValue';
-import { isRelayedInput } from '../readings/isRelayedInput';
 import { packEventPayload } from './packEventPayload';
 import { readPendingPrevious } from './readPendingPrevious';
 
@@ -36,12 +34,7 @@ export function queueValueEvent<Self extends FieldNodeRecord<Self>>(
         ))
     )
       return;
-    const relays = context.root.runtime.inputRelays;
-    if (
-      isBranch &&
-      (source === FieldNodeWriteKind.Input ||
-        (relays && isRelayedInput(relays, node.path)))
-    )
+    if (isBranch && context.ownEmissions?.has(node.path))
       node.__pendingRevisionMask__ |= INPUT_VALUE_REVISION;
   }
   if (silent) {
