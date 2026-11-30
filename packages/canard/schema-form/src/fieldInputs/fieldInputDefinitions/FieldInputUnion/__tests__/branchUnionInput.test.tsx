@@ -4,7 +4,7 @@ import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
 
 import { Form, type FormHandle } from '@/schema-form/components/Form';
-import { ValidationMode } from '@/schema-form/core';
+import { FieldNodeEventType, ValidationMode } from '@/schema-form/core';
 import type { FieldInputProps } from '@/schema-form/types';
 
 /** The nested union has a sibling whose input must survive host kind switches. */
@@ -97,4 +97,111 @@ it('draws the admitted array positions of a union', () => {
   expect(second).toHaveProperty('value', 'second');
   act(() => ref.current!.setValue('scalar'));
   expect(view.getByRole('textbox')).toHaveProperty('value', 'scalar');
+});
+
+it.each([
+  {
+    kind: 'string',
+    field: schema.properties.field,
+    alternate: 'from input',
+    itemValue: undefined,
+  },
+  {
+    kind: 'array',
+    field: {
+      ...schema.properties.field,
+      type: ['object', 'array', 'string'],
+      items: { type: 'string' },
+    },
+    alternate: ['from input'],
+    itemValue: 'from input',
+  },
+] as const)(
+  'switches object to $kind and back through a mounted custom input',
+  ({ field, alternate, itemValue }) => {
+    /** Relay the next value and render the child bindings of its selected kind. */
+    const SwitchInput = ({ ChildFields, onChange }: FieldInputProps) => (
+      <div>
+        <input aria-label="Union control" readOnly value="control" />
+        <button type="button" onClick={() => onChange(alternate)}>
+          Switch kind
+        </button>
+        <button type="button" onClick={() => onChange({ a: 'returned' })}>
+          Return to object
+        </button>
+        {ChildFields.map((Child) => (
+          <Child key={Child.key} />
+        ))}
+      </div>
+    );
+    const ref = createRef<FormHandle>();
+    const view = render(
+      <Form
+        ref={ref}
+        jsonSchema={{ ...schema, properties: { ...schema.properties, field } }}
+        defaultValue={{ field: { a: 'loaded' }, sibling: 'same' }}
+        fieldInputDefinitions={[
+          { test: { type: 'union' }, Component: SwitchInput },
+        ]}
+        validationMode={ValidationMode.None}
+      />,
+    );
+    const inputAt = (path: string) =>
+      view.container.querySelector(`[data-path="${path}"] input`);
+    const control = view.getByRole('textbox', { name: 'Union control' });
+    const sibling = inputAt('/sibling');
+    expect(sibling).toHaveProperty('value', 'same');
+    expect(inputAt('/field/a')).toHaveProperty('value', 'loaded');
+
+    fireEvent.click(view.getByRole('button', { name: 'Switch kind' }));
+    expect(ref.current!.findNode('/field')?.value).toEqual(alternate);
+    expect(inputAt('/field/a')).toBeNull();
+    if (itemValue === undefined) expect(inputAt('/field/0')).toBeNull();
+    else expect(inputAt('/field/0')).toHaveProperty('value', itemValue);
+    expect(view.getByRole('textbox', { name: 'Union control' })).toBe(control);
+    expect(inputAt('/sibling')).toBe(sibling);
+
+    fireEvent.click(view.getByRole('button', { name: 'Return to object' }));
+    expect(ref.current!.findNode('/field')?.value).toEqual({ a: 'returned' });
+    expect(inputAt('/field/a')).toHaveProperty('value', 'returned');
+    expect(inputAt('/field/0')).toBeNull();
+    expect(view.getByRole('textbox', { name: 'Union control' })).toBe(control);
+    expect(inputAt('/sibling')).toBe(sibling);
+  },
+);
+
+it('keeps the union input mounted while publishing the array it relayed', () => {
+  /** Relay a freshly allocated array from an already active array branch. */
+  const ArrayInput = ({ onChange }: FieldInputProps) => (
+    <button type="button" onClick={() => onChange(['first', 'added'])}>
+      Relay array
+    </button>
+  );
+  const ref = createRef<FormHandle>();
+  const view = render(
+    <Form
+      ref={ref}
+      jsonSchema={{ type: ['array', 'string'], items: { type: 'string' } }}
+      defaultValue={['first']}
+      fieldInputDefinitions={[
+        { test: { type: 'union' }, Component: ArrayInput },
+      ]}
+      validationMode={ValidationMode.None}
+    />,
+  );
+  const node = ref.current!.node!;
+  const revision = node.revision(FieldNodeEventType.RequestRefresh);
+  const relay = view.getByRole('button', { name: 'Relay array' });
+
+  fireEvent.click(relay);
+  expect(node.value).toEqual(['first', 'added']);
+  expect(node.revision(FieldNodeEventType.RequestRefresh)).toBe(revision);
+  expect(view.getByRole('button', { name: 'Relay array' })).toBe(relay);
+
+  act(() => node.setValue(['external']));
+  expect(node.value).toEqual(['external']);
+  expect(node.revision(FieldNodeEventType.RequestRefresh)).toBeGreaterThan(
+    revision,
+  );
+  expect(view.getByRole('button', { name: 'Relay array' })).not.toBe(relay);
 });
