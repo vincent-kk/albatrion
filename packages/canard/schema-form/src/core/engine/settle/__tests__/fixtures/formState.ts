@@ -1,17 +1,17 @@
-import type { BlueprintExpression, BlueprintOptions } from '../../blueprint';
-import type { FieldNodeRecord } from '../../record';
-import type { DeclarationKey, FieldPath, InstanceId } from './address';
-import type { ExitResolver } from './commit';
-import type { FieldMemory } from './fieldMemory';
-import type { FormContext, ModelData, ModelValue } from './modelData';
-import type { SolveInput } from './solve';
+import type { BlueprintExpression, BlueprintOptions } from '../../../blueprint';
+import type { FieldNodeRecord } from '../../../record';
+import type { DeclarationKey, FieldPath, InstanceId } from '../../types/address';
+import type { ExitResolver } from '../../types/commit';
+import type { FieldMemory } from '../../types/fieldMemory';
+import type { FormContext, ModelData, ModelValue } from '../../types/modelData';
+import type { SolveInput } from '../../types/solve';
 import type {
   DepartureSettings,
   FieldReading,
   PublishedReadings,
   SolvedBaseline,
-} from './solvedState';
-import type { FieldSource } from './sourceState';
+} from '../../types/solvedState';
+import type { FieldSource } from '../../types/sourceState';
 
 /** Replay reading that represents a compiled departure expression by its authored inputs. */
 type FormStateReading = Omit<FieldReading, 'departure'> & {

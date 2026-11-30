@@ -1,5 +1,5 @@
-import type { ReadFormState } from '../../types/formState';
 import { SettlementRecord } from '../../utils/modelState/SettlementRecord';
+import type { ReadFormState } from './formState';
 import { snapshotSettlement } from './snapshotSettlement';
 
 /**
