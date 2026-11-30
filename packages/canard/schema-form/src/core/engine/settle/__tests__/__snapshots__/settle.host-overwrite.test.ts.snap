@@ -2,7 +2,21 @@
 
 exports[`whole writes over a root or a host > preserves ordered payloads, revisions and values, including same leaves 1`] = `
 {
-  "length": 77318,
-  "sha256": "958445f264fc56613ecddffb1bfae23d8949c6579489b8b053d2fa43b845306b",
+  "digest": {
+    "length": 44829,
+    "sha256": "88fa3110af4870953e61791071e7e1035919a718b85c7e9c0d95d858be0ba0b1",
+  },
+  "probes": {
+    "counts": {
+      "log": 107,
+      "outputValue": 4,
+      "revisions": 85,
+      "value": 4,
+    },
+    "final": "["/n3/n3/n3",4]",
+    "first": {
+      "log": "[["",{"type":4,"payload":{"4":{"previous":{"value":{"n0":{"n0":{"n0":"before","n1":"before","n2":"before","n3":"before"},"n1":{"n0":"before","n1":"before","n2":… (40150 characters)",
+    },
+  },
 }
 `;
