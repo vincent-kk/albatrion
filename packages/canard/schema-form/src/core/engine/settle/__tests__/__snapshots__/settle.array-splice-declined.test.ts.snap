@@ -136,8 +136,8 @@ exports[`splice admission declines and the general path settles > an array insid
 exports[`splice admission declines and the general path settles > derive 1`] = `
 {
   "digest": {
-    "length": 33601,
-    "sha256": "1928b03ee5b214a5c3ca30e5f781fb8bd2ecba99b4a13676fed627f86ef7164d",
+    "length": 33593,
+    "sha256": "50805043d45e0de2f5c99182ea74b62bccc5da1535c1b8cdfb80c25d2c17b629",
   },
   "probes": {
     "counts": {
