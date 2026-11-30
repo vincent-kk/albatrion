@@ -1,5 +1,5 @@
 import type { PlainNode } from '../../../__tests__/fixtures/createPlainNode';
-import { readFieldNodeInactiveValues } from '../../utils/detached/readFieldNodeInactiveValues';
+import { readFieldNodeInactiveValues } from '../../publish';
 import { collectRetainedSlotSources } from './collectRetainedSlotSources';
 
 /**

@@ -2,8 +2,10 @@ import type { AuthoredSchema } from '@/schema-form/core/engine/types/jsonSchema'
 import { WriteOption } from '@/schema-form/core/engine/types/value';
 import { SetValueOption } from '@/schema-form/core/surface';
 
-import { resetFieldNodeForm } from '../../../utils/reset/resetFieldNodeForm';
-import { resetFieldNodeSubtree } from '../../../utils/reset/resetFieldNodeSubtree';
+import {
+  settleFieldNodeFormReset,
+  settleFieldNodeSubtreeReset,
+} from '../../../entries';
 import { runChildSelectionHistory } from '../childSelection/runChildSelectionHistory';
 import type { gateSelectionCases } from '../gateSelectionCases';
 
@@ -33,8 +35,8 @@ export const observeGateTableDelivery = (
     },
     (root, target, write) => {
       if (write.reset === 'form')
-        resetFieldNodeForm(root, write.value, WriteOption.Overwrite);
-      else resetFieldNodeSubtree(target, WriteOption.Overwrite);
+        settleFieldNodeFormReset(root, write.value, WriteOption.Overwrite);
+      else settleFieldNodeSubtreeReset(target, WriteOption.Overwrite);
     },
   ).map((observation) =>
     (observation as [string, unknown][]).filter(([key]) =>

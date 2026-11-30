@@ -1,5 +1,5 @@
 import type { DispatchTestNode } from '../../../../__tests__/fixtures/createDispatchTree';
-import { readFieldNodeDefaultValue } from '../../../utils/loadValues/readFieldNodeDefaultValue';
+import { readFieldNodeDefaultValue } from '../../../publish';
 import { slotsOf } from './slotsOf';
 
 /**

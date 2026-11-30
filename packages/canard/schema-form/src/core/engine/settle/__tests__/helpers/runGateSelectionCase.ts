@@ -6,10 +6,13 @@ import {
 
 import type { PlainNode } from '../../../__tests__/fixtures/createPlainNode';
 import { createTestTree } from '../../../__tests__/fixtures/createTestTree';
-import { loadFieldNodeAtMount } from '../../loadFieldNodeAtMount/loadFieldNodeAtMount';
-import { resetFieldNodeForm } from '../../utils/reset/resetFieldNodeForm';
-import { resetFieldNodeSubtree } from '../../utils/reset/resetFieldNodeSubtree';
-import { writeFieldNode } from '../../utils/write/writeFieldNode';
+import {
+  settleFieldNodeContext,
+  settleFieldNodeFormReset,
+  settleFieldNodeMount,
+  settleFieldNodeSubtreeReset,
+  settleFieldNodeValue,
+} from '../../entries';
 import { collectRetainedSlotSources } from '../fixtures/collectRetainedSlotSources';
 import type { gateSelectionCases } from '../fixtures/gateSelectionCases';
 
@@ -75,13 +78,12 @@ export const runGateSelectionCase = (
   };
   let failure: unknown;
   try {
-    loadFieldNodeAtMount(root, fixture.input, WriteOption.Overwrite);
+    settleFieldNodeMount(root, fixture.input, WriteOption.Overwrite);
   } catch (cause) {
     failure = cause;
   }
   capture(failure);
   for (const write of fixture.writes) {
-    if (write.context) root.runtime.context = write.context;
     let target = root;
     for (const segment of write.path?.slice(1).split('/') ?? [])
       target =
@@ -90,18 +92,19 @@ export const runGateSelectionCase = (
         ];
     failure = undefined;
     try {
+      if (write.context) settleFieldNodeContext(root, write.context);
       if (write.reset === 'form')
-        resetFieldNodeForm(root, write.value, WriteOption.Overwrite);
+        settleFieldNodeFormReset(root, write.value, WriteOption.Overwrite);
       else if (write.reset === 'subtree')
-        resetFieldNodeSubtree(target, WriteOption.Overwrite);
+        settleFieldNodeSubtreeReset(target, WriteOption.Overwrite);
       else
-        writeFieldNode(
+        settleFieldNodeValue(
           target,
           write.value,
+          write.merge ? WriteOption.Merge : WriteOption.Overwrite,
           write.merge
             ? FieldNodeWriteKind.CallerPartial
             : FieldNodeWriteKind.CallerReplace,
-          write.merge ? WriteOption.Merge : WriteOption.Overwrite,
         );
     } catch (cause) {
       failure = cause;
