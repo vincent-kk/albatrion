@@ -9,6 +9,7 @@ import type { ArrayOperation, FieldNodeRecord } from '../record';
 import { FieldNodeWriteKind, WriteOption } from '../types/value';
 import { sameValue } from '../utils/compute/sameValue';
 import { commit } from './commit';
+import { prepareMountInput } from './loadFieldNodeAtMount';
 import { collectInjects, selectDefault } from './react';
 import { solve } from './solve';
 import type { InstanceId } from './types/address';
@@ -54,6 +55,9 @@ const settleArrayEntry = settle;
 
 /** Select the route for a change to the form context. */
 const settleContextEntry = settle;
+
+/** Select the route for the caller's first load of a mount. */
+const settleMountEntry = settle;
 
 /**
  * Apply one value or updater from the public record boundary.
@@ -142,6 +146,26 @@ export function settleFieldNodeContext<Self extends FieldNodeRecord<Self>>(
     { kind: 'context', context, option: WriteOption.Overwrite },
     FieldNodeWriteKind.Automatic,
     settleContextEntry,
+  );
+}
+
+/**
+ * Load one freshly mounted form through the operation and its load plan.
+ * @param root - Public root receiving initial input
+ * @param value - Raw load snapshot provided by the caller
+ * @param option - Automatic-write mode of this load
+ */
+export function settleFieldNodeMount<Self extends FieldNodeRecord<Self>>(
+  root: Self,
+  value: unknown,
+  option: WriteOption,
+): void {
+  root.runtime.diagnostics = { status: 'stable' };
+  runRecordOperation(
+    root,
+    prepareMountInput(value, option),
+    FieldNodeWriteKind.Load,
+    settleMountEntry,
   );
 }
 

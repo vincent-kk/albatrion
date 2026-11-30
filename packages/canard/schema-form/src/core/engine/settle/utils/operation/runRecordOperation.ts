@@ -24,7 +24,7 @@ export function runRecordOperation<Self extends FieldNodeRecord<Self>>(
   ) => SettlementOutcome,
 ): SettlementOutcome {
   const root = node.rootNode;
-  const record = attachRecordSettlement(root, execute);
+  const record = attachRecordSettlement(root, execute, input.kind === 'load');
   const { state } = record;
   syncRecordInteraction(root, state);
   const previous = state.diagnostic ?? state.baseline;
