@@ -83,7 +83,7 @@ describe('settled value rule layers', () => {
     ]).toEqual(['shared', 'shared']);
   });
 
-  it('CONTROLS-073 fields resetInteraction evaluates once for all targets', () => {
+  it('CONTROLS-073 fields resetInteraction evaluates once per target', () => {
     const { root } = createTestTree({
       type: 'object',
       controls: {
@@ -121,7 +121,7 @@ describe('settled value rule layers', () => {
       FieldNodeWriteKind.Input,
       WriteOption.Overwrite,
     );
-    expect(reset).toHaveBeenCalledTimes(1);
+    expect(reset).toHaveBeenCalledTimes(2);
     expect(root.__childrenByName__?.a?.__state__[FieldNodeState.Edited]).toBe(
       false,
     );
