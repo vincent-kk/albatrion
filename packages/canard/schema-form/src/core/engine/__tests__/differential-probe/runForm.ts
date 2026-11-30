@@ -18,14 +18,12 @@ import type { Difference, ProbeForm, ProbeOperation } from './types';
  * Replay a form through both entry points while retaining the first rejection.
  * @param form - Generated or focused authored workload.
  * @param spies - Operation-scoped engine instrumentation owned by the test.
- * @param options - Reference policy to apply at each boundary.
  * @param reportBoundary - Optional external clock checkpoint before synchronous work.
  * @returns Differences and number of attempted public operations.
  */
 export function runForm(
   form: ProbeForm,
   spies: ReturnType<typeof spySettlement>,
-  options: Pick<Switches, 'neverLiveReactionWrites'>,
   reportBoundary?: ReportBoundary,
 ) {
   const differences: Difference[] = [];
@@ -34,7 +32,7 @@ export function runForm(
     ...(form.operations ?? []),
   ];
   let previous: State | undefined;
-  const switches: Switches = { ...options };
+  const switches: Switches = {};
   let count = 0;
   const work: ReturnType<typeof spies.read>[] = [];
   reportBoundary?.(form.name, 0, 'construction');

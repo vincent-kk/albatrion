@@ -90,13 +90,6 @@ export const differenceRegistry: Readonly<
       '9df1b203adc575ef2000d88b19f867d36fa86c434665e9d166bc4a3f47ae0a89',
     witness: { form: 'supplied-derived', operation: 0 },
   },
-  'never-live-reaction-write': {
-    // Whether to keep reactions at a field never live in a completed Solve is open with the owner.
-    forms: 3,
-    signature:
-      'f7cf9483b070534d56a20e1ed18cf9ef7b883c89c4119570522e14ad3b1139dd',
-    witness: { form: 'hidden-reaction-write-reverted', operation: 1 },
-  },
   'one-read-rule': {
     forms: 2,
     signature:

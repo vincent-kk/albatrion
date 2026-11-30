@@ -1,4 +1,3 @@
-import type { Switches } from '../../step-reference/types';
 import {
   deliberateClasses,
   engineDefectClasses,
@@ -22,13 +21,11 @@ export interface Observation extends Difference {
 /**
  * Replay and aggregate the corpus without losing witnesses or engine work measurements.
  * @param forms - Independent authored work histories.
- * @param options - Reference policy under which to compare the forms.
  * @param reportBoundary - Publishes the currently executing form and boundary.
  * @returns Form and observation counts, named rejections, route hits, and maximum evaluation work.
  */
 export function summarizeProbe(
   forms: readonly ProbeForm[],
-  options: Pick<Switches, 'neverLiveReactionWrites'>,
   reportBoundary?: ReportBoundary,
 ) {
   const spies = spySettlement();
@@ -40,7 +37,7 @@ export function summarizeProbe(
   let maxEvaluations = { count: 0, declaration: '', operation: 0, form: '' };
   try {
     for (const form of forms) {
-      const run = runForm(form, spies, options, reportBoundary);
+      const run = runForm(form, spies, reportBoundary);
       operations += run.operations;
       if (run.outside) {
         outside[run.outside] = (outside[run.outside] ?? 0) + 1;

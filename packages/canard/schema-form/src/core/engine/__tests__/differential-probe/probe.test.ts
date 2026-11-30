@@ -2,7 +2,6 @@ import { writeFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 
 import { engineModes } from '../../utils/cache/engineModes';
-import type { Switches } from '../step-reference/types';
 import { generateCorpus } from './corpus/generateCorpus';
 import {
   differenceRegistry,
@@ -33,45 +32,27 @@ const stringify = (summary: ReturnType<typeof summarizeProbe>) =>
   );
 
 /** Run the requested range and clear the watchdog when the final boundary ends. */
-function replay(
-  expanded: boolean,
-  progress: string,
-  options: Pick<Switches, 'neverLiveReactionWrites'> = {},
-) {
+function replay(expanded: boolean, progress: string) {
   const { report, clear } = publishBoundary(progress);
   try {
-    return summarizeProbe(generateCorpus(expanded), options, report);
+    return summarizeProbe(generateCorpus(expanded), report);
   } finally {
     clear();
   }
 }
 
-it.each(['reverted', 'kept'] as const)(
-  pinnedTitle + ' with %s never-live reaction writes',
-  async (mode) => {
+it(pinnedTitle, async () => {
     if (!boundaryFile)
-      return runIsolatedProbe(
-        pinnedTitle + ' with ' + mode + ' never-live reaction writes',
-        engineModes.isDeriveShadowEnabled,
-      );
-    const summary = replay(
-      false,
-      boundaryFile,
-      mode === 'kept' ? { neverLiveReactionWrites: mode } : undefined,
-    );
-    const report =
-      mode === 'reverted'
-        ? process.env.SCHEMA_FORM_PROBE_REPORT
-        : process.env.SCHEMA_FORM_PROBE_KEPT_REPORT;
+      return runIsolatedProbe(pinnedTitle, engineModes.isDeriveShadowEnabled);
+    const summary = replay(false, boundaryFile);
+    const report = process.env.SCHEMA_FORM_PROBE_REPORT;
     if (report) writeFileSync(report, stringify(summary));
     expect(
       summary.observations.filter(
         ({ classification }) => classification === 'unregistered',
       ),
     ).toStrictEqual([]);
-    const registry = Object.entries(differenceRegistry).filter(
-      ([name]) => mode === 'reverted' || name !== 'never-live-reaction-write',
-    );
+    const registry = Object.entries(differenceRegistry);
     const expected = Object.fromEntries(
       registry.map(([name, { forms, signature }]) => [
         name,
@@ -104,29 +85,15 @@ it.each(['reverted', 'kept'] as const)(
           hits === 0 ? [name] : [],
         ),
       ).toStrictEqual([]);
-  },
-  replayTestTimeoutMs,
-);
+  }, replayTestTimeoutMs);
 
-it
-  .runIf(process.env.SCHEMA_FORM_PROBE_RANGE === 'wide')
-  .each(['reverted', 'kept'] as const)(
-  expandedTitle + ' with %s never-live reaction writes',
-  async (mode) => {
+it.runIf(process.env.SCHEMA_FORM_PROBE_RANGE === 'wide')(
+  expandedTitle,
+  async () => {
     if (!boundaryFile)
-      return runIsolatedProbe(
-        expandedTitle + ' with ' + mode + ' never-live reaction writes',
-        engineModes.isDeriveShadowEnabled,
-      );
-    const summary = replay(
-      true,
-      boundaryFile,
-      mode === 'kept' ? { neverLiveReactionWrites: mode } : undefined,
-    );
-    const report =
-      mode === 'reverted'
-        ? process.env.SCHEMA_FORM_PROBE_WIDE_REPORT
-        : process.env.SCHEMA_FORM_PROBE_WIDE_KEPT_REPORT;
+      return runIsolatedProbe(expandedTitle, engineModes.isDeriveShadowEnabled);
+    const summary = replay(true, boundaryFile);
+    const report = process.env.SCHEMA_FORM_PROBE_WIDE_REPORT;
     if (report) writeFileSync(report, stringify(summary));
     expect(summary.forms).toBeGreaterThan(0);
     expect(summary.operations).toBeGreaterThan(summary.forms);

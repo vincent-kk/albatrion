@@ -8,24 +8,24 @@ import type { ProbeForm } from '../types';
 
 /**
  * Replay reaction writes to hidden sources and the resolver of a departing live field.
- * @returns Shared engine and reference workloads for the two commit policies.
+ * @returns Shared engine and reference workloads for inactive source retention.
  */
 export function reactionWriteForms(): ProbeForm[] {
   return [
     {
-      name: 'hidden-reaction-write-reverted',
+      name: 'overlapping-reactions-write-hidden-child',
       schema: hiddenOverlap.schema,
       data: hiddenOverlap.initial,
       operations: [{ path: '', value: hiddenOverlap.write, merge: true }],
     },
     {
-      name: 'inactive-throughout-drops-rule-writes',
+      name: 'whole-reaction-writes-inactive-descendant',
       schema: inactiveNestedWrite.schema,
       data: inactiveNestedWrite.initial,
       operations: [{ path: '/source', value: true }],
     },
     {
-      name: 'inactive-target-inject-discarded',
+      name: 'virtual-reaction-writes-hidden-members',
       schema: inactiveTupleWrite.schema,
       data: inactiveTupleWrite.initial,
       operations: [{ path: '/source', value: true }],

@@ -30,5 +30,4 @@ export const engineDefectClasses = [
 export type DifferenceClass =
   | (typeof deliberateClasses)[number]
   | (typeof engineDefectClasses)[number]
-  | 'never-live-reaction-write'
   | 'unregistered';
