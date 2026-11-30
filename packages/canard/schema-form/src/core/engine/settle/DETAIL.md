@@ -93,7 +93,7 @@
 
 ### settle-budget — 나감과 예산
 
-최종 형상에 없는 채움은 거두고, 나가는 노드는 자기 원본을 지우되 떼어진 읽기는 고정합니다. 나감 정책은 직전 확정 선언을 읽습니다. 고리가 평가 상한을 소진한 예산 초과는 그 상한(유도 한 번 안의 변경 평가 64회)을 진단의 `iterations`로, 고리의 선언을 오류 `details.participants`(선언 키워드인 `kind`, `path`, `schemaPath`)로 함께 게시합니다. 모델은 이 진단과 오류 데이터를 정하지 않으므로 재구축 전 패키지의 관측을 따르며, 계보·배열 확장 예산에는 두 값을 두지 않습니다. 계보(`LINEAGE_LIMIT`)·고리 평가(`LOOP_EVALUATION_LIMIT`)·배열 확장(`ARRAY_EXPANSION_LIMIT`)·재귀 실체화(`RECURSION_LIMIT`)의 네 상한은 `MODEL.md`가 한 번 정하는 한 수이므로 언제나 함께 바꿉니다. 한 상한만 바뀌면 모델과 다른 지점에서 예산 오류가 납니다. 네 상한은 각자 쓰는 모듈에 따로 있습니다. settle의 공용 기반 주제는 `src/__tests__/importModel.test.ts`가 정하는 목록뿐이고 예산 상수를 둘 주제가 그 목록에 없기 때문입니다.
+최종 형상에 없는 채움은 거두고, 나가는 노드는 자기 원본을 지우되 떼어진 읽기는 고정합니다. 나감 정책은 직전 확정 선언을 읽습니다. 고리가 평가 상한을 소진한 예산 초과는 그 상한(유도 한 번 안의 변경 평가 64회)을 진단의 `iterations`로, 고리의 선언을 오류 `details.participants`(선언 키워드인 `kind`, `path`, `schemaPath`)로 함께 게시합니다. 모델은 이 진단과 오류 데이터를 정하지 않으므로 재구축 전 패키지의 관측을 따르며, 계보·배열 확장 예산에는 두 값을 두지 않습니다. 계보(`LINEAGE_LIMIT`)·고리 평가(`LOOP_EVALUATION_LIMIT`)·배열 확장(`ARRAY_EXPANSION_LIMIT`)·재귀 실체화(`RECURSION_LIMIT`)의 네 상한은 `MODEL.md`가 한 번 정하는 한 수이므로, 그 수는 공용 기반 주제 `utils/budget`의 `SETTLEMENT_BUDGET` 한 곳에만 선언하고 네 상한은 무엇을 세는지 말하는 자기 이름으로 그 선언을 읽습니다. 공급된 재귀 입력의 깊이 512도 `utils/loadProtection`의 `SUPPLIED_RECURSIVE_DEPTH` 한 곳에만 둡니다. 같은 수를 여러 곳에 적으면 한 곳만 바뀐 날 모델과 다른 지점에서 예산 오류나 깊이 거절이 납니다. `src/__tests__/importModel.test.ts`의 구조 가드가 settle과 write에서 이름이 `LIMIT`·`CAP`·`BUDGET`·`DEPTH`로 끝나는 상수에 수 리터럴을 주는 다른 선언을 막고, 참조 해석기의 시험이 참조의 예산과 이 수가 같은지 확인합니다.
 
 ### settle-derive — 공식의 실행
 
