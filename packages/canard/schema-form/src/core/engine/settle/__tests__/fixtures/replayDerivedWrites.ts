@@ -13,14 +13,18 @@ import { writeSettlementFixture } from './writeSettlementFixture';
  * @param schema - Authored record schema of the tree and the reference
  * @param input - Source mounted first
  * @param writes - Input writes, each at an absolute path of declared names
- * @param options - `reference: false` for a form outside the reference's subset (a `visible` control)
+ * @param options - `reference: false` for a form outside the reference's subset (a `visible` control); `compare` for a
+ * narrower comparison, such as outputs only for a virtual group
  * @returns The root after the writes and the message of each error thrown by the mount or a write
  */
 export const replayDerivedWrites = (
   schema: BlueprintSchema,
   input: unknown,
   writes: readonly { path: string; value: unknown }[] = [],
-  options: { reference?: boolean } = {},
+  options: {
+    reference?: boolean;
+    compare?: NonNullable<Parameters<typeof runOnStepReference>[2]>['compare'];
+  } = {},
 ): { root: PlainNode; errors: string[] } => {
   const history = () => {
     const { root } = createTestTree(schema);
@@ -50,5 +54,5 @@ export const replayDerivedWrites = (
   };
   return options.reference === false
     ? history()
-    : runOnStepReference(schema, history);
+    : runOnStepReference(schema, history, { compare: options.compare });
 };
