@@ -74,7 +74,7 @@ it('reuses the matching public binding when a reload changes earlier item counts
   expect(live.behavior.type).toBe('number');
 });
 
-it('settles the composed batch value once with the caller marks still hidden', () => {
+it('publishes each settled batch member and runs its reactions at the call', () => {
   const calls: unknown[] = [];
   const schema = {
     type: 'object',
@@ -95,17 +95,28 @@ it('settles the composed batch value once with the caller marks still hidden', (
   const a = root.__childrenByName__?.a;
   const b = root.__childrenByName__?.b;
   if (!a || !b) throw Error('Expected both batch targets');
+  const initial = { a: 0, b: 0 };
+  const loaded = step(schema, undefined, { kind: 'load', value: initial });
+  const members = [
+    { path: '/a', value: 1 },
+    { path: '/a', value: 2 },
+    { path: '/b', value: 3 },
+  ];
+  calls.length = 0;
+  const reference = step(schema, loaded.state, { kind: 'batch', writes: members });
+  const referenceCalls = calls.splice(0);
   calls.length = 0;
   const finish = vi.spyOn(priorSettlement, 'finishSettlement');
   try {
     dispatchBatch(root, () => {
       dispatchSetValue(a, 1);
+      expect(root.__outputValue__).toEqual({ a: 1, b: 0 });
       dispatchSetValue(a, 2);
       dispatchSetValue(b, 3);
-      expect(root.__outputValue__).toEqual({ a: 0, b: 0 });
+      expect(root.__outputValue__).toEqual(reference.readings.get('')?.output);
     });
     expect(root.__outputValue__).toEqual({ a: 2, b: 3 });
-    expect(calls).toEqual([2]);
+    expect(calls).toEqual(referenceCalls);
     expect(finish).not.toHaveBeenCalled();
   } finally {
     finish.mockRestore();

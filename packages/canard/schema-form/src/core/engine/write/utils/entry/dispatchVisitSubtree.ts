@@ -4,19 +4,17 @@ import { visitFieldNodes } from '../../../navigation';
 import { advanceFieldNodeRevealSequence } from '../../../record';
 import type { FieldNodeRecord } from '../../../record';
 import { captureChainError } from '../chain/captureChainError';
-import { exitFailedFieldNodeChain } from '../chain/exitFailedFieldNodeChain';
 import { exitFieldNodeChain } from '../chain/exitFieldNodeChain';
-import { flushBatchWrites } from '../chain/flushBatchWrites';
 import { resolveFieldNodeChainRoot } from '../chain/resolveFieldNodeChainRoot';
 
 /**
- * Visit a current-shape subtree in preorder and settle the visitor's writes once at the end.
+ * Visit a current-shape subtree in preorder and deliver the visitor's writes at the end.
  * The walk enters no chain, so a read-only walk costs nothing and also runs inside a listener.
  * The first write during the walk opens a batch unless one is open (`enterFieldNodeChain`);
- * the outermost walk closes it with one settlement from the root, as `batch` does (191C-01).
+ * the outermost walk closes its delivery chain.
  * @param node - First occurrence visited; the walk covers its subtree in the current shape
  * @param visitor - Called once per occurrence; returning `false` skips that occurrence's descendants
- * @returns Nothing; a visitor throw is rethrown after the writes it marked commit
+ * @returns Nothing; a visitor throw is rethrown after settled writes are delivered
  */
 export const dispatchVisitSubtree = <Self extends FieldNodeRecord<Self>>(
   node: Self,
@@ -45,11 +43,7 @@ export const dispatchVisitSubtree = <Self extends FieldNodeRecord<Self>>(
     if (entry !== undefined) {
       activeRuntime.visitBatchEntry = undefined;
       activeRuntime.batchDepth = (activeRuntime.batchDepth ?? 1) - 1;
-      try {
-        if (!activeRuntime.batchDepth) flushBatchWrites(activeRoot);
-      } catch (error) {
-        exitFailedFieldNodeChain(entry, error);
-      }
+      if (!activeRuntime.batchDepth) activeRuntime.inputRelays = undefined;
       exitFieldNodeChain(entry);
     }
   }

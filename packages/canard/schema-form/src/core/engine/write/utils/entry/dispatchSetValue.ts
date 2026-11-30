@@ -1,26 +1,17 @@
-import { isArray } from '@winglet/common-utils/filter';
-
 import { FormErrorCode, SchemaFormError } from '../../../../../errors';
 import type { FieldNodeRecord } from '../../../record';
 import {
-  assertVirtualWriteShape,
   isMergeWrite,
   settleFieldNodeValue,
 } from '../../../settle';
 import { FieldNodeWriteKind, WriteOption } from '../../../types/value';
-import { sameValue } from '../../../utils/compute/sameValue';
-import { isVirtualWriteFieldAdmitted } from '../../../utils/paths/isVirtualWriteFieldAdmitted';
-import { resolveStorageTargets } from '../../../utils/paths/resolveStorageTargets';
-import type { StorageTarget } from '../../../utils/paths/resolveStorageTargets';
 import { captureChainError } from '../chain/captureChainError';
 import { enterFieldNodeChain } from '../chain/enterFieldNodeChain';
 import { exitFieldNodeChain } from '../chain/exitFieldNodeChain';
-import { isBatchMarking } from '../chain/isBatchMarking';
-import { readBatchValue } from '../chain/readBatchValue';
 import { refuseDetachedWrite } from '../report/refuseDetachedWrite';
 
 /**
- * Commit a public value write or mark it within the current batch.
+ * Settle a public value write at the call site.
  * @param node - Live or retained target occurrence
  * @param input - Value or updater evaluated at its call site
  * @param option - Replacement, merge, and automatic-write flags
@@ -48,34 +39,15 @@ export const dispatchSetValue = <Self extends FieldNodeRecord<Self>>(
         'Overwrite and Merge cannot be combined',
         { path: node.path, option },
       );
-    const marking = isBatchMarking(node);
-    if (!marking) {
-      settleFieldNodeValue(
-        node,
-        input,
-        option,
-        source ??
-          (isMergeWrite(option)
-            ? FieldNodeWriteKind.CallerPartial
-            : FieldNodeWriteKind.CallerReplace),
-      );
-      return;
-    }
-    const value =
-      typeof input === 'function' ? input(readBatchValue(node)) : input;
-    let virtualTargets: readonly StorageTarget<Self>[] | undefined;
-    if (node.behavior.type === 'virtual') {
-      assertVirtualWriteShape(node, value);
-      if (sameValue(value, readBatchValue(node))) return;
-      const values = isArray(value) ? value : undefined;
-      virtualTargets = resolveStorageTargets(node)?.filter(({ node, index }) =>
-        isVirtualWriteFieldAdmitted(!!node, node ? undefined : values?.[index]),
-      );
-    }
-    const writes = (node.rootNode.runtime.batchWrites ??= []);
-    if (virtualTargets)
-      writes.push({ node, value, option, source, virtualTargets });
-    else writes.push({ node, value, option, source });
+    settleFieldNodeValue(
+      node,
+      input,
+      option,
+      source ??
+        (isMergeWrite(option)
+          ? FieldNodeWriteKind.CallerPartial
+          : FieldNodeWriteKind.CallerReplace),
+    );
   } catch (error) {
     if (node.rootNode.runtime.batchDepth) throw error;
     captureChainError(node.rootNode.runtime, error);

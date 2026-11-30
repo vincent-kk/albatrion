@@ -3,8 +3,6 @@ import { arrangeFieldNodeItems } from '../../../settle';
 import { captureChainError } from '../chain/captureChainError';
 import { enterFieldNodeChain } from '../chain/enterFieldNodeChain';
 import { exitFieldNodeChain } from '../chain/exitFieldNodeChain';
-import { isBatchMarking } from '../chain/isBatchMarking';
-import { markBatchArrayOperation } from '../chain/markBatchArrayOperation';
 import { refuseDetachedWrite } from '../report/refuseDetachedWrite';
 
 /** Array operation that empties the array. */
@@ -22,9 +20,7 @@ export const dispatchClear = <Self extends FieldNodeRecord<Self>>(
   if (refuseDetachedWrite(node)) return;
   if (!enterFieldNodeChain(node)) return;
   try {
-    return isBatchMarking(node)
-      ? markBatchArrayOperation(node, CLEAR_OPERATION)
-      : arrangeFieldNodeItems(node, CLEAR_OPERATION);
+    return arrangeFieldNodeItems(node, CLEAR_OPERATION);
   } catch (error) {
     if (node.rootNode.runtime.batchDepth) throw error;
     captureChainError(node.rootNode.runtime, error);

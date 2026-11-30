@@ -35,7 +35,6 @@ export const dispatchResetForm = <Self extends FieldNodeRecord<Self>>(
     root.runtime.validationPendingTargets = undefined;
     settleFieldNodeValidation(root);
   }
-  root.runtime.batchWrites = undefined;
   if (!settings.deferValidation)
     (root.runtime.validationTargets ??= new Set()).add(root);
   try {

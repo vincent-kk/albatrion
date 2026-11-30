@@ -10,7 +10,7 @@ import { startFieldNodeChain } from './startFieldNodeChain';
 /**
  * Enter one public write on the tree shared by a record.
  * Inside a `visitSubtree` walk with no batch open, the first write also opens
- * a batch that the walk closes, so later writes are only marked.
+ * a batch that the walk closes, so later writes share the delivery boundary.
  * @param node - Target whose live root owns the chain
  * @param origin - Entry operation; an enclosed chain retains its existing origin
  * @returns Whether the write entered; refused feedback leaves depth unchanged
