@@ -184,14 +184,22 @@ export const collectSolvedView = (
       field.hasTypeConflict ||
       sharing?.hasTypeConflict === true ||
       types.length === 0;
+    const staticTemplate =
+      sharing && hasTypeConflict && parent
+        ? input.blueprint.nodes[parent.template].childEntries.find(
+            ({ name }) => name === source.path.at(-1),
+          )?.node
+        : undefined;
     const reading: FieldReading = {
       instance,
       slot: source.slot,
-      template: field.template.id,
+      template: (staticTemplate ?? field.template).id,
       parent: parent?.instance,
       path: source.path,
       types:
-        sharing && hasTypeConflict ? readStructuralTypes(field.template) : types,
+        sharing && hasTypeConflict
+          ? readStructuralTypes(staticTemplate ?? field.template)
+          : types,
       ...(hasTypeConflict && { hasTypeConflict: true }),
       ...(field.isRequired ? { isRequired: true } : {}),
       rank: field.rank,
