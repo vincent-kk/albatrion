@@ -19,6 +19,7 @@ describe('shared declaration conflicts', () => {
       right: ['number', 'string'],
       conflict: false,
       partial: false,
+      types: ['string', 'number'],
     },
     {
       label: 'B: nullable and non-nullable string',
@@ -26,13 +27,15 @@ describe('shared declaration conflicts', () => {
       right: 'string',
       conflict: false,
       partial: false,
+      types: ['string'],
     },
     {
       label: 'C: different union folds',
       left: ['string', 'number'],
       right: ['string', 'boolean'],
-      conflict: true,
+      conflict: false,
       partial: false,
+      types: ['string'],
     },
     {
       label: 'D: different scalar folds',
@@ -40,6 +43,7 @@ describe('shared declaration conflicts', () => {
       right: 'string',
       conflict: true,
       partial: false,
+      types: null,
     },
     {
       label: 'E: identical string folds',
@@ -47,6 +51,7 @@ describe('shared declaration conflicts', () => {
       right: 'string',
       conflict: false,
       partial: false,
+      types: ['string'],
     },
     {
       label: 'A with a rejected same-fold declaration',
@@ -54,6 +59,7 @@ describe('shared declaration conflicts', () => {
       right: ['number', 'string'],
       conflict: false,
       partial: true,
+      types: ['string', 'number'],
     },
     {
       label: 'B with a rejected same-fold declaration',
@@ -61,8 +67,9 @@ describe('shared declaration conflicts', () => {
       right: 'string',
       conflict: false,
       partial: true,
+      types: ['string'],
     },
-  ])('$label', ({ left, right, conflict, partial }) => {
+  ])('$label', ({ left, right, conflict, partial, types }) => {
     const { root, blueprint } = createTestTree({
       type: 'object',
       properties: { enabled: { type: 'boolean' } },
@@ -109,23 +116,17 @@ describe('shared declaration conflicts', () => {
         ?.node,
     );
     expect(root.__childrenByName__?.enabled?.source).toBe(true);
-    if (conflict) {
-      expect(caught).toMatchObject({
-        code: 'SCHEMA_FORM_ERROR.SHARED_NODE_CONFLICT',
-        message: 'Active declarations conflict at /shared',
-      });
-      expect(root.runtime.diagnostics).toMatchObject({
-        status: 'degraded',
-        cause: 'sharedConflict',
-        commit: 2,
-      });
-    } else {
-      expect(caught).toBeUndefined();
-      expect(root.runtime.diagnostics.status).toBe('stable');
+    expect(caught).toBeUndefined();
+    expect(root.runtime.diagnostics.status).toBe('stable');
+    const effective = root.__childrenByName__?.shared?.__schema__;
+    expect(effective?.hasTypeConflict).toBe(conflict);
+    if (types) {
+      const schema = effective?.schema;
+      expect(schema ? [schema.type].flat() : []).toEqual(types);
     }
   });
 
-  it('29C-03 shared conflict commits derive, fill, and unrelated exit clearing', () => {
+  it('29C-03 commits derive, fill, and exit clearing with an empty type intersection', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -189,22 +190,18 @@ describe('shared declaration conflicts', () => {
     } catch (error) {
       caught = error;
     }
-    expect(caught).toMatchObject({
-      code: 'SCHEMA_FORM_ERROR.SHARED_NODE_CONFLICT',
-    });
-    expect(root.__childrenByName__?.shared?.blueprintNode.kind).toBe('number');
+    expect(caught).toBeUndefined();
+    expect(root.__childrenByName__?.shared?.__schema__.hasTypeConflict).toBe(
+      true,
+    );
     expect(root.__childrenByName__?.target?.source).toBe('B');
     expect(root.__childrenByName__?.filled?.source).toBe('F');
     expect(root.__childrenByName__?.departed).toBeUndefined();
     expect(hasRetainedSlotOwnSource(root, '/departed', 'string')).toBe(false);
-    expect(root.runtime.diagnostics).toMatchObject({
-      status: 'degraded',
-      cause: 'sharedConflict',
-      commit: 2,
-    });
+    expect(root.runtime.diagnostics.status).toBe('stable');
   });
 
-  it('26C-05 hasTypeConflict commits the source then throws', () => {
+  it('26C-05 commits the source with a type conflict mark', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -220,18 +217,15 @@ describe('shared declaration conflicts', () => {
         FieldNodeWriteKind.CallerReplace,
         WriteOption.Overwrite,
       ),
-    ).toThrow('Active declarations conflict');
-    expect(root.source).toBeUndefined();
+    ).not.toThrow();
+    expect(root.source).toEqual({ enabled: true });
     expect(root.extras).toEqual({ enabled: true });
     expect(root.__childrenByName__?.value?.source).toBe(3);
-    expect(root.runtime.diagnostics).toMatchObject({
-      status: 'degraded',
-      cause: 'sharedConflict',
-      commit: 1,
-    });
+    expect(root.__childrenByName__?.value?.__schema__.hasTypeConflict).toBe(true);
+    expect(root.runtime.diagnostics.status).toBe('stable');
   });
 
-  it('26C-05 fold chooses first active kind and reports a gated collision', () => {
+  it('26C-05 reports an empty gated type intersection on the reading', () => {
     const { root } = createTestTree({
       type: 'object',
       allOf: [
@@ -252,8 +246,10 @@ describe('shared declaration conflicts', () => {
         FieldNodeWriteKind.CallerReplace,
         WriteOption.Overwrite,
       ),
-    ).toThrow('Active declarations conflict');
-    expect(root.__childrenByName__?.shared?.blueprintNode.kind).toBe('number');
-    expect(root.runtime.diagnostics.cause).toBe('sharedConflict');
+    ).not.toThrow();
+    expect(root.__childrenByName__?.shared?.__schema__.hasTypeConflict).toBe(
+      true,
+    );
+    expect(root.runtime.diagnostics.status).toBe('stable');
   });
 });
