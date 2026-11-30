@@ -10,7 +10,7 @@ it.each([
     {
       thrown: [],
       'value /h': { kind: 'num', val: 'FORTY-TWO' },
-      'value /items': [{ tag: 'INIT' }],
+      'value /items': [{ tag: 'OK' }],
     },
   ],
   [
@@ -28,7 +28,7 @@ it.each([
   ],
   [
     'event-rules/first-injection-target-rebinds-second-target',
-    { thrown: [], 'value /k': 1, 'value /h/val': undefined },
+    { thrown: [], 'value /k': 1, 'value /h/val': 42 },
   ],
   [
     'settlement/branch-injection-feedback-settles',

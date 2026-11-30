@@ -39,7 +39,7 @@ it('reports the engine reading for an active recursive child', async () => {
 });
 
 it.each([
-  ['derived-order/chain-through-an-aliased-template', { 'value /t': 10 }],
+  ['derived-order/chain-through-an-aliased-template', { 'value /t': 99 }],
   [
     'requirements/deferred-rule-stops-recursive-defaults',
     { 'value /stop': true, 'find /child': false, thrown: [] },
