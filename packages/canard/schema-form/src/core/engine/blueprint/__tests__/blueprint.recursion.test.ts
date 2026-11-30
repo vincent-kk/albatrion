@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { FormErrorCode } from '../../../../../errors';
-import { blueprint } from '../../blueprint';
+import { FormErrorCode } from '../../../../errors';
+import { blueprint } from '../blueprint';
 
 // filid:contract recursion
 describe('blueprint finite reference and shape graph', () => {

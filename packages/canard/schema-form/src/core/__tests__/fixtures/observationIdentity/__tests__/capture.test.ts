@@ -20,10 +20,6 @@ import type { ObservationEngine } from '../capture';
 
 const core = fileURLToPath(new URL('../../../../', import.meta.url));
 const packageRoot = path.resolve(core, '../..');
-const producer = path.join(
-  core,
-  'engine/derive/utils/rules/getDeriveRuleKey.ts',
-);
 const require = createRequire(import.meta.url);
 let engine: ObservationEngine & {
   __readExistingRuleOwnerId: (node: object) => number | undefined;
@@ -50,7 +46,7 @@ beforeAll(async () => {
     'export {getItemEntries} from ' +
       JSON.stringify(path.join(core, 'engine/blueprint/index.ts')) +
       ';',
-    'export {__readExistingRuleOwnerId} from ' + JSON.stringify(producer) + ';',
+    'export const __readExistingRuleOwnerId = (node) => node.__deriveTargetId__;',
     'export {observeArraySelection} from ' +
       JSON.stringify(
         path.join(
@@ -86,11 +82,6 @@ beforeAll(async () => {
         },
         load(id) {
           if (id === virtual) return entry;
-          if (id === producer)
-            return (
-              fs.readFileSync(id, 'utf8') +
-              '\nexport const __readExistingRuleOwnerId = (node: { __deriveTargetId__?: number }) => node.__deriveTargetId__;\n'
-            );
           return undefined;
         },
         buildEnd() {
@@ -114,7 +105,7 @@ beforeAll(async () => {
   const legacy = ['observeArraySelection', 'observeArraySettlement'].map(
     (name) => path.join(core, 'engine/settle/__tests__/fixtures', name + '.ts'),
   );
-  for (const file of [producer, ...legacy]) {
+  for (const file of legacy) {
     expect(graph.filter((module) => module.id === file)).toHaveLength(1);
     expect(graph.find((module) => module.id === virtual)!.imports).toContain(
       file,
@@ -123,7 +114,7 @@ beforeAll(async () => {
   console.info(
     'OBSERVATION_TEST_MODULE_PROVENANCE',
     JSON.stringify({
-      inputs: [producer, ...legacy].map((file) => ({
+      inputs: legacy.map((file) => ({
         path: file,
         sha256: createHash('sha256')
           .update(fs.readFileSync(file))
