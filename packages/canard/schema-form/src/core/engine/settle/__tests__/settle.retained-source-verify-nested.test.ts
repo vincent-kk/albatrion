@@ -4,7 +4,7 @@ import { createDispatchTree } from '../../__tests__/fixtures/createDispatchTree'
 import { dispatchMount, dispatchRemove, dispatchSetValue } from '../../write';
 import { getDispatchNode } from './fixtures/getDispatchNode';
 
-it('compares schemas and revisions when a retained nested kind changes', () => {
+it('keeps a nested source when its selected type changes while hidden', () => {
   const { root } = createDispatchTree({
     type: 'object',
     properties: {
@@ -34,9 +34,13 @@ it('compares schemas and revisions when a retained nested kind changes', () => {
   dispatchSetValue(getDispatchNode(root, 'open'), false);
   dispatchSetValue(getDispatchNode(root, 'kind'), 'number');
   dispatchSetValue(getDispatchNode(root, 'open'), true);
-  expect(getDispatchNode(root, 'group', 'value').__value__).toBe(37);
+  const numeric = getDispatchNode(root, 'group', 'value');
+  expect(numeric.__schema__.schema.type).toBe('number');
+  expect(numeric.__value__).toBe('saved');
   dispatchSetValue(getDispatchNode(root, 'kind'), 'string');
-  expect(getDispatchNode(root, 'group', 'value').__value__).toBe('saved');
+  const text = getDispatchNode(root, 'group', 'value');
+  expect(text.__schema__.schema.type).toBe('string');
+  expect(text.__value__).toBe('saved');
 });
 
 it('compares inactive descendants after a gate changes while their host is absent', () => {

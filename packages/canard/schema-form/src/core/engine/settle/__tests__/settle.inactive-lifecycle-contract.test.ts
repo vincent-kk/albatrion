@@ -73,7 +73,7 @@ it('keeps a captured unread generation independent from a later reset and replac
 });
 
 it.each([false, true])(
-  'preserves replacement and unset rules through unread same-name exits (replace=%s)',
+  'clears the shared field through an unread alternative exit (replace=%s)',
   (replace) => {
     const { root } = makeFieldNodeTree({
       type: 'object',
@@ -97,9 +97,7 @@ it.each([false, true])(
     root.find('/kind')!.setValue('none');
     root.find('/kind')!.setValue('s');
     root.find('/kind')!.setValue('none');
-    expect(root.inactiveValues).toEqual(
-      replace ? [] : [{ path: '/value', value: 'kept' }],
-    );
+    expect(root.inactiveValues).toEqual([]);
     expect(Object.isFrozen(root.inactiveValues)).toBe(true);
   },
 );

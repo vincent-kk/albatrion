@@ -39,7 +39,7 @@ it('does not retain an entry whose effective exit policy clears its source', () 
   expect(getDispatchNode(root, 'value').source).toBeUndefined();
 });
 
-it('retains same-name candidates under separate blueprint child entries', () => {
+it('retains the shared source across same-name declarations and their defaults', () => {
   const { root } = createDispatchTree({
     type: 'object',
     properties: { kind: { type: 'string' } },
@@ -62,7 +62,7 @@ it('retains same-name candidates under separate blueprint child entries', () => 
   dispatchSetValue(getDispatchNode(root, 'kind'), 'string');
   expect(getDispatchNode(root, 'value').source).toBe('first');
   dispatchSetValue(getDispatchNode(root, 'kind'), 'number');
-  expect(getDispatchNode(root, 'value').source).toBe(7);
+  expect(getDispatchNode(root, 'value').source).toBe('first');
 });
 
 afterEach(() => vi.restoreAllMocks());
