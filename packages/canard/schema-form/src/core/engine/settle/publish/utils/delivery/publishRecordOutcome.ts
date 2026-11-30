@@ -69,8 +69,6 @@ export function publishRecordOutcome<Self extends FieldNodeRecord<Self>>(
   }
   if (outcome.automaticWrites)
     markAutomaticSources(delivery, outcome.automaticWrites);
-  for (const path of outcome.equalInputRecomputations ?? [])
-    delivery.equalInputRecomputations.add(path);
   if (input.kind === 'array' && input.operation.kind !== 'update')
     publishArrayValidationMoves(delivery);
   for (const instance of readCallerFormulaRefresh(

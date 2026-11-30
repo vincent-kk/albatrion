@@ -7,6 +7,7 @@ import { queuePublishedChanges } from './queuePublishedChanges';
 
 /**
  * Queue refresh requests for paths whose endpoint readings differ, then the endpoint events.
+ * An input is asked to refresh whatever changed its field's value, unless the new value is its own emission.
  * @param context - Final records and the exact public changes to deliver
  */
 export const queuePublishedDelivery = <Self extends FieldNodeRecord<Self>>(
@@ -22,11 +23,7 @@ export const queuePublishedDelivery = <Self extends FieldNodeRecord<Self>>(
     if (isInPublishedLoad(context, path)) continue;
     const node = changed.get(path);
     if (node && !hasChangedEndpointValue(node)) continue;
-    if (
-      context.sourceKinds.get(path) === FieldNodeWriteKind.Input ||
-      context.equalInputRecomputations.has(path)
-    )
-      continue;
+    if (context.sourceKinds.get(path) === FieldNodeWriteKind.Input) continue;
     if (relays !== undefined && isRelayedInput(relays, path))
       continue;
     refreshTargets.add(path);

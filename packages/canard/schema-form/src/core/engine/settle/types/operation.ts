@@ -145,12 +145,6 @@ export type SettlementOutcome =
        * when no reaction write survives the checkpoint. Working memory of this operation.
        */
       readonly automaticWrites?: ReadonlyMap<string, AutomaticWriteKind>;
-      /**
-       * Pointers of formula fields whose source this operation's derivation replaced while the formula's comparison key
-       * is the same in the incoming and the final memory; absent when there is none or the checkpoint is not final.
-       * Working memory of this operation.
-       */
-      readonly equalInputRecomputations?: ReadonlySet<string>;
     }
   | {
       /** The held lifetime is retired, so the operation leaves the current endpoint unchanged. */

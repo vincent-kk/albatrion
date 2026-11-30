@@ -136,7 +136,7 @@ export const lateWriterEntries: readonly RequirementEntry[] = [
         'edited: value /y': 'Y',
         'value /m': 'x',
         'value /t': 'x',
-        'refresh /t': false,
+        'refresh /t': true,
         'value /y': null,
       },
     },

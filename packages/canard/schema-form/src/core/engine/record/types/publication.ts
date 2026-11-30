@@ -33,11 +33,6 @@ export interface Publication<Self> {
   readonly loadScopes: Set<Self>;
   /** Nodes whose input was replaced by the first formula evaluation. */
   readonly refreshPaths: Set<string>;
-  /**
-   * Paths whose latest source change in this boundary is a formula recomputation whose inputs are the same at both
-   * endpoints of its operation, as the operation handed them over; such a change asks no refresh.
-   */
-  readonly equalInputRecomputations: Set<string>;
   /** Errors retained in this member for direct callers and diagnostics. */
   failures?: SchemaFormError[];
   /** Member-local declaration failure identities. */

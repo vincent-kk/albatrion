@@ -92,7 +92,7 @@ export const intermediateEffectEntries: readonly RequirementEntry[] = [
         'edited: refresh /t': true,
         'value /n': 'x',
         'value /t': 'x',
-        'refresh /t': false,
+        'refresh /t': true,
       },
     },
   },

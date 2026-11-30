@@ -35,7 +35,6 @@ import { prepareOperation } from './utils/inputs/prepareOperation';
 import { readBudgetParticipants } from './utils/budget/readBudgetParticipants';
 import { readCausalLineage } from './utils/budget/readCausalLineage';
 import { readDetachedOutcome } from './utils/inputs/readDetachedOutcome';
-import { readEqualInputRecomputations } from './utils/publication/readEqualInputRecomputations';
 import { readAnchoredPositions } from './utils/arrays/readAnchoredPositions';
 import { readArrayResult } from './utils/arrays/readArrayResult';
 import { readInputAddress } from './utils/inputs/readInputAddress';
@@ -143,7 +142,6 @@ export function operation(
       load !== undefined || prepared.installedValue,
     );
   const automaticWrites = new Map<string, AutomaticWriteKind>();
-  const recomputed = new Set<InstanceId>();
   const recursiveInputRefusal =
     prepared.recursiveInputRefusal ??
     writes.find((write) => write.recursiveInputRefusal)?.recursiveInputRefusal;
@@ -224,8 +222,6 @@ export function operation(
       writes,
       itemWrites,
     );
-    for (const { instance, value } of result.derivedAdvance)
-      if (value !== undefined) recomputed.add(instance);
     current = result.view;
     nextInstance = result.nextInstance;
     previous = current;
@@ -355,15 +351,6 @@ export function operation(
   const chosen = budget
     ? first
     : current && { sources, memory, completed, view: current, nextInstance };
-  const equalInputRecomputations =
-    checkpoint === 'final' && chosen
-      ? readEqualInputRecomputations(
-          recomputed,
-          state.memory,
-          chosen.memory,
-          chosen.view,
-        )
-      : undefined;
   const alignedSnapshot = input.kind === 'write' || input.kind === 'update'
     ? alignWrittenArraySnapshot(
         loadSnapshot,
@@ -450,6 +437,5 @@ export function operation(
     arrayResult: readArrayResult(state, prepared),
     ...(checkpoint === 'final' &&
       automaticWrites.size > 0 && { automaticWrites }),
-    ...(equalInputRecomputations && { equalInputRecomputations }),
   };
 }
