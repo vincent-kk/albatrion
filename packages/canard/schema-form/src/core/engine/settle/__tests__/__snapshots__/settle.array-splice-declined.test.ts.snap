@@ -193,8 +193,8 @@ exports[`splice admission declines and the general path settles > gate 1`] = `
 exports[`splice admission declines and the general path settles > injectTo 1`] = `
 {
   "digest": {
-    "length": 33626,
-    "sha256": "b2e9839fd0a06048cba12df5c5de2e7996c82acce5a19e1e3a844045d6defd66",
+    "length": 33618,
+    "sha256": "4d7ce868f1f7042fbdfeecf4e4ae92645390cc09158ba28748ea71ea440c9983",
   },
   "probes": {
     "counts": {

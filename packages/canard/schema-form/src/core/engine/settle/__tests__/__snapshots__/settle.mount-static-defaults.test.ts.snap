@@ -39,7 +39,7 @@ exports[`first mount with static defaults > delivers listener payloads after all
       "event": {
         "options": {
           "4": {
-            "source": "load",
+            "source": "automatic",
           },
         },
         "payload": {
@@ -56,7 +56,7 @@ exports[`first mount with static defaults > delivers listener payloads after all
       "event": {
         "options": {
           "4": {
-            "source": "load",
+            "source": "automatic",
           },
         },
         "payload": {
@@ -97,7 +97,7 @@ exports[`first mount with static defaults > delivers listener payloads after all
       "event": {
         "options": {
           "4": {
-            "source": "load",
+            "source": "automatic",
           },
         },
         "payload": {

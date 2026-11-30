@@ -480,8 +480,8 @@ exports[`static push through the append path matches the general path > appends 
 exports[`static push through the append path matches the general path > creates nested object items eagerly and fills only their missing literal defaults 1`] = `
 {
   "digest": {
-    "length": 40276,
-    "sha256": "cb5643c08d2f02df1a2d99464074e01f31f781380f15564519933e61251eed96",
+    "length": 40264,
+    "sha256": "76ca61c83ec0de8261675c4ed08bc9c16bd64bed9d78ed1b51fcc6acff552137",
   },
   "probes": {
     "counts": {

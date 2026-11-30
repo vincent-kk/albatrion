@@ -41,8 +41,8 @@ exports[`static middle remove and insert through the splice path match the gener
 exports[`static middle remove and insert through the splice path match the general path > keeps the removed node detached with frozen reads and ignores its later write 1`] = `
 {
   "digest": {
-    "length": 38426,
-    "sha256": "6b9ece579103b2db732e7bd283e3f1a9272a21af4c8ebcd37c972107fd656204",
+    "length": 38422,
+    "sha256": "2eb0dd7b12c888913636a89e7b7d4bbf626795670d569b3ae10f928a3c0faec6",
   },
   "probes": {
     "counts": {
@@ -60,8 +60,8 @@ exports[`static middle remove and insert through the splice path match the gener
 exports[`static middle remove and insert through the splice path match the general path > moves nested object items with their descendants and fills an inserted item default 1`] = `
 {
   "digest": {
-    "length": 198044,
-    "sha256": "c85f8516644ecf94b729fa09b53ba4c7202be1a1d084c979f39f2d4ed02940c0",
+    "length": 198032,
+    "sha256": "4aca55a780434b08614d3e53fe689ca84838ff0d9333aa6bb1135475aa8a5767",
   },
   "probes": {
     "counts": {

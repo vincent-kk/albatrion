@@ -3,15 +3,15 @@
 exports[`static array selection matches the full route > appends nested items and fills new descendants without reselecting the prefix 1`] = `
 {
   "digest": {
-    "length": 18315,
-    "sha256": "c1d8d73ef9c193d02469b48c53e243765435ceae22395086ee2d5875243e08ac",
+    "length": 18307,
+    "sha256": "00d30318a24ff3a34189ad03ba6fe8daefc7314e7a16e5c1363e293fac67a070",
   },
   "probes": {
     "counts": {
       "history": 2,
       "reference": 2,
     },
-    "final": "{"result":3,"delivered":[{"path":"","event":{"type":8324,"payload":{"4":{"previous":{"value":[{"value":"old","fill":7,"nested":[1,2]},{"value":"new","fill":7,"n… (9871 characters)",
+    "final": "{"result":3,"delivered":[{"path":"","event":{"type":8324,"payload":{"4":{"previous":{"value":[{"value":"old","fill":7,"nested":[1,2]},{"value":"new","fill":7,"n… (9867 characters)",
     "first": {
       "reference": "{"compared":3,"outside":"[undefined]"}",
     },
@@ -879,15 +879,15 @@ exports[`static array selection matches the full route > retains full selection 
 exports[`static array selection matches the full route > retains full selection for a function injection without expression strings 1`] = `
 {
   "digest": {
-    "length": 5230,
-    "sha256": "e68f98c9b32d07c6d8abb13425d9cc94589682a6467f6b6ef7f5a2d403f858af",
+    "length": 5226,
+    "sha256": "2b6a4674bb12ddf18b25f606c7ea69977d2df8bd053a5e18f6d9c2adab07bae7",
   },
   "probes": {
     "counts": {
       "history": 1,
       "reference": 2,
     },
-    "final": "{"result":2,"delivered":[{"path":"","event":{"type":8324,"payload":{"4":{"previous":{"value":[{"source":2,"target":2}],"outputValue":[{"source":2,"target":2}]},… (5165 characters)",
+    "final": "{"result":2,"delivered":[{"path":"","event":{"type":8324,"payload":{"4":{"previous":{"value":[{"source":2,"target":2}],"outputValue":[{"source":2,"target":2}]},… (5161 characters)",
     "first": {
       "reference": "{"compared":2,"outside":"[undefined]"}",
     },
