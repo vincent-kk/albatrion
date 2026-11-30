@@ -30,5 +30,4 @@ export function publishRecordChildren<Self extends FieldNodeRecord<Self>>(
   node.__childrenByName__ = byName;
   node.children = captureFieldNodeChange(node, 'children', members);
   context.changedNodes.add(node);
-  context.shapeDirtyPaths.add(node.path);
 }

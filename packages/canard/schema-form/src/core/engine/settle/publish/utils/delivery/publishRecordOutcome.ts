@@ -69,7 +69,9 @@ export function publishRecordOutcome<Self extends FieldNodeRecord<Self>>(
     outcome.published,
   )) {
     const record = records.get(instance);
-    if (record) delivery.refreshPaths.add(record.path);
+    if (!record) continue;
+    delivery.refreshPaths.add(record.path);
+    delivery.changedNodes.add(record);
   }
   publishInactiveRecords(state, outcome.published, records);
   runtime.context = state.context;

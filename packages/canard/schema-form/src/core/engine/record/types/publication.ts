@@ -25,16 +25,10 @@ export interface Publication<Self> {
   readonly enteredNodes: Set<Self>;
   /** Records retired in this boundary. */
   readonly exitedNodes: Set<Self>;
-  /** Records whose selected declarations provide controlled properties. */
-  readonly stateDirtyNodes: Set<Self>;
-  /** Selected declaration ids by published node. */
-  readonly selectedDeclarationIds: Map<Self, readonly number[]>;
   /** Paths whose installed source changed and their write provenance. */
   readonly changedSource: Set<string>;
   /** Most recent transport to change each source. */
   readonly sourceKinds: Map<string, FieldNodeWriteKind>;
-  /** Paths whose published child collection changed. */
-  readonly shapeDirtyPaths: Set<string>;
   /** Load scopes whose surviving nodes need refresh. */
   readonly loadScopes: Set<Self>;
   /** Nodes whose input was replaced by the first formula evaluation. */

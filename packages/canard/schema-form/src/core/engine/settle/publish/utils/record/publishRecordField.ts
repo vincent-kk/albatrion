@@ -28,8 +28,6 @@ export function publishRecordField<Self extends FieldNodeRecord<Self>>(
     isAtomic: node.runtime.blueprint.isAtomic,
   });
   node.__selectedDeclarationIds__ = ids;
-  context.selectedDeclarationIds.set(node, ids);
-  context.stateDirtyNodes.add(node);
   node.__schema__ = captureFieldNodeChange(node, '__schema__', schema);
   node.isActive = captureFieldNodeChange(node, 'isActive', true);
   node.__value__ = captureFieldNodeChange(

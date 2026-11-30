@@ -22,11 +22,8 @@ export function createRecordDelivery<Self extends FieldNodeRecord<Self>>(
     changedNodes: new Set(),
     enteredNodes: new Set(),
     exitedNodes: new Set(),
-    stateDirtyNodes: new Set(),
-    selectedDeclarationIds: new Map(),
     changedSource: new Set(),
     sourceKinds: new Map(),
-    shapeDirtyPaths: new Set(),
     loadScopes: new Set(),
     refreshPaths: new Set(),
   };

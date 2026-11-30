@@ -148,12 +148,11 @@ export const queuePublishedChanges = <Self extends FieldNodeRecord<Self>>(
     runtime.deliveredDiagnostics = runtime.diagnostics;
     const globalState = collectGlobalStateDeltas(context);
     const { departing: globalDeparting, loadNodes } = globalState;
-    const { enteredNodes, changedNodes, stateDirtyNodes } = context;
+    const { enteredNodes, changedNodes } = context;
     const sources: readonly Optional<ReadonlySet<unknown>>[] = [
       globalDeparting,
       enteredNodes,
       changedNodes,
-      stateDirtyNodes,
       loadNodes,
       candidates,
     ];
@@ -177,20 +176,16 @@ export const queuePublishedChanges = <Self extends FieldNodeRecord<Self>>(
           globalDeparting.has(node)) ||
         (sourceIndex > 1 && enteredNodes.size && enteredNodes.has(node)) ||
         (sourceIndex > 2 && changedNodes.size && changedNodes.has(node)) ||
-        (sourceIndex > 3 &&
-          stateDirtyNodes.size &&
-          stateDirtyNodes.has(node)) ||
-        (sourceIndex > 4 && loadNodes?.size && loadNodes.has(node))
+        (sourceIndex > 3 && loadNodes?.size && loadNodes.has(node))
       )
         continue;
-      if (sourceIndex < 5) globalState.visit(node);
+      if (sourceIndex < 4) globalState.visit(node);
       if (
-        !(sourceIndex >= 1 && sourceIndex <= 3) &&
-        sourceIndex !== 5 &&
+        sourceIndex === 0 &&
         !candidates.has(node) &&
         !(enteredNodes.size && enteredNodes.has(node)) &&
         !(changedNodes.size && changedNodes.has(node)) &&
-        !(stateDirtyNodes.size && stateDirtyNodes.has(node))
+        !loadNodes.has(node)
       ) {
         clearFieldNodeChanges(node);
         continue;
