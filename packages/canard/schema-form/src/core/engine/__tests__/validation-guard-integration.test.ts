@@ -121,7 +121,9 @@ describe('guard records at public entry boundaries', () => {
         value: (record: { code: string; origin?: string }) =>
           seen.push({ ...record, commit: runtime.commitNumber }),
       });
-      dispatchMount(root, { enabled: true });
+      expect(() => dispatchMount(root, { enabled: true })).toThrow(
+        'Gate evaluation failed',
+      );
       commit = runtime.commitNumber ?? 0;
       expect(commit).toBeGreaterThan(0);
       expect(() => dispatchSetValue(root, { enabled: false })).toThrow(
@@ -131,14 +133,16 @@ describe('guard records at public entry boundaries', () => {
         seen.filter(
           (record) => record.code === 'SCHEMA_FORM_ERROR.GUARD_FAILED',
         ),
-      ).toHaveLength(index + 1);
+      ).toHaveLength(2 * (index + 1));
     }
     expect(compileGuard).toHaveBeenCalledTimes(1);
     expect(
       seen.filter((record) => record.code === 'SCHEMA_FORM_ERROR.GUARD_FAILED'),
     ).toEqual([
       expect.objectContaining({ origin: 'load', commit: 1 }),
+      expect.objectContaining({ origin: 'write', commit: 2 }),
       expect.objectContaining({ origin: 'load', commit: 1 }),
+      expect.objectContaining({ origin: 'write', commit: 2 }),
     ]);
   });
 

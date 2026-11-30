@@ -132,7 +132,7 @@ describe('conditional guards at mount', () => {
   );
 
   it.each(['development', 'production'])(
-    'T6 preserves a pre-default failure and later success in %s',
+    'T6 leaves no failure when a pre-default guard failure later succeeds in %s',
     (environment) => {
       vi.stubEnv('NODE_ENV', environment);
       const calls: unknown[] = [];
@@ -161,9 +161,7 @@ describe('conditional guards at mount', () => {
         // The failure is reported after the committed tree.
       }
       expect(root.runtime.commitNumber).toBe(1);
-      expect(root.runtime.diagnostics.status).toBe(
-        environment === 'development' ? 'stable' : 'degraded',
-      );
+      expect(root.runtime.diagnostics.status).toBe('stable');
       expect(
         calls.some((call) => JSON.stringify(call).includes('"kind":"a"')),
       ).toBe(true);
