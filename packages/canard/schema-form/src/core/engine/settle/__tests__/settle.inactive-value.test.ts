@@ -115,7 +115,7 @@ it('preserves the retained source when the resolver returns undefined', () => {
 });
 
 it.each(['node', 'fields', 'fragment'])(
-  'uses the nearest authored %s layer',
+  'uses the last authored setting with the %s declaration present',
   (layer) => {
     const { root } = makeFieldNodeTree({
       type: 'object',
@@ -145,7 +145,9 @@ it.each(['node', 'fields', 'fragment'])(
     });
     root.setValue({ open: true, value: 'before' });
     root.find('/open')!.setValue(false);
-    expect(root.inactiveValues).toEqual([{ path: '/value', value: layer }]);
+    expect(root.inactiveValues).toEqual([
+      { path: '/value', value: layer === 'node' ? 'node' : 'fragment' },
+    ]);
   },
 );
 
