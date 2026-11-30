@@ -25,7 +25,7 @@ import { selectDeclarations } from '../selection/selectDeclarations';
 import { readFieldSource } from '../source/readFieldSource';
 import { readFoldProjection } from '../source/readFoldProjection';
 import { readSelectedSourceValue } from '../source/readSelectedSourceValue';
-import { readsSelectedContainer } from '../source/readsSelectedContainer';
+import { readSplitContainerLayout } from '../../../utils/sources/readSplitContainerLayout';
 import { wasSupplied } from '../source/wasSupplied';
 import { assembleArray } from './assembleArray';
 import { assembleObject } from './assembleObject';
@@ -156,7 +156,7 @@ export const projectField = (
         state.input,
         source,
         template,
-        readsSelectedContainer(template, path, parent?.host) ? types : [],
+        readSplitContainerLayout(template, path, parent?.host) ? types : [],
       );
   const raw =
     template.kind === 'virtual'

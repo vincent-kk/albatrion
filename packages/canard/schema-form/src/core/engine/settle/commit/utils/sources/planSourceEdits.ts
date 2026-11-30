@@ -100,6 +100,7 @@ export function planSourceEdits(
     departures.set(reading.instance, decision);
     if (decision === null) continue;
     written.add(source.slot);
+    const host = reading.parent === undefined ? undefined : input.baseline.fields.get(reading.parent);
     installRawSource(
       {
         sources: view,
@@ -110,6 +111,7 @@ export function planSourceEdits(
       template,
       source,
       decision.value,
+      host && input.blueprint.nodes[host.template],
     );
   }
   retainDepartureContainers(view, input.sources.values(), written);

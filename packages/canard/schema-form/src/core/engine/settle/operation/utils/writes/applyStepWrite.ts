@@ -125,6 +125,7 @@ export function applyStepWrite(
     template,
     markItemInput(chain.at(-2)?.template, source),
     proposed,
+    chain.at(-2)?.template,
   );
   step.applied.push({
     write,

@@ -102,12 +102,14 @@ export function establishSolve(
     const source =
       field.slot === undefined ? undefined : sources.get(field.slot);
     const template = source && state.blueprint.nodes[source.template];
+    const host = field.parent === undefined ? undefined : result.view.fields.get(field.parent);
     if (template && source)
       installRawSource(
         { sources, baseline: result.view, mode: 'replace' },
         template,
         source,
         value,
+        host && state.blueprint.nodes[host.template],
       );
   }
 }

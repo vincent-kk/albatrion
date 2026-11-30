@@ -10,23 +10,34 @@ import { findTemplate } from './findTemplate';
 import { markItemInput } from './markItemInput';
 import { readContainerKind } from './readContainerKind';
 import { readSourceAt } from './readSourceAt';
+import { readSplitContainerLayout } from './readSplitContainerLayout';
 import { splitSource } from './splitSource';
 
 /**
  * Install one already authorized raw payload at a known binding.
  * @param context - Working store and write extent; a merge keeps the unnamed keys of objects
  * only, so an array or a non-object value it names replaces that place whole
- * @param template - Template admitting the binding; the stored slot records it as the alternative of its last raw write
+ * @param selected - Template admitting the binding before this write
  * @param target - Slot receiving the payload
  * @param value - Raw value to install, possibly an explicit clear
+ * @param host - Enclosing layout that describes the alternatives of a named target
  */
 export function installRawSource(
   context: SourceInstall,
-  template: BlueprintNode,
+  selected: BlueprintNode,
   target: FieldSource,
   value: ModelValue,
+  host?: BlueprintNode,
 ): void {
-  if (template.kind === 'virtual') return;
+  if (selected.kind === 'virtual') return;
+  const layout = readSplitContainerLayout(selected, target.path, host);
+  const isObject = isPlainObject<Readonly<Record<string, ModelValue>>>(value);
+  const isArrayValue = isModelArray(value);
+  const template = isObject
+    ? (layout?.object ?? selected)
+    : isArrayValue
+      ? (layout?.array ?? selected)
+      : selected;
   const source =
     target.template === template.id
       ? target
@@ -34,7 +45,7 @@ export function installRawSource(
   const { sources, baseline, mode } = context;
   // A supplied null is present data even where an item reads it as empty; a fill writes only absence.
   if (mode === 'fill' && source.value === null) return;
-  context.recordItemWrite?.(source, template);
+  context.recordItemWrite?.(source, selected);
   if (template.strategy === 'terminal') {
     const {
       object: _object,
@@ -47,7 +58,7 @@ export function installRawSource(
   }
   const split = splitSource(source);
   const clearOmissions = mode === 'replace';
-  if (isPlainObject<Readonly<Record<string, ModelValue>>>(value)) {
+  if (isObject) {
     const inputKeys = readObjectInputKeys(value, [template]);
     const extras = Object.fromEntries(
       [...inputKeys].flatMap(([key, candidates]) =>
@@ -59,9 +70,10 @@ export function installRawSource(
       rawContainer: 'object',
       value: undefined,
       object: clearOmissions ? extras : { ...split.object, ...extras },
-      array: split.array && { length: split.array.length, rawExtras: [] },
+      array: layout ? split.array : undefined,
     });
     if (context.isDeparture) return;
+    if (!layout) discardItemSubtrees(context, template, split, 0);
     const names = new Set<string>();
     for (const { name } of template.childEntries) {
       if (names.has(name)) continue;
@@ -73,18 +85,18 @@ export function installRawSource(
       const wasLive =
         child.instance !== undefined && baseline.fields.has(child.instance);
       if (inputKeys.has(name))
-        installRawSource(context, node, child, value[name]);
+        installRawSource(context, node, child, value[name], template);
       else if (
         clearOmissions &&
         (wasLive ||
           context.wasSuppliedInStep?.(child) ||
           (context.resetsScope && sources.has(child.slot)))
       )
-        installRawSource(context, node, child, undefined);
+        installRawSource(context, node, child, undefined, template);
     }
     return;
   }
-  if (isModelArray(value)) {
+  if (isArrayValue) {
     const whole: SourceInstall =
       mode === 'merge' ? { ...context, mode: 'replace' } : context;
     const rawExtras: { value: ModelValue; index: number }[] = [];
@@ -92,6 +104,7 @@ export function installRawSource(
       ...split,
       value: undefined,
       rawContainer: 'array',
+      object: layout ? split.object : undefined,
       array: { length: value.length, rawExtras },
     });
     const fixed = template.prefixItems?.length ?? 0;
@@ -115,7 +128,7 @@ export function installRawSource(
           whole.mode === 'replace' &&
           (wasLive || context.resetsScope || context.wasSuppliedInStep?.(child))
         )
-          installRawSource(whole, item, child, undefined);
+          installRawSource(whole, item, child, undefined, template);
         continue;
       }
       installRawSource(
@@ -123,6 +136,7 @@ export function installRawSource(
         item,
         markItemInput(template, child),
         value[index],
+        template,
       );
     }
     return;
@@ -150,7 +164,7 @@ export function installRawSource(
       context.wasSuppliedInStep?.(child) ||
       (context.resetsScope && sources.has(child.slot))
     )
-      installRawSource(context, node, child, undefined);
+      installRawSource(context, node, child, undefined, template);
   }
 }
 
