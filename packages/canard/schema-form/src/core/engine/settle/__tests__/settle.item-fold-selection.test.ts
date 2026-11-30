@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { FormErrorCode } from '@/schema-form/errors';
+
 import { createDispatchTree } from '../../__tests__/fixtures/createDispatchTree';
 import { createItemFoldTree } from '../../__tests__/fixtures/createItemFoldTree';
 import type { FieldNodeDelivery } from '../../record';
@@ -313,7 +315,7 @@ describe('array item fold selection', () => {
     { keyword: 'prefixItems', later: false },
     { keyword: 'prefixItems', later: true },
   ] satisfies readonly { keyword: 'items' | 'prefixItems'; later: boolean }[])(
-    '$keyword marks an empty type intersection without failing, starting with later=$later',
+    '$keyword reports an empty type intersection and keeps its item, starting with later=$later',
     ({ keyword, later }) => {
       const { root } = createItemFoldTree(keyword);
       settleFieldNodeMount(
@@ -329,14 +331,22 @@ describe('array item fold selection', () => {
           FieldNodeWriteKind.CallerReplace,
           WriteOption.Overwrite,
         ),
-      ).not.toThrow();
+      ).toThrow(
+        expect.objectContaining({
+          code: FormErrorCode.SharedNodeConflict,
+          details: expect.objectContaining({ path: '/list/0' }),
+        }),
+      );
       const list = root.__childrenByName__!.list;
       expect(list.blueprintNode).toBe(survivor);
       expect(list.__childrenByName__!['0'].__schema__.hasTypeConflict).toBe(
         true,
       );
       expect(list.children).toHaveLength(1);
-      expect(root.runtime.diagnostics.status).toBe('stable');
+      expect(root.runtime.diagnostics).toMatchObject({
+        status: 'degraded',
+        cause: 'sharedConflict',
+      });
     },
   );
 
