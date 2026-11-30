@@ -6,7 +6,10 @@ import {
 } from '@/schema-form/core/engine/types/value';
 
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
-import { settleFieldNodeMount as loadFieldNodeAtMount } from '../entries';
+import {
+  settleFieldNodeMount as loadFieldNodeAtMount,
+  settleFieldNodeContext,
+} from '../entries';
 import { writeSettlementFixture as writeFieldNode } from '../../__tests__/fixtures/writeSettlementFixture';
 
 describe('pure gate projection baseline', () => {
@@ -60,7 +63,9 @@ describe('pure gate projection baseline', () => {
     const throwing = vi.fn(() => {
       throw new Error('gate');
     });
-    root.runtime.context = { gate: throwing };
+    expect(() => settleFieldNodeContext(root, { gate: throwing })).toThrow();
+    const contextCalls = throwing.mock.calls.length;
+    expect(contextCalls).toBeGreaterThan(0);
     expect(() =>
       writeFieldNode(
         root,
@@ -69,7 +74,7 @@ describe('pure gate projection baseline', () => {
         WriteOption.Overwrite,
       ),
     ).toThrow();
-    expect(throwing.mock.calls.length).toBeGreaterThan(1);
+    expect(throwing.mock.calls.length).toBeGreaterThan(contextCalls);
   });
 
   it('preserves another pure decision when an unrelated key changes', () => {
@@ -132,11 +137,13 @@ describe('pure gate projection baseline', () => {
       { kind: 'a', toggle: false },
       WriteOption.Overwrite,
     );
-    root.runtime.context = {
-      gate: () => {
-        throw new Error('failed settlement');
-      },
-    };
+    expect(() =>
+      settleFieldNodeContext(root, {
+        gate: () => {
+          throw new Error('failed settlement');
+        },
+      }),
+    ).toThrow();
     expect(() =>
       writeFieldNode(
         root.__childrenByName__!.toggle,
@@ -145,7 +152,7 @@ describe('pure gate projection baseline', () => {
         WriteOption.Overwrite,
       ),
     ).toThrow();
-    root.runtime.context = { gate: () => true };
+    settleFieldNodeContext(root, { gate: () => true });
     writeFieldNode(
       root.__childrenByName__!.toggle,
       false,
