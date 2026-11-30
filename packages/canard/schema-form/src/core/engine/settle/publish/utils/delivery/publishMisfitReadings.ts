@@ -14,17 +14,20 @@ import { PathKeyedMap } from '../../../../utils/pathIndex/PathKeyedMap';
 import type { Publication } from '../../../../record';
 import { collectNonJsonPaths } from '../warnings/collectNonJsonPaths';
 import { conversionCandidates } from '../warnings/conversionCandidates';
-import { effectiveType } from '../warnings/effectiveType';
 import { isMisfit } from '../warnings/isMisfit';
 import { isInPublishedLoad } from './isInPublishedLoad';
+import { readEffectiveType } from '../warnings/readEffectiveType';
 import { receivedType } from '../warnings/receivedType';
+import type { FieldReading } from '../../../types/solvedState';
 
 /**
  * Publish current misfit readings while retaining any warnings on the open chain.
  * @param context - Public records affected by the completed member.
+ * @param readings - Published reading of each live record, the source of its effective types.
  */
 export function publishMisfitReadings<Self extends FieldNodeRecord<Self>>(
   context: Publication<Self>,
+  readings: ReadonlyMap<Self, FieldReading>,
 ): void {
   const runtime = context.root.runtime;
   const development = process.env.NODE_ENV !== 'production';
@@ -34,7 +37,8 @@ export function publishMisfitReadings<Self extends FieldNodeRecord<Self>>(
   for (const node of context.changedNodes) {
     if (node.isDetached) continue;
     const schemaType = node.schemaType;
-    const effective = effectiveType(node);
+    const reading = readings.get(node);
+    const effective = reading && readEffectiveType(reading);
     // Only a virtual node lacks a JSON type, and it never misfits.
     if (schemaType === undefined || effective === undefined) continue;
     // A terminal node is judged on what it reads, so an empty item's stored null is no misfit.

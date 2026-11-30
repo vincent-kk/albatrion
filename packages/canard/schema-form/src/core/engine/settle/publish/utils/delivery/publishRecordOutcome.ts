@@ -7,7 +7,7 @@ import { FieldNodeState } from '../../../../types/state';
 import { FieldNodeWriteKind } from '../../../../types/value';
 import type { SettlementInput, SettlementOutcome } from '../../../types/operation';
 import type { SettlementState } from '../../../types/settlementState';
-import type { PublishedReadings } from '../../../types/solvedState';
+import type { FieldReading, PublishedReadings } from '../../../types/solvedState';
 import { publishInactiveRecords } from '../record/publishInactiveRecords';
 import { publishRecordReadings } from '../record/publishRecordReadings';
 import { publishArrayValidationMoves } from '../validation/publishArrayValidationMoves';
@@ -51,7 +51,12 @@ export function publishRecordOutcome<Self extends FieldNodeRecord<Self>>(
     input.kind === 'load',
     previousSnapshot,
   );
-  for (const [instance, record] of records) instances.set(record, instance);
+  const readings = new Map<Self, FieldReading>();
+  for (const [instance, record] of records) {
+    instances.set(record, instance);
+    const reading = outcome.published.fields.get(instance);
+    if (reading) readings.set(record, reading);
+  }
   if (input.kind === 'array' && input.operation.kind !== 'update')
     publishArrayValidationMoves(delivery);
   for (const instance of outcome.formulaRefresh ?? []) {
@@ -81,7 +86,7 @@ export function publishRecordOutcome<Self extends FieldNodeRecord<Self>>(
   runtime.commitNumber = commit;
   if (delivery.failures?.length && runtime.diagnostics.status !== 'degraded')
     runtime.diagnostics = { status: 'degraded', cause: delivery.cause, exceededBudget: delivery.exceededBudget, commit };
-  publishMisfitReadings(delivery);
+  publishMisfitReadings(delivery, readings);
   stagePublication(delivery);
   throwUnclaimedOperationFailures(delivery);
 }
