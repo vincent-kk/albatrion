@@ -1,7 +1,9 @@
 import { expect, it } from 'vitest';
 
 import { expectReferenceState } from './reference/expectReferenceState';
+import { observeReferenceFailures } from './reference/observeReferenceFailures';
 import { recordFirstReferenceSolves } from './reference/recordFirstReferenceSolves';
+import { replayReferenceSolve } from './reference/replayReferenceSolve';
 
 const { step } = await import('../../../__tests__/step-reference/step');
 
@@ -60,3 +62,54 @@ it('keeps shared and exact-target failures distinct in authored occurrence order
   );
   expect(verified).toBe(true);
 });
+
+it.each([true, false])(
+  'measures callback ordering under two native schedules with a dependency %s',
+  (dependent) => {
+    const schema = {
+      type: 'object',
+      properties: {
+        left: { type: 'string', controls: { derived: '@.fail()' } },
+        right: {
+          type: 'string',
+          controls: {
+            derived: dependent ? '@.fail(../left)' : '@.fail()',
+          },
+        },
+      },
+    };
+    let verified = false;
+    recordFirstReferenceSolves(
+      () =>
+        step(schema, undefined, {
+          kind: 'load',
+          value: {},
+          context: {
+            fail() {
+              throw new Error('authored failure');
+            },
+          },
+        }),
+      (incoming, facts) => {
+        const forward = replayReferenceSolve(schema, incoming, facts);
+        const reverse = forward.reverseReferenceOrder();
+        const order = (observation: typeof reverse) =>
+          observeReferenceFailures(
+            observation.failures,
+            forward.before,
+            observation.after,
+          ).map(([path]) => path);
+        expect(order(forward)).toEqual(['/left', '/right']);
+        expect(order(reverse)).toEqual(
+          dependent ? ['/left', '/right'] : ['/right', '/left'],
+        );
+        for (const { reports } of [forward, reverse]) {
+          expect(reports.map(({ path }) => path)).toEqual(['/left', '/right']);
+        }
+        expectReferenceState(schema, incoming, facts, 'native failure order');
+        verified = true;
+      },
+    );
+    expect(verified).toBe(true);
+  },
+);

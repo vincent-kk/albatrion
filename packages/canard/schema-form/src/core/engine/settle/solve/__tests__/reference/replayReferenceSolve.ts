@@ -1,15 +1,9 @@
 import { isPlainObject } from '@winglet/common-utils/filter';
-import { clone } from '@winglet/common-utils/object';
 
 import { compileCondition } from '../../../../__tests__/step-reference/compileCondition';
 import type { ConditionProvider } from '../../../../__tests__/step-reference/compileCondition';
 import { listFields } from '../../../../__tests__/step-reference/listFields';
-import { solveOccurrenceLayout } from '../../../../__tests__/step-reference/settleInput/solveOccurrenceLayout';
-import type {
-  DeclarationFailure,
-  Schema,
-  State,
-} from '../../../../__tests__/step-reference/types';
+import type { Schema, State } from '../../../../__tests__/step-reference/types';
 import type { ModelData } from '../../../types/modelData';
 import type { SolveInput } from '../../../types/solve';
 import { makeSolveInput } from '../makeSolveInput';
@@ -17,6 +11,7 @@ import { bindFirstSolveFacts } from './bindFirstSolveFacts';
 import { bindReferenceMemory } from './bindReferenceMemory';
 import { bindReferenceSources } from './bindReferenceSources';
 import type { FirstSolveFacts } from './firstSolveFacts';
+import { runReferenceLayout } from './runReferenceLayout';
 
 /**
  * Run the reference Solve and prepare the same current raw sources for the engine.
@@ -63,41 +58,12 @@ export const replayReferenceSolve = (
     disableAutomaticWrites: state.disableAutomaticWrites === true,
     ...bindFirstSolveFacts(before, sources, facts),
   };
-  const raw = clone(state.sources);
-  let nextInstance = state.nextInstance;
-  const failures = new Map<string, DeclarationFailure & { target?: number }>();
-  const solution = solveOccurrenceLayout(
-    template,
-    raw,
-    {
-      previous,
-      context: state.context,
-      keys: state.memory.keys,
-      whole: facts.whole,
-      loadInitial: facts.loadInitial,
-      automatic: state.disableAutomaticWrites ? 'off' : 'on',
-      shuffle: (elements) => [...elements],
-      recordFailure: (failure, target) => {
-        const { instance, schemaPath } = failure;
-        failures.set(JSON.stringify([instance, schemaPath, target]), {
-          ...failure,
-          target,
-        });
-      },
-      clearFailure: (instance, schemaPath, target) => {
-        failures.delete(JSON.stringify([instance, schemaPath, target]));
-      },
-    },
-    () => nextInstance++,
-    new Map(facts.lineage),
-    new Map(facts.counts),
-  );
   return {
     input,
-    solution,
     before,
-    after: listFields(template, raw),
     byReferenceSlot,
-    failures: [...failures.values()],
+    ...runReferenceLayout(state, facts, previous, false),
+    reverseReferenceOrder: () =>
+      runReferenceLayout(state, facts, previous, true),
   };
 };

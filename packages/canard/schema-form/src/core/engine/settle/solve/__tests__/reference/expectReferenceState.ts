@@ -9,10 +9,10 @@ import type { Schema, State } from '../../../../__tests__/step-reference/types';
 import { solve } from '../../solve';
 import { freezeSolveInput } from '../freezeSolveInput';
 import { expectBudgetMembers } from './expectBudgetMembers';
+import { expectReferenceFailures } from './expectReferenceFailures';
 import type { FirstSolveFacts } from './firstSolveFacts';
 import { isBoundReferencePlace } from './isBoundReferencePlace';
 import { observeReferenceAdvances } from './observeReferenceAdvances';
-import { observeReferenceFailures } from './observeReferenceFailures';
 import { observeReferenceFields } from './observeReferenceFields';
 import { observeSolvedFields } from './observeSolvedFields';
 import { replayReferenceSolve } from './replayReferenceSolve';
@@ -32,12 +32,8 @@ export const expectReferenceState = (
   label: string,
   provider?: ConditionProvider,
 ) => {
-  const { input, solution, before, after, failures } = replayReferenceSolve(
-    schema,
-    state,
-    facts,
-    provider,
-  );
+  const reference = replayReferenceSolve(schema, state, facts, provider);
+  const { input, solution, before, after } = reference;
   const frozen = freezeSolveInput({
     ...input,
     sources: clone(input.sources),
@@ -67,20 +63,7 @@ export const expectReferenceState = (
     observeSolvedFields(projection),
     label + ' live field readings and settings',
   ).toEqual(expected);
-  expect(
-    actual.evaluations.flatMap(({ declaration, error, target }) =>
-      error
-        ? [
-            [
-              error.details.path,
-              declaration,
-              target?.path.reduce<string>(appendSegment, ''),
-            ],
-          ]
-        : [],
-    ),
-    label + ' ordered failure occurrences and targets',
-  ).toEqual(observeReferenceFailures(failures, before, after));
+  expectReferenceFailures(actual.evaluations, reference, label);
   if (actual.kind !== 'solved') {
     expect(
       actual.failure.kind === 'lineage' ? 'materialize' : 'solve',
