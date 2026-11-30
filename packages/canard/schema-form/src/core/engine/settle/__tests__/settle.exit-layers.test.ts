@@ -402,20 +402,23 @@ describe('settled exit policy layers', () => {
         { flag: true, secret: 'held' },
         WriteOption.Overwrite,
       ),
+    ).not.toThrow();
+    expect(explode).not.toHaveBeenCalled();
+    expect(root.runtime.diagnostics.status).toBe('stable');
+    expect(() =>
+      writeFieldNode(
+        root.__childrenByName__!.flag,
+        false,
+        FieldNodeWriteKind.Input,
+        WriteOption.Overwrite,
+      ),
     ).toThrow();
     expect(root.runtime.diagnostics).toMatchObject({
       status: 'degraded',
       cause: 'expression',
-      commit: 1,
+      commit: 2,
     });
-    const calls = explode.mock.calls.length;
-    writeFieldNode(
-      root.__childrenByName__!.flag,
-      false,
-      FieldNodeWriteKind.Input,
-      WriteOption.Overwrite,
-    );
-    expect(explode).toHaveBeenCalledTimes(calls);
+    expect(explode).toHaveBeenCalledTimes(1);
     expect(readRetainedSlotSource(root, '/secret', 'string')).toBe('held');
   });
 
