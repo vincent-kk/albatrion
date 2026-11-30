@@ -148,7 +148,7 @@ describe('array entry integration', () => {
   });
 
   it('62C-01 wrong-kind marks settle before array verbs; only push adds an item', () => {
-    const { root, runtime } = createDispatchTree({
+    const { root } = createDispatchTree({
       type: 'array',
       items: { type: 'number' },
     });
@@ -159,7 +159,6 @@ describe('array entry integration', () => {
       expect(dispatchRemove(root, 0)).toBeUndefined();
       expect(dispatchUpdate(root, 0, 7)).toBeUndefined();
       expect(dispatchClear(root)).toBeUndefined();
-      expect(runtime.batchWrites).toBeUndefined();
       expect(dispatchPush(root, 3)).toBe(1);
     });
     expect(root.__value__).toEqual([3]);

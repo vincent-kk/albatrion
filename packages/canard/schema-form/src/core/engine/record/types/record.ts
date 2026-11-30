@@ -3,7 +3,6 @@ import type { Dictionary, Nullable, Optional } from '@aileron/declare';
 import type { PointerSegment } from '@/schema-form/helpers/jsonPointer';
 
 import type {
-  Blueprint,
   BlueprintChildEntry,
   BlueprintGate,
   BlueprintNode,
@@ -67,8 +66,6 @@ export interface FieldNodeRecord<Self> {
   escapedName: string;
   /** Canonical absolute path of this occurrence. */
   path: string;
-  /** Settlement generation marking this occurrence for a static whole write. */
-  __writeEpoch__?: number;
   /** Number of structural edges from the root. */
   depth: number;
   /** Whether the current declaration requires this node. */
@@ -83,8 +80,6 @@ export interface FieldNodeRecord<Self> {
   children: Nullable<readonly Self[]>;
   /** Previously active occurrences retained by their exact blueprint binding. */
   __inactiveSlots__?: Map<BlueprintChildEntry, Self>;
-  /** Immutable missing-child inputs and source exclusions at this occurrence's exit. */
-  __retainedSourceOverlay__?: InactiveSlotOverlay;
   /** Host-owned source patches that never mutate retained public references. */
   __inactiveSlotOverlays__?: Map<BlueprintChildEntry, InactiveSlotOverlay>;
   /** Pre-change sources retained until a live host publishes its next commit. */
@@ -100,8 +95,6 @@ export interface FieldNodeRecord<Self> {
   __isInactiveValuesDirty__?: boolean;
   /** Last item published from this inactive lifetime; absent on active clones. */
   __inactiveSlotValue__?: InactiveSlotValueMemo;
-  /** Last-live explicit keep/clear decision; an own undefined means inheritance. */
-  __shouldUnsetOnInactive__?: boolean;
   /** Creation-order nonce for an array item, absent on other nodes. */
   __itemKey__: Nullable<number>;
   /** Number of array host positions, including positions without templates. */
@@ -202,28 +195,6 @@ export interface FieldNodeRecord<Self> {
     isSnapshotRead: boolean;
     isContextAbsent: boolean;
   };
-  /**
-   * Gate wheel metadata of this branch host, reused while the blueprint, path, item count and relocated
-   * occurrences keep these identities; `cap` holds the wheel budget computed for `gates`.
-   */
-  __wheelPlan__?: {
-    readonly blueprint: Blueprint;
-    readonly path: string;
-    readonly itemCount: number;
-    readonly relocatedOccurrences: readonly {
-      gate: BlueprintGate;
-      hostPath: string;
-      evaluationHostPath: string;
-    }[];
-    readonly gates: readonly BlueprintGate[];
-    cap?: number;
-    readonly isBaselineEligible: boolean;
-  };
-  /**
-   * Whether no alternate kind can hold a retained source in this occurrence's write scope, decided once from its
-   * fixed lineage; true lets a write skip source pruning, and undefined means not decided yet.
-   */
-  __isSourceScopeUnique__?: boolean;
   /** Resolved syntax of this host's authored dependencies, bound to `hostPath` and rebuilt when the host moves. */
   __stateDependencyPlans__?: {
     readonly hostPath: string;

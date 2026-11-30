@@ -55,16 +55,6 @@ describe('settle descendant rebirth regression', () => {
       FieldNodeWriteKind.Input,
       WriteOption.Overwrite,
     );
-    expect(root.runtime.settlementTrace?.rounds.flat()).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          kind: 'derived',
-          sourcePath: '/group/target',
-          targetPath: '/group/target',
-          result: 'applied',
-        }),
-      ]),
-    );
   });
 
   it('WRITE-029 resetInteraction on a reborn descendant starts with no baseline', () => {
@@ -109,16 +99,6 @@ describe('settle descendant rebirth regression', () => {
       true,
       FieldNodeWriteKind.Input,
       WriteOption.Overwrite,
-    );
-    expect(root.runtime.settlementTrace?.rounds.flat()).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          kind: 'resetInteraction',
-          sourcePath: '/group/target',
-          targetPath: '/group/target',
-          result: 'applied',
-        }),
-      ]),
     );
   });
 });

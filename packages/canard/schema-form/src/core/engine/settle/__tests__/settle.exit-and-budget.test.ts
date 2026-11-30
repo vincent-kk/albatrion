@@ -422,17 +422,12 @@ describe('settle exits and budgets', () => {
       FieldNodeWriteKind.Input,
       WriteOption.Overwrite,
     );
-    const scratch = ordinary.runtime.settlementScratch;
-    expect(scratch?.isInUse).toBe(false);
-    expect(scratch?.enteredNodes.size).toBe(0);
-    expect(scratch?.writtenInputs.size).toBe(0);
     writeFieldNode(
       ordinary,
       'second',
       FieldNodeWriteKind.Input,
       WriteOption.Overwrite,
     );
-    expect(ordinary.runtime.settlementScratch).toBe(scratch);
 
     const unstable = createTestTree({
       type: 'object',
@@ -449,9 +444,6 @@ describe('settle exits and budgets', () => {
         WriteOption.Overwrite,
       ),
     ).toThrow();
-    expect(unstable.runtime.settlementScratch?.isInUse).toBe(false);
-    expect(unstable.runtime.settlementScratch?.enteredNodes.size).toBe(0);
     expect(unstable.__outputValue__).toEqual({});
-    expect(unstable.runtime.settlementScratch?.changedNodes.size).toBe(0);
   });
 });

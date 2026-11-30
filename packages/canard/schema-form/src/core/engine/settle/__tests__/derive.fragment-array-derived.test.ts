@@ -128,12 +128,6 @@ describe('CONTROLS-077 fragment derived array targets', () => {
     expect(list.children).toEqual(retained);
     expect(list.value).toEqual(['a', 'b', 'c']);
     expect(runtime.committedRuleValues?.size).toBe(3);
-    expect(runtime.settlementTrace).toBeDefined();
-    expect(
-      runtime.settlementTrace?.rounds
-        .flat()
-        .filter((entry) => entry.kind === 'derived'),
-    ).toEqual([]);
     for (const child of list.children ?? [])
       expect(child.state).toMatchObject({
         [FieldNodeState.Edited]: true,

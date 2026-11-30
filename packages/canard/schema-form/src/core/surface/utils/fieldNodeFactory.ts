@@ -66,10 +66,7 @@ export type FieldNodeRuntimeSeed = PartialBy<
     FieldNodeRuntime<unknown>,
     | 'blueprint'
     | 'nodeFactory'
-    | 'settlementScratch'
-    | 'slotDirtyHosts'
     | 'chainRoot'
-    | 'batchWrites'
     | 'inputRelays'
     | 'formExternalErrorGroups'
     | 'visitBatchEntry'
@@ -174,7 +171,6 @@ export function fieldNodeFactory(
     context: runtimeSeed.context ?? {},
     blueprint: analysis,
     nodeFactory: createFieldNode,
-    settlementScratch: undefined,
     entryDepth: 0,
     feedbackBudget: 0,
     onChangeBudget: 0,

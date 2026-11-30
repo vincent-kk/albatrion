@@ -6,17 +6,12 @@ import type {
   FormWarningCode,
   PendingFormErrorRecord,
 } from '../../../../errors';
-import type {
-  Blueprint,
-  BlueprintSchemaType,
-  EffectiveSchema,
-} from '../../blueprint';
+import type { Blueprint, BlueprintSchemaType } from '../../blueprint';
 import type { InactiveValueResolver } from '../../types/controls';
 import type { ValidationMode } from '../../types/state';
-import type { FieldNodeWriteKind, WriteOption } from '../../types/value';
+import type { FieldNodeWriteKind } from '../../types/value';
 import type { PathKeyedMap } from '../../utils/pathIndex/PathKeyedMap';
 import type { PathKeyedSet } from '../../utils/pathIndex/PathKeyedSet';
-import type { StorageTarget } from '../../utils/paths/resolveStorageTargets';
 import type { ValidationCadence } from '../../validationScheduling';
 import type { FieldNodeFactory } from './behavior';
 import type { FieldNodeDelivery, FieldNodeRecord } from './record';
@@ -84,74 +79,6 @@ export interface MisfitRecord {
   readonly source: MisfitSource;
 }
 
-/** One host write's input and replacement mode for child distribution. */
-export interface Distribution {
-  /** Interpreted input distributed from this host during the current write. */
-  readonly input: unknown;
-  /** Whether absent child names are replaced as well. */
-  readonly isWhole: boolean;
-  /** Whether this distribution was an automatic transition write. */
-  readonly isAutomatic: boolean;
-  /** Provenance of an automatic input whose named children survive fill withdrawal. */
-  writeOrigin?: 'declarative' | 'revived';
-  /** Sequence of the supplying automatic write, reused by every re-read. */
-  writeOrder?: number;
-  /** Restored array positions whose sources remain under candidate-specific latent keys. */
-  readonly retainedItemNames?: readonly string[];
-  /** Surviving-slot reconstruction whose stored candidates remain authoritative. */
-  readonly shouldPreserveLatent?: boolean;
-}
-
-/** Reusable settlement work containers bound to one tree's node type. */
-export interface SettlementScratch<Self> {
-  /** Whether a synchronous settlement currently owns these containers. */
-  isInUse: boolean;
-  /** Occurrences that first appeared during this settlement. */
-  enteredNodes: Set<Self>;
-  /** Pending occurrences reused during a later host wheel. */
-  revivedNodes: Set<Self>;
-  /** Previously committed occurrences absent from the final shape. */
-  exitedNodes: Set<Self>;
-  /** Temporarily absent occurrences, addressed by path and blueprint kind. */
-  pendingExits: Map<string, Self>;
-  /** Lazily allocated host-to-child pending counts, cleared alongside pendingExits. */
-  pendingExitPaths?: Map<string, Map<string, number>>;
-  /** Array items removed by length rather than declaration gating. */
-  perishedNodes: Set<Self>;
-  /** Active declaration choices waiting for commit. */
-  selectedDeclarationIds: Map<Self, readonly number[]>;
-  /** Original caller and fill inputs retained for effective-list interpretation. */
-  writtenInputs: Map<Self, unknown>;
-  /** Host writes to distribute to declared descendants. */
-  distributedInputs: Map<Self, Distribution>;
-  /** Wrong-kind hosts considered for conditional caller clearing. */
-  wrongKindHosts: Set<Self>;
-  /** First array length observed in this settlement for snapshot alignment. */
-  arrayCounts: Map<Self, number>;
-  /** Paths changed before settlement, retained for later UpdatePath delivery. */
-  pathChanges: { node: Self; previous: string; current: string }[];
-  /** Nodes whose absent source received a transition fill. */
-  filledNodes: Set<Self>;
-  /** Paths scheduled for recalculation. */
-  dirtyPaths: Set<string>;
-  /** Dirty descendant paths and their direct child names by ancestor. */
-  dirtyChildrenByParent: Map<string, Map<string, string>>;
-  /** Declaration-owner paths scheduled by reverse dependencies or context reads. */
-  dependencyOwnerPaths: Set<string>;
-  /** Hosts scheduled for a new shape selection. */
-  shapeDirtyPaths: Set<string>;
-  /** Paths whose own source channels changed. */
-  changedSource: Set<string>;
-  /** Explicit caller changes retained for Source B. */
-  explicitSource: Set<string>;
-  /** Nodes whose source or calculated result changed. */
-  changedNodes: Set<Self>;
-  /** Nodes visited by calculation whose final state keys need publication. */
-  stateDirtyNodes: Set<Self>;
-  /** Effective schemas recorded before this settlement. */
-  originalSchemas: Map<string, EffectiveSchema>;
-}
-
 /** Last relayed input output value retained until the first synchronous settlement. */
 interface FieldNodeInputRelay<Self> {
   /** Input occurrence whose final value is checked before omitting Refresh. */
@@ -172,10 +99,6 @@ export interface FieldNodeRuntime<Self> extends FieldNodeRootRuntimeState {
    * @returns True when the callback records and refuses this write
    */
   refuseSettlementCallbackWrite?: (path: string) => boolean;
-  /** Hosts whose unpublished slot changes must become visible at a commit. */
-  slotDirtyHosts?: Set<Self>;
-  /** Last issued static whole-write generation; never reused within this tree. */
-  writeEpoch?: number;
   /** Number of current-shape nodes with a truthy value for each state key. */
   globalStateCounts: Map<string, number>;
   /** Stable aggregate of keys whose count is positive. */
@@ -249,8 +172,6 @@ export interface FieldNodeRuntime<Self> extends FieldNodeRootRuntimeState {
   isFeedbackLimitReported?: boolean;
   /** Number of active nested batch callbacks. */
   batchDepth?: number;
-  /** Final output reconciliation is eligible only after a batched array verb. */
-  batchHasArrayOperation?: true;
   /** Last relayed input output value per node, consumed by the first synchronous settlement. */
   inputRelays?: FieldNodeInputRelay<Self>[];
   /** First captured public readings and accumulated changes in an open batch. */
@@ -259,15 +180,6 @@ export interface FieldNodeRuntime<Self> extends FieldNodeRootRuntimeState {
   visitDepth?: number;
   /** Entry whose write opened the batch held open until the outermost walk ends. */
   visitBatchEntry?: Self;
-  /** Caller writes postponed until the outer batch callback finishes. */
-  batchWrites?: {
-    node: Self;
-    value: unknown;
-    option: WriteOption;
-    source?: FieldNodeWriteKind.Input | FieldNodeWriteKind.Automatic;
-    /** Physical fields admitted by a virtual call before later marks settle. */
-    virtualTargets?: readonly StorageTarget<Self>[];
-  }[];
   /** Load defers validation until the binding's slot. */
   shouldDeferLoadValidation?: boolean;
   /** External errors awaiting the replacement tree's first committed shape. */
@@ -403,37 +315,10 @@ export interface FieldNodeRuntime<Self> extends FieldNodeRootRuntimeState {
   context: Readonly<Dictionary<unknown>>;
   /** Last committed expression inputs, keyed by live authored rule occurrence. */
   committedRuleValues?: PathKeyedMap<unknown>;
-  /** Form-local allocator used by legacy round verification. */
-  legacyRuleOwner?: number;
   /** Committed rule keys indexed by their source path for bounded pruning. */
   committedRuleKeysBySource?: Map<string, Set<string>>;
   /** Committed rule keys indexed by live value target for exited-subtree pruning. */
   committedRuleKeysByTarget?: Map<string, Set<string>>;
-  /** Last development settlement, replaced rather than accumulated. */
-  settlementTrace?: {
-    /** Entry API and public write option bits. */
-    readonly entry: {
-      readonly api: SettlementEntryApi;
-      readonly option: number;
-    };
-    /** Rule decisions grouped by evaluation round. */
-    readonly rounds: readonly (readonly {
-      readonly phase: string;
-      readonly kind: string;
-      readonly sourcePath: string;
-      readonly targetPath: string;
-      readonly previousValue: unknown;
-      readonly nextValue: unknown;
-      readonly result: string;
-    }[])[];
-    /** Last attempted rule list when derive exceeded its budget. */
-    readonly budget?: readonly {
-      readonly kind: string;
-      readonly sourcePath: string;
-      readonly targetPath: string;
-      readonly result: string;
-    }[];
-  };
   /** Form default for automatic writes, overridden by a call's explicit bits. */
   disableAutomaticWrites?: boolean;
   /** Form default for clearing source when a node leaves the shape. */
@@ -466,8 +351,6 @@ export interface FieldNodeRuntime<Self> extends FieldNodeRootRuntimeState {
   diagnostics: FieldNodeDiagnostics;
   /** Single node creator used throughout this tree. */
   nodeFactory: FieldNodeFactory<Self>;
-  /** Lazily retained work containers for non-reentrant settlement calls. */
-  settlementScratch?: SettlementScratch<Self>;
 }
 
 /** First failure that degraded a settlement, independent of a later budget exhaustion. */
@@ -488,9 +371,6 @@ export type SettlementBudget =
   | 'default'
   | 'inject'
   | 'materialize';
-
-/** Name of the entry that started a settlement: a write kind, or a binding entry without one. */
-export type SettlementEntryApi = `${FieldNodeWriteKind}` | 'setContext';
 
 /** Name of the write that produced a misfit: a write kind, an automatic fill, or a gate change that re-read the source. */
 export type MisfitSource = `${FieldNodeWriteKind}` | 'fill' | 'gate';

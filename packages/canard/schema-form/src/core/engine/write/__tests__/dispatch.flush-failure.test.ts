@@ -61,7 +61,6 @@ const ownKeysFailure = (error: Error) =>
 const expectFailedFlush = (tree: ReturnType<typeof setup>, error: unknown) => {
   expect(tree.runtime.entryDepth).toBe(0);
   expect(tree.root.__value__).toEqual({ a: { b: 'old' }, other: 'old' });
-  expect(tree.runtime.batchWrites).toBeUndefined();
   expect(tree.runtime.inputRelays).toBeUndefined();
   expect(tree.report).toHaveBeenCalledTimes(1);
   expect(tree.report.mock.calls[0][0].error).toBe(error);

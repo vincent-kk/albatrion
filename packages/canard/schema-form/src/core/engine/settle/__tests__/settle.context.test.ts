@@ -84,18 +84,16 @@ describe('context change settlement', () => {
     expect(root.find('/reader')?.value).toBe('new');
   });
 
-  it('28C-08 deep-equal no settle retains trace, revision, and node.context reference', () => {
+  it('28C-08 deep-equal no settle retains revision and node.context reference', () => {
     const original = { nested: { label: 'same' } };
     const root = createContextTree({ type: 'string' }, original);
     root.setValue('value');
     const runtime: FieldNodeRuntime<unknown> = Reflect.get(root, 'runtime');
-    const trace = runtime.settlementTrace;
     const revision = Reflect.get(root, '__revisionLedger__');
     setContext(root, original);
     setContext(root, { nested: { label: 'same' } });
     expect(runtime.context).toBe(original);
     expect(root.context).toBe(original);
-    expect(runtime.settlementTrace).toBe(trace);
     expect(Reflect.get(root, '__revisionLedger__')).toBe(revision);
   });
 

@@ -413,7 +413,6 @@ describe('per-node branch sources', () => {
         .map((entry) => entry.source)
         .some((value) => typeof value === 'string' && value === 'D'),
     ).toBe(false);
-    expect(root.runtime.settlementScratch?.writtenInputs.size).toBe(0);
   });
 
   it('WRITE-013/Q1 creates an object on Merge and fills its missing sibling', () => {

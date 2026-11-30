@@ -42,7 +42,6 @@ const expectResting = (...trees: Tree[]): void => {
       'chainErrors',
       'chainOccurrences',
       'enclosingChain',
-      'batchWrites',
       'chainRoot',
       'chainOrigin',
       'currentListener',

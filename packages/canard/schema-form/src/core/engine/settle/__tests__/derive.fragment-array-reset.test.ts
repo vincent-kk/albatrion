@@ -151,12 +151,6 @@ describe('CONTROLS-077 fragment resetInteraction array targets', () => {
     expect(list.children).toEqual(retained);
     expect(list.value).toEqual(['a', 'b', 'c']);
     expect(runtime.committedRuleValues?.size).toBe(3);
-    expect(runtime.settlementTrace).toBeDefined();
-    expect(
-      runtime.settlementTrace?.rounds
-        .flat()
-        .filter((entry) => entry.kind === 'resetInteraction'),
-    ).toEqual([]);
     for (const child of list.children ?? [])
       expect(child.state).toMatchObject(INTERACTION);
     root.find('/trigger')?.setValue(false);
@@ -181,14 +175,5 @@ describe('CONTROLS-077 fragment resetInteraction array targets', () => {
     for (const index of [0, 1, 2])
       expect(root.find('/list/' + index)?.state).toMatchObject(INTERACTION);
     expect(root.find('/list/3')?.state).toMatchObject(INTERACTION);
-    expect(
-      runtime.settlementTrace?.rounds
-        .flat()
-        .filter(
-          (entry) =>
-            entry.kind === 'resetInteraction' && entry.result === 'applied',
-        )
-        .map((entry) => entry.targetPath),
-    ).toEqual(['/list/3']);
   });
 });

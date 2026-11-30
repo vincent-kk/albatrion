@@ -92,7 +92,6 @@ describe('relay cleanup across immediate commits and failed flushes', () => {
       expect(root.__childrenByName__?.input).toBeUndefined();
       dispatchRelayInput(other, 'x', WriteOption.Overwrite, () => undefined);
       expect(runtime.inputRelays).toHaveLength(1);
-      expect(runtime.batchWrites).toBeUndefined();
     });
     const remainingRelays = runtime.inputRelays;
     dispatchSetValue(other, 'x');
