@@ -9,7 +9,7 @@ import type { ModelValue } from '../../types/modelData';
 import { callerWrite } from '../../utils/writes/callerWrite';
 import { createSettlementState } from '../utils/state/createSettlementState';
 
-it.each([256, 257, 5000])(
+it.each([512, 513, 5000])(
   'bounds supplied recursive source expansion at field depth %i',
   (depth) => {
     const schema = {
@@ -39,8 +39,8 @@ it.each([256, 257, 5000])(
     const depths = [...result.published.fields.values()].map(
       ({ path }) => path.length,
     );
-    expect(Math.max(...depths)).toBe(256);
-    if (depth === 256) expect(result.reports).toEqual([]);
+    expect(Math.max(...depths)).toBe(512);
+    if (depth === 512) expect(result.reports).toEqual([]);
     else
       expect(result.reports).toMatchObject([
         {
@@ -68,7 +68,7 @@ it('reports deep input under an inactive field in the operation that supplies it
     },
   };
   let tree: ModelValue = null;
-  for (let index = 0; index < 300; index++) tree = { next: tree };
+  for (let index = 0; index < 600; index++) tree = { next: tree };
   const state = createSettlementState(blueprint(schema), {
     disableAutomaticWrites: false,
     unsetOnInactive: false,
@@ -90,7 +90,7 @@ it('reports deep input under an inactive field in the operation that supplies it
   });
 });
 
-it.each([257, 5000])(
+it.each([513, 5000])(
   'bounds a supplied recursive replacement at depth %i',
   (depth) => {
     const schema = {
@@ -134,6 +134,6 @@ it.each([257, 5000])(
       Math.max(
         ...[...result.published.fields.values()].map(({ path }) => path.length),
       ),
-    ).toBe(256);
+    ).toBe(512);
   },
 );

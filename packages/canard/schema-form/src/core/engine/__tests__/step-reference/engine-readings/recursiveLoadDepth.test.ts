@@ -39,7 +39,7 @@ it.each([300, 1000, 5000])(
       thrown: thrownErrors,
       reports: reports.map(({ code, origin }) => [code, origin]),
     });
-    expect(deepest).toBe(256);
+    expect(deepest).toBe(512);
     expect(thrownErrors).toEqual([
       `load ${FormErrorCode.RecursiveShapeDiverged}`,
     ]);

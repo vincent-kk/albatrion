@@ -62,10 +62,10 @@ const deepestDepth = (root: FieldNode): number => {
 };
 
 it.each([
-  ['loads', 256, undefined],
-  ['loads', 257, FormErrorCode.RecursiveShapeDiverged],
-  ['activates', 256, undefined],
-  ['activates', 257, FormErrorCode.RecursiveShapeDiverged],
+  ['loads', 512, undefined],
+  ['loads', 513, FormErrorCode.RecursiveShapeDiverged],
+  ['activates', 512, undefined],
+  ['activates', 513, FormErrorCode.RecursiveShapeDiverged],
 ] as const)(
   '%s a value whose deepest node would sit %i levels below the root with error %s',
   (path, deepest, code) => {
