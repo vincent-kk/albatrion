@@ -12,6 +12,7 @@ import type { FieldNodeRecord, MisfitRecord } from '../../../../record';
 import { indexFieldNodeWarning } from '../../../../record';
 import { PathKeyedMap } from '../../../../utils/pathIndex/PathKeyedMap';
 import type { Publication } from '../../../../record';
+import { collectMisfitCandidates } from '../warnings/collectMisfitCandidates';
 import { collectNonJsonPaths } from '../warnings/collectNonJsonPaths';
 import { conversionCandidates } from '../warnings/conversionCandidates';
 import { isMisfit } from '../warnings/isMisfit';
@@ -35,7 +36,8 @@ export function publishMisfitReadings<Self extends FieldNodeRecord<Self>>(
   const commit = runtime.commitNumber ?? 0;
   let warnings: Optional<MisfitRecord[]>;
   let warningTasks: Optional<Map<Self, Fn>>;
-  for (const node of context.changedNodes) {
+  const candidates = collectMisfitCandidates(context);
+  for (const node of candidates) {
     if (node.isDetached) continue;
     const schemaType = node.schemaType;
     const reading = readings.get(node);
@@ -48,7 +50,8 @@ export function publishMisfitReadings<Self extends FieldNodeRecord<Self>>(
       effective,
       node.isNullable,
     );
-    const wasOn = runtime.misfitPaths.has(node.path);
+    const isReloaded = isInPublishedLoad(context, node.path);
+    const wasOn = !isReloaded && runtime.misfitPaths.has(node.path);
     if (misfit) runtime.misfitPaths.add(node.path);
     else runtime.misfitPaths.delete(node.path);
     if (
@@ -79,7 +82,7 @@ export function publishMisfitReadings<Self extends FieldNodeRecord<Self>>(
           received: receivedType(node.source),
           reason: ambiguous ? 'ambiguous' : 'unconvertible',
           ...(ambiguous ? { candidates } : {}),
-          source: isInPublishedLoad(context, node.path) && context.enteredNodes.has(node)
+          source: isReloaded
               ? 'load'
               : context.changedSource.has(node.path)
                 ? context.kind
@@ -145,7 +148,7 @@ export function publishMisfitReadings<Self extends FieldNodeRecord<Self>>(
     });
   }
   if (warningTasks)
-    for (const node of context.changedNodes) warningTasks.get(node)?.();
+    for (const node of candidates) warningTasks.get(node)?.();
   const earlierMembers =
     runtime.batchDepth && runtime.pendingPublication
       ? (runtime.misfitRecords ?? EMPTY_ARRAY)
