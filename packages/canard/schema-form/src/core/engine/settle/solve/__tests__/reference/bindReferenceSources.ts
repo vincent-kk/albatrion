@@ -45,16 +45,18 @@ export const bindReferenceSources = (
     const name = field.itemIndex ?? field.name;
     const path = parent ? [...parent.path, name] : [];
     const candidates: CandidateBinding[] = owners
-      ? owners.flatMap(({ template: owner, slot: parentSlot }) =>
-          (field.itemIndex === undefined
-            ? owner.childEntries.filter((entry) => entry.name === name)
-            : getItemEntries(owner, field.itemIndex)
+      ? owners.flatMap(({ template: owner, slot: parentSlot }) => {
+          owner.materializeChildren?.();
+          return (
+            field.itemIndex === undefined
+              ? owner.childEntries.filter((entry) => entry.name === name)
+              : getItemEntries(owner, field.itemIndex)
           ).map(({ node: template }) => ({
             template,
             parentSlot,
             slot: input.resolveSourceSlot(path, template.id, parentSlot),
-          })),
-        )
+          }));
+        })
       : [
           {
             template: input.blueprint.root,

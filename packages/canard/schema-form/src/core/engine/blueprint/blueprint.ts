@@ -99,7 +99,7 @@ export const blueprint = (
       : [];
   for (let index = 0; index < context.nodes.length; index++) {
     const node = context.nodes[index];
-    if (process.env.NODE_ENV !== 'production' && !node.materializeChildren) {
+    if (process.env.NODE_ENV !== 'production') {
       Object.freeze(node.childEntries);
       Object.freeze(node);
     }
@@ -132,6 +132,11 @@ export const blueprint = (
     dependencies: context.dependencies ?? Object.create(null),
     expressions,
   };
+  if (context.recursiveShapes.size)
+    Object.defineProperties(result, {
+      nodes: { enumerable: true, get: () => context.nodes },
+      fragments: { enumerable: true, get: () => context.fragments },
+    });
   if (context.resourceIndex)
     Object.defineProperty(result, 'resourceIndex', {
       value: context.resourceIndex,

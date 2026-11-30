@@ -14,6 +14,7 @@ import type {
   BlueprintSchemaType,
   SchemaTypeName,
 } from '../types/schema';
+import { deferNodeChildren } from './utils/children/deferNodeChildren';
 import { populateNodeChildren } from './utils/children/populateNodeChildren';
 import { collectDeclarations } from './utils/declarations/collectDeclarations';
 import { resolveNodeStrategy } from './utils/nodeTypes/resolveNodeStrategy';
@@ -172,20 +173,13 @@ export const buildNodes = (
   if (!recurring) ancestry.set(shape, nodes);
   for (const node of nodes) {
     if (node.strategy !== 'branch') continue;
-    const populate = () => {
-      populateNodeChildren(context, node, (owner, entries, location) =>
+    const populate = (draft: MutableNode) => {
+      populateNodeChildren(context, draft, (owner, entries, location) =>
         buildNodes(owner, entries, location, ancestry),
       );
     };
     if (recurring) {
-      node.materializeChildren = () => {
-        populate();
-        delete node.materializeChildren;
-        if (process.env.NODE_ENV !== 'production') {
-          Object.freeze(node.childEntries);
-          Object.freeze(node);
-        }
-      };
+      deferNodeChildren(context, node, populate);
       if (context.isPublished) {
         if (recurring.some((item) => item.hasCandidateDescendants))
           node.hasCandidateDescendants = true;
@@ -194,7 +188,7 @@ export const buildNodes = (
         if (recurring.some((item) => item.hasInactiveValue))
           node.hasInactiveValue = true;
       } else context.recursiveShapes.set(node, recurring);
-    } else populate();
+    } else populate(node);
   }
   if (!recurring) ancestry.delete(shape);
   return nodes;

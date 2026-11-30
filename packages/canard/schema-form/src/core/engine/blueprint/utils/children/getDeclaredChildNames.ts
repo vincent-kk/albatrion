@@ -17,6 +17,7 @@ export const getDeclaredChildNames = (
     template,
   ).declaredNames;
   if (!names) {
+    template.materializeChildren?.();
     names = new Set(mapArray(template.childEntries, (entry) => entry.name));
     getHostDerived<'declaredNames', ReadonlySet<string>>(
       template,

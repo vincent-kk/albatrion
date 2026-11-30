@@ -14,13 +14,14 @@ export function readInputTemplates(
 ): readonly BlueprintNode[] {
   let candidates: readonly BlueprintNode[] = [root];
   for (const segment of path) {
-    candidates = candidates.flatMap((node) =>
-      typeof segment === 'number'
+    candidates = candidates.flatMap((node) => {
+      node.materializeChildren?.();
+      return typeof segment === 'number'
         ? getItemEntries(node, segment).map((entry) => entry.node)
         : node.childEntries.flatMap(({ name, node: child }) =>
             name === segment ? [child] : [],
-          ),
-    );
+          );
+    });
   }
   return candidates;
 }
