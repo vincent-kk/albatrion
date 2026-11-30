@@ -3,8 +3,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 
-const helpers = [
-  'verifyGateSelection',
+const roundHelpers = [
   'verifyTableGate',
   'verifyUnvisitedGateStep',
   'finishGateTableRound',
@@ -48,6 +47,7 @@ for (const name of ['index.mjs', 'index.node.mjs', 'index.cjs']) {
   );
   assert.equal(slots, undefined, name + ': no retired source-mode switch');
   const retired = [
+    ...roundHelpers,
     'captureExitedSource',
     'setLatentSource',
     'writeLatentSource',
@@ -67,13 +67,28 @@ for (const name of ['index.mjs', 'index.node.mjs', 'index.cjs']) {
   const retained = declarations.filter(
     (declaration) =>
       ts.isIdentifier(declaration.name) &&
-      helpers.includes(declaration.name.text),
+      declaration.name.text === 'verifyGateSelection',
   );
-  assert.equal(
-    retained.length,
-    helpers.length,
-    name + ': mutable product switch retains verification helpers',
+  const operation = ast.statements.find(
+    (statement) =>
+      ts.isFunctionDeclaration(statement) && statement.name?.text === 'settle',
   );
+  assert.ok(operation?.body, name + ': one settlement entry');
+  const calls = new Set();
+  const visit = (node) => {
+    if (ts.isCallExpression(node) && ts.isIdentifier(node.expression))
+      calls.add(node.expression.text);
+    ts.forEachChild(node, visit);
+  };
+  visit(operation.body);
+  for (const role of [
+    'solve',
+    'selectDefault',
+    'collectInjects',
+    'commit',
+    'closeSettlement',
+  ])
+    assert.ok(calls.has(role), name + ': settlement invokes ' + role);
   console.log(
     'GATE_SELECTION_DIST_OK ' +
       JSON.stringify({
