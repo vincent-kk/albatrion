@@ -7,6 +7,7 @@ import type {
   PropertyDeclaration,
   SchemaTypeName,
 } from '../../../../blueprint';
+import { isTypeless } from './isTypeless';
 import { readStructuralTypes } from './readStructuralTypes';
 import { readTemplateTypes } from './readTemplateTypes';
 
@@ -52,12 +53,21 @@ export const readSelectedTypes = (
     (type === undefined || type === 'virtual')
   )
     return readTemplateTypes(template);
+  const hasConjunctionShape =
+    selected.length > 0 &&
+    template.declarations.some(
+      ({ role, scope, context }) =>
+        role === 'declaration' && scope === 'node' && context === 'conjunction',
+    );
   if (
     selected.length > 0 &&
-    (type === undefined || type === 'virtual' || !selected.some(givesType))
+    (type === undefined ||
+      type === 'virtual' ||
+      !selected.some((entry) => givesType(entry, hasConjunctionShape)))
   ) {
     const structural = readStructuralTypes(template);
-    return selected.some(givesNull) && !structural.includes('null')
+    return selected.some((entry) => givesNull(entry, hasConjunctionShape)) &&
+      !structural.includes('null')
       ? [...structural, 'null']
       : structural;
   }
@@ -71,11 +81,15 @@ export const readSelectedTypes = (
 /**
  * Tell whether a selected declaration contributes a type: its own `type`, or literal kinds inside an alternative.
  * @param declaration - One selected declaration of the field
- * @returns False for an unguarded alternative at the field and for the field's own untyped literals
+ * @param hasConjunctionShape - Whether the field's template has a node-scope conjunction declaration
+ * @returns False for a typeless declaration (see `isTypeless`) and for the field's own untyped literals
  */
-const givesType = ({ schema, scope, context, gates }: TypeContribution) => {
-  if (typeof schema === 'boolean') return false;
-  if (scope === 'fragment' && context === 'declaration' && gates.length === 0)
+const givesType = (
+  declaration: TypeContribution,
+  hasConjunctionShape: boolean,
+) => {
+  const { schema, context } = declaration;
+  if (typeof schema === 'boolean' || isTypeless(declaration, hasConjunctionShape))
     return false;
   return (
     hasOwnProperty(schema, 'type') ||
@@ -87,9 +101,13 @@ const givesType = ({ schema, scope, context, gates }: TypeContribution) => {
 /**
  * Tell whether a selected declaration that contributes facets declares the field nullable.
  * @param declaration - One selected declaration of the field
- * @returns True for `nullable: true` outside an unguarded alternative at the field
+ * @param hasConjunctionShape - Whether the field's template has a node-scope conjunction declaration
+ * @returns True for `nullable: true` outside a typeless declaration
  */
-const givesNull = ({ schema, scope, context, gates }: TypeContribution) =>
-  typeof schema !== 'boolean' &&
-  schema.nullable === true &&
-  !(scope === 'fragment' && context === 'declaration' && gates.length === 0);
+const givesNull = (
+  declaration: TypeContribution,
+  hasConjunctionShape: boolean,
+) =>
+  typeof declaration.schema !== 'boolean' &&
+  declaration.schema.nullable === true &&
+  !isTypeless(declaration, hasConjunctionShape);
