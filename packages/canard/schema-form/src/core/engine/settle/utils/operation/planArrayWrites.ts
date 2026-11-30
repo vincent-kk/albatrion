@@ -5,10 +5,12 @@ import type { WriteOption } from '../../../types/value';
 import type { PreparedOperation } from '../../types/preparedOperation';
 import type { SettlementState } from '../../types/settlementState';
 import type { SourceEditor } from '../../types/sourceInstall';
+import type { FieldSource } from '../../types/sourceState';
 import type { WriteTarget } from '../../types/write';
 import { applyListEdit } from './applyListEdit';
 import { callerWrite } from './callerWrite';
 import { isModelValue } from './isModelValue';
+import { moveArraySources } from './moveArraySources';
 import { readPathValue } from './readPathValue';
 import { resolveWritePath } from './resolveWritePath';
 
@@ -45,8 +47,8 @@ export function planArrayWrites(
   if (!binding) return { writes: [] };
   const { source, template } = binding;
   const previous = read(source.path);
-  const length =
-    source.array?.length ?? (isArray(previous) ? previous.length : 0);
+  const own = isArray(source.value) ? source.value : previous;
+  const length = source.array?.length ?? (isArray(own) ? own.length : 0);
   const prefix = template.prefixItems?.length ?? 0;
   if (
     operation.kind !== 'update' &&
@@ -55,17 +57,24 @@ export function planArrayWrites(
   )
     return applyListEdit(state, sources, binding, operation, option);
   const value = Array.from({ length }, (_, index) =>
-    isArray(previous) ? previous[index] : undefined,
+    isArray(own) ? own[index] : undefined,
   );
   if (operation.kind === 'update') {
     if (
       !isModelValue(operation.value) ||
+      !Number.isInteger(operation.index) ||
       operation.index >= length ||
       operation.index < 0
     )
       return { writes: [] };
     const path = [...source.path, operation.index];
-    return { writes: [callerWrite({ path }, operation.value, option)] };
+    if (
+      template.strategy === 'branch' &&
+      (operation.index < prefix || template.item)
+    )
+      return { writes: [callerWrite({ path }, operation.value, option)] };
+    value[operation.index] = operation.value;
+    return { writes: [callerWrite(target, value, option)] };
   }
   if (operation.kind === 'clear')
     value.length = template.item ? Math.min(prefix, length) : 0;
@@ -73,22 +82,56 @@ export function planArrayWrites(
     if (!isModelValue(operation.value))
       return { writes: [], arrayResult: length };
     const index = operation.kind === 'push' ? length : operation.index;
-    if (index < (template.item ? prefix : 0) || index > length)
+    if (
+      !Number.isInteger(index) ||
+      index < (template.item ? prefix : 0) ||
+      index > length
+    )
       return { writes: [], arrayResult: length };
     value.splice(index, 0, operation.value);
+    const replacesFixedPlaces =
+      template.strategy === 'branch' && index < prefix;
+    if (replacesFixedPlaces) discardTupleTail(sources, source, index);
     return {
       writes: [callerWrite(target, value, option)],
       arrayResult: value.length,
+      hasArrayLayout: replacesFixedPlaces,
+      installedValue: replacesFixedPlaces,
     };
   } else {
     const index = operation.kind === 'pop' ? length - 1 : operation.index;
-    if (index < (template.item ? prefix : 0) || index >= length)
+    if (
+      !Number.isInteger(index) ||
+      index < (template.item ? prefix : 0) ||
+      index >= length
+    )
       return { writes: [] };
     const [removed] = value.splice(index, 1);
+    const replacesFixedPlaces =
+      template.strategy === 'branch' && index < prefix;
+    if (replacesFixedPlaces) discardTupleTail(sources, source, index);
     return {
       writes: [callerWrite(target, value, option)],
       arrayResult: removed,
+      hasArrayLayout: replacesFixedPlaces,
+      installedValue: replacesFixedPlaces,
     };
   }
   return { writes: [callerWrite(target, value, option)] };
+}
+
+/**
+ * Release fixed places receiving a different tuple member.
+ * @param sources - Caller checkpoint under construction
+ * @param source - Tuple whose prefix bindings may be replaced
+ * @param start - First edited position
+ */
+function discardTupleTail(
+  sources: SourceEditor,
+  source: FieldSource,
+  start: number,
+): void {
+  const fixed = new Map<number, number>();
+  for (let index = 0; index < start; index++) fixed.set(index, index);
+  moveArraySources(sources, source, fixed);
 }

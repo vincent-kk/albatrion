@@ -1,11 +1,10 @@
-import { FormErrorCode, SchemaFormError } from '@/schema-form/errors';
-import {
-  joinPointer,
-  parsePointerSegments,
-} from '@/schema-form/helpers/jsonPointer';
+import { isArray } from '@winglet/common-utils/filter';
 
-import type { FieldNodeRecord } from '../record';
-import type { FieldNodeWriteKind, WriteOption } from '../types/value';
+import { FormErrorCode, SchemaFormError } from '@/schema-form/errors';
+import { joinPointer } from '@/schema-form/helpers/jsonPointer';
+
+import type { ArrayOperation, FieldNodeRecord } from '../record';
+import { FieldNodeWriteKind, WriteOption } from '../types/value';
 import { commit } from './commit';
 import { collectInjects, selectDefault } from './react';
 import { solve } from './solve';
@@ -24,7 +23,6 @@ import { MapKeys } from './utils/operation/MapKeys';
 import { StoreOverlay } from './utils/operation/StoreOverlay';
 import { applyFiringWrites } from './utils/operation/applyFiringWrites';
 import { applyStepWrite } from './utils/operation/applyStepWrite';
-import { attachRecordSettlement } from './utils/operation/attachRecordSettlement';
 import { callerWrite } from './utils/operation/callerWrite';
 import { chargeLineage } from './utils/operation/chargeLineage';
 import { closeSettlement } from './utils/operation/closeSettlement';
@@ -33,18 +31,22 @@ import { isAutomaticDisabled } from './utils/operation/isAutomaticDisabled';
 import { isLoadScope } from './utils/operation/isLoadScope';
 import { keepDefaultMark } from './utils/operation/keepDefaultMark';
 import { prepareOperation } from './utils/operation/prepareOperation';
-import { publishRecordOutcome } from './utils/operation/publishRecordOutcome';
 import { readDetachedOutcome } from './utils/operation/readDetachedOutcome';
 import { readInputAddress } from './utils/operation/readInputAddress';
+import { readRecordWriteTarget } from './utils/operation/readRecordWriteTarget';
 import { recordEvaluations } from './utils/operation/recordEvaluations';
 import type { FailedEvaluation } from './utils/operation/recordEvaluations';
 import { runGuardedCallback } from './utils/operation/runGuardedCallback';
+import { runRecordOperation } from './utils/operation/runRecordOperation';
 import { sourceSlot } from './utils/operation/sourceSlot';
 import { SUPPLIED_RECURSIVE_DEPTH } from './utils/operation/suppliedRecursiveDepth';
-import { syncRecordInteraction } from './utils/operation/syncRecordInteraction';
+import { readArrayLength } from './utils/structure/readArrayLength';
 
 /** Select the route for writes outside a pending batch. */
 const settleValueEntry = settle;
+
+/** Select the route for array membership and positional edits. */
+const settleArrayEntry = settle;
 
 /**
  * Apply one value or updater from the public record boundary.
@@ -59,16 +61,7 @@ export function settleFieldNodeValue<Self extends FieldNodeRecord<Self>>(
   option: WriteOption,
   kind: FieldNodeWriteKind,
 ): void {
-  const { rootNode: root } = node;
-  const record = attachRecordSettlement(root, settle);
-  const { state } = record;
-  syncRecordInteraction(root, state);
-  const previous = state.diagnostic ?? state.baseline;
-  const target = {
-    segments: parsePointerSegments(node.path).filter(
-      (segment): segment is string => typeof segment === 'string',
-    ),
-  };
+  const target = readRecordWriteTarget(node.path);
   const validate = (value: unknown) => {
     if (node.behavior.type === 'virtual') assertVirtualWriteShape(node, value);
     return value;
@@ -85,9 +78,46 @@ export function settleFieldNodeValue<Self extends FieldNodeRecord<Self>>(
           kind: 'write',
           write: callerWrite(target, validate(input), option),
         };
-  const outcome = settleValueEntry(state, normalized);
-  if (outcome.kind === 'settled')
-    publishRecordOutcome(node, record, previous, outcome, kind, option);
+  runRecordOperation(node, normalized, kind, settleValueEntry);
+}
+
+/**
+ * Apply one array action through the mounted settlement boundary.
+ * @param node - Live or retained public array reference
+ * @param operation - Requested membership or position change
+ * @returns Current length, the removed reading, the updated reading, or nothing
+ */
+export function settleFieldNodeItems<Self extends FieldNodeRecord<Self>>(
+  node: Self,
+  operation: ArrayOperation,
+): unknown {
+  const returnsLength =
+    operation.kind === 'push' || operation.kind === 'insert';
+  if (node.isDetached) return returnsLength ? readArrayLength(node) : undefined;
+  if (node.behavior.type !== 'array') {
+    node.behavior.arrange(node, operation);
+    return;
+  }
+  const outcome = runRecordOperation(
+    node,
+    {
+      kind: 'array',
+      target: readRecordWriteTarget(node.path),
+      operation,
+      option: WriteOption.Overwrite,
+    },
+    FieldNodeWriteKind.CallerReplace,
+    settleArrayEntry,
+  );
+  if (outcome.kind !== 'settled') return;
+  if (returnsLength) return readArrayLength(node);
+  if (operation.kind === 'update')
+    return isArray(node.__value__) &&
+      Number.isInteger(operation.index) &&
+      operation.index >= 0
+      ? node.__value__[operation.index]
+      : undefined;
+  return outcome.arrayResult;
 }
 
 /**
