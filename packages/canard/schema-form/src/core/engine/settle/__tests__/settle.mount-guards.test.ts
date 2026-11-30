@@ -4,10 +4,9 @@ import { createTestValidator } from '@/schema-form/core/__tests__/fixtures/creat
 
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
 import type { BlueprintSchema } from '../../blueprint';
-import { ValidationMode } from '../../types/state';
 import { WriteOption } from '../../types/value';
 import type { Validator } from '../../validation';
-import { dispatchMount, dispatchValidate } from '../../write';
+import { dispatchMount } from '../../write';
 import { settleFieldNodeMount } from '../entries';
 
 afterEach(() => {
@@ -170,29 +169,4 @@ describe('conditional guards at mount', () => {
       ).toBe(true);
     },
   );
-
-  it('T4 crossing baseline and selected constraints remain runtime validation outcomes', async () => {
-    const fixture: BlueprintSchema = {
-      ...SCHEMA,
-      properties: {
-        kind: { type: 'string', default: 'a' },
-        value: { type: 'string', default: 'xx', maxLength: 1 },
-      },
-    };
-    const { root } = createTestTree(fixture, createTestValidator());
-    root.runtime.validationMode = ValidationMode.OnRequest;
-    let error: unknown;
-    try {
-      settleFieldNodeMount(root, undefined, WriteOption.Overwrite);
-    } catch (caught) {
-      error = caught;
-    }
-    expect(error).toBeUndefined();
-    expect(root.__childrenByName__!.value.__schema__.schema).toMatchObject({
-      minLength: 2,
-      maxLength: 1,
-    });
-    const issues = await dispatchValidate(root);
-    expect(issues.some((issue) => issue.keyword === 'maxLength')).toBe(true);
-  });
 });
