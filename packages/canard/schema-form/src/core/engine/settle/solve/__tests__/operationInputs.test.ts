@@ -109,13 +109,13 @@ it('inherits source and write lineage when charging one more recursive occurrenc
   expect(
     solve({
       ...working,
-      lineage: new Map([[0, new Map([[declaration, 50]])]]),
+      lineage: new Map([[0, new Map([[declaration, 64]])]]),
     }),
   ).toMatchObject(witness);
   const write = {
     path: [],
     writeOrdinal: 0,
-    inheritedCounts: new Map([[declaration, 50]]),
+    inheritedCounts: new Map([[declaration, 64]]),
   };
   expect(
     solve({ ...working, provenance: [{ ...write, suppliedPaths: [] }] }),

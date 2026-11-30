@@ -3,9 +3,9 @@ import { expect, it } from 'vitest';
 import { play } from './play';
 import { step } from './step';
 
-it('recomputes a formula after fifty-one independent defaults without a reaction charge', () => {
+it('recomputes a formula after sixty-five independent defaults without a reaction charge', () => {
   const properties = Object.fromEntries(
-    Array.from({ length: 51 }, (_, index) => [
+    Array.from({ length: 65 }, (_, index) => [
       'p' + index,
       { type: 'number', default: 1 },
     ]),
@@ -24,12 +24,12 @@ it('recomputes a formula after fifty-one independent defaults without a reaction
   );
   expect(result.error).toBeUndefined();
   expect(result.failures).toBeUndefined();
-  expect(result.readings.get('/d')?.output).toBe(51);
+  expect(result.readings.get('/d')?.output).toBe(65);
 });
 
 it('lineage does not charge a different declaration', () => {
   const properties = Object.fromEntries(
-    Array.from({ length: 51 }, (_, index) => [
+    Array.from({ length: 65 }, (_, index) => [
       'a' + (index + 1),
       {
         items: {
@@ -37,7 +37,7 @@ it('lineage does not charge a different declaration', () => {
             injectTo: (v: unknown) =>
               typeof v !== 'number'
                 ? {}
-                : index === 50
+                : index === 64
                   ? { '../../done': v }
                   : { ['../../a' + (index + 2)]: [v + 1] },
           },
@@ -51,8 +51,8 @@ it('lineage does not charge a different declaration', () => {
     { path: '/a1', value: [1] },
   );
   expect(result.error).toBeUndefined();
-  expect(result.calls).toHaveLength(51);
-  expect(result.readings.get('/done')?.output).toBe(51);
+  expect(result.calls).toHaveLength(65);
+  expect(result.readings.get('/done')?.output).toBe(65);
 });
 
 it('gate reattachment continues the existing budget', () => {
@@ -75,7 +75,7 @@ it('gate reattachment continues the existing budget', () => {
   expect(loaded.readings.get('/a')?.output).toBe(0);
   const result = step(schema, loaded.state, { path: '/a', value: 1 });
   expect(result.error?.members.map(({ path }) => path)).toEqual(['/a']);
-  expect(result.calls).toHaveLength(100);
+  expect(result.calls).toHaveLength(128);
   expect(result.readings.get('/a')?.keptSource).toBe(1);
 });
 

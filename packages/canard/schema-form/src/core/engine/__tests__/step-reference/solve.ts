@@ -388,6 +388,6 @@ export function solve(
     if (previous && same(previous.inputs, inputs)) return false;
     const count = (previous?.count ?? 0) + 1;
     budget.set(key, { inputs, count });
-    return count > 50;
+    return count > 64;
   }
 }

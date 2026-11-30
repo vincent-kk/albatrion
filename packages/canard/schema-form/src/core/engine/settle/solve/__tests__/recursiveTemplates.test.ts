@@ -103,7 +103,7 @@ it('charges recursive demand by its authored declaration along the lineage', () 
   });
 });
 
-it('discovers sixty supplied recursive positions without charging them', () => {
+it('discovers eighty supplied recursive positions without charging them', () => {
   const schema = {
     $defs: {
       L: {
@@ -114,7 +114,7 @@ it('discovers sixty supplied recursive positions without charging them', () => {
     $ref: '#/$defs/L',
   };
   let source: ModelValue = { value: 0 };
-  for (let depth = 0; depth < 60; depth++) source = { next: [source] };
+  for (let depth = 0; depth < 80; depth++) source = { next: [source] };
   expectReferenceOutput(schema, source);
 });
 

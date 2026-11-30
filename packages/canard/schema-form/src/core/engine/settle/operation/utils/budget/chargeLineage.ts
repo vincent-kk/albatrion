@@ -1,10 +1,9 @@
 import type { InstanceId, RuleInstance } from '../../../types/address';
 import type { BudgetFailure } from '../../../types/settlementFailure';
 import type { LineageCounts } from '../../../types/solve';
-import { BUDGET_LIMIT } from '../../../utils/budget/budgetLimit';
 
 /** Repetition allowed for a single authored declaration along one lineage. */
-const LINEAGE_LIMIT = BUDGET_LIMIT;
+const LINEAGE_LIMIT = 64;
 
 /**
  * Charge a planned firing set atomically before anyone invokes the firings.

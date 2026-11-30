@@ -73,7 +73,7 @@ it('charges repeated recursive shape demand to the active declaration', () => {
     kind: 'materialize',
     members: [
       expect.objectContaining({
-        path: '/next'.repeat(52),
+        path: '/next'.repeat(66),
         schemaPath: '#/$defs/L/properties/next/controls/active',
       }),
     ],
@@ -104,7 +104,7 @@ it('charges recursive shape demand from a derived object to the formula', () => 
   });
 });
 
-it('materializes sixty supplied recursive links without a reaction charge', () => {
+it('materializes eighty supplied recursive links without a reaction charge', () => {
   const schema = {
     $defs: {
       L: {
@@ -115,7 +115,7 @@ it('materializes sixty supplied recursive links without a reaction charge', () =
     $ref: '#/$defs/L',
   };
   let input: Schema = { value: 0 };
-  for (let depth = 0; depth < 60; depth++) input = { next: input };
+  for (let depth = 0; depth < 80; depth++) input = { next: input };
   const result = play(schema, input);
   expect(result.error).toBeUndefined();
   expect(result.readings.get('')?.output).toEqual(input);

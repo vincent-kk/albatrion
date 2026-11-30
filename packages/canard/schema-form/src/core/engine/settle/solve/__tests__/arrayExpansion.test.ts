@@ -48,7 +48,7 @@ it('completes a growing array that needs six layout expansions', () => {
   expect(expansion.charged).toBe(6);
 });
 
-it.each([49, 50])(
+it.each([63, 64])(
   'applies the reference cap with %i prior expansions',
   (inherited) => {
     const schema = {
@@ -79,10 +79,10 @@ it.each([49, 50])(
     expansion.inherited = inherited;
     try {
       const actual = solve(makeSolveInput(schema, undefined));
-      if (inherited === 49) {
+      if (inherited === 63) {
         expect(reference.error).toBeUndefined();
         expect(actual.kind).toBe('solved');
-        expect(expansion.charged).toBe(50);
+        expect(expansion.charged).toBe(64);
         return;
       }
       expect(reference.error).toMatchObject({

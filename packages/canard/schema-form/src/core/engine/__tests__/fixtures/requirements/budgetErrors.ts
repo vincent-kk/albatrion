@@ -23,7 +23,7 @@ const derivedLoopWrite = { set: '/a', value: 5 };
 
 /**
  * Family 4 of the settlement requirement sheet: a loop without a stable answer ends in the budget error, which names
- * the declarations and nodes on the loop and no node that only reads it, counts the repeated passes to the cap of 50,
+ * the declarations and nodes on the loop and no node that only reads it, counts the repeated passes to the cap of 64,
  * and leaves the caller's sources (frame invariants S3, S4, S5 and S8).
  */
 export const budgetErrorEntries: readonly RequirementEntry[] = [
@@ -118,7 +118,7 @@ export const budgetErrorEntries: readonly RequirementEntry[] = [
       modes: ['sequential'],
       state: 'expected',
       expected: {
-        iterations: 50,
+        iterations: 64,
         participants: [
           {
             kind: 'derived',

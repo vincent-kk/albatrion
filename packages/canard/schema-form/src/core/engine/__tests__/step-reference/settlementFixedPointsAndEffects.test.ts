@@ -188,7 +188,7 @@ it('a repeatedly reacting rule cannot retain its temporary writes', () => {
   };
   const result = play(schema, {}, { path: '/n', value: 0 });
   expect(result.error?.members.map(({ path }) => path)).toEqual(['/n']);
-  expect(result.calls).toHaveLength(50);
+  expect(result.calls).toHaveLength(64);
   expect(result.readings.get('/n')).toMatchObject({ keptSource: 0, output: 0 });
 });
 

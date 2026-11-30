@@ -10,7 +10,7 @@ import { snapshotSettlement } from '../../__tests__/fixtures/snapshotSettlement'
 import { compareSettlementReading } from '../../__tests__/fixtures/compareSettlementReading';
 import { operationInput } from '../../__tests__/fixtures/operationInput';
 
-it('reports the refused array lifetime before rollback and calls only the first fifty handlers', () => {
+it('reports the refused array lifetime before rollback and calls only the first sixty-four handlers', () => {
   const calls: unknown[] = [];
   const schema = {
     type: 'object',
@@ -50,7 +50,7 @@ it('reports the refused array lifetime before rollback and calls only the first 
   const failed = settle(state, operationInput(write));
   compareSettlementReading(state, failed, reference);
   expect(calls.splice(0)).toEqual(expectedCalls);
-  expect(expectedCalls).toHaveLength(50);
+  expect(expectedCalls).toHaveLength(64);
   expect(failed).toMatchObject({
     checkpoint: 'firstSolved',
     published: { output: { arr: [0] } },
@@ -67,7 +67,7 @@ it('reports the refused array lifetime before rollback and calls only the first 
       },
     ],
   });
-  expect(reference.error?.members.map(({ path }) => path)).toEqual(['/arr/50']);
+  expect(reference.error?.members.map(({ path }) => path)).toEqual(['/arr/64']);
 
   settle(checkpoint, operationInput(load));
   settle(checkpoint, operationInput({ ...write, automatic: 'off' }));
@@ -119,7 +119,7 @@ it('discards a default mark when its later reaction fails the budget', () => {
   }
 });
 
-it('refuses the fifty-first repeated handler before it is called', () => {
+it('refuses the sixty-fifth repeated handler before it is called', () => {
   const seen: number[] = [];
   const schema = {
     type: 'object',
@@ -128,7 +128,7 @@ it('refuses the fifty-first repeated handler before it is called', () => {
         type: 'number',
         controls: {
           injectTo: (value: unknown) => {
-            if (typeof value !== 'number' || value < 1 || value >= 60)
+            if (typeof value !== 'number' || value < 1 || value >= 74)
               return undefined;
             seen.push(value);
             return { '/counter': value + 1 };
@@ -150,7 +150,7 @@ it('refuses the fifty-first repeated handler before it is called', () => {
   const expectedCalls = seen.splice(0);
   const actual = settle(state, operationInput(write));
   expect(seen).toEqual(expectedCalls);
-  expect(seen).toHaveLength(50);
+  expect(seen).toHaveLength(64);
   compareSettlementReading(state, actual, expected);
 });
 

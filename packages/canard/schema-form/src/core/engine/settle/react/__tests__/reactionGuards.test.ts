@@ -208,13 +208,13 @@ it('waits through an ineffective default without consuming its mark', () => {
   expect(marks.has('ineffective')).toBe(false);
 });
 
-it('exposes the firing set before invoking a layer refused at its 51st charge', () => {
+it('exposes the firing set before invoking a layer refused at its 65th charge', () => {
   const handler = vi.fn(() => ({ '/result': true }));
   const view = makeInjectionView(true, [handler, handler]);
   const layer = collectInjects(makeReactionView(), view);
-  const priorCharges = new Map([[view.injects[1].rule.declaration, 50]]);
+  const priorCharges = new Map([[view.injects[1].rule.declaration, 64]]);
   const canCharge = layer.firings.every(
-    ({ declaration }) => (priorCharges.get(declaration) ?? 0) < 50,
+    ({ declaration }) => (priorCharges.get(declaration) ?? 0) < 64,
   );
   expect(layer.firings).toEqual(view.injects.map(({ rule }) => rule));
   expect(canCharge).toBe(false);

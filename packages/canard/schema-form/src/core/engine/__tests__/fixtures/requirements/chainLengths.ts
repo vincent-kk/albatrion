@@ -10,7 +10,7 @@ import { type ChainKind, createChainForm } from './createChainForm';
 import type { RequirementEntry } from './types';
 
 /** The chain lengths every kind is checked at. */
-export const CHAIN_LENGTHS = [26, 51];
+export const CHAIN_LENGTHS = [26, 65];
 
 /** The chain kinds, in sheet order. */
 export const CHAIN_KINDS: readonly ChainKind[] = [

@@ -23,7 +23,7 @@ export function chargeMaterialization(
   lineage: Lineage,
 ): Materialization {
   const charge = reactionCharge(owner, demand.declaration, counts, lineage);
-  return charge.count > 50
+  return charge.count > 64
     ? {
         error: {
           kind: 'materialize',

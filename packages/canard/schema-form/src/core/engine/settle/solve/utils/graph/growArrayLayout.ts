@@ -1,8 +1,7 @@
-import { BUDGET_LIMIT } from '../../../utils/budget/budgetLimit';
 import type { ProjectedField } from '../../types/projectedField';
 
 /** Times one array occurrence may discover new positions in one solve. */
-const ARRAY_EXPANSION_LIMIT = BUDGET_LIMIT;
+const ARRAY_EXPANSION_LIMIT = 64;
 
 /**
  * Extend graph capacity to the item positions of completed formula proposals.

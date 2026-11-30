@@ -440,7 +440,7 @@ export function settleInput(
       const value = selected?.defaultValue;
       const declaration = selected?.defaultOrder ?? field.template.order;
       const charge = reactionCharge(field, declaration, counts);
-      if (charge.count > 50)
+      if (charge.count > 64)
         return fallback({ kind: 'default', members: [charge.member] });
       const load = loadInitial?.covers(field.path) ? loadInitial : undefined;
       const supplied = load?.defaultEntries(field.path, value);

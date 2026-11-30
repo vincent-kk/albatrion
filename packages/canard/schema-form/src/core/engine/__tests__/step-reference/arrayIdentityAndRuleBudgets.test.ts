@@ -84,11 +84,11 @@ it('generated same-declaration descendants exhaust lineage', () => {
     },
   };
   const result = play(schema, { arr: [] }, { path: '/arr', value: [0] });
-  expect(result.error?.members.map(({ path }) => path)).toEqual(['/arr/50']);
+  expect(result.error?.members.map(({ path }) => path)).toEqual(['/arr/64']);
   expect(result.readings.get('/arr')?.output).toEqual([0]);
 });
 
-it('51 already-created item rules have separate budgets', () => {
+it('65 already-created item rules have separate budgets', () => {
   const schema = {
     properties: {
       arr: {
@@ -103,26 +103,26 @@ it('51 already-created item rules have separate budgets', () => {
   };
   const result = play(
     schema,
-    { arr: Array.from({ length: 51 }, () => ({ v: -1 })) },
-    { path: '/arr', value: Array.from({ length: 51 }, (_, v) => ({ v })) },
+    { arr: Array.from({ length: 65 }, () => ({ v: -1 })) },
+    { path: '/arr', value: Array.from({ length: 65 }, (_, v) => ({ v })) },
   );
   expect(result.error).toBeUndefined();
-  expect(result.calls).toHaveLength(51);
-  expect(result.readings.get('/arr/50/echo')?.output).toBe(50);
+  expect(result.calls).toHaveLength(65);
+  expect(result.readings.get('/arr/64/echo')?.output).toBe(64);
 });
 
-it('a 55-step cursor still spends one rule instance budget', () => {
+it('a 69-step cursor still spends one rule instance budget', () => {
   const schema = {
     properties: {
       idx: {
         default: 0,
         controls: {
           injectTo:
-            'i => i < 55 ? ({["../r" + i]: true, "../idx": i + 1}) : ({})',
+            'i => i < 69 ? ({["../r" + i]: true, "../idx": i + 1}) : ({})',
         },
       },
       ...Object.fromEntries(
-        Array.from({ length: 55 }, (_, index) => ['r' + index, {}]),
+        Array.from({ length: 69 }, (_, index) => ['r' + index, {}]),
       ),
     },
   };
@@ -132,7 +132,7 @@ it('a 55-step cursor still spends one rule instance budget', () => {
   expect(loaded.readings.get('')?.output).toEqual({ idx: 0, r0: true });
   const result = step(schema, loaded.state, { path: '/idx', value: 1 });
   expect(result.error?.members.map(({ path }) => path)).toEqual(['/idx']);
-  expect(result.calls).toHaveLength(50);
+  expect(result.calls).toHaveLength(64);
   expect(result.readings.get('')?.output).toEqual({ idx: 1, r0: true });
 });
 
@@ -145,7 +145,7 @@ it('two rules that repeatedly change each other exhaust a rule budget', () => {
   };
   const result = play(schema, {}, { path: '', value: { a: 0, b: 0 } });
   expect(result.error?.members.map(({ path }) => path)).toEqual(['/a', '/b']);
-  expect(result.calls).toHaveLength(100);
+  expect(result.calls).toHaveLength(128);
   expect(result.readings.get('')?.output).toEqual({ a: 0, b: 0 });
 });
 

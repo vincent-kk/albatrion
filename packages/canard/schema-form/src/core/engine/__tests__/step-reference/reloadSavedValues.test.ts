@@ -193,13 +193,13 @@ it('retains the first Solve error and reloads its displayed values as supplied d
   const failed = step(schema, undefined, { kind: 'load', value: { on: true } });
   expect(failed.error?.kind).toBe('solve');
   const displayed = failed.readings.get('')?.output;
-  expect(displayed).toEqual({ on: true, a: 99, b: 100 });
+  expect(displayed).toEqual({ on: true, a: 127, b: 128 });
   const fresh = step(schema, undefined, { kind: 'load', value: displayed });
   expect(fresh.error).toBeUndefined();
   expect(fresh.readings.get('')?.output).toEqual({
     on: true,
-    a: 99,
-    b: 100,
+    a: 127,
+    b: 128,
     m: 'M',
   });
   const off = step(schema, failed.state, { path: '/on', value: false });

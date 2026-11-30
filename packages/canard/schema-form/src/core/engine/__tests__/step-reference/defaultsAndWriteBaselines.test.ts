@@ -294,7 +294,7 @@ it('a stable newly attached rule uses the previous layer as baseline', () => {
       out: {},
       cursor: {
         controls: {
-          injectTo: 'v => v >= 0 && v < 51 ? ({"../cursor": v + 1}) : ({})',
+          injectTo: 'v => v >= 0 && v < 65 ? ({"../cursor": v + 1}) : ({})',
         },
       },
     },

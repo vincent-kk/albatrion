@@ -1,6 +1,5 @@
 import type { DeclarationKey } from '../../../types/address';
 import type { SolveInput } from '../../../types/solve';
-import { BUDGET_LIMIT } from '../../../utils/budget/budgetLimit';
 import type { ProjectedField } from '../../types/projectedField';
 import type {
   RecursiveAdmission,
@@ -9,7 +8,7 @@ import type {
 import { inheritLineage } from '../source/inheritLineage';
 
 /** Longest chain a single authored declaration may demand in one settlement. */
-const RECURSION_LIMIT = BUDGET_LIMIT;
+const RECURSION_LIMIT = 64;
 
 /**
  * Admit newly demanded shapes using the nearest owner's inherited lineage.

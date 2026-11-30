@@ -100,7 +100,7 @@ export function inject(
     );
   });
   const members = firing
-    .filter(({ charge }) => charge.count > 50)
+    .filter(({ charge }) => charge.count > 64)
     .sort(compareAuthored)
     .map(({ charge }) => charge.member);
   if (members.length > 0)

@@ -30,7 +30,7 @@ const growth: readonly {
       },
     },
     operations: [{ kind: 'load', value: {} }],
-    exhausted: '/rows/50/x',
+    exhausted: '/rows/64/x',
     checkpoint: { rows: [{}] },
   },
   {
@@ -51,7 +51,7 @@ const growth: readonly {
       { kind: 'load', value: { go: false } },
       { path: '/go', value: true },
     ],
-    exhausted: '/rows/50/x',
+    exhausted: '/rows/64/x',
     checkpoint: { go: true, rows: [{}] },
   },
   {
@@ -73,7 +73,7 @@ const growth: readonly {
       },
     },
     operations: [{ kind: 'load', value: {} }],
-    exhausted: '/rows/50/x',
+    exhausted: '/rows/64/x',
     checkpoint: { n: 1, rows: [{}] },
   },
   {
@@ -96,7 +96,7 @@ const growth: readonly {
       },
     },
     operations: [{ kind: 'load', value: {} }],
-    exhausted: '/rows/50/x',
+    exhausted: '/rows/64/x',
     checkpoint: { n: 1, rows: [{}] },
   },
   {
@@ -119,7 +119,7 @@ const growth: readonly {
       },
     },
     operations: [{ kind: 'load', value: {} }],
-    exhausted: '/rows/50/sub',
+    exhausted: '/rows/64/sub',
     checkpoint: { rows: [{}] },
   },
 ];
@@ -131,7 +131,7 @@ it.each(growth)(
     let defaults = 0;
     for (const operation of operations)
       result = step(schema, result?.state, operation, {}, 0, (event) => {
-        if (event.kind === 'default' && ++defaults > 55)
+        if (event.kind === 'default' && ++defaults > 69)
           throw new Error(
             'growth exceeded the test guard without a budget error',
           );
@@ -140,16 +140,16 @@ it.each(growth)(
     expect(result?.error?.members.map(({ path }) => path)).toEqual([exhausted]);
     expect(result?.readings.get('')?.output).toEqual(checkpoint);
     expect(result?.state.memory.marks.size).toBe(0);
-    expect(defaults).toBe(50);
+    expect(defaults).toBe(64);
   },
 );
 
-it('charges 60 loaded siblings independently', () => {
+it('charges 80 loaded siblings independently', () => {
   const schema = { properties: { rows: { type: 'array', items: item } } };
-  const loaded = play(schema, { rows: Array.from({ length: 60 }, () => ({})) });
+  const loaded = play(schema, { rows: Array.from({ length: 80 }, () => ({})) });
   expect(loaded.error).toBeUndefined();
   expect(loaded.readings.get('/rows')?.output).toEqual(
-    Array.from({ length: 60 }, () => ({ x: 1 })),
+    Array.from({ length: 80 }, () => ({ x: 1 })),
   );
 });
 
@@ -194,12 +194,12 @@ it('continues the lineage through dormant slots with newly admitted lifetimes', 
       },
     },
   };
-  const rows = Array.from({ length: 52 }, (_, i) => ({ i, x: 1 }));
+  const rows = Array.from({ length: 66 }, (_, i) => ({ i, x: 1 }));
   const written = play(schema, { idx: -1, rows }, { path: '/idx', value: 0 });
-  expect(written.calls).toHaveLength(50);
+  expect(written.calls).toHaveLength(64);
   expect(written.error?.kind).toBe('inject');
   expect(written.error?.members.map(({ path }) => path)).toEqual([
-    '/rows/50/x',
+    '/rows/64/x',
   ]);
   expect(written.readings.get('/idx')?.output).toBe(0);
 });

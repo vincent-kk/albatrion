@@ -8,15 +8,15 @@ requirements/budgetErrors.ts | budget/derived-loop-reports-iterations-and-partic
 requirements/budgetErrors.ts | support-limits/conditions-that-negate-each-other | sequential | error as expected
 requirements/budgetErrors.ts | support-limits/even-ring-of-typing-gates | sequential | error as expected
 requirements/chainLengths.ts | chain-lengths/gate-26-settles | sequential | same
-requirements/chainLengths.ts | chain-lengths/gate-51-settles | sequential | same
+requirements/chainLengths.ts | chain-lengths/gate-65-settles | sequential | same
 requirements/chainLengths.ts | chain-lengths/default-26-settles | sequential | same
-requirements/chainLengths.ts | chain-lengths/default-51-settles | sequential | same
+requirements/chainLengths.ts | chain-lengths/default-65-settles | sequential | same
 requirements/chainLengths.ts | chain-lengths/derived-26-settles | sequential | same
-requirements/chainLengths.ts | chain-lengths/derived-51-settles | sequential | same
+requirements/chainLengths.ts | chain-lengths/derived-65-settles | sequential | same
 requirements/chainLengths.ts | chain-lengths/mixed-26-settles | sequential | same
 requirements/chainLengths.ts | chain-lengths/mixed-26-settles | fresh | same
-requirements/chainLengths.ts | chain-lengths/mixed-51-settles | sequential | same
-requirements/chainLengths.ts | chain-lengths/mixed-51-settles | fresh | same
+requirements/chainLengths.ts | chain-lengths/mixed-65-settles | sequential | same
+requirements/chainLengths.ts | chain-lengths/mixed-65-settles | fresh | same
 requirements/defaultChoices.ts | fills/default-chosen-by-a-filled-default | sequential | same
 requirements/defaultChoices.ts | fills/default-chosen-by-a-filled-default | fresh | same
 requirements/defaultChoices.ts | settlement/root-gate-reads-value-derived-in-same-pass | sequential | same
@@ -25,7 +25,7 @@ requirements/defaultChoices.ts | defaults/selected-ancestor-fills-before-child |
 requirements/defaultsAfterWholeWrites.ts | defaults/derived-array-omission-keeps-item-default | sequential | same
 requirements/defaultsAfterWholeWrites.ts | defaults/derived-object-omission-keeps-child-default | sequential | same
 requirements/eventRuleChains.ts | event-rules/injections-restore-readings-for-six-stages | sequential | same
-requirements/eventRuleChains.ts | event-rules/fifty-one-injection-hops-feed-derived-sum | sequential | same
+requirements/eventRuleChains.ts | event-rules/sixty-five-injection-hops-feed-derived-sum | sequential | same
 requirements/eventRuleChains.ts | defaults/self-reading-default-uses-long-chain-result | sequential | same
 requirements/eventRuleChains.ts | derived-order/reverse-written-chain-keeps-clear-inactive | sequential | same
 requirements/intermediateEffects.ts | settlement/derived-null-satisfies-if-at-load | sequential | same

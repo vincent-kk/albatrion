@@ -4,8 +4,8 @@ import type { RequirementEntry } from './types';
 /** Stage numbers of the six-stage chain. */
 const STAGES = [1, 2, 3, 4, 5, 6] as const;
 
-/** Key numbers of the 51-hop chain. */
-const HOPS = Array.from({ length: 51 }, (_, index) => index + 1);
+/** Key numbers of the 65-hop chain. */
+const HOPS = Array.from({ length: 65 }, (_, index) => index + 1);
 
 /** Step numbers of the 200-step chain. */
 const STEPS = Array.from({ length: 200 }, (_, index) => index + 1);
@@ -85,11 +85,11 @@ export const eventRuleChainEntries: readonly RequirementEntry[] = [
     },
   },
   {
-    line: 'event-rules/fifty-one-injection-hops-feed-derived-sum',
+    line: 'event-rules/sixty-five-injection-hops-feed-derived-sum',
     scene: {
-      id: 'requirements/fifty-one-hop-chain-of-injects-under-a-derived-sum',
+      id: 'requirements/sixty-five-hop-chain-of-injects-under-a-derived-sum',
       origin:
-        'Fifty-one injectTo hops inside one object, each setting the key the next one sits on, read by a derived sum',
+        'Sixty-five injectTo hops inside one object, each setting the key the next one sits on, read by a derived sum',
       schema: {
         type: 'object',
         properties: {
@@ -129,15 +129,15 @@ export const eventRuleChainEntries: readonly RequirementEntry[] = [
         o: Object.fromEntries(HOPS.map((hop) => [`k${hop}`, 0])),
       },
       steps: [{ set: '/a', value: 1 }],
-      probes: ['thrown', 'budget', 'iterations', 'value /o/k51', 'value /sum'],
+      probes: ['thrown', 'budget', 'iterations', 'value /o/k65', 'value /sum'],
       modes: ['sequential'],
       state: 'expected',
       expected: {
         thrown: [],
         budget: undefined,
         iterations: undefined,
-        'value /o/k51': 1,
-        'value /sum': 51,
+        'value /o/k65': 1,
+        'value /sum': 65,
       },
     },
   },
@@ -191,9 +191,9 @@ export const eventRuleChainEntries: readonly RequirementEntry[] = [
   {
     line: 'derived-order/reverse-written-chain-keeps-clear-inactive',
     scene: {
-      id: 'requirements/fifty-one-derived-steps-inside-one-object',
+      id: 'requirements/sixty-five-derived-steps-inside-one-object',
       origin:
-        'Fifty-one derived steps inside one object, authored in reverse, with a conditional clear that reads the first two',
+        'Sixty-five derived steps inside one object, authored in reverse, with a conditional clear that reads the first two',
       schema: {
         type: 'object',
         properties: {
@@ -224,10 +224,10 @@ export const eventRuleChainEntries: readonly RequirementEntry[] = [
       },
       load: { x: 0, o: { y: 'KEEP' } },
       steps: [{ set: '/x', value: 1 }],
-      probes: ['thrown', 'value /o/c51', 'value /o/y'],
+      probes: ['thrown', 'value /o/c65', 'value /o/y'],
       modes: ['sequential'],
       state: 'expected',
-      expected: { thrown: [], 'value /o/c51': 1, 'value /o/y': 'KEEP' },
+      expected: { thrown: [], 'value /o/c65': 1, 'value /o/y': 'KEEP' },
     },
   },
 ];

@@ -70,10 +70,10 @@ it('charges every firing of a handler that returns null', () => {
     '/driver',
   ]);
   expect(result.calls.filter(({ path }) => path === '/source')).toHaveLength(
-    50,
+    64,
   );
   expect(result.calls.filter(({ path }) => path === '/driver')).toHaveLength(
-    50,
+    64,
   );
   expect(result.failures).toBeUndefined();
 });

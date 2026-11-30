@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { step } from './step';
 
 describe('rule reaction budgets', () => {
-  it('60 independent items writing a shared field each have their own budget', () => {
+  it('80 independent items writing a shared field each have their own budget', () => {
     const schema = {
       properties: {
         rows: {
@@ -12,11 +12,11 @@ describe('rule reaction budgets', () => {
         last: {},
       },
     };
-    const rows = Array.from({ length: 60 }, (_, index) => index + 1);
+    const rows = Array.from({ length: 80 }, (_, index) => index + 1);
     const supplied = step(schema, undefined, { kind: 'load', value: { rows } });
     expect(supplied.error).toBeUndefined();
     expect(supplied.calls.map(({ value }) => value)).toEqual(rows);
-    expect(supplied.readings.get('/last')?.output).toBe(60);
+    expect(supplied.readings.get('/last')?.output).toBe(80);
     const empty = step(schema, undefined, {
       kind: 'load',
       value: { rows: [] },
@@ -24,17 +24,17 @@ describe('rule reaction budgets', () => {
     const result = step(schema, empty.state, { path: '/rows', value: rows });
     expect(result.error).toBeUndefined();
     expect(result.calls.map(({ value }) => value)).toEqual(rows);
-    expect(result.readings.get('/last')?.output).toBe(60);
+    expect(result.readings.get('/last')?.output).toBe(80);
   });
 
-  it('a chain of 60 declarations runs to its final field', () => {
+  it('a chain of 80 declarations runs to its final field', () => {
     const properties = Object.fromEntries(
-      Array.from({ length: 60 }, (_, index) => [
+      Array.from({ length: 80 }, (_, index) => [
         'f' + (index + 1),
         {
           controls: {
             injectTo: (value: unknown) =>
-              typeof value === 'number' && index < 59
+              typeof value === 'number' && index < 79
                 ? { ['../f' + (index + 2)]: value + 1 }
                 : {},
           },
@@ -42,7 +42,7 @@ describe('rule reaction budgets', () => {
       ]),
     );
     const loaded = step({ properties }, undefined, { kind: 'load', value: {} });
-    expect(loaded.calls).toHaveLength(60);
+    expect(loaded.calls).toHaveLength(80);
     expect(loaded.calls.every(({ value }) => value === undefined)).toBe(true);
     expect(loaded.readings.get('')?.output).toEqual({});
     const result = step({ properties }, loaded.state, {
@@ -50,8 +50,8 @@ describe('rule reaction budgets', () => {
       value: 1,
     });
     expect(result.error).toBeUndefined();
-    expect(result.calls).toHaveLength(60);
-    expect(result.readings.get('/f60')?.output).toBe(60);
+    expect(result.calls).toHaveLength(80);
+    expect(result.readings.get('/f80')?.output).toBe(80);
   });
 
   it('unbounded item creation exhausts its declaration lineage', () => {
@@ -79,14 +79,14 @@ describe('rule reaction budgets', () => {
       value: 0,
     });
     expect(result.error?.kind).toBe('inject');
-    expect(result.error?.members.map(({ path }) => path)).toEqual(['/rows/50']);
+    expect(result.error?.members.map(({ path }) => path)).toEqual(['/rows/64']);
     expect(result.readings.get('/rows')?.output).toEqual([0]);
     expect(result.readings.get('/rows/0')?.keptSource).toBe(0);
-    expect(result.calls).toHaveLength(50);
+    expect(result.calls).toHaveLength(64);
   });
 
-  it('a rule can create 60 independent item reactions in one write', () => {
-    const rows = Array.from({ length: 60 }, (_, index) => index);
+  it('a rule can create 80 independent item reactions in one write', () => {
+    const rows = Array.from({ length: 80 }, (_, index) => index);
     const schema = {
       properties: {
         start: {
@@ -103,16 +103,16 @@ describe('rule reaction budgets', () => {
       kind: 'load',
       value: { start: true },
     });
-    expect(loaded.calls).toHaveLength(61);
+    expect(loaded.calls).toHaveLength(81);
     expect(loaded.readings.get('/rows')?.output).toEqual(rows);
-    expect(loaded.readings.get('/last')?.output).toBe(59);
+    expect(loaded.readings.get('/last')?.output).toBe(79);
     const off = step(schema, loaded.state, { path: '/start', value: false });
     const result = step(schema, off.state, { path: '/start', value: true });
     expect(result.error).toBeUndefined();
     expect(result.calls.map(({ path, value }) => [path, value])).toEqual([
       ['/start', true],
     ]);
-    expect(result.readings.get('/last')?.output).toBe(59);
+    expect(result.readings.get('/last')?.output).toBe(79);
   });
 
   it('a detached rule retains its count until the operation ends', () => {
@@ -142,7 +142,7 @@ describe('rule reaction budgets', () => {
     const result = step(schema, loaded.state, { path: '/a', value: 1 });
     expect(result.error?.kind).toBe('inject');
     expect(result.error?.members.map(({ path }) => path)).toEqual(['/a']);
-    expect(result.calls).toHaveLength(100);
+    expect(result.calls).toHaveLength(128);
     expect(result.readings.get('/a')?.keptSource).toBe(1);
   });
 });

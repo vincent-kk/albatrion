@@ -32,13 +32,13 @@ it('passes a sibling default charge through the recursive shape it opens', () =>
 
 it('keeps an existing recursive shape across layers of distinct rules', () => {
   const properties = Object.fromEntries(
-    Array.from({ length: 55 }, (_, index) => [
+    Array.from({ length: 69 }, (_, index) => [
       'p' + index,
       {
         type: 'number',
         controls: {
           injectTo: (value: unknown) =>
-            index < 54 && value === 1 ? { ['/p' + (index + 1)]: 1 } : undefined,
+            index < 68 && value === 1 ? { ['/p' + (index + 1)]: 1 } : undefined,
         },
       },
     ]),
