@@ -3,6 +3,7 @@ import type { FieldNodeWriteKind, WriteOption } from '../../../../types/value';
 import type { SettlementInput } from '../../../types/operation';
 import { callerWrite } from '../../../utils/writes/callerWrite';
 import { copyCallerInput } from '../../../utils/writes/copyCallerInput';
+import { attachRecordSettlement } from '../state/attachRecordSettlement';
 import { readHeldWriteTarget } from './readHeldWriteTarget';
 import { runRecordOperation } from './runRecordOperation';
 
@@ -20,6 +21,11 @@ export function settleFieldNodeValue<Self extends FieldNodeRecord<Self>>(
   kind: FieldNodeWriteKind,
 ): void {
   const target = readHeldWriteTarget(node);
+  const { state } = attachRecordSettlement(node.rootNode);
+  const path =
+    'instance' in target
+      ? state.baseline.fields.get(target.instance)?.path
+      : undefined;
   const normalized: SettlementInput =
     typeof input === 'function'
       ? { kind: 'update', target, update: (value) => input(value), option }
@@ -27,7 +33,11 @@ export function settleFieldNodeValue<Self extends FieldNodeRecord<Self>>(
           kind: 'write',
           write: callerWrite(
             target,
-            copyCallerInput(input, node.blueprintNode),
+            copyCallerInput(
+              input,
+              path ? state.blueprint.root : node.blueprintNode,
+              path,
+            ),
             option,
           ),
         };

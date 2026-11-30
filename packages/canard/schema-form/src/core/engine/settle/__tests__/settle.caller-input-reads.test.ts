@@ -1,7 +1,12 @@
 import { expect, it } from 'vitest';
 
 import { makeFieldNodeTree } from '@/schema-form/core/__tests__/makeFieldNodeTree';
-import { mountFieldNode, reloadFieldNodeForm } from '@/schema-form/core/surface';
+import {
+  mountFieldNode,
+  reloadFieldNodeForm,
+} from '@/schema-form/core/surface';
+
+import { step } from '../../__tests__/step-reference/step';
 
 it('copies the mounted data before inspecting it', () => {
   let reads = 0;
@@ -157,6 +162,68 @@ it('reads a non-enumerable key declared only by a later container alternative', 
     output: { mode: 'b', p: { b: 'B' } },
   });
 });
+
+it.each(['value', 'updater'] as const)(
+  'reads a declared own key of an inactive object alternative during a direct %s write',
+  (entry) => {
+    const schema = {
+      type: 'object',
+      properties: { mode: { type: 'string' } },
+      allOf: [
+        {
+          controls: { active: './mode === "object"' },
+          properties: {
+            value: { type: 'object', properties: { '0': { type: 'string' } } },
+          },
+        },
+        {
+          controls: { active: './mode === "array"' },
+          properties: { value: { type: 'array', items: { type: 'number' } } },
+        },
+      ],
+    } as const;
+    const { root } = makeFieldNodeTree(schema);
+    const loaded = { mode: 'object', value: { '0': 'old' } };
+    let reference = step(schema, undefined, { kind: 'load', value: loaded });
+    mountFieldNode(root, loaded);
+    expect.soft(root.outputValue).toEqual(reference.readings.get('')?.output);
+
+    for (const edit of [
+      { path: '/mode', value: 'array' },
+      { path: '/value', value: [4] },
+    ]) {
+      root.find(edit.path)?.setValue(edit.value);
+      reference = step(schema, reference.state, edit);
+      expect.soft(root.outputValue).toEqual(reference.readings.get('')?.output);
+    }
+
+    const reads = { engine: 0, reference: 0 };
+    /** Create separate owned inputs so a read is attributed to the correct engine. */
+    const input = (reader: keyof typeof reads) =>
+      Object.defineProperty({}, '0', {
+        get() {
+          reads[reader] += 1;
+          return 'new';
+        },
+      });
+    const field = root.find('/value');
+    if (!field) throw Error('Expected the active array alternative');
+    const value = input('engine');
+    field.setValue(entry === 'updater' ? () => value : value);
+    reference = step(schema, reference.state, {
+      path: '/value',
+      value: input('reference'),
+    });
+    expect.soft(root.outputValue).toEqual(reference.readings.get('')?.output);
+    expect.soft(reads).toEqual({ engine: 1, reference: 1 });
+
+    for (const value of ['object', 'array']) {
+      root.find('/mode')?.setValue(value);
+      reference = step(schema, reference.state, { path: '/mode', value });
+      expect.soft(root.outputValue).toEqual(reference.readings.get('')?.output);
+    }
+  },
+);
 
 it('reads a non-enumerable key declared only by a later array item alternative', () => {
   const { root } = makeFieldNodeTree({
