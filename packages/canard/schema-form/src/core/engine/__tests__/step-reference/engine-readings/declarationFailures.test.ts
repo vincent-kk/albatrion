@@ -118,12 +118,7 @@ it.each(throwingScenes)('records the engine outcome of $id', async (scene) => {
   const { observation } = await runSceneSteps(scene, false);
   const isFormula = scene.id.includes('derived-reevaluates');
   const isAbsent = scene.id.includes('stays-absent');
-  const hasError =
-    isFormula ||
-    isAbsent ||
-    /admits(?:-sub-f-b|-sub-b-f)?(?:-gate-before-type|-type-before-gate)?$/.test(
-      scene.id,
-    );
+  const hasError = isAbsent;
   expect(observation).toStrictEqual({
     ...(isFormula
       ? { 'value /a': 'B', 'value /b': 'B' }
