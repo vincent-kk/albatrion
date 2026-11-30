@@ -171,6 +171,50 @@ it('evaluates every handler in a layer against the same completed solution', () 
   });
 });
 
+it('gives a later handler of a layer the input it had before an earlier handler wrote', () => {
+  const schema = {
+    type: 'object',
+    properties: {
+      start: { type: 'boolean' },
+      writer: {
+        type: 'boolean',
+        controls: {
+          derived: '../start',
+          injectTo: (value: unknown) =>
+            value === true ? { '/cell': 'after' } : undefined,
+        },
+      },
+      cell: {
+        type: 'string',
+        controls: {
+          injectTo: (value: unknown) =>
+            value === 'caller' ? { '/seen': 'saw-caller' } : undefined,
+        },
+      },
+      seen: { type: 'string' },
+    },
+  };
+  const state = createSettlementState(blueprint(schema), {
+    disableAutomaticWrites: false,
+    unsetOnInactive: false,
+  });
+  const operations: Settlement[] = [
+    { kind: 'load', value: {} },
+    { path: '', value: { start: true, cell: 'caller' } },
+  ];
+  let reference: State | undefined;
+  for (const operation of operations) {
+    const expected = step(schema, reference, operation);
+    compareSettlementReading(
+      state,
+      settle(state, operationInput(operation)),
+      expected,
+    );
+    reference = expected.state;
+  }
+  expect(state.baseline.output).toMatchObject({ seen: 'saw-caller' });
+});
+
 it('applies the prior departure setting after a live field returns and leaves again', () => {
   const schema = {
     type: 'object',
