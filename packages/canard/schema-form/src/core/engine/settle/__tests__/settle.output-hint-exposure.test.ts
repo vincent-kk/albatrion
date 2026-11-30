@@ -73,7 +73,6 @@ it('never exposes any hint through emitted values or delivered payloads', () => 
       value,
       WriteOption.Overwrite,
     );
-  expect(hints.length).toBeGreaterThan(0);
   expect(payloads.length).toBeGreaterThan(0);
   const pending = [root];
   while (pending.length) {

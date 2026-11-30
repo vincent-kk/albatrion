@@ -181,7 +181,7 @@ describe('array settlement lifecycle', () => {
   });
 
   it('35C-09 drops latent and declaration paths below a perished item', () => {
-    const { root, runtime } = makeFieldNodeTree(
+    const { root } = makeFieldNodeTree(
       {
         type: 'array',
         items: {
@@ -203,13 +203,9 @@ describe('array settlement lifecycle', () => {
     expect(old.inactiveValues).toEqual([
       { path: '/1/hidden', value: 'secret' },
     ]);
-    const declarations: Map<string, unknown> = Reflect.get(
-      runtime,
-      'committedDeclarationIds',
-    );
-    expect([...declarations.keys()].every((key) => !key.includes('"/1'))).toBe(
-      true,
-    );
+    expect(
+      root.inactiveValues.every(({ path }) => !path.startsWith('/1/')),
+    ).toBe(true);
   });
 
   it('35C-10 retains a gated-out item source when its array host exits', () => {

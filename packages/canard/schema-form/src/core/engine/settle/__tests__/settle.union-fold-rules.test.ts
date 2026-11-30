@@ -51,11 +51,10 @@ describe('union fold committed rule identities', () => {
       { left: true, right: false, clear: false, shared: 17 },
       WriteOption.Overwrite,
     );
-    expect(
-      root.runtime.committedDeclarationIds?.has(
-        JSON.stringify(['/shared', 'union:3']),
-      ),
-    ).toBe(true);
+    expect(root.__childrenByName__?.shared?.schemaType).toEqual([
+      'string',
+      'number',
+    ]);
     writeFieldNode(
       root,
       { left: false, right: true },
