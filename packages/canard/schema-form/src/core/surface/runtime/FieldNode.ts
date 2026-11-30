@@ -153,12 +153,12 @@ export class FieldNode implements FieldNodeRecord<FieldNode> {
 
   /** Backing field for `behavior`. */
   private readonly __behavior__: Behavior<FieldNode>;
-  /** Backing field for `blueprintNode`. */
-  private readonly __blueprintNode__: BlueprintNode;
-  /** Backing field for `schemaType`. */
-  private readonly __schemaType__: Optional<BlueprintSchemaType>;
-  /** Backing field for `isNullable`. */
-  private readonly __isNullable__: boolean;
+  /** Backing field for `blueprintNode`; publication rebinds it to the selected alternative of the same behavior row. */
+  __blueprintNode__: BlueprintNode;
+  /** Backing field for `schemaType`, rebound with `__blueprintNode__`. */
+  __schemaType__: Optional<BlueprintSchemaType>;
+  /** Backing field for `isNullable`, rebound with `__blueprintNode__`. */
+  __isNullable__: boolean;
   /** Backing field for `rootNode`. */
   private readonly __rootNode__: FieldNode;
   /** Backing field for `runtime`. */
@@ -275,7 +275,7 @@ export class FieldNode implements FieldNodeRecord<FieldNode> {
   get behavior() {
     return this.__behavior__;
   }
-  /** Immutable analysis template for this occurrence. */
+  /** Analysis template of the alternative the last committed solution selected for this occurrence. */
   get blueprintNode() {
     return this.__blueprintNode__;
   }

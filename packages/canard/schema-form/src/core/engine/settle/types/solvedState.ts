@@ -1,5 +1,6 @@
 import type {
   BlueprintExpression,
+  BlueprintNode,
   PropertyDeclaration,
   SchemaTypeName,
 } from '../../blueprint';
@@ -81,6 +82,11 @@ export interface FieldReading {
   readonly instance: InstanceId;
   /** Installed binding for this lifetime in the completed solution. */
   readonly slot?: string;
+  /**
+   * Template of the alternative this solution selects at the address. Alternatives of one field
+   * share the lifetime and slot, so the slot's installed template does not name the selected one.
+   */
+  readonly template: BlueprintNode['id'];
   /** Parent lifetime in this observation, used for inherited departures. */
   readonly parent?: InstanceId;
   /** Absolute data address in this observation. */

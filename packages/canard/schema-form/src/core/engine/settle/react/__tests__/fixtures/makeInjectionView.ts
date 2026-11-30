@@ -49,6 +49,8 @@ export function makeInjectionView(
   }));
   const reading: FieldReading = {
     instance: 1,
+    // Reactions never read the selected template; publication does.
+    template: 0,
     path,
     rank: path.map((_token, index) => index),
     types: ['object'],

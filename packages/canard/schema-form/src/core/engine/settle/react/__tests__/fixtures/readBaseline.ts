@@ -26,6 +26,8 @@ export function readBaseline(
     if (!reading?.isLive) continue;
     live.set(instance, {
       instance,
+      // Reactions never read the selected template; publication does.
+      template: 0,
       parent: field.parent?.slot.instance,
       path: readFieldPath(field),
       // The reference lists fields in layout preorder, so its index orders like the engine's rank.

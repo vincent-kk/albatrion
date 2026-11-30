@@ -150,6 +150,17 @@ export const collectSolvedView = (
         instance,
       });
     }
+    if (
+      field.isLive &&
+      source.template !== field.template.id &&
+      input.sources.has(source.slot) &&
+      input.provenance.some(({ path }) => isWithinPath(path, source.path))
+    )
+      lineageAdvances.push({
+        kind: 'selected',
+        slot: source.slot,
+        template: field.template.id,
+      });
     let attachments: ReturnType<typeof collectAttachments> | undefined;
     const getAttachments = () =>
       (attachments ??= collectAttachments(field, reading, expressions));
@@ -159,6 +170,7 @@ export const collectSolvedView = (
     const reading: FieldReading = {
       instance,
       slot: source.slot,
+      template: field.template.id,
       parent: parent?.instance,
       path: source.path,
       types: field.types,

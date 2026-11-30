@@ -69,6 +69,14 @@ export type SolveResult = Readonly<{
               readonly instance: InstanceId;
             }
           | {
+              /** A raw write was read by another alternative than the one its shared slot names. */
+              readonly kind: 'selected';
+              /** Slot shared by the alternatives of one named field. */
+              readonly slot: string;
+              /** Template of the alternative this solution selected to read the write. */
+              readonly template: FieldSource['template'];
+            }
+          | {
               /** Allowance consumed by declaration-demanded recursive materialization. */
               readonly kind: 'charged';
               /** Occurrence and authored declaration whose lineage is charged. */

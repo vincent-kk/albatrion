@@ -5,21 +5,20 @@ import type { SettlementState } from '../../../types/settlementState';
 import type { FieldReading } from '../../../types/solvedState';
 
 /**
- * Select the public template for one solved child binding.
+ * Select the public template for one solved child binding: the alternative the solution selected.
  * @param parent - Existing public parent occurrence
- * @param field - Selected child with a concrete source slot
- * @param state - Analysis and installed source bindings of the operation
- * @returns A bound edge usable by the public record factory
+ * @param field - Selected child with its address and selected template
+ * @param state - Analysis holding the template nodes
+ * @returns A bound edge usable by the public record factory, absent at the root
  */
 export function recordBinding<Self extends FieldNodeRecord<Self>>(
   parent: Self,
-  field: Pick<FieldReading, 'path' | 'slot'>,
+  field: Pick<FieldReading, 'path' | 'template'>,
   state: SettlementState,
 ): BlueprintChildEntry | undefined {
   const token = field.path.at(-1);
-  if (token === undefined || field.slot === undefined) return;
-  const slot = state.sources.get(field.slot);
-  const template = slot && state.blueprint.nodes[slot.template];
+  if (token === undefined) return;
+  const template = state.blueprint.nodes[field.template];
   if (!template) return;
   const candidates =
     typeof token === 'number'
@@ -28,10 +27,7 @@ export function recordBinding<Self extends FieldNodeRecord<Self>>(
   const name = String(token);
   return (
     candidates.find(
-      ({ name: key, node }) =>
-        key === name &&
-        node.kind === template.kind &&
-        node.schemaPath === template.schemaPath,
+      ({ name: key, node }) => key === name && node.id === template.id,
     ) ?? {
       name,
       node: template,

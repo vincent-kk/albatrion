@@ -63,7 +63,10 @@ export const createPlainNode = (
   return {
     behavior,
     runtime,
-    blueprintNode: template,
+    __blueprintNode__: template,
+    get blueprintNode() {
+      return this.__blueprintNode__;
+    },
     __parent__: parent,
     get rootNode() {
       return parent?.rootNode ?? this;
@@ -73,8 +76,14 @@ export const createPlainNode = (
     path: parent ? `${parent.path}/${escapedName}` : '',
     depth: parent ? parent.depth + 1 : 0,
     isRequired: false,
-    isNullable: template.isNullable,
-    schemaType: template.schemaType,
+    __isNullable__: template.isNullable,
+    get isNullable() {
+      return this.__isNullable__;
+    },
+    __schemaType__: template.schemaType,
+    get schemaType() {
+      return this.__schemaType__;
+    },
     __childrenByName__: template.strategy === 'branch' ? {} : null,
     children: template.strategy === 'branch' ? [] : null,
     __itemKey__: null,

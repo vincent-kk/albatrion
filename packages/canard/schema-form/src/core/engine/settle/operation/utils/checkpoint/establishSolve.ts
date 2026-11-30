@@ -42,6 +42,11 @@ export function establishSolve(
       lineage.set(instance, current);
       continue;
     }
+    if (advance.kind === 'selected') {
+      const source = sources.get(advance.slot);
+      if (source) sources.set(advance.slot, { ...source, template: advance.template });
+      continue;
+    }
     if (advance.kind === 'bound') {
       const source =
         created.get(advance.instance) ?? sources.get(advance.toSlot);

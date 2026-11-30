@@ -9,6 +9,7 @@ import type { InstanceId } from '../../../types/address';
 import type { Publication } from '../../../../record';
 import type { SettlementState } from '../../../types/settlementState';
 import type { PublishedReadings } from '../../../types/solvedState';
+import { bindSelectedTemplate } from './bindSelectedTemplate';
 import { createPublishedChild } from './createPublishedChild';
 import { retirePublishedChild } from './retirePublishedChild';
 import { indexLiveRecords } from '../../../utils/readings/indexLiveRecords';
@@ -54,7 +55,13 @@ export function publishRecordReadings<Self extends FieldNodeRecord<Self>>(
       : published.fields.has(instance)
         ? instance
         : undefined;
-    if (next !== undefined) survivors.set(next, node);
+    const selected = next === undefined ? undefined : published.fields.get(next);
+    if (
+      selected &&
+      (node === root ||
+        bindSelectedTemplate(node, state.blueprint.nodes[selected.template]))
+    )
+      survivors.set(selected.instance, node);
     else if (node !== root) {
       retirePublishedChild(node, context, previousSnapshot);
       context.exitedNodes.add(node);

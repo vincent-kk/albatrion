@@ -17,17 +17,21 @@ import { splitSource } from './splitSource';
 /**
  * Install one already authorized raw payload at a known binding.
  * @param context - Working store and write extent
- * @param template - Template admitting the binding
- * @param source - Slot receiving the payload
+ * @param template - Template admitting the binding; the stored slot records it as the alternative of its last raw write
+ * @param target - Slot receiving the payload
  * @param value - Raw value to install, possibly an explicit clear
  */
 export function installRawSource(
   context: SourceInstall,
   template: BlueprintNode,
-  source: FieldSource,
+  target: FieldSource,
   value: ModelValue,
 ): void {
   if (template.kind === 'virtual') return;
+  const source =
+    target.template === template.id
+      ? target
+      : { ...target, template: template.id };
   const { sources, baseline, mode } = context;
   if (template.strategy === 'terminal') {
     const {
@@ -55,8 +59,14 @@ export function installRawSource(
       array: split.array && { length: split.array.length, rawExtras: [] },
     });
     if (context.isDeparture) return;
-    for (const { name, node } of template.childEntries) {
-      const child = readSourceAt(sources, node, [...source.path, name], source);
+    const names = new Set<string>();
+    for (const { name } of template.childEntries) {
+      if (names.has(name)) continue;
+      names.add(name);
+      const path = [...source.path, name];
+      const node = findTemplate(template, path, source.slot, sources, baseline);
+      if (!node) continue;
+      const child = readSourceAt(sources, node, path, source);
       const wasLive =
         child.instance !== undefined && baseline.fields.has(child.instance);
       if (hasOwnProperty(value, name))
