@@ -53,9 +53,6 @@ it.each(['insert', 'remove'] as const)(
     const declarations = (runtime.committedDeclarationIds ??= new PathKeyedMap(
       'pair',
     ));
-    const rules = (runtime.committedRuleValues ??= new PathKeyedMap('rule'));
-    const sourceRules = (runtime.committedRuleKeysBySource ??= new Map());
-    const targetRules = (runtime.committedRuleKeysByTarget ??= new Map());
     const metadata = values.map((_, index) => ({
       string: readRetainedSlotEntry(root, `/list/${index}/v`, 'string'),
       number: readRetainedSlotEntry(root, `/list/${index}/v`, 'number'),
@@ -63,19 +60,6 @@ it.each(['insert', 'remove'] as const)(
     for (let index = 0; index < values.length; index++) {
       const path = `/list/${index}/v`;
       declarations.set(JSON.stringify([path, 'string']), [101 + index]);
-      const rule = JSON.stringify([
-        path,
-        'string',
-        1,
-        '/retained-rule',
-        'target',
-        `/list/${index}/probe`,
-        'number',
-        3,
-      ]);
-      rules.set(rule, { previous: values[index] });
-      sourceRules.set(path, new Set([rule]));
-      targetRules.set(`/list/${index}/probe`, new Set([rule]));
       runtime.misfitPaths.add(`/list/${index}/probe`);
     }
     runtime.disableAutomaticWrites = true;
@@ -98,21 +82,6 @@ it.each(['insert', 'remove'] as const)(
       if (!stringMetadata || !numberMetadata)
         throw new Error('Expected both source candidate classifications');
       expect(declarations.get(stringKey)).toEqual([101 + source]);
-      const rule = JSON.stringify([
-        path,
-        'string',
-        1,
-        '/retained-rule',
-        'target',
-        `/list/${destination}/probe`,
-        'number',
-        3,
-      ]);
-      expect(rules.get(rule)).toEqual({ previous: values[source] });
-      expect(runtime.committedRuleKeysBySource?.get(path)).toContain(rule);
-      expect(
-        runtime.committedRuleKeysByTarget?.get(`/list/${destination}/probe`),
-      ).toContain(rule);
       expect(runtime.misfitPaths.has(`/list/${destination}/probe`)).toBe(true);
     }
     if (operation === 'insert') dispatchRemove(list, 0);

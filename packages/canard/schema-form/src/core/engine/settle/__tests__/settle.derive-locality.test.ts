@@ -126,7 +126,6 @@ describe('derive rule locality', () => {
         { source: 'A', changed: 'A' },
         WriteOption.Overwrite,
       );
-      const baselines = root.runtime.committedRuleValues;
       const parse = vi.spyOn(JSON, 'parse');
       try {
         writeFieldNode(
@@ -135,7 +134,6 @@ describe('derive rule locality', () => {
           FieldNodeWriteKind.Input,
           WriteOption.Overwrite,
         );
-        expect(root.runtime.committedRuleValues).toBe(baselines);
         return parse.mock.calls.length;
       } finally {
         parse.mockRestore();

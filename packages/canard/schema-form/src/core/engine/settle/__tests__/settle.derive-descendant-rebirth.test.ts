@@ -1,15 +1,14 @@
-import { writeSettlementFixture as writeFieldNode } from '../../__tests__/fixtures/writeSettlementFixture';
 import { describe, expect, it } from 'vitest';
 
+import { FieldNodeState } from '@/schema-form/core/engine/types/state';
 import {
   FieldNodeWriteKind,
   WriteOption,
 } from '@/schema-form/core/engine/types/value';
 
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
-import {
-  settleFieldNodeMount as loadFieldNodeAtMount,
-} from '../entries';
+import { writeSettlementFixture as writeFieldNode } from '../../__tests__/fixtures/writeSettlementFixture';
+import { settleFieldNodeMount as loadFieldNodeAtMount } from '../entries';
 
 describe('settle descendant rebirth regression', () => {
   it('WRITE-029 rebirth of exited descendants starts derived from no previous value', () => {
@@ -43,11 +42,6 @@ describe('settle descendant rebirth regression', () => {
       WriteOption.Overwrite,
     );
     expect(root.__childrenByName__?.group).toBeUndefined();
-    expect(
-      [...(root.runtime.committedRuleValues?.keys() ?? [])].some((key) =>
-        key.startsWith('["/group/target",'),
-      ),
-    ).toBe(false);
 
     writeFieldNode(
       root.__childrenByName__!.present,
@@ -55,6 +49,9 @@ describe('settle descendant rebirth regression', () => {
       FieldNodeWriteKind.Input,
       WriteOption.Overwrite,
     );
+    expect(
+      root.__childrenByName__?.group?.__childrenByName__?.target?.source,
+    ).toBe('A');
   });
 
   it('WRITE-029 resetInteraction on a reborn descendant starts with no baseline', () => {
@@ -76,23 +73,12 @@ describe('settle descendant rebirth regression', () => {
       { present: true, group: { target: 'A' } },
       WriteOption.Overwrite,
     );
-    expect(
-      [...(root.runtime.committedRuleValues?.keys() ?? [])].some((key) =>
-        key.startsWith('["/group/target",'),
-      ),
-    ).toBe(true);
-
     writeFieldNode(
       root.__childrenByName__!.present,
       false,
       FieldNodeWriteKind.Input,
       WriteOption.Overwrite,
     );
-    expect(
-      [...(root.runtime.committedRuleValues?.keys() ?? [])].some((key) =>
-        key.startsWith('["/group/target",'),
-      ),
-    ).toBe(false);
 
     writeFieldNode(
       root.__childrenByName__!.present,
@@ -100,5 +86,8 @@ describe('settle descendant rebirth regression', () => {
       FieldNodeWriteKind.Input,
       WriteOption.Overwrite,
     );
+    const reborn = root.__childrenByName__!.group!.__childrenByName__!.target;
+    expect(reborn.__state__[FieldNodeState.Edited]).toBe(false);
+    expect(reborn.__state__[FieldNodeState.Touched]).toBe(false);
   });
 });

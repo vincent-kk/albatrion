@@ -110,10 +110,6 @@ export class FieldNode implements FieldNodeRecord<FieldNode> {
   __declarationKey__: FieldNodeRecord<FieldNode>['__declarationKey__'];
   /** Committed declaration selection owned by this record. */
   __selectedDeclarationIds__: FieldNodeRecord<FieldNode>['__selectedDeclarationIds__'];
-  /** Gate wheel budget cap reused while this host's gate list is unchanged; initialized on every kind so all nodes share one layout. */
-  __budgetCap__: FieldNodeRecord<FieldNode>['__budgetCap__'];
-  /** Derive rule target identity issued the first time a rule key addresses this occurrence. */
-  __deriveTargetId__: FieldNodeRecord<FieldNode>['__deriveTargetId__'];
   /** Identity guards of the last watch read, mutated in place; initialized on every kind so all nodes share one layout. */
   __watchValuesWitness__: FieldNodeRecord<FieldNode>['__watchValuesWitness__'];
   /** Resolved dependency syntax of this host's authored state and watch expressions. */
@@ -234,8 +230,6 @@ export class FieldNode implements FieldNodeRecord<FieldNode> {
     this.__childEntries__ = undefined;
     this.__declarationKey__ = undefined;
     this.__selectedDeclarationIds__ = undefined;
-    this.__budgetCap__ = undefined;
-    this.__deriveTargetId__ = undefined;
     this.__watchValuesWitness__ = undefined;
     this.__stateDependencyPlans__ = undefined;
     this.__detachedReads__ = undefined;

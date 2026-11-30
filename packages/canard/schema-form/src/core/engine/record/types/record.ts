@@ -4,7 +4,6 @@ import type { PointerSegment } from '@/schema-form/helpers/jsonPointer';
 
 import type {
   BlueprintChildEntry,
-  BlueprintGate,
   BlueprintNode,
   BlueprintSchema,
   BlueprintSchemaType,
@@ -14,11 +13,6 @@ import type { CommittedDeclarationKey } from '../../types/controls';
 import type { NodeStateFlags } from '../../types/state';
 import type { Behavior } from './behavior';
 import type { FieldNodeRuntime } from './runtime';
-import type {
-  InactiveSlotBaseline,
-  InactiveSlotOverlay,
-  InactiveSlotValueMemo,
-} from './slots';
 
 /** Last committed reads retained for one node reference after it exits. */
 interface DetachedFieldNodeReads {
@@ -78,23 +72,8 @@ export interface FieldNodeRecord<Self> {
   __childrenByName__: Nullable<Dictionary<Self>>;
   /** Stored public child array for the last committed shape. */
   children: Nullable<readonly Self[]>;
-  /** Previously active occurrences retained by their exact blueprint binding. */
-  __inactiveSlots__?: Map<BlueprintChildEntry, Self>;
-  /** Host-owned source patches that never mutate retained public references. */
-  __inactiveSlotOverlays__?: Map<BlueprintChildEntry, InactiveSlotOverlay>;
-  /** Pre-change sources retained until a live host publishes its next commit. */
-  __inactiveSlotBaselines__?: Map<
-    BlueprintChildEntry,
-    InactiveSlotBaseline<Self>
-  >;
-  /** Owned active child hosts with retained descendants, excluding unrelated siblings. */
-  __inactiveSlotChildren__?: Map<string, Self>;
   /** Frozen materialization for this reference's committed inactive sources. */
   __inactiveValues__?: readonly { path: string; value: unknown }[];
-  /** Whether a committed slot or descendant change invalidated this host read. */
-  __isInactiveValuesDirty__?: boolean;
-  /** Last item published from this inactive lifetime; absent on active clones. */
-  __inactiveSlotValue__?: InactiveSlotValueMemo;
   /** Creation-order nonce for an array item, absent on other nodes. */
   __itemKey__: Nullable<number>;
   /** Number of array host positions, including positions without templates. */
@@ -173,17 +152,6 @@ export interface FieldNodeRecord<Self> {
   __declarationKey__?: CommittedDeclarationKey;
   /** Selected declaration IDs published for this lifetime, including an empty selection. */
   __selectedDeclarationIds__?: readonly number[];
-  /**
-   * Gate wheel budget cap computed for this host's gate list, reused while the list keeps the same gates
-   * in the same order. Cleared by a form reset and by disposal.
-   */
-  __budgetCap__?: { gates: readonly BlueprintGate[]; cap: number };
-  /**
-   * Identity a derive rule key gives this occurrence as its target, issued from a counter that never rewinds
-   * so a node created again at the same path does not inherit the old committed baselines. Cleared by a form
-   * reset and by disposal, so the next rule key issues a new one; kept by a subtree reset.
-   */
-  __deriveTargetId__?: number;
   /**
    * Identity guards of this occurrence's last watch read, mutated in place by each read; an unchanged schema, watch
    * list and path with an absent context lets a read within the same commit reuse its empty context value.

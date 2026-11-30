@@ -158,9 +158,6 @@ export function fieldNodeFactory(
   const runtime: FieldNodeRuntime<RuntimeFieldNode> = {
     ...runtimeSeed,
     committedDeclarationIds: runtimeSeed.committedDeclarationIds,
-    committedRuleValues: runtimeSeed.committedRuleValues,
-    committedRuleKeysBySource: runtimeSeed.committedRuleKeysBySource,
-    committedRuleKeysByTarget: runtimeSeed.committedRuleKeysByTarget,
     isRevisionObserved: runtimeSeed.isRevisionObserved,
     inputRelays: undefined,
     pendingPublication: undefined,

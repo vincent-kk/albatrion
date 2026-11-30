@@ -95,23 +95,3 @@ export function runItemlessScene(
       applyStep(bound, root, input as ItemlessScene, step),
   );
 }
-
-/** Bind the original58 wrapper to the readonly reader from its actual execution module. */
-export function createStrictItemlessObserver(
-  engine: ItemlessEngine,
-  readExistingId: (node: object) => number | undefined,
-): (scene: ItemlessScene, validator: unknown) => SceneResult {
-  if (typeof readExistingId !== 'function')
-    throw new Error(
-      'Strict observation requires its own existing owner reader',
-    );
-  return (scene, validator) =>
-    captureObservation(
-      engine,
-      scene,
-      validator,
-      (bound, root, input, step) =>
-        applyStep(bound, root, input as ItemlessScene, step),
-      readExistingId,
-    );
-}

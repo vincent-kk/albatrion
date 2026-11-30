@@ -112,11 +112,10 @@ describe('CONTROLS-077 fragment resetInteraction array targets', () => {
 
   it('push binds a new item edge without replaying existing true edges', () => {
     /** Mounted tree and public operations for this rule scenario. */
-    const { root, list, runtime } = createFragmentArrayTree('resetInteraction');
+    const { root, list } = createFragmentArrayTree('resetInteraction');
     root.find('/trigger')?.setValue(true);
     for (const child of list.children ?? []) child.setState(INTERACTION);
     list.push('new');
-    expect(runtime.committedRuleValues?.size).toBe(4);
     expect(root.find('/list/3')?.state).toMatchObject(CLEARED);
     for (const index of [0, 1, 2])
       expect(root.find('/list/' + index)?.state).toMatchObject(INTERACTION);
@@ -124,12 +123,11 @@ describe('CONTROLS-077 fragment resetInteraction array targets', () => {
 
   it('remove unbinds the retired item before another reset edge', () => {
     /** Mounted tree and public operations for this rule scenario. */
-    const { root, list, runtime } = createFragmentArrayTree('resetInteraction');
+    const { root, list } = createFragmentArrayTree('resetInteraction');
     /** Retained reference used to observe a removed item after detachment. */
     const retired = root.find('/list/1');
     for (const child of list.children ?? []) child.setState(INTERACTION);
     list.remove(1);
-    expect(runtime.committedRuleValues?.size).toBe(2);
     root.find('/trigger')?.setValue(true);
     expect(root.find('/list/0')?.state).toMatchObject(CLEARED);
     expect(root.find('/list/1')?.state).toMatchObject(CLEARED);
@@ -138,19 +136,17 @@ describe('CONTROLS-077 fragment resetInteraction array targets', () => {
 
   it('does not reset while the declaring fragment is off', () => {
     /** Mounted tree and public operations for this rule scenario. */
-    const { root, list, runtime } = createFragmentArrayTree('resetInteraction');
+    const { root, list } = createFragmentArrayTree('resetInteraction');
     for (const child of list.children ?? []) child.setState(INTERACTION);
     root.find('/enabled')?.setValue(false);
     root.find('/trigger')?.setValue(true);
     for (const child of list.children ?? [])
       expect(child.state).toMatchObject(INTERACTION);
-    expect(runtime.committedRuleValues?.size).toBe(0);
     /** Shared nodes must only take a baseline when the fragment returns. */
     const retained = [...(list.children ?? [])];
     root.find('/enabled')?.setValue(true);
     expect(list.children).toEqual(retained);
     expect(list.value).toEqual(['a', 'b', 'c']);
-    expect(runtime.committedRuleValues?.size).toBe(3);
     for (const child of list.children ?? [])
       expect(child.state).toMatchObject(INTERACTION);
     root.find('/trigger')?.setValue(false);
@@ -161,17 +157,19 @@ describe('CONTROLS-077 fragment resetInteraction array targets', () => {
 
   it('FRAGMENT-050 preserves an explicit interaction write after the new item edge settles', () => {
     /** Shared items retain interactions while only the new item takes an edge. */
-    const { root, list, runtime } = createFragmentArrayTree('resetInteraction');
+    const { root, list } = createFragmentArrayTree('resetInteraction');
     root.find('/enabled')?.setValue(false);
     root.find('/trigger')?.setValue(true);
     for (const child of list.children ?? []) child.setState(INTERACTION);
     root.batch(() => {
       root.find('/enabled')?.setValue(true);
       list.push('new');
+      expect(root.find('/list/3')?.state).toMatchObject(CLEARED);
+      for (const index of [0, 1, 2])
+        expect(root.find('/list/' + index)?.state).toMatchObject(INTERACTION);
       root.find('/list/3')?.setState(INTERACTION);
     });
     expect(list.value).toEqual(['a', 'b', 'c', 'new']);
-    expect(runtime.committedRuleValues?.size).toBe(4);
     for (const index of [0, 1, 2])
       expect(root.find('/list/' + index)?.state).toMatchObject(INTERACTION);
     expect(root.find('/list/3')?.state).toMatchObject(INTERACTION);

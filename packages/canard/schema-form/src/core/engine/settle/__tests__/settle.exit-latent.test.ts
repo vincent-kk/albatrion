@@ -218,11 +218,6 @@ describe('latent descendant exit policies', () => {
     expect(readRetainedSlotSource(root, '/branch/secret', 'string')).toBe(
       'held',
     );
-    expect(
-      [...(root.runtime.committedRuleValues?.keys() ?? [])].some((key) =>
-        key.startsWith('["/branch/secret",'),
-      ),
-    ).toBe(false);
     writeFieldNode(
       root.__childrenByName__!.show,
       false,

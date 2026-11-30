@@ -202,9 +202,6 @@ export interface FieldNodeRuntime<Self> extends FieldNodeRootRuntimeState {
   guardFailureRecords?: Map<string, PendingFormErrorRecord>;
   /** Failed guards already reported by this consuming tree. */
   reportedGuardFailures?: Set<string>;
-  /** Development mount pass: only `if` guard failures are deferred as records without throwing;
-   * every other gate failure (expression and discriminator gates) is built as in production. */
-  isInMountingGuardPass?: boolean;
   /** Host observer for structured failures and warnings. */
   errorReporter?: FormErrorReporter;
   /** Selected validation engine, narrowed by the validation layer. */
@@ -313,12 +310,6 @@ export interface FieldNodeRuntime<Self> extends FieldNodeRootRuntimeState {
   externalContributions?: Map<unknown, readonly { dataPath: string }[]>;
   /** Form context shared by every occurrence and expression in this tree; the factory supplies an empty object when none is given. */
   context: Readonly<Dictionary<unknown>>;
-  /** Last committed expression inputs, keyed by live authored rule occurrence. */
-  committedRuleValues?: PathKeyedMap<unknown>;
-  /** Committed rule keys indexed by their source path for bounded pruning. */
-  committedRuleKeysBySource?: Map<string, Set<string>>;
-  /** Committed rule keys indexed by live value target for exited-subtree pruning. */
-  committedRuleKeysByTarget?: Map<string, Set<string>>;
   /** Form default for automatic writes, overridden by a call's explicit bits. */
   disableAutomaticWrites?: boolean;
   /** Form default for clearing source when a node leaves the shape. */

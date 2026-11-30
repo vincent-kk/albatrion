@@ -15,8 +15,6 @@ it('keeps a detached instance in the host without capturing latent source', () =
   dispatchMount(root, { open: true, value: 'held' });
   const old = getDispatchNode(root, 'value');
   dispatchSetValue(getDispatchNode(root, 'open'), false);
-  expect(root.__inactiveSlots__).toBeInstanceOf(Map);
-  expect([...(root.__inactiveSlots__?.values() ?? [])]).toContain(old);
   expect(old.isDetached).toBe(true);
   dispatchSetValue(getDispatchNode(root, 'open'), true);
   expect(getDispatchNode(root, 'value')).not.toBe(old);
@@ -35,9 +33,8 @@ it('does not retain an entry whose effective exit policy clears its source', () 
     },
   });
   dispatchMount(root, { open: true, value: 'cleared' });
-  const old = getDispatchNode(root, 'value');
+  getDispatchNode(root, 'value');
   dispatchSetValue(getDispatchNode(root, 'open'), false);
-  expect([...(root.__inactiveSlots__?.values() ?? [])]).not.toContain(old);
   dispatchSetValue(getDispatchNode(root, 'open'), true);
   expect(getDispatchNode(root, 'value').source).toBeUndefined();
 });
@@ -58,14 +55,10 @@ it('retains same-name candidates under separate blueprint child entries', () => 
     ],
   });
   dispatchMount(root, { kind: 'string', value: 'first' });
-  const string = getDispatchNode(root, 'value');
+  getDispatchNode(root, 'value');
   dispatchSetValue(getDispatchNode(root, 'kind'), 'number');
-  const number = getDispatchNode(root, 'value');
+  getDispatchNode(root, 'value');
   dispatchSetValue(getDispatchNode(root, 'kind'), 'none');
-  const values = [...(root.__inactiveSlots__?.values() ?? [])];
-  expect(values).toContain(string);
-  expect(values).toContain(number);
-  expect(values).toHaveLength(2);
   dispatchSetValue(getDispatchNode(root, 'kind'), 'string');
   expect(getDispatchNode(root, 'value').source).toBe('first');
   dispatchSetValue(getDispatchNode(root, 'kind'), 'number');

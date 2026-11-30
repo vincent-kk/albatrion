@@ -84,27 +84,20 @@ describe('CONTROLS-077 fragment derived array targets', () => {
 
   it('push keeps both the edited item and the newly supplied value', () => {
     /** Mounted tree and public operations for this rule scenario. */
-    const { root, list, runtime } = createFragmentArrayTree('derived');
+    const { root, list } = createFragmentArrayTree('derived');
     root.find('/list/0')?.setValue('manual');
     list.push('new');
     expect(list.value).toEqual(['manual', 'b', 'c', 'new']);
-    expect(runtime.committedRuleValues?.size).toBe(4);
   });
 
   it('remove keeps the surviving item sources when the host input changes', () => {
     /** Mounted tree and public operations for this rule scenario. */
-    const { root, list, runtime } = createFragmentArrayTree('derived');
+    const { root, list } = createFragmentArrayTree('derived');
     /** Retained reference used to observe a removed item after detachment. */
     const retired = root.find('/list/1');
     /** Last committed value that a detached item must retain. */
     const retiredValue = retired?.value;
-    /** Committed item identities before removal and survivor rekeying. */
-    const oldKeys = [...(runtime.committedRuleValues?.keys() ?? [])];
     list.remove(1);
-    expect(runtime.committedRuleValues?.size).toBe(2);
-    expect(
-      oldKeys.filter((key) => runtime.committedRuleValues?.has(key)),
-    ).toHaveLength(1);
     root.find('/source')?.setValue('B');
     expect(list.value).toEqual(['a', 'c']);
     expect(retired?.value).toBe(retiredValue);
@@ -112,9 +105,8 @@ describe('CONTROLS-077 fragment derived array targets', () => {
 
   it('keeps the item sources through fragment reselection', () => {
     /** Mounted tree and public operations for this rule scenario. */
-    const { root, list, runtime } = createFragmentArrayTree('derived');
+    const { root, list } = createFragmentArrayTree('derived');
     root.find('/enabled')?.setValue(false);
-    expect(runtime.committedRuleValues?.size).toBe(0);
     root.find('/source')?.setValue('B');
     expect(list.value).toEqual(['a', 'b', 'c']);
     for (const child of list.children ?? [])
@@ -127,7 +119,6 @@ describe('CONTROLS-077 fragment derived array targets', () => {
     root.find('/enabled')?.setValue(true);
     expect(list.children).toEqual(retained);
     expect(list.value).toEqual(['a', 'b', 'c']);
-    expect(runtime.committedRuleValues?.size).toBe(3);
     for (const child of list.children ?? [])
       expect(child.state).toMatchObject({
         [FieldNodeState.Edited]: true,
@@ -139,7 +130,7 @@ describe('CONTROLS-077 fragment derived array targets', () => {
 
   it('FRAGMENT-050 keeps the value pushed after selecting the array fragment', () => {
     /** Stable base items remain mounted while the fragment is deselected. */
-    const { root, list, runtime } = createFragmentArrayTree('derived');
+    const { root, list } = createFragmentArrayTree('derived');
     root.find('/enabled')?.setValue(false);
     root.find('/source')?.setValue('B');
     root.batch(() => {
@@ -148,7 +139,6 @@ describe('CONTROLS-077 fragment derived array targets', () => {
     });
     expect(list.value).toEqual(['a', 'b', 'c', 'new']);
     expect(root.find('/list/3')?.value).toBe('new');
-    expect(runtime.committedRuleValues?.size).toBe(4);
   });
 
   it('CONTROLS-077 keeps each item node own derived rule above competing fragments', () => {

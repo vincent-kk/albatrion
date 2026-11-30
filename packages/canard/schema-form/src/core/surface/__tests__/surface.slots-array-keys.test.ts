@@ -7,7 +7,6 @@ it('issues fresh array item keys when cloning a retained array subtree', () => {
   const tree = createRetainedSlotTree();
   const oldKey = Reflect.get(tree.item, '__itemKey__');
   tree.close();
-  expect(Reflect.get(tree.root, '__inactiveSlots__')).toBeInstanceOf(Map);
   tree.open();
   const item = tree.root.find('/group/list/0')!;
   expect(item).not.toBe(tree.item);

@@ -1,6 +1,11 @@
 import { expect, it } from 'vitest';
 
-import { disposeFieldNodeTree, settleFieldNodeMount as loadFieldNodeAtMount, settleFieldNodeFormReset as resetFieldNodeForm, settleFieldNodeSubtreeReset as resetFieldNodeSubtree } from '../settle';
+import {
+  disposeFieldNodeTree,
+  settleFieldNodeMount as loadFieldNodeAtMount,
+  settleFieldNodeFormReset as resetFieldNodeForm,
+  settleFieldNodeSubtreeReset as resetFieldNodeSubtree,
+} from '../settle';
 import { WriteOption } from '../types/value';
 import { getCommittedDeclarationKey } from '../utils/controls/getCommittedDeclarationKey';
 import { createPlainNode } from './fixtures/createPlainNode';
@@ -18,8 +23,6 @@ const nodeMemos = [
   '__arrayShape__',
   '__childEntries__',
   '__declarationKey__',
-  '__budgetCap__',
-  '__deriveTargetId__',
 ] as const;
 
 it('keeps count and shape memos independent for two trees sharing one blueprint', () => {
@@ -70,20 +73,15 @@ it('drops recomputable memos on form reset and disposal, preserving them on part
   expect(key).toBeDefined();
   expect(values.__arrayShape__).toBeDefined();
   expect(root.__objectShape__).toBeDefined();
-  const targetId = twin.__deriveTargetId__;
-  expect(targetId).toBeDefined();
   resetFieldNodeSubtree(values, WriteOption.Overwrite);
   expect(values.__childEntries__).toBe(entries);
   expect(values.__declarationKey__).toBe(key);
-  expect(twin.__deriveTargetId__).toBe(targetId);
   const runtime = root.runtime;
   resetFieldNodeForm(root, value, WriteOption.Overwrite);
   expect(root.runtime).toBe(runtime);
   expect(values.__childEntries__).toBeDefined();
   expect(values.__childEntries__).not.toBe(entries);
   expect(values.__declarationKey__).not.toBe(key);
-  expect(twin.__deriveTargetId__).toBeDefined();
-  expect(twin.__deriveTargetId__).not.toBe(targetId);
   disposeFieldNodeTree(root);
   for (const node of [root, values, sibling, twin])
     for (const name of nodeMemos) expect(node[name]).toBeUndefined();

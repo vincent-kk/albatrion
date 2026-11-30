@@ -25,16 +25,6 @@ describe('union fold committed rule identities', () => {
       WriteOption.Overwrite,
     );
     expect(root.__childrenByName__?.shared?.source).toBe('first');
-    expect(
-      [...root.runtime.committedRuleValues!.keys()]
-        .map((key) => JSON.parse(key))
-        .some(
-          (key) =>
-            key[0] === '/shared' &&
-            key[1] === 'union:3' &&
-            key[6] === 'union:3',
-        ),
-    ).toBe(true);
     writeFieldNode(
       root,
       { left: false, right: true, source: 'second' },
@@ -42,12 +32,6 @@ describe('union fold committed rule identities', () => {
       WriteOption.Merge,
     );
     expect(root.__childrenByName__?.shared?.source).toBe('second');
-    const keys = [...root.runtime.committedRuleValues!.keys()]
-      .map((key) => JSON.parse(key))
-      .filter((key) => key[0] === '/shared');
-    expect(
-      keys.some((key) => key[1] === 'union:5' && key[6] === 'union:5'),
-    ).toBe(true);
     expect(root.runtime.diagnostics.status).toBe('stable');
   });
 
@@ -72,16 +56,6 @@ describe('union fold committed rule identities', () => {
         JSON.stringify(['/shared', 'union:3']),
       ),
     ).toBe(true);
-    expect(
-      [...root.runtime.committedRuleValues!.keys()]
-        .map((key) => JSON.parse(key))
-        .some(
-          (key) =>
-            key[0] === '/shared' &&
-            key[1] === 'union:3' &&
-            key[3].endsWith('/unsetOnInactive'),
-        ),
-    ).toBe(true);
     writeFieldNode(
       root,
       { left: false, right: true },
@@ -94,11 +68,6 @@ describe('union fold committed rule identities', () => {
       FieldNodeWriteKind.CallerPartial,
       WriteOption.Merge,
     );
-    expect(
-      [...root.runtime.committedRuleValues!.keys()]
-        .map((key) => JSON.parse(key))
-        .some((key) => key[0] === '/shared' && key[1] === 'union:5'),
-    ).toBe(true);
     writeFieldNode(
       root,
       { right: false },

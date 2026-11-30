@@ -438,22 +438,12 @@ describe('settled exit policy layers', () => {
       { flag: true, secret: 'held' },
       WriteOption.Overwrite,
     );
-    expect(
-      [...(root.runtime.committedRuleValues?.keys() ?? [])].some((key) =>
-        key.startsWith('["/secret",'),
-      ),
-    ).toBe(true);
     writeFieldNode(
       root.__childrenByName__!.flag,
       false,
       FieldNodeWriteKind.Input,
       WriteOption.Overwrite,
     );
-    expect(
-      [...(root.runtime.committedRuleValues?.keys() ?? [])].some((key) =>
-        key.startsWith('["/secret",'),
-      ),
-    ).toBe(false);
     expect(hasRetainedSlotOwnSource(root, '/secret', 'string')).toBe(false);
   });
 

@@ -365,10 +365,6 @@ describe('injectTo edge boundaries', () => {
     loadFieldNodeAtMount(root, { source: 10 }, WriteOption.Overwrite);
     const oldTarget = root.__childrenByName__!.target;
     expect(oldTarget.blueprintNode.kind).toBe('number');
-    const oldKey = [...(root.runtime.committedRuleValues?.keys() ?? [])].find(
-      (key) => key.includes('"/target","number"'),
-    );
-    expect(oldKey).toBeDefined();
     writeFieldNode(
       root.__childrenByName__!.enabled,
       true,
@@ -379,15 +375,6 @@ describe('injectTo edge boundaries', () => {
     expect(newTarget).not.toBe(oldTarget);
     expect(newTarget.blueprintNode.kind).toBe('union');
     expect(newTarget.source).toBe(10);
-    expect([...(root.runtime.committedRuleValues?.keys() ?? [])]).not.toContain(
-      oldKey,
-    );
-    expect(
-      [...(root.runtime.committedRuleValues?.keys() ?? [])].some(
-        (key) =>
-          key.includes('/derived') && key.includes('"/target","union:3"'),
-      ),
-    ).toBe(true);
   });
 
   it('SETTLE-043 all authored kind watches contribute to the derived dependencies', () => {

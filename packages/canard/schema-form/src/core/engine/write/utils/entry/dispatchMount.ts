@@ -39,7 +39,6 @@ export const dispatchMount = <Self extends FieldNodeRecord<Self>>(
   root.runtime.shouldDeferLoadValidation = settings.deferValidation === true;
   if (!settings.deferValidation)
     (root.runtime.validationTargets ??= new Set()).add(root);
-  root.runtime.isInMountingGuardPass = process.env.NODE_ENV !== 'production';
   try {
     try {
       settleFieldNodeMount(root, value, option);
@@ -74,11 +73,9 @@ export const dispatchMount = <Self extends FieldNodeRecord<Self>>(
       }
     }
   } catch (error) {
-    root.runtime.isInMountingGuardPass = false;
     root.runtime.validationLoadStamp = root.runtime.validationStamp ?? 0;
     exitFailedFieldNodeChain(root, error);
   }
-  root.runtime.isInMountingGuardPass = false;
   root.runtime.validationLoadStamp = root.runtime.validationStamp ?? 0;
   exitFieldNodeChain(root);
 };
