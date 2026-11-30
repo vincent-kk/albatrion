@@ -62,6 +62,25 @@ it('materializes recursive source depth while rebinding each active condition', 
   );
 });
 
+it('binds an inherited gate at the referring array across recursive item levels', () => {
+  expectReferenceOutput(
+    {
+      type: 'object',
+      $defs: {
+        list: { type: 'array', items: { $ref: '#/$defs/list' } },
+      },
+      properties: {
+        on: { type: 'boolean' },
+        list: {
+          $ref: '#/$defs/list',
+          controls: { active: '../on === true' },
+        },
+      },
+    },
+    { on: true, list: [[[[]]]] },
+  );
+});
+
 it('charges recursive demand by its authored declaration along the lineage', () => {
   const schema = {
     $defs: {

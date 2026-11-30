@@ -4,8 +4,9 @@ import {
   resolvePointer,
 } from '@/schema-form/helpers/jsonPointer';
 
-import type { BlueprintGate, PropertyDeclaration } from '../../../../blueprint';
+import type { BlueprintGate } from '../../../../blueprint';
 import { collectIfGateReadNames } from '../../../utils/collectIfGateReadNames';
+import type { BoundDeclaration } from '../../types/boundDeclaration';
 import type { BoundGate } from '../../types/boundGate';
 import type { ProjectionState } from '../../types/projectionState';
 import { isAtOrBelow } from './isAtOrBelow';
@@ -21,17 +22,19 @@ import { isAtOrBelow } from './isAtOrBelow';
 export const bindGate = (
   state: ProjectionState,
   gate: BlueprintGate,
-  declaration: PropertyDeclaration,
+  declaration: BoundDeclaration,
   target: string,
 ): BoundGate => {
-  let host = target;
-  if (isAtOrBelow(gate.hostPath, declaration.path)) {
+  let frame = declaration.frame;
+  while (frame && !frame.addresses.has(gate.hostPath)) frame = frame.parent;
+  let host = frame?.pointer ?? target;
+  if (!frame && isAtOrBelow(gate.hostPath, declaration.path)) {
     const climbs =
       parsePointerSegments(declaration.path).length -
       parsePointerSegments(gate.hostPath).length;
     for (let level = 0; level < climbs; level++)
       host = resolvePointer(host, '..');
-  } else host = gate.hostPath;
+  } else if (!frame) host = gate.hostPath;
   const expression = state.expressions.get(gate.schemaPath);
   const names: string[] = [];
   const ifNames =

@@ -9,7 +9,7 @@ import type { FieldPath } from '../../../types/address';
 import type { ModelValue } from '../../../types/modelData';
 import type { FieldSource } from '../../../types/sourceState';
 import type { FormulaOrigin } from '../../types/arrayProjection';
-import type { BoundDeclaration } from '../../types/boundDeclaration';
+import type { BoundDeclaration, GateFrame } from '../../types/boundDeclaration';
 import type { FoldProjection } from '../../types/foldProjection';
 import type { ModelObject } from '../../types/modelObject';
 import type { ProjectedField } from '../../types/projectedField';
@@ -56,6 +56,7 @@ export const projectField = (
     usesFoldInput?: boolean;
     ancestors: ReadonlySet<string>;
     declarations: readonly BoundDeclaration[];
+    frame?: GateFrame;
   },
   supplied?: ModelValue,
   entry?: BlueprintChildEntry,
@@ -73,7 +74,7 @@ export const projectField = (
   const own = (entry?.declarations ?? template.declarations).map(
     restoreOwnGate,
   );
-  const declarations =
+  const authored =
     parent && name !== undefined
       ? [
           ...own,
@@ -85,6 +86,15 @@ export const projectField = (
           ),
         ]
       : own;
+  const frame: GateFrame = {
+    pointer,
+    addresses: new Set(authored.map(({ path }) => path)),
+    parent: parent?.frame,
+  };
+  const declarations = authored.map((declaration) => ({
+    ...declaration,
+    frame,
+  }));
   const selected = selectDeclarations(state, declarations, pointer);
   const isLive =
     (parent?.isLive ?? true) &&
@@ -181,6 +191,7 @@ export const projectField = (
             origin,
             ancestors,
             declarations,
+            frame,
             usesFoldInput,
           },
           object && hasOwnProperty(object, child.name)
@@ -216,6 +227,7 @@ export const projectField = (
               origin,
               ancestors,
               declarations,
+              frame,
               fold,
               usesFoldInput,
             },
