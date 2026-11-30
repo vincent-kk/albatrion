@@ -107,9 +107,9 @@ describe('ERROR-004 ERROR-005 58C-01 all settle settlement failures', () => {
       if (codes.includes('BUDGET_EXCEEDED')) {
         expect(root.runtime.diagnostics).toMatchObject({
           exceededBudget: 'solve',
-          iterations: 25,
+          iterations: 64,
         });
-        expect(root.__outputValue__).toMatchObject({ left: 99, right: 100 });
+        expect(root.__outputValue__).toMatchObject({ left: 127, right: 128 });
       }
     },
   );
