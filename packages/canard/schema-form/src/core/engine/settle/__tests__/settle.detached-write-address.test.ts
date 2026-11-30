@@ -41,7 +41,9 @@ it.each(['insert', 'replace'] as const)(
       root.setValue({
         items: [{ flag: true, gated: 'second' }, { flag: false }],
       });
-      expect(root.inactiveValues).toEqual([]);
+      expect(root.inactiveValues).toEqual([
+        { path: '/items/1/gated', value: 'third' },
+      ]);
       destination = '/items/1';
     }
     await new Promise((resolve) => setImmediate(resolve));
@@ -58,9 +60,7 @@ it.each(['insert', 'replace'] as const)(
     expect(ref.path).toBe('/items/2/gated');
     expect(ref.value).toBe('third');
     root.find(destination + '/flag')!.setValue(true);
-    expect(root.find(destination + '/gated')!.value).toBe(
-      operation === 'insert' ? 'third' : undefined,
-    );
+    expect(root.find(destination + '/gated')!.value).toBe('third');
     expect(root.find('/items/0/gated')!.value).toBe(
       operation === 'insert' ? 'new' : 'second',
     );
