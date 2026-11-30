@@ -48,7 +48,7 @@ describe('LANDING-146 / LANDING-166 — committed reads and observer deliveries'
     }
   });
 
-  it('LANDING-166 parent reads and watch observe null after an automatic injection', async () => {
+  it('LANDING-166 watch observes the object created by an automatic child injection', async () => {
     const observed: unknown[] = [];
     let readParent: (() => unknown) | undefined;
     const parentReads: unknown[] = [];
@@ -87,15 +87,15 @@ describe('LANDING-146 / LANDING-166 — committed reads and observer deliveries'
         form.node('/target')!.setValue(null);
       });
       expect(form.node('/target')!.outputValue).toBeNull();
-      readParent = () => form.node('/target/name')!.parentNode!.outputValue;
+      readParent = () => form.node('/target')?.outputValue;
       observed.length = 0;
       await form.type('/source', 'B');
       expect(parentReads.length).toBeGreaterThan(0);
       expect(parentReads.every((value) => value === null)).toBe(true);
-      expect(form.node('/target')!.outputValue).toBeNull();
+      expect(form.node('/target')!.outputValue).toEqual({ name: 'B' });
       expect(form.value('/target/name')).toBe('B');
       expect(form.container.querySelector('output')?.textContent).toBe(
-        '[null]',
+        '[{"name":"B"}]',
       );
     } finally {
       form.unmount();
