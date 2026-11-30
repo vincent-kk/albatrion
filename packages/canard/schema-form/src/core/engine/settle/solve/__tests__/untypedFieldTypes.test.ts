@@ -1,11 +1,12 @@
 import { expect, it } from 'vitest';
 
 import { step } from '../../../__tests__/step-reference/step';
+import type { ModelValue } from '../../types/modelData';
 import { solve } from '../solve';
 import { makeSolveInput } from './makeSolveInput';
 
 /** Forms whose fields carry kinds that no selected declaration contributes as a type. */
-const forms: readonly (readonly [string, Record<string, unknown>, unknown])[] =
+const forms: readonly (readonly [string, Record<string, unknown>, ModelValue])[] =
   [
     ['a const without a type', { const: true }, undefined],
     ['an enum without a type', { enum: [1, 2] }, 2],
