@@ -31,8 +31,9 @@ type TypeContribution = Pick<
  * Read the accepted types serialized by the engine's effective-schema intersection.
  * The effective schema also carries kinds the model does not count as type contributions: an unguarded
  * `oneOf`/`anyOf` alternative at the field contributes no type, and the field's own `const` or `enum` gives none
- * (literals inside an alternative stay type hints). When no selected declaration contributes a type, the field's
- * structure decides, with `null` added only by a contributing `nullable: true`.
+ * (literals inside an alternative stay type hints). When declarations are selected and none contributes a type,
+ * the field's structure decides, with `null` added only by a contributing `nullable: true`. A field with no selected
+ * declaration keeps its static types, which its retained source is read by.
  * @param template - Static type anchor for the field
  * @param effective - Immutable selected schema and conflict result
  * @param selected - Declarations selected for the field in this solution
@@ -46,7 +47,15 @@ export const readSelectedTypes = (
   if (effective.hasTypeConflict || typeof effective.schema === 'boolean')
     return readTemplateTypes(template);
   const { type, nullable } = effective.schema;
-  if (type === undefined || type === 'virtual' || !selected.some(givesType)) {
+  if (
+    selected.length === 0 &&
+    (type === undefined || type === 'virtual')
+  )
+    return readTemplateTypes(template);
+  if (
+    selected.length > 0 &&
+    (type === undefined || type === 'virtual' || !selected.some(givesType))
+  ) {
     const structural = readStructuralTypes(template);
     return selected.some(givesNull) && !structural.includes('null')
       ? [...structural, 'null']
