@@ -114,6 +114,11 @@ export interface FieldReading {
    * read through the layout of the selected kind rather than from the whole source.
    */
   readonly hasSplitLayout?: true;
+  /**
+   * Stored part of the selected layout before interpretation, present only beside `hasSplitLayout`; undefined when
+   * the selected layout stores nothing. A held value at a split address is judged as this stored part.
+   */
+  readonly layoutSource?: ModelValue;
   /** Selected declaration identities, including distinct entries with the same schema path. */
   readonly selectedDeclarationIds?: readonly number[];
   /** Each `oneOf` of which more than one branch gated inside itself contributes to this live field; absent otherwise. */

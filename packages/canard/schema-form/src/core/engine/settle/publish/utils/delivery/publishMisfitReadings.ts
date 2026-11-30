@@ -49,17 +49,16 @@ export function publishMisfitReadings<Self extends FieldNodeRecord<Self>>(
     // Only a virtual node lacks a JSON type, and it never misfits.
     if (schemaType === undefined || effective === undefined || !reading)
       continue;
-    // A split layout, a terminal value written in this member, and a stored null are judged on the reading; a held
-    // source under a changed type selection is judged as it is, since a narrowing reinterprets only the reading.
-    const usesSelectedReading =
-      reading.hasSplitLayout === true ||
-      (node.behavior.strategy === 'terminal' &&
-        (node.source === null || context.changedSource.has(node.path)));
-    const misfit = isMisfit(
-      usesSelectedReading ? node.__value__ : node.source,
-      effective,
-      node.isNullable,
-    );
+    // A value this member wrote is judged as interpreted and an empty item as empty; a held value is judged as stored,
+    // through the selected layout's stored part at a split address, since a narrowing reinterprets only the reading.
+    const judged =
+      context.changedSource.has(node.path) ||
+      (node.behavior.strategy === 'terminal' && node.source === null)
+        ? node.__value__
+        : reading.hasSplitLayout === true
+          ? reading.layoutSource
+          : node.source;
+    const misfit = isMisfit(judged, effective, node.isNullable);
     const isReloaded = isInPublishedLoad(context, node.path);
     const wasOn = !isReloaded && runtime.misfitPaths.has(node.path);
     if (misfit) runtime.misfitPaths.add(node.path);
