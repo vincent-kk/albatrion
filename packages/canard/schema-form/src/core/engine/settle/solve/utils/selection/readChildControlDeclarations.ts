@@ -34,10 +34,9 @@ export const readChildControlDeclarations = (
       ...controls
     } = schema.controls;
     const namesChild =
-      typeof name === 'string'
-        ? isPlainObject(schema.properties) &&
-          hasOwnProperty(schema.properties, name)
-        : schema.items !== undefined || schema.prefixItems !== undefined;
+      typeof name === 'string' &&
+      isPlainObject(schema.properties) &&
+      hasOwnProperty(schema.properties, name);
     if (scope === 'fragment' && namesChild && Object.keys(controls).length > 0)
       additions.push(
         childControlContribution(
