@@ -7,6 +7,7 @@ import type { AppliedWrite } from '../../types/writeStep';
 import type { StoreOverlay } from './StoreOverlay';
 import { EMPTY_FIELD_MEMORY } from './emptyFieldMemory';
 import { installRawSource } from './installRawSource';
+import { readCausalLineage } from './readCausalLineage';
 import { rebindSourceSubtree } from './rebindSourceSubtree';
 
 /**
@@ -16,6 +17,7 @@ import { rebindSourceSubtree } from './rebindSourceSubtree';
  * @param sources - Writable version to advance after Solve returns
  * @param memory - Working derived and interaction memories
  * @param lineage - Counts of the operation's occurrences
+ * @param inheritedLineage - Counts inherited when each lifetime was created
  * @param writes - Causes that supplied the previous step
  * @returns Slot bindings indexed only for the advances handed back by Solve
  */
@@ -25,6 +27,7 @@ export function establishSolve(
   sources: StoreOverlay<string, FieldSource>,
   memory: StoreOverlay<InstanceId, FieldMemory>,
   lineage: Map<InstanceId, LineageCounts>,
+  inheritedLineage: Map<InstanceId, LineageCounts>,
   writes: readonly AppliedWrite[],
 ): void {
   const created = new Map<InstanceId, FieldSource>();
@@ -56,14 +59,19 @@ export function establishSolve(
     created.set(source.instance, source);
     const inherited = new Map<string, number>();
     const causes = [
-      ...demands.map(({ instance }) => lineage.get(instance)),
+      ...demands.map((rule) =>
+        readCausalLineage(lineage, inheritedLineage, rule),
+      ),
       ...writeOrdinals.map((index) => writes[index]?.inheritedCounts),
     ];
     for (const counts of causes)
       for (const [declaration, count] of counts ?? [])
         if (count > (inherited.get(declaration) ?? 0))
           inherited.set(declaration, count);
-    if (inherited.size > 0) lineage.set(source.instance, inherited);
+    if (inherited.size > 0) {
+      lineage.set(source.instance, inherited);
+      inheritedLineage.set(source.instance, inherited);
+    }
   }
   for (const { instance, key, value } of result.derivedAdvance) {
     const previous = memory.get(instance) ?? EMPTY_FIELD_MEMORY;

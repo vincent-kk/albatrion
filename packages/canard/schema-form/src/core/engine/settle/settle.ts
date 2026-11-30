@@ -41,6 +41,7 @@ import { keepDefaultMark } from './utils/operation/keepDefaultMark';
 import { prepareComposedWrites } from './utils/operation/prepareComposedWrites';
 import { prepareOperation } from './utils/operation/prepareOperation';
 import { readBudgetParticipants } from './utils/operation/readBudgetParticipants';
+import { readCausalLineage } from './utils/operation/readCausalLineage';
 import { readDetachedOutcome } from './utils/operation/readDetachedOutcome';
 import { readInputAddress } from './utils/operation/readInputAddress';
 import { readRecordWriteTarget } from './utils/operation/readRecordWriteTarget';
@@ -318,6 +319,7 @@ export function settle(
         });
     }
   const lineage = new Map<InstanceId, LineageCounts>();
+  const inheritedLineage = new Map<InstanceId, LineageCounts>();
   const failures = new Map<string, FailedEvaluation>();
   const warnings: Extract<
     SettlementOutcome,
@@ -434,7 +436,15 @@ export function settle(
       diagnostic = result.diagnostic;
       break;
     }
-    establishSolve(state, result, sources, memory, lineage, writes);
+    establishSolve(
+      state,
+      result,
+      sources,
+      memory,
+      lineage,
+      inheritedLineage,
+      writes,
+    );
     current = result.view;
     nextInstance = result.nextInstance;
     previous = current;
@@ -475,11 +485,7 @@ export function settle(
     if (pending) {
       const { origin } = pending;
       const staged = new StoreOverlay(sources);
-      applyStepWrite(
-        { ...step, sources: staged },
-        pending,
-        lineage.get(origin.rule.instance) ?? new Map(),
-      );
+      applyStepWrite({ ...step, sources: staged }, pending, new Map());
       if (writes.length > 0) {
         budget = chargeLineage(lineage, [origin.rule]);
         if (budget) {
@@ -487,12 +493,15 @@ export function settle(
           break;
         }
         staged.flush((slot, source) => sources.set(slot, source));
-        const charged = lineage.get(origin.rule.instance);
-        if (charged)
-          writes = writes.map((write) => ({
-            ...write,
-            inheritedCounts: charged,
-          }));
+        const charged = readCausalLineage(
+          lineage,
+          inheritedLineage,
+          origin.rule,
+        );
+        writes = writes.map((write) => ({
+          ...write,
+          inheritedCounts: charged,
+        }));
         marks.add(origin.slot);
         keepDefaultMark(memory, origin.rule.instance);
         if (load) {
@@ -524,7 +533,12 @@ export function settle(
     const returned = layer.collectWrites(
       (invoke) => runGuardedCallback(state, invoke),
       (writes, rule, refusal) =>
-        applyFiringWrites(step, writes, lineage.get(rule.instance), refusal),
+        applyFiringWrites(
+          step,
+          writes,
+          readCausalLineage(lineage, inheritedLineage, rule),
+          refusal,
+        ),
     );
     for (const refusal of returned.refusedWrites ?? [])
       warnings.push({ kind: 'handlerWriteRefused', ...refusal });

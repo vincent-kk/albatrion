@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 
+import { catalogue } from '../../__tests__/step-reference/scene-comparison/catalogue';
 import { step } from '../../__tests__/step-reference/step';
 import type { Settlement, State } from '../../__tests__/step-reference/types';
 import { blueprint } from '../../blueprint';
@@ -151,4 +152,33 @@ it('refuses the fifty-first repeated handler before it is called', () => {
   expect(seen).toEqual(expectedCalls);
   expect(seen).toHaveLength(50);
   compareSettlementReading(state, actual, expected);
+});
+
+it('carries the firing allowance without the sibling default allowance', () => {
+  const entry = catalogue.find(
+    ({ scene }) =>
+      scene.id === 'requirements/item-trigger-default-that-moves-to-a-new-item',
+  );
+  if (!entry || typeof entry.scene.schema !== 'object')
+    throw Error('Expected the moving default and firing form');
+  const schema = entry.scene.schema;
+  const input = { kind: 'load' as const, value: entry.scene.load };
+  const write = { path: '/items', value: [{ v: 1 }] };
+  const state = createSettlementState(blueprint(schema), {
+    disableAutomaticWrites: false,
+    unsetOnInactive: false,
+  });
+  const initial = step(schema, undefined, input);
+  compareSettlementReading(
+    state,
+    settle(state, operationInput(input)),
+    initial,
+  );
+  const expected = step(schema, initial.state, write);
+  expect(expected.error?.kind).toBe('inject');
+  compareSettlementReading(
+    state,
+    settle(state, operationInput(write)),
+    expected,
+  );
 });
