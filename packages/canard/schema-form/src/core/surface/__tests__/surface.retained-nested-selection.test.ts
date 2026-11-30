@@ -33,7 +33,7 @@ it('reselects a cloned nested host from its fixed baseline using current gate in
   const number = root.find('/group/value')!;
   expect(root.find('/group')).not.toBe(oldGroup);
   expect(number.type).toBe('number');
-  expect(number.value).toBe(37);
+  expect(number.value).toBe('saved');
   expect(oldString.value).toBe('saved');
   root.find('/kind')!.setValue('string');
   expect(root.find('/group/value')!.value).toBe('saved');

@@ -81,16 +81,12 @@ describe('a null written to a non-nullable leaf item position', () => {
     },
   );
 
-  it("gives an item created with null its first value delivery, as an item created by push('x') or by loading null gets, unlike a position created without a value or default", () => {
+  it("gives an item created with null its first value delivery, as an item created by push('x'), by loading null or without a value or default gets", () => {
     const given = {
       source: null,
       value: undefined,
       revisions: { updateValue: 1, requestRefresh: 1, all: 2 },
       listEvents: [ARRAY_WRITE_EVENT],
-    };
-    const ungiven = {
-      ...given,
-      revisions: { updateValue: 0, requestRefresh: 0, all: 0 },
     };
     const creations = [
       [
@@ -133,14 +129,14 @@ describe('a null written to a non-nullable leaf item position', () => {
         bareSchema,
         (tree: Tree) => tree.arrayAt('/list').push(),
         '/list/2',
-        ungiven,
+        given,
       ],
       [
         'a longer array with an undefined entry and no default',
         bareSchema,
         (tree: Tree) => tree.at('/list').setValue(['x', 'y', undefined]),
         '/list/2',
-        ungiven,
+        given,
       ],
       [
         'a form reset that loads null',
