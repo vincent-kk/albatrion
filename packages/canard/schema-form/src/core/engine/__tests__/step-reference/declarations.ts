@@ -2,6 +2,7 @@ import { hasOwnProperty } from '@winglet/common-utils/lib';
 
 import { comparePosition } from './comparePosition';
 import { isTargetOverlay } from './compileSchema/targetOverlay';
+import { virtualMemberPatches } from './declarations/virtualMemberPatches';
 import { readAddress } from './readAddress';
 import type { Derived, Expression, Facets, Field } from './types';
 
@@ -64,24 +65,32 @@ export function declarations(fields: Field[]): Declaration[] {
   for (const field of fields) {
     const { template } = field;
     if (template.active) {
+      const members = virtualMemberPatches(field);
       result.push({
         kind: 'gate',
         field,
         order: template.active.order,
         condition: template.active.expression,
         branches: [
-          [{ field, facets: {}, isLive: true }],
+          [{ field, facets: {}, isLive: true }, ...members],
           [{ field, facets: {}, isLive: false }],
         ],
         reads: template.active.expression.paths.map((path) =>
           readAddress(field.path, path),
         ),
         rawConditionInputs: new Map(),
-        changes: [field],
+        changes: [
+          field,
+          ...members
+            .filter(({ facets }) => hasOwnProperty(facets, 'derived'))
+            .map(({ field }) => field),
+        ],
       });
     }
     if (template.base.derived)
       result.push(derive(field, template.base.derived));
+    for (const { derived } of template.virtualMemberFacets?.values() ?? [])
+      if (derived) result.push(derive(field, derived));
     for (const gate of template.gates) {
       const overlay = gate.branches[0][0];
       if (!overlay || overlay.target !== template || !isTargetOverlay(overlay))

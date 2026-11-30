@@ -36,6 +36,8 @@ export interface SchemaDeclaration {
   reference?: boolean;
   /** Shape hint from a disjunction without an explicit selector. */
   declarationOnly?: boolean;
+  /** Name of the sibling whose active condition selects these member controls. */
+  virtualGroupGate?: string;
   /**
    * The member's position in a virtual group that declares these controls. The group's
    * `derived` yields a tuple of this length and supplies element `index`; the group sits

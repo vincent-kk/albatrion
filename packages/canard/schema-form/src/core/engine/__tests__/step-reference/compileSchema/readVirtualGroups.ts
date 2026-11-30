@@ -2,6 +2,7 @@ import { hasOwnProperty } from '@winglet/common-utils/lib';
 
 import { OutsideReferenceError } from '../OutsideReferenceError';
 import { append } from '../append';
+import { compileExpression } from '../compileExpression';
 import { isRecord } from '../isRecord';
 import type { Schema } from '../types';
 import type { CompiledTemplate, SchemaDeclaration } from './compiledTemplate';
@@ -27,12 +28,14 @@ export interface VirtualGroup {
  * Validate and read source-less sibling views from an object's base declaration.
  * @param template - The owner, whose base schema is already fixed.
  * @param propertyNames - Real property names the owner's declarations admit.
+ * @param depth - Data depth of the owner, one above the group's condition host.
  * @returns Views in authored order, ranked after the owner's real children.
  * @throws OutsideReferenceError for an overlay group, an unknown key, a member that is not a real property, or a `default` that is not a tuple as long as the members.
  */
 export function readVirtualGroups(
   template: CompiledTemplate,
   propertyNames: readonly string[],
+  depth: number,
 ): VirtualGroup[] {
   const result: VirtualGroup[] = [];
   for (const declaration of template.declarations) {
@@ -74,15 +77,26 @@ export function readVirtualGroups(
         throw new OutsideReferenceError(
           'options.virtual.' + name + '.controls.default',
         );
+      const schemaPath = append(declaration.schemaPath + '/options/virtual', name);
       result.push({
         name,
         schema,
         members: fields,
         input: {
           schema: { controls: own },
-          schemaPath: append(declaration.schemaPath + '/options/virtual', name),
+          schemaPath,
           rank: [...declaration.rank, 0, propertyNames.length + result.length],
-          conditions: [],
+          conditions: hasOwnProperty(own, 'active')
+            ? [
+                {
+                  kind: 'active',
+                  schemaPath: append(append(schemaPath, 'controls'), 'active'),
+                  depth: depth + 1,
+                  expression: compileExpression(own.active, 'active'),
+                  appliesWhen: declaration.conditions,
+                },
+              ]
+            : [],
         },
         owner: declaration,
         memberControls: Object.fromEntries(

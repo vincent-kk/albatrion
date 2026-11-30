@@ -308,8 +308,15 @@ export function compileSchema(
     const groups = readVirtualGroups(
       template,
       [...properties.keys()].filter((key) => typeof key === 'string'),
+      depth,
     );
-    bindVirtualMembers(groups, properties, depth);
+    const virtualViews = groups.map(({ name, schema, members, input }) => {
+      const view = build([input], depth + 1, template);
+      view.schema = schema;
+      view.virtualMembers = members;
+      return { name, view };
+    });
+    bindVirtualMembers(groups, properties);
     for (const [key, inputs] of properties) {
       const child = build(
         inputs,
@@ -321,12 +328,8 @@ export function compileSchema(
       if (key === REPEATED_ITEM) template.items = child;
       else template.properties.set(key, child);
     }
-    for (const { name, schema, members, input } of groups) {
-      const view = build([input], depth + 1, template);
-      view.schema = schema;
-      view.virtualMembers = members;
+    for (const { name, view } of virtualViews)
       template.properties.set(name, view);
-    }
     if (tuple.size) {
       if (template.properties.size)
         throw new OutsideReferenceError('prefixItems');
@@ -397,6 +400,11 @@ export function compileSchema(
               !Object.keys(schema).some((name) => name !== 'controls')))
         )
           return;
+        if (entry.virtualGroupGate !== undefined) {
+          const members = (target.virtualMemberFacets ??= new Map());
+          members.set(entry.virtualGroupGate, facets);
+          return;
+        }
         const patch: TargetOverlay = {
           target,
           ownerClimb: depth - (conditions[0]?.depth ?? depth),

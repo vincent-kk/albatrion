@@ -17,6 +17,7 @@ export function bindWatches(root: Template): void {
     visited.add(template);
     const contributions = [
       template.base,
+      ...(template.virtualMemberFacets?.values() ?? []),
       ...template.gates.flatMap(({ branches }) =>
         branches
           .flat()

@@ -170,6 +170,8 @@ export interface Template {
   items?: Template;
   /** Selectors declared at the current host, applied in authored order. */
   gates: Gate[];
+  /** Member controls selected by the active condition of the named sibling group. */
+  virtualMemberFacets?: Map<string, Facets>;
 }
 
 /** Budget lineage inherited by slots created by a reaction. */
