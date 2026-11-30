@@ -187,9 +187,7 @@ export function readScene(
   ): void {
     if (failures.length === 0) return;
     const codes = failures.map((failure) =>
-      failure.kind === 'injectTarget'
-        ? failure.code
-        : FormErrorCode.ExpressionThrew,
+      'code' in failure ? failure.code : FormErrorCode.ExpressionThrew,
     );
     thrown.push(
       where +

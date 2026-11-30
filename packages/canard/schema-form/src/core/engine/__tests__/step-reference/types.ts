@@ -1,4 +1,4 @@
-import type { FormErrorCode } from '@/schema-form/errors';
+import type { FormErrorCode, SchemaFormError } from '@/schema-form/errors';
 
 import type { ConditionProvider } from './compileCondition';
 
@@ -414,6 +414,18 @@ export type DeclarationFailure = Member & {
         cause: string;
         /** Firing source and returned address carried in the public report. */
         details: { sourcePath: string; cause: string };
+      }
+    | {
+        /** Failure to write one handler entry to a virtual group. */
+        kind: 'injectVirtual';
+        /** Severity of the delivered report. */
+        level: 'error';
+        /** Code for a refused virtual tuple. */
+        code: typeof FormErrorCode.InvalidVirtualNodeValues;
+        /** Boundary at which the handler fired. */
+        origin: 'load' | 'write';
+        /** Shape error carrying the target, expected length and received value. */
+        cause: SchemaFormError;
       }
   );
 

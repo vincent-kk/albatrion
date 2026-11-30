@@ -10,6 +10,7 @@ import type { Projection } from './project';
 import { reactionCharge } from './reactionCharge';
 import { readProjection } from './readProjection';
 import { same } from './same';
+import { invalidVirtualWrite } from './settleInput/invalidVirtualWrite';
 import { templateAtPath } from './templateAtPath';
 import type { Emission } from './traceTypes';
 import type {
@@ -130,13 +131,14 @@ export function inject(
       continue;
     }
     const emissionStart = emissions.length;
+    let refused: DeclarationFailure | undefined;
     for (const [index, [address, input]] of entries(returned).entries()) {
       if (input === undefined) continue;
       const target = resolveInjectionAddress(field.path, address);
-      if (
-        !target ||
-        !templateAtPath(root.template, target.path, projection.readings)
-      ) {
+      const template =
+        target &&
+        templateAtPath(root.template, target.path, projection.readings);
+      if (!target || !template) {
         emissions.length = emissionStart;
         context.recordFailure?.({
           ...charge.member,
@@ -151,6 +153,24 @@ export function inject(
         });
         continue invoke;
       }
+      const error = invalidVirtualWrite(
+        target.path,
+        template.virtualMembers,
+        input,
+      );
+      if (error) {
+        refused = {
+          ...charge.member,
+          kind: 'injectVirtual',
+          level: 'error',
+          code: FormErrorCode.InvalidVirtualNodeValues,
+          origin: context.origin,
+          path: target.path,
+          schemaPath: handler.schemaPath,
+          cause: error,
+        };
+        continue;
+      }
       emissions.push({
         field,
         handler,
@@ -164,7 +184,8 @@ export function inject(
         },
       });
     }
-    context.clearFailure?.(charge.member.instance, handler.schemaPath);
+    if (refused) context.recordFailure?.(refused);
+    else context.clearFailure?.(charge.member.instance, handler.schemaPath);
   }
   return {
     writes: emissions
