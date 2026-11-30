@@ -46,7 +46,7 @@ export const applyEquation = (
     changed,
     fact: result.evaluation && {
       reportingDeclaration: rule.declaration,
-      pointer: rule.pointer,
+      pointer: rule.reportPointer,
       declaration: rule.expression.schemaPath,
       error: result.evaluation.error,
     },

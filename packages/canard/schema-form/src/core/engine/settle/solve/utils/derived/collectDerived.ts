@@ -41,6 +41,9 @@ export const collectDerived = (
         key,
         source,
         pointer,
+        reportPointer: declaration.tupleElement
+          ? (declaration.controlHost ?? pointer)
+          : pointer,
         declaration,
         expression,
         element: declaration.tupleElement,

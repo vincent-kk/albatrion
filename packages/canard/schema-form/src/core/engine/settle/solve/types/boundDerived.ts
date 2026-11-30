@@ -13,6 +13,8 @@ export interface BoundDerived {
   readonly source: FieldSource;
   /** Current pointer used to resolve relative reads. */
   readonly pointer: string;
+  /** Address a failure of this formula is reported at: the field, or the virtual group whose formula it is. */
+  readonly reportPointer: string;
   /** Authored contribution establishing the formula's order. */
   readonly declaration: PropertyDeclaration;
   /** Compiled expression and immutable authored identity. */

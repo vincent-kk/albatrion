@@ -99,7 +99,7 @@ export const evaluateDerived = (
           `Derive expression failed at ${key.declaration}`,
           {
             cause,
-            path: field.pointer,
+            path: rule.reportPointer,
             schemaPath: key.declaration,
           },
         ),
