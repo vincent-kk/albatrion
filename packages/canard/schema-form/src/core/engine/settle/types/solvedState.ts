@@ -57,6 +57,8 @@ export interface DepartureSettings {
   readonly declaration: DeclarationKey;
   /** Selected unset control, ready to evaluate against the preceding commit if needed. */
   readonly unsetOnInactive?: boolean | BlueprintExpression;
+  /** Pointer of the declaring host or owner its relative reads resolve from, when a fragment or `fields` entry wrote it. */
+  readonly unsetOnInactiveHost?: string;
   /** Selected replacement value or compiled resolver. */
   readonly inactiveValue?: ModelValue | InactiveValueResolver<ModelValue>;
   /** Authored replacement key when its selected contribution differs from the setting anchor. */

@@ -36,5 +36,8 @@ export const readDepartureSettings = (
         ? replacement
         : undefined,
     inactiveValueDeclaration: replace?.schemaPath,
+    ...(unset?.declaration.controlHost !== undefined && {
+      unsetOnInactiveHost: unset.declaration.controlHost,
+    }),
   };
 };

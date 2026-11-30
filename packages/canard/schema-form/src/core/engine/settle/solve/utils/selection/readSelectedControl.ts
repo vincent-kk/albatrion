@@ -6,11 +6,13 @@ import { appendSegment } from '@/schema-form/helpers/jsonPointer';
 import type { PropertyDeclaration } from '../../../../blueprint';
 
 /** A deciding authored control contribution, including explicit undefined. */
-export interface SelectedControl {
+export interface SelectedControl<
+  Declaration extends PropertyDeclaration = PropertyDeclaration,
+> {
   /** Authored location used for keys, expression lookup and diagnostics. */
   readonly schemaPath: string;
-  /** Contribution whose order supplies this control. */
-  readonly declaration: PropertyDeclaration;
+  /** Contribution whose order supplies this control, as the caller's selection typed it. */
+  readonly declaration: Declaration;
   /** Literal or original expression syntax. */
   readonly value: unknown;
 }
@@ -21,10 +23,12 @@ export interface SelectedControl {
  * @param name - Authored control key
  * @returns Last eligible contribution carrying the key
  */
-export const readSelectedControl = (
-  selected: readonly PropertyDeclaration[],
+export const readSelectedControl = <
+  Declaration extends PropertyDeclaration,
+>(
+  selected: readonly Declaration[],
   name: string,
-): SelectedControl | undefined => {
+): SelectedControl<Declaration> | undefined => {
   const structuralCount = selected.filter(
     ({ role }) => role === 'declaration',
   ).length;
