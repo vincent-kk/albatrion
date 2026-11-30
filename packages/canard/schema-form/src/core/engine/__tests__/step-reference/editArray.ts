@@ -54,8 +54,7 @@ export function editArray(
     );
     return previousCount;
   }
-  if (index < fixed)
-    throw new OutsideReferenceError('prefixItems: fixed position');
+  if (index < fixed) return undefined;
   const items = [...arraySlots(array.slot).values()].slice(0, previousCount);
   if (operation.kind === 'remove') items.splice(index, 1);
   else {

@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 
-import { OutsideReferenceError } from './OutsideReferenceError';
+import { tupleWithTemplatedTail } from './fixtures/tupleWithTemplatedTail';
 import { play } from './play';
 import { step } from './step';
 
@@ -87,17 +87,23 @@ it('preserves fixed identities and allows edits in the declared homogeneous tail
     expect(pushed.readings.get(path)?.instance).toBe(
       loaded.readings.get(path)?.instance,
     );
-  expect(() =>
-    step(schema, loaded.state, { kind: 'remove', path: '/tup', index: 0 }),
-  ).toThrow(new OutsideReferenceError('prefixItems: fixed position'));
-  expect(() =>
-    step(schema, loaded.state, {
-      kind: 'insert',
-      path: '/tup',
-      index: 1,
-      value: 8,
-    }),
-  ).toThrow(new OutsideReferenceError('prefixItems: fixed position'));
+  const removedPrefix = step(schema, loaded.state, {
+    kind: 'remove',
+    path: '/tup',
+    index: 0,
+  });
+  const insertedPrefix = step(schema, loaded.state, {
+    kind: 'insert',
+    path: '/tup',
+    index: 1,
+    value: 8,
+  });
+  for (const result of [removedPrefix, insertedPrefix]) {
+    expect(result.state).toEqual(loaded.state);
+    expect(result.readings).toEqual(loaded.readings);
+    expect(result.calls).toEqual([]);
+    expect(result.failures).toBeUndefined();
+  }
   const tail = step(schema, pushed.state, {
     kind: 'remove',
     path: '/tup',
@@ -107,6 +113,20 @@ it('preserves fixed identities and allows edits in the declared homogeneous tail
   expect(tail.readings.get('/tup/2')?.instance).toBe(
     pushed.readings.get('/tup/3')?.instance,
   );
+});
+
+it('ignores a fixed-position removal that would move a gate input out of a templated tuple prefix', () => {
+  const { schema, initial } = tupleWithTemplatedTail;
+  const loaded = play(schema, initial);
+  const removed = step(schema, loaded.state, {
+    kind: 'remove',
+    path: '/rows',
+    index: 0,
+  });
+  expect(removed.readings.get('')?.output).toEqual(initial);
+  expect(removed.state).toEqual(loaded.state);
+  expect(removed.readings).toEqual(loaded.readings);
+  expect(removed.calls).toEqual([]);
 });
 
 it('resets fixed positions by their address in the last load', () => {
