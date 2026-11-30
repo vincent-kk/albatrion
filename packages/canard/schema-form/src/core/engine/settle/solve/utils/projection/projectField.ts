@@ -2,37 +2,23 @@ import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
 import { isArray, isPlainObject } from '@winglet/common-utils/filter';
 import { hasOwnProperty } from '@winglet/common-utils/lib';
 
-import { appendSegment } from '@/schema-form/helpers/jsonPointer';
-
-import { mergeEffectiveSchema } from '../../../../blueprint';
-import type {
-  BlueprintChildEntry,
-  BlueprintNode,
-  SchemaTypeName,
-} from '../../../../blueprint';
+import type { BlueprintChildEntry, BlueprintNode } from '../../../../blueprint';
 import type { FieldPath } from '../../../types/address';
 import type { ModelValue } from '../../../types/modelData';
-import type { FieldSource } from '../../../types/sourceState';
-import type { FormulaOrigin } from '../../types/arrayProjection';
-import type { BoundDeclaration, GateFrame } from '../../types/boundDeclaration';
-import type { FoldProjection } from '../../types/foldProjection';
+import { readSplitContainerLayout } from '../../../utils/sources/readSplitContainerLayout';
 import type { ModelObject } from '../../types/modelObject';
 import type { ProjectedField } from '../../types/projectedField';
+import type { ProjectionParent } from '../../types/projectionParent';
 import type { ProjectionState } from '../../types/projectionState';
-import { readChildControlDeclarations } from '../selection/readChildControlDeclarations';
 import { readSelectedControl } from '../selection/readSelectedControl';
 import { readSelectedOptions } from '../selection/readSelectedOptions';
-import { readSelectedTypes } from '../selection/readSelectedTypes';
-import { readVirtualMemberDeclarations } from '../selection/readVirtualMemberDeclarations';
-import { selectDeclarations } from '../selection/selectDeclarations';
-import { readFieldSource } from '../source/readFieldSource';
 import { readFoldProjection } from '../source/readFoldProjection';
 import { readSelectedSourceValue } from '../source/readSelectedSourceValue';
-import { readSplitContainerLayout } from '../../../utils/sources/readSplitContainerLayout';
 import { wasSupplied } from '../source/wasSupplied';
 import { assembleArray } from './assembleArray';
 import { assembleObject } from './assembleObject';
 import { interpretFieldSource } from './interpretFieldSource';
+import { prepareFieldProjection } from './prepareFieldProjection';
 import { projectValue } from './projectValue';
 import { readArrayBindings } from './readArrayBindings';
 import { readRecursiveDemand } from './readRecursiveDemand';
@@ -48,80 +34,29 @@ import { bindProjectedSchema } from './utils/bindProjectedSchema';
  * @param parent - Owning source, current pointer and shape admission when present
  * @param supplied - Unsplit source carried by the parent
  * @param entry - Referring property binding when the template has edge-specific declaration data
+ * @param prepared - Bound selection when resolving a position before projecting it
  * @returns The field's local and published readings
  */
 export const projectField = (
   state: ProjectionState,
   template: BlueprintNode,
   path: FieldPath,
-  parent?: {
-    source: FieldSource;
-    pointer: string;
-    isLive: boolean;
-    origin?: FormulaOrigin;
-    fold?: FoldProjection;
-    usesFoldInput?: boolean;
-    ancestors: ReadonlySet<string>;
-    declarations: readonly BoundDeclaration[];
-    frame?: GateFrame;
-    requiredNames?: readonly unknown[];
-    rank: readonly number[];
-    host?: BlueprintNode;
-    /** The owner's virtual group edges, which declare controls for their members. */
-    groups?: readonly BlueprintChildEntry[];
-    /** Static types of an item position whose live folds share no kind; marks the conflict. */
-    conflictTypes?: readonly SchemaTypeName[];
-  },
+  parent?: ProjectionParent,
   supplied?: ModelValue,
   entry?: BlueprintChildEntry,
-): ProjectedField => {
-  const bound = readFieldSource(
-    state.input,
+  prepared = prepareFieldProjection(
+    state,
     template,
     path,
-    parent?.source,
+    parent,
     supplied,
-  );
-  const name = path.at(-1);
-  const pointer =
-    name === undefined ? '' : appendSegment(parent?.pointer ?? '', name);
-  const own = entry?.declarations ?? template.declarations;
-  const controls =
-    parent && name !== undefined
-      ? readChildControlDeclarations(
-          parent.declarations,
-          parent.pointer,
-          own,
-          name,
-        )
-      : EMPTY_ARRAY;
-  const frame: GateFrame = {
-    pointer,
-    addresses: new Set(own.map(({ path }) => path)),
     entry,
-    parent: parent?.frame,
-  };
-  const declarations = [
-    ...own.map((declaration) => ({ ...declaration, frame })),
-    // Controls an owner declares for this child carry the owner's gates, bound where the owner is.
-    ...controls.map((declaration) => ({
-      ...declaration,
-      frame: parent?.frame,
-    })),
-    ...(parent?.groups?.length && typeof name === 'string'
-      ? readVirtualMemberDeclarations(
-          parent.groups,
-          parent.pointer,
-          parent.frame,
-          own,
-          name,
-        )
-      : EMPTY_ARRAY),
-  ];
-  const selected = selectDeclarations(state, declarations, pointer);
-  const isLive =
-    (parent?.isLive ?? true) &&
-    selected.some(({ role }) => role === 'declaration');
+  ),
+): ProjectedField => {
+  const { bound, name, pointer, frame, declarations, selected, effective } =
+    prepared;
+  const isLive = parent?.position?.isLive ?? prepared.isLive;
+  const types = parent?.position?.types ?? prepared.types;
   const pendingInput = parent?.fold?.pendingInput;
   const source =
     isLive &&
@@ -130,17 +65,8 @@ export const projectField = (
     bound.instance === undefined
       ? { ...bound, instance: pendingInput.instance }
       : bound;
-  const effective = mergeEffectiveSchema(
-    template,
-    selected.map(({ id }) => id),
-    { mode: 'runtime' },
-    state.schemaMemo,
-  );
-  const types =
-    parent?.conflictTypes ?? readSelectedTypes(template, effective, selected);
   const requiredNames =
-    typeof effective.schema === 'object' &&
-    isArray(effective.schema.required)
+    typeof effective.schema === 'object' && isArray(effective.schema.required)
       ? effective.schema.required
       : undefined;
   const choices = readSelectedOptions(selected);
@@ -266,39 +192,55 @@ export const projectField = (
       const fold = origin
         ? undefined
         : readFoldProjection(state, source, position, entries, supplied);
-      const projectFold = (
-        index: number,
-        isFoldLive: boolean,
-        conflictTypes?: readonly SchemaTypeName[],
-      ) =>
-        projectField(
+      const itemPath = [...path, position];
+      const itemParent: ProjectionParent = {
+        source,
+        pointer,
+        isLive: isLive && isArrayBranch && position < admitted,
+        origin,
+        ancestors,
+        declarations,
+        frame,
+        fold,
+        usesFoldInput,
+        rank: [...rank, template.childEntries.length + position],
+      };
+      const input = fold ? fold.value : supplied;
+      const prepared = entries.map((entry) =>
+        prepareFieldProjection(
           state,
-          entries[index].node,
-          [...path, position],
-          {
-            source,
-            pointer,
-            isLive: isFoldLive,
-            origin,
-            ancestors,
-            declarations,
-            frame,
-            fold,
-            usesFoldInput,
-            rank: [...rank, template.childEntries.length + position],
-            conflictTypes,
-          },
-          fold ? fold.value : supplied,
-          entries[index],
-        );
-      const isPositionLive = isLive && isArrayBranch && position < admitted;
-      children.push(
-        ...resolvePositionFolds(
-          entries.map((_, index) => projectFold(index, isPositionLive)),
-          fold,
-          (index, types) => projectFold(index, types !== undefined, types),
+          entry.node,
+          itemPath,
+          itemParent,
+          input,
+          entry,
         ),
       );
+      const choice = resolvePositionFolds(prepared, fold);
+      for (let index = 0; index < entries.length; index++) {
+        const entry = entries[index];
+        children.push(
+          projectField(
+            state,
+            entry.node,
+            itemPath,
+            choice
+              ? {
+                  ...itemParent,
+                  position: {
+                    isLive: index === choice.index,
+                    types: index === choice.index ? choice.types : undefined,
+                    hasTypeConflict:
+                      index === choice.index && choice.hasTypeConflict,
+                  },
+                }
+              : itemParent,
+            input,
+            entry,
+            prepared[index],
+          ),
+        );
+      }
     }
   }
   const value = isObjectBranch
@@ -333,7 +275,7 @@ export const projectField = (
     source,
     types,
     hasTypeConflict:
-      parent?.conflictTypes !== undefined || effective.hasTypeConflict,
+      parent?.position?.hasTypeConflict === true || prepared.hasTypeConflict,
     raw,
     readsInstalledObject: raw === held && !parent?.fold && isPlainObject(raw),
     hasSplitLayout,

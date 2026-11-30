@@ -1,43 +1,45 @@
-import type { SchemaTypeName } from '../../../../blueprint';
+import { foldAllowedTypes } from '../../../../utils/nodeIdentity/foldAllowedTypes';
 import type { FoldProjection } from '../../types/foldProjection';
-import type { ProjectedField } from '../../types/projectedField';
 import { accumulateSelectedTypes } from '../selection/accumulateSelectedTypes';
 import { readStructuralTypes } from '../selection/readStructuralTypes';
+import type { prepareFieldProjection } from './prepareFieldProjection';
 
 /**
- * Publish an array position whose live item-kind folds share no kind as one conflicting field.
- * The position's type list is the accumulation over its live folds (`MODEL.md` Selection and
- * facets); an empty one selects no fold, so the fold holding the position's source stays its
- * only live fold, read under its static type, and the other folds leave the position.
- * @param folds - Projections of every item-kind fold of one position, in authored order
+ * Resolve a position's intersection before any candidate interprets a source or composes children.
+ * @param folds - Local declaration selections of the position's authored candidates
  * @param fold - The position's held source and the fold providing it
- * @param reproject - Project fold `index` again: live under `types`, or not live without them
- * @returns The position's projections, unchanged unless their live folds conflict
+ * @returns The single reading and types when multiple folds contribute, if a matching fold or holder exists
  */
 export const resolvePositionFolds = (
-  folds: readonly ProjectedField[],
+  folds: readonly ReturnType<typeof prepareFieldProjection>[],
   fold: FoldProjection | undefined,
-  reproject: (
-    index: number,
-    types?: readonly SchemaTypeName[],
-  ) => ProjectedField,
-): readonly ProjectedField[] => {
+) => {
   const live = folds.filter(({ isLive }) => isLive);
-  if (live.length < 2) return folds;
-  const position = live.reduce<ReturnType<typeof accumulateSelectedTypes> | undefined>(
-    accumulateSelectedTypes,
-    undefined,
-  );
+  if (live.length < 2) return undefined;
+  const position = live
+    .slice(1)
+    .reduce(
+      accumulateSelectedTypes,
+      accumulateSelectedTypes(undefined, live[0]),
+    );
   const holder = fold?.slot ?? fold?.pendingInput?.slot;
+  if (!position.hasTypeConflict) {
+    const kind = foldAllowedTypes(position.types);
+    const index = folds.findIndex(
+      ({ template }) => foldAllowedTypes(template.schemaType) === kind,
+    );
+    if (index >= 0) return { index, ...position };
+  }
   const kept = folds.findIndex(
-    ({ isLive, source }) => isLive && source.slot === holder,
+    ({ isLive, bound }) => isLive && bound.slot === holder,
   );
-  if (!position?.hasTypeConflict || kept < 0) return folds;
-  return folds.map((field, index) =>
-    index === kept
-      ? reproject(index, readStructuralTypes(field.template))
-      : field.isLive
-        ? reproject(index)
-        : field,
-  );
+  if (kept >= 0)
+    return {
+      index: kept,
+      types: position.hasTypeConflict
+        ? readStructuralTypes(folds[kept].template)
+        : position.types,
+      hasTypeConflict: position.hasTypeConflict,
+    };
+  return undefined;
 };
