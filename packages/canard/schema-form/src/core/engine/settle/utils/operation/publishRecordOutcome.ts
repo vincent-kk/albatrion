@@ -4,12 +4,16 @@ import { FieldNodeState } from '../../../types/state';
 import { FieldNodeWriteKind } from '../../../types/value';
 import type { SettlementInput, SettlementOutcome } from '../../types/operation';
 import type { PublishedReadings } from '../../types/solvedState';
+import type { WriteRange } from '../../types/writeRange';
 import { publishCommitDelivery } from '../commit/publishCommitDelivery';
 import { publishStateKeys } from '../compute/publishStateKeys';
+import { alignArraySnapshotSlots } from '../loadValues/alignArraySnapshotSlots';
+import { clearSubtreeState } from '../reset/clearSubtreeState';
 import { getSettlementScratch } from '../scratch/getSettlementScratch';
 import { releaseSettlementScratch } from '../scratch/releaseSettlementScratch';
 import type { SettlementRecord } from './SettlementRecord';
 import { createRecordDelivery } from './createRecordDelivery';
+import { isModelValue } from './isModelValue';
 import { operationOptions } from './operationOptions';
 import { publishInactiveRecords } from './publishInactiveRecords';
 import { publishRecordReadings } from './publishRecordReadings';
@@ -23,6 +27,7 @@ import { recordOperationReports } from './recordOperationReports';
  * @param outcome - Completed operation with reports owned by the active chain
  * @param kind - Origin of the public entry
  * @param input - Original operation, including its delivery flags
+ * @param coverage - Original caller coverage for a composed layer
  */
 export function publishRecordOutcome<Self extends FieldNodeRecord<Self>>(
   node: Self,
@@ -31,6 +36,7 @@ export function publishRecordOutcome<Self extends FieldNodeRecord<Self>>(
   outcome: Extract<SettlementOutcome, { kind: 'settled' }>,
   kind: FieldNodeWriteKind,
   input: SettlementInput,
+  coverage?: readonly WriteRange[],
 ): void {
   if (outcome.published === previous && !outcome.reports.length) return;
   const runtime = node.rootNode.runtime;
@@ -45,15 +51,30 @@ export function publishRecordOutcome<Self extends FieldNodeRecord<Self>>(
     );
     if (input.kind === 'context') delivery.entryApi = 'setContext';
     if (kind === FieldNodeWriteKind.Load) delivery.loadScope = node;
+    delivery.writeOrigins = coverage;
+    if (outcome.checkpoint !== 'callerOnly') {
+      if (input.kind === 'reset') clearSubtreeState(node);
+      if (input.kind === 'load' && input.scope === 'formReset')
+        clearSubtreeState(node, true);
+    }
     const records = publishRecordReadings(
       state,
       previous,
       outcome.published,
       delivery,
+      input.kind === 'load',
     );
     publishInactiveRecords(state, outcome.published, records);
     runtime.context = state.context;
     runtime.loadSnapshot = state.loadSnapshot;
+    if (
+      delivery.arrayCounts.size > 0 &&
+      (input.kind === 'write' || input.kind === 'update')
+    ) {
+      alignArraySnapshotSlots([...delivery.arrayCounts.keys()]);
+      if (isModelValue(runtime.loadSnapshot))
+        state.loadSnapshot = runtime.loadSnapshot;
+    }
     for (const instance of outcome.clearedInteractions) {
       const cleared = records.get(instance);
       if (!cleared) continue;

@@ -2,6 +2,7 @@ import type { FieldNodeRecord } from '../../../record';
 import type { FieldNodeWriteKind } from '../../../types/value';
 import type { SettlementInput, SettlementOutcome } from '../../types/operation';
 import type { SettlementState } from '../../types/settlementState';
+import type { WriteRange } from '../../types/writeRange';
 import { attachRecordSettlement } from './attachRecordSettlement';
 import { publishRecordOutcome } from './publishRecordOutcome';
 import { syncRecordInteraction } from './syncRecordInteraction';
@@ -12,6 +13,7 @@ import { syncRecordInteraction } from './syncRecordInteraction';
  * @param input - Value, shape or load request for the root operation
  * @param kind - Caller origin carried by delivery
  * @param execute - Settlement entry selected by the root
+ * @param coverage - Composed caller layer's delivery origins, when present
  * @returns Synchronous outcome before the edge drains its chain
  */
 export function runRecordOperation<Self extends FieldNodeRecord<Self>>(
@@ -22,6 +24,7 @@ export function runRecordOperation<Self extends FieldNodeRecord<Self>>(
     state: SettlementState,
     input: SettlementInput,
   ) => SettlementOutcome,
+  coverage?: readonly WriteRange[],
 ): SettlementOutcome {
   const root = node.rootNode;
   const record = attachRecordSettlement(root, execute, input.kind === 'load');
@@ -30,6 +33,14 @@ export function runRecordOperation<Self extends FieldNodeRecord<Self>>(
   const previous = state.diagnostic ?? state.baseline;
   const outcome = execute(state, input);
   if (outcome.kind === 'settled')
-    publishRecordOutcome(node, record, previous, outcome, kind, input);
+    publishRecordOutcome(
+      node,
+      record,
+      previous,
+      outcome,
+      kind,
+      input,
+      coverage,
+    );
   return outcome;
 }

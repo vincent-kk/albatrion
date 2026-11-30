@@ -1,6 +1,9 @@
 import { joinPointer } from '@/schema-form/helpers/jsonPointer';
 
-import { updateFieldNodeNameAndPath } from '../../../record';
+import {
+  captureFieldNodeChange,
+  updateFieldNodeNameAndPath,
+} from '../../../record';
 import type { FieldNodeRecord } from '../../../record';
 import type { InstanceId } from '../../types/address';
 import type { SettlementContext } from '../../types/settlement';
@@ -19,6 +22,7 @@ import { recordBinding } from './recordBinding';
  * @param previous - Previous live lifetimes used to retain public references
  * @param published - Readings of the checkpoint selected at this boundary
  * @param context - Synchronous edge workspace holding the previous public readings
+ * @param isWholeLoad - Bind the reused public shape by place after the load creates fresh lifetimes
  * @returns Surviving public records for interaction delivery
  */
 export function publishRecordReadings<Self extends FieldNodeRecord<Self>>(
@@ -26,15 +30,29 @@ export function publishRecordReadings<Self extends FieldNodeRecord<Self>>(
   previous: PublishedReadings,
   published: PublishedReadings,
   context: SettlementContext<Self>,
+  isWholeLoad = false,
 ): ReadonlyMap<InstanceId, Self> {
   const { root } = context;
   const prior = indexLiveRecords(root);
   const survivors = new Map<InstanceId, Self>();
   const children = new Map<Self, Self[]>();
+  const replacements = isWholeLoad
+    ? new Map(
+        [...published.fields.values()].map(({ slot, instance }) => [
+          slot,
+          instance,
+        ]),
+      )
+    : undefined;
   for (const [instance, field] of previous.fields) {
     const node = prior.get(joinPointer(field.path.map(String)));
     if (!node) continue;
-    if (published.fields.has(instance)) survivors.set(instance, node);
+    const next = replacements
+      ? replacements.get(field.slot)
+      : published.fields.has(instance)
+        ? instance
+        : undefined;
+    if (next !== undefined) survivors.set(next, node);
     else if (node !== root) {
       detachPerishedNode(node, context);
       context.exitedNodes.add(node);
@@ -88,5 +106,20 @@ export function publishRecordReadings<Self extends FieldNodeRecord<Self>>(
       });
       publishRecordChildren(node, members, context);
     }
+  if (published.fields.size === 0) {
+    root.isActive = captureFieldNodeChange(root, 'isActive', false);
+    root.__value__ = captureFieldNodeChange(
+      root,
+      '__value__',
+      published.output,
+    );
+    root.__outputValue__ = captureFieldNodeChange(
+      root,
+      '__outputValue__',
+      published.output,
+    );
+    publishRecordChildren(root, [], context);
+    context.changedNodes.add(root);
+  }
   return survivors;
 }

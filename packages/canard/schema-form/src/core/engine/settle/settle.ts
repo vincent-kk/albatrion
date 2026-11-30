@@ -8,6 +8,7 @@ import { joinPointer } from '@/schema-form/helpers/jsonPointer';
 import type { ArrayOperation, FieldNodeRecord } from '../record';
 import { FieldNodeWriteKind, WriteOption } from '../types/value';
 import { sameValue } from '../utils/compute/sameValue';
+import type { StorageTarget } from '../utils/paths/resolveStorageTargets';
 import { commit } from './commit';
 import { prepareMountInput } from './loadFieldNodeAtMount';
 import { collectInjects, selectDefault } from './react';
@@ -21,8 +22,10 @@ import type { SettlementState } from './types/settlementState';
 import type { LineageCounts } from './types/solve';
 import type { SolvedView } from './types/solvedState';
 import type { FieldSource, LoadProtection } from './types/sourceState';
+import type { WriteRange } from './types/writeRange';
 import type { AppliedWrite, WriteStep } from './types/writeStep';
 import { assertVirtualWriteShape } from './utils/input/assertVirtualWriteShape';
+import { composeBatchValue } from './utils/input/composeBatchValue';
 import { MapKeys } from './utils/operation/MapKeys';
 import { StoreOverlay } from './utils/operation/StoreOverlay';
 import { applyFiringWrites } from './utils/operation/applyFiringWrites';
@@ -35,6 +38,7 @@ import { isAutomaticDisabled } from './utils/operation/isAutomaticDisabled';
 import { isLoadScope } from './utils/operation/isLoadScope';
 import { isModelData } from './utils/operation/isModelData';
 import { keepDefaultMark } from './utils/operation/keepDefaultMark';
+import { prepareComposedWrites } from './utils/operation/prepareComposedWrites';
 import { prepareOperation } from './utils/operation/prepareOperation';
 import { readDetachedOutcome } from './utils/operation/readDetachedOutcome';
 import { readInputAddress } from './utils/operation/readInputAddress';
@@ -46,18 +50,6 @@ import { runRecordOperation } from './utils/operation/runRecordOperation';
 import { sourceSlot } from './utils/operation/sourceSlot';
 import { SUPPLIED_RECURSIVE_DEPTH } from './utils/operation/suppliedRecursiveDepth';
 import { readArrayLength } from './utils/structure/readArrayLength';
-
-/** Select the route for writes outside a pending batch. */
-const settleValueEntry = settle;
-
-/** Select the route for array membership and positional edits. */
-const settleArrayEntry = settle;
-
-/** Select the route for a change to the form context. */
-const settleContextEntry = settle;
-
-/** Select the route for the caller's first load of a mount. */
-const settleMountEntry = settle;
 
 /**
  * Apply one value or updater from the public record boundary.
@@ -89,7 +81,7 @@ export function settleFieldNodeValue<Self extends FieldNodeRecord<Self>>(
           kind: 'write',
           write: callerWrite(target, validate(input), option),
         };
-  runRecordOperation(node, normalized, kind, settleValueEntry);
+  runRecordOperation(node, normalized, kind, settle);
 }
 
 /**
@@ -118,7 +110,7 @@ export function settleFieldNodeItems<Self extends FieldNodeRecord<Self>>(
       option: WriteOption.Overwrite,
     },
     FieldNodeWriteKind.CallerReplace,
-    settleArrayEntry,
+    settle,
   );
   if (outcome.kind !== 'settled') return;
   if (returnsLength) return readArrayLength(node);
@@ -145,7 +137,7 @@ export function settleFieldNodeContext<Self extends FieldNodeRecord<Self>>(
     root,
     { kind: 'context', context, option: WriteOption.Overwrite },
     FieldNodeWriteKind.Automatic,
-    settleContextEntry,
+    settle,
   );
 }
 
@@ -165,7 +157,117 @@ export function settleFieldNodeMount<Self extends FieldNodeRecord<Self>>(
     root,
     prepareMountInput(value, option),
     FieldNodeWriteKind.Load,
-    settleMountEntry,
+    settle,
+  );
+}
+
+/**
+ * Reset the form from a replacement load snapshot.
+ * @param root - Mounted form receiving a new load baseline
+ * @param value - Replacement input before interpretation
+ * @param option - Automatic-write mode of this load
+ */
+export function settleFieldNodeFormReset<Self extends FieldNodeRecord<Self>>(
+  root: Self,
+  value: unknown,
+  option: WriteOption,
+): void {
+  root.runtime.diagnostics = { status: 'stable' };
+  runRecordOperation(
+    root,
+    { kind: 'load', scope: 'formReset', value, option },
+    FieldNodeWriteKind.Load,
+    settle,
+  );
+}
+
+/**
+ * Reset a live subtree from the aligned load snapshot.
+ * @param node - Scope selected by the public reset boundary
+ * @param option - Automatic-write mode of this scoped load
+ */
+export function settleFieldNodeSubtreeReset<Self extends FieldNodeRecord<Self>>(
+  node: Self,
+  option: WriteOption,
+): void {
+  if (node.isDetached) return;
+  runRecordOperation(
+    node,
+    { kind: 'reset', target: readRecordWriteTarget(node.path), option },
+    FieldNodeWriteKind.Load,
+    settle,
+  );
+}
+
+/**
+ * Apply the caller layer already composed by the batch boundary.
+ * @param node - Single target or root that owns the combined layer
+ * @param value - Caller input after applying the batch's marks
+ * @param kind - Kind used for public transport
+ * @param option - Combined flags for this composition
+ * @param source - Original binding origin when unanimous
+ * @param coverage - Physical and logical decisions recorded while composing
+ * @param virtualTargets - Members admitted when a single virtual input was marked
+ * @param markRanges - Per-mark range sink during a reset barrier
+ */
+export function settleFieldNodeBatch<Self extends FieldNodeRecord<Self>>(
+  node: Self,
+  value: unknown,
+  kind: FieldNodeWriteKind,
+  option: WriteOption,
+  source?: FieldNodeWriteKind,
+  coverage?: readonly WriteRange[],
+  virtualTargets?: readonly StorageTarget<Self>[],
+  markRanges?: WriteRange[][],
+): void {
+  if (kind === FieldNodeWriteKind.Load && node === node.rootNode) {
+    settleFieldNodeMount(node, value, option);
+    return;
+  }
+  let ranges = coverage;
+  const members = virtualTargets?.map(({ path, index }) =>
+    callerWrite(
+      readRecordWriteTarget(path),
+      isArray(value) ? value[index] : undefined,
+      option,
+    ),
+  );
+  if (markRanges || virtualTargets) {
+    const direct: WriteRange[] = [];
+    composeBatchValue(
+      node.rootNode,
+      [
+        {
+          node,
+          value,
+          option,
+          source:
+            source === FieldNodeWriteKind.Input ||
+            source === FieldNodeWriteKind.Automatic
+              ? source
+              : undefined,
+          virtualTargets,
+        },
+      ],
+      undefined,
+      direct,
+      undefined,
+      'direct',
+    );
+    markRanges?.push(direct);
+    if (virtualTargets) ranges = direct;
+  }
+  runRecordOperation(
+    node,
+    {
+      kind: 'write',
+      write: callerWrite(readRecordWriteTarget(node.path), value, option),
+      composed:
+        members ?? (coverage && prepareComposedWrites(value, coverage, option)),
+    },
+    source ?? kind,
+    settle,
+    ranges,
   );
 }
 
@@ -203,7 +305,7 @@ export function settle(
   );
   const callerSources = prepared.sources;
   const callerMemory = new StoreOverlay(state.memory);
-  const startingInstance = input.kind === 'load' ? 0 : state.nextInstance;
+  const startingInstance = state.nextInstance;
   if (input.kind === 'load')
     for (const key of state.memory.keys()) callerMemory.set(key, undefined);
   if (input.kind === 'reset' && prepared.load)
@@ -214,6 +316,8 @@ export function settle(
           ...previous,
           derivedKey: undefined,
           hasTakenDefault: undefined,
+          isEdited: false,
+          isTouched: false,
         });
     }
   const lineage = new Map<InstanceId, LineageCounts>();

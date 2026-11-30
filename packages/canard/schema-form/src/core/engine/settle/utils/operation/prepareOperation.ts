@@ -42,7 +42,8 @@ export function prepareOperation(
     loadSnapshot: state.loadSnapshot,
     writes: [],
   };
-  if (input.kind === 'write') return { ...plan, writes: [input.write] };
+  if (input.kind === 'write')
+    return { ...plan, writes: input.composed ?? [input.write] };
   if (input.kind === 'context') return plan;
   if (input.kind === 'array')
     return {

@@ -3,7 +3,7 @@ import type { FieldNodeRecord } from '../../../record';
 import {
   composeBatchValue,
   isMergeWrite,
-  writeFieldNode,
+  settleFieldNodeBatch,
 } from '../../../settle';
 import type { WriteRange } from '../../../settle';
 import { FieldNodeWriteKind } from '../../../types/value';
@@ -39,7 +39,7 @@ export const flushBatchWrites = <Self extends FieldNodeRecord<Self>>(
       )
     ) {
       for (const write of writes) {
-        writeFieldNode(
+        settleFieldNodeBatch(
           write.node,
           write.value,
           isMergeWrite(write.option)
@@ -47,7 +47,6 @@ export const flushBatchWrites = <Self extends FieldNodeRecord<Self>>(
             : FieldNodeWriteKind.CallerReplace,
           write.option,
           write.source,
-          undefined,
           undefined,
           write.virtualTargets,
           markRanges,
@@ -69,7 +68,7 @@ export const flushBatchWrites = <Self extends FieldNodeRecord<Self>>(
       writes.every((write) => write.source === firstSource)
         ? firstSource
         : undefined;
-    writeFieldNode(
+    settleFieldNodeBatch(
       target,
       value,
       source === FieldNodeWriteKind.Automatic
@@ -80,7 +79,6 @@ export const flushBatchWrites = <Self extends FieldNodeRecord<Self>>(
       option,
       source,
       ranges,
-      undefined,
       single ? writes[0].virtualTargets : undefined,
       single ? markRanges : undefined,
     );
