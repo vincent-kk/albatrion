@@ -2,7 +2,6 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { createDispatchTree } from '@/schema-form/core/engine/__tests__/fixtures/createDispatchTree';
 import { WriteOption } from '@/schema-form/core/engine/types/value';
-import { FormErrorCode, SchemaFormError } from '@/schema-form/errors';
 
 import { adoptFieldNodeChain } from '../utils/chain/adoptFieldNodeChain';
 import { dispatchBatch } from '../utils/entry/dispatchBatch';
@@ -142,26 +141,24 @@ describe('batch flush failures', () => {
     expectFailedFlush(tree, error);
   });
 
-  it('bundles the callback failure before the flush failure and reports each once', () => {
+  it('fails a member at its call before the callback reaches its own throw and reports that failure once', () => {
     const tree = setup();
     const callback = new Error('callback');
     const flush = new Error('flush');
     let failure: unknown;
+    let isCallbackThrowReached = false;
     try {
       dispatchBatch(tree.root, () => {
         dispatchSetValue(tree.a, ownKeysFailure(flush), WriteOption.Merge);
+        isCallbackThrowReached = true;
         throw callback;
       });
     } catch (error) {
       failure = error;
     }
-    expect(failure).toBeInstanceOf(SchemaFormError);
-    if (!(failure instanceof SchemaFormError))
-      throw new Error('Expected bundle');
-    expect(failure.code).toBe(FormErrorCode.MultipleErrors);
-    expect(failure.details.errors).toEqual([callback, flush]);
+    expect(failure).toBe(flush);
+    expect(isCallbackThrowReached).toBe(false);
     expect(tree.report.mock.calls.map(([record]) => record.error)).toEqual([
-      callback,
       flush,
     ]);
     expect(tree.runtime.entryDepth).toBe(0);

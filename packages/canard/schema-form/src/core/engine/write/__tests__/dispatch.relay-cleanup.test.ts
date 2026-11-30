@@ -35,7 +35,7 @@ describe('relay cleanup across immediate commits and failed flushes', () => {
     expect(runtime.inputRelays).toBeUndefined();
   });
 
-  it('clears an outer flush rejected before commit after the caller mutates a marked virtual tuple', () => {
+  it('commits a relayed virtual tuple at its call so a later caller mutation leaves the committed value unchanged', () => {
     const { root, runtime } = createDispatchTree({
       type: 'object',
       properties: { a: { type: 'string' }, b: { type: 'string' } },
@@ -45,23 +45,22 @@ describe('relay cleanup across immediate commits and failed flushes', () => {
     const pair = getDispatchChild(root, 'pair');
     const emitted = ['x', 'y'];
     const before = runtime.commitNumber;
-    expect(() =>
-      dispatchBatch(root, () => {
-        dispatchRelayInput(pair, emitted, WriteOption.Overwrite, (value) =>
-          dispatchSetValue(pair, value),
-        );
-        emitted.pop();
-      }),
-    ).toThrow('Invalid virtual node values at /pair');
-    expect(runtime.commitNumber).toBe(before);
+    dispatchBatch(root, () => {
+      dispatchRelayInput(pair, emitted, WriteOption.Overwrite, (value) =>
+        dispatchSetValue(pair, value),
+      );
+      emitted.pop();
+    });
+    expect(emitted).toEqual(['x']);
+    expect(runtime.commitNumber).toBe(before + 1);
     expect(runtime.inputRelays).toBeUndefined();
-    expect(root.__value__).toEqual({ a: 'old', b: 'old' });
+    expect(root.__value__).toEqual({ a: 'x', b: 'y' });
     const child = getDispatchChild(root, 'a');
     const refresh = readFieldNodeRevision(
       child,
       FieldNodeEventType.RequestRefresh,
     );
-    dispatchSetValue(pair, ['x', 'y']);
+    dispatchSetValue(pair, ['p', 'q']);
     expect(
       readFieldNodeRevision(child, FieldNodeEventType.RequestRefresh),
     ).toBe(refresh + 1);
