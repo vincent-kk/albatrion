@@ -104,7 +104,7 @@ describe('round7 dispatch and notification ports', () => {
     expect(injectionBatch().outputValue).toEqual({ src: 'x', tgt: 'f(x)' });
   });
 
-  it('r7-port.mjs:129 E4 requests validation once after listener write-back', () => {
+  it('r7-port.mjs:129 E4 skips validation when listener feedback restores the output', () => {
     const { root, runtime } = makeFieldNodeTree({
       type: 'object',
       properties: {
@@ -127,7 +127,7 @@ describe('round7 dispatch and notification ports', () => {
       changes,
       (Reflect.get(runtime, 'validationStamp') ?? 0) - before,
       root.outputValue,
-    ]).toEqual([1, 1, { a: 'orig' }]);
+    ]).toEqual([0, 0, { a: 'orig' }]);
     const batched = makeFieldNodeTree({
       type: 'object',
       properties: {
