@@ -54,6 +54,7 @@ export const collectSolvedView = (
     canAllocate: boolean;
   }[] = [{ field: root, inheritedDemands: [], canAllocate: true }];
   const charged = new Set<string>();
+  const boundUnboundSlots = new Set<string>();
   let nextInstance = input.nextInstance;
   while (pending.length > 0) {
     const current = pending.pop();
@@ -109,6 +110,16 @@ export const collectSolvedView = (
             isWithinPath(write.path, source.path) ? [write.writeOrdinal] : [],
           ),
         },
+      });
+    }
+    const unbound = field.fold?.unbound;
+    if (field.isLive && unbound && !boundUnboundSlots.has(unbound.slot)) {
+      boundUnboundSlots.add(unbound.slot);
+      lineageAdvances.push({
+        kind: 'bound',
+        fromSlot: unbound.slot,
+        toSlot: source.slot,
+        instance,
       });
     }
     let attachments: ReturnType<typeof collectAttachments> | undefined;

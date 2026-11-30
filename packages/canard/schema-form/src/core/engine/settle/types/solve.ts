@@ -59,6 +59,16 @@ export type SolveResult = Readonly<{
               readonly instance: CreatedInstance;
             }
           | {
+              /** The selected item fold adopts a supplied position's unbound source. */
+              readonly kind: 'bound';
+              /** Slot holding the input before selection, even if it already is the selected slot. */
+              readonly fromSlot: string;
+              /** Selected binding which will own this position's source. */
+              readonly toSlot: string;
+              /** Identity retained from the provisional source or allocated by this solve. */
+              readonly instance: InstanceId;
+            }
+          | {
               /** Allowance consumed by declaration-demanded recursive materialization. */
               readonly kind: 'charged';
               /** Occurrence and authored declaration whose lineage is charged. */
