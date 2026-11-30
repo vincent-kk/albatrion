@@ -1,0 +1,308 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`array verbs at the tail of a root array > appends nested items, retaining prefix paths and filling only new descendants 1`] = `
+{
+  "delivered": [],
+  "departed": [
+    [
+      false,
+      undefined,
+      undefined,
+    ],
+  ],
+  "reference": {
+    "compared": 2,
+    "outside": undefined,
+  },
+  "result": 2,
+}
+`;
+
+exports[`array verbs at the tail of a root array > captures identical detached reads for a removed item that watches and has a load snapshot 1`] = `
+{
+  "delivered": [],
+  "departed": [
+    [
+      false,
+      undefined,
+      undefined,
+    ],
+    [
+      true,
+      {
+        "defaultValue": {
+          "n": 3,
+          "w": 4,
+        },
+        "errors": [],
+        "isDisabled": false,
+        "isMisfit": false,
+        "isReadOnly": false,
+        "isVisible": true,
+        "misfits": [],
+        "unboundErrors": [],
+      },
+      [],
+    ],
+  ],
+  "reference": {
+    "compared": 2,
+    "outside": undefined,
+  },
+  "result": {
+    "n": 3,
+    "w": 4,
+  },
+}
+`;
+
+exports[`array verbs at the tail of a root array > clears all tail slots through the tail path and handles wrong-kind append through the general route 1`] = `
+{
+  "delivered": [],
+  "departed": [
+    [
+      true,
+      {
+        "defaultValue": 1,
+        "errors": [],
+        "isDisabled": false,
+        "isMisfit": false,
+        "isReadOnly": false,
+        "isVisible": true,
+        "misfits": [],
+        "unboundErrors": [],
+      },
+      undefined,
+    ],
+    [
+      true,
+      {
+        "defaultValue": 2,
+        "errors": [],
+        "isDisabled": false,
+        "isMisfit": false,
+        "isReadOnly": false,
+        "isVisible": true,
+        "misfits": [],
+        "unboundErrors": [],
+      },
+      undefined,
+    ],
+  ],
+  "reference": {
+    "compared": 2,
+    "outside": undefined,
+  },
+  "result": undefined,
+}
+`;
+
+exports[`array verbs at the tail of a root array > clears all tail slots through the tail path and handles wrong-kind append through the general route 2`] = `
+{
+  "delivered": [],
+  "departed": [],
+  "reference": {
+    "compared": 2,
+    "outside": undefined,
+  },
+  "result": 1,
+}
+`;
+
+exports[`array verbs at the tail of a root array > falls back for a middle removal that shifts descendant paths 1`] = `
+{
+  "delivered": [],
+  "departed": [
+    [
+      true,
+      {
+        "defaultValue": {
+          "name": "a",
+        },
+        "errors": [],
+        "isDisabled": false,
+        "isMisfit": false,
+        "isReadOnly": false,
+        "isVisible": true,
+        "misfits": [],
+        "unboundErrors": [],
+      },
+      undefined,
+    ],
+    [
+      false,
+      undefined,
+      undefined,
+    ],
+    [
+      false,
+      undefined,
+      undefined,
+    ],
+  ],
+  "reference": {
+    "compared": 2,
+    "outside": undefined,
+  },
+  "result": {
+    "name": "a",
+  },
+}
+`;
+
+exports[`array verbs at the tail of a root array > falls back for push onto a gated-out prefix 1`] = `
+{
+  "delivered": [],
+  "departed": [],
+  "reference": {
+    "compared": 2,
+    "outside": undefined,
+  },
+  "result": 2,
+}
+`;
+
+exports[`array verbs at the tail of a root array > keeps tuple extras and dense undefined slots through append and pop 1`] = `
+{
+  "delivered": [],
+  "departed": [
+    [
+      false,
+      undefined,
+      undefined,
+    ],
+  ],
+  "reference": {
+    "compared": 2,
+    "outside": undefined,
+  },
+  "result": 4,
+}
+`;
+
+exports[`array verbs at the tail of a root array > keeps tuple extras and dense undefined slots through append and pop 2`] = `
+{
+  "delivered": [],
+  "departed": [
+    [
+      false,
+      undefined,
+      undefined,
+    ],
+  ],
+  "reference": {
+    "compared": 2,
+    "outside": undefined,
+  },
+  "result": "tail",
+}
+`;
+
+exports[`array verbs at the tail of a root array > pops the only gated-out slot through the tail path, returning its latent source 1`] = `
+{
+  "delivered": [],
+  "departed": [],
+  "reference": {
+    "compared": 2,
+    "outside": undefined,
+  },
+  "result": null,
+}
+`;
+
+exports[`array verbs at the tail of a root array > removes the last item and preserves detached reads and prefix state 1`] = `
+{
+  "delivered": [],
+  "departed": [
+    [
+      false,
+      undefined,
+      undefined,
+    ],
+    [
+      true,
+      {
+        "defaultValue": {
+          "name": "removed",
+        },
+        "errors": [],
+        "isDisabled": false,
+        "isMisfit": false,
+        "isReadOnly": false,
+        "isVisible": true,
+        "misfits": [],
+        "unboundErrors": [],
+      },
+      undefined,
+    ],
+  ],
+  "reference": {
+    "compared": 2,
+    "outside": undefined,
+  },
+  "result": {
+    "name": "removed",
+  },
+}
+`;
+
+exports[`array verbs at the tail of a root array > retains gated descendants and the gate evaluation order 1`] = `
+{
+  "delivered": [],
+  "departed": [
+    [
+      false,
+      undefined,
+      undefined,
+    ],
+    [
+      false,
+      undefined,
+      undefined,
+    ],
+  ],
+  "reference": {
+    "compared": 2,
+    "outside": undefined,
+  },
+  "result": 3,
+}
+`;
+
+exports[`array verbs at the tail of a root array > retains gated descendants and the gate evaluation order 2`] = `
+{
+  "delivered": [],
+  "departed": [
+    [
+      false,
+      undefined,
+      undefined,
+    ],
+    [
+      true,
+      {
+        "defaultValue": {
+          "hidden": "visible",
+          "show": true,
+        },
+        "errors": [],
+        "isDisabled": false,
+        "isMisfit": false,
+        "isReadOnly": false,
+        "isVisible": true,
+        "misfits": [],
+        "unboundErrors": [],
+      },
+      undefined,
+    ],
+  ],
+  "reference": {
+    "compared": 2,
+    "outside": undefined,
+  },
+  "result": {
+    "hidden": "visible",
+    "show": true,
+  },
+}
+`;
