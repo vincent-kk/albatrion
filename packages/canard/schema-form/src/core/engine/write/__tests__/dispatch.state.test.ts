@@ -20,7 +20,7 @@ import { getDispatchChild } from './fixtures/getDispatchChild';
 // filid:contract dispatch-observers
 describe('dispatcher state events', () => {
   it.each(['node', 'subtree', 'clear'] as const)(
-    'keeps immediate %s state writes during reset out of the settlement delta',
+    'refuses %s state writes issued from a handler during reset',
     (kind) => {
       // The one-shot callback mutates its captured tree during shipping execution.
       let duringReset: (() => void) | undefined;
@@ -56,12 +56,10 @@ describe('dispatcher state events', () => {
 
       dispatchResetSubtree(root);
 
-      expect(runtime.globalStateCounts.get('custom') ?? 0).toBe(
-        kind === 'subtree' ? 2 : kind === 'clear' ? 0 : 1,
-      );
+      expect(runtime.globalStateCounts.get('custom') ?? 0).toBe(0);
       expect(
         readFieldNodeRevision(root, FieldNodeEventType.UpdateState) - before,
-      ).toBe(1);
+      ).toBe(0);
       dispatchClearSubtreeState(root);
       expect(runtime.globalStateCounts.has('custom')).toBe(false);
       expect(runtime.globalState).toEqual({});
