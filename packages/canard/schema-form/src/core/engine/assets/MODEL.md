@@ -89,7 +89,7 @@ Vectors compare lexicographically, a prefix first; equal vectors compare by sche
 6. the last successful commit `x₀`: liveness, types, values, outputs, attachments, and the departure settings selected for each instance then live, including whether it had one;
 7. the diagnostic readings of the last complete sweep, when the first `Solve` failed.
 
-`S₀` and `M₀` are the incoming store and memory. No decision of a condition is part of `σ`, and no exception record is; the departure settings of `x₀` are the settings the last commit selected, not a remembered decision of the gate that removes the field. The operation also holds working memory that expires at its boundary: the previous solution `P`, the injection baseline `x_seen`, load protection, write provenance, per-declaration reaction counts and pending reports. Between calls, an operation is a function of `σ` and its input, and a change of the form context is an operation.
+`S₀` and `M₀` are the incoming store and memory. No decision of a condition is part of `σ`, and no exception record is; the departure settings of `x₀` are the settings the last commit selected, not a remembered decision of the gate that removes the field. The operation also holds working memory that expires at its boundary: the previous solution `P`, the injection baseline `x_seen`, the set `L` of instances live in any completed solution of this operation, load protection, write provenance, per-declaration reaction counts and pending reports. Between calls, an operation is a function of `σ` and its input, and a change of the form context is an operation.
 
 **Purity.** Declarations, resolvers, predicates and interpretation terminate and depend only on their supplied inputs. A declaration returns normally or throws.
 
@@ -201,7 +201,7 @@ Only `a` has a mark. The gate reads `e`, but its group has no candidate. `equalR
 
 `injectTo` runs only when no default candidate is left. A handler reads the solution after the last effective default. `x_seen` is the solved state this layer saw last (`x₀` at first). A rule instance, a pair (field instance, declaration), on a live field `n` fires when it is attached in `x` and was not attached in `x_seen` (the field appeared, or a gate attached the rule to a live field), or when its input differs between `x_seen` and `x`: the published reading at the address of `n`, which is always absent for a virtual group. Attachment is a reaction edge: a rule attached to an unchanged live field fires (`liveRuleAttachment.test.ts`).
 
-A firing handler receives that input and a context with `dataPath`, `schemaPath`, `jsonSchema`, `parentValue`, `parentJSONSchema`, `rootValue`, `rootJSONSchema` and `context`, all from the same `x`. It returns an ordered list of `(path, value)`; an entry whose value is `undefined` writes nothing, and a handler that returns `null` or `undefined` supplies an empty list and still counts as a successful, charged firing. An entry's address follows the package's pointer convention relative to the firing field: an empty address is that field, an absolute address starts at the root, a `.` step is skipped, a `..` step stops at the root, `~1` and `~0` and the package's percent escapes decode to literal names, a numeric step is a property name under an object and a position under an array when it is a canonical non-negative integer. A remaining unescaped `@` or `*` refuses the whole return: all its entries are discarded and one `INJECT_TARGET_MISSING` report names the returned address and the firing field; other handlers' writes proceed (`engine-readings/injectionAddresses.test.ts`, `injectionReturns.test.ts`). A public write issued from inside a handler is refused with a warning. All rules of a layer read the same `x`.
+A firing handler receives that input and a context with `dataPath`, `schemaPath`, `jsonSchema`, `parentValue`, `parentJSONSchema`, `rootValue`, `rootJSONSchema` and `context`, all from the same `x`. It returns an ordered list of `(path, value)`; an entry whose value is `undefined` writes nothing, and a handler that returns `null` or `undefined` supplies an empty list and still counts as a successful, charged firing. An entry's address follows the package's pointer convention relative to the firing field: an empty address is that field, an absolute address starts at the root, a `.` step is skipped, a `..` step stops at the root, `~1` and `~0` and the package's percent escapes decode to literal names, a numeric step is a property name under an object and a position under an array when it is a canonical non-negative integer. A remaining unescaped `@` or `*` refuses the whole return: all its entries are discarded and one `INJECT_TARGET_MISSING` report names the returned address and the firing field; other handlers' writes proceed. An address that resolves to no declared field, an untemplated key that `additionalProperties` permits included, refuses the whole return in the same way; a declared descendant of a `null` parent is a valid target and creates the parent (`engine-readings/injectionAddresses.test.ts`, `injectionReturns.test.ts`, `injectionTargetAvailability.test.ts`). A public write issued from inside a handler is refused with a warning. All rules of a layer read the same `x`.
 
 **Merge.** The writes of a layer are ordered by the declaration order of the rule, then the nested array position vector of its field, then the position in the handler's list, and applied in that order: the later decides an overlap, and a later whole write of an ancestor replaces earlier writes under it.
 
@@ -240,15 +240,16 @@ load { rows: [] };  push rows ← 0
 ```
 Settle(σ, w):
   S := S₀ ⊕ w ;  P := x₀ ;  x_seen := x₀            -- both empty in a load scope
+  L := ∅
   loop
-    x := Solve(S, M, P) ;  P := x
+    x := Solve(S, M, P) ;  P := x ;  L := L ∪ live(x)
     while a default candidate exists in x:
       mark the next candidate; if automatic writes are off: continue; otherwise charge it
-      S := S ⊕ proposed default write ;  x := Solve(S, M, P) ;  P := x
+      S := S ⊕ proposed default write ;  x := Solve(S, M, P) ;  P := x ;  L := L ∪ live(x)
     W := [] if automatic writes are off, otherwise injects(x_seen, x)
     if no write of W is effective:  break
     S := S ⊕ W ;  x_seen := x
-  commit
+  commit with L
 ```
 
 An input is a write, a change of the form context, or an updater applied to the presently readable value of its field. Staleness applies whoever wrote the field: a caller that writes a derived field and one of its dependencies in one whole write gets the rule's value, under the ordinary mode and load filters. Rule kinds have no extra priority, and no iteration of the loop blocks a rule of another. The vocabulary has no `controls.unsetValue`.
@@ -265,10 +266,18 @@ A budget error selects a checkpoint. When the first `Solve` succeeded, the commi
 
 The commit stores `K`, marks and sources; marks and `K` of fields that are not live are forgotten. Then, in this order:
 
-1. A field that was not live in `x₀` and is not live at the commit gets back the source it had in `S₀ ⊕ w`: a field live only in the middle of an operation keeps nothing a rule wrote to it.
+1. Consider every field instance with a stored source that is inactive both in `x₀` and at commit, including a retained item-kind fold or a retained alternative at the same address. If the instance is in `L`, restore its source from `S₀ ⊕ w`. If it is absent from `L`, keep its working source, including any effective default or `injectTo` write. `live(x)` records instance identities only after `Solve` completes. A provisional visit adds nothing. Restoring an array's extent restores its membership. Each surviving child's source follows its own liveness.
 2. Each field that left (live in `x₀`, not live now) is treated separately, also one that returned and was written by a reaction earlier in the same operation, with the departure setting selected for it in `x₀` when it had one, otherwise the setting of its nearest departing ancestor that had one in `x₀`. A descendant already inactive in `x₀` keeps the source rule 1 gave it. A true `unsetOnInactive` clears the source; otherwise the treatment is the last defined result of the departing instance's ordered registered resolvers, with the authored `inactiveValue` as fallback, and an inherited container replacement supplies the part at the descendant's relative path. An own setting that supplies neither a clear nor a replacement keeps the source. Resolvers read the previous committed value and the context, and a write inside one is refused. A throwing condition can cause an ordinary departure.
 
-Whether rule 1 reverts a reaction's write to a field that was never live during the operation, as it states, or keeps it, is an open decision: both readings leave nothing a reaction wrote to a field live only in the middle of the operation, and no verdict in the proofs table depends on the choice.
+When a field stays hidden throughout an operation, a rule's write must be there when the field returns, just as a caller's write would be. Otherwise the field can display a value that disagrees with the rule that updated it.
+
+```text
+shipping: { controls: { active: '/open === true' }, properties: { city: { type: 'string' } } }
+zip: { type: 'string', controls: { injectTo: v => v === 'B' ? { '/shipping/city': 'B' } : {} } }
+open = true, city = 'A' → write open = false → write zip = 'B' → write open = true
+```
+
+Each arrow is a separate operation. During the zip write, `city` is absent from every completed solution. Reopening reads `'B'`. Now start closed with source `city = 'A'`. In one operation let a trigger's handler open `shipping`, its handler write `city = 'B'` when it reads `{ city: 'A' }`, and a handler on `city` close the section when it reads `'B'`. The open solution puts `city` in `L`. At commit it gets back `(S₀ ⊕ w)(city) = 'A'`. See `inactiveReactionWrites.test.ts` for the two liveness cases.
 
 `departureSettingsByField.test.ts` checks the per-field treatment:
 
@@ -318,7 +327,7 @@ A public form reset is a load of the data its caller supplies. A subtree reset, 
 
 ### Batches
 
-A batch is the fold of its writes: each member settles and commits at its call, with its own input mode, checkpoint rules and a fresh failure tracker, exactly as outside a batch. A read inside the batch sees the published readings of the last completed member. Only the outermost batch's edge is delivered. A reaction to an intermediate value is not withdrawn when a later member restores the value:
+A batch is the fold of its writes: each member settles and commits at its call, with its own input mode, checkpoint rules, a fresh failure tracker and an initially empty `L`, exactly as outside a batch. A read inside the batch sees the published readings of the last completed member. Only the outermost batch's edge is delivered. A reaction to an intermediate value is not withdrawn when a later member restores the value:
 
 ```
 a: { controls: { injectTo: 'v => ({ "../b": v === 1 ? 7 : undefined })' } },  b: {}
@@ -353,10 +362,10 @@ An optimized path (a static-first load, a scalar write, a skip, a memo) gives th
 | T7b · C5(b) reload difference | On a loop-free form, with the same pure declarations, options and context, a reload's first difference starts at a fill or at information the saved projection loses (omitted empty strings or containers, array placeholders, trimmed extent, hidden or converted sources, retained sources of unadmitted children, instance identity); selection, interpretation and composition propagate it. | Proved under H for loop-free forms: a complete acyclic influence graph and a successful whole load. With a loop, the reload can settle on another stable solution. | `reloadAndDeclarationOrder.test.ts`; `reloadProjection.test.ts`; `outputProjection.test.ts` |
 | T9′ · C9 (reload fixed point) | A successful reload of a loop-free saved output reproduces it when schema, options and context agree, the projection preserves every distinction that determines reads or fill eligibility, and no empty schema-declared place is fillable on that reload. | Proved under H, loop-free. Loop-freedom alone is not enough: `{ text: '' }` with the default `'D'` publishes `{}` under the ordinary `omitEmpty`, and `{}` reloads to `{ text: 'D' }`. | `reloadAndDeclarationOrder.test.ts`; `reloadOrdinaryForms.test.ts`; `reloadSavedValues.test.ts` |
 | T8 initial values | With the input and the declaration order fixed, a load is determined: data first, an outer default fills what is empty, an inner default what remains, rules last. | Proved under H: anchors kept by a successful commit, the same input and order, one load scope (a path, or the union of a virtual group's member subtrees); a protected `null` admits no child; an outcome independent of the order needs the confluence of T10. | `initializationDecisions.test.ts`; `initialArrayLength.test.ts`; `loadDefinition.test.ts`; `virtualGroupReset.test.ts` |
-| T9 · C6 (declaration order) | Under a permutation keeping declaration identities, a result can differ only at five causes: conflicting selections (an explicit `undefined` included), loop sweeps, ready default ties, overlapping writes, and the first authored candidate's placeholder at an unselected array position. | Proved under H: handlers and expressions do not observe `schemaPath`, `jsonSchema`, `parentJSONSchema` or `rootJSONSchema`, values are observed canonically, and disjoint structural effects commute. The first four causes suffice when the placeholder kind is invariant under the permutation; without the fifth the statement is false. A handler returning its `schemaPath` is outside this domain. | `reloadAndDeclarationOrder.test.ts`; `declarationOrder.test.ts`; `inactiveItemPlaceholders.test.ts`; `presentControlSettings.test.ts` |
+| T9 · C6 (declaration order) | Under a permutation keeping declaration identities, a result can differ only at five causes: conflicting selections (an explicit `undefined` included), loop sweeps, ready default ties, overlapping writes, and the first authored candidate's placeholder at an unselected array position. | Proved under H: handlers and expressions do not observe `schemaPath`, `jsonSchema`, `parentJSONSchema` or `rootJSONSchema`, values are observed canonically, and disjoint structural effects commute, including their effects on retained sources and the completed-solution liveness used at commit. The first four causes suffice when the placeholder kind is invariant under the permutation; without the fifth the statement is false. A handler returning its `schemaPath` is outside this domain. | `reloadAndDeclarationOrder.test.ts`; `declarationOrder.test.ts`; `inactiveItemPlaceholders.test.ts`; `presentControlSettings.test.ts` |
 | T10 · C6 default order | The next default is unique for a declaration order; the result is independent of that order exactly when every realizable choice reaches the same observation. | Proved, after selection by key presence: a winning `undefined` supplies no candidate default. | `defaultOrder.test.ts`; `defaultDependencyOrder.test.ts`; `presentControlSettings.test.ts` |
 | T12 · C8 (batch equivalence) | A batch and the same writes one by one give equal commits and readings at every prefix; the edge is a function of the first and last published readings, plus the failures in call order and the cleared interaction identities. | Proved for every fold on a fixed input stream; the same input means the same reset kind with the same data or scope, and a group reset is one member call. | `batchSceneObservation.test.ts`; `edgeObservation.test.ts`; `settlementEdgeFailures.test.ts` |
-| C7 (incremental evaluation) | A cached or incremental evaluation is valid only when it reproduces full `Solve`, fallbacks, budget and failure observations included. | An obligation resting on T1. | no test |
+| C7 (incremental evaluation) | A cached or incremental evaluation is valid only when it reproduces full `Solve`, fallbacks, budget and failure observations included. Replaying a settlement must also reproduce `L` at commit. | An obligation resting on T1. | no test |
 
 <!-- MODEL:proof-dependencies -->
 ## Definitions each proof depends on
@@ -387,19 +396,19 @@ What an implementation must guarantee for each proof to apply:
 | T2 | Fix the schema preorder before scheduling, determine the firing set before calling handlers, and merge the sorted tagged returns of a frozen layer. |
 | T3 | Publish only complete solutions to reactions, with the mode, the failure fallback and protected initial values in their equations. |
 | T4 | Charge declaration-demanded recursion, and keep loop and array counts through all structural discovery of one `Solve`, item-kind switches included. |
-| T5 | Replay from the complete state, the departure settings of `x₀` and the ordered raw extras included; keep the failed diagnostic view apart from the successful baseline and from per-operation reports. |
+| T5 | Replay from the complete state, the retained hidden sources, the departure settings of `x₀` and the ordered raw extras included; keep the failed diagnostic view apart from the successful baseline and from per-operation reports. |
 | T6 | Apply the raw exception per exact type target and keep every indirect dependency. |
 | T7 | Preserve supplied source and extent; check omitted paths and projection losses before asserting a reload fixed point. |
 | T8 | Align snapshot entries with array edits and protect only the load scope, recursively through compound writes. |
 | T9 | Claim permutation independence only for handlers and expressions that do not observe `schemaPath`, `jsonSchema`, `parentJSONSchema` or `rootJSONSchema`, under corresponding identities and commuting disjoint structural effects, and count the first authored item candidate's placeholder as an order effect. |
 | T10 | Recompute candidate readiness after each effective default, with dependencies through latent candidates. |
 | T11 | Charge defaults, `injectTo` firings and demanded recursive materialization, never a derived recomputation, and propagate lineage coordinatewise through every causative creation. |
-| T12 | Commit each member, keep its reports and cleared identities, and deliver only the outer comparison of published endpoints. |
+| T12 | Start each member with `L = ∅`, commit it with its own `L`, keep its reports and cleared identities, and deliver only the outer comparison of published endpoints. |
 
 <!-- MODEL:limits -->
 ## Known limits
 
-- A reaction to a state that exists only in the middle of an operation is not withdrawn when its trigger reverses, in a batch or not (see Batches). A derived field is writable, and a dependency that changes and comes back can still replace a manual value in the intermediate `Solve`.
+- Reversing a trigger does not itself undo its reaction, in a batch or within one operation (see Batches). The target's source follows the commit rules. A derived field is writable, and a dependency that changes and comes back can still replace a manual value in the intermediate `Solve`.
 - A default is chosen once, when its field appears. A value that must follow other fields is written as `derived`.
 - A loop that reaches an unchanged sweep is accepted. A loop can have several stable solutions; its sweeps start from held values and undecided gates, so reloading an output can select another solution than the one saved.
 - A type selector that reads a derived copy of its target, or reads the target through another gate, is an ordinary loop subject to convergence and exhaustion.
@@ -411,6 +420,7 @@ What an implementation must guarantee for each proof to apply:
 - A handler can return its `schemaPath` or another schema metadata value. Moving its otherwise unopposed declaration to another `allOf` position then changes the field's value; the order guarantee of T9 does not cover such a handler.
 - Two ready defaults that do not depend on each other can give different results in the two orders: when `a`'s default hides `b` and a derived `c` copies `b`, taking `b` first leaves `c` with `b`'s default, taking `a` first leaves `c` empty. Declaration order decides (`defaultDependencyOrder.test.ts`).
 - A rule instance that inherits a count of 50 fails at its first firing.
+- Supplied input is followed through a recursive template to a parent depth of 256; deeper input ends the operation with `RECURSIVE_SHAPE_DIVERGED`. This bounds the depth of recursive data and is separate from the budget, which counts repetition (`engine-readings/recursiveLoadDepth.test.ts`).
 - The read relation is extracted from expression paths; a computed read such as `(../sub)[(../k)]` reads the whole container. A read the expression does not show (a path built inside a function call, an outside variable) is outside every guarantee above and is not rejected.
 
 <!-- MODEL:change-permissions -->
