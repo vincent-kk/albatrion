@@ -14,18 +14,24 @@ interface ItemBinding {
  * @param entries - Distinct kind candidates for the position.
  * @param readSource - Installed source for one candidate of this position.
  * @returns The unique binding, or absence when no candidate has been bound or supplied.
+ * @throws Error when more than one candidate of the position is current or unbound:
+ * the instance tree binds each position to at most one fold.
  */
 export function findItemBinding(
   entries: readonly BlueprintChildEntry[],
   readSource: (entry: BlueprintChildEntry) => FieldSource | undefined,
 ): ItemBinding | undefined {
+  let binding: ItemBinding | undefined;
   for (const entry of entries) {
     const source = readSource(entry);
     if (
-      source &&
-      (entries.length === 1 || source.isCurrentItemFold || source.unboundItem)
+      !source ||
+      (entries.length > 1 && !source.isCurrentItemFold && !source.unboundItem)
     )
-      return { entry, source };
+      continue;
+    if (binding)
+      throw new Error('An array position must bind at most one item fold');
+    binding = { entry, source };
   }
-  return undefined;
+  return binding;
 }

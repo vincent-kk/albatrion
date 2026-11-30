@@ -379,3 +379,74 @@ it.each([
       );
   },
 );
+
+/**
+ * Load `hiddenFolds`, switch the position to the number fold, and return both readings.
+ * @returns The engine state, its last result and the reference result of the same step
+ */
+const switchToNumberFold = () => {
+  const state = createSettlementState(blueprint(hiddenFolds), {
+    disableAutomaticWrites: false,
+    unsetOnInactive: false,
+  });
+  const value = { open: true, numeric: false, list: ['A'] };
+  settle(state, { kind: 'load', scope: 'mount', value, option: WriteOption.None });
+  const reference = step(
+    hiddenFolds,
+    step(hiddenFolds, undefined, { kind: 'load', value }).state,
+    { path: '/numeric', value: true },
+  );
+  const actual = settle(state, {
+    kind: 'write',
+    write: callerWrite({ path: ['numeric'] }, true, WriteOption.None),
+  });
+  compareSettlementReading(state, actual, reference);
+  const retained = [...state.sources.values()].find(
+    (source) => source.path[0] === 'list' && source.path[1] === 0 && source.value === 'A',
+  );
+  if (!retained) throw Error('Expected the retained string fold');
+  return { state, actual, reference, retained };
+};
+
+it('refuses a position whose instance tree binds two current folds', () => {
+  const { state, retained } = switchToNumberFold();
+  state.sources.set(retained.slot, { ...retained, isCurrentItemFold: true });
+  expect(() =>
+    settle(state, {
+      kind: 'write',
+      write: callerWrite({ path: ['list', 0] }, 3, WriteOption.None),
+    }),
+  ).toThrow('An array position must bind at most one item fold');
+});
+
+it('compares the current flag where the reference keeps no fold and each fold key once', () => {
+  const { state, actual, reference, retained } = switchToNumberFold();
+  const copy = { ...retained, slot: retained.slot + '#copy' };
+  state.sources.set(copy.slot, copy);
+  expect(() => compareSettlementReading(state, actual, reference)).toThrow(
+    '/list/0 second source for item fold string',
+  );
+  state.sources.delete(copy.slot);
+  const single = {
+    type: 'object',
+    properties: { list: { type: 'array', items: { type: 'string' } } },
+  };
+  const plain = createSettlementState(blueprint(single), {
+    disableAutomaticWrites: false,
+    unsetOnInactive: false,
+  });
+  const loaded = settle(plain, {
+    kind: 'load',
+    scope: 'mount',
+    value: { list: ['A'] },
+    option: WriteOption.None,
+  });
+  const expected = step(single, undefined, { kind: 'load', value: { list: ['A'] } });
+  compareSettlementReading(plain, loaded, expected);
+  const item = [...plain.sources.values()].find(({ path }) => path[1] === 0);
+  if (!item) throw Error('Expected the list item source');
+  plain.sources.set(item.slot, { ...item, isCurrentItemFold: true });
+  expect(() => compareSettlementReading(plain, loaded, expected)).toThrow(
+    '/list/0 current item fold without a reference fold',
+  );
+});

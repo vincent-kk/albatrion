@@ -56,7 +56,12 @@ export function compareItemFoldSources(
     const slot: FoldedSlot = field.slot;
     const fold = slot.itemFold;
     const candidates = byPosition.get(itemPositionKey(parentSlot, index)) ?? [];
+    const address = prefix + field.path;
     if (!fold) {
+      expect(
+        candidates.filter(({ isCurrentItemFold }) => isCurrentItemFold),
+        address + ' current item fold without a reference fold',
+      ).toEqual([]);
       const pending =
         candidates.length === 1
           ? candidates[0]
@@ -74,6 +79,10 @@ export function compareItemFoldSources(
         types === undefined ? [] : typeof types === 'string' ? [types] : types,
       );
       const binding = source.slot;
+      expect(
+        candidateSlots.get(key),
+        address + ' second source for item fold ' + key,
+      ).toBeUndefined();
       candidateSlots.set(key, binding);
       if (source.isCurrentItemFold) current.push(key);
       if (key === fold.key) bindings.set(slot.id, binding);
@@ -86,7 +95,6 @@ export function compareItemFoldSources(
       ]),
     );
     expected.set(fold.key, keptSource(slot, true));
-    const address = prefix + field.path;
     expect(current, address + ' current item fold').toEqual([fold.key]);
     for (const key of new Set([...actual.keys(), ...expected.keys()]))
       expect(actual.get(key), address + ' source for item fold ' + key).toEqual(
