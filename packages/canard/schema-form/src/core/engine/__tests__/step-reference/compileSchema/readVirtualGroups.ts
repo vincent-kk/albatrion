@@ -8,23 +8,32 @@ import type { CompiledTemplate, SchemaDeclaration } from './compiledTemplate';
 import { schemaRecord } from './schemaRecord';
 
 /** An authored sibling view and its independent compilation input. */
-interface VirtualGroup {
+export interface VirtualGroup {
   /** Data key exposed on the owning object. */
   name: string;
   /** Authored metadata included in the handler's effective schema. */
   schema: Schema;
   /** Real sibling keys supplying the view's ordered values. */
   members: readonly string[];
-  /** Declaration carrying the view's own controls. */
+  /** Declaration carrying the view's own controls: `active` and `injectTo`. */
   input: SchemaDeclaration;
+  /** The base declaration of the owning object, whose conditions enclose the group. */
+  owner: SchemaDeclaration;
+  /** Authored `default` and `derived` the group declares for its members. */
+  memberControls: Schema;
 }
 
 /**
  * Validate and read source-less sibling views from an object's base declaration.
- * @param template - The owner whose real children have already been compiled.
- * @returns Views in authored order, following the owner's existing child slots.
+ * @param template - The owner, whose base schema is already fixed.
+ * @param propertyNames - Real property names the owner's declarations admit.
+ * @returns Views in authored order, ranked after the owner's real children.
+ * @throws OutsideReferenceError for an overlay group, an unknown key, a member that is not a real property, or a `default` that is not a tuple as long as the members.
  */
-export function readVirtualGroups(template: CompiledTemplate): VirtualGroup[] {
+export function readVirtualGroups(
+  template: CompiledTemplate,
+  propertyNames: readonly string[],
+): VirtualGroup[] {
   const result: VirtualGroup[] = [];
   for (const declaration of template.declarations) {
     if (declaration.controlGroup) continue;
@@ -43,32 +52,44 @@ export function readVirtualGroups(template: CompiledTemplate): VirtualGroup[] {
         ) ||
         !Array.isArray(fields) ||
         !fields.every((member) => typeof member === 'string') ||
-        fields.some((member) => !template.properties.has(member)) ||
-        template.properties.has(name)
+        fields.some((member) => !propertyNames.includes(member)) ||
+        propertyNames.includes(name)
       )
         throw new OutsideReferenceError('options.virtual.' + name);
+      const {
+        default: defaultTuple,
+        derived,
+        ...own
+      } = schemaRecord(controls, 'controls');
       if (
-        Object.keys(schemaRecord(controls, 'controls')).some(
-          (key) => key !== 'active' && key !== 'injectTo',
-        )
+        Object.keys(own).some((key) => key !== 'active' && key !== 'injectTo')
       )
         throw new OutsideReferenceError(
           'options.virtual.' + name + '.controls',
+        );
+      if (
+        defaultTuple !== undefined &&
+        (!Array.isArray(defaultTuple) || defaultTuple.length !== fields.length)
+      )
+        throw new OutsideReferenceError(
+          'options.virtual.' + name + '.controls.default',
         );
       result.push({
         name,
         schema,
         members: fields,
         input: {
-          schema: { controls },
+          schema: { controls: own },
           schemaPath: append(declaration.schemaPath + '/options/virtual', name),
-          rank: [
-            ...declaration.rank,
-            0,
-            template.properties.size + result.length,
-          ],
+          rank: [...declaration.rank, 0, propertyNames.length + result.length],
           conditions: [],
         },
+        owner: declaration,
+        memberControls: Object.fromEntries(
+          Object.entries(schemaRecord(controls, 'controls')).filter(
+            ([key]) => key === 'default' || key === 'derived',
+          ),
+        ),
       });
     }
   }

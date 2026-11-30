@@ -36,6 +36,12 @@ export interface SchemaDeclaration {
   reference?: boolean;
   /** Shape hint from a disjunction without an explicit selector. */
   declarationOnly?: boolean;
+  /**
+   * The member's position in a virtual group that declares these controls. The group's
+   * `derived` yields a tuple of this length and supplies element `index`; the group sits
+   * beside the member, so its reads need no rebasing.
+   */
+  element?: { index: number; length: number };
 }
 
 /** A reference template with the authored declarations available for inspection. */

@@ -5,6 +5,7 @@ import { append } from './append';
 import { comparePosition } from './comparePosition';
 import { type ConditionProvider, compileCondition } from './compileCondition';
 import { bindFields } from './compileSchema/bindFields';
+import { bindVirtualMembers } from './compileSchema/bindVirtualMembers';
 import { bindWatches } from './compileSchema/bindWatches';
 import { branchTypeHint } from './compileSchema/branchTypeHint';
 import { collectSchemaDeclarations } from './compileSchema/collectSchemaDeclarations';
@@ -22,6 +23,7 @@ import { localReferences } from './compileSchema/localReferences';
 import { readVirtualGroups } from './compileSchema/readVirtualGroups';
 import { rebaseRead } from './compileSchema/rebaseRead';
 import { schemaRecord } from './compileSchema/schemaRecord';
+import { selectTupleElement } from './compileSchema/selectTupleElement';
 import {
   REPEATED_ITEM,
   type TargetOverlay,
@@ -298,6 +300,11 @@ export function compileSchema(
     }
     for (const declaration of declarations)
       bindFields(declaration, properties, depth);
+    const groups = readVirtualGroups(
+      template,
+      [...properties.keys()].filter((key) => typeof key === 'string'),
+    );
+    bindVirtualMembers(groups, properties, depth);
     for (const [key, inputs] of properties) {
       const child = build(
         inputs,
@@ -309,9 +316,7 @@ export function compileSchema(
       if (key === REPEATED_ITEM) template.items = child;
       else template.properties.set(key, child);
     }
-    for (const { name, schema, members, input } of readVirtualGroups(
-      template,
-    )) {
+    for (const { name, schema, members, input } of groups) {
       const view = build([input], depth + 1, template);
       view.schema = schema;
       view.virtualMembers = members;
@@ -356,10 +361,12 @@ export function compileSchema(
         );
         if (entry.controlGroup && facets.derived) {
           const { expression } = facets.derived;
-          facets.derived.expression = {
-            ...expression,
-            paths: expression.paths.map((path) => rebaseRead(path, 1)),
-          };
+          facets.derived.expression = entry.element
+            ? selectTupleElement(expression, entry.element)
+            : {
+                ...expression,
+                paths: expression.paths.map((path) => rebaseRead(path, 1)),
+              };
         }
         if (entry.controlGroup && typeof facets.unsetOnInactive === 'object') {
           const unset = facets.unsetOnInactive;
