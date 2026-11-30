@@ -1,10 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import type { BlueprintSchema } from '@/schema-form/core/engine/blueprint';
 import {
   FieldNodeWriteKind,
   WriteOption,
 } from '@/schema-form/core/engine/types/value';
 import {
+  dispatchInsert,
   dispatchPop,
   dispatchPush,
   dispatchRemove,
@@ -12,6 +14,7 @@ import {
 } from '@/schema-form/core/engine/write';
 import { FormErrorCode } from '@/schema-form/errors';
 
+import type { PlainNode } from '../../__tests__/fixtures/createPlainNode';
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
 import * as records from '../../record';
 import { settleFieldNodeItems } from '../entries';
@@ -19,6 +22,15 @@ import { compareArraySelection } from './fixtures/compareArraySelection';
 import { writeSettlementFixture } from './fixtures/writeSettlementFixture';
 
 afterEach(() => vi.restoreAllMocks());
+
+/** Static object items: no gate, expression, derive or watch. */
+const STATIC_ITEMS: BlueprintSchema = {
+  type: 'array',
+  items: { type: 'object', properties: { value: { type: 'string' } } },
+};
+
+/** Six static items, so N/2 = 3 and N-2 = 4. */
+const SIX = Array.from({ length: 6 }, (_, value) => ({ value: '' + value }));
 
 // filid:contract settle-array-selection-reuse
 describe('static array selection matches the full route', () => {
@@ -312,4 +324,20 @@ describe('static array selection matches the full route', () => {
     );
     expect(root.children).toEqual(prefix);
   });
+
+  it.each<[string, (node: PlainNode, index: number) => unknown]>([
+    ['removal', (node, index) => dispatchRemove(node, index)],
+    [
+      'insertion',
+      (node, index) => dispatchInsert(node, index, { value: 'new' }),
+    ],
+  ])(
+    'reuses selection for a static middle %s that moves paths and republishes only the tail entries at 0, 1, N/2 and N-2',
+    (_, verb) => {
+      for (const index of [0, 1, 3, 4])
+        compareArraySelection(STATIC_ITEMS, SIX, [
+          { apply: (node) => verb(node, index), reuse: true },
+        ]);
+    },
+  );
 });

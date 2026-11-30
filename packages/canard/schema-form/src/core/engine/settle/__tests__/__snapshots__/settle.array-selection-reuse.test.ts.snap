@@ -8019,3 +8019,7467 @@ exports[`static array selection matches the full route > reuses a non-root array
   },
 }
 `;
+
+exports[`static array selection matches the full route > reuses selection for a static middle insertion that moves paths and republishes only the tail entries at 0, 1, N/2 and N-2 1`] = `
+{
+  "history": [
+    {
+      "delivered": [
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": [
+                    {
+                      "value": "new",
+                    },
+                    {
+                      "value": "0",
+                    },
+                    {
+                      "value": "1",
+                    },
+                    {
+                      "value": "2",
+                    },
+                    {
+                      "value": "3",
+                    },
+                    {
+                      "value": "4",
+                    },
+                    {
+                      "value": "5",
+                    },
+                  ],
+                  "value": [
+                    {
+                      "value": "new",
+                    },
+                    {
+                      "value": "0",
+                    },
+                    {
+                      "value": "1",
+                    },
+                    {
+                      "value": "2",
+                    },
+                    {
+                      "value": "3",
+                    },
+                    {
+                      "value": "4",
+                    },
+                    {
+                      "value": "5",
+                    },
+                  ],
+                },
+                "previous": {
+                  "outputValue": [
+                    {
+                      "value": "0",
+                    },
+                    {
+                      "value": "1",
+                    },
+                    {
+                      "value": "2",
+                    },
+                    {
+                      "value": "3",
+                    },
+                    {
+                      "value": "4",
+                    },
+                    {
+                      "value": "5",
+                    },
+                  ],
+                  "value": [
+                    {
+                      "value": "0",
+                    },
+                    {
+                      "value": "1",
+                    },
+                    {
+                      "value": "2",
+                    },
+                    {
+                      "value": "3",
+                    },
+                    {
+                      "value": "4",
+                    },
+                    {
+                      "value": "5",
+                    },
+                  ],
+                },
+              },
+            },
+            "type": 8324,
+          },
+          "path": "",
+        },
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": {
+                    "value": "new",
+                  },
+                  "value": {
+                    "value": "new",
+                  },
+                },
+                "previous": undefined,
+              },
+            },
+            "type": 8196,
+          },
+          "path": "/0",
+        },
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": "new",
+                "previous": undefined,
+              },
+            },
+            "type": 8196,
+          },
+          "path": "/0/value",
+        },
+        {
+          "event": {
+            "options": undefined,
+            "payload": {
+              "2": {
+                "current": "/1",
+                "previous": "/0",
+              },
+            },
+            "type": 2,
+          },
+          "path": "/1",
+        },
+        {
+          "event": {
+            "options": undefined,
+            "payload": {
+              "2": {
+                "current": "/1/value",
+                "previous": "/0/value",
+              },
+            },
+            "type": 2,
+          },
+          "path": "/1/value",
+        },
+        {
+          "event": {
+            "options": undefined,
+            "payload": {
+              "2": {
+                "current": "/2",
+                "previous": "/1",
+              },
+            },
+            "type": 2,
+          },
+          "path": "/2",
+        },
+        {
+          "event": {
+            "options": undefined,
+            "payload": {
+              "2": {
+                "current": "/2/value",
+                "previous": "/1/value",
+              },
+            },
+            "type": 2,
+          },
+          "path": "/2/value",
+        },
+        {
+          "event": {
+            "options": undefined,
+            "payload": {
+              "2": {
+                "current": "/3",
+                "previous": "/2",
+              },
+            },
+            "type": 2,
+          },
+          "path": "/3",
+        },
+        {
+          "event": {
+            "options": undefined,
+            "payload": {
+              "2": {
+                "current": "/3/value",
+                "previous": "/2/value",
+              },
+            },
+            "type": 2,
+          },
+          "path": "/3/value",
+        },
+        {
+          "event": {
+            "options": undefined,
+            "payload": {
+              "2": {
+                "current": "/4",
+                "previous": "/3",
+              },
+            },
+            "type": 2,
+          },
+          "path": "/4",
+        },
+        {
+          "event": {
+            "options": undefined,
+            "payload": {
+              "2": {
+                "current": "/4/value",
+                "previous": "/3/value",
+              },
+            },
+            "type": 2,
+          },
+          "path": "/4/value",
+        },
+        {
+          "event": {
+            "options": undefined,
+            "payload": {
+              "2": {
+                "current": "/5",
+                "previous": "/4",
+              },
+            },
+            "type": 2,
+          },
+          "path": "/5",
+        },
+        {
+          "event": {
+            "options": undefined,
+            "payload": {
+              "2": {
+                "current": "/5/value",
+                "previous": "/4/value",
+              },
+            },
+            "type": 2,
+          },
+          "path": "/5/value",
+        },
+        {
+          "event": {
+            "options": undefined,
+            "payload": {
+              "2": {
+                "current": "/6",
+                "previous": "/5",
+              },
+            },
+            "type": 2,
+          },
+          "path": "/6",
+        },
+        {
+          "event": {
+            "options": undefined,
+            "payload": {
+              "2": {
+                "current": "/6/value",
+                "previous": "/5/value",
+              },
+            },
+            "type": 2,
+          },
+          "path": "/6/value",
+        },
+      ],
+      "departed": [
+        [
+          false,
+          undefined,
+          undefined,
+        ],
+        [
+          false,
+          undefined,
+          undefined,
+        ],
+        [
+          false,
+          undefined,
+          undefined,
+        ],
+        [
+          false,
+          undefined,
+          undefined,
+        ],
+        [
+          false,
+          undefined,
+          undefined,
+        ],
+        [
+          false,
+          undefined,
+          undefined,
+        ],
+      ],
+      "records": [],
+      "result": 7,
+      "settlement": {
+        "commit": 2,
+        "counts": [],
+        "declarations": [],
+        "deliveryOrder": [],
+        "diagnostics": {
+          "status": "stable",
+        },
+        "globalState": {},
+        "inactive": [],
+        "inactiveMemo": [],
+        "latent": [],
+        "misfits": [],
+        "misfitsMemo": [
+          [
+            "",
+            {
+              "commit": 1,
+              "paths": [],
+            },
+          ],
+        ],
+        "nodes": [
+          {
+            "count": 7,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": null,
+            "name": "",
+            "nextKey": 7,
+            "output": [
+              {
+                "value": "new",
+              },
+              {
+                "value": "0",
+              },
+              {
+                "value": "1",
+              },
+              {
+                "value": "2",
+              },
+              {
+                "value": "3",
+              },
+              {
+                "value": "4",
+              },
+              {
+                "value": "5",
+              },
+            ],
+            "path": "",
+            "revisions": {
+              "counts": [
+                ,
+                ,
+                2,
+                ,
+                ,
+                ,
+                ,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                2,
+              ],
+            },
+            "schema": {
+              "items": {
+                "properties": {
+                  "value": {
+                    "type": "string",
+                  },
+                },
+                "type": "object",
+              },
+              "type": "array",
+            },
+            "source": [
+              {
+                "value": "new",
+              },
+              {
+                "value": "0",
+              },
+              {
+                "value": "1",
+              },
+              {
+                "value": "2",
+              },
+              {
+                "value": "3",
+              },
+              {
+                "value": "4",
+              },
+              {
+                "value": "5",
+              },
+            ],
+            "state": {},
+            "value": [
+              {
+                "value": "new",
+              },
+              {
+                "value": "0",
+              },
+              {
+                "value": "1",
+              },
+              {
+                "value": "2",
+              },
+              {
+                "value": "3",
+              },
+              {
+                "value": "4",
+              },
+              {
+                "value": "5",
+              },
+            ],
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": 6,
+            "name": "0",
+            "nextKey": 0,
+            "output": {
+              "value": "new",
+            },
+            "path": "/0",
+            "revisions": {
+              "counts": [
+                ,
+                ,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "properties": {
+                "value": {
+                  "type": "string",
+                },
+              },
+              "type": "object",
+            },
+            "source": {},
+            "state": {},
+            "value": {
+              "value": "new",
+            },
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": null,
+            "name": "value",
+            "nextKey": 0,
+            "output": "new",
+            "path": "/0/value",
+            "revisions": {
+              "counts": [
+                ,
+                ,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "type": "string",
+            },
+            "source": "new",
+            "state": {},
+            "value": "new",
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": 0,
+            "name": "1",
+            "nextKey": 0,
+            "output": {
+              "value": "0",
+            },
+            "path": "/1",
+            "revisions": {
+              "counts": [
+                ,
+                1,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "properties": {
+                "value": {
+                  "type": "string",
+                },
+              },
+              "type": "object",
+            },
+            "source": {},
+            "state": {},
+            "value": {
+              "value": "0",
+            },
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": null,
+            "name": "value",
+            "nextKey": 0,
+            "output": "0",
+            "path": "/1/value",
+            "revisions": {
+              "counts": [
+                ,
+                1,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "type": "string",
+            },
+            "source": "0",
+            "state": {},
+            "value": "0",
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": 1,
+            "name": "2",
+            "nextKey": 0,
+            "output": {
+              "value": "1",
+            },
+            "path": "/2",
+            "revisions": {
+              "counts": [
+                ,
+                1,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "properties": {
+                "value": {
+                  "type": "string",
+                },
+              },
+              "type": "object",
+            },
+            "source": {},
+            "state": {},
+            "value": {
+              "value": "1",
+            },
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": null,
+            "name": "value",
+            "nextKey": 0,
+            "output": "1",
+            "path": "/2/value",
+            "revisions": {
+              "counts": [
+                ,
+                1,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "type": "string",
+            },
+            "source": "1",
+            "state": {},
+            "value": "1",
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": 2,
+            "name": "3",
+            "nextKey": 0,
+            "output": {
+              "value": "2",
+            },
+            "path": "/3",
+            "revisions": {
+              "counts": [
+                ,
+                1,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "properties": {
+                "value": {
+                  "type": "string",
+                },
+              },
+              "type": "object",
+            },
+            "source": {},
+            "state": {},
+            "value": {
+              "value": "2",
+            },
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": null,
+            "name": "value",
+            "nextKey": 0,
+            "output": "2",
+            "path": "/3/value",
+            "revisions": {
+              "counts": [
+                ,
+                1,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "type": "string",
+            },
+            "source": "2",
+            "state": {},
+            "value": "2",
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": 3,
+            "name": "4",
+            "nextKey": 0,
+            "output": {
+              "value": "3",
+            },
+            "path": "/4",
+            "revisions": {
+              "counts": [
+                ,
+                1,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "properties": {
+                "value": {
+                  "type": "string",
+                },
+              },
+              "type": "object",
+            },
+            "source": {},
+            "state": {},
+            "value": {
+              "value": "3",
+            },
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": null,
+            "name": "value",
+            "nextKey": 0,
+            "output": "3",
+            "path": "/4/value",
+            "revisions": {
+              "counts": [
+                ,
+                1,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "type": "string",
+            },
+            "source": "3",
+            "state": {},
+            "value": "3",
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": 4,
+            "name": "5",
+            "nextKey": 0,
+            "output": {
+              "value": "4",
+            },
+            "path": "/5",
+            "revisions": {
+              "counts": [
+                ,
+                1,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "properties": {
+                "value": {
+                  "type": "string",
+                },
+              },
+              "type": "object",
+            },
+            "source": {},
+            "state": {},
+            "value": {
+              "value": "4",
+            },
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": null,
+            "name": "value",
+            "nextKey": 0,
+            "output": "4",
+            "path": "/5/value",
+            "revisions": {
+              "counts": [
+                ,
+                1,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "type": "string",
+            },
+            "source": "4",
+            "state": {},
+            "value": "4",
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": 5,
+            "name": "6",
+            "nextKey": 0,
+            "output": {
+              "value": "5",
+            },
+            "path": "/6",
+            "revisions": {
+              "counts": [
+                ,
+                1,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "properties": {
+                "value": {
+                  "type": "string",
+                },
+              },
+              "type": "object",
+            },
+            "source": {},
+            "state": {},
+            "value": {
+              "value": "5",
+            },
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": null,
+            "name": "value",
+            "nextKey": 0,
+            "output": "5",
+            "path": "/6/value",
+            "revisions": {
+              "counts": [
+                ,
+                1,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "type": "string",
+            },
+            "source": "5",
+            "state": {},
+            "value": "5",
+          },
+        ],
+        "snapshot": undefined,
+        "warningRecords": [],
+        "warnings": [],
+      },
+    },
+  ],
+  "reference": {
+    "compared": 2,
+    "outside": undefined,
+  },
+}
+`;
+
+exports[`static array selection matches the full route > reuses selection for a static middle insertion that moves paths and republishes only the tail entries at 0, 1, N/2 and N-2 2`] = `
+{
+  "history": [
+    {
+      "delivered": [
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": [
+                    {
+                      "value": "0",
+                    },
+                    {
+                      "value": "new",
+                    },
+                    {
+                      "value": "1",
+                    },
+                    {
+                      "value": "2",
+                    },
+                    {
+                      "value": "3",
+                    },
+                    {
+                      "value": "4",
+                    },
+                    {
+                      "value": "5",
+                    },
+                  ],
+                  "value": [
+                    {
+                      "value": "0",
+                    },
+                    {
+                      "value": "new",
+                    },
+                    {
+                      "value": "1",
+                    },
+                    {
+                      "value": "2",
+                    },
+                    {
+                      "value": "3",
+                    },
+                    {
+                      "value": "4",
+                    },
+                    {
+                      "value": "5",
+                    },
+                  ],
+                },
+                "previous": {
+                  "outputValue": [
+                    {
+                      "value": "0",
+                    },
+                    {
+                      "value": "1",
+                    },
+                    {
+                      "value": "2",
+                    },
+                    {
+                      "value": "3",
+                    },
+                    {
+                      "value": "4",
+                    },
+                    {
+                      "value": "5",
+                    },
+                  ],
+                  "value": [
+                    {
+                      "value": "0",
+                    },
+                    {
+                      "value": "1",
+                    },
+                    {
+                      "value": "2",
+                    },
+                    {
+                      "value": "3",
+                    },
+                    {
+                      "value": "4",
+                    },
+                    {
+                      "value": "5",
+                    },
+                  ],
+                },
+              },
+            },
+            "type": 8324,
+          },
+          "path": "",
+        },
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": {
+                    "value": "new",
+                  },
+                  "value": {
+                    "value": "new",
+                  },
+                },
+                "previous": undefined,
+              },
+            },
+            "type": 8196,
+          },
+          "path": "/1",
+        },
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": "new",
+                "previous": undefined,
+              },
+            },
+            "type": 8196,
+          },
+          "path": "/1/value",
+        },
+        {
+          "event": {
+            "options": undefined,
+            "payload": {
+              "2": {
+                "current": "/2",
+                "previous": "/1",
+              },
+            },
+            "type": 2,
+          },
+          "path": "/2",
+        },
+        {
+          "event": {
+            "options": undefined,
+            "payload": {
+              "2": {
+                "current": "/2/value",
+                "previous": "/1/value",
+              },
+            },
+            "type": 2,
+          },
+          "path": "/2/value",
+        },
+        {
+          "event": {
+            "options": undefined,
+            "payload": {
+              "2": {
+                "current": "/3",
+                "previous": "/2",
+              },
+            },
+            "type": 2,
+          },
+          "path": "/3",
+        },
+        {
+          "event": {
+            "options": undefined,
+            "payload": {
+              "2": {
+                "current": "/3/value",
+                "previous": "/2/value",
+              },
+            },
+            "type": 2,
+          },
+          "path": "/3/value",
+        },
+        {
+          "event": {
+            "options": undefined,
+            "payload": {
+              "2": {
+                "current": "/4",
+                "previous": "/3",
+              },
+            },
+            "type": 2,
+          },
+          "path": "/4",
+        },
+        {
+          "event": {
+            "options": undefined,
+            "payload": {
+              "2": {
+                "current": "/4/value",
+                "previous": "/3/value",
+              },
+            },
+            "type": 2,
+          },
+          "path": "/4/value",
+        },
+        {
+          "event": {
+            "options": undefined,
+            "payload": {
+              "2": {
+                "current": "/5",
+                "previous": "/4",
+              },
+            },
+            "type": 2,
+          },
+          "path": "/5",
+        },
+        {
+          "event": {
+            "options": undefined,
+            "payload": {
+              "2": {
+                "current": "/5/value",
+                "previous": "/4/value",
+              },
+            },
+            "type": 2,
+          },
+          "path": "/5/value",
+        },
+        {
+          "event": {
+            "options": undefined,
+            "payload": {
+              "2": {
+                "current": "/6",
+                "previous": "/5",
+              },
+            },
+            "type": 2,
+          },
+          "path": "/6",
+        },
+        {
+          "event": {
+            "options": undefined,
+            "payload": {
+              "2": {
+                "current": "/6/value",
+                "previous": "/5/value",
+              },
+            },
+            "type": 2,
+          },
+          "path": "/6/value",
+        },
+      ],
+      "departed": [
+        [
+          false,
+          undefined,
+          undefined,
+        ],
+        [
+          false,
+          undefined,
+          undefined,
+        ],
+        [
+          false,
+          undefined,
+          undefined,
+        ],
+        [
+          false,
+          undefined,
+          undefined,
+        ],
+        [
+          false,
+          undefined,
+          undefined,
+        ],
+        [
+          false,
+          undefined,
+          undefined,
+        ],
+      ],
+      "records": [],
+      "result": 7,
+      "settlement": {
+        "commit": 2,
+        "counts": [],
+        "declarations": [],
+        "deliveryOrder": [],
+        "diagnostics": {
+          "status": "stable",
+        },
+        "globalState": {},
+        "inactive": [],
+        "inactiveMemo": [],
+        "latent": [],
+        "misfits": [],
+        "misfitsMemo": [
+          [
+            "",
+            {
+              "commit": 1,
+              "paths": [],
+            },
+          ],
+        ],
+        "nodes": [
+          {
+            "count": 7,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": null,
+            "name": "",
+            "nextKey": 7,
+            "output": [
+              {
+                "value": "0",
+              },
+              {
+                "value": "new",
+              },
+              {
+                "value": "1",
+              },
+              {
+                "value": "2",
+              },
+              {
+                "value": "3",
+              },
+              {
+                "value": "4",
+              },
+              {
+                "value": "5",
+              },
+            ],
+            "path": "",
+            "revisions": {
+              "counts": [
+                ,
+                ,
+                2,
+                ,
+                ,
+                ,
+                ,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                2,
+              ],
+            },
+            "schema": {
+              "items": {
+                "properties": {
+                  "value": {
+                    "type": "string",
+                  },
+                },
+                "type": "object",
+              },
+              "type": "array",
+            },
+            "source": [
+              {
+                "value": "0",
+              },
+              {
+                "value": "new",
+              },
+              {
+                "value": "1",
+              },
+              {
+                "value": "2",
+              },
+              {
+                "value": "3",
+              },
+              {
+                "value": "4",
+              },
+              {
+                "value": "5",
+              },
+            ],
+            "state": {},
+            "value": [
+              {
+                "value": "0",
+              },
+              {
+                "value": "new",
+              },
+              {
+                "value": "1",
+              },
+              {
+                "value": "2",
+              },
+              {
+                "value": "3",
+              },
+              {
+                "value": "4",
+              },
+              {
+                "value": "5",
+              },
+            ],
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": 0,
+            "name": "0",
+            "nextKey": 0,
+            "output": {
+              "value": "0",
+            },
+            "path": "/0",
+            "revisions": {
+              "counts": [
+                ,
+                ,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "properties": {
+                "value": {
+                  "type": "string",
+                },
+              },
+              "type": "object",
+            },
+            "source": {},
+            "state": {},
+            "value": {
+              "value": "0",
+            },
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": null,
+            "name": "value",
+            "nextKey": 0,
+            "output": "0",
+            "path": "/0/value",
+            "revisions": {
+              "counts": [
+                ,
+                ,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "type": "string",
+            },
+            "source": "0",
+            "state": {},
+            "value": "0",
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": 6,
+            "name": "1",
+            "nextKey": 0,
+            "output": {
+              "value": "new",
+            },
+            "path": "/1",
+            "revisions": {
+              "counts": [
+                ,
+                ,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "properties": {
+                "value": {
+                  "type": "string",
+                },
+              },
+              "type": "object",
+            },
+            "source": {},
+            "state": {},
+            "value": {
+              "value": "new",
+            },
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": null,
+            "name": "value",
+            "nextKey": 0,
+            "output": "new",
+            "path": "/1/value",
+            "revisions": {
+              "counts": [
+                ,
+                ,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "type": "string",
+            },
+            "source": "new",
+            "state": {},
+            "value": "new",
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": 1,
+            "name": "2",
+            "nextKey": 0,
+            "output": {
+              "value": "1",
+            },
+            "path": "/2",
+            "revisions": {
+              "counts": [
+                ,
+                1,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "properties": {
+                "value": {
+                  "type": "string",
+                },
+              },
+              "type": "object",
+            },
+            "source": {},
+            "state": {},
+            "value": {
+              "value": "1",
+            },
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": null,
+            "name": "value",
+            "nextKey": 0,
+            "output": "1",
+            "path": "/2/value",
+            "revisions": {
+              "counts": [
+                ,
+                1,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "type": "string",
+            },
+            "source": "1",
+            "state": {},
+            "value": "1",
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": 2,
+            "name": "3",
+            "nextKey": 0,
+            "output": {
+              "value": "2",
+            },
+            "path": "/3",
+            "revisions": {
+              "counts": [
+                ,
+                1,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "properties": {
+                "value": {
+                  "type": "string",
+                },
+              },
+              "type": "object",
+            },
+            "source": {},
+            "state": {},
+            "value": {
+              "value": "2",
+            },
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": null,
+            "name": "value",
+            "nextKey": 0,
+            "output": "2",
+            "path": "/3/value",
+            "revisions": {
+              "counts": [
+                ,
+                1,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "type": "string",
+            },
+            "source": "2",
+            "state": {},
+            "value": "2",
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": 3,
+            "name": "4",
+            "nextKey": 0,
+            "output": {
+              "value": "3",
+            },
+            "path": "/4",
+            "revisions": {
+              "counts": [
+                ,
+                1,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "properties": {
+                "value": {
+                  "type": "string",
+                },
+              },
+              "type": "object",
+            },
+            "source": {},
+            "state": {},
+            "value": {
+              "value": "3",
+            },
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": null,
+            "name": "value",
+            "nextKey": 0,
+            "output": "3",
+            "path": "/4/value",
+            "revisions": {
+              "counts": [
+                ,
+                1,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "type": "string",
+            },
+            "source": "3",
+            "state": {},
+            "value": "3",
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": 4,
+            "name": "5",
+            "nextKey": 0,
+            "output": {
+              "value": "4",
+            },
+            "path": "/5",
+            "revisions": {
+              "counts": [
+                ,
+                1,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "properties": {
+                "value": {
+                  "type": "string",
+                },
+              },
+              "type": "object",
+            },
+            "source": {},
+            "state": {},
+            "value": {
+              "value": "4",
+            },
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": null,
+            "name": "value",
+            "nextKey": 0,
+            "output": "4",
+            "path": "/5/value",
+            "revisions": {
+              "counts": [
+                ,
+                1,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "type": "string",
+            },
+            "source": "4",
+            "state": {},
+            "value": "4",
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": 5,
+            "name": "6",
+            "nextKey": 0,
+            "output": {
+              "value": "5",
+            },
+            "path": "/6",
+            "revisions": {
+              "counts": [
+                ,
+                1,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "properties": {
+                "value": {
+                  "type": "string",
+                },
+              },
+              "type": "object",
+            },
+            "source": {},
+            "state": {},
+            "value": {
+              "value": "5",
+            },
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": null,
+            "name": "value",
+            "nextKey": 0,
+            "output": "5",
+            "path": "/6/value",
+            "revisions": {
+              "counts": [
+                ,
+                1,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "type": "string",
+            },
+            "source": "5",
+            "state": {},
+            "value": "5",
+          },
+        ],
+        "snapshot": undefined,
+        "warningRecords": [],
+        "warnings": [],
+      },
+    },
+  ],
+  "reference": {
+    "compared": 2,
+    "outside": undefined,
+  },
+}
+`;
+
+exports[`static array selection matches the full route > reuses selection for a static middle insertion that moves paths and republishes only the tail entries at 0, 1, N/2 and N-2 3`] = `
+{
+  "history": [
+    {
+      "delivered": [
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": [
+                    {
+                      "value": "0",
+                    },
+                    {
+                      "value": "1",
+                    },
+                    {
+                      "value": "2",
+                    },
+                    {
+                      "value": "new",
+                    },
+                    {
+                      "value": "3",
+                    },
+                    {
+                      "value": "4",
+                    },
+                    {
+                      "value": "5",
+                    },
+                  ],
+                  "value": [
+                    {
+                      "value": "0",
+                    },
+                    {
+                      "value": "1",
+                    },
+                    {
+                      "value": "2",
+                    },
+                    {
+                      "value": "new",
+                    },
+                    {
+                      "value": "3",
+                    },
+                    {
+                      "value": "4",
+                    },
+                    {
+                      "value": "5",
+                    },
+                  ],
+                },
+                "previous": {
+                  "outputValue": [
+                    {
+                      "value": "0",
+                    },
+                    {
+                      "value": "1",
+                    },
+                    {
+                      "value": "2",
+                    },
+                    {
+                      "value": "3",
+                    },
+                    {
+                      "value": "4",
+                    },
+                    {
+                      "value": "5",
+                    },
+                  ],
+                  "value": [
+                    {
+                      "value": "0",
+                    },
+                    {
+                      "value": "1",
+                    },
+                    {
+                      "value": "2",
+                    },
+                    {
+                      "value": "3",
+                    },
+                    {
+                      "value": "4",
+                    },
+                    {
+                      "value": "5",
+                    },
+                  ],
+                },
+              },
+            },
+            "type": 8324,
+          },
+          "path": "",
+        },
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": {
+                    "value": "new",
+                  },
+                  "value": {
+                    "value": "new",
+                  },
+                },
+                "previous": undefined,
+              },
+            },
+            "type": 8196,
+          },
+          "path": "/3",
+        },
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": "new",
+                "previous": undefined,
+              },
+            },
+            "type": 8196,
+          },
+          "path": "/3/value",
+        },
+        {
+          "event": {
+            "options": undefined,
+            "payload": {
+              "2": {
+                "current": "/4",
+                "previous": "/3",
+              },
+            },
+            "type": 2,
+          },
+          "path": "/4",
+        },
+        {
+          "event": {
+            "options": undefined,
+            "payload": {
+              "2": {
+                "current": "/4/value",
+                "previous": "/3/value",
+              },
+            },
+            "type": 2,
+          },
+          "path": "/4/value",
+        },
+        {
+          "event": {
+            "options": undefined,
+            "payload": {
+              "2": {
+                "current": "/5",
+                "previous": "/4",
+              },
+            },
+            "type": 2,
+          },
+          "path": "/5",
+        },
+        {
+          "event": {
+            "options": undefined,
+            "payload": {
+              "2": {
+                "current": "/5/value",
+                "previous": "/4/value",
+              },
+            },
+            "type": 2,
+          },
+          "path": "/5/value",
+        },
+        {
+          "event": {
+            "options": undefined,
+            "payload": {
+              "2": {
+                "current": "/6",
+                "previous": "/5",
+              },
+            },
+            "type": 2,
+          },
+          "path": "/6",
+        },
+        {
+          "event": {
+            "options": undefined,
+            "payload": {
+              "2": {
+                "current": "/6/value",
+                "previous": "/5/value",
+              },
+            },
+            "type": 2,
+          },
+          "path": "/6/value",
+        },
+      ],
+      "departed": [
+        [
+          false,
+          undefined,
+          undefined,
+        ],
+        [
+          false,
+          undefined,
+          undefined,
+        ],
+        [
+          false,
+          undefined,
+          undefined,
+        ],
+        [
+          false,
+          undefined,
+          undefined,
+        ],
+        [
+          false,
+          undefined,
+          undefined,
+        ],
+        [
+          false,
+          undefined,
+          undefined,
+        ],
+      ],
+      "records": [],
+      "result": 7,
+      "settlement": {
+        "commit": 2,
+        "counts": [],
+        "declarations": [],
+        "deliveryOrder": [],
+        "diagnostics": {
+          "status": "stable",
+        },
+        "globalState": {},
+        "inactive": [],
+        "inactiveMemo": [],
+        "latent": [],
+        "misfits": [],
+        "misfitsMemo": [
+          [
+            "",
+            {
+              "commit": 1,
+              "paths": [],
+            },
+          ],
+        ],
+        "nodes": [
+          {
+            "count": 7,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": null,
+            "name": "",
+            "nextKey": 7,
+            "output": [
+              {
+                "value": "0",
+              },
+              {
+                "value": "1",
+              },
+              {
+                "value": "2",
+              },
+              {
+                "value": "new",
+              },
+              {
+                "value": "3",
+              },
+              {
+                "value": "4",
+              },
+              {
+                "value": "5",
+              },
+            ],
+            "path": "",
+            "revisions": {
+              "counts": [
+                ,
+                ,
+                2,
+                ,
+                ,
+                ,
+                ,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                2,
+              ],
+            },
+            "schema": {
+              "items": {
+                "properties": {
+                  "value": {
+                    "type": "string",
+                  },
+                },
+                "type": "object",
+              },
+              "type": "array",
+            },
+            "source": [
+              {
+                "value": "0",
+              },
+              {
+                "value": "1",
+              },
+              {
+                "value": "2",
+              },
+              {
+                "value": "new",
+              },
+              {
+                "value": "3",
+              },
+              {
+                "value": "4",
+              },
+              {
+                "value": "5",
+              },
+            ],
+            "state": {},
+            "value": [
+              {
+                "value": "0",
+              },
+              {
+                "value": "1",
+              },
+              {
+                "value": "2",
+              },
+              {
+                "value": "new",
+              },
+              {
+                "value": "3",
+              },
+              {
+                "value": "4",
+              },
+              {
+                "value": "5",
+              },
+            ],
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": 0,
+            "name": "0",
+            "nextKey": 0,
+            "output": {
+              "value": "0",
+            },
+            "path": "/0",
+            "revisions": {
+              "counts": [
+                ,
+                ,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "properties": {
+                "value": {
+                  "type": "string",
+                },
+              },
+              "type": "object",
+            },
+            "source": {},
+            "state": {},
+            "value": {
+              "value": "0",
+            },
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": null,
+            "name": "value",
+            "nextKey": 0,
+            "output": "0",
+            "path": "/0/value",
+            "revisions": {
+              "counts": [
+                ,
+                ,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "type": "string",
+            },
+            "source": "0",
+            "state": {},
+            "value": "0",
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": 1,
+            "name": "1",
+            "nextKey": 0,
+            "output": {
+              "value": "1",
+            },
+            "path": "/1",
+            "revisions": {
+              "counts": [
+                ,
+                ,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "properties": {
+                "value": {
+                  "type": "string",
+                },
+              },
+              "type": "object",
+            },
+            "source": {},
+            "state": {},
+            "value": {
+              "value": "1",
+            },
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": null,
+            "name": "value",
+            "nextKey": 0,
+            "output": "1",
+            "path": "/1/value",
+            "revisions": {
+              "counts": [
+                ,
+                ,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "type": "string",
+            },
+            "source": "1",
+            "state": {},
+            "value": "1",
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": 2,
+            "name": "2",
+            "nextKey": 0,
+            "output": {
+              "value": "2",
+            },
+            "path": "/2",
+            "revisions": {
+              "counts": [
+                ,
+                ,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "properties": {
+                "value": {
+                  "type": "string",
+                },
+              },
+              "type": "object",
+            },
+            "source": {},
+            "state": {},
+            "value": {
+              "value": "2",
+            },
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": null,
+            "name": "value",
+            "nextKey": 0,
+            "output": "2",
+            "path": "/2/value",
+            "revisions": {
+              "counts": [
+                ,
+                ,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "type": "string",
+            },
+            "source": "2",
+            "state": {},
+            "value": "2",
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": 6,
+            "name": "3",
+            "nextKey": 0,
+            "output": {
+              "value": "new",
+            },
+            "path": "/3",
+            "revisions": {
+              "counts": [
+                ,
+                ,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "properties": {
+                "value": {
+                  "type": "string",
+                },
+              },
+              "type": "object",
+            },
+            "source": {},
+            "state": {},
+            "value": {
+              "value": "new",
+            },
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": null,
+            "name": "value",
+            "nextKey": 0,
+            "output": "new",
+            "path": "/3/value",
+            "revisions": {
+              "counts": [
+                ,
+                ,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "type": "string",
+            },
+            "source": "new",
+            "state": {},
+            "value": "new",
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": 3,
+            "name": "4",
+            "nextKey": 0,
+            "output": {
+              "value": "3",
+            },
+            "path": "/4",
+            "revisions": {
+              "counts": [
+                ,
+                1,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "properties": {
+                "value": {
+                  "type": "string",
+                },
+              },
+              "type": "object",
+            },
+            "source": {},
+            "state": {},
+            "value": {
+              "value": "3",
+            },
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": null,
+            "name": "value",
+            "nextKey": 0,
+            "output": "3",
+            "path": "/4/value",
+            "revisions": {
+              "counts": [
+                ,
+                1,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "type": "string",
+            },
+            "source": "3",
+            "state": {},
+            "value": "3",
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": 4,
+            "name": "5",
+            "nextKey": 0,
+            "output": {
+              "value": "4",
+            },
+            "path": "/5",
+            "revisions": {
+              "counts": [
+                ,
+                1,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "properties": {
+                "value": {
+                  "type": "string",
+                },
+              },
+              "type": "object",
+            },
+            "source": {},
+            "state": {},
+            "value": {
+              "value": "4",
+            },
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": null,
+            "name": "value",
+            "nextKey": 0,
+            "output": "4",
+            "path": "/5/value",
+            "revisions": {
+              "counts": [
+                ,
+                1,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "type": "string",
+            },
+            "source": "4",
+            "state": {},
+            "value": "4",
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": 5,
+            "name": "6",
+            "nextKey": 0,
+            "output": {
+              "value": "5",
+            },
+            "path": "/6",
+            "revisions": {
+              "counts": [
+                ,
+                1,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "properties": {
+                "value": {
+                  "type": "string",
+                },
+              },
+              "type": "object",
+            },
+            "source": {},
+            "state": {},
+            "value": {
+              "value": "5",
+            },
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": null,
+            "name": "value",
+            "nextKey": 0,
+            "output": "5",
+            "path": "/6/value",
+            "revisions": {
+              "counts": [
+                ,
+                1,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "type": "string",
+            },
+            "source": "5",
+            "state": {},
+            "value": "5",
+          },
+        ],
+        "snapshot": undefined,
+        "warningRecords": [],
+        "warnings": [],
+      },
+    },
+  ],
+  "reference": {
+    "compared": 2,
+    "outside": undefined,
+  },
+}
+`;
+
+exports[`static array selection matches the full route > reuses selection for a static middle insertion that moves paths and republishes only the tail entries at 0, 1, N/2 and N-2 4`] = `
+{
+  "history": [
+    {
+      "delivered": [
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": [
+                    {
+                      "value": "0",
+                    },
+                    {
+                      "value": "1",
+                    },
+                    {
+                      "value": "2",
+                    },
+                    {
+                      "value": "3",
+                    },
+                    {
+                      "value": "new",
+                    },
+                    {
+                      "value": "4",
+                    },
+                    {
+                      "value": "5",
+                    },
+                  ],
+                  "value": [
+                    {
+                      "value": "0",
+                    },
+                    {
+                      "value": "1",
+                    },
+                    {
+                      "value": "2",
+                    },
+                    {
+                      "value": "3",
+                    },
+                    {
+                      "value": "new",
+                    },
+                    {
+                      "value": "4",
+                    },
+                    {
+                      "value": "5",
+                    },
+                  ],
+                },
+                "previous": {
+                  "outputValue": [
+                    {
+                      "value": "0",
+                    },
+                    {
+                      "value": "1",
+                    },
+                    {
+                      "value": "2",
+                    },
+                    {
+                      "value": "3",
+                    },
+                    {
+                      "value": "4",
+                    },
+                    {
+                      "value": "5",
+                    },
+                  ],
+                  "value": [
+                    {
+                      "value": "0",
+                    },
+                    {
+                      "value": "1",
+                    },
+                    {
+                      "value": "2",
+                    },
+                    {
+                      "value": "3",
+                    },
+                    {
+                      "value": "4",
+                    },
+                    {
+                      "value": "5",
+                    },
+                  ],
+                },
+              },
+            },
+            "type": 8324,
+          },
+          "path": "",
+        },
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": {
+                    "value": "new",
+                  },
+                  "value": {
+                    "value": "new",
+                  },
+                },
+                "previous": undefined,
+              },
+            },
+            "type": 8196,
+          },
+          "path": "/4",
+        },
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": "new",
+                "previous": undefined,
+              },
+            },
+            "type": 8196,
+          },
+          "path": "/4/value",
+        },
+        {
+          "event": {
+            "options": undefined,
+            "payload": {
+              "2": {
+                "current": "/5",
+                "previous": "/4",
+              },
+            },
+            "type": 2,
+          },
+          "path": "/5",
+        },
+        {
+          "event": {
+            "options": undefined,
+            "payload": {
+              "2": {
+                "current": "/5/value",
+                "previous": "/4/value",
+              },
+            },
+            "type": 2,
+          },
+          "path": "/5/value",
+        },
+        {
+          "event": {
+            "options": undefined,
+            "payload": {
+              "2": {
+                "current": "/6",
+                "previous": "/5",
+              },
+            },
+            "type": 2,
+          },
+          "path": "/6",
+        },
+        {
+          "event": {
+            "options": undefined,
+            "payload": {
+              "2": {
+                "current": "/6/value",
+                "previous": "/5/value",
+              },
+            },
+            "type": 2,
+          },
+          "path": "/6/value",
+        },
+      ],
+      "departed": [
+        [
+          false,
+          undefined,
+          undefined,
+        ],
+        [
+          false,
+          undefined,
+          undefined,
+        ],
+        [
+          false,
+          undefined,
+          undefined,
+        ],
+        [
+          false,
+          undefined,
+          undefined,
+        ],
+        [
+          false,
+          undefined,
+          undefined,
+        ],
+        [
+          false,
+          undefined,
+          undefined,
+        ],
+      ],
+      "records": [],
+      "result": 7,
+      "settlement": {
+        "commit": 2,
+        "counts": [],
+        "declarations": [],
+        "deliveryOrder": [],
+        "diagnostics": {
+          "status": "stable",
+        },
+        "globalState": {},
+        "inactive": [],
+        "inactiveMemo": [],
+        "latent": [],
+        "misfits": [],
+        "misfitsMemo": [
+          [
+            "",
+            {
+              "commit": 1,
+              "paths": [],
+            },
+          ],
+        ],
+        "nodes": [
+          {
+            "count": 7,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": null,
+            "name": "",
+            "nextKey": 7,
+            "output": [
+              {
+                "value": "0",
+              },
+              {
+                "value": "1",
+              },
+              {
+                "value": "2",
+              },
+              {
+                "value": "3",
+              },
+              {
+                "value": "new",
+              },
+              {
+                "value": "4",
+              },
+              {
+                "value": "5",
+              },
+            ],
+            "path": "",
+            "revisions": {
+              "counts": [
+                ,
+                ,
+                2,
+                ,
+                ,
+                ,
+                ,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                2,
+              ],
+            },
+            "schema": {
+              "items": {
+                "properties": {
+                  "value": {
+                    "type": "string",
+                  },
+                },
+                "type": "object",
+              },
+              "type": "array",
+            },
+            "source": [
+              {
+                "value": "0",
+              },
+              {
+                "value": "1",
+              },
+              {
+                "value": "2",
+              },
+              {
+                "value": "3",
+              },
+              {
+                "value": "new",
+              },
+              {
+                "value": "4",
+              },
+              {
+                "value": "5",
+              },
+            ],
+            "state": {},
+            "value": [
+              {
+                "value": "0",
+              },
+              {
+                "value": "1",
+              },
+              {
+                "value": "2",
+              },
+              {
+                "value": "3",
+              },
+              {
+                "value": "new",
+              },
+              {
+                "value": "4",
+              },
+              {
+                "value": "5",
+              },
+            ],
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": 0,
+            "name": "0",
+            "nextKey": 0,
+            "output": {
+              "value": "0",
+            },
+            "path": "/0",
+            "revisions": {
+              "counts": [
+                ,
+                ,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "properties": {
+                "value": {
+                  "type": "string",
+                },
+              },
+              "type": "object",
+            },
+            "source": {},
+            "state": {},
+            "value": {
+              "value": "0",
+            },
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": null,
+            "name": "value",
+            "nextKey": 0,
+            "output": "0",
+            "path": "/0/value",
+            "revisions": {
+              "counts": [
+                ,
+                ,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "type": "string",
+            },
+            "source": "0",
+            "state": {},
+            "value": "0",
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": 1,
+            "name": "1",
+            "nextKey": 0,
+            "output": {
+              "value": "1",
+            },
+            "path": "/1",
+            "revisions": {
+              "counts": [
+                ,
+                ,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "properties": {
+                "value": {
+                  "type": "string",
+                },
+              },
+              "type": "object",
+            },
+            "source": {},
+            "state": {},
+            "value": {
+              "value": "1",
+            },
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": null,
+            "name": "value",
+            "nextKey": 0,
+            "output": "1",
+            "path": "/1/value",
+            "revisions": {
+              "counts": [
+                ,
+                ,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "type": "string",
+            },
+            "source": "1",
+            "state": {},
+            "value": "1",
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": 2,
+            "name": "2",
+            "nextKey": 0,
+            "output": {
+              "value": "2",
+            },
+            "path": "/2",
+            "revisions": {
+              "counts": [
+                ,
+                ,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "properties": {
+                "value": {
+                  "type": "string",
+                },
+              },
+              "type": "object",
+            },
+            "source": {},
+            "state": {},
+            "value": {
+              "value": "2",
+            },
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": null,
+            "name": "value",
+            "nextKey": 0,
+            "output": "2",
+            "path": "/2/value",
+            "revisions": {
+              "counts": [
+                ,
+                ,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "type": "string",
+            },
+            "source": "2",
+            "state": {},
+            "value": "2",
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": 3,
+            "name": "3",
+            "nextKey": 0,
+            "output": {
+              "value": "3",
+            },
+            "path": "/3",
+            "revisions": {
+              "counts": [
+                ,
+                ,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "properties": {
+                "value": {
+                  "type": "string",
+                },
+              },
+              "type": "object",
+            },
+            "source": {},
+            "state": {},
+            "value": {
+              "value": "3",
+            },
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": null,
+            "name": "value",
+            "nextKey": 0,
+            "output": "3",
+            "path": "/3/value",
+            "revisions": {
+              "counts": [
+                ,
+                ,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "type": "string",
+            },
+            "source": "3",
+            "state": {},
+            "value": "3",
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": 6,
+            "name": "4",
+            "nextKey": 0,
+            "output": {
+              "value": "new",
+            },
+            "path": "/4",
+            "revisions": {
+              "counts": [
+                ,
+                ,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "properties": {
+                "value": {
+                  "type": "string",
+                },
+              },
+              "type": "object",
+            },
+            "source": {},
+            "state": {},
+            "value": {
+              "value": "new",
+            },
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": null,
+            "name": "value",
+            "nextKey": 0,
+            "output": "new",
+            "path": "/4/value",
+            "revisions": {
+              "counts": [
+                ,
+                ,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "type": "string",
+            },
+            "source": "new",
+            "state": {},
+            "value": "new",
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": 4,
+            "name": "5",
+            "nextKey": 0,
+            "output": {
+              "value": "4",
+            },
+            "path": "/5",
+            "revisions": {
+              "counts": [
+                ,
+                1,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "properties": {
+                "value": {
+                  "type": "string",
+                },
+              },
+              "type": "object",
+            },
+            "source": {},
+            "state": {},
+            "value": {
+              "value": "4",
+            },
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": null,
+            "name": "value",
+            "nextKey": 0,
+            "output": "4",
+            "path": "/5/value",
+            "revisions": {
+              "counts": [
+                ,
+                1,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "type": "string",
+            },
+            "source": "4",
+            "state": {},
+            "value": "4",
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": 5,
+            "name": "6",
+            "nextKey": 0,
+            "output": {
+              "value": "5",
+            },
+            "path": "/6",
+            "revisions": {
+              "counts": [
+                ,
+                1,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "properties": {
+                "value": {
+                  "type": "string",
+                },
+              },
+              "type": "object",
+            },
+            "source": {},
+            "state": {},
+            "value": {
+              "value": "5",
+            },
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": null,
+            "name": "value",
+            "nextKey": 0,
+            "output": "5",
+            "path": "/6/value",
+            "revisions": {
+              "counts": [
+                ,
+                1,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "type": "string",
+            },
+            "source": "5",
+            "state": {},
+            "value": "5",
+          },
+        ],
+        "snapshot": undefined,
+        "warningRecords": [],
+        "warnings": [],
+      },
+    },
+  ],
+  "reference": {
+    "compared": 2,
+    "outside": undefined,
+  },
+}
+`;
+
+exports[`static array selection matches the full route > reuses selection for a static middle removal that moves paths and republishes only the tail entries at 0, 1, N/2 and N-2 1`] = `
+{
+  "history": [
+    {
+      "delivered": [
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": [
+                    {
+                      "value": "1",
+                    },
+                    {
+                      "value": "2",
+                    },
+                    {
+                      "value": "3",
+                    },
+                    {
+                      "value": "4",
+                    },
+                    {
+                      "value": "5",
+                    },
+                  ],
+                  "value": [
+                    {
+                      "value": "1",
+                    },
+                    {
+                      "value": "2",
+                    },
+                    {
+                      "value": "3",
+                    },
+                    {
+                      "value": "4",
+                    },
+                    {
+                      "value": "5",
+                    },
+                  ],
+                },
+                "previous": {
+                  "outputValue": [
+                    {
+                      "value": "0",
+                    },
+                    {
+                      "value": "1",
+                    },
+                    {
+                      "value": "2",
+                    },
+                    {
+                      "value": "3",
+                    },
+                    {
+                      "value": "4",
+                    },
+                    {
+                      "value": "5",
+                    },
+                  ],
+                  "value": [
+                    {
+                      "value": "0",
+                    },
+                    {
+                      "value": "1",
+                    },
+                    {
+                      "value": "2",
+                    },
+                    {
+                      "value": "3",
+                    },
+                    {
+                      "value": "4",
+                    },
+                    {
+                      "value": "5",
+                    },
+                  ],
+                },
+              },
+            },
+            "type": 8324,
+          },
+          "path": "",
+        },
+        {
+          "event": {
+            "options": undefined,
+            "payload": {
+              "2": {
+                "current": "/0",
+                "previous": "/1",
+              },
+            },
+            "type": 2,
+          },
+          "path": "/0",
+        },
+        {
+          "event": {
+            "options": undefined,
+            "payload": {
+              "2": {
+                "current": "/0/value",
+                "previous": "/1/value",
+              },
+            },
+            "type": 2,
+          },
+          "path": "/0/value",
+        },
+        {
+          "event": {
+            "options": undefined,
+            "payload": {
+              "2": {
+                "current": "/1",
+                "previous": "/2",
+              },
+            },
+            "type": 2,
+          },
+          "path": "/1",
+        },
+        {
+          "event": {
+            "options": undefined,
+            "payload": {
+              "2": {
+                "current": "/1/value",
+                "previous": "/2/value",
+              },
+            },
+            "type": 2,
+          },
+          "path": "/1/value",
+        },
+        {
+          "event": {
+            "options": undefined,
+            "payload": {
+              "2": {
+                "current": "/2",
+                "previous": "/3",
+              },
+            },
+            "type": 2,
+          },
+          "path": "/2",
+        },
+        {
+          "event": {
+            "options": undefined,
+            "payload": {
+              "2": {
+                "current": "/2/value",
+                "previous": "/3/value",
+              },
+            },
+            "type": 2,
+          },
+          "path": "/2/value",
+        },
+        {
+          "event": {
+            "options": undefined,
+            "payload": {
+              "2": {
+                "current": "/3",
+                "previous": "/4",
+              },
+            },
+            "type": 2,
+          },
+          "path": "/3",
+        },
+        {
+          "event": {
+            "options": undefined,
+            "payload": {
+              "2": {
+                "current": "/3/value",
+                "previous": "/4/value",
+              },
+            },
+            "type": 2,
+          },
+          "path": "/3/value",
+        },
+        {
+          "event": {
+            "options": undefined,
+            "payload": {
+              "2": {
+                "current": "/4",
+                "previous": "/5",
+              },
+            },
+            "type": 2,
+          },
+          "path": "/4",
+        },
+        {
+          "event": {
+            "options": undefined,
+            "payload": {
+              "2": {
+                "current": "/4/value",
+                "previous": "/5/value",
+              },
+            },
+            "type": 2,
+          },
+          "path": "/4/value",
+        },
+      ],
+      "departed": [
+        [
+          true,
+          {
+            "defaultValue": {
+              "value": "0",
+            },
+            "errors": [],
+            "isDisabled": false,
+            "isMisfit": false,
+            "isReadOnly": false,
+            "isVisible": true,
+            "misfits": [],
+            "unboundErrors": [],
+          },
+          undefined,
+        ],
+        [
+          false,
+          undefined,
+          undefined,
+        ],
+        [
+          false,
+          undefined,
+          undefined,
+        ],
+        [
+          false,
+          undefined,
+          undefined,
+        ],
+        [
+          false,
+          undefined,
+          undefined,
+        ],
+        [
+          false,
+          undefined,
+          undefined,
+        ],
+      ],
+      "records": [],
+      "result": {
+        "value": "0",
+      },
+      "settlement": {
+        "commit": 2,
+        "counts": [],
+        "declarations": [],
+        "deliveryOrder": [],
+        "diagnostics": {
+          "status": "stable",
+        },
+        "globalState": {},
+        "inactive": [],
+        "inactiveMemo": [],
+        "latent": [],
+        "misfits": [],
+        "misfitsMemo": [
+          [
+            "",
+            {
+              "commit": 1,
+              "paths": [],
+            },
+          ],
+        ],
+        "nodes": [
+          {
+            "count": 5,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": null,
+            "name": "",
+            "nextKey": 6,
+            "output": [
+              {
+                "value": "1",
+              },
+              {
+                "value": "2",
+              },
+              {
+                "value": "3",
+              },
+              {
+                "value": "4",
+              },
+              {
+                "value": "5",
+              },
+            ],
+            "path": "",
+            "revisions": {
+              "counts": [
+                ,
+                ,
+                2,
+                ,
+                ,
+                ,
+                ,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                2,
+              ],
+            },
+            "schema": {
+              "items": {
+                "properties": {
+                  "value": {
+                    "type": "string",
+                  },
+                },
+                "type": "object",
+              },
+              "type": "array",
+            },
+            "source": [
+              {
+                "value": "1",
+              },
+              {
+                "value": "2",
+              },
+              {
+                "value": "3",
+              },
+              {
+                "value": "4",
+              },
+              {
+                "value": "5",
+              },
+            ],
+            "state": {},
+            "value": [
+              {
+                "value": "1",
+              },
+              {
+                "value": "2",
+              },
+              {
+                "value": "3",
+              },
+              {
+                "value": "4",
+              },
+              {
+                "value": "5",
+              },
+            ],
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": 1,
+            "name": "0",
+            "nextKey": 0,
+            "output": {
+              "value": "1",
+            },
+            "path": "/0",
+            "revisions": {
+              "counts": [
+                ,
+                1,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "properties": {
+                "value": {
+                  "type": "string",
+                },
+              },
+              "type": "object",
+            },
+            "source": {},
+            "state": {},
+            "value": {
+              "value": "1",
+            },
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": null,
+            "name": "value",
+            "nextKey": 0,
+            "output": "1",
+            "path": "/0/value",
+            "revisions": {
+              "counts": [
+                ,
+                1,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "type": "string",
+            },
+            "source": "1",
+            "state": {},
+            "value": "1",
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": 2,
+            "name": "1",
+            "nextKey": 0,
+            "output": {
+              "value": "2",
+            },
+            "path": "/1",
+            "revisions": {
+              "counts": [
+                ,
+                1,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "properties": {
+                "value": {
+                  "type": "string",
+                },
+              },
+              "type": "object",
+            },
+            "source": {},
+            "state": {},
+            "value": {
+              "value": "2",
+            },
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": null,
+            "name": "value",
+            "nextKey": 0,
+            "output": "2",
+            "path": "/1/value",
+            "revisions": {
+              "counts": [
+                ,
+                1,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "type": "string",
+            },
+            "source": "2",
+            "state": {},
+            "value": "2",
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": 3,
+            "name": "2",
+            "nextKey": 0,
+            "output": {
+              "value": "3",
+            },
+            "path": "/2",
+            "revisions": {
+              "counts": [
+                ,
+                1,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "properties": {
+                "value": {
+                  "type": "string",
+                },
+              },
+              "type": "object",
+            },
+            "source": {},
+            "state": {},
+            "value": {
+              "value": "3",
+            },
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": null,
+            "name": "value",
+            "nextKey": 0,
+            "output": "3",
+            "path": "/2/value",
+            "revisions": {
+              "counts": [
+                ,
+                1,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "type": "string",
+            },
+            "source": "3",
+            "state": {},
+            "value": "3",
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": 4,
+            "name": "3",
+            "nextKey": 0,
+            "output": {
+              "value": "4",
+            },
+            "path": "/3",
+            "revisions": {
+              "counts": [
+                ,
+                1,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "properties": {
+                "value": {
+                  "type": "string",
+                },
+              },
+              "type": "object",
+            },
+            "source": {},
+            "state": {},
+            "value": {
+              "value": "4",
+            },
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": null,
+            "name": "value",
+            "nextKey": 0,
+            "output": "4",
+            "path": "/3/value",
+            "revisions": {
+              "counts": [
+                ,
+                1,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "type": "string",
+            },
+            "source": "4",
+            "state": {},
+            "value": "4",
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": 5,
+            "name": "4",
+            "nextKey": 0,
+            "output": {
+              "value": "5",
+            },
+            "path": "/4",
+            "revisions": {
+              "counts": [
+                ,
+                1,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "properties": {
+                "value": {
+                  "type": "string",
+                },
+              },
+              "type": "object",
+            },
+            "source": {},
+            "state": {},
+            "value": {
+              "value": "5",
+            },
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": null,
+            "name": "value",
+            "nextKey": 0,
+            "output": "5",
+            "path": "/4/value",
+            "revisions": {
+              "counts": [
+                ,
+                1,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "type": "string",
+            },
+            "source": "5",
+            "state": {},
+            "value": "5",
+          },
+        ],
+        "snapshot": undefined,
+        "warningRecords": [],
+        "warnings": [],
+      },
+    },
+  ],
+  "reference": {
+    "compared": 2,
+    "outside": undefined,
+  },
+}
+`;
+
+exports[`static array selection matches the full route > reuses selection for a static middle removal that moves paths and republishes only the tail entries at 0, 1, N/2 and N-2 2`] = `
+{
+  "history": [
+    {
+      "delivered": [
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": [
+                    {
+                      "value": "0",
+                    },
+                    {
+                      "value": "2",
+                    },
+                    {
+                      "value": "3",
+                    },
+                    {
+                      "value": "4",
+                    },
+                    {
+                      "value": "5",
+                    },
+                  ],
+                  "value": [
+                    {
+                      "value": "0",
+                    },
+                    {
+                      "value": "2",
+                    },
+                    {
+                      "value": "3",
+                    },
+                    {
+                      "value": "4",
+                    },
+                    {
+                      "value": "5",
+                    },
+                  ],
+                },
+                "previous": {
+                  "outputValue": [
+                    {
+                      "value": "0",
+                    },
+                    {
+                      "value": "1",
+                    },
+                    {
+                      "value": "2",
+                    },
+                    {
+                      "value": "3",
+                    },
+                    {
+                      "value": "4",
+                    },
+                    {
+                      "value": "5",
+                    },
+                  ],
+                  "value": [
+                    {
+                      "value": "0",
+                    },
+                    {
+                      "value": "1",
+                    },
+                    {
+                      "value": "2",
+                    },
+                    {
+                      "value": "3",
+                    },
+                    {
+                      "value": "4",
+                    },
+                    {
+                      "value": "5",
+                    },
+                  ],
+                },
+              },
+            },
+            "type": 8324,
+          },
+          "path": "",
+        },
+        {
+          "event": {
+            "options": undefined,
+            "payload": {
+              "2": {
+                "current": "/1",
+                "previous": "/2",
+              },
+            },
+            "type": 2,
+          },
+          "path": "/1",
+        },
+        {
+          "event": {
+            "options": undefined,
+            "payload": {
+              "2": {
+                "current": "/1/value",
+                "previous": "/2/value",
+              },
+            },
+            "type": 2,
+          },
+          "path": "/1/value",
+        },
+        {
+          "event": {
+            "options": undefined,
+            "payload": {
+              "2": {
+                "current": "/2",
+                "previous": "/3",
+              },
+            },
+            "type": 2,
+          },
+          "path": "/2",
+        },
+        {
+          "event": {
+            "options": undefined,
+            "payload": {
+              "2": {
+                "current": "/2/value",
+                "previous": "/3/value",
+              },
+            },
+            "type": 2,
+          },
+          "path": "/2/value",
+        },
+        {
+          "event": {
+            "options": undefined,
+            "payload": {
+              "2": {
+                "current": "/3",
+                "previous": "/4",
+              },
+            },
+            "type": 2,
+          },
+          "path": "/3",
+        },
+        {
+          "event": {
+            "options": undefined,
+            "payload": {
+              "2": {
+                "current": "/3/value",
+                "previous": "/4/value",
+              },
+            },
+            "type": 2,
+          },
+          "path": "/3/value",
+        },
+        {
+          "event": {
+            "options": undefined,
+            "payload": {
+              "2": {
+                "current": "/4",
+                "previous": "/5",
+              },
+            },
+            "type": 2,
+          },
+          "path": "/4",
+        },
+        {
+          "event": {
+            "options": undefined,
+            "payload": {
+              "2": {
+                "current": "/4/value",
+                "previous": "/5/value",
+              },
+            },
+            "type": 2,
+          },
+          "path": "/4/value",
+        },
+      ],
+      "departed": [
+        [
+          false,
+          undefined,
+          undefined,
+        ],
+        [
+          true,
+          {
+            "defaultValue": {
+              "value": "1",
+            },
+            "errors": [],
+            "isDisabled": false,
+            "isMisfit": false,
+            "isReadOnly": false,
+            "isVisible": true,
+            "misfits": [],
+            "unboundErrors": [],
+          },
+          undefined,
+        ],
+        [
+          false,
+          undefined,
+          undefined,
+        ],
+        [
+          false,
+          undefined,
+          undefined,
+        ],
+        [
+          false,
+          undefined,
+          undefined,
+        ],
+        [
+          false,
+          undefined,
+          undefined,
+        ],
+      ],
+      "records": [],
+      "result": {
+        "value": "1",
+      },
+      "settlement": {
+        "commit": 2,
+        "counts": [],
+        "declarations": [],
+        "deliveryOrder": [],
+        "diagnostics": {
+          "status": "stable",
+        },
+        "globalState": {},
+        "inactive": [],
+        "inactiveMemo": [],
+        "latent": [],
+        "misfits": [],
+        "misfitsMemo": [
+          [
+            "",
+            {
+              "commit": 1,
+              "paths": [],
+            },
+          ],
+        ],
+        "nodes": [
+          {
+            "count": 5,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": null,
+            "name": "",
+            "nextKey": 6,
+            "output": [
+              {
+                "value": "0",
+              },
+              {
+                "value": "2",
+              },
+              {
+                "value": "3",
+              },
+              {
+                "value": "4",
+              },
+              {
+                "value": "5",
+              },
+            ],
+            "path": "",
+            "revisions": {
+              "counts": [
+                ,
+                ,
+                2,
+                ,
+                ,
+                ,
+                ,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                2,
+              ],
+            },
+            "schema": {
+              "items": {
+                "properties": {
+                  "value": {
+                    "type": "string",
+                  },
+                },
+                "type": "object",
+              },
+              "type": "array",
+            },
+            "source": [
+              {
+                "value": "0",
+              },
+              {
+                "value": "2",
+              },
+              {
+                "value": "3",
+              },
+              {
+                "value": "4",
+              },
+              {
+                "value": "5",
+              },
+            ],
+            "state": {},
+            "value": [
+              {
+                "value": "0",
+              },
+              {
+                "value": "2",
+              },
+              {
+                "value": "3",
+              },
+              {
+                "value": "4",
+              },
+              {
+                "value": "5",
+              },
+            ],
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": 0,
+            "name": "0",
+            "nextKey": 0,
+            "output": {
+              "value": "0",
+            },
+            "path": "/0",
+            "revisions": {
+              "counts": [
+                ,
+                ,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "properties": {
+                "value": {
+                  "type": "string",
+                },
+              },
+              "type": "object",
+            },
+            "source": {},
+            "state": {},
+            "value": {
+              "value": "0",
+            },
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": null,
+            "name": "value",
+            "nextKey": 0,
+            "output": "0",
+            "path": "/0/value",
+            "revisions": {
+              "counts": [
+                ,
+                ,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "type": "string",
+            },
+            "source": "0",
+            "state": {},
+            "value": "0",
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": 2,
+            "name": "1",
+            "nextKey": 0,
+            "output": {
+              "value": "2",
+            },
+            "path": "/1",
+            "revisions": {
+              "counts": [
+                ,
+                1,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "properties": {
+                "value": {
+                  "type": "string",
+                },
+              },
+              "type": "object",
+            },
+            "source": {},
+            "state": {},
+            "value": {
+              "value": "2",
+            },
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": null,
+            "name": "value",
+            "nextKey": 0,
+            "output": "2",
+            "path": "/1/value",
+            "revisions": {
+              "counts": [
+                ,
+                1,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "type": "string",
+            },
+            "source": "2",
+            "state": {},
+            "value": "2",
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": 3,
+            "name": "2",
+            "nextKey": 0,
+            "output": {
+              "value": "3",
+            },
+            "path": "/2",
+            "revisions": {
+              "counts": [
+                ,
+                1,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "properties": {
+                "value": {
+                  "type": "string",
+                },
+              },
+              "type": "object",
+            },
+            "source": {},
+            "state": {},
+            "value": {
+              "value": "3",
+            },
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": null,
+            "name": "value",
+            "nextKey": 0,
+            "output": "3",
+            "path": "/2/value",
+            "revisions": {
+              "counts": [
+                ,
+                1,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "type": "string",
+            },
+            "source": "3",
+            "state": {},
+            "value": "3",
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": 4,
+            "name": "3",
+            "nextKey": 0,
+            "output": {
+              "value": "4",
+            },
+            "path": "/3",
+            "revisions": {
+              "counts": [
+                ,
+                1,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "properties": {
+                "value": {
+                  "type": "string",
+                },
+              },
+              "type": "object",
+            },
+            "source": {},
+            "state": {},
+            "value": {
+              "value": "4",
+            },
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": null,
+            "name": "value",
+            "nextKey": 0,
+            "output": "4",
+            "path": "/3/value",
+            "revisions": {
+              "counts": [
+                ,
+                1,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "type": "string",
+            },
+            "source": "4",
+            "state": {},
+            "value": "4",
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": 5,
+            "name": "4",
+            "nextKey": 0,
+            "output": {
+              "value": "5",
+            },
+            "path": "/4",
+            "revisions": {
+              "counts": [
+                ,
+                1,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "properties": {
+                "value": {
+                  "type": "string",
+                },
+              },
+              "type": "object",
+            },
+            "source": {},
+            "state": {},
+            "value": {
+              "value": "5",
+            },
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": null,
+            "name": "value",
+            "nextKey": 0,
+            "output": "5",
+            "path": "/4/value",
+            "revisions": {
+              "counts": [
+                ,
+                1,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "type": "string",
+            },
+            "source": "5",
+            "state": {},
+            "value": "5",
+          },
+        ],
+        "snapshot": undefined,
+        "warningRecords": [],
+        "warnings": [],
+      },
+    },
+  ],
+  "reference": {
+    "compared": 2,
+    "outside": undefined,
+  },
+}
+`;
+
+exports[`static array selection matches the full route > reuses selection for a static middle removal that moves paths and republishes only the tail entries at 0, 1, N/2 and N-2 3`] = `
+{
+  "history": [
+    {
+      "delivered": [
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": [
+                    {
+                      "value": "0",
+                    },
+                    {
+                      "value": "1",
+                    },
+                    {
+                      "value": "2",
+                    },
+                    {
+                      "value": "4",
+                    },
+                    {
+                      "value": "5",
+                    },
+                  ],
+                  "value": [
+                    {
+                      "value": "0",
+                    },
+                    {
+                      "value": "1",
+                    },
+                    {
+                      "value": "2",
+                    },
+                    {
+                      "value": "4",
+                    },
+                    {
+                      "value": "5",
+                    },
+                  ],
+                },
+                "previous": {
+                  "outputValue": [
+                    {
+                      "value": "0",
+                    },
+                    {
+                      "value": "1",
+                    },
+                    {
+                      "value": "2",
+                    },
+                    {
+                      "value": "3",
+                    },
+                    {
+                      "value": "4",
+                    },
+                    {
+                      "value": "5",
+                    },
+                  ],
+                  "value": [
+                    {
+                      "value": "0",
+                    },
+                    {
+                      "value": "1",
+                    },
+                    {
+                      "value": "2",
+                    },
+                    {
+                      "value": "3",
+                    },
+                    {
+                      "value": "4",
+                    },
+                    {
+                      "value": "5",
+                    },
+                  ],
+                },
+              },
+            },
+            "type": 8324,
+          },
+          "path": "",
+        },
+        {
+          "event": {
+            "options": undefined,
+            "payload": {
+              "2": {
+                "current": "/3",
+                "previous": "/4",
+              },
+            },
+            "type": 2,
+          },
+          "path": "/3",
+        },
+        {
+          "event": {
+            "options": undefined,
+            "payload": {
+              "2": {
+                "current": "/3/value",
+                "previous": "/4/value",
+              },
+            },
+            "type": 2,
+          },
+          "path": "/3/value",
+        },
+        {
+          "event": {
+            "options": undefined,
+            "payload": {
+              "2": {
+                "current": "/4",
+                "previous": "/5",
+              },
+            },
+            "type": 2,
+          },
+          "path": "/4",
+        },
+        {
+          "event": {
+            "options": undefined,
+            "payload": {
+              "2": {
+                "current": "/4/value",
+                "previous": "/5/value",
+              },
+            },
+            "type": 2,
+          },
+          "path": "/4/value",
+        },
+      ],
+      "departed": [
+        [
+          false,
+          undefined,
+          undefined,
+        ],
+        [
+          false,
+          undefined,
+          undefined,
+        ],
+        [
+          false,
+          undefined,
+          undefined,
+        ],
+        [
+          true,
+          {
+            "defaultValue": {
+              "value": "3",
+            },
+            "errors": [],
+            "isDisabled": false,
+            "isMisfit": false,
+            "isReadOnly": false,
+            "isVisible": true,
+            "misfits": [],
+            "unboundErrors": [],
+          },
+          undefined,
+        ],
+        [
+          false,
+          undefined,
+          undefined,
+        ],
+        [
+          false,
+          undefined,
+          undefined,
+        ],
+      ],
+      "records": [],
+      "result": {
+        "value": "3",
+      },
+      "settlement": {
+        "commit": 2,
+        "counts": [],
+        "declarations": [],
+        "deliveryOrder": [],
+        "diagnostics": {
+          "status": "stable",
+        },
+        "globalState": {},
+        "inactive": [],
+        "inactiveMemo": [],
+        "latent": [],
+        "misfits": [],
+        "misfitsMemo": [
+          [
+            "",
+            {
+              "commit": 1,
+              "paths": [],
+            },
+          ],
+        ],
+        "nodes": [
+          {
+            "count": 5,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": null,
+            "name": "",
+            "nextKey": 6,
+            "output": [
+              {
+                "value": "0",
+              },
+              {
+                "value": "1",
+              },
+              {
+                "value": "2",
+              },
+              {
+                "value": "4",
+              },
+              {
+                "value": "5",
+              },
+            ],
+            "path": "",
+            "revisions": {
+              "counts": [
+                ,
+                ,
+                2,
+                ,
+                ,
+                ,
+                ,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                2,
+              ],
+            },
+            "schema": {
+              "items": {
+                "properties": {
+                  "value": {
+                    "type": "string",
+                  },
+                },
+                "type": "object",
+              },
+              "type": "array",
+            },
+            "source": [
+              {
+                "value": "0",
+              },
+              {
+                "value": "1",
+              },
+              {
+                "value": "2",
+              },
+              {
+                "value": "4",
+              },
+              {
+                "value": "5",
+              },
+            ],
+            "state": {},
+            "value": [
+              {
+                "value": "0",
+              },
+              {
+                "value": "1",
+              },
+              {
+                "value": "2",
+              },
+              {
+                "value": "4",
+              },
+              {
+                "value": "5",
+              },
+            ],
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": 0,
+            "name": "0",
+            "nextKey": 0,
+            "output": {
+              "value": "0",
+            },
+            "path": "/0",
+            "revisions": {
+              "counts": [
+                ,
+                ,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "properties": {
+                "value": {
+                  "type": "string",
+                },
+              },
+              "type": "object",
+            },
+            "source": {},
+            "state": {},
+            "value": {
+              "value": "0",
+            },
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": null,
+            "name": "value",
+            "nextKey": 0,
+            "output": "0",
+            "path": "/0/value",
+            "revisions": {
+              "counts": [
+                ,
+                ,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "type": "string",
+            },
+            "source": "0",
+            "state": {},
+            "value": "0",
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": 1,
+            "name": "1",
+            "nextKey": 0,
+            "output": {
+              "value": "1",
+            },
+            "path": "/1",
+            "revisions": {
+              "counts": [
+                ,
+                ,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "properties": {
+                "value": {
+                  "type": "string",
+                },
+              },
+              "type": "object",
+            },
+            "source": {},
+            "state": {},
+            "value": {
+              "value": "1",
+            },
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": null,
+            "name": "value",
+            "nextKey": 0,
+            "output": "1",
+            "path": "/1/value",
+            "revisions": {
+              "counts": [
+                ,
+                ,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "type": "string",
+            },
+            "source": "1",
+            "state": {},
+            "value": "1",
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": 2,
+            "name": "2",
+            "nextKey": 0,
+            "output": {
+              "value": "2",
+            },
+            "path": "/2",
+            "revisions": {
+              "counts": [
+                ,
+                ,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "properties": {
+                "value": {
+                  "type": "string",
+                },
+              },
+              "type": "object",
+            },
+            "source": {},
+            "state": {},
+            "value": {
+              "value": "2",
+            },
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": null,
+            "name": "value",
+            "nextKey": 0,
+            "output": "2",
+            "path": "/2/value",
+            "revisions": {
+              "counts": [
+                ,
+                ,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "type": "string",
+            },
+            "source": "2",
+            "state": {},
+            "value": "2",
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": 4,
+            "name": "3",
+            "nextKey": 0,
+            "output": {
+              "value": "4",
+            },
+            "path": "/3",
+            "revisions": {
+              "counts": [
+                ,
+                1,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "properties": {
+                "value": {
+                  "type": "string",
+                },
+              },
+              "type": "object",
+            },
+            "source": {},
+            "state": {},
+            "value": {
+              "value": "4",
+            },
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": null,
+            "name": "value",
+            "nextKey": 0,
+            "output": "4",
+            "path": "/3/value",
+            "revisions": {
+              "counts": [
+                ,
+                1,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "type": "string",
+            },
+            "source": "4",
+            "state": {},
+            "value": "4",
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": 5,
+            "name": "4",
+            "nextKey": 0,
+            "output": {
+              "value": "5",
+            },
+            "path": "/4",
+            "revisions": {
+              "counts": [
+                ,
+                1,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "properties": {
+                "value": {
+                  "type": "string",
+                },
+              },
+              "type": "object",
+            },
+            "source": {},
+            "state": {},
+            "value": {
+              "value": "5",
+            },
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": null,
+            "name": "value",
+            "nextKey": 0,
+            "output": "5",
+            "path": "/4/value",
+            "revisions": {
+              "counts": [
+                ,
+                1,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "type": "string",
+            },
+            "source": "5",
+            "state": {},
+            "value": "5",
+          },
+        ],
+        "snapshot": undefined,
+        "warningRecords": [],
+        "warnings": [],
+      },
+    },
+  ],
+  "reference": {
+    "compared": 2,
+    "outside": undefined,
+  },
+}
+`;
+
+exports[`static array selection matches the full route > reuses selection for a static middle removal that moves paths and republishes only the tail entries at 0, 1, N/2 and N-2 4`] = `
+{
+  "history": [
+    {
+      "delivered": [
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": [
+                    {
+                      "value": "0",
+                    },
+                    {
+                      "value": "1",
+                    },
+                    {
+                      "value": "2",
+                    },
+                    {
+                      "value": "3",
+                    },
+                    {
+                      "value": "5",
+                    },
+                  ],
+                  "value": [
+                    {
+                      "value": "0",
+                    },
+                    {
+                      "value": "1",
+                    },
+                    {
+                      "value": "2",
+                    },
+                    {
+                      "value": "3",
+                    },
+                    {
+                      "value": "5",
+                    },
+                  ],
+                },
+                "previous": {
+                  "outputValue": [
+                    {
+                      "value": "0",
+                    },
+                    {
+                      "value": "1",
+                    },
+                    {
+                      "value": "2",
+                    },
+                    {
+                      "value": "3",
+                    },
+                    {
+                      "value": "4",
+                    },
+                    {
+                      "value": "5",
+                    },
+                  ],
+                  "value": [
+                    {
+                      "value": "0",
+                    },
+                    {
+                      "value": "1",
+                    },
+                    {
+                      "value": "2",
+                    },
+                    {
+                      "value": "3",
+                    },
+                    {
+                      "value": "4",
+                    },
+                    {
+                      "value": "5",
+                    },
+                  ],
+                },
+              },
+            },
+            "type": 8324,
+          },
+          "path": "",
+        },
+        {
+          "event": {
+            "options": undefined,
+            "payload": {
+              "2": {
+                "current": "/4",
+                "previous": "/5",
+              },
+            },
+            "type": 2,
+          },
+          "path": "/4",
+        },
+        {
+          "event": {
+            "options": undefined,
+            "payload": {
+              "2": {
+                "current": "/4/value",
+                "previous": "/5/value",
+              },
+            },
+            "type": 2,
+          },
+          "path": "/4/value",
+        },
+      ],
+      "departed": [
+        [
+          false,
+          undefined,
+          undefined,
+        ],
+        [
+          false,
+          undefined,
+          undefined,
+        ],
+        [
+          false,
+          undefined,
+          undefined,
+        ],
+        [
+          false,
+          undefined,
+          undefined,
+        ],
+        [
+          true,
+          {
+            "defaultValue": {
+              "value": "4",
+            },
+            "errors": [],
+            "isDisabled": false,
+            "isMisfit": false,
+            "isReadOnly": false,
+            "isVisible": true,
+            "misfits": [],
+            "unboundErrors": [],
+          },
+          undefined,
+        ],
+        [
+          false,
+          undefined,
+          undefined,
+        ],
+      ],
+      "records": [],
+      "result": {
+        "value": "4",
+      },
+      "settlement": {
+        "commit": 2,
+        "counts": [],
+        "declarations": [],
+        "deliveryOrder": [],
+        "diagnostics": {
+          "status": "stable",
+        },
+        "globalState": {},
+        "inactive": [],
+        "inactiveMemo": [],
+        "latent": [],
+        "misfits": [],
+        "misfitsMemo": [
+          [
+            "",
+            {
+              "commit": 1,
+              "paths": [],
+            },
+          ],
+        ],
+        "nodes": [
+          {
+            "count": 5,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": null,
+            "name": "",
+            "nextKey": 6,
+            "output": [
+              {
+                "value": "0",
+              },
+              {
+                "value": "1",
+              },
+              {
+                "value": "2",
+              },
+              {
+                "value": "3",
+              },
+              {
+                "value": "5",
+              },
+            ],
+            "path": "",
+            "revisions": {
+              "counts": [
+                ,
+                ,
+                2,
+                ,
+                ,
+                ,
+                ,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                2,
+              ],
+            },
+            "schema": {
+              "items": {
+                "properties": {
+                  "value": {
+                    "type": "string",
+                  },
+                },
+                "type": "object",
+              },
+              "type": "array",
+            },
+            "source": [
+              {
+                "value": "0",
+              },
+              {
+                "value": "1",
+              },
+              {
+                "value": "2",
+              },
+              {
+                "value": "3",
+              },
+              {
+                "value": "5",
+              },
+            ],
+            "state": {},
+            "value": [
+              {
+                "value": "0",
+              },
+              {
+                "value": "1",
+              },
+              {
+                "value": "2",
+              },
+              {
+                "value": "3",
+              },
+              {
+                "value": "5",
+              },
+            ],
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": 0,
+            "name": "0",
+            "nextKey": 0,
+            "output": {
+              "value": "0",
+            },
+            "path": "/0",
+            "revisions": {
+              "counts": [
+                ,
+                ,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "properties": {
+                "value": {
+                  "type": "string",
+                },
+              },
+              "type": "object",
+            },
+            "source": {},
+            "state": {},
+            "value": {
+              "value": "0",
+            },
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": null,
+            "name": "value",
+            "nextKey": 0,
+            "output": "0",
+            "path": "/0/value",
+            "revisions": {
+              "counts": [
+                ,
+                ,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "type": "string",
+            },
+            "source": "0",
+            "state": {},
+            "value": "0",
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": 1,
+            "name": "1",
+            "nextKey": 0,
+            "output": {
+              "value": "1",
+            },
+            "path": "/1",
+            "revisions": {
+              "counts": [
+                ,
+                ,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "properties": {
+                "value": {
+                  "type": "string",
+                },
+              },
+              "type": "object",
+            },
+            "source": {},
+            "state": {},
+            "value": {
+              "value": "1",
+            },
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": null,
+            "name": "value",
+            "nextKey": 0,
+            "output": "1",
+            "path": "/1/value",
+            "revisions": {
+              "counts": [
+                ,
+                ,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "type": "string",
+            },
+            "source": "1",
+            "state": {},
+            "value": "1",
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": 2,
+            "name": "2",
+            "nextKey": 0,
+            "output": {
+              "value": "2",
+            },
+            "path": "/2",
+            "revisions": {
+              "counts": [
+                ,
+                ,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "properties": {
+                "value": {
+                  "type": "string",
+                },
+              },
+              "type": "object",
+            },
+            "source": {},
+            "state": {},
+            "value": {
+              "value": "2",
+            },
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": null,
+            "name": "value",
+            "nextKey": 0,
+            "output": "2",
+            "path": "/2/value",
+            "revisions": {
+              "counts": [
+                ,
+                ,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "type": "string",
+            },
+            "source": "2",
+            "state": {},
+            "value": "2",
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": 3,
+            "name": "3",
+            "nextKey": 0,
+            "output": {
+              "value": "3",
+            },
+            "path": "/3",
+            "revisions": {
+              "counts": [
+                ,
+                ,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "properties": {
+                "value": {
+                  "type": "string",
+                },
+              },
+              "type": "object",
+            },
+            "source": {},
+            "state": {},
+            "value": {
+              "value": "3",
+            },
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": null,
+            "name": "value",
+            "nextKey": 0,
+            "output": "3",
+            "path": "/3/value",
+            "revisions": {
+              "counts": [
+                ,
+                ,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "type": "string",
+            },
+            "source": "3",
+            "state": {},
+            "value": "3",
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": 5,
+            "name": "4",
+            "nextKey": 0,
+            "output": {
+              "value": "5",
+            },
+            "path": "/4",
+            "revisions": {
+              "counts": [
+                ,
+                1,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "properties": {
+                "value": {
+                  "type": "string",
+                },
+              },
+              "type": "object",
+            },
+            "source": {},
+            "state": {},
+            "value": {
+              "value": "5",
+            },
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": null,
+            "name": "value",
+            "nextKey": 0,
+            "output": "5",
+            "path": "/4/value",
+            "revisions": {
+              "counts": [
+                ,
+                1,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "type": "string",
+            },
+            "source": "5",
+            "state": {},
+            "value": "5",
+          },
+        ],
+        "snapshot": undefined,
+        "warningRecords": [],
+        "warnings": [],
+      },
+    },
+  ],
+  "reference": {
+    "compared": 2,
+    "outside": undefined,
+  },
+}
+`;
