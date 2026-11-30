@@ -37,6 +37,11 @@ export type CommitInput =
   | {
       /** A completed solution, including the first-solution checkpoint. */
       readonly kind: 'solved';
+      /**
+       * Which completed solution the operation selected: `final` after the loop ends, `firstSolved`
+       * when a budget error commits the first solved state as it is, with no departure treated.
+       */
+      readonly checkpoint: 'final' | 'firstSolved';
       /** Analysis of branch storage for departure replacements. */
       readonly blueprint: Blueprint;
       /** Last successful commit, retained independently of working records. */

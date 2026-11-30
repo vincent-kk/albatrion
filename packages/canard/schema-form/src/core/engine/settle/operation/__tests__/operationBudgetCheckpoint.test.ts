@@ -182,3 +182,64 @@ it('carries the firing allowance without the sibling default allowance', () => {
     expected,
   );
 });
+
+it.each([
+  ['no departure setting', {}],
+  ['unsetOnInactive', { unsetOnInactive: true }],
+  ['an inactiveValue', { inactiveValue: 'resolved' }],
+] as const)(
+  'commits the first solved state without treating the departure of a field it hides (%s)',
+  (_, leafControls) => {
+    const schema = {
+      type: 'object',
+      properties: {
+        on: { type: 'boolean' },
+        src: {
+          type: 'string',
+          controls: {
+            injectTo: (value: unknown) => (value ? { '../o/y': 'new' } : {}),
+          },
+        },
+        o: {
+          type: 'object',
+          controls: { active: '/on === true' },
+          properties: { y: { type: 'string', controls: leafControls } },
+        },
+        reopen: {
+          type: 'string',
+          controls: {
+            derived: '/on === false ? "r" : ""',
+            injectTo: (value: unknown) => (value ? { '../on': true } : {}),
+          },
+        },
+        closeAgain: {
+          type: 'string',
+          controls: {
+            derived: '/o/y === "new" ? "closed" : ""',
+            injectTo: (value: unknown) =>
+              value === 'closed' ? { '../on': false } : {},
+          },
+        },
+      },
+    };
+    const state = createSettlementState(blueprint(schema), {
+      disableAutomaticWrites: false,
+      unsetOnInactive: false,
+    });
+    let reference: State | undefined;
+    const operations: Settlement[] = [
+      { kind: 'load', value: { on: true, o: { y: 'y0' } } },
+      { path: '', value: { on: false, src: 's', reopen: 'r' }, merge: true },
+      { path: '/on', value: true },
+    ];
+    for (const operation of operations) {
+      const expected = step(schema, reference, operation);
+      compareSettlementReading(
+        state,
+        settle(state, operationInput(operation)),
+        expected,
+      );
+      reference = expected.state;
+    }
+  },
+);

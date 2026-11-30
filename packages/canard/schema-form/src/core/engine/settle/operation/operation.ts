@@ -372,6 +372,7 @@ export function operation(
     ? commit(
         {
           kind: 'solved',
+          checkpoint: budget ? 'firstSolved' : 'final',
           blueprint: state.blueprint,
           baseline,
           solved: chosen.view,

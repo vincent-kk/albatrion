@@ -77,7 +77,8 @@ export function planSourceEdits(
         });
     }
   }
-  if (input.disableAutomaticWrites) return [...edits.values()];
+  if (input.disableAutomaticWrites || input.checkpoint === 'firstSolved')
+    return [...edits.values()];
   const departing = [...input.baseline.fields.values()]
     .filter(({ instance }) => !input.solved.fields.has(instance))
     .sort(
