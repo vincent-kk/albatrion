@@ -50,7 +50,32 @@ export function compareSettlementReading(
     const field = fields.get(path);
     expect(field?.types, path).toEqual(reading.types);
     expect(field?.output, path).toEqual(reading.output);
+    expect(field?.value, path + ' local reading').toEqual(reading.value);
+    const source =
+      field?.slot === undefined ? undefined : state.sources.get(field.slot);
+    const template = source && state.blueprint.nodes[source.template];
+    expect(
+      source?.rawContainer === 'object'
+        ? source.object
+        : source &&
+            template &&
+            readInstalledSource(state.sources, state.baseline, template, source),
+      path + ' live source',
+    ).toEqual(reading.keptSource);
   }
+  const livePaths = new Map(
+    live.map(([path, reading]) => [reading.instance, path]),
+  );
+  expect(
+    actual.clearedInteractions
+      .map((instance) => actual.published.fields.get(instance)?.context.dataPath)
+      .sort(),
+    'cleared interaction flags',
+  ).toEqual(
+    (reference.interactionResets ?? [])
+      .map((instance) => livePaths.get(instance))
+      .sort(),
+  );
   for (const [path, reading] of reference.state.committed) {
     if (!reading.isLive) continue;
     const field = [...state.baseline.fields.values()].find(
