@@ -16,7 +16,7 @@ import type { GateHistoryCase } from '../fixtures/gateHistoryCases';
  * @param snapshot - Optional checkpoint copier before later settlements can mutate retained payloads
  * @returns Deterministic observations immediately after every settlement
  */
-export const runGateSelectionCase = (
+export const runGateHistory = (
   fixture: GateHistoryCase,
   observe?: (root: PlainNode) => unknown,
   snapshot?: (observation: unknown) => unknown,

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { gateHistoryCases } from './fixtures/gateHistoryCases';
-import { runGateSelectionCase } from './helpers/runGateSelectionCase';
+import { runGateHistory } from './helpers/runGateHistory';
 
 describe('positively dependent gate declarations', () => {
   it('S3 fixed-start closes both positively dependent declarations', () => {
@@ -9,7 +9,7 @@ describe('positively dependent gate declarations', () => {
       item.name.startsWith('S3 fixed'),
     )!;
     const values: unknown[] = [];
-    runGateSelectionCase(fixture, (root) => {
+    runGateHistory(fixture, (root) => {
       values.push(root.__outputValue__);
     });
     expect(values[0]).toEqual({ mode: 'x', akey: true, bkey: true });

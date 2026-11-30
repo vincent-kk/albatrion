@@ -1,9 +1,9 @@
 import { expect, it } from 'vitest';
 
-import { runGateSelectionCase } from './helpers/runGateSelectionCase';
+import { runGateHistory } from './helpers/runGateHistory';
 
 it('relocated child follows a value-only write after its host was located', () => {
-  runGateSelectionCase(
+  runGateHistory(
     {
       name: 'value-only change after relocated host locate',
       schema: {
@@ -38,7 +38,7 @@ it('relocated child follows a value-only write after its host was located', () =
 });
 
 it('relocated declaring-host reader follows a sibling gate that flips mid-round', () => {
-  runGateSelectionCase(
+  runGateHistory(
     {
       name: 'declaring-host reader after a mid-round sibling gate flip',
       schema: {
