@@ -233,14 +233,22 @@ it('returns the complete retained source of a gated-out object item from update,
       WriteOption.Overwrite,
     );
     expect(
-      settleFieldNodeItems(root, { kind: 'update', index: 0, value: { a: 'B' } }),
+      settleFieldNodeItems(root, {
+        kind: 'update',
+        index: 0,
+        value: { a: 'B' },
+      }),
     ).toEqual({ a: 'B' });
     expect(settleFieldNodeItems(root, { kind: 'remove', index: 0 })).toEqual({
       a: 'B',
     });
     expect(settleFieldNodeItems(root, { kind: 'pop' })).toEqual({ a: 'D' });
     expect(
-      settleFieldNodeItems(root, { kind: 'update', index: 0, value: { a: 'E' } }),
+      settleFieldNodeItems(root, {
+        kind: 'update',
+        index: 0,
+        value: { a: 'E' },
+      }),
     ).toEqual({ a: 'E' });
     expect(settleFieldNodeItems(root, { kind: 'pop' })).toEqual({ a: 'E' });
   });

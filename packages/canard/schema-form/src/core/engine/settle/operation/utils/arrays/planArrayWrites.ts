@@ -8,14 +8,14 @@ import type { PreparedOperation } from '../../../types/preparedOperation';
 import type { SettlementState } from '../../../types/settlementState';
 import type { SourceEditor } from '../../../types/sourceInstall';
 import type { WriteTarget } from '../../../types/write';
-import { applyListEdit } from './applyListEdit';
+import { isModelValue } from '../../../utils/readings/isModelValue';
+import { readPathValue } from '../../../utils/readings/readPathValue';
+import { splitSource } from '../../../utils/sources/splitSource';
 import { callerWrite } from '../../../utils/writes/callerWrite';
 import { copyCallerInput } from '../../../utils/writes/copyCallerInput';
-import { isModelValue } from '../../../utils/readings/isModelValue';
-import { readArrayItemValue } from './readArrayItemValue';
-import { readPathValue } from '../../../utils/readings/readPathValue';
 import { resolveWritePath } from '../writes/resolveWritePath';
-import { splitSource } from '../../../utils/sources/splitSource';
+import { applyListEdit } from './applyListEdit';
+import { readArrayItemValue } from './readArrayItemValue';
 
 /**
  * Normalize an array verb against the current extent.

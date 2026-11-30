@@ -4,9 +4,9 @@ import type { BlueprintNode } from '../../../../blueprint';
 import type { ModelValue } from '../../../types/modelData';
 import type { SettlementState } from '../../../types/settlementState';
 import type { FieldSource } from '../../../types/sourceState';
+import { readPathValue } from '../../../utils/readings/readPathValue';
 import { findTemplate } from '../../../utils/sources/findTemplate';
 import { readInstalledSource } from '../../../utils/sources/readInstalledSource';
-import { readPathValue } from '../../../utils/readings/readPathValue';
 import { readSourceAt } from '../../../utils/sources/readSourceAt';
 
 /**

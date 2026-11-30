@@ -1,8 +1,8 @@
 import type { ArrayOperation, FieldNodeRecord } from '../../../../record';
 import { FieldNodeWriteKind, WriteOption } from '../../../../types/value';
+import { readArrayLength } from '../../../publish';
 import { readHeldWriteTarget } from './readHeldWriteTarget';
 import { runRecordOperation } from './runRecordOperation';
-import { readArrayLength } from '../../../publish';
 
 /**
  * Apply one array action through the mounted settlement boundary.
@@ -14,8 +14,7 @@ export function settleFieldNodeItems<Self extends FieldNodeRecord<Self>>(
   node: Self,
   edit: ArrayOperation,
 ): unknown {
-  const returnsLength =
-    edit.kind === 'push' || edit.kind === 'insert';
+  const returnsLength = edit.kind === 'push' || edit.kind === 'insert';
   if (node.behavior.type !== 'array') {
     node.behavior.arrange(node, edit);
     return;
