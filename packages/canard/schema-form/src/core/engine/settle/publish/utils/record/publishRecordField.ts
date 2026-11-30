@@ -13,6 +13,7 @@ import type { Publication } from '../../../../record';
 import type { SettlementState } from '../../../types/settlementState';
 import type { FieldReading } from '../../../types/solvedState';
 import { readInstalledSource } from '../../../utils/sources/readInstalledSource';
+import { readPublishedTypeSchema } from './readPublishedTypeSchema';
 import { reusePublishedValue } from './reusePublishedValue';
 
 /**
@@ -33,10 +34,7 @@ export function publishRecordField<Self extends FieldNodeRecord<Self>>(
     mode: 'runtime',
     isAtomic: node.runtime.blueprint.isAtomic,
   });
-  const schema =
-    field.hasTypeConflict && !merged.hasTypeConflict
-      ? { ...merged, hasTypeConflict: true }
-      : merged;
+  const schema = readPublishedTypeSchema(merged, field);
   const held = node.__schema__;
   node.__selectedDeclarationIds__ = ids;
   node.__schema__ = captureFieldNodeChange(

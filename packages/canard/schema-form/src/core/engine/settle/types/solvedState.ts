@@ -101,6 +101,8 @@ export interface FieldReading {
   readonly rank: readonly number[];
   /** Effective accepted types, including null where selected. */
   readonly types: readonly SchemaTypeName[];
+  /** True when more than one alternative of this lifetime supplied its selected types. */
+  readonly hasCombinedTypes?: true;
   /** True when the selected intersection is empty and static types supply the reading. */
   readonly hasTypeConflict?: true;
   /** True when the solution composes this branch as an array. */

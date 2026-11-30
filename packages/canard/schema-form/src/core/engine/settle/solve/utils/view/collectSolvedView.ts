@@ -194,6 +194,7 @@ export const collectSolvedView = (
         sharing && hasTypeConflict
           ? readStructuralTypes(staticTemplate ?? field.template)
           : types,
+      ...(sharing && { hasCombinedTypes: true }),
       ...(hasTypeConflict && { hasTypeConflict: true }),
       ...(field.array && { isArrayBranch: true }),
       ...(field.isRequired ? { isRequired: true } : {}),
