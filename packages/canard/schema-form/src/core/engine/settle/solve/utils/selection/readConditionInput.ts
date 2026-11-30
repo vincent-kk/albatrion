@@ -19,5 +19,5 @@ export const readConditionInput = (
   const published = readOutput(root.output, pointer);
   return occurrence.rawTarget !== pointer || published === undefined
     ? published
-    : findProjectedField(root, pointer)?.raw;
+    : findProjectedField(root, pointer)?.readRaw();
 };

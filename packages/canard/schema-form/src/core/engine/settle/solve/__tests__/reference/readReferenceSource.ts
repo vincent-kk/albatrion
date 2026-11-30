@@ -10,12 +10,13 @@ import type { FieldSource } from '../../../types/sourceState';
 import { isModelValue } from '../../utils/source/isModelValue';
 
 /**
- * Transfer one reference slot's raw contents without reading its published value.
+ * Transfer one reference slot without copying installed child payloads into its parent.
  * @param field - Addressed reference slot
  * @param template - Corresponding engine blueprint template
  * @param path - Field address distinguishing a property from an array index
  * @param slot - Stable engine slot identifier created by the adapter
  * @param parent - Previously bound owner, when this is a child slot
+ * @param unsplit - Retained item fold whose children have no separate binding yet
  * @returns Store source admissible to the pure engine input
  */
 export const readReferenceSource = (
@@ -24,48 +25,52 @@ export const readReferenceSource = (
   path: FieldPath,
   slot: string,
   parent?: FieldSource,
+  unsplit = false,
 ): FieldSource => {
-  const raw = keptSource(field.slot, true);
-  const retainedArray = field.slot.itemChildren
-    ? keptSource(field.slot, true, 'array')
-    : raw;
-  const retainedObject = field.slot.itemChildren
-    ? keptSource(field.slot, true, 'object')
-    : undefined;
-  if (
-    !isModelValue(raw) ||
-    !isModelValue(retainedArray) ||
-    !isModelValue(retainedObject)
-  )
-    throw new Error('Reference source is outside the model value domain');
-  const length = field.slot.itemCount;
-  const items = arraySlots(field.slot);
-  const array =
-    length === undefined || !isArray(retainedArray)
-      ? undefined
-      : {
-          length,
-          rawExtras: Array.from({ length }, (_, index) => index)
-            .filter((index) => !items.has(String(index)))
-            .map((index) => ({ index, value: retainedArray[index] })),
-        };
-  return {
+  const address = {
     slot,
     parentSlot: parent?.slot,
     path,
     instance: field.slot.instance,
     parent: parent?.instance,
     template: template.id,
-    hasSource: raw !== undefined,
-    value: raw,
-    array,
-    retainedContainers: field.slot.itemChildren && {
-      object: isPlainObject<Readonly<Record<string, ModelValue>>>(
-        retainedObject,
-      )
-        ? retainedObject
+  };
+  const raw = field.slot.raw;
+  if (!isModelValue(raw))
+    throw new Error('Reference source is outside the model value domain');
+  if (unsplit || template.strategy !== 'branch') {
+    const value = keptSource(field.slot, true);
+    if (!isModelValue(value))
+      throw new Error('Reference source is outside the model value domain');
+    return { ...address, value };
+  }
+  const object = field.slot.itemChildren ? field.slot.objectSource : raw;
+  const length = field.slot.itemCount;
+  const items = arraySlots(field.slot);
+  const extras = isArray(raw) ? raw : [];
+  return {
+    ...address,
+    storage: 'split',
+    value: raw === null || typeof raw !== 'object' ? raw : undefined,
+    rawContainer: isArray(raw)
+      ? 'array'
+      : isPlainObject(raw)
+        ? 'object'
         : undefined,
-      array: isArray(retainedArray) ? retainedArray : undefined,
-    },
+    object: isPlainObject<Readonly<Record<string, ModelValue>>>(object)
+      ? object
+      : undefined,
+    array:
+      length === undefined
+        ? undefined
+        : {
+            length,
+            rawExtras: Array.from({ length }, (_, index) => index)
+              .filter(
+                (index) =>
+                  !items.has(String(index)) && extras[index] !== undefined,
+              )
+              .map((index) => ({ index, value: extras[index] })),
+          },
   };
 };

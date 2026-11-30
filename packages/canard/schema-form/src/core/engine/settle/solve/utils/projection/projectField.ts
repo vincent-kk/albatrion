@@ -124,7 +124,7 @@ export const projectField = (
     : parent?.origin;
   const held = parent?.fold
     ? parent.fold.value
-    : readSelectedSourceValue(source, types);
+    : readSelectedSourceValue(state.input, source, template, types);
   const raw =
     template.kind === 'virtual'
       ? undefined
@@ -137,10 +137,6 @@ export const projectField = (
     parent?.usesFoldInput === true ||
     (parent?.fold?.slot !== undefined && parent.fold.slot !== source.slot) ||
     (unbound !== undefined && unbound.slot !== source.slot);
-  const assemblySource =
-    origin || usesFoldInput
-      ? { ...source, array: undefined, extras: undefined }
-      : source;
   const object = isPlainObject<ModelObject>(raw) ? raw : undefined;
   const array = isArray(raw) ? raw : undefined;
   const installedLength =
@@ -149,7 +145,7 @@ export const projectField = (
     installedLength,
     state.arrayPositions.get(source.slot) ?? 0,
   );
-  const requestedLength = assemblySource.array?.length ?? array?.length ?? 0;
+  const requestedLength = array?.length ?? 0;
   const isObjectBranch =
     template.strategy === 'branch' &&
     types.includes('object') &&
@@ -160,7 +156,9 @@ export const projectField = (
     !isObjectBranch &&
     (raw === undefined || array !== undefined);
   const suppliedValue = parent?.origin
-    ? state.input.sources.get(source.slot)?.value
+    ? state.input.sources.get(source.slot)
+      ? held
+      : undefined
     : held;
   const hasSuppliedShape =
     suppliedValue !== null && typeof suppliedValue === 'object';
@@ -232,15 +230,9 @@ export const projectField = (
     }
   }
   const value = isObjectBranch
-    ? assembleObject(
-        template,
-        children,
-        choices.propertyOrder,
-        object,
-        assemblySource.extras,
-      )
+    ? assembleObject(template, children, choices.propertyOrder, object)
     : isArrayBranch
-      ? assembleArray(template, assemblySource, array, children)
+      ? assembleArray(template, array, children)
       : interpretFieldSource(raw, types, path);
   const output = isLive
     ? projectValue(value, choices, path.length === 0)
@@ -265,6 +257,10 @@ export const projectField = (
     types,
     hasTypeConflict: effective.hasTypeConflict,
     raw,
+    readRaw: () =>
+      raw === held && !parent?.fold && isPlainObject(raw)
+        ? readSelectedSourceValue(state.input, source, template, types, true)
+        : raw,
     held,
     schemaPath: template.schemaPath,
     schema,

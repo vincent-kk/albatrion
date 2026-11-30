@@ -124,6 +124,7 @@ export const bindReferenceSources = (
         path,
         candidate.slot,
         occurrenceParent,
+        true,
       );
       sources.set(candidate.slot, { ...retainedSource, instance: undefined });
     }

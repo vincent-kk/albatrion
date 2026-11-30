@@ -2,8 +2,8 @@ import type { BlueprintNode } from '../../blueprint';
 import type { DeclarationKey, FieldPath, InstanceId } from './address';
 import type { ModelValue } from './modelData';
 
-/** One store slot, live or retained, with exactly one source for its binding. */
-export interface FieldSource {
+/** Stable address and identity shared by the source's storage shapes. */
+interface FieldSourceBinding {
   /** Mount-local binding key, distinguishing inactive alternatives and item folds. */
   readonly slot: string;
   /** Parent binding, including when the retained parent has no live lifetime. */
@@ -16,21 +16,20 @@ export interface FieldSource {
   readonly instance?: InstanceId;
   /** Template identity within this form's analysis. */
   readonly template: BlueprintNode['id'];
-  /** True for an explicitly installed value, including an empty container. */
-  readonly hasSource: boolean;
-  /** Raw scalar or container source, before interpretation. */
-  readonly value: ModelValue;
-  /** Retained object and array channels of a field whose declaration can switch container kind within one lifetime. */
-  readonly retainedContainers?: {
-    /** Raw object channel; undefined when it has received no source. */
-    readonly object: Readonly<Record<string, ModelValue>> | undefined;
-    /** Raw array channel; undefined when it has received no source. */
-    readonly array: readonly ModelValue[] | undefined;
-  };
   /** Supplied position whose initial item kind has yet to be selected. */
   readonly unboundItem?: true;
-  /** Opaque object properties outside the declared shape. */
-  readonly extras?: Readonly<Record<string, ModelValue>>;
+}
+
+/** Data held by a branch independently of the currently selected kind. */
+interface SplitFieldContent {
+  /** Split branches keep only own scalar data in `value`. */
+  readonly storage: 'split';
+  /** A scalar or absence. Container payloads are in the envelopes and child slots. */
+  readonly value: string | number | boolean | null | undefined;
+  /** Which envelope the last raw write installed; selection does not update this tag. */
+  readonly rawContainer?: 'object' | 'array';
+  /** Own object presence and opaque keys; an empty record represents a present object. */
+  readonly object?: Readonly<Record<string, ModelValue>>;
   /** Installed length and ordered untemplated entries of an array source. */
   readonly array?: {
     /** Number of installed positions, including untemplated extras. */
@@ -44,6 +43,30 @@ export interface FieldSource {
     }[];
   };
 }
+
+/**
+ * One store slot with a single home for each stored value. A whole value has no
+ * envelopes or separately installed children carrying its entries. A split slot
+ * holds declared entries only at their child slots, opaque keys in `object`,
+ * untemplated positions in `array.rawExtras` and a scalar only in `value`.
+ * Re-selecting the slot's kind leaves all of these members unchanged.
+ */
+export type FieldSource = FieldSourceBinding &
+  (
+    | SplitFieldContent
+    | {
+        /** Terminal or still unsplit input with no separately installed contents. */
+        readonly storage?: 'whole';
+        /** The whole input payload, including a scalar or absence. */
+        readonly value: ModelValue;
+        /** Whole values have no separately stored object envelope. */
+        readonly object?: never;
+        /** Whole values have no separately stored array envelope. */
+        readonly array?: never;
+        /** Whole values carry their own raw kind. */
+        readonly rawContainer?: never;
+      }
+  );
 
 /** Initial data and schema default anchors for the current load, scoped by token ancestry. */
 export interface LoadProtection {

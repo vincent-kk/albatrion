@@ -73,7 +73,12 @@ export const bindFirstSolveFacts = (
             if (!source || !isModelValue(value)) return [];
             return [
               {
-                source: { ...source, value, hasSource: value !== undefined },
+                source: {
+                  slot: source.slot,
+                  path: source.path,
+                  template: source.template,
+                  value,
+                },
                 origin: { kind: 'input' },
               },
             ];

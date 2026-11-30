@@ -12,7 +12,6 @@ import type { ProjectedField } from '../../types/projectedField';
  * @param children - Admitted child readings
  * @param propertyOrder - Selected explicit key priority
  * @param input - The field's current compatible object source
- * @param extras - Separately stored opaque properties
  * @returns An owned object including only published children and opaque keys
  */
 export const assembleObject = (
@@ -20,7 +19,6 @@ export const assembleObject = (
   children: readonly ProjectedField[],
   propertyOrder: readonly string[],
   input: ModelObject | undefined,
-  extras: ModelObject | undefined,
 ): ModelObject => {
   const childValues = new Map<string, ModelValue>();
   for (const entry of template.childEntries)
@@ -36,7 +34,7 @@ export const assembleObject = (
     propertyOrder,
     undefined,
     childValues,
-    extras ?? input,
+    input,
     [],
   );
   if (!isPlainObject<ModelObject>(result))

@@ -23,7 +23,7 @@ it('invalidates an unchanged formula key when an effective ancestor was written'
   };
   const input = makeSolveInput(schema, {
     seed: 'computed',
-    box: { text: 'held' },
+    box: {},
   });
   const root = input.blueprint.root;
   const box = root.childEntries.find(({ name }) => name === 'box')?.node;
@@ -55,7 +55,6 @@ it('invalidates an unchanged formula key when an effective ancestor was written'
           path: ['box', 'text'],
           instance: 1,
           template: text.id,
-          hasSource: true,
           value: 'held',
         },
       ] as const,

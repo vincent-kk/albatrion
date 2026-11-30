@@ -28,7 +28,6 @@ export const makeSolveInput = (
           slot: rootSlot,
           template: compiled.root.id,
           path: [],
-          hasSource: value !== undefined,
           value,
         },
       ],

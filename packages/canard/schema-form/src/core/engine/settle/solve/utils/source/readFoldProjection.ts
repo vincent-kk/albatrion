@@ -3,6 +3,7 @@ import type { ModelValue } from '../../../types/modelData';
 import type { FieldSource } from '../../../types/sourceState';
 import type { FoldProjection } from '../../types/foldProjection';
 import type { ProjectionState } from '../../types/projectionState';
+import { readSelectedSourceValue } from './readSelectedSourceValue';
 
 /**
  * Read a fold's held source once per position, before interpreting a candidate.
@@ -23,13 +24,9 @@ export const readFoldProjection = (
   if (entries.length < 2) return undefined;
   const position = JSON.stringify([parent.slot, index]);
   const switched = state.folds.get(position);
-  if (switched !== undefined)
-    return {
-      position,
-      slot: switched,
-      value: state.input.sources.get(switched)?.value,
-    };
-  let installed: FieldSource | undefined;
+  let installed:
+    | { source: FieldSource; node: BlueprintChildEntry['node'] }
+    | undefined;
   for (const { node } of entries) {
     const key = state.input.resolveSourceSlot(
       [...parent.path, index],
@@ -37,18 +34,40 @@ export const readFoldProjection = (
       parent.slot,
     );
     const source = state.input.sources.get(key);
+    if (switched !== undefined) {
+      if (key !== switched) continue;
+      return {
+        position,
+        slot: switched,
+        value:
+          source &&
+          readSelectedSourceValue(state.input, source, node, [], true),
+      };
+    }
     if (source?.unboundItem)
-      return { position, unbound: source, value: source.value };
+      return {
+        position,
+        unbound: source,
+        value: readSelectedSourceValue(state.input, source, node, [], true),
+      };
     if (source?.instance === undefined) continue;
-    installed ??= source;
+    installed ??= { source, node };
     if (state.input.previouslyLiveInstances.has(source.instance)) {
-      installed = source;
+      installed = { source, node };
       break;
     }
   }
   return {
     position,
-    slot: installed?.slot,
-    value: installed ? installed.value : supplied,
+    slot: installed?.source.slot,
+    value: installed
+      ? readSelectedSourceValue(
+          state.input,
+          installed.source,
+          installed.node,
+          [],
+          true,
+        )
+      : supplied,
   };
 };

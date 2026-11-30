@@ -7,7 +7,7 @@ import type { ProjectedField } from '../../types/projectedField';
  */
 export const canAllocateChildren = (field: ProjectedField): boolean =>
   field.isLive ||
-  field.source.hasSource ||
+  field.held !== undefined ||
   !field.declarations.some(
     ({ schema }) =>
       typeof schema === 'object' && typeof schema.$ref === 'string',

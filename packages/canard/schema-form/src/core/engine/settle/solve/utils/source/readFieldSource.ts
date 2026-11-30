@@ -28,7 +28,6 @@ export const readFieldSource = (
       parentSlot: parent?.slot,
       path,
       template: template.id,
-      hasSource: supplied !== undefined,
       value: supplied,
     }
   );

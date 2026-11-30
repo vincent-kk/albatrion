@@ -18,12 +18,7 @@ export const readProtectedValue = (
   if (!load || !isLoadScope(load, path)) return undefined;
   for (const kind of ['input', 'default'] as const) {
     for (const { source, origin } of load.anchors) {
-      if (
-        origin.kind !== kind ||
-        !source.hasSource ||
-        !isWithinPath(source.path, path)
-      )
-        continue;
+      if (origin.kind !== kind || !isWithinPath(source.path, path)) continue;
       const value = readPathValue(
         anchorValue(source),
         path.slice(source.path.length),
@@ -40,8 +35,10 @@ export const readProtectedValue = (
  * @returns Raw value or the protected compound positions carried separately
  */
 function anchorValue(source: FieldSource): ModelValue {
-  if (source.value !== undefined) return source.value;
-  if (!source.array) return source.extras ?? {};
+  if (source.storage !== 'split' || source.value !== undefined)
+    return source.value;
+  if (source.rawContainer === 'object') return source.object;
+  if (source.rawContainer !== 'array' || !source.array) return undefined;
   const extras = new Map(
     source.array.rawExtras.map(({ index, value }) => [index, value]),
   );

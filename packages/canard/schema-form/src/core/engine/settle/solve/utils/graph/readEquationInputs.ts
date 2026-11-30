@@ -38,5 +38,5 @@ export const readEquationInputs = (
     field?.source.slot === rule.source.slot &&
     readSelectedControl(field.selected, 'derived')?.schemaPath ===
       rule.expression.schemaPath;
-  return [selected, rule.source.value, inputs];
+  return [selected, field?.held, inputs];
 };

@@ -41,6 +41,8 @@ export interface ProjectedField {
   readonly held: ModelValue;
   /** Admitted input before interpretation and composition. */
   readonly raw: ModelValue;
+  /** Raw read including installed properties when an exact type selector needs them. */
+  readonly readRaw: () => ModelValue;
   /** Interpreted value before applying the field's projection options. */
   readonly value: ModelValue;
   /** Value supplied to the parent, including absence. */

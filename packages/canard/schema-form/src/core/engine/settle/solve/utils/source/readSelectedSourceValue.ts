@@ -1,33 +1,74 @@
-import { isArray, isPlainObject } from '@winglet/common-utils/filter';
-
-import type { SchemaTypeName } from '../../../../blueprint';
+import { getItemEntries } from '../../../../blueprint';
+import type { BlueprintNode, SchemaTypeName } from '../../../../blueprint';
 import type { ModelValue } from '../../../types/modelData';
+import type { SolveInput } from '../../../types/solve';
 import type { FieldSource } from '../../../types/sourceState';
 
 /**
- * Select a retained channel without converting or changing the field's raw source.
- * @param source - Installed slot, possibly holding both container kinds
- * @param types - Selected type constraint of this occurrence
- * @returns Held raw data of the selected kind, or the unsplit source when no kind is selected
+ * Read retained content through its only storage home, before interpretation.
+ * @param input - Installed sources and stable slot lookup
+ * @param source - Bound field with unsplit input or separately held contents
+ * @param template - Authored names and positions that own their own sources
+ * @param types - A selected container kind can read its envelope independently of the last write
+ * @param includeProperties - Include raw named children for a container read or item transfer
+ * @returns The field's own source, reconstructing installed array positions and requested properties
  */
 export const readSelectedSourceValue = (
-  { value, retainedContainers }: FieldSource,
-  types: readonly SchemaTypeName[],
+  input: SolveInput,
+  source: FieldSource,
+  template: BlueprintNode,
+  types: readonly SchemaTypeName[] = [],
+  includeProperties = false,
 ): ModelValue => {
-  if (
-    !retainedContainers ||
-    (value !== undefined && !isPlainObject(value) && !isArray(value))
-  )
-    return value;
-  if (
-    types.includes('object') &&
-    types.every((type) => type === 'object' || type === 'null')
-  )
-    return retainedContainers.object;
-  if (
-    types.includes('array') &&
-    types.every((type) => type === 'array' || type === 'null')
-  )
-    return retainedContainers.array;
-  return value;
+  if (source.storage !== 'split' || source.value !== undefined)
+    return source.value;
+  const kind = types.find((type) => type !== 'null');
+  const container =
+    (kind === 'object' || kind === 'array') &&
+    types.every((type) => type === kind || type === 'null')
+      ? kind
+      : source.rawContainer;
+  if (container === 'object') {
+    if (!includeProperties || !source.object) return source.object;
+    const entries = Object.entries(source.object);
+    for (const { name, node } of template.childEntries) {
+      const slot = input.resolveSourceSlot(
+        [...source.path, name],
+        node.id,
+        source.slot,
+      );
+      const child = input.sources.get(slot);
+      if (!child) continue;
+      const value = readSelectedSourceValue(input, child, node, [], true);
+      if (value !== undefined) entries.push([name, value]);
+    }
+    return Object.fromEntries(entries);
+  }
+  if (container !== 'array' || !source.array) return undefined;
+  const extras = new Map(
+    source.array.rawExtras.map(({ index, value }) => [index, value]),
+  );
+  return Array.from({ length: source.array.length }, (_, index) => {
+    const children = getItemEntries(template, index).flatMap(({ node }) => {
+      const key = input.resolveSourceSlot(
+        [...source.path, index],
+        node.id,
+        source.slot,
+      );
+      const child = input.sources.get(key);
+      return child === undefined ? [] : [{ child, node }];
+    });
+    const chosen =
+      children.find(({ child }) => child.unboundItem) ??
+      children.find(
+        ({ child }) =>
+          child.instance !== undefined &&
+          input.previouslyLiveInstances.has(child.instance),
+      ) ??
+      children.find(({ child }) => child.instance !== undefined) ??
+      children[0];
+    return chosen
+      ? readSelectedSourceValue(input, chosen.child, chosen.node, [], true)
+      : extras.get(index);
+  });
 };
