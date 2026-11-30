@@ -35,6 +35,7 @@ const AREAS: Readonly<Record<string, readonly BoundaryScene[]>> = {
  */
 const LEDGER = {
   expected: [
+    'child-consistency/omit-empty-two-levels-below-gate',
     'batched-writes/untouched-union-keeps-its-value',
     'batched-writes/untouched-nullable-item-without-value',
     'batched-writes/untouched-trailing-empty-items',
@@ -121,7 +122,6 @@ const LEDGER = {
     'refresh/typed-value-cleared-by-unset-rule',
     'batched-writes/untouched-omit-empty-item',
     'batched-writes/out-of-range-remove-in-a-batch',
-    'child-consistency/omit-empty-two-levels-below-gate',
   ],
   open: [],
 };
