@@ -23,6 +23,8 @@ export interface ProjectedField {
   readonly recursion?: RecursiveDemand;
   /** Whether this binding is admitted in the working projection. */
   readonly isLive: boolean;
+  /** Whether the parent object's selected `required` list names this property. */
+  readonly isRequired: boolean;
   /** All declarations at the bound occurrence, including inactive alternatives. */
   readonly declarations: readonly BoundDeclaration[];
   /** Eligible contributions in authored order. */

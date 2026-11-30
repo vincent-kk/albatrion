@@ -1,7 +1,11 @@
 import { isArray } from '@winglet/common-utils/filter';
 
 import { mergeEffectiveSchema } from '../../../../blueprint';
-import { captureFieldNodeChange } from '../../../../record';
+import {
+  FieldNodeEventType,
+  captureFieldNodeChange,
+  markFieldNodeEvent,
+} from '../../../../record';
 import type { FieldNodeRecord } from '../../../../record';
 import { sameValue } from '../../../../utils/compute/sameValue';
 import type { Publication } from '../../../../record';
@@ -76,6 +80,17 @@ export function publishRecordField<Self extends FieldNodeRecord<Self>>(
   node.isVisible = captureFieldNodeChange(node, 'isVisible', visible);
   node.isReadOnly = captureFieldNodeChange(node, 'isReadOnly', readOnly);
   node.isDisabled = captureFieldNodeChange(node, 'isDisabled', disabled);
-  if (node.__deliveryChanges__ || context.changedSource.has(node.path))
+  const isRequired = field.isRequired === true;
+  const requiredChanged = node.isRequired !== isRequired;
+  if (requiredChanged) {
+    node.isRequired = isRequired;
+    if (node.__isDeliveryInitialized__)
+      markFieldNodeEvent(node, FieldNodeEventType.UpdateControlledProperties);
+  }
+  if (
+    requiredChanged ||
+    node.__deliveryChanges__ ||
+    context.changedSource.has(node.path)
+  )
     context.changedNodes.add(node);
 }

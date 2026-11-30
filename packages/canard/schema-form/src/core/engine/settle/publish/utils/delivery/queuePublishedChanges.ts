@@ -15,7 +15,6 @@ import {
 } from '../../../../record';
 import type { FieldNodeRecord, Publication } from '../../../../record';
 import { collectWatchAffectedPaths } from '../events/collectWatchAffectedPaths';
-import { markRequiredChanges } from '../events/markRequiredChanges';
 import { queueChildrenEvent } from '../events/queueChildrenEvent';
 import { queueControlledPropertiesEvent } from '../events/queueControlledPropertiesEvent';
 import { queuePathEvent } from '../events/queuePathEvent';
@@ -48,7 +47,6 @@ export const queuePublishedChanges = <Self extends FieldNodeRecord<Self>>(
     const watchNodes = getFeatureNodeIndex(runtime.blueprint).watchNodes;
     const affectedPaths = collectWatchAffectedPaths(context);
     const candidates = new Set<unknown>();
-    markRequiredChanges(context, candidates);
     candidates.add(context.root);
     for (const change of context.pathChanges) candidates.add(change.node);
     if (watchIndex) {

@@ -57,6 +57,7 @@ export const projectField = (
     ancestors: ReadonlySet<string>;
     declarations: readonly BoundDeclaration[];
     frame?: GateFrame;
+    requiredNames?: readonly unknown[];
   },
   supplied?: ModelValue,
   entry?: BlueprintChildEntry,
@@ -111,6 +112,12 @@ export const projectField = (
     state.schemaMemo,
   );
   const types = readSelectedTypes(template, effective);
+  const requiredNames =
+    template.kind === 'object' &&
+    typeof effective.schema === 'object' &&
+    isArray(effective.schema.required)
+      ? effective.schema.required
+      : undefined;
   const choices = readSelectedOptions(selected);
   const computed = state.computed.get(source.slot);
   const applied =
@@ -196,6 +203,7 @@ export const projectField = (
             declarations,
             frame,
             usesFoldInput,
+            requiredNames,
           },
           object && hasOwnProperty(object, child.name)
             ? object[child.name]
@@ -262,6 +270,10 @@ export const projectField = (
         ? { boundLength, requestedLength, origin }
         : undefined,
     isLive,
+    isRequired:
+      template.kind !== 'virtual' &&
+      name !== undefined &&
+      parent?.requiredNames?.includes(name) === true,
     declarations,
     selected,
     source,
