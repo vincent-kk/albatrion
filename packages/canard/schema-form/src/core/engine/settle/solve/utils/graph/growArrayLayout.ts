@@ -1,7 +1,8 @@
+import { SETTLEMENT_BUDGET } from '../../../utils/budget/settlementBudget';
 import type { ProjectedField } from '../../types/projectedField';
 
 /** Times one array occurrence may discover new positions in one solve. */
-const ARRAY_EXPANSION_LIMIT = 64;
+const ARRAY_EXPANSION_LIMIT = SETTLEMENT_BUDGET;
 
 /**
  * Extend graph capacity to the item positions of completed formula proposals.

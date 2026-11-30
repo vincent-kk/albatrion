@@ -1,3 +1,4 @@
+import { CHARGE_BUDGET } from '../chargeBudget';
 import { reactionCharge } from '../reactionCharge';
 import type { Field, Lineage, MaterializationDemand, Result } from '../types';
 
@@ -23,7 +24,7 @@ export function chargeMaterialization(
   lineage: Lineage,
 ): Materialization {
   const charge = reactionCharge(owner, demand.declaration, counts, lineage);
-  return charge.count > 64
+  return charge.count > CHARGE_BUDGET
     ? {
         error: {
           kind: 'materialize',

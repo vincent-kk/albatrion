@@ -4,6 +4,7 @@ import { OutsideReferenceError } from './OutsideReferenceError';
 import { append } from './append';
 import { arrayItemTemplate } from './arrayItemTemplate';
 import { atOrBelow } from './atOrBelow';
+import { CHARGE_BUDGET } from './chargeBudget';
 import { compileSchema } from './compileSchema';
 import { createSlot } from './createSlot';
 import { editArray } from './editArray';
@@ -440,7 +441,7 @@ export function settleInput(
       const value = selected?.defaultValue;
       const declaration = selected?.defaultOrder ?? field.template.order;
       const charge = reactionCharge(field, declaration, counts);
-      if (charge.count > 64)
+      if (charge.count > CHARGE_BUDGET)
         return fallback({ kind: 'default', members: [charge.member] });
       const load = loadInitial?.covers(field.path) ? loadInitial : undefined;
       const supplied = load?.defaultEntries(field.path, value);

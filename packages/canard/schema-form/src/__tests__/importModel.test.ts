@@ -145,6 +145,7 @@ it('keeps the settlement roles and the published path on the role modules, their
   const settle = join(engine, 'settle');
   const implementation = ['entries', 'operation', 'solve', 'react', 'commit', 'publish'];
   const foundations = [
+    'budget',
     'loadProtection',
     'modelState',
     'order',
@@ -190,6 +191,64 @@ it('keeps the settlement roles and the published path on the role modules, their
   }
   expect(violations).toEqual([]);
 }, 60000);
+
+/**
+ * Lists the constants whose name ends in LIMIT, CAP, BUDGET or DEPTH and whose initializer is a number literal.
+ * @param file - Existing TS or TSX file, parsed without type checking.
+ * @returns Names of those constants in declaration order.
+ */
+function readLimitLiterals(file: string): string[] {
+  const source = ts.createSourceFile(
+    file,
+    readFileSync(file, 'utf8'),
+    ts.ScriptTarget.Latest,
+    true,
+  );
+  const names: string[] = [];
+  const visit = (node: ts.Node): void => {
+    if (
+      ts.isVariableDeclaration(node) &&
+      ts.isIdentifier(node.name) &&
+      /(LIMIT|CAP|BUDGET|DEPTH)$/.test(node.name.text) &&
+      node.initializer &&
+      (ts.isNumericLiteral(node.initializer) ||
+        (ts.isPrefixUnaryExpression(node.initializer) &&
+          ts.isNumericLiteral(node.initializer.operand)))
+    )
+      names.push(node.name.text);
+    ts.forEachChild(node, visit);
+  };
+  visit(source);
+  return names;
+}
+
+it('declares the settlement budget and the supplied recursive depth once, and every other limit in settle and write reads them', () => {
+  const engine = join(sourceRoot, 'core/engine');
+  const homes = new Map([
+    [join(engine, 'settle/utils/budget/settlementBudget.ts'), 'SETTLEMENT_BUDGET'],
+    [
+      join(engine, 'settle/utils/loadProtection/suppliedRecursiveDepth.ts'),
+      'SUPPLIED_RECURSIVE_DEPTH',
+    ],
+  ]);
+  const literals: string[] = [];
+  for (const directory of [join(engine, 'settle'), join(engine, 'write')])
+    for (const file of walkFiles(directory)) {
+      const parts = file.split(sep);
+      if (
+        !/\.tsx?$/.test(file) ||
+        parts.includes('__tests__') ||
+        parts.includes('__benchmarks__') ||
+        homes.has(file)
+      )
+        continue;
+      for (const name of readLimitLiterals(file))
+        literals.push(`${relative(sourceRoot, file)}: ${name}`);
+    }
+  expect(literals).toEqual([]);
+  for (const [file, name] of homes)
+    expect(readLimitLiterals(file), relative(sourceRoot, file)).toEqual([name]);
+});
 
 /**
  * Classifies one resolved edge under the U, D and S1 rules.

@@ -1,6 +1,7 @@
 import { FormErrorCode } from '@/schema-form/errors';
 
 import { OutsideReferenceError } from './OutsideReferenceError';
+import { CHARGE_BUDGET } from './chargeBudget';
 import { comparePosition } from './comparePosition';
 import { handlerContext } from './handlerContext';
 import { resolveInjectionAddress } from './inject/resolveInjectionAddress';
@@ -100,7 +101,7 @@ export function inject(
     );
   });
   const members = firing
-    .filter(({ charge }) => charge.count > 64)
+    .filter(({ charge }) => charge.count > CHARGE_BUDGET)
     .sort(compareAuthored)
     .map(({ charge }) => charge.member);
   if (members.length > 0)

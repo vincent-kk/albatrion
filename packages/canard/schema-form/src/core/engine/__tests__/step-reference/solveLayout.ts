@@ -1,5 +1,6 @@
 import { append } from './append';
 import { arraySlots } from './arraySlots';
+import { CHARGE_BUDGET } from './chargeBudget';
 import { createSlot } from './createSlot';
 import { listFields } from './listFields';
 import { solve } from './solve';
@@ -40,7 +41,7 @@ export function solveLayout(
       const slots = arraySlots(field.slot);
       if (!items || requested <= slots.size) continue;
       const count = (expansions.get(field.slot.id) ?? 0) + 1;
-      if (count > 64) {
+      if (count > CHARGE_BUDGET) {
         for (let owner = field; ; owner = owner.parent) {
           const declaration = result.projection.computed.get(owner.slot.id)?.key
             .declaration;

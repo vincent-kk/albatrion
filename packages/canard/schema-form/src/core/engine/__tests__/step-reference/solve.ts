@@ -1,4 +1,5 @@
 import { atOrBelow } from './atOrBelow';
+import { CHARGE_BUDGET } from './chargeBudget';
 import { components } from './components';
 import { declarations } from './declarations';
 import type { initialSources } from './initialSources';
@@ -388,6 +389,6 @@ export function solve(
     if (previous && same(previous.inputs, inputs)) return false;
     const count = (previous?.count ?? 0) + 1;
     budget.set(key, { inputs, count });
-    return count > 64;
+    return count > CHARGE_BUDGET;
   }
 }
