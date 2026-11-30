@@ -15,7 +15,8 @@ import { compareItemFoldSources } from './compareItemFoldSources';
 import { compareOperationReports } from './compareOperationReports';
 
 /**
- * Compare a completed operation from each interpreter without sharing their state.
+ * Compare a completed operation from each interpreter without sharing their state; an address
+ * with two live readings fails, as the model gives one field per address.
  * @param state - Mounted engine store after its own operation
  * @param actual - Engine outcome before the edge delivers reports
  * @param reference - Reference outcome on its independent history
@@ -28,6 +29,13 @@ export function compareSettlementReading(
   if (actual.kind !== 'settled') throw Error('Expected a completed operation');
   expect(actual.published.output).toEqual(reference.readings.get('')?.output);
   compareOperationReports(actual, reference);
+  const paths = [...actual.published.fields.values()].map(
+    ({ context }) => context.dataPath,
+  );
+  expect(
+    paths.filter((path, index) => paths.indexOf(path) !== index),
+    'addresses with more than one live reading',
+  ).toEqual([]);
   const fields = new Map(
     [...actual.published.fields.values()].map((field) => [
       field.context.dataPath,
