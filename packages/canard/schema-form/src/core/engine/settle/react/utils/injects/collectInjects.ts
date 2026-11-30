@@ -1,3 +1,4 @@
+import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
 import { stableEquals } from '@winglet/common-utils/object';
 
 import type { CollectInjects } from '../../../types/reactions';
@@ -19,6 +20,10 @@ export const collectInjects: CollectInjects = (seen, view) => {
         !stableEquals(previous.output, view.fields.get(rule.instance)?.output)
       );
     })
+    .map((attachment) => ({
+      ...attachment,
+      path: view.fields.get(attachment.rule.instance)?.path ?? EMPTY_ARRAY,
+    }))
     .sort(compareReactionOrder);
   return {
     firings: firing.map(({ rule }) => rule),

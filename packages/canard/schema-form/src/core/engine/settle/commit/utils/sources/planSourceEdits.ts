@@ -3,6 +3,7 @@ import type { CommitInput, CommitSourceEdit } from '../../../types/commit';
 import type { ModelValue } from '../../../types/modelData';
 import type { DeclarationEvaluation } from '../../../types/settlementFailure';
 import type { FieldSource } from '../../../types/sourceState';
+import { compareFieldPaths } from '../../../utils/order/compareFieldPaths';
 import { StoreOverlay } from '../../../utils/sources/StoreOverlay';
 import { installRawSource } from '../../../utils/sources/installRawSource';
 import { readPathValue } from '../../../utils/readings/readPathValue';
@@ -67,7 +68,12 @@ export function planSourceEdits(
   if (input.disableAutomaticWrites) return [...edits.values()];
   const departing = [...input.baseline.fields.values()]
     .filter(({ instance }) => !input.solved.fields.has(instance))
-    .sort((left, right) => left.path.length - right.path.length);
+    .sort(
+      (left, right) =>
+        compareFieldPaths(left.path, right.path) ||
+        (sources.get(left.instance)?.template ?? 0) -
+          (sources.get(right.instance)?.template ?? 0),
+    );
   const view = new StoreOverlay(input.sources);
   for (const reading of departing) {
     const source = sources.get(reading.instance);
