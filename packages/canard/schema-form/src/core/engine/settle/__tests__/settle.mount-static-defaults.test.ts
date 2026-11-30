@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { PlainNode } from '../../__tests__/fixtures/createPlainNode';
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
 import type { BlueprintOptions, BlueprintSchema } from '../../blueprint';
+import { FieldNodeEventType } from '../../record';
 import { FieldNodeWriteKind, WriteOption } from '../../types/value';
 import {
   dispatchMount,
@@ -368,6 +369,23 @@ describe('first mount with static defaults', () => {
         (record) => record.path,
       ),
     ).toEqual(['/group/mismatch']);
+  });
+
+  it('finishes every revision before any queued delivery can be observed', () => {
+    const { actual } = mountOnReference({
+      type: 'object',
+      properties: {
+        first: { type: 'number', default: 1 },
+        last: { type: 'number', default: 2 },
+      },
+    });
+    const nodes = [...(actual.runtime.deliveries ?? [])];
+    for (const _delivery of nodes)
+      for (const node of nodes) {
+        expect(node.__isDeliveryInitialized__).toBe(true);
+        expect(node.__pendingRevisionMask__).toBe(0);
+        expect(node.__revisionLedger__[FieldNodeEventType.UpdateValue]).toBe(1);
+      }
   });
 
   it('delivers listener payloads after all nodes and global state are final', () => {

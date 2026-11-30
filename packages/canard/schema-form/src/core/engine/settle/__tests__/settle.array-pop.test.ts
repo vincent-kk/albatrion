@@ -12,7 +12,9 @@ import {
 
 import type { DispatchTestNode } from '../../__tests__/fixtures/createDispatchTree';
 import { compareArrayPop } from './fixtures/compareArrayPop';
+import { defaultsOf } from './fixtures/defaultsOf';
 import { runArrayWrite } from './fixtures/runArrayWrite';
+import type { ArrayWriteRun } from './fixtures/runArrayWrite';
 import { slotsOf } from './fixtures/slotsOf';
 
 afterEach(() => vi.restoreAllMocks());
@@ -31,6 +33,30 @@ const OBJECTS: BlueprintSchema = {
 };
 
 // filid:contract settle-array-pop
+/**
+ * Public observations a truncation shares with the whole write of the remaining items.
+ * @param run - One tree after a public write
+ * @returns Result, values, deliveries, revisions, item identities and the departed items' reads
+ */
+const observe = (run: ArrayWriteRun) => ({
+  result: run.result,
+  value: slotsOf(run.root.__value__),
+  outputValue: slotsOf(run.root.__outputValue__),
+  deliveredPaths: run.deliveredPaths,
+  changes: run.changes,
+  revisions: run.root.__revisionLedger__,
+  items: (run.root.children ?? []).map((item, index) => ({
+    same: item === run.before[index],
+    key: item.__itemKey__ === run.keys[index],
+    name: item.name,
+    path: item.path,
+    parent: item.__parent__ === run.root,
+  })),
+  removed: run.before
+    .slice(run.root.children?.length ?? 0)
+    .map((item) => [item.isDetached, slotsOf(item.__value__)]),
+});
+
 describe('static pop through the truncation path matches the general path', () => {
   it('pops a misfit NaN on the general path, then -0, undefined and numbers down to empty, then pops the empty array as a no-op', () => {
     const { candidate } = compareArrayPop(
@@ -215,4 +241,30 @@ describe('static pop through the truncation path matches the general path', () =
     expect(report).not.toHaveBeenCalled();
     expect(warn).not.toHaveBeenCalled();
   });
+
+  it.each<[string, BlueprintSchema, readonly unknown[]]>([
+    ['number items', { type: 'array', items: { type: 'number' } }, [1, 2, 3]],
+    [
+      'object items',
+      OBJECTS,
+      [
+        { name: 'a', fill: 7, nested: [1] },
+        { name: 'b', fill: 7 },
+      ],
+    ],
+  ])(
+    'matches the whole write of the remaining %s in values, deliveries, revisions and identity',
+    (_, schema, input) => {
+      const popped = runArrayWrite(schema, input, (root) => dispatchPop(root));
+      const whole = runArrayWrite(schema, input, (root) => {
+        dispatchSetValue(root, input.slice(0, -1), WriteOption.Overwrite);
+        return popped.result;
+      });
+      expect(observe(popped)).toEqual(observe(whole));
+      expect(defaultsOf(popped.root)).toEqual(defaultsOf(whole.root));
+      expect(
+        popped.root.children?.every((item, index) => item.name === '' + index),
+      ).toBe(true);
+    },
+  );
 });
