@@ -16,6 +16,7 @@ import { indexLiveRecords } from '../../../utils/readings/indexLiveRecords';
 import { publishRecordChildren } from './publishRecordChildren';
 import { publishRecordField } from './publishRecordField';
 import { recordBinding } from './recordBinding';
+import { relocateRetiredRecords } from './relocateRetiredRecords';
 import { reusePublishedValue } from './reusePublishedValue';
 
 /**
@@ -48,6 +49,7 @@ export function publishRecordReadings<Self extends FieldNodeRecord<Self>>(
         ]),
       )
     : undefined;
+  const retired: Self[] = [];
   for (const [instance, field] of previous.fields) {
     const node = prior.get(joinPointer(field.path.map(String)));
     if (!node) continue;
@@ -66,6 +68,7 @@ export function publishRecordReadings<Self extends FieldNodeRecord<Self>>(
     else if (node !== root) {
       retirePublishedChild(node, context, previousSnapshot);
       context.exitedNodes.add(node);
+      retired.push(node);
     }
   }
   for (const [instance, field] of published.fields) {
@@ -101,6 +104,7 @@ export function publishRecordReadings<Self extends FieldNodeRecord<Self>>(
     survivors.set(instance, node);
     publishRecordField(node, field, state, context);
   }
+  if (retired.length && !isWholeLoad) relocateRetiredRecords(retired);
   for (const node of survivors.values())
     if (node.behavior.type !== 'virtual')
       publishRecordChildren(node, children.get(node) ?? [], context);
