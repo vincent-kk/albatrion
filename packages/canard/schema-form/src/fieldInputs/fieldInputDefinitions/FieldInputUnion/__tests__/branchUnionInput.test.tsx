@@ -1,5 +1,7 @@
 import { createRef } from 'react';
 
+import { isArray } from '@winglet/common-utils/filter';
+
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
 
@@ -181,15 +183,30 @@ it('keeps the union input mounted while publishing the array it relayed', () => 
   const view = render(
     <Form
       ref={ref}
-      jsonSchema={{ type: ['array', 'string'], items: { type: 'string' } }}
-      defaultValue={['first']}
+      jsonSchema={{
+        type: 'object',
+        properties: {
+          field: { type: ['array', 'string'], items: { type: 'string' } },
+        },
+      }}
+      defaultValue={{ field: ['first'] }}
       fieldInputDefinitions={[
         { test: { type: 'union' }, Component: ArrayInput },
       ]}
       validationMode={ValidationMode.None}
-    />,
+    >
+      <Form.Render path="/field">
+        {({ Input, node }) => (
+          <Input
+            onChange={(next: unknown) => {
+              if (isArray(next)) node?.setValue([...next]);
+            }}
+          />
+        )}
+      </Form.Render>
+    </Form>,
   );
-  const node = ref.current!.node!;
+  const node = ref.current!.findNode('/field')!;
   const revision = node.revision(FieldNodeEventType.RequestRefresh);
   const relay = view.getByRole('button', { name: 'Relay array' });
 
