@@ -83,7 +83,7 @@ formRef.current
 
 A parent Overwrite drops retained values for inactive branches that are omitted from the replacement. Writing the specific array node, as above, or using SetValueOption.Merge preserves unmentioned retained branch values. An updater receives the same projected value as getValue(); spreading it does not expose or retain hidden branch sources.
 
-Inside `batch`, scalar value writes are marked until the outermost batch ends. An array method first settles earlier marks and applies its arrangement immediately: reads of value and children after that method see the applied arrangement, and surviving item nodes keep their identity, errors and interaction state. Form reset and subtree reset also load immediately. Subscriptions, onChange and validation delivery stay collected until the outer batch closes. Nested batches and visitSubtree use the same rule. If a callback throws, applied arrangements and marked writes are retained and delivered; batch is not a rollback transaction. Automatic defaults and injections can still differ from separate sequential settlements when intermediate scalar states are skipped.
+Every value write, array edit, and reset inside a batch settles at its call. Reads of values and children see the last completed call, and automatic defaults and injections run for each call. Nested batches share the outermost delivery boundary. At that boundary, subscriptions, onChange, and automatic validation use the first and last published readings. Completed calls remain applied when a callback throws.
 
 Compute the number of removals from the committed shape before entering the batch, then use a bounded loop:
 
