@@ -41,9 +41,11 @@ export function compareOperationReports(
           }
         : {
             code:
-              failure.kind === 'gate' && failure.schemaPath.endsWith('/if')
-                ? FormErrorCode.GuardFailed
-                : FormErrorCode.ExpressionThrew,
+              failure.kind === 'injectVirtual'
+                ? failure.code
+                : failure.kind === 'gate' && failure.schemaPath.endsWith('/if')
+                  ? FormErrorCode.GuardFailed
+                  : FormErrorCode.ExpressionThrew,
           }),
     })) ?? [];
   expect(declarations).toEqual(expected);

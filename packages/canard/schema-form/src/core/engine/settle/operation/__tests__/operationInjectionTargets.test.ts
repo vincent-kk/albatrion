@@ -11,7 +11,7 @@ import { createSettlementState } from '../utils/state/createSettlementState';
 import { compareOperationReports } from '../../__tests__/fixtures/compareOperationReports';
 import { operationInput } from '../../__tests__/fixtures/operationInput';
 
-it('ends the operation without a commit when a handler writes a non-tuple to a virtual group', () => {
+it('refuses only a handler’s non-tuple write to a virtual group and commits the operation like the reference', () => {
   const calls: unknown[] = [];
   const schema = {
     type: 'object',
@@ -54,31 +54,27 @@ it('ends the operation without a commit when a handler writes a non-tuple to a v
   const loaded = step(schema, undefined, load);
   compareOutput(settle(state, operationInput(load)), loaded);
   const trigger = { path: '/trigger', value: true };
-  const code = (run: () => unknown): unknown => {
-    try {
-      run();
-      return undefined;
-    } catch (error) {
-      return error instanceof Error && 'code' in error ? error.code : error;
-    }
-  };
-  const baseline = state.baseline;
-  const sources = [...state.sources.values()];
   calls.length = 0;
-  expect(code(() => step(schema, loaded.state, trigger))).toBe(
-    FormErrorCode.InvalidVirtualNodeValues,
-  );
+  const triggered = step(schema, loaded.state, trigger);
   const referenceCalls = calls.splice(0);
-  expect(code(() => settle(state, operationInput(trigger)))).toBe(
-    FormErrorCode.InvalidVirtualNodeValues,
-  );
+  expect(triggered.readings.get('')?.output).toEqual({
+    left: 'l',
+    right: 'r',
+    trigger: true,
+    later: true,
+  });
+  expect(triggered.failures).toEqual([
+    expect.objectContaining({
+      code: FormErrorCode.InvalidVirtualNodeValues,
+      path: '/pair',
+    }),
+  ]);
+  compareOutput(settle(state, operationInput(trigger)), triggered);
   expect(calls).toEqual(referenceCalls);
-  expect(state.baseline).toBe(baseline);
-  expect([...state.sources.values()]).toEqual(sources);
   const next = { path: '/left', value: 'x' };
   compareOutput(
     settle(state, operationInput(next)),
-    step(schema, loaded.state, next),
+    step(schema, triggered.state, next),
   );
 });
 
