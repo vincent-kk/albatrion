@@ -1,46 +1,16 @@
 /** Independently filled BlueprintDerived slots; concrete value types stay with their builders. */
 export interface BlueprintDerived {
-  deriveRuleTable?: unknown;
   featureNodeIndex?: unknown;
-  deriveConvergenceTargets?: unknown;
-  gateBudgetIndex?: unknown;
-  gateExpressions?: unknown;
-  ifGateReadNames?: unknown;
-  exitPolicyExpressions?: unknown;
-  dependencyIndex?: unknown;
-  contextOwners?: unknown;
-  virtualReferenceIndex?: unknown;
-  recursiveExpansion?: unknown;
-  recursiveRelativeSpan?: unknown;
-  independentLeafDefaults?: unknown;
-  splitOwnersPrepared?: unknown;
-  controlExpressions?: unknown;
 }
 /** Independently filled HostDerived slots; concrete value types stay with their builders. */
 export interface HostDerived {
   /** Bounded concrete syntax owned by a runtime; values never contain live lookups. */
   pointerSegments?: unknown;
-  /** Fixed baseline of one live object host; keyed by the field node, and kept here because its steps depend on the engine mode. */
-  preparedStaticHost?: unknown;
-  controlLayerIndex?: unknown;
   childOrderIndex?: unknown;
-  watchPaths?: unknown;
-  deriveChildren?: unknown;
   declaredNames?: unknown;
-  declarationIds?: unknown;
-  objectChildren?: unknown;
-  readPlans?: unknown;
-  staticGateList?: unknown;
-  gateSelectionTable?: unknown;
-  directChildSelectionPlan?: unknown;
-  staticShape?: unknown;
-  staticIds?: unknown;
-  admittedEdgeSchemas?: unknown;
-  staticObjectEntries?: unknown;
   itemEntries?: unknown;
   defaultEffectiveSchema?: unknown;
   effectiveSchemaMemo?: unknown;
-  staticPartition?: unknown;
 }
 
 type SlotValue<Record, Slot extends keyof Record, Value> = Omit<
@@ -48,10 +18,8 @@ type SlotValue<Record, Slot extends keyof Record, Value> = Omit<
   Slot
 > & { [Key in Slot]?: Value };
 /**
- * Owners fill only the requested property. `blueprintRecords` is keyed by immutable analyses. `hostRecords` is keyed by
- * blueprint nodes and tree runtimes, plus the live object hosts of `preparedStaticHost`, whose content depends on the
- * engine mode. Every other value keyed by a field node is mode-independent and lives in that node's own field, which
- * a mode transition does not reach.
+ * Owners fill only the requested property. `blueprintRecords` is keyed by immutable analyses; `hostRecords` is keyed
+ * by blueprint nodes and tree runtimes. Values keyed by a field node live in that node's own field.
  */
 let blueprintRecords = new WeakMap<object, BlueprintDerived>();
 let hostRecords = new WeakMap<object, HostDerived>();
