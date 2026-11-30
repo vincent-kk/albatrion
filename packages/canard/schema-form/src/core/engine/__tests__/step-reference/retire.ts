@@ -23,7 +23,7 @@ import type {
  * @param allocate - Allocator for inactive replacements of arrays.
  * @param automatic - Whether the operation applies inactive replacement values.
  * @param before - Previous commit supplied to an exit resolver.
- * @param switches - Commit policy for never-live writes and inactive resolver registrations.
+ * @param switches - Inactive resolver registrations.
  * @param recordFailure - Operation-local callback for resolver failures.
  */
 export function retire(
@@ -36,10 +36,9 @@ export function retire(
   allocate: () => number,
   automatic: 'on' | 'off',
   before: State | undefined,
-  switches: Pick<Switches, 'inactiveResolvers' | 'neverLiveReactionWrites'>,
+  switches: Pick<Switches, 'inactiveResolvers'>,
   recordFailure: (failure: DeclarationFailure) => void,
 ): void {
-  const keepNeverLive = switches.neverLiveReactionWrites === 'kept';
   const live = new Set<number>();
   for (const field of fields) {
     const { slot } = field;
@@ -57,7 +56,7 @@ export function retire(
     }
     if (
       start.get(slot.instance)?.isLive ||
-      (keepNeverLive && !liveDuringSolve.has(slot.instance))
+      !liveDuringSolve.has(slot.instance)
     )
       continue;
     const original = caller.get(slot.id);
@@ -71,15 +70,11 @@ export function retire(
             ([key]) => Number(key) < (field.template.prefixItems?.length ?? 0),
           ),
         );
-      const restoredItems = keepNeverLive
-        ? restoreChildSlots(items, arraySlots(slot))
-        : items;
+      const restoredItems = restoreChildSlots(items, arraySlots(slot));
       if (slot.itemChildren) {
         slot.objectSource = original?.objectSource;
         if (original)
-          slot.children = keepNeverLive
-            ? restoreChildSlots(original.children, slot.children)
-            : original.children;
+          slot.children = restoreChildSlots(original.children, slot.children);
         slot.itemChildren = restoredItems;
       } else slot.children = restoredItems;
     }

@@ -333,8 +333,6 @@ export interface Switches {
   conditionProvider?: ConditionProvider;
   /** Start undecided direct admission predicates live during Solve. */
   undecidedDirectStartsLive?: boolean;
-  /** Keep reactions at instances never live in a completed Solve. Defaults to reverting. */
-  neverLiveReactionWrites?: 'reverted' | 'kept';
   /** Form resolver registrations captured for this operation, by live instance identity. */
   inactiveResolvers?: ReadonlyMap<number, readonly InactiveResolver[]>;
 }

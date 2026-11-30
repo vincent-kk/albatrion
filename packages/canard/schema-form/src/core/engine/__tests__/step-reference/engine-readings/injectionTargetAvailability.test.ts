@@ -143,26 +143,11 @@ describe.each([{ parentPath: '' }, { parentPath: '/rows/1' }])(
       }
 
       expect(root.outputValue).toEqual(expected);
-      const reference = (['kept', 'reverted'] as const).map(
-        (neverLiveReactionWrites) => {
-          const switches = { neverLiveReactionWrites };
-          const loaded = step(
-            schema,
-            undefined,
-            { kind: 'load', value: initial },
-            switches,
-          );
-          return scenario.loads
-            ? loaded
-            : step(
-                schema,
-                loaded.state,
-                { path: sourcePath, value: 'A' },
-                switches,
-              );
-        },
-      );
-      for (const result of reference) expect(result.error).toBeUndefined();
+      const loaded = step(schema, undefined, { kind: 'load', value: initial });
+      const result = scenario.loads
+        ? loaded
+        : step(schema, loaded.state, { path: sourcePath, value: 'A' });
+      expect(result.error).toBeUndefined();
       if (scenario.refusal) {
         const { address, target } = scenario.refusal;
         expect(thrown).toBe(origin + ' ' + FormErrorCode.InjectTargetMissing);
@@ -175,11 +160,9 @@ describe.each([{ parentPath: '' }, { parentPath: '/rows/1' }])(
           details: { cause: address, sourcePath },
         };
         expect(reports[0]).toMatchObject(report);
-        for (const result of reference) {
-          expect(result.readings.get('')?.output).toEqual(expected);
-          expect(result.failures).toHaveLength(1);
-          expect(result.failures?.[0]).toMatchObject(report);
-        }
+        expect(result.readings.get('')?.output).toEqual(expected);
+        expect(result.failures).toHaveLength(1);
+        expect(result.failures?.[0]).toMatchObject(report);
       } else {
         expect(thrown).toBeUndefined();
         expect(reports).toEqual([]);
@@ -189,12 +172,10 @@ describe.each([{ parentPath: '' }, { parentPath: '/rows/1' }])(
           ...expectedRow,
           box: { child: 'X', filled: 'default' },
         };
-        for (const result of reference) {
-          expect(result.failures).toBeUndefined();
-          expect(result.readings.get('')?.output).toEqual(
-            isNested ? { rows: [untouchedRow, promoted] } : promoted,
-          );
-        }
+        expect(result.failures).toBeUndefined();
+        expect(result.readings.get('')?.output).toEqual(
+          isNested ? { rows: [untouchedRow, promoted] } : promoted,
+        );
       }
     });
   },
