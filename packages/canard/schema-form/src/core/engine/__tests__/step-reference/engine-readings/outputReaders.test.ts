@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 
 import { makeFieldNodeTree } from '@/schema-form/core/__tests__/makeFieldNodeTree';
 
-it('reads a trimmed null differently in a condition and a formula', () => {
+it('omits a trimmed null from both condition and formula reads', () => {
   const { root } = makeFieldNodeTree({
     type: 'object',
     properties: {
@@ -25,12 +25,11 @@ it('reads a trimmed null differently in a condition and a formula', () => {
   root.setValue({ list: ['first', null], gate: 'present' });
   expect(root.outputValue).toEqual({
     list: ['first'],
-    gate: 'present',
     formula: 'absent',
   });
 });
 
-it('reads an empty object position differently in a condition and a formula', () => {
+it('exposes an empty object position to both condition and formula reads', () => {
   const { root } = makeFieldNodeTree({
     type: 'object',
     properties: {
@@ -48,7 +47,6 @@ it('reads an empty object position differently in a condition and a formula', ()
   root.setValue({ list: [{}], gate: 'absent' });
   expect(root.outputValue).toEqual({
     list: [{}],
-    gate: 'absent',
     formula: 'present',
   });
 });
