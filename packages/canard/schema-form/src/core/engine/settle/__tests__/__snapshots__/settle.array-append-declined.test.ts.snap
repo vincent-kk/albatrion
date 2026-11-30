@@ -155,8 +155,8 @@ exports[`append admission declines and the general path settles > batch and visi
 exports[`append admission declines and the general path settles > derive 1`] = `
 {
   "digest": {
-    "length": 11536,
-    "sha256": "e0de819788da5696c13b7b7c4053e1bbc5fd730f0c025d19cbc781f7ffbc79d2",
+    "length": 11532,
+    "sha256": "4db53bcd83e647158ab7066953632eefe060a44597595a4e786c96c2cbbd7676",
   },
   "probes": {
     "counts": {

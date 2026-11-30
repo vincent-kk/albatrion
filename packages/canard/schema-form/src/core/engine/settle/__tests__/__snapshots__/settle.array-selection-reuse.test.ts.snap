@@ -444,15 +444,15 @@ exports[`static array selection matches the full route > preserves tuple extras,
 exports[`static array selection matches the full route > recomputes a derived child when its existing source changes 1`] = `
 {
   "digest": {
-    "length": 10591,
-    "sha256": "e8383d7f6644856404a9d29b9faa3c0f7ad493eb4ab18d8212ec37346a27a272",
+    "length": 10583,
+    "sha256": "30d85292522d29d9e0568fd64f97d2c6e548461f4858ca8ec40fbd1d6cae7bda",
   },
   "probes": {
     "counts": {
       "history": 2,
       "reference": 2,
     },
-    "final": "{"result":"[undefined]","delivered":[{"path":"","event":{"type":8196,"payload":{"4":{"previous":{"value":[{"source":2,"doubled":4},{"source":3,"doubled":6}],"ou… (5328 characters)",
+    "final": "{"result":"[undefined]","delivered":[{"path":"","event":{"type":8196,"payload":{"4":{"previous":{"value":[{"source":2,"doubled":4},{"source":3,"doubled":6}],"ou… (5324 characters)",
     "first": {
       "reference": "{"compared":3,"outside":"[undefined]"}",
     },
