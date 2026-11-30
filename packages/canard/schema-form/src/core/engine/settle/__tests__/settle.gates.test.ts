@@ -200,15 +200,9 @@ describe('settle gate calculation', () => {
       },
     });
     loadFieldNodeAtMount(root, null, WriteOption.Overwrite);
-    writeFieldNode(
-      root.__childrenByName__!.child,
-      'D',
-      FieldNodeWriteKind.Automatic,
-      WriteOption.Overwrite,
-    );
     expect(root.source).toBeNull();
     expect(root.__outputValue__).toBeNull();
-    expect(root.__childrenByName__?.child?.source).toBe('D');
+    expect(root.__childrenByName__?.child).toBeUndefined();
     expect(root.__childrenByName__?.probe).toBeUndefined();
   });
 
