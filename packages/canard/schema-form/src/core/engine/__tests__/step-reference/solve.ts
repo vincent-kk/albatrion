@@ -10,6 +10,10 @@ import { readAddress } from './readAddress';
 import { readProjection } from './readProjection';
 import { same } from './same';
 import { selectedContainer } from './selectedContainer';
+import {
+  type TupleEvaluations,
+  evaluateTupleElement,
+} from './solve/evaluateTupleElement';
 import { solveFacts } from './solveFacts';
 import type { TraceListener } from './traceTypes';
 import type {
@@ -59,7 +63,15 @@ export interface SolveContext {
 }
 
 /** Last distinct input tuple and spent evaluations of a loop member in this Solve. */
-export type LoopBudget = Map<string, { inputs: Value[]; count: number }>;
+type LoopBudget = Map<string, { inputs: Value[]; count: number }>;
+
+/** Working registers retained only while one Solve discovers its final layout. */
+export interface SolveRegisters {
+  /** Loop evaluations across visited layouts. */
+  loopBudget: LoopBudget;
+  /** Virtual tuple evaluations across visited layouts. */
+  tupleEvaluations: TupleEvaluations;
+}
 
 /** Provisional results and the final fixed-point observation. */
 export interface Solved {
@@ -75,13 +87,13 @@ export interface Solved {
  * Compute only state-type effects to a compatible-order fixed point.
  * @param fields - Source tree addressed in its current layout.
  * @param context - Fixed memory and write facts for this Solve.
- * @param budget - Loop evaluations across the layouts visited by this Solve.
+ * @param registers - Working evaluations across layouts visited by this Solve.
  * @returns Settled projection, or the last complete sweeps of the exhausted components.
  */
 export function solve(
   fields: Field[],
   context: SolveContext,
-  budget: LoopBudget = new Map(),
+  { loopBudget: budget, tupleEvaluations }: SolveRegisters,
 ): Solved {
   const rules = declarations(fields);
   const effects: Effects = {
@@ -225,10 +237,18 @@ export function solve(
       let formula: Value;
       let didThrow = false;
       if (context.automatic !== 'off' && !givesDefault && isStale) {
-        const { expression } = rule.derived;
+        const { element, expression } = rule.derived;
         const schemaPath = expression.schemaPath ?? field.template.schemaPath;
         try {
-          formula = expression.run(inputs);
+          formula = element
+            ? evaluateTupleElement(
+                tupleEvaluations,
+                rule.host,
+                expression,
+                element,
+                inputs,
+              )
+            : expression.run(inputs);
           context.clearFailure?.(field.slot.instance, schemaPath);
         } catch (cause) {
           didThrow = true;

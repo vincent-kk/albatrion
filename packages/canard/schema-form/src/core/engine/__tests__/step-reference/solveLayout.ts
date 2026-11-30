@@ -4,7 +4,7 @@ import { CHARGE_BUDGET } from './chargeBudget';
 import { createSlot } from './createSlot';
 import { listFields } from './listFields';
 import { solve } from './solve';
-import type { LoopBudget, SolveContext, Solved } from './solve';
+import type { SolveContext, SolveRegisters, Solved } from './solve';
 import { chargeMaterialization } from './solveLayout/chargeMaterialization';
 import type { Field, Lineage, Slot, Template } from './types';
 
@@ -17,7 +17,7 @@ import type { Field, Lineage, Slot, Template } from './types';
  * @param lineage - Effective reaction counts that led to this Solve.
  * @param counts - Reaction charges held throughout this settlement.
  * @param expansions - Array expansions held throughout this Solve.
- * @param loopBudget - Changed loop evaluations across this Solve's layouts.
+ * @param registers - Loop and tuple evaluations across this Solve's layouts.
  * @returns Final observation with enough slots for every computed array.
  */
 export function solveLayout(
@@ -28,11 +28,14 @@ export function solveLayout(
   lineage: Lineage,
   counts: Map<string, number>,
   expansions = new Map<number, number>(),
-  loopBudget: LoopBudget = new Map(),
+  registers: SolveRegisters = {
+    loopBudget: new Map(),
+    tupleEvaluations: new Map(),
+  },
 ): Solved {
   for (;;) {
     const fields = listFields(template, root);
-    const result = solve(fields, context, loopBudget);
+    const result = solve(fields, context, registers);
     if (result.error) return result;
     let hasExpanded = false;
     for (const field of fields) {

@@ -23,7 +23,6 @@ import { localReferences } from './compileSchema/localReferences';
 import { readVirtualGroups } from './compileSchema/readVirtualGroups';
 import { rebaseRead } from './compileSchema/rebaseRead';
 import { schemaRecord } from './compileSchema/schemaRecord';
-import { selectTupleElement } from './compileSchema/selectTupleElement';
 import {
   REPEATED_ITEM,
   type TargetOverlay,
@@ -232,8 +231,7 @@ export function compileSchema(
       : known;
     const properties = new Map<ChildName, SchemaDeclaration[]>();
     const tuple = new Map<number, SchemaDeclaration[]>();
-    const tailControls: { firstIndex: number; group: SchemaDeclaration }[] =
-      [];
+    const tailControls: { firstIndex: number; group: SchemaDeclaration }[] = [];
     for (const declaration of declarations) {
       if (declaration.controlGroup) continue;
       for (const [index, [key, child]] of Object.entries(
@@ -371,12 +369,16 @@ export function compileSchema(
         );
         if (entry.controlGroup && facets.derived) {
           const { expression } = facets.derived;
-          facets.derived.expression = entry.element
-            ? selectTupleElement(expression, entry.element)
-            : {
-                ...expression,
-                paths: expression.paths.map((path) => rebaseRead(path, 1)),
-              };
+          if (entry.element)
+            facets.derived.element = {
+              ...entry.element,
+              argumentCount: expression.paths.length,
+            };
+          else
+            facets.derived.expression = {
+              ...expression,
+              paths: expression.paths.map((path) => rebaseRead(path, 1)),
+            };
         }
         if (entry.controlGroup && typeof facets.unsetOnInactive === 'object') {
           const unset = facets.unsetOnInactive;

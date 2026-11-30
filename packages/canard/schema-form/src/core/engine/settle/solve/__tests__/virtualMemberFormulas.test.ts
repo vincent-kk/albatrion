@@ -35,10 +35,21 @@ it('evaluates a group derived once per Solve and gives each member its element',
   if (actual.kind !== 'solved') throw new Error('Expected a complete solution');
   expect(actual.view.output).toEqual({ src: 'xyz', a: 'x', b: 'y', c: 'z' });
   expect(split).toHaveBeenCalledExactlyOnceWith('xyz');
+  split.mockClear();
   const reference = step(schema, undefined, {
     kind: 'load',
     value: source,
-    context: { split: (value: string) => value.split('') },
+    context: { split },
   });
   expect(actual.view.output).toEqual(reference.readings.get('')?.output);
+  expect(split).toHaveBeenCalledExactlyOnceWith('xyz');
+  split.mockClear();
+  const written = step(schema, reference.state, { path: '/src', value: 'abc' });
+  expect(written.readings.get('')?.output).toEqual({
+    src: 'abc',
+    a: 'a',
+    b: 'b',
+    c: 'c',
+  });
+  expect(split).toHaveBeenCalledExactlyOnceWith('abc');
 });

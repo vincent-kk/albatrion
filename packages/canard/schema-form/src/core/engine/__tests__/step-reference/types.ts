@@ -35,10 +35,7 @@ export interface HandlerContext {
 export type CallbackSchema = Pick<HandlerContext, 'schemaPath' | 'jsonSchema'>;
 
 /** Pure replacement of a departing instance's source from the previous commit. */
-export type InactiveResolver = (
-  value: Value,
-  context: HandlerContext,
-) => Value;
+export type InactiveResolver = (value: Value, context: HandlerContext) => Value;
 
 /** JSON Schema kinds supported by the engine's interpretation table. */
 export type Kind =
@@ -67,12 +64,24 @@ export interface Expression {
   ) => Value;
 }
 
+/** One projection of a virtual group's authored tuple expression. */
+export interface TupleElement {
+  /** Name of the virtual sibling declaring the formula. */
+  group: string;
+  /** Member's position in the tuple. */
+  index: number;
+  /** Required tuple length. */
+  length: number;
+}
+
 /** A computed declaration, identified by its document position. */
 export interface Derived {
   /** Order among authored declarations. */
   order: number;
   /** Formula and the outputs it subscribes to. */
   expression: Expression;
+  /** Virtual member projection and the number of inputs read at the group host. */
+  element?: TupleElement & { argumentCount: number };
 }
 
 /** Commit-time interaction predicate identified by its declaration order. */

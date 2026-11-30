@@ -2,6 +2,7 @@ import { hasOwnProperty } from '@winglet/common-utils/lib';
 
 import { comparePosition } from './comparePosition';
 import { isTargetOverlay } from './compileSchema/targetOverlay';
+import { bindDerived } from './declarations/bindDerived';
 import { virtualMemberPatches } from './declarations/virtualMemberPatches';
 import { readAddress } from './readAddress';
 import type { Derived, Expression, Facets, Field } from './types';
@@ -47,6 +48,8 @@ export type Declaration =
       order: number;
       /** Field owning the derived value. */
       field: Field;
+      /** Source field or virtual sibling hosting the authored formula. */
+      host: Field;
       /** Potentially selected formula. */
       derived: Derived;
       /** Output dependencies used by this declaration. */
@@ -88,9 +91,9 @@ export function declarations(fields: Field[]): Declaration[] {
       });
     }
     if (template.base.derived)
-      result.push(derive(field, template.base.derived));
+      result.push(bindDerived(field, template.base.derived));
     for (const { derived } of template.virtualMemberFacets?.values() ?? [])
-      if (derived) result.push(derive(field, derived));
+      if (derived) result.push(bindDerived(field, derived));
     for (const gate of template.gates) {
       const overlay = gate.branches[0][0];
       if (!overlay || overlay.target !== template || !isTargetOverlay(overlay))
@@ -156,25 +159,6 @@ function targetDeclarations(
       changes,
     },
   ];
-  if (facets.derived) result.push(derive(field, facets.derived));
+  if (facets.derived) result.push(bindDerived(field, facets.derived));
   return result;
-}
-
-/**
- * Address one potentially selected formula on a concrete occurrence.
- * @param field - Runtime field to compute.
- * @param derived - Formula from the base or a gate.
- * @returns Declaration with absolute input addresses.
- */
-function derive(field: Field, derived: Derived): Declaration {
-  return {
-    kind: 'derived',
-    field,
-    order: derived.order,
-    derived,
-    changes: [field],
-    reads: derived.expression.paths.map((path) =>
-      readAddress(field.path, path),
-    ),
-  };
 }

@@ -1,7 +1,7 @@
 import { createSlot } from '../createSlot';
 import { isRecord } from '../isRecord';
 import { listFields } from '../listFields';
-import type { LoopBudget, SolveContext, Solved } from '../solve';
+import type { SolveContext, SolveRegisters, Solved } from '../solve';
 import { solveLayout } from '../solveLayout';
 import { chargeMaterialization } from '../solveLayout/chargeMaterialization';
 import type { Lineage, Slot, Template } from '../types';
@@ -26,7 +26,10 @@ export function solveOccurrenceLayout(
   counts: Map<string, number>,
 ): Solved {
   const expansions = new Map<number, number>();
-  const loopBudget: LoopBudget = new Map();
+  const registers: SolveRegisters = {
+    loopBudget: new Map(),
+    tupleEvaluations: new Map(),
+  };
   for (;;) {
     const result = solveLayout(
       template,
@@ -36,7 +39,7 @@ export function solveOccurrenceLayout(
       lineage,
       counts,
       expansions,
-      loopBudget,
+      registers,
     );
     if (result.error) return result;
     const fields = listFields(template, root);

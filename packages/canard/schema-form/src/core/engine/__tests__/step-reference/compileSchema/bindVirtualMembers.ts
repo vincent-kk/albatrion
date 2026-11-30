@@ -29,7 +29,7 @@ export function bindVirtualMembers(
         conditions: owner.conditions,
         controlGroup: true,
         ...(input.conditions.length > 0 && { virtualGroupGate: name }),
-        element: { index, length: members.length },
+        element: { group: name, index, length: members.length },
       });
     });
   }

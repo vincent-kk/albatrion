@@ -1,4 +1,4 @@
-import type { Expression, Schema, Template } from '../types';
+import type { Expression, Schema, Template, TupleElement } from '../types';
 
 /** One condition with the depth of the occurrence that supplies its view. */
 export interface ScopedCondition {
@@ -39,11 +39,9 @@ export interface SchemaDeclaration {
   /** Name of the sibling whose active condition selects these member controls. */
   virtualGroupGate?: string;
   /**
-   * The member's position in a virtual group that declares these controls. The group's
-   * `derived` yields a tuple of this length and supplies element `index`; the group sits
-   * beside the member, so its reads need no rebasing.
+   * Projection of the declaring sibling group's tuple onto this member.
    */
-  element?: { index: number; length: number };
+  element?: TupleElement;
 }
 
 /** A reference template with the authored declarations available for inspection. */

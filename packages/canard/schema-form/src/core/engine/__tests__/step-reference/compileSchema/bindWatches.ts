@@ -31,7 +31,9 @@ export function bindWatches(root: Template): void {
       for (const { derived } of contributions)
         if (derived)
           derived.expression.paths = [
-            ...new Set([...derived.expression.paths, ...watches]),
+            ...(derived.element
+              ? [...derived.expression.paths, ...new Set(watches)]
+              : new Set([...derived.expression.paths, ...watches])),
           ];
     for (const child of template.properties.values()) visit(child);
     for (const child of template.prefixItems ?? []) visit(child);
