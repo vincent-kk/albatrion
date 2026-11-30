@@ -20,7 +20,12 @@ import type {
   TerminalNode,
   UnionNode,
 } from '../type';
-import { isObjectNode, isTerminalNode } from '../utils/guards';
+import {
+  isBranchNode,
+  isObjectNode,
+  isTerminalNode,
+  isUnionNode,
+} from '../utils/guards';
 
 type PublicKeys =
   | 'type'
@@ -195,6 +200,28 @@ describe('new FieldNode public types', () => {
     expectTypeOf<
       Parameters<FieldNodeInputProps<Types, true>['onChange']>[0]
     >().toEqualTypeOf<string | number | null | undefined>();
+  });
+
+  it('narrows a union strategy independently of its matching value', () => {
+    type ObjectOrString = UnionNode<readonly ['object', 'string'], true>;
+    type Branch = Extract<ObjectOrString, { strategy: 'branch' }>;
+    type Terminal = Extract<ObjectOrString, { strategy: 'terminal' }>;
+    expectTypeOf<Branch['children']>().toEqualTypeOf<readonly FieldNode[]>();
+    expectTypeOf<Terminal['children']>().toEqualTypeOf<null>();
+    expectTypeOf<
+      Extract<Branch, { isMisfit: false }>['value']
+    >().toEqualTypeOf<Record<string, unknown> | string | null | undefined>();
+    expectTypeOf<
+      Extract<Branch, { isMisfit: true }>['value']
+    >().toEqualTypeOf<unknown>();
+
+    const checkUnion = (node: FieldNode) => {
+      if (isUnionNode(node) && isBranchNode(node)) {
+        expectTypeOf(node.type).toEqualTypeOf<'union'>();
+        expectTypeOf(node.children).toEqualTypeOf<readonly FieldNode[]>();
+      }
+    };
+    expect(checkUnion).toBeTypeOf('function');
   });
 
   it('maps static schemas and keeps dynamic references broad', () => {

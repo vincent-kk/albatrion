@@ -278,6 +278,7 @@ export type VirtualNode = NodeSurface<
   readonly FieldNode[]
 >;
 
+/** A multiple-kind node whose strategy determines whether it owns child fields. */
 export type UnionNode<
   Types extends UnionSchemaType = UnionSchemaType,
   Nullable extends boolean = boolean,
@@ -286,9 +287,7 @@ export type UnionNode<
       'union',
       'terminal',
       Types,
-      Optional<
-        ValueForKind<Types[number]> | (Nullable extends true ? null : never)
-      >,
+      UnionValue<Types, Nullable>,
       null,
       Nullable
     > & {
@@ -298,7 +297,30 @@ export type UnionNode<
   | (NodeSurface<'union', 'terminal', Types, unknown, null, Nullable> & {
       /** The retained source value lies outside the accepted union members. */
       readonly isMisfit: true;
-    });
+    })
+  | BranchUnionNode<Types, Nullable, false>
+  | BranchUnionNode<Types, Nullable, true>;
+
+/** A branch reads the matching value type only when the source fits. */
+interface BranchUnionNode<
+  Types extends UnionSchemaType,
+  Nullable extends boolean,
+  Misfit extends boolean,
+> extends NodeSurface<
+  'union',
+  'branch',
+  Types,
+  Misfit extends true ? unknown : UnionValue<Types, Nullable>,
+  readonly FieldNode[],
+  Nullable
+> {
+  /** Whether the retained source lies outside the accepted union members. */
+  readonly isMisfit: Misfit;
+}
+
+/** Value of a union whose source matches its allowed kinds. */
+type UnionValue<Types extends UnionSchemaType, Nullable extends boolean> =
+  Optional<ValueForKind<Types[number]> | (Nullable extends true ? null : never)>;
 
 /** Union input sees the misfit lamp without accepting a misfitting write. */
 export type FieldNodeInputProps<
