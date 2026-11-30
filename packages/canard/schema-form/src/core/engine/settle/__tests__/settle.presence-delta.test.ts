@@ -36,8 +36,8 @@ it('does not enumerate the previous 1000-sibling shape on a steady switch', () =
       properties: { x: { type: 'string', default: type } },
     })),
   });
-  settleFieldNodeMount(root, {}, WriteOption.Overwrite);
-  writeSettlementFixture(
+  loadFieldNodeAtMount(root, {}, WriteOption.Overwrite);
+  writeFieldNode(
     root.__childrenByName__!.type,
     'b',
     FieldNodeWriteKind.Input,
@@ -50,7 +50,7 @@ it('does not enumerate the previous 1000-sibling shape on a steady switch', () =
       return Reflect.ownKeys(target);
     },
   });
-  writeSettlementFixture(
+  writeFieldNode(
     root.__childrenByName__.type,
     'a',
     FieldNodeWriteKind.Input,
@@ -117,15 +117,15 @@ it('matches full presence traversal across a 1000-sibling switch', () => {
       properties: { [kind ? 'b' : 'a']: { type: 'string' } },
     })),
   });
-  settleFieldNodeMount(root, {}, WriteOption.Overwrite);
+  loadFieldNodeAtMount(root, {}, WriteOption.Overwrite);
   const counts = observePresenceChangeNames();
-  writeSettlementFixture(
+  writeFieldNode(
     root.__childrenByName__!.kind,
     true,
     FieldNodeWriteKind.Input,
     WriteOption.Overwrite,
   );
-  writeSettlementFixture(
+  writeFieldNode(
     root.__childrenByName__!.kind,
     false,
     FieldNodeWriteKind.Input,
@@ -143,21 +143,16 @@ it('matches full presence traversal when a nullable prepared host is nullified a
       properties: { x: { type: 'string', default: String(kind) } },
     })),
   });
-  settleFieldNodeMount(root, {}, WriteOption.Overwrite);
-  writeSettlementFixture(
+  loadFieldNodeAtMount(root, {}, WriteOption.Overwrite);
+  writeFieldNode(
     root.__childrenByName__!.kind,
     true,
     FieldNodeWriteKind.Input,
     WriteOption.Overwrite,
   );
   const counts = observePresenceChangeNames();
-  writeSettlementFixture(
-    root,
-    null,
-    FieldNodeWriteKind.Input,
-    WriteOption.Overwrite,
-  );
-  writeSettlementFixture(
+  writeFieldNode(root, null, FieldNodeWriteKind.Input, WriteOption.Overwrite);
+  writeFieldNode(
     root,
     { kind: false },
     FieldNodeWriteKind.Input,
@@ -187,21 +182,21 @@ it('matches full presence traversal when a prepared host exits and re-enters', (
       },
     ],
   });
-  settleFieldNodeMount(root, {}, WriteOption.Overwrite);
-  writeSettlementFixture(
+  loadFieldNodeAtMount(root, {}, WriteOption.Overwrite);
+  writeFieldNode(
     root.__childrenByName__!.host.__childrenByName__!.kind,
     true,
     FieldNodeWriteKind.Input,
     WriteOption.Overwrite,
   );
   const counts = observePresenceChangeNames();
-  writeSettlementFixture(
+  writeFieldNode(
     root.__childrenByName__!.show,
     false,
     FieldNodeWriteKind.Input,
     WriteOption.Overwrite,
   );
-  writeSettlementFixture(
+  writeFieldNode(
     root.__childrenByName__!.show,
     true,
     FieldNodeWriteKind.Input,
@@ -227,8 +222,8 @@ it('matches full presence traversal after the prepared witness is deleted', () =
       },
     })),
   });
-  settleFieldNodeMount(root, {}, WriteOption.Overwrite);
-  writeSettlementFixture(
+  loadFieldNodeAtMount(root, {}, WriteOption.Overwrite);
+  writeFieldNode(
     root.__childrenByName__!.kind,
     true,
     FieldNodeWriteKind.Input,
@@ -236,7 +231,7 @@ it('matches full presence traversal after the prepared witness is deleted', () =
   );
   delete getHostDerived(root).preparedStaticHost;
   const counts = observePresenceChangeNames();
-  writeSettlementFixture(
+  writeFieldNode(
     root.__childrenByName__!.kind,
     false,
     FieldNodeWriteKind.Input,
@@ -256,8 +251,8 @@ it('switches between branches declaring the same child without collecting presen
     })),
   };
   const { root } = createTestTree(schema);
-  settleFieldNodeMount(root, {}, WriteOption.Overwrite);
-  writeSettlementFixture(
+  loadFieldNodeAtMount(root, {}, WriteOption.Overwrite);
+  writeFieldNode(
     root.__childrenByName__!.kind,
     true,
     FieldNodeWriteKind.Input,
@@ -268,7 +263,7 @@ it('switches between branches declaring the same child without collecting presen
   const schemaEvents =
     x.__revisionLedger__[FieldNodeEventType.UpdateJsonSchema];
   const counts = observePresenceChangeNames();
-  writeSettlementFixture(
+  writeFieldNode(
     root.__childrenByName__!.kind,
     false,
     FieldNodeWriteKind.Input,
@@ -280,7 +275,7 @@ it('switches between branches declaring the same child without collecting presen
     schemaEvents,
   );
   const fresh = createTestTree(schema).root;
-  settleFieldNodeMount(
+  loadFieldNodeAtMount(
     fresh,
     structuredClone(root.__value__),
     WriteOption.Overwrite,

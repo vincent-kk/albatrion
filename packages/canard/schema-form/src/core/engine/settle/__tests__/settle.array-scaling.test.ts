@@ -9,7 +9,7 @@ import {
 import type { ArrayNode } from '@/schema-form/core/surface';
 
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
-import { settleFieldNodeMount } from '../entries';
+import { loadFieldNodeAtMount } from '../loadFieldNodeAtMount/loadFieldNodeAtMount';
 import { dirtyChildren } from '../utils/compute/dirtyChildren';
 import { getDependencyIndex } from '../utils/dependencies/getDependencyIndex';
 import { getSettlementScratch } from '../utils/scratch/getSettlementScratch';
@@ -243,7 +243,7 @@ describe('44C-01 array settlement scaling', () => {
       },
     });
     try {
-      settleFieldNodeMount(root, value, WriteOption.Overwrite);
+      loadFieldNodeAtMount(root, value, WriteOption.Overwrite);
       if (process.env.SETTLE_SCALING_PROBE)
         console.info(`51C-01 object host assemblies: ${assemblies}`);
       expect(root.__outputValue__).toEqual(value);
