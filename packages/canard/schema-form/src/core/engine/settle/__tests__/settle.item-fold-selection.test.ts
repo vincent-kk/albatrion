@@ -1,7 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { FormErrorCode } from '@/schema-form/errors';
-
 import { createDispatchTree } from '../../__tests__/fixtures/createDispatchTree';
 import { createItemFoldTree } from '../../__tests__/fixtures/createItemFoldTree';
 import type { FieldNodeDelivery } from '../../record';
@@ -375,7 +373,7 @@ describe('array item fold selection', () => {
     { keyword: 'prefixItems', later: false },
     { keyword: 'prefixItems', later: true },
   ] satisfies readonly { keyword: 'items' | 'prefixItems'; later: boolean }[])(
-    '$keyword keeps the earlier fold when both activate, starting with later=$later',
+    '$keyword marks an empty type intersection without failing, starting with later=$later',
     ({ keyword, later }) => {
       const { root } = createItemFoldTree(keyword);
       loadFieldNodeAtMount(
@@ -391,21 +389,14 @@ describe('array item fold selection', () => {
           FieldNodeWriteKind.CallerReplace,
           WriteOption.Overwrite,
         ),
-      ).toThrowError(
-        expect.objectContaining({
-          code: FormErrorCode.SharedNodeConflict,
-          message: 'Active declarations conflict at /list/0',
-          details: { path: '/list/0' },
-        }),
-      );
+      ).not.toThrow();
       const list = root.__childrenByName__!.list;
       expect(list.blueprintNode).toBe(survivor);
-      expect(list.__childrenByName__!['0'].blueprintNode.kind).toBe('string');
+      expect(list.__childrenByName__!['0'].__schema__.hasTypeConflict).toBe(
+        true,
+      );
       expect(list.children).toHaveLength(1);
-      expect(root.runtime.diagnostics).toMatchObject({
-        status: 'degraded',
-        cause: 'sharedConflict',
-      });
+      expect(root.runtime.diagnostics.status).toBe('stable');
     },
   );
 
@@ -413,7 +404,7 @@ describe('array item fold selection', () => {
     | 'items'
     | 'prefixItems'
   )[])(
-    '%s restores A latent source after B without handing A input to B',
+    '%s restores the retained A source after B reads an empty slot',
     (keyword) => {
       const { root } = createItemFoldTree(keyword);
       loadFieldNodeAtMount(
@@ -435,7 +426,7 @@ describe('array item fold selection', () => {
       );
       const list = root.__childrenByName__!.list;
       expect(list.__childrenByName__!['0'].blueprintNode.kind).toBe('number');
-      expect(list.__childrenByName__!['0'].source).toBeUndefined();
+      expect(list.__childrenByName__!['0'].source).toBeNull();
       writeFieldNode(
         root.__childrenByName__!.b,
         false,
