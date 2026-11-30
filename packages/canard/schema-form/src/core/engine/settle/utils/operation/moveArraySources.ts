@@ -4,6 +4,14 @@ import type { FieldSource } from '../../types/sourceState';
 import { isWithinPath } from './isWithinPath';
 import { sourceSlot } from './sourceSlot';
 
+/** A position's destination and the template identities admitted there. */
+export interface ArraySourceMove {
+  /** Concrete destination index after the edit. */
+  readonly index: number;
+  /** Which item bindings may travel to that slot with their current lifetimes. */
+  readonly templates: ReadonlySet<number>;
+}
+
 /**
  * Move a list position's source and every retained fold while preserving instance ownership.
  * @param sources - Working version scoped to the caller step
@@ -13,7 +21,7 @@ import { sourceSlot } from './sourceSlot';
 export function moveArraySources(
   sources: SourceEditor,
   host: FieldSource,
-  positions: ReadonlyMap<number, number>,
+  positions: ReadonlyMap<number, ArraySourceMove>,
 ): void {
   const prefix = host.path.length;
   const originals = [...sources.values()]
@@ -26,16 +34,25 @@ export function moveArraySources(
     )
     .sort((left, right) => left.path.length - right.path.length);
   const replacements = new Map<string, FieldSource>();
+  const discarded = new Set<string>();
   for (const source of originals) {
     const position = source.path[prefix];
     if (typeof position !== 'number') continue;
-    const next = positions.get(position);
-    if (next === position) continue;
+    const move = positions.get(position);
+    if (move?.index === position) continue;
     sources.set(source.slot, undefined);
-    if (next === undefined) continue;
+    if (
+      move === undefined ||
+      (source.parentSlot === host.slot &&
+        !move.templates.has(source.template)) ||
+      (source.parentSlot !== undefined && discarded.has(source.parentSlot))
+    ) {
+      discarded.add(source.slot);
+      continue;
+    }
     const path: FieldPath = [
       ...host.path,
-      next,
+      move.index,
       ...source.path.slice(prefix + 1),
     ];
     const parent = source.parentSlot && replacements.get(source.parentSlot);

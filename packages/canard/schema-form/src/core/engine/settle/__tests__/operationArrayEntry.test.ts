@@ -7,6 +7,7 @@ import {
   dispatchMount,
   dispatchRemove,
   dispatchSetValue,
+  dispatchUpdate,
 } from '../../write';
 import * as priorSettlement from '../utils/settlement/finishSettlement';
 
@@ -91,4 +92,23 @@ it('shifts a fixed tuple prefix through its declared tail', () => {
   expect(dispatchRemove(root, 0)).toBe('new');
   expect(root.__outputValue__).toEqual(['first', 'second', 'tail']);
   expect(root.__childrenByName__?.['2']).toBe(tail);
+});
+
+it('updates a raw tuple extra without rewriting declared positions', () => {
+  const schema = {
+    type: 'array',
+    prefixItems: [{ type: 'number' }],
+    items: false,
+  } as const;
+  const { root } = createDispatchTree(schema);
+  dispatchMount(root, ['4', 'before']);
+  const held = root.__childrenByName__?.['0'];
+  if (!held) throw Error('Expected the declared tuple position');
+  expect(held.source).toBe('4');
+  expect(held.__value__).toBe(4);
+  expect(dispatchUpdate(root, 1, 'after')).toBe('after');
+  expect(root.__childrenByName__?.['0']).toBe(held);
+  expect(held.source).toBe('4');
+  expect(root.source).toEqual(['4', 'after']);
+  expect(root.__outputValue__).toEqual([4, 'after']);
 });

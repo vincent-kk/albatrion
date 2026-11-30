@@ -1,5 +1,6 @@
 import { isArray } from '@winglet/common-utils/filter';
 
+import { getItemEntries } from '../../../blueprint';
 import type { ArrayOperation } from '../../../record';
 import type { ModelValue } from '../../types/modelData';
 import type { PreparedOperation } from '../../types/preparedOperation';
@@ -8,6 +9,7 @@ import type { SourceEditor } from '../../types/sourceInstall';
 import { callerWrite } from './callerWrite';
 import { findTemplate } from './findTemplate';
 import { isModelValue } from './isModelValue';
+import type { ArraySourceMove } from './moveArraySources';
 import { moveArraySources } from './moveArraySources';
 import { readInstalledSource } from './readInstalledSource';
 import { readPathValue } from './readPathValue';
@@ -36,7 +38,7 @@ export function applyListEdit(
   | 'writes'
   | 'arrayResult'
   | 'loadSnapshot'
-  | 'hasArrayLayout'
+  | 'hasCallerSourceEdits'
   | 'installedValue'
 > {
   const { template, source } = binding;
@@ -87,7 +89,7 @@ export function applyListEdit(
     aligned.splice(index, 1);
     arrayResult = isArray(previous) ? previous[index] : extras.get(index);
   }
-  const mapping = new Map<number, number>();
+  const mapping = new Map<number, ArraySourceMove>();
   const rawExtras: { index: number; value: ModelValue }[] = [];
   const readTemplate = (index: number) =>
     findTemplate(
@@ -101,9 +103,14 @@ export function applyListEdit(
     const oldTemplate = old < 0 ? undefined : readTemplate(old);
     const target = [...path, index];
     const destination = readTemplate(index);
-    if (old >= 0 && oldTemplate && destination?.id === oldTemplate.id) {
-      mapping.set(old, index);
-      continue;
+    if (old >= 0 && oldTemplate && destination) {
+      const templates = new Set(
+        getItemEntries(template, index).map(({ node }) => node.id),
+      );
+      if (templates.has(oldTemplate.id)) {
+        mapping.set(old, { index, templates });
+        continue;
+      }
     }
     const value =
       old < 0
@@ -129,7 +136,7 @@ export function applyListEdit(
   return {
     writes,
     arrayResult,
-    hasArrayLayout: true,
+    hasCallerSourceEdits: true,
     installedValue: writes.length > 0,
     loadSnapshot: writePath(state.loadSnapshot, path, aligned),
   };

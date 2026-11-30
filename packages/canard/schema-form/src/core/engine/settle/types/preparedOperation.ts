@@ -27,8 +27,8 @@ export interface PreparedOperation {
   >['write'][];
   /** Last readable value of a removed item or resulting array extent. */
   readonly arrayResult?: unknown;
-  /** A structural edit changed the caller checkpoint independently of its value writes. */
-  readonly hasArrayLayout?: boolean;
+  /** A membership or opaque-entry edit directly changed the caller source checkpoint. */
+  readonly hasCallerSourceEdits?: boolean;
   /** An inserted position must install supplied data even if the old occupant read equally. */
   readonly installedValue?: boolean;
   /** First supplied field outside the implementation's recursive depth. */

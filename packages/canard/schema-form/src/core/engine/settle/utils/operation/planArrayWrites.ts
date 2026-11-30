@@ -1,5 +1,7 @@
 import { isArray } from '@winglet/common-utils/filter';
+import { stableEquals } from '@winglet/common-utils/object';
 
+import { getItemEntries } from '../../../blueprint';
 import type { ArrayOperation } from '../../../record';
 import type { WriteOption } from '../../../types/value';
 import type { PreparedOperation } from '../../types/preparedOperation';
@@ -11,6 +13,7 @@ import { callerWrite } from './callerWrite';
 import { isModelValue } from './isModelValue';
 import { readPathValue } from './readPathValue';
 import { resolveWritePath } from './resolveWritePath';
+import { splitSource } from './splitSource';
 
 /**
  * Normalize an array verb against the current extent.
@@ -29,7 +32,7 @@ export function planArrayWrites(
   option: WriteOption,
 ): Pick<
   PreparedOperation,
-  'writes' | 'arrayResult' | 'hasArrayLayout' | 'installedValue'
+  'writes' | 'arrayResult' | 'hasCallerSourceEdits' | 'installedValue'
 > &
   Partial<Pick<PreparedOperation, 'loadSnapshot'>> {
   const baseline = state.baseline;
@@ -47,7 +50,6 @@ export function planArrayWrites(
   const previous = read(source.path);
   const own = isArray(source.value) ? source.value : previous;
   const length = source.array?.length ?? (isArray(own) ? own.length : 0);
-  const prefix = template.prefixItems?.length ?? 0;
   if (operation.kind !== 'update' && template.strategy === 'branch')
     return applyListEdit(state, sources, binding, operation, option);
   const value = Array.from({ length }, (_, index) =>
@@ -62,11 +64,25 @@ export function planArrayWrites(
     )
       return { writes: [] };
     const path = [...source.path, operation.index];
-    if (
-      template.strategy === 'branch' &&
-      (operation.index < prefix || template.item)
-    )
-      return { writes: [callerWrite({ path }, operation.value, option)] };
+    if (template.strategy === 'branch') {
+      if (getItemEntries(template, operation.index).length > 0)
+        return { writes: [callerWrite({ path }, operation.value, option)] };
+      const { array } = source;
+      if (!array || stableEquals(read(path), operation.value))
+        return { writes: [] };
+      const rawExtras = array.rawExtras.filter(
+        ({ index }) => index !== operation.index,
+      );
+      rawExtras.push({ index: operation.index, value: operation.value });
+      rawExtras.sort((left, right) => left.index - right.index);
+      sources.set(source.slot, {
+        ...splitSource(source),
+        rawContainer: 'array',
+        value: undefined,
+        array: { ...array, rawExtras },
+      });
+      return { writes: [], hasCallerSourceEdits: true };
+    }
     value[operation.index] = operation.value;
     return { writes: [callerWrite(target, value, option)] };
   }

@@ -365,7 +365,7 @@ export function settle(
 
   if (
     writes.length === 0 &&
-    !prepared.hasArrayLayout &&
+    !prepared.hasCallerSourceEdits &&
     input.kind !== 'context' &&
     !prepared.load
   )
