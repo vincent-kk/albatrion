@@ -2,12 +2,9 @@ import { expect, it } from 'vitest';
 
 import { makeFieldNodeTree } from '@/schema-form/core/__tests__/makeFieldNodeTree';
 
-it.each([
-  { emitEqual: true, kept: ['filled'] },
-  { emitEqual: false, kept: [] },
-])(
-  'retains an intermediate fill on exit when its reaction writes the equal value: $emitEqual',
-  ({ emitEqual, kept }) => {
+it.each([true, false])(
+  'discards an intermediate fill on exit whether its reaction writes the equal value (%s)',
+  (emitEqual) => {
     const { root } = makeFieldNodeTree({
       type: 'object',
       properties: {
@@ -33,6 +30,6 @@ it.each([
       root.inactiveValues
         .filter(({ path }) => path === '/value')
         .map(({ value }) => value),
-    ).toEqual(kept);
+    ).toEqual([]);
   },
 );
