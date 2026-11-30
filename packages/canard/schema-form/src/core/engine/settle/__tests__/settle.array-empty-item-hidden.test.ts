@@ -302,8 +302,8 @@ describe('hidden array item positions and settlements without the fill', () => {
       tree.root.setValue({ a: 0, b: 0, flag: true, list: ['x', undefined] }),
     ).toThrow(/budget/);
     expect(readSources(tree)).toEqual(['x', undefined]);
-    tree.at('/flag').setValue(false);
-    tree.at('/flag').setValue(true);
+    expect(() => tree.at('/flag').setValue(false)).toThrow(/budget/);
+    expect(() => tree.at('/flag').setValue(true)).toThrow(/budget/);
     expect(readSources(tree)).toEqual(['x', undefined]);
     expect(tree.at('/list').outputValue).toEqual(['x', null]);
   });
