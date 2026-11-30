@@ -349,12 +349,9 @@ export function operation(
           callerSources,
           resolvers: services.resolvers,
           runResolver: (invoke) => {
-            const { result, refusedPath } = runGuardedCallback(state, invoke);
-            if (refusedPath !== undefined)
-              warnings.push({
-                kind: 'resolverWriteRefused',
-                path: refusedPath,
-              });
+            const { result, refusedPaths } = runGuardedCallback(state, invoke);
+            for (const path of refusedPaths)
+              warnings.push({ kind: 'resolverWriteRefused', path });
             return result;
           },
           loadScopes: prepared.load?.scopes ?? [],
