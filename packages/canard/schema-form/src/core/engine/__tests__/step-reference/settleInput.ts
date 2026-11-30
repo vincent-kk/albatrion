@@ -34,6 +34,7 @@ import { createFailureTracker } from './settleInput/createFailureTracker';
 import { editLoadSnapshot } from './settleInput/editLoadSnapshot';
 import { expandVirtualWrite } from './settleInput/expandVirtualWrite';
 import { finishInteractionCommit } from './settleInput/finishInteractionCommit';
+import { hasTerminalAncestor } from './settleInput/hasTerminalAncestor';
 import { readAlignedSnapshot } from './settleInput/readAlignedSnapshot';
 import { readDepartureSettings } from './settleInput/readDepartureSettings';
 import { refreshSources } from './settleInput/refreshSources';
@@ -95,6 +96,17 @@ export function settleInput(
   }
 
   const template = compileSchema(schema, switches.conditionProvider);
+  if (
+    template.hasTerminals &&
+    previous &&
+    (!('kind' in operation) || operation.kind === 'update') &&
+    hasTerminalAncestor(
+      template,
+      pointer('', operation.path),
+      previous.committed,
+    )
+  )
+    return unchangedResult(previous);
   const shuffle = permutation(seed);
   const isLoad = 'kind' in operation && operation.kind === 'load';
   const disableAutomaticWrites =

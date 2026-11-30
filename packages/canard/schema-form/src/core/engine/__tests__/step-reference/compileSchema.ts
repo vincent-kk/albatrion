@@ -9,6 +9,7 @@ import { bindWatches } from './compileSchema/bindWatches';
 import { branchTypeHint } from './compileSchema/branchTypeHint';
 import { collectSchemaDeclarations } from './compileSchema/collectSchemaDeclarations';
 import { compileFacets } from './compileSchema/compileFacets';
+import { compileTerminal } from './compileSchema/compileTerminal';
 import type {
   CompiledTemplate,
   SchemaDeclaration,
@@ -52,6 +53,7 @@ export function compileSchema(
   const building = new Map<string, CompiledTemplate>();
   let isRecursive = false;
   let hasItemFolds = false;
+  let hasTerminals = false;
   let references: ReturnType<typeof localReferences> | undefined;
   const resolveReference = (reference: string, path: string) =>
     (references ??= localReferences(schema))(reference, path);
@@ -72,6 +74,7 @@ export function compileSchema(
   for (const { assign } of numbered) assign();
   if (isRecursive) root.isRecursive = true;
   if (hasItemFolds) root.hasItemFolds = true;
+  if (hasTerminals) root.hasTerminals = true;
   bindWatches(root);
   return root;
 
@@ -111,6 +114,7 @@ export function compileSchema(
       order: -1,
       base: {},
       isBase: false,
+      isTerminal: compileTerminal(declarations),
       properties: new Map(),
       gates: [],
       declarations,
@@ -212,6 +216,11 @@ export function compileSchema(
       } else bind(entry, template, parent, depth);
     }
 
+    if (template.isTerminal) {
+      hasTerminals = true;
+      building.delete(key);
+      return template;
+    }
     const common =
       shapes[0]?.conditions.filter((condition) =>
         shapes.every(({ conditions }) => conditions.includes(condition)),

@@ -131,6 +131,10 @@ function replace(
   )
     return;
   recordItemFoldWrite(slot);
+  if (template.isTerminal) {
+    slot.raw = value;
+    return;
+  }
   if ('pendingChildren' in slot && (isRecord(value) || Array.isArray(value)))
     createSlot(template, context.allocate, context.lineage, slot);
   const kind = selectedContainer(context.before.get(path)?.types);

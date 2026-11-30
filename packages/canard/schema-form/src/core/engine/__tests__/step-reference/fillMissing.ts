@@ -12,6 +12,8 @@ export interface FillOptions {
   limit?: (path: string) => number | undefined;
   /** Whether a proposed key has a place in the initialized object. */
   allowsKey?: (path: string, key: string) => boolean;
+  /** Whether the held field protects its whole value during a load. */
+  isTerminal?: (path: string) => boolean;
 }
 
 /**
@@ -29,6 +31,7 @@ export function fillMissing(
   path = '',
 ): Value {
   if (held === undefined) return proposed;
+  if (options?.isTerminal?.(path)) return held;
   if (Array.isArray(held) && Array.isArray(proposed))
     return Array.from(
       {

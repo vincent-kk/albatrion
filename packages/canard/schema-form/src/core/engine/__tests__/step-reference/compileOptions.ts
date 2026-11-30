@@ -16,6 +16,11 @@ export function compileOptions(
     const value = input[name];
     if (name === 'virtual' && isRecord(value)) continue;
     if (
+      name === 'terminal' &&
+      (typeof value === 'boolean' || value === undefined)
+    )
+      continue;
+    if (
       (name !== 'omitEmpty' && name !== 'omitTrailingEmpty') ||
       (typeof value !== 'boolean' && value !== undefined)
     )

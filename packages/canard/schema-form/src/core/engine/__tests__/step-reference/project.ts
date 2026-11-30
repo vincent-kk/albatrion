@@ -224,7 +224,13 @@ export function project(fields: Field[], effects: Effects): Projection {
   ): Reading {
     const { id } = field.slot;
     const facets = selected.get(id) ?? {};
+    const isTerminal = field.template.isTerminal === true;
     const hasArray = isArrayTemplate(field.template);
+    const infersArray =
+      hasArray ||
+      (isTerminal &&
+        (field.template.schema.items !== undefined ||
+          field.template.schema.prefixItems !== undefined));
     const hasObject =
       field.template.properties.size > 0 ||
       isRecord(field.template.schema.properties);
@@ -232,7 +238,7 @@ export function project(fields: Field[], effects: Effects): Projection {
     const hasTypeConflict = facets.types?.length === 0;
     const declaredTypes: readonly Kind[] =
       (hasTypeConflict ? field.template.base.types : facets.types) ??
-      (hasArray ? ['array'] : hasObject ? ['object'] : allKinds);
+      (infersArray ? ['array'] : hasObject ? ['object'] : allKinds);
     const types: readonly Kind[] =
       facets.nullable && !declaredTypes.includes('null')
         ? [...declaredTypes, 'null']
@@ -254,7 +260,7 @@ export function project(fields: Field[], effects: Effects): Projection {
     const acceptsArray = types.includes('array') && hasArray;
     const fitsObject = input === undefined || isRecord(input);
     const fitsArray = input === undefined || Array.isArray(input);
-    const readsObject = acceptsObject && fitsObject;
+    const readsObject = !isTerminal && acceptsObject && fitsObject;
     const readsItems = acceptsArray && fitsArray && !readsObject;
     const isDerivedBase =
       derived?.isFormula === true || inherited !== undefined;
@@ -354,7 +360,7 @@ export function project(fields: Field[], effects: Effects): Projection {
             )
           : child.output;
       });
-    } else if (input === undefined && emptyArray) {
+    } else if (!isTerminal && input === undefined && emptyArray) {
       value = output = [];
     }
     reading.value = canonicalValue(value);

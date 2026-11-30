@@ -20,6 +20,7 @@ export function loadDefaultEntries(
   path: string,
 ): Value {
   if (before === undefined) return value;
+  if (options.isTerminal?.(path)) return undefined;
   if (Array.isArray(value) && Array.isArray(before)) {
     const entries = Array.from(
       { length: Math.min(value.length, options.limit?.(path) ?? Infinity) },

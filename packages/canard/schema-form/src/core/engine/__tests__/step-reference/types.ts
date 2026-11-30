@@ -152,6 +152,8 @@ export interface Template {
   order: number;
   /** Whether the original properties table admits this field. */
   isBase: boolean;
+  /** Explicitly stores the full container value without addressed children. */
+  isTerminal?: true;
   /** Controls authored directly on the field. */
   base: Facets;
   /** Authored position of the base contribution among the field's overlays. */

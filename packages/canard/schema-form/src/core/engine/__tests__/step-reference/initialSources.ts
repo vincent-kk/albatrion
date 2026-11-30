@@ -1,11 +1,12 @@
 import { hasOwnProperty } from '@winglet/common-utils/lib';
 
 import { atOrBelow } from './atOrBelow';
+import type { CompiledTemplate } from './compileSchema/compiledTemplate';
 import { fillMissing } from './fillMissing';
 import { isRecord } from './isRecord';
 import { loadDefaultEntries } from './loadDefaultEntries';
 import { templateAtPath } from './templateAtPath';
-import type { Template, Value, Write } from './types';
+import type { Value, Write } from './types';
 import { workingOutput } from './workingOutput';
 
 /**
@@ -14,18 +15,28 @@ import { workingOutput } from './workingOutput';
  * @param entries - Snapshot writes whose subtrees load together.
  * @returns The operation-local fill policy.
  */
-export function initialSources(template: Template, entries: readonly Write[]) {
+export function initialSources(
+  template: CompiledTemplate,
+  entries: readonly Write[],
+) {
   const data = workingOutput(template, undefined);
   for (const { path, value } of entries)
     if (value !== undefined) data.write(path, value);
   const defaults = workingOutput(template, undefined);
   const defaultPaths: string[] = [];
+  /** Terminal fields have a single protected place, regardless of their contents. */
+  const terminal = template.hasTerminals
+    ? {
+        isTerminal: (path: string) =>
+          templateAtPath(template, path)?.isTerminal === true,
+      }
+    : undefined;
   /** Whether a path is being loaded in this operation. */
   const covers = (path: string) =>
     entries.some((entry) => atOrBelow(entry.path, path));
   /** Read the union of protected source channels at a canonical path. */
   const read = (path: string) =>
-    fillMissing(data.read(path), defaults.read(path));
+    fillMissing(data.read(path), defaults.read(path), terminal, path);
   /** Report whether this path itself received a value. */
   const owns = (path: string) =>
     covers(path) &&
@@ -56,7 +67,7 @@ export function initialSources(template: Template, entries: readonly Write[]) {
       templateAtPath(template, path)?.properties.has(key) === true
     );
   };
-  const shape = { limit, allowsKey };
+  const shape = { limit, allowsKey, ...terminal };
   /** Protect supplied entries and their initialized container shape. */
   const combine = (path: string, proposed: Value) =>
     fillMissing(read(path), proposed, shape, path);
@@ -75,6 +86,7 @@ export function initialSources(template: Template, entries: readonly Write[]) {
         supplied,
         current,
         {
+          ...terminal,
           allowsKey: (target, key) =>
             allowsKey(target, key, source.read(target.slice(path.length))),
           limit: (target) => {
@@ -101,7 +113,10 @@ export function initialSources(template: Template, entries: readonly Write[]) {
     recordDefault(path: string, supplied: Value) {
       if (supplied === undefined) return;
       defaultPaths.push(path);
-      defaults.write(path, fillMissing(defaults.read(path), supplied));
+      defaults.write(
+        path,
+        fillMissing(defaults.read(path), supplied, terminal, path),
+      );
     },
     /** Prepare a replacement payload, with undefined indicating a blocked write. */
     fill(path: string, proposed: Value): Value {

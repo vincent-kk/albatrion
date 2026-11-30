@@ -46,6 +46,8 @@ export interface CompiledTemplate extends Template {
   isRecursive?: true;
   /** At least one reachable item position has distinct structural candidates. */
   hasItemFolds?: true;
+  /** At least one reachable field has explicit terminal storage. */
+  hasTerminals?: true;
   /** Distinct kind folds available at an item without a static shape owner. */
   itemFolds?: readonly string[];
   /** Statically named compiled children. */

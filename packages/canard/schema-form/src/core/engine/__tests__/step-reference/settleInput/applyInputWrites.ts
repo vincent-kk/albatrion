@@ -70,17 +70,15 @@ export function applyInputWrites(
   )) {
     const path = pointer('', write.path);
     const output = working.read(path);
-    const input = copyWriteInput(
-      write.value,
-      templateAtPath(template, path, before),
-    );
+    const targetTemplate = templateAtPath(template, path, before);
+    const input = copyWriteInput(write.value, targetTemplate);
     const value =
       origin === 'inject' && loadInitial
         ? loadInitial.fill(path, input)
         : input;
     if (origin === 'inject' && value === undefined) continue;
     const isMerge = 'merge' in write && write.merge === true;
-    const next = isMerge ? mergeValue(output, value) : value;
+    const next = isMerge ? mergeValue(output, value, targetTemplate) : value;
     if (origin !== 'reset' && same(output, next)) {
       const unapplied =
         !work.current && failedReadings
@@ -88,9 +86,10 @@ export function applyInputWrites(
           : undefined;
       if (!unapplied) continue;
       const raw = keptSource(unapplied.slot, true);
-      if (same(raw, isMerge ? mergeValue(raw, value) : value)) continue;
+      if (same(raw, isMerge ? mergeValue(raw, value, targetTemplate) : value))
+        continue;
     }
-    const targets = isMerge ? mergeTargets(path, value) : [path];
+    const targets = isMerge ? mergeTargets(path, value, targetTemplate) : [path];
     const patch = isMerge ? workingOutput(template, value) : undefined;
     for (const target of targets) {
       const field = fieldAtPath(work.fields, target, before.get(target));
