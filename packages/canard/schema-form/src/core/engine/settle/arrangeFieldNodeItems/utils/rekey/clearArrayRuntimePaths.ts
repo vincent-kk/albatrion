@@ -16,7 +16,7 @@ import { getRuntimePathStores } from '../../../utils/pathStores/getRuntimePathSt
 import {
   type ValidationIssueMoves,
   rekeyValidationIssuePaths,
-} from './rekeyValidationIssuePaths';
+} from '../../../utils/validation/rekeyValidationIssuePaths';
 
 /**
  * Collect the keys beneath a host's indexed positions that satisfy a slot filter.

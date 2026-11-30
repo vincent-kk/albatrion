@@ -20,8 +20,8 @@ import { markWrite } from '../../../utils/input/markWrite';
 import { getLoadValue } from '../../../utils/loadValues/getLoadValue';
 import { setLoadValue } from '../../../utils/loadValues/setLoadValue';
 import { prunePerishedPaths } from '../../../utils/transition/prunePerishedPaths';
+import { queueValidationIssueMoves } from '../../../utils/validation/queueValidationIssueMoves';
 import type { ArrayPathMove } from '../../types/pathMoves';
-import { queueValidationIssueMoves } from '../rekey/queueValidationIssueMoves';
 import { rekeyArrayRuntimePaths } from '../rekey/rekeyArrayRuntimePaths';
 
 /**

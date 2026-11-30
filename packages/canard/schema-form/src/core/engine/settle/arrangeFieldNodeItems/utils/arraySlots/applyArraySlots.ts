@@ -29,7 +29,7 @@ import { markSlotChange } from '../../../utils/slots/markSlotChange';
 import { readSourceTree } from '../../../utils/slots/readSourceTree';
 import { rekeyArraySlotBindings } from '../../../utils/slots/rekeyArraySlotBindings';
 import { replayMovedSource } from '../../../utils/slots/replayMovedSource';
-import { queueValidationIssueMoves } from '../rekey/queueValidationIssueMoves';
+import { queueValidationIssueMoves } from '../../../utils/validation/queueValidationIssueMoves';
 import type { ArrayPathMove } from '../rekey/rekeyArrayRuntimePaths';
 import { rekeyArrayRuntimePaths } from '../rekey/rekeyArrayRuntimePaths';
 import { applyArrayTail } from './applyArrayTail';

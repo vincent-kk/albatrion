@@ -1,6 +1,6 @@
 import type { Optional } from '@aileron/declare';
 
-import type { FieldNodeRuntime } from '../../../../record';
+import type { FieldNodeRuntime } from '../../../record';
 
 /** A held validator issue; only its address is rewritten here. */
 type Issue = { readonly dataPath: string };

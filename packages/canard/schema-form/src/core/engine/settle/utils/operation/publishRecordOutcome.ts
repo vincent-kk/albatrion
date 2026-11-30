@@ -11,6 +11,7 @@ import { alignArraySnapshotSlots } from '../loadValues/alignArraySnapshotSlots';
 import { clearSubtreeState } from '../reset/clearSubtreeState';
 import { getSettlementScratch } from '../scratch/getSettlementScratch';
 import { releaseSettlementScratch } from '../scratch/releaseSettlementScratch';
+import { publishArrayValidationMoves } from '../validation/publishArrayValidationMoves';
 import type { SettlementRecord } from './SettlementRecord';
 import { createRecordDelivery } from './createRecordDelivery';
 import { isModelValue } from './isModelValue';
@@ -64,6 +65,8 @@ export function publishRecordOutcome<Self extends FieldNodeRecord<Self>>(
       delivery,
       input.kind === 'load',
     );
+    if (input.kind === 'array' && input.operation.kind !== 'update')
+      publishArrayValidationMoves(delivery);
     publishInactiveRecords(state, outcome.published, records);
     runtime.context = state.context;
     runtime.loadSnapshot = state.loadSnapshot;

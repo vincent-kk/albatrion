@@ -17,13 +17,13 @@ import type { FieldNodeRuntime } from '../../../../record';
 import { indexFieldNodeWarning } from '../../../../record';
 import { getRuntimePathStores } from '../../../utils/pathStores/getRuntimePathStores';
 import { prunePerishedPaths } from '../../../utils/transition/prunePerishedPaths';
-import type { ArrayPathMove } from '../../types/pathMoves';
-import { rekeyCommittedRules } from './rekeyCommittedRules';
-import { rekeyPairedPathStore } from './rekeyPairedPathStore';
 import {
   type ValidationIssueMoves,
   rekeyValidationIssuePaths,
-} from './rekeyValidationIssuePaths';
+} from '../../../utils/validation/rekeyValidationIssuePaths';
+import type { ArrayPathMove } from '../../types/pathMoves';
+import { rekeyCommittedRules } from './rekeyCommittedRules';
+import { rekeyPairedPathStore } from './rekeyPairedPathStore';
 
 export type { ArrayPathMove } from '../../types/pathMoves';
 

@@ -18,11 +18,11 @@ import { getLoadValue } from '../../../utils/loadValues/getLoadValue';
 import { setLoadValue } from '../../../utils/loadValues/setLoadValue';
 import { readInactiveSlotSource } from '../../../utils/slots/readInactiveSlotSource';
 import { prunePerishedPaths } from '../../../utils/transition/prunePerishedPaths';
+import { queueValidationIssueMoves } from '../../../utils/validation/queueValidationIssueMoves';
+import type { ValidationIssueMoves } from '../../../utils/validation/rekeyValidationIssuePaths';
 import type { ArrayPathMove } from '../../types/pathMoves';
 import { clearArrayRuntimePaths } from '../rekey/clearArrayRuntimePaths';
-import { queueValidationIssueMoves } from '../rekey/queueValidationIssueMoves';
 import { rekeyArrayRuntimePaths } from '../rekey/rekeyArrayRuntimePaths';
-import type { ValidationIssueMoves } from '../rekey/rekeyValidationIssuePaths';
 
 /**
  * Read one position of the host's load value, as the last step of the item's load-path walk does.

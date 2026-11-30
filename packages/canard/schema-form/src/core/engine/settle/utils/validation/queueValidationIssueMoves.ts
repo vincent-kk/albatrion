@@ -1,6 +1,6 @@
-import { FieldNodeEventType, queueNonSettleEvent } from '../../../../record';
-import type { FieldNodeRecord } from '../../../../record';
-import { readFieldNodeUnboundErrors } from '../../../../validation';
+import { FieldNodeEventType, queueNonSettleEvent } from '../../../record';
+import type { FieldNodeRecord } from '../../../record';
+import { readFieldNodeUnboundErrors } from '../../../validation';
 import type { ValidationIssueMoves } from './rekeyValidationIssuePaths';
 
 /**
