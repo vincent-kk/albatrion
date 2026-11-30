@@ -7,6 +7,15 @@ import type { SolveInput } from './solve';
 import type { PublishedReadings, SolvedBaseline } from './solvedState';
 import type { FieldSource } from './sourceState';
 
+/**
+ * Form options and resolver registrations an entry reads from its host for one operation.
+ * The commit installs them in the state; no entry writes the state directly.
+ */
+export type OperationServices = Pick<
+  SettlementState,
+  'resolvers' | 'disableAutomaticWrites' | 'unsetOnInactive'
+>;
+
 /** Semantic data owned by the mounted root's record. */
 export interface SettlementState {
   /** Analysis compiled for the operation's selection and discovery. */

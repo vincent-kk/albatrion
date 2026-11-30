@@ -16,6 +16,7 @@ export function createRecordSettlement<Self extends FieldNodeRecord<Self>>(
     createSettlementState(runtime.blueprint, {
       disableAutomaticWrites: runtime.disableAutomaticWrites === true,
       unsetOnInactive: runtime.unsetOnInactive === true,
+      context: runtime.context ?? {},
       ...(runtime.validator !== undefined && {
         predicate: (_condition, value, gate) => {
           const result: unknown = readFieldNodeGuard(runtime, gate)?.(value);

@@ -1,17 +1,18 @@
 import type { FieldNodeRecord } from '../../../../record';
 import type { ExitResolver } from '../../../types/commit';
+import type { OperationServices } from '../../../types/settlementState';
 import type { SettlementRecord } from '../../../utils/modelState/SettlementRecord';
 
 /**
- * Bind the current form defaults and registered resolvers to an operation.
+ * Read the current form defaults and registered resolvers for one operation.
  * @param root - Mounted record with the current binding settings.
- * @param record - Semantic state and public lifetime identities.
+ * @param record - Public lifetime identities that bind each resolver to its instance.
+ * @returns Options and resolvers in registration order; the commit installs them in the state.
  */
-export function bindOperationServices<Self extends FieldNodeRecord<Self>>(
+export function readOperationServices<Self extends FieldNodeRecord<Self>>(
   root: Self,
   record: SettlementRecord,
-): void {
-  const { state } = record;
+): OperationServices {
   const { runtime } = root;
   const resolvers: ExitResolver[] = [];
   for (const [node, registered] of runtime.inactiveListeners ?? []) {
@@ -20,7 +21,9 @@ export function bindOperationServices<Self extends FieldNodeRecord<Self>>(
     if (instance === undefined) continue;
     for (const resolver of registered) resolvers.push({ instance, resolver });
   }
-  state.resolvers = resolvers;
-  state.disableAutomaticWrites = runtime.disableAutomaticWrites === true;
-  state.unsetOnInactive = runtime.unsetOnInactive === true;
+  return {
+    resolvers,
+    disableAutomaticWrites: runtime.disableAutomaticWrites === true,
+    unsetOnInactive: runtime.unsetOnInactive === true,
+  };
 }

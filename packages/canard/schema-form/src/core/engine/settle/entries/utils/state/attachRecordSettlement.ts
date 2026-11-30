@@ -14,7 +14,6 @@ export function attachRecordSettlement<Self extends FieldNodeRecord<Self>>(
   const existing = runtime.settlementState;
   if (existing instanceof SettlementRecord) return existing;
   const record = createRecordSettlement(root);
-  record.state.context = runtime.context ?? {};
   runtime.settlementState = record;
   runtime.refuseSettlementCallbackWrite = (path) => {
     const refuse = record.state.refuseCallbackWrite;

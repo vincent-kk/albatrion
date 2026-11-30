@@ -2,7 +2,10 @@ import type { InstanceId } from '../../../types/address';
 import type { CommitChanges } from '../../../types/commit';
 import type { FieldMemory } from '../../../types/fieldMemory';
 import type { FormContext, ModelValue } from '../../../types/modelData';
-import type { SettlementState } from '../../../types/settlementState';
+import type {
+  OperationServices,
+  SettlementState,
+} from '../../../types/settlementState';
 import type { FieldSource } from '../../../types/sourceState';
 import { StoreOverlay } from '../../../utils/sources/StoreOverlay';
 
@@ -20,8 +23,12 @@ export function closeSettlement(
     readonly nextInstance: InstanceId;
     readonly context: FormContext;
     readonly loadSnapshot: ModelValue;
+    readonly services: OperationServices;
   },
 ): void {
+  state.resolvers = checkpoint.services.resolvers;
+  state.disableAutomaticWrites = checkpoint.services.disableAutomaticWrites;
+  state.unsetOnInactive = checkpoint.services.unsetOnInactive;
   checkpoint.sources.flushThrough((slot, source) => {
     if (source === undefined) state.sources.delete(slot);
     else state.sources.set(slot, source);

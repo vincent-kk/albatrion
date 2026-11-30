@@ -1,9 +1,11 @@
 import { expect, it, vi } from 'vitest';
 
 import { createDispatchTree } from '../../__tests__/fixtures/createDispatchTree';
+import { FieldNodeState } from '../../types/state';
 import {
   dispatchBatch,
   dispatchClear,
+  dispatchClearSubtreeState,
   dispatchContextChange,
   dispatchInsert,
   dispatchMount,
@@ -12,8 +14,11 @@ import {
   dispatchRemove,
   dispatchResetForm,
   dispatchResetSubtree,
+  dispatchSetState,
+  dispatchSetSubtreeState,
   dispatchSetValue,
   dispatchUpdate,
+  dispatchWriteInput,
 } from '../../write';
 import * as oldArray from '../arrangeFieldNodeItems/arrangeFieldNodeItems';
 import * as oldMount from '../loadFieldNodeAtMount/loadFieldNodeAtMount';
@@ -24,7 +29,30 @@ import * as oldSubtreeReset from '../utils/reset/resetFieldNodeSubtree';
 import * as oldFinish from '../utils/settlement/finishSettlement';
 import * as oldWrite from '../utils/write/writeFieldNode';
 
-it('routes every public settlement family to exactly one writer of installed sources', () => {
+/** Members of the settlement state that persist between operations and are written whole. */
+const SCALAR_MEMBERS = [
+  'context',
+  'loadSnapshot',
+  'baseline',
+  'diagnostic',
+  'nextInstance',
+  'resolvers',
+  'disableAutomaticWrites',
+  'unsetOnInactive',
+] as const;
+
+/**
+ * Name the engine file that performed the write in progress.
+ * @returns Engine-relative path of the innermost product frame, or `unknown`
+ */
+const readWriter = () =>
+  new Error().stack
+    ?.split('\n')
+    .map((line) => line.match(/core\/engine\/([\w/-]+)\.ts/)?.[1])
+    .find((path) => path !== undefined && !path.includes('__tests__')) ??
+  'unknown';
+
+it('routes every public entry through the commit as the only writer of the settlement state', () => {
   const { root, runtime } = createDispatchTree({
     type: 'object',
     properties: {
@@ -48,25 +76,44 @@ it('routes every public settlement family to exactly one writer of installed sou
     const record = runtime.settlementState;
     if (!rows || !value || !(record instanceof SettlementRecord))
       throw Error('Expected the public mount to create the semantic store');
-    const { sources } = record.state;
+    const { state } = record;
     const writes: string[] = [];
-    const install = sources.set.bind(sources);
-    const remove = sources.delete.bind(sources);
-    const capture = () =>
-      writes.push(
-        new Error().stack
-          ?.split('\n')
-          .find((line) => /commit\/utils\/state\/[\w-]+\.ts/.test(line))
-          ?.match(/commit\/utils\/state\/([\w-]+)\.ts/)?.[1] ?? 'unknown',
-      );
-    const set = vi.spyOn(sources, 'set').mockImplementation((slot, source) => {
-      capture();
-      return install(slot, source);
-    });
-    const del = vi.spyOn(sources, 'delete').mockImplementation((slot) => {
-      capture();
-      return remove(slot);
-    });
+    const capture = () => writes.push(readWriter());
+    const spies = [state.sources, state.memory, state.retired].flatMap(
+      (store: Map<unknown, unknown>) => {
+        const install = store.set.bind(store);
+        const remove = store.delete.bind(store);
+        const clear = store.clear.bind(store);
+        return [
+          vi.spyOn(store, 'set').mockImplementation((key, value) => {
+            capture();
+            return install(key, value);
+          }),
+          vi.spyOn(store, 'delete').mockImplementation((key) => {
+            capture();
+            return remove(key);
+          }),
+          vi.spyOn(store, 'clear').mockImplementation(() => {
+            capture();
+            clear();
+          }),
+        ];
+      },
+    );
+    const held = new Map<string, unknown>(
+      SCALAR_MEMBERS.map((name) => [name, state[name]]),
+    );
+    for (const name of SCALAR_MEMBERS)
+      Object.defineProperty(state, name, {
+        configurable: true,
+        enumerable: true,
+        get: () => held.get(name),
+        set: (value: unknown) => {
+          capture();
+          held.set(name, value);
+        },
+      });
+    const valueNode = () => root.__childrenByName__?.value ?? value;
     try {
       for (const run of [
         () => dispatchSetValue(value, 1),
@@ -84,18 +131,32 @@ it('routes every public settlement family to exactly one writer of installed sou
         () =>
           dispatchBatch(root, () => {
             dispatchSetValue(rows, [8, 9]);
-            dispatchSetValue(root.__childrenByName__?.value ?? value, 6);
+            dispatchSetValue(valueNode(), 6);
           }),
+        () => dispatchSetState(valueNode(), { [FieldNodeState.Touched]: true }),
+        () => dispatchWriteInput(valueNode(), 9),
+        () =>
+          dispatchSetSubtreeState(root, { [FieldNodeState.Edited]: true }),
+        () => dispatchClearSubtreeState(root),
       ]) {
         writes.length = 0;
         run();
-        expect(new Set(writes)).toEqual(new Set(['closeSettlement']));
+        expect(writes.length).toBeGreaterThan(0);
+        for (const writer of new Set(writes))
+          expect(writer).toMatch(/^settle\/commit\//);
+        expect(state.refuseCallbackWrite).toBeUndefined();
       }
       expect(runtime.settlementState).toBe(record);
       for (const spy of legacy) expect(spy).not.toHaveBeenCalled();
     } finally {
-      set.mockRestore();
-      del.mockRestore();
+      for (const spy of spies) spy.mockRestore();
+      for (const name of SCALAR_MEMBERS)
+        Object.defineProperty(state, name, {
+          configurable: true,
+          enumerable: true,
+          writable: true,
+          value: held.get(name),
+        });
     }
   } finally {
     for (const spy of legacy) spy.mockRestore();

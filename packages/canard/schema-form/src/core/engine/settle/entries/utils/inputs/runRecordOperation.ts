@@ -4,7 +4,7 @@ import type { FieldNodeWriteKind } from '../../../../types/value';
 import type { SettlementInput, SettlementOutcome } from '../../../types/operation';
 import { attachRecordSettlement } from '../state/attachRecordSettlement';
 import { publishRecordOutcome } from '../../../publish';
-import { bindOperationServices } from '../state/bindOperationServices';
+import { readOperationServices } from '../state/readOperationServices';
 
 /**
  * Run a normalized operation and publish its outcome on the active chain.
@@ -21,9 +21,8 @@ export function runRecordOperation<Self extends FieldNodeRecord<Self>>(
   const root = node.rootNode;
   const record = attachRecordSettlement(root);
   const { state } = record;
-  bindOperationServices(root, record);
   const previous = state.diagnostic ?? state.baseline;
-  const outcome = operation(state, input);
+  const outcome = operation(state, input, readOperationServices(root, record));
   if (outcome.kind === 'settled')
     publishRecordOutcome(
       node,

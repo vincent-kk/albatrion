@@ -8,7 +8,10 @@ import type { CommitInput } from '../types/commit';
 import type { FieldMemory } from '../types/fieldMemory';
 import type { SettlementInput, SettlementOutcome } from '../types/operation';
 import type { BudgetFailure } from '../types/settlementFailure';
-import type { SettlementState } from '../types/settlementState';
+import type {
+  OperationServices,
+  SettlementState,
+} from '../types/settlementState';
 import type { LineageCounts } from '../types/solve';
 import type { SolvedView } from '../types/solvedState';
 import type { FieldSource, LoadProtection } from '../types/sourceState';
@@ -40,11 +43,13 @@ import { SUPPLIED_RECURSIVE_DEPTH } from '../utils/loadProtection/suppliedRecurs
  * Settle one mounted operation and publish its selected checkpoint.
  * @param state - Root-owned source installation and previous successful baseline
  * @param input - One normalized input with its own automatic-write mode
+ * @param services - Current form options and resolver registrations; the commit installs them
  * @returns The committed publication or diagnostic and the edge's pending reports
  */
 export function operation(
   state: SettlementState,
   input: SettlementInput,
+  services: OperationServices = state,
 ): SettlementOutcome {
   if (state.refuseCallbackWrite) {
     state.refuseCallbackWrite(readInputAddress(state, input));
@@ -62,7 +67,7 @@ export function operation(
   const { baseline, context, loadSnapshot, option } = prepared;
   const automaticOff = isAutomaticDisabled(
     option,
-    state.disableAutomaticWrites,
+    services.disableAutomaticWrites,
   );
   const callerSources = prepared.sources;
   const callerMemory = new StoreOverlay(state.memory);
@@ -336,7 +341,7 @@ export function operation(
           memory: chosen.memory,
           sources: chosen.sources,
           callerSources,
-          resolvers: state.resolvers,
+          resolvers: services.resolvers,
           runResolver: (invoke) => {
             const { result, refusedPath } = runGuardedCallback(state, invoke);
             if (refusedPath !== undefined)
@@ -348,13 +353,14 @@ export function operation(
           },
           loadScopes: prepared.load?.scopes ?? [],
           disableAutomaticWrites: automaticOff,
-          unsetOnInactive: state.unsetOnInactive,
+          unsetOnInactive: services.unsetOnInactive,
         },
         (changes) =>
           closeSettlement(state, changes, {
             ...chosen,
             context,
             loadSnapshot: alignedSnapshot,
+            services,
           }),
       )
     : commit(
@@ -368,6 +374,7 @@ export function operation(
             nextInstance: startingInstance,
             context,
             loadSnapshot: alignedSnapshot,
+            services,
           }),
       );
   recordEvaluations(failures, result.evaluations);

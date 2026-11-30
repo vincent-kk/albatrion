@@ -5,21 +5,25 @@ import type { SolveInput } from '../../../types/solve';
 /**
  * Capture semantic configuration at root construction.
  * @param blueprint - Analysis of the authored form and its effective providers
- * @param options - Form-level semantic defaults and the pure condition evaluator
+ * @param options - Form-level semantic defaults, the pure condition evaluator and the
+ * caller context the first operation starts from (empty when absent)
  * @returns Empty store and successful baseline for the first operation
  */
 export function createSettlementState(
   blueprint: Blueprint,
-  options: Pick<
-    SettlementState,
-    'disableAutomaticWrites' | 'unsetOnInactive'
-  > & { readonly predicate?: SolveInput['predicate'] },
+  {
+    context: callerContext,
+    ...options
+  }: Pick<SettlementState, 'disableAutomaticWrites' | 'unsetOnInactive'> & {
+    readonly predicate?: SolveInput['predicate'];
+    readonly context?: SettlementState['context'];
+  },
 ): SettlementState {
   const context = {};
   return {
     ...options,
     blueprint,
-    context,
+    context: callerContext ?? context,
     resolvers: [],
     declarationOrder: blueprint.fragments.map(({ schemaPath }) => schemaPath),
     loadSnapshot: undefined,
