@@ -52,10 +52,11 @@ export function applyListEdit(
   const writes: PreparedOperation['writes'][number][] = [];
   const noChange = { writes, loadSnapshot: state.loadSnapshot };
   if (
-    (operation.kind === 'clear' ||
-      operation.kind === 'pop' ||
-      operation.kind === 'remove') &&
-    (source.value === null || length === 0)
+    (operation.kind === 'clear' &&
+      length === 0 &&
+      source.rawContainer === 'array') ||
+    ((operation.kind === 'pop' || operation.kind === 'remove') &&
+      (source.value === null || length === 0))
   )
     return noChange;
   const extras = new Map(

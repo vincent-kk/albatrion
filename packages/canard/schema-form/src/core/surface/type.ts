@@ -325,7 +325,7 @@ interface BranchUnionNode<
   readonly isMisfit: Misfit;
 }
 
-/** An array-capable union branch can edit positions while it holds an array. */
+/** A union branch with declared array positions supports ordinary array edits. */
 interface ArrayBranchUnionNode<
   Types extends UnionSchemaType,
   Nullable extends boolean,

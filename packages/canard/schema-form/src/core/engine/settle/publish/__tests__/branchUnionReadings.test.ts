@@ -1,9 +1,11 @@
 import { expect, it, vi } from 'vitest';
 
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
+import type { ArrayNode, UnionNode } from '@/schema-form/core';
 import { FormErrorCode, FormWarningCode } from '@/schema-form/errors';
 
 import { step } from '../../../__tests__/step-reference/step';
+import type { ArrayVerb } from '../../../__tests__/step-reference/types';
 import { FieldNodeEventType } from '../../../record';
 
 it('publishes live union children and retires their handles on a scalar switch', () => {
@@ -174,51 +176,99 @@ it.each([
   },
 );
 
-it.each([
-  {
-    name: 'a string',
-    schema: { type: ['array', 'string'], items: { type: 'string' } },
-    value: 'scalar',
-  },
-  {
-    name: 'an object',
-    schema: {
-      type: ['object', 'array'],
+it.each(['scalar', null, undefined, { a: 'named' }] as const)(
+  'applies ordinary array verbs to a union holding %j',
+  (value) => {
+    const items = { type: 'string' } as const;
+    const schema = {
+      type: ['object', 'array', 'string', 'null'],
       properties: { a: { type: 'string' } },
-      items: { type: 'string' },
-    },
-    value: { a: 'named' },
-  },
-] as const)(
-  'refuses structural array edits while a branch union holds $name',
-  ({ schema, value }) => {
-    const root = nodeFromJSONSchema({
-      jsonSchema: {
-        type: 'object',
-        properties: { u: schema },
-      },
-      defaultValue: { u: value },
-    });
-    const host = root.find('/u');
-    if (host?.type !== 'union' || host.strategy !== 'branch')
-      throw Error('Expected a branch union');
-    const verbs = {
-      push: () => host.push('new'),
-      remove: () => host.remove(0),
-      update: () => host.update(0, 'new'),
-      clear: () => host.clear(),
-    };
-    for (const [kind, apply] of Object.entries(verbs)) {
-      expect(apply).toThrow(
-        expect.objectContaining({
-          code: FormErrorCode.ArrayMethodOnNonArray,
-          message: `Cannot ${kind} non-array node at /u`,
-        }),
+      items,
+    } as const;
+    const initial = step(schema, undefined, { kind: 'load', value });
+    const actions = [
+      [{ kind: 'push', path: '', value: 'new' }, (node) => node.push('new')],
+      [
+        { kind: 'insert', path: '', index: 0, value: 'new' },
+        (node) => node.insert(0, 'new'),
+      ],
+      [{ kind: 'remove', path: '', index: 0 }, (node) => node.remove(0)],
+      [
+        { kind: 'updateItem', path: '', index: 0, value: 'new' },
+        (node) => node.update(0, 'new'),
+      ],
+      [{ kind: 'clear', path: '' }, (node) => node.clear()],
+      [{ kind: 'pop', path: '' }, (node) => node.pop()],
+    ] satisfies readonly (readonly [
+      ArrayVerb,
+      (node: ArrayNode | Extract<UnionNode, { strategy: 'branch' }>) => unknown,
+    ])[];
+
+    for (const [edit, apply] of actions) {
+      const union = nodeFromJSONSchema({
+        jsonSchema: schema,
+        defaultValue: value,
+      });
+      if (union.strategy !== 'branch') throw Error('Expected a branch union');
+      const array = nodeFromJSONSchema({
+        jsonSchema: { type: 'array', items },
+      });
+      array.setValue(value);
+      expect(union.outputValue, edit.kind).toEqual(
+        initial.readings.get('')?.output,
       );
-      expect(root.outputValue).toEqual({ u: value });
+      const expected = step(schema, initial.state, edit);
+      expect(apply(union), edit.kind).toEqual(apply(array));
+      expect(union.outputValue, edit.kind).toEqual(
+        expected.readings.get('')?.output,
+      );
+      if (edit.kind === 'clear') expect(array.outputValue).toEqual([]);
+      expect(union.children.map(({ path }) => path).sort(), edit.kind).toEqual(
+        [...expected.readings]
+          .filter(([path, reading]) => path !== '' && reading.isLive)
+          .map(([path]) => path)
+          .sort(),
+      );
     }
   },
 );
+
+it('admits a tuple union from its fixed positions while it holds a scalar', () => {
+  const schema = {
+    type: ['array', 'string'],
+    prefixItems: [{ type: 'string' }],
+  } as const;
+  const value = 'scalar';
+  const node = nodeFromJSONSchema({ jsonSchema: schema, defaultValue: value });
+  if (node.strategy !== 'branch') throw Error('Expected a branch union');
+  const initial = step(schema, undefined, { kind: 'load', value });
+
+  expect(node.push('new')).toBe(1);
+  const expected = step(schema, initial.state, {
+    kind: 'push',
+    path: '',
+    value: 'new',
+  });
+  expect(node.outputValue).toEqual(expected.readings.get('')?.output);
+  expect(node.find('/0')?.value).toEqual(expected.readings.get('/0')?.value);
+});
+
+it('refuses array verbs on a branch union without an array declaration', () => {
+  const node = nodeFromJSONSchema({
+    jsonSchema: {
+      type: ['object', 'string'],
+      properties: { a: { type: 'string' } },
+    } as const,
+    defaultValue: { a: 'named' },
+  });
+  const push: unknown = Reflect.get(node, 'push');
+  if (typeof push !== 'function') throw Error('Expected the runtime array method');
+
+  expect(() => Reflect.apply(push, node, ['new'])).toThrow(
+    expect.objectContaining({ code: FormErrorCode.ArrayMethodOnNonArray }),
+  );
+  expect(node.outputValue).toEqual({ a: 'named' });
+});
 
 it('publishes a required property for the object shape and a misfit for another kind', () => {
   const schema = {
