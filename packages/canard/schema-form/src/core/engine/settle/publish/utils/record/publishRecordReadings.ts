@@ -16,6 +16,7 @@ import { indexLiveRecords } from '../../../utils/readings/indexLiveRecords';
 import { publishRecordChildren } from './publishRecordChildren';
 import { publishRecordField } from './publishRecordField';
 import { recordBinding } from './recordBinding';
+import { reusePublishedValue } from './reusePublishedValue';
 
 /**
  * Publish a committed reading without recomputing conditions or applying a write.
@@ -117,12 +118,12 @@ export function publishRecordReadings<Self extends FieldNodeRecord<Self>>(
     root.__value__ = captureFieldNodeChange(
       root,
       '__value__',
-      published.output,
+      reusePublishedValue([root.__value__], published.output),
     );
     root.__outputValue__ = captureFieldNodeChange(
       root,
       '__outputValue__',
-      published.output,
+      reusePublishedValue([root.__outputValue__, root.__value__], published.output),
     );
     publishRecordChildren(root, [], context);
     context.changedNodes.add(root);

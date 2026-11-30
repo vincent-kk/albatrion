@@ -13,6 +13,7 @@ import type { Publication } from '../../../../record';
 import type { SettlementState } from '../../../types/settlementState';
 import type { FieldReading } from '../../../types/solvedState';
 import { readInstalledSource } from '../../../utils/sources/readInstalledSource';
+import { reusePublishedValue } from './reusePublishedValue';
 
 /**
  * Copy one committed field's readings, presentation flags and installed channels onto its node.
@@ -38,14 +39,12 @@ export function publishRecordField<Self extends FieldNodeRecord<Self>>(
   node.__value__ = captureFieldNodeChange(
     node,
     '__value__',
-    sameValue(node.__value__, field.value) ? node.__value__ : field.value,
+    reusePublishedValue([node.__value__], field.value),
   );
   node.__outputValue__ = captureFieldNodeChange(
     node,
     '__outputValue__',
-    sameValue(node.__outputValue__, field.localOutput)
-      ? node.__outputValue__
-      : field.localOutput,
+    reusePublishedValue([node.__outputValue__, node.__value__], field.localOutput),
   );
   const source =
     field.slot === undefined ? undefined : state.sources.get(field.slot);
