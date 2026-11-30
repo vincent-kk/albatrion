@@ -26,7 +26,12 @@ export function applyFiringWrites(
   laterRefusal?: InjectionRefusal,
 ): InjectionRefusal | SchemaFormError | undefined {
   const sources = new StoreOverlay(step.sources);
-  const staged = { ...step, sources, applied: step.applied.slice() };
+  const staged = {
+    ...step,
+    sources,
+    applied: step.applied.slice(),
+    itemWrites: new Map(step.itemWrites),
+  };
   const inherited = lineage ?? new Map();
   let refused: SchemaFormError | undefined;
   for (const write of writes) {
@@ -55,5 +60,7 @@ export function applyFiringWrites(
   if (laterRefusal) return laterRefusal;
   sources.flush((slot, source) => step.sources.set(slot, source));
   step.applied.push(...staged.applied.slice(step.applied.length));
+  for (const [slot, previous] of staged.itemWrites)
+    step.itemWrites.set(slot, previous);
   return refused;
 }

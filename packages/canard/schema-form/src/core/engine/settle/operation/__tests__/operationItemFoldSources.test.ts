@@ -28,7 +28,7 @@ const hiddenFolds = {
 
 /** One caller step: a write to a top-level field or an insertion into `list`. */
 type Edit =
-  | readonly ['open' | 'numeric' | 'a' | 'b', boolean]
+  | readonly ['open' | 'numeric' | 'a' | 'b' | 'trigger', boolean]
   | readonly ['root', Value]
   | readonly ['insert', number, Value];
 
@@ -206,3 +206,34 @@ it.each([false, true])(
     );
   },
 );
+
+it('keeps a rejected handler return from supplying an entering fold', () =>
+  compareHistory(
+    { open: true, numeric: false, trigger: false, list: ['A'] },
+    [['trigger', true]],
+    {
+      ...hiddenFolds,
+      properties: {
+        ...hiddenFolds.properties,
+        trigger: {
+          type: 'boolean',
+          controls: {
+            injectTo: (value: unknown) =>
+              value ? { '/list/0': 'rejected', '/absent': true } : undefined,
+          },
+        },
+      },
+      allOf: [
+        {
+          properties: {
+            trigger: {
+              controls: {
+                injectTo: (value: unknown) =>
+                  value ? { '/numeric': true } : undefined,
+              },
+            },
+          },
+        },
+      ],
+    },
+  ));
