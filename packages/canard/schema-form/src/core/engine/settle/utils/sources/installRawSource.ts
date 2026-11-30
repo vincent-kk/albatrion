@@ -16,7 +16,8 @@ import { splitSource } from './splitSource';
 
 /**
  * Install one already authorized raw payload at a known binding.
- * @param context - Working store and write extent
+ * @param context - Working store and write extent; a merge keeps the unnamed keys of objects
+ * only, so an array or a non-object value it names replaces that place whole
  * @param template - Template admitting the binding; the stored slot records it as the alternative of its last raw write
  * @param target - Slot receiving the payload
  * @param value - Raw value to install, possibly an explicit clear
@@ -82,6 +83,8 @@ export function installRawSource(
     return;
   }
   if (isModelArray(value)) {
+    const whole: SourceInstall =
+      mode === 'merge' ? { ...context, mode: 'replace' } : context;
     const rawExtras: { value: ModelValue; index: number }[] = [];
     sources.set(source.slot, {
       ...split,
@@ -92,17 +95,7 @@ export function installRawSource(
     const fixed = template.prefixItems?.length ?? 0;
     const installedLength = Math.max(fixed, value.length);
     if (!context.isDeparture)
-      for (
-        let index = installedLength;
-        index < (split.array?.length ?? 0);
-        index++
-      )
-        for (const { node } of getItemEntries(template, index))
-          discardSourceSubtree(
-            sources,
-            node,
-            sourceSlot([...source.path, index], node.id, source.slot),
-          );
+      discardItems(context, template, split, installedLength);
     for (let index = 0; index < installedLength; index++) {
       const path = [...source.path, index];
       const item = findTemplate(template, path, source.slot, sources, baseline);
@@ -117,14 +110,14 @@ export function installRawSource(
         const wasLive =
           child.instance !== undefined && baseline.fields.has(child.instance);
         if (
-          clearOmissions &&
+          whole.mode === 'replace' &&
           (wasLive || context.resetsScope || context.wasSuppliedInStep?.(child))
         )
-          installRawSource(context, item, child, undefined);
+          installRawSource(whole, item, child, undefined);
         continue;
       }
       installRawSource(
-        context,
+        whole,
         item,
         markItemInput(template, child, baseline),
         value[index],
@@ -143,7 +136,9 @@ export function installRawSource(
         ? undefined
         : { length: split.array.length, rawExtras: [] },
   });
-  if (context.isDeparture || kind !== 'object' || !clearOmissions) return;
+  if (context.isDeparture) return;
+  if (kind === 'array') discardItems(context, template, split, 0);
+  if (kind !== 'object' || mode === 'fill') return;
   for (const { name, node } of template.childEntries) {
     const child = readSourceAt(sources, node, [...source.path, name], source);
     const wasLive =
@@ -155,6 +150,29 @@ export function installRawSource(
     )
       installRawSource(context, node, child, undefined);
   }
+}
+
+/**
+ * Discard the item subtrees beyond a kept extent and the fixed positions, up to the previous extent.
+ * @param context - Working store receiving the removals
+ * @param template - Array template whose item entries own the subtrees
+ * @param previous - Source as installed before this write
+ * @param kept - Number of leading positions the write keeps
+ */
+function discardItems(
+  context: SourceInstall,
+  template: BlueprintNode,
+  previous: FieldSource,
+  kept: number,
+): void {
+  const from = Math.max(kept, template.prefixItems?.length ?? 0);
+  for (let index = from; index < (previous.array?.length ?? 0); index++)
+    for (const { node } of getItemEntries(template, index))
+      discardSourceSubtree(
+        context.sources,
+        node,
+        sourceSlot([...previous.path, index], node.id, previous.slot),
+      );
 }
 
 /**

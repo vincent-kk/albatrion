@@ -86,8 +86,10 @@ export function planArrayWrites(
     value[operation.index] = operation.value;
     return { writes: [callerWrite(target, value, option)] };
   }
-  if (operation.kind === 'clear') value.length = 0;
-  else if (operation.kind === 'push' || operation.kind === 'insert') {
+  if (operation.kind === 'clear') {
+    if (length === 0) return { writes: [] };
+    value.length = 0;
+  } else if (operation.kind === 'push' || operation.kind === 'insert') {
     if (!isModelValue(operation.value))
       return { writes: [], arrayResult: length };
     const index = operation.kind === 'push' ? length : operation.index;

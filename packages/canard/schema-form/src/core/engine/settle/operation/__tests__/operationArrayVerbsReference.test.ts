@@ -44,6 +44,79 @@ it.each([false, true])(
   },
 );
 
+it.each([null, 17, { 0: 'wrong' }])(
+  'leaves the terminal array source %j alone under verbs outside its extent',
+  (source) => {
+    const schema = { type: 'array', options: { terminal: true } };
+    const state = createSettlementState(blueprint(schema), {
+      disableAutomaticWrites: false,
+      unsetOnInactive: false,
+    });
+    const operations: Settlement[] = [
+      { kind: 'load', value: [] },
+      { path: '', value: source },
+      { kind: 'clear', path: '' },
+      { kind: 'pop', path: '' },
+      { kind: 'remove', path: '', index: 0 },
+      { kind: 'push', path: '', value: 'x' },
+    ];
+    const kept: unknown[] = [];
+    let before: State | undefined;
+    for (const operation of operations) {
+      const expected = step(schema, before, operation);
+      compareSettlementReading(
+        state,
+        settle(state, operationInput(operation)),
+        expected,
+      );
+      kept.push(expected.readings.get('')?.keptSource);
+      before = expected.state;
+    }
+    expect(kept.slice(1)).toEqual([source, source, source, source, ['x']]);
+  },
+);
+
+it.each([
+  { kind: 'remove', path: '/list', index: 0 },
+  { kind: 'pop', path: '/list' },
+  { kind: 'insert', path: '/list', index: 0, value: 'first' },
+] satisfies Settlement[])(
+  'moves tuple values across templates under $kind',
+  (edit) => {
+    const schema = {
+      type: 'object',
+      properties: {
+        list: {
+          type: 'array',
+          prefixItems: [
+            { type: 'number' },
+            { type: 'string', default: 'held' },
+          ],
+        },
+      },
+    };
+    const state = createSettlementState(blueprint(schema), {
+      disableAutomaticWrites: false,
+      unsetOnInactive: false,
+    });
+    const operations: Settlement[] = [
+      { kind: 'load', value: { list: [37, 'held'] } },
+      edit,
+      { kind: 'reset', path: '/list' },
+    ];
+    let before: State | undefined;
+    for (const operation of operations) {
+      const expected = step(schema, before, operation);
+      compareSettlementReading(
+        state,
+        settle(state, operationInput(operation)),
+        expected,
+      );
+      before = expected.state;
+    }
+  },
+);
+
 it('does not move an unfilled fixed position into the installed array extent', () => {
   const item = {
     type: 'object',

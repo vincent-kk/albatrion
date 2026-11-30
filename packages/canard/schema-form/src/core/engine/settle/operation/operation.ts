@@ -30,6 +30,7 @@ import { prepareOperation } from './utils/inputs/prepareOperation';
 import { readBudgetParticipants } from './utils/budget/readBudgetParticipants';
 import { readCausalLineage } from './utils/budget/readCausalLineage';
 import { readDetachedOutcome } from './utils/inputs/readDetachedOutcome';
+import { readAnchoredPositions } from './utils/arrays/readAnchoredPositions';
 import { readInputAddress } from './utils/inputs/readInputAddress';
 import { recordEvaluations } from './utils/budget/recordEvaluations';
 import type { FailedEvaluation } from './utils/budget/recordEvaluations';
@@ -104,6 +105,9 @@ export function operation(
     if (typeof last === 'number' && last < (parent?.array?.length ?? 0))
       installedPositions.add(slot);
   }
+  if (input.kind === 'array')
+    for (const slot of readAnchoredPositions(state.blueprint, state.sources))
+      installedPositions.add(slot);
 
   let previous = baseline;
   let seen = baseline;

@@ -21,13 +21,13 @@ export function alignWrittenArraySnapshot(
   const edits = new Map<string, FieldSource | undefined>();
   chosen.flushThrough((slot, source) => edits.set(slot, source));
   const resized = [...edits.values()]
-    .filter((source) => source?.array !== undefined && source.array.length !== before.get(source.slot)?.array?.length)
+    .filter((source) => source !== undefined && (source.array?.length ?? 0) !== (before.get(source.slot)?.array?.length ?? 0))
     .sort((a, b) => (a?.path.length ?? 0) - (b?.path.length ?? 0));
   for (const source of resized) {
-    if (!source?.array) continue;
+    if (!source) continue;
     const previous = readPathValue(snapshot, source.path);
-    const { length } = source.array;
-    if ((isArray(previous) && previous.length === length) || (previous === undefined && length === 0)) continue;
+    const length = source.array?.length ?? 0;
+    if ((isArray(previous) && previous.length === length) || (!isArray(previous) && length === 0)) continue;
     const aligned = Array.from({ length }, (_, index) => isArray(previous) ? previous[index] : undefined);
     snapshot = writePath(snapshot, source.path, aligned);
   }
