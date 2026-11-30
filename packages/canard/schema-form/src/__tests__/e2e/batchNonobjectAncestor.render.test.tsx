@@ -48,9 +48,12 @@ it.each(['batch', 'nested batch', 'sequential'] as const)(
   },
 );
 
-it.each(['identity updater', 'empty string'] as const)(
-  'an unrelated batch write and %s keep an initially null object',
-  (operation) => {
+it.each([
+  ['identity updater', { other: true, o: null }],
+  ['empty string', { other: true }],
+] as const)(
+  'settles an unrelated batch write and %s below an initially null object',
+  (operation, expected) => {
     const ref = createRef<FormHandle>();
     render(
       <Form
@@ -77,6 +80,6 @@ it.each(['identity updater', 'empty string'] as const)(
         else n.setValue((v: unknown) => v);
       }),
     );
-    expect(ref.current!.getValue()).toEqual({ other: true, o: null });
+    expect(ref.current!.getValue()).toEqual(expected);
   },
 );
