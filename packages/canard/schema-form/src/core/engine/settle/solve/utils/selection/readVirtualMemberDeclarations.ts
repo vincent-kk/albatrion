@@ -14,7 +14,7 @@ import { childControlContribution } from './childControlContribution';
  * Bind what the owner's virtual groups declare for one member, as declarations of that member.
  * A group's `default` contributes its element at the member's position; its `derived` is kept
  * whole and the member takes its element when the formula is evaluated.
- * @param entries - The owner's child edges, its virtual groups included
+ * @param entries - The owner's virtual group edges; any other edge is skipped
  * @param host - Bound owner pointer in the current layout
  * @param frame - The owner's gate frame, enclosing each group's frame
  * @param target - The member's own declarations; the first supplies its address

@@ -63,8 +63,8 @@ export const projectField = (
     requiredNames?: readonly unknown[];
     rank: readonly number[];
     host?: BlueprintNode;
-    /** The owner's child edges, whose virtual groups declare controls for their members. */
-    entries?: readonly BlueprintChildEntry[];
+    /** The owner's virtual group edges, which declare controls for their members. */
+    groups?: readonly BlueprintChildEntry[];
   },
   supplied?: ModelValue,
   entry?: BlueprintChildEntry,
@@ -101,9 +101,9 @@ export const projectField = (
   };
   const declarations = [
     ...authored.map((declaration) => ({ ...declaration, frame })),
-    ...(parent?.entries && typeof name === 'string'
+    ...(parent?.groups?.length && typeof name === 'string'
       ? readVirtualMemberDeclarations(
-          parent.entries,
+          parent.groups,
           parent.pointer,
           parent.frame,
           own,
@@ -211,6 +211,9 @@ export const projectField = (
     !isDeferred &&
     (state.input.suppliedDepthLimit === undefined ||
       path.length < state.input.suppliedDepthLimit);
+  const groups = discoverChildren
+    ? template.childEntries.filter(({ node }) => node.kind === 'virtual')
+    : EMPTY_ARRAY;
   const children: ProjectedField[] = discoverChildren
     ? template.childEntries.map((child, index) =>
         projectField(
@@ -229,7 +232,7 @@ export const projectField = (
             requiredNames,
             rank: [...rank, index],
             host: template,
-            entries: template.childEntries,
+            groups,
           },
           object && hasOwnProperty(object, child.name)
             ? object[child.name]
