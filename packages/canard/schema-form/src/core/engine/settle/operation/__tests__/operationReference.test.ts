@@ -193,6 +193,61 @@ it.each([
   },
 );
 
+it('stores a derived child’s own reading after a derived parent overwrites the child', () => {
+  const pair = {
+    type: 'object',
+    properties: { a: { type: 'string' }, b: { type: 'string' } },
+  };
+  const schema = {
+    type: 'object',
+    properties: {
+      x: { type: 'string' },
+      y: { type: 'number' },
+      p1: pair,
+      p2: pair,
+      o: {
+        type: 'object',
+        controls: { derived: '../y === 1 ? ../p1 : ../p2' },
+        properties: {
+          a: { type: 'string', controls: { derived: '../../x' } },
+          b: { type: 'string' },
+        },
+      },
+    },
+  };
+  const state = createSettlementState(blueprint(schema), {
+    disableAutomaticWrites: false,
+    unsetOnInactive: false,
+  });
+  const value = {
+    x: 'CHILD',
+    y: 1,
+    p1: { a: 'P1', b: 'B1' },
+    p2: { a: 'P2', b: 'B2' },
+  };
+  const loaded = step(schema, undefined, { kind: 'load', value });
+  compareSettlementReading(
+    state,
+    settle(state, {
+      kind: 'load',
+      scope: 'mount',
+      value,
+      option: WriteOption.None,
+    }),
+    loaded,
+  );
+  const reference = step(schema, loaded.state, { path: '/y', value: 2 });
+  compareSettlementReading(
+    state,
+    settle(state, {
+      kind: 'write',
+      write: callerWrite({ path: ['y'] }, 2, WriteOption.None),
+    }),
+    reference,
+  );
+  expect(reference.readings.get('/o/a')?.keptSource).toBe('CHILD');
+});
+
 it('publishes only the first complete checkpoint when the next layer exceeds its allowance', () => {
   const schema = {
     type: 'object',
