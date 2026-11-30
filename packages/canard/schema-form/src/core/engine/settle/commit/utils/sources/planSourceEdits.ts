@@ -75,6 +75,7 @@ export function planSourceEdits(
           (sources.get(right.instance)?.template ?? 0),
     );
   const view = new StoreOverlay(input.sources);
+  const written = new Set<string>();
   for (const reading of departing) {
     const source = sources.get(reading.instance);
     const template = source && input.blueprint.nodes[source.template];
@@ -94,20 +95,21 @@ export function planSourceEdits(
               : undefined;
     if (decision === undefined) continue;
     departures.set(reading.instance, decision);
-    if (decision !== null)
-      installRawSource(
-        {
-          sources: view,
-          baseline: input.baseline,
-          mode: 'replace',
-          isDeparture: true,
-        },
-        template,
-        source,
-        decision.value,
-      );
+    if (decision === null) continue;
+    written.add(source.slot);
+    installRawSource(
+      {
+        sources: view,
+        baseline: input.baseline,
+        mode: 'replace',
+        isDeparture: true,
+      },
+      template,
+      source,
+      decision.value,
+    );
   }
-  retainDepartureContainers(view, departing, sources, departures);
+  retainDepartureContainers(view, input.sources.values(), written);
   view.flush((slot, source) => {
     if (source) edits.set(slot, { source, reason: 'departure' });
   });

@@ -1,29 +1,29 @@
-import type { InstanceId } from '../../../types/address';
-import type { ModelValue } from '../../../types/modelData';
-import type { FieldReading } from '../../../types/solvedState';
 import type { FieldSource } from '../../../types/sourceState';
 import type { StoreOverlay } from '../../../utils/sources/StoreOverlay';
 
 /**
- * Restore the minimum space for departing children whose source survived.
+ * Restore the minimum space for children of a departing container whose source survived,
+ * the departing children's own settings and children already inactive at the last commit alike.
  * @param view - Working version after the per-field departure settings ran
- * @param entries - Departing children in the same parent-first order as the settings
- * @param sources - Original binding for each lifetime at this checkpoint
- * @param departures - Decisions that can change a departing container's raw value
+ * @param store - Sources at this checkpoint, before the departure settings
+ * @param written - Slots whose departure setting replaced or cleared the source
  */
 export function retainDepartureContainers(
   view: StoreOverlay<string, FieldSource>,
-  entries: readonly FieldReading[],
-  sources: ReadonlyMap<InstanceId, FieldSource>,
-  departures: ReadonlyMap<InstanceId, { value: ModelValue } | null>,
+  store: Iterable<FieldSource>,
+  written: ReadonlySet<string>,
 ): void {
-  for (let index = entries.length - 1; index >= 0; index--) {
-    const { instance, parent, path } = entries[index];
-    if (parent === undefined || !departures.get(parent)) continue;
-    const childSlot = sources.get(instance)?.slot;
-    const parentSlot = sources.get(parent)?.slot;
-    const child = childSlot === undefined ? undefined : view.get(childSlot);
-    const owner = parentSlot === undefined ? undefined : view.get(parentSlot);
+  if (written.size === 0) return;
+  const children: { slot: string; owner: string; path: FieldSource['path'] }[] =
+    [];
+  for (const { slot, parentSlot, path } of store)
+    if (parentSlot !== undefined && written.has(parentSlot))
+      children.push({ slot, owner: parentSlot, path });
+  children.sort((left, right) => right.path.length - left.path.length);
+  for (const { slot, owner: ownerSlot, path } of children) {
+    const key = path.at(-1);
+    const child = view.get(slot);
+    const owner = view.get(ownerSlot);
     if (
       !child ||
       (child.value === undefined && !child.rawContainer) ||
@@ -31,7 +31,6 @@ export function retainDepartureContainers(
       owner.value !== undefined
     )
       continue;
-    const key = path.at(-1);
     if (typeof key === 'number' && owner.rawContainer !== 'object') {
       if ((owner.array?.length ?? 0) > key) continue;
       view.set(owner.slot, {
