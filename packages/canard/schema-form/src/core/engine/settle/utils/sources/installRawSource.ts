@@ -8,6 +8,7 @@ import type { SourceInstall } from '../../types/sourceInstall';
 import type { FieldSource } from '../../types/sourceState';
 import { discardSourceSubtree } from './discardSourceSubtree';
 import { findTemplate } from './findTemplate';
+import { markItemInput } from './markItemInput';
 import { readContainerKind } from './readContainerKind';
 import { readSourceAt } from './readSourceAt';
 import { sourceSlot } from './sourceSlot';
@@ -112,13 +113,10 @@ export function installRawSource(
           installRawSource(context, item, child, undefined);
         continue;
       }
-      const pending =
-        getItemEntries(template, index).length > 1 &&
-        (child.instance === undefined || !baseline.fields.has(child.instance));
       installRawSource(
         context,
         item,
-        pending ? { ...child, unboundItem: true } : child,
+        markItemInput(template, child, baseline),
         value[index],
       );
     }

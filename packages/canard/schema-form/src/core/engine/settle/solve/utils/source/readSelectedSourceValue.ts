@@ -3,6 +3,7 @@ import type { BlueprintNode, SchemaTypeName } from '../../../../blueprint';
 import type { ModelValue } from '../../../types/modelData';
 import type { SolveInput } from '../../../types/solve';
 import type { FieldSource } from '../../../types/sourceState';
+import { findItemOwner } from '../../../utils/sources/findItemOwner';
 
 /**
  * Read retained content through its only storage home, before interpretation.
@@ -49,26 +50,15 @@ export const readSelectedSourceValue = (
     source.array.rawExtras.map(({ index, value }) => [index, value]),
   );
   return Array.from({ length: source.array.length }, (_, index) => {
-    const children = getItemEntries(template, index).flatMap(({ node }) => {
-      const key = input.resolveSourceSlot(
-        [...source.path, index],
-        node.id,
-        source.slot,
-      );
-      const child = input.sources.get(key);
-      return child === undefined ? [] : [{ child, node }];
-    });
-    const chosen =
-      children.find(({ child }) => child.unboundItem) ??
-      children.find(
-        ({ child }) =>
-          child.instance !== undefined &&
-          input.previouslyLiveInstances.has(child.instance),
-      ) ??
-      children.find(({ child }) => child.instance !== undefined) ??
-      children[0];
-    return chosen
-      ? readSelectedSourceValue(input, chosen.child, chosen.node, [], true)
+    const path = [...source.path, index];
+    const owner = findItemOwner(
+      getItemEntries(template, index),
+      ({ node }) =>
+        input.sources.get(input.resolveSourceSlot(path, node.id, source.slot)),
+      (instance) => input.previouslyLiveInstances.has(instance),
+    );
+    return owner
+      ? readSelectedSourceValue(input, owner.source, owner.entry.node, [], true)
       : extras.get(index);
   });
 };

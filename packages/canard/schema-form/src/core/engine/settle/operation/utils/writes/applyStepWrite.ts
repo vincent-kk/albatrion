@@ -17,6 +17,7 @@ import { installRawSource } from '../../../utils/sources/installRawSource';
 import { isLoadScope } from '../../../utils/loadProtection/isLoadScope';
 import { isModelValue } from '../../../utils/readings/isModelValue';
 import { isWithinPath } from '../../../utils/readings/isWithinPath';
+import { markItemInput } from '../../../utils/sources/markItemInput';
 import { mergeWorkingValue } from './mergeWorkingValue';
 import { readPathValue } from '../../../utils/readings/readPathValue';
 import { readProtectedValue } from '../../../utils/loadProtection/readProtectedValue';
@@ -118,7 +119,7 @@ export function applyStepWrite(
         ),
     },
     template,
-    source,
+    markItemInput(chain.at(-2)?.template, source, step.baseline),
     proposed,
   );
   step.applied.push({
