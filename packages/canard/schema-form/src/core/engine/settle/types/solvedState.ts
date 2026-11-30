@@ -237,5 +237,7 @@ export interface SolvedView extends SolvedBaseline {
     readonly predicate: boolean | BlueprintExpression;
     /** Final occurrence location and context used to bind the predicate's reads. */
     readonly context: HandlerContext;
+    /** Owner pointer the reads resolve from when an owner or a fragment declared the predicate for this field. */
+    readonly host?: string;
   }[];
 }

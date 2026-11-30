@@ -12,7 +12,7 @@ vi.mock('../../../__tests__/step-reference/step', async (importOriginal) => {
 });
 
 it.each(['items', 'prefixItems'] as const)(
-  'binds no fragment control to the %s positions the fragment declares, as the reference does',
+  'binds the active fragment control to the %s positions the fragment declares, as the reference does',
   (keyword) => {
     const result = play(
       {
@@ -20,6 +20,7 @@ it.each(['items', 'prefixItems'] as const)(
         properties: {
           a: { type: 'boolean' },
           b: { type: 'boolean' },
+          seed: { type: 'number' },
           list: {
             type: 'array',
             allOf: [
@@ -31,7 +32,7 @@ it.each(['items', 'prefixItems'] as const)(
                     : [{ type: 'string' }],
               },
               {
-                controls: { derived: '42', active: '../b' },
+                controls: { derived: '../seed', active: '../b' },
                 [keyword]:
                   keyword === 'items'
                     ? { type: 'number' }
@@ -41,8 +42,43 @@ it.each(['items', 'prefixItems'] as const)(
           },
         },
       },
-      { a: false, b: true, list: [0] },
+      { a: false, b: true, seed: 1, list: [0] },
+      { path: '/seed', value: 42 },
     );
-    expect(result.readings.get('/list/0')?.output).toBe(0);
+    expect(result.readings.get('/list/0')?.output).toBe(42);
   },
 );
+
+it('leaves a position outside the fragment declaration and every position under a fragment that is off untouched, as the reference does', () => {
+  const schema = {
+    type: 'object',
+    properties: {
+      on: { type: 'boolean' },
+      seed: { type: 'string' },
+      list: {
+        type: 'array',
+        prefixItems: [{ type: 'string' }],
+        items: { type: 'string' },
+        allOf: [
+          {
+            controls: { derived: '../seed', active: '../on' },
+            prefixItems: [{ type: 'string' }],
+          },
+        ],
+      },
+    },
+  };
+  const on = play(
+    schema,
+    { on: true, seed: 'S', list: ['a', 'b'] },
+    { path: '/seed', value: 'T' },
+  );
+  expect(on.readings.get('/list/0')?.output).toBe('T');
+  expect(on.readings.get('/list/1')?.output).toBe('b');
+  const off = play(
+    schema,
+    { on: false, seed: 'S', list: ['a', 'b'] },
+    { path: '/seed', value: 'T' },
+  );
+  expect(off.readings.get('/list/0')?.output).toBe('a');
+});

@@ -7,27 +7,27 @@ import { createFragmentArrayTree } from './fixtures/createFragmentArrayTree';
 
 // filid:contract derive-fragment-array-derived
 describe('CONTROLS-077 fragment derived array targets', () => {
-  it('keeps the stored items when a fragment formula is on the array host', () => {
+  it('derives every item from the fragment formula on the array host', () => {
     /** Mounted tree and public operations for this rule scenario. */
     const { root, list } = createFragmentArrayTree('derived');
-    expect(list.value).toEqual(['a', 'b', 'c']);
+    expect(list.value).toEqual(['A', 'A', 'A']);
     root.find('/source')?.setValue('B');
-    expect(list.value).toEqual(['a', 'b', 'c']);
+    expect(list.value).toEqual(['B', 'B', 'B']);
   });
 
-  it('keeps tuple and additional item values through a change in the host formula input', () => {
+  it('derives tuple and additional items through a change in the host formula input', () => {
     /** Mounted tree and public operations for this rule scenario. */
     const { root, list } = createFragmentArrayTree(
       'derived',
       { items: [{ type: 'string' }], additionalItems: { type: 'string' } },
       { items: [{ type: 'string' }], additionalItems: { type: 'string' } },
     );
-    expect(list.value).toEqual(['a', 'b', 'c']);
+    expect(list.value).toEqual(['A', 'A', 'A']);
     root.find('/source')?.setValue('B');
-    expect(list.value).toEqual(['a', 'b', 'c']);
+    expect(list.value).toEqual(['B', 'B', 'B']);
   });
 
-  it('keeps values in legacy tuple slots and additional items', () => {
+  it('derives legacy tuple slots and keeps additional items the fragment does not declare', () => {
     /** Public array occurrence addressed by the fragment. */
     const { list } = createFragmentArrayTree(
       'derived',
@@ -37,10 +37,10 @@ describe('CONTROLS-077 fragment derived array targets', () => {
         additionalItems: { type: 'string' },
       },
     );
-    expect(list.value).toEqual(['a', 'b', 'c']);
+    expect(list.value).toEqual(['A', 'A', 'c']);
   });
 
-  it('keeps prefix item and list tail values when the host input changes', () => {
+  it('derives prefix items and keeps the list tail the fragment does not declare when the host input changes', () => {
     /** Mounted tree and public operations for this rule scenario. */
     const { root, list } = createFragmentArrayTree(
       'derived',
@@ -51,10 +51,10 @@ describe('CONTROLS-077 fragment derived array targets', () => {
       },
     );
     root.find('/source')?.setValue('B');
-    expect(list.value).toEqual(['a', 'b', 'c']);
+    expect(list.value).toEqual(['B', 'B', 'c']);
   });
 
-  it('keeps the item sources of each nested array when a host input changes', () => {
+  it('derives the items of each nested array from its own host input', () => {
     /** Mounted tree and public operations for this rule scenario. */
     const { root } = makeFieldNodeTree({
       type: 'array',
@@ -75,22 +75,22 @@ describe('CONTROLS-077 fragment derived array targets', () => {
       { source: 'A', list: ['a', 'b'] },
       { source: 'B', list: ['c', 'd'] },
     ]);
-    expect(root.find('/0/list')?.value).toEqual(['a', 'b']);
-    expect(root.find('/1/list')?.value).toEqual(['c', 'd']);
+    expect(root.find('/0/list')?.value).toEqual(['A', 'A']);
+    expect(root.find('/1/list')?.value).toEqual(['B', 'B']);
     root.find('/1/source')?.setValue('C');
-    expect(root.find('/0/list')?.value).toEqual(['a', 'b']);
-    expect(root.find('/1/list')?.value).toEqual(['c', 'd']);
+    expect(root.find('/0/list')?.value).toEqual(['A', 'A']);
+    expect(root.find('/1/list')?.value).toEqual(['C', 'C']);
   });
 
-  it('push keeps both the edited item and the newly supplied value', () => {
+  it('push keeps the edited item and derives the newly appeared item', () => {
     /** Mounted tree and public operations for this rule scenario. */
     const { root, list } = createFragmentArrayTree('derived');
     root.find('/list/0')?.setValue('manual');
     list.push('new');
-    expect(list.value).toEqual(['manual', 'b', 'c', 'new']);
+    expect(list.value).toEqual(['manual', 'A', 'A', 'A']);
   });
 
-  it('remove keeps the surviving item sources when the host input changes', () => {
+  it('remove derives the surviving items when the host input changes', () => {
     /** Mounted tree and public operations for this rule scenario. */
     const { root, list } = createFragmentArrayTree('derived');
     /** Retained reference used to observe a removed item after detachment. */
@@ -99,16 +99,16 @@ describe('CONTROLS-077 fragment derived array targets', () => {
     const retiredValue = retired?.value;
     list.remove(1);
     root.find('/source')?.setValue('B');
-    expect(list.value).toEqual(['a', 'c']);
+    expect(list.value).toEqual(['B', 'B']);
     expect(retired?.value).toBe(retiredValue);
   });
 
-  it('keeps the item sources through fragment reselection', () => {
+  it('derives the items again when the fragment is reselected', () => {
     /** Mounted tree and public operations for this rule scenario. */
     const { root, list } = createFragmentArrayTree('derived');
     root.find('/enabled')?.setValue(false);
     root.find('/source')?.setValue('B');
-    expect(list.value).toEqual(['a', 'b', 'c']);
+    expect(list.value).toEqual(['A', 'A', 'A']);
     for (const child of list.children ?? [])
       child.setState({
         [FieldNodeState.Edited]: true,
@@ -118,17 +118,17 @@ describe('CONTROLS-077 fragment derived array targets', () => {
     const retained = [...(list.children ?? [])];
     root.find('/enabled')?.setValue(true);
     expect(list.children).toEqual(retained);
-    expect(list.value).toEqual(['a', 'b', 'c']);
+    expect(list.value).toEqual(['B', 'B', 'B']);
     for (const child of list.children ?? [])
       expect(child.state).toMatchObject({
         [FieldNodeState.Edited]: true,
         [FieldNodeState.Touched]: true,
       });
     root.find('/source')?.setValue('C');
-    expect(list.value).toEqual(['a', 'b', 'c']);
+    expect(list.value).toEqual(['C', 'C', 'C']);
   });
 
-  it('FRAGMENT-050 keeps the value pushed after selecting the array fragment', () => {
+  it('FRAGMENT-050 derives the value pushed after selecting the array fragment', () => {
     /** Stable base items remain mounted while the fragment is deselected. */
     const { root, list } = createFragmentArrayTree('derived');
     root.find('/enabled')?.setValue(false);
@@ -137,11 +137,11 @@ describe('CONTROLS-077 fragment derived array targets', () => {
       root.find('/enabled')?.setValue(true);
       list.push('new');
     });
-    expect(list.value).toEqual(['a', 'b', 'c', 'new']);
-    expect(root.find('/list/3')?.value).toBe('new');
+    expect(list.value).toEqual(['B', 'B', 'B', 'B']);
+    expect(root.find('/list/3')?.value).toBe('B');
   });
 
-  it('CONTROLS-077 keeps each item node own derived rule above competing fragments', () => {
+  it('CONTROLS-077 lets the later fragment rule decide over each item node own derived rule', () => {
     /** Distinct host and item expressions compete for every item target. */
     const { root, list } = createFragmentArrayTree(
       'derived',
@@ -153,12 +153,12 @@ describe('CONTROLS-077 fragment derived array targets', () => {
         },
       },
     );
-    expect(list.value).toEqual(['A-node', 'A-node', 'A-node']);
+    expect(list.value).toEqual(['A', 'A', 'A']);
     root.find('/source')?.setValue('B');
-    for (const child of list.children ?? []) expect(child.value).toBe('B-node');
+    for (const child of list.children ?? []) expect(child.value).toBe('B');
   });
 
-  it('CONTROLS-077 keeps shared item values across two host formulas', () => {
+  it('CONTROLS-077 lets the later of two host formulas decide every item', () => {
     /** Both fragments declare every item and read the same changing source. */
     const { root } = makeFieldNodeTree({
       type: 'object',
@@ -180,9 +180,9 @@ describe('CONTROLS-077 fragment derived array targets', () => {
       },
     });
     root.setValue({ source: 'A', list: ['a', 'b', 'c'] });
-    expect(root.find('/list')?.value).toEqual(['a', 'b', 'c']);
+    expect(root.find('/list')?.value).toEqual(['A-last', 'A-last', 'A-last']);
     root.find('/source')?.setValue('B');
-    for (const [index, value] of ['a', 'b', 'c'].entries())
-      expect(root.find('/list/' + index)?.value).toBe(value);
+    for (const index of [0, 1, 2])
+      expect(root.find('/list/' + index)?.value).toBe('B-last');
   });
 });

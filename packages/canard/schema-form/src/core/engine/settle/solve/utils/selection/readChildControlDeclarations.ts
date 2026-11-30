@@ -8,6 +8,27 @@ import type { BoundDeclaration } from '../../types/boundDeclaration';
 import { childControlContribution } from './childControlContribution';
 
 /**
+ * Decide whether a fragment's positional keywords declare one array position.
+ * @param index - Array position of the child
+ * @param prefixItems - The fragment's `prefixItems`
+ * @param items - The fragment's `items`, a template or a legacy tuple
+ * @param additionalItems - The fragment's tail template after a legacy tuple
+ * @returns Whether a fixed position or a tail template the fragment authors covers the index
+ */
+const declaresPosition = (
+  index: number,
+  prefixItems: unknown,
+  items: unknown,
+  additionalItems: unknown,
+): boolean => {
+  if (isArray(prefixItems))
+    return index < prefixItems.length || isPlainObject(items);
+  if (isArray(items))
+    return index < items.length || isPlainObject(additionalItems);
+  return isPlainObject(items);
+};
+
+/**
  * Materialize authored child settings at a concrete property occurrence.
  * @param ancestors - Potential declarations of this field's direct owner
  * @param host - Bound owner address in the current layout
@@ -34,9 +55,15 @@ export const readChildControlDeclarations = (
       ...controls
     } = schema.controls;
     const namesChild =
-      typeof name === 'string' &&
-      isPlainObject(schema.properties) &&
-      hasOwnProperty(schema.properties, name);
+      typeof name === 'string'
+        ? isPlainObject(schema.properties) &&
+          hasOwnProperty(schema.properties, name)
+        : declaresPosition(
+            name,
+            schema.prefixItems,
+            schema.items,
+            schema.additionalItems,
+          );
     if (scope === 'fragment' && namesChild && Object.keys(controls).length > 0)
       additions.push(
         childControlContribution(

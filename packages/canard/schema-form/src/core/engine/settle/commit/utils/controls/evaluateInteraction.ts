@@ -23,7 +23,12 @@ export function evaluateInteraction(
 ): InstanceId[] {
   const decisions = new Map<InstanceId, Map<string, boolean>>();
   const cleared = new Set<InstanceId>();
-  for (const { rule, predicate, context } of input.solved.resetInteraction) {
+  for (const {
+    rule,
+    predicate,
+    context,
+    host,
+  } of input.solved.resetInteraction) {
     const { instance, declaration, schemaPath } = rule;
     const reading = input.solved.fields.get(instance);
     if (!reading) continue;
@@ -36,7 +41,7 @@ export function evaluateInteraction(
       value =
         typeof predicate === 'boolean'
           ? predicate
-          : evaluateCommitPredicate(predicate, context, input.solved);
+          : evaluateCommitPredicate(predicate, context, input.solved, host);
       evaluations.push({ declaration, instance });
       if (
         value &&

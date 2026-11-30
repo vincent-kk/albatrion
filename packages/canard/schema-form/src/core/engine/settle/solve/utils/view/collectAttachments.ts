@@ -63,6 +63,9 @@ export const collectAttachments = (
           },
           predicate,
           context: { ...reading.context, schemaPath },
+          ...(declaration.controlHost !== undefined && {
+            host: declaration.controlHost,
+          }),
         });
     }
   }
