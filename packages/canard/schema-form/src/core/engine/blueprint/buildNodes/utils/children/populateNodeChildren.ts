@@ -306,10 +306,7 @@ export const populateNodeChildren = (
     node.item = candidates[0];
     if (!context.hasLeafItems)
       context.hasLeafItems = hasLeafTemplate(candidates);
-    if (candidates.length > 1) {
-      node.itemCandidates = candidates;
-      context.isStaticFirstLoad = false;
-    }
+    if (candidates.length > 1) node.itemCandidates = candidates;
   }
 
   if (tuples.size) {
@@ -331,10 +328,7 @@ export const populateNodeChildren = (
         break;
       }
     }
-    if (hasPrefixCandidates) {
-      node.prefixItemCandidates = candidates;
-      context.isStaticFirstLoad = false;
-    }
+    if (hasPrefixCandidates) node.prefixItemCandidates = candidates;
   }
   if (process.env.NODE_ENV !== 'production') {
     if (node.itemCandidates) Object.freeze(node.itemCandidates);

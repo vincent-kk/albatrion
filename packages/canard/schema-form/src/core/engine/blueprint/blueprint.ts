@@ -14,7 +14,6 @@ import { replayBlueprintDiagnostics } from './utils/diagnostics/replayBlueprintD
 import { markCandidateDescendants } from './utils/features/markCandidateDescendants';
 import { markInactiveValueNodes } from './utils/features/markInactiveValueNodes';
 import { markKeepDescendants } from './utils/features/markKeepDescendants';
-import { buildFixedFirstLoadPlan } from './utils/staticFirst/buildFixedFirstLoadPlan';
 import { validateChildTargets } from './validateChildTargets';
 
 /** Shared options for a build without injected predicates, collector, or cache. */
@@ -47,7 +46,6 @@ export const blueprint = (
   }
   const context: AnalysisContext = {
     hasChildTargets: false,
-    isStaticFirstLoad: true,
     hasTemplateRecursion: false,
     capabilities: {
       isBranchless: true,
@@ -94,13 +92,6 @@ export const blueprint = (
       : [];
   for (let index = 0; index < context.nodes.length; index++) {
     const node = context.nodes[index];
-    if (
-      node.kind === 'virtual' ||
-      node.kind === 'union' ||
-      ((node.kind === 'object' || node.kind === 'array') &&
-        node.strategy !== 'branch')
-    )
-      context.isStaticFirstLoad = false;
     if (process.env.NODE_ENV !== 'production') {
       Object.freeze(node.childEntries);
       Object.freeze(node);
@@ -138,24 +129,6 @@ export const blueprint = (
     Object.defineProperty(result, 'resourceIndex', {
       value: context.resourceIndex,
     });
-  const fixedFirstLoadPlan = buildFixedFirstLoadPlan(
-    result,
-    context.isStaticFirstLoad,
-  );
-  if (fixedFirstLoadPlan)
-    Object.defineProperty(result, 'fixedFirstLoadPlan', {
-      value: fixedFirstLoadPlan,
-    });
-  Object.defineProperty(result, 'isStaticFirstLoadEligible', {
-    value:
-      context.isStaticFirstLoad &&
-      context.capabilities.isBranchless &&
-      !context.capabilities.hasExpressions &&
-      !context.capabilities.hasDerive &&
-      !context.capabilities.hasWatch &&
-      !context.capabilities.hasState &&
-      !context.capabilities.hasDependencies,
-  });
   if (process.env.NODE_ENV !== 'production') {
     Object.freeze(context.capabilities);
     Object.freeze(context.nodes);

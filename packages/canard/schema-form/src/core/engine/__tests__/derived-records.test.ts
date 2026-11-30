@@ -18,7 +18,6 @@ it('keeps compiler creation facts outside enumerable blueprint observables', () 
   const expression = analysis.expressions.find(
     (item) => item.key === 'derived',
   )!;
-  expect(Object.keys(analysis)).not.toContain('isStaticFirstLoadEligible');
   expect(Object.keys(expression)).not.toContain('hasCompleteReads');
   expect(Reflect.get(expression, 'hasCompleteReads')).toBe(true);
 });

@@ -54,8 +54,6 @@ export interface AnalysisContext {
   hasChildTargets: boolean;
   /** Authored inactiveValue presence; absent graphs skip resolver metadata preparation. */
   hasInactiveValues?: true;
-  /** Literal/default and finite-shape evidence, independent of the `capabilities.isBranchless` evidence. */
-  isStaticFirstLoad: boolean;
   /** Monotonic evidence that construction hit a template still being built. */
   hasTemplateRecursion: boolean;
   /** A template is bound at more than its first data path. */

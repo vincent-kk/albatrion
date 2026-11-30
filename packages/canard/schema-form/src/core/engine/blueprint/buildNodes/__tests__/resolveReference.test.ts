@@ -13,7 +13,6 @@ const createContext = (
 ): AnalysisContext => ({
   hasChildTargets: false,
   hasTemplateRecursion: false,
-  isStaticFirstLoad: true,
   capabilities: {
     isBranchless: true,
     hasExpressions: false,
