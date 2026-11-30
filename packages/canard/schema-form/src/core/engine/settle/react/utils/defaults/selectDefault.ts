@@ -1,3 +1,5 @@
+import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
+
 import type { SelectDefault } from '../../../types/reactions';
 import { copyWriteValue } from '../values/copyWriteValue';
 import { buildDefaultWaits } from './buildDefaultWaits';
@@ -29,7 +31,12 @@ export const selectDefault: SelectDefault = (
       load,
     ),
   );
-  const candidates = proposals.filter(({ isEffective }) => isEffective);
+  const candidates = proposals
+    .filter(({ isEffective }) => isEffective)
+    .map((place) => ({
+      ...place,
+      rank: view.fields.get(place.rule.instance)?.rank ?? EMPTY_ARRAY,
+    }));
   const place =
     candidates.length < 2
       ? candidates[0]

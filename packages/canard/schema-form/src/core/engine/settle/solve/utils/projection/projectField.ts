@@ -1,3 +1,4 @@
+import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
 import { isArray, isPlainObject } from '@winglet/common-utils/filter';
 import { hasOwnProperty } from '@winglet/common-utils/lib';
 
@@ -58,6 +59,7 @@ export const projectField = (
     declarations: readonly BoundDeclaration[];
     frame?: GateFrame;
     requiredNames?: readonly unknown[];
+    rank: readonly number[];
   },
   supplied?: ModelValue,
   entry?: BlueprintChildEntry,
@@ -182,6 +184,7 @@ export const projectField = (
     !state.recursivePositions.has(source.slot) &&
     !wasSupplied(state.input.provenance, path);
   const ancestors = new Set(parent?.ancestors).add(template.schemaPath);
+  const rank = parent?.rank ?? EMPTY_ARRAY;
   const discoverChildren =
     template.strategy === 'branch' &&
     template.kind !== 'virtual' &&
@@ -189,7 +192,7 @@ export const projectField = (
     (state.input.suppliedDepthLimit === undefined ||
       path.length < state.input.suppliedDepthLimit);
   const children: ProjectedField[] = discoverChildren
-    ? template.childEntries.map((child) =>
+    ? template.childEntries.map((child, index) =>
         projectField(
           state,
           child.node,
@@ -204,6 +207,7 @@ export const projectField = (
             frame,
             usesFoldInput,
             requiredNames,
+            rank: [...rank, index],
           },
           object && hasOwnProperty(object, child.name)
             ? object[child.name]
@@ -241,6 +245,7 @@ export const projectField = (
               frame,
               fold,
               usesFoldInput,
+              rank: [...rank, template.childEntries.length + position],
             },
             fold ? fold.value : supplied,
             child,
@@ -270,6 +275,7 @@ export const projectField = (
         ? { boundLength, requestedLength, origin }
         : undefined,
     isLive,
+    rank,
     isRequired:
       template.kind !== 'virtual' &&
       name !== undefined &&

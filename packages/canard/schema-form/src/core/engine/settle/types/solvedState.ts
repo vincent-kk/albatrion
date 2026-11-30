@@ -85,6 +85,12 @@ export interface FieldReading {
   readonly parent?: InstanceId;
   /** Absolute data address in this observation. */
   readonly path: FieldPath;
+  /**
+   * Authored layout position of this occurrence from the root: per step, the index among the
+   * parent's declared children, or the declared child count plus the array position. Comparing
+   * two ranks lexicographically, a prefix first, orders the occurrences in preorder.
+   */
+  readonly rank: readonly number[];
   /** Effective accepted types, including null where selected. */
   readonly types: readonly SchemaTypeName[];
   /** True when the selected intersection is empty and static types supply the reading. */

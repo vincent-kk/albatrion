@@ -20,7 +20,7 @@ export function readBaseline(
   const output = toModelValue(root && readings.get(root.slot.instance)?.output);
   const context = {};
   const live = new Map<number, FieldReading>();
-  for (const field of fields) {
+  for (const [index, field] of fields.entries()) {
     const { instance } = field.slot;
     const reading = readings.get(instance);
     if (!reading?.isLive) continue;
@@ -28,6 +28,8 @@ export function readBaseline(
       instance,
       parent: field.parent?.slot.instance,
       path: readFieldPath(field),
+      // The reference lists fields in layout preorder, so its index orders like the engine's rank.
+      rank: [index],
       types: reading.types,
       value: toModelValue(reading.value),
       output: toModelValue(reading.output),

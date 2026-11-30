@@ -160,6 +160,7 @@ export const collectSolvedView = (
       types: field.types,
       ...(field.hasTypeConflict ? { hasTypeConflict: true } : {}),
       ...(field.isRequired ? { isRequired: true } : {}),
+      rank: field.rank,
       selectedDeclarationIds: field.selected.map(({ id }) => id),
       settings: readFieldSettings(field),
       value: field.value,

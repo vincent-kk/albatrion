@@ -50,6 +50,7 @@ export function makeInjectionView(
   const reading: FieldReading = {
     instance: 1,
     path,
+    rank: path.map((_token, index) => index),
     types: ['object'],
     value,
     output,

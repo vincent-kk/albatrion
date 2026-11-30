@@ -3,14 +3,16 @@ import { compareReactionOrder } from '../order/compareReactionOrder';
 
 /**
  * Choose the earliest candidate whose dependency component is ready.
- * @param candidates - Effective fills eligible in this operation.
+ * @param candidates - Effective fills eligible in this operation, each with its field's layout rank.
  * @param waits - Direct prerequisites through still-eligible slots.
  * @returns The first ready candidate, or undefined if the candidate list is empty.
  */
-export function chooseReadyDefault(
-  candidates: readonly DefaultPlace[],
+export function chooseReadyDefault<
+  Place extends DefaultPlace & { readonly rank: readonly number[] },
+>(
+  candidates: readonly Place[],
   waits: ReadonlyMap<string, ReadonlySet<string>>,
-): DefaultPlace | undefined {
+): Place | undefined {
   const reachableBySlot = new Map<string, ReadonlySet<string>>();
   const candidateSlots = new Set(candidates.map(({ slot }) => slot));
   return [...candidates].sort(compareReactionOrder).find(({ slot }) => {

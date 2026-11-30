@@ -22,7 +22,7 @@ export const collectInjects: CollectInjects = (seen, view) => {
     })
     .map((attachment) => ({
       ...attachment,
-      path: view.fields.get(attachment.rule.instance)?.path ?? EMPTY_ARRAY,
+      rank: view.fields.get(attachment.rule.instance)?.rank ?? EMPTY_ARRAY,
     }))
     .sort(compareReactionOrder);
   return {

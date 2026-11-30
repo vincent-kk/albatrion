@@ -25,6 +25,11 @@ export interface ProjectedField {
   readonly isLive: boolean;
   /** Whether the parent object's selected `required` list names this property. */
   readonly isRequired: boolean;
+  /**
+   * Authored layout position from the root: per step, the index among the parent's declared
+   * children, or the declared child count plus the array position. Orders occurrences in preorder.
+   */
+  readonly rank: readonly number[];
   /** All declarations at the bound occurrence, including inactive alternatives. */
   readonly declarations: readonly BoundDeclaration[];
   /** Eligible contributions in authored order. */
