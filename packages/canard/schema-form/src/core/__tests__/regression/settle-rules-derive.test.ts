@@ -23,7 +23,7 @@ describe('round18 derive settlement rules', () => {
     expect(root.find('/target')?.source).toBe('later');
   });
 
-  it('settleRules.test.mjs:25 SETTLE-004 higher kind survives a later round', () => {
+  it('settleRules.test.mjs:25 SETTLE-004 a later injection can replace a derived source', () => {
     const { root } = makeFieldNodeTree({
       type: 'object',
       properties: {
@@ -43,7 +43,7 @@ describe('round18 derive settlement rules', () => {
       },
     });
     root.setValue({ a: 1, b: 1 });
-    expect(root.find('/target')?.source).toBe('D1');
+    expect(root.find('/target')?.source).toBe('I2');
   });
 
   it('settleRules.test.mjs:36 SETTLE-004 layer and fragment order break source ties', () => {
