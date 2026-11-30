@@ -14,6 +14,7 @@ export function validateChildControls(controls: Schema): void {
         'derived',
         'inactiveValue',
         'unsetOnInactive',
+        'resetInteraction',
       ].includes(name)
     )
       throw new OutsideReferenceError(name);

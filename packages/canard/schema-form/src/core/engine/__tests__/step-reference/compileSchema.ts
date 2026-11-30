@@ -261,6 +261,8 @@ export function compileSchema(
         const keyword = prefixItems === undefined ? 'items' : 'prefixItems';
         positions.forEach((child, index) => {
           const inputs = tuple.get(index) ?? [];
+          const group = fragmentControls(declaration, depth);
+          if (group) inputs.push(group);
           inputs.push(
             childInput(declaration, keyword, index, String(index), child),
           );
@@ -275,6 +277,8 @@ export function compileSchema(
         !Array.isArray(wildcard)
       ) {
         const inputs = properties.get(REPEATED_ITEM) ?? [];
+        const group = fragmentControls(declaration, depth);
+        if (group) inputs.push(group);
         inputs.push({
           schema: schemaRecord(wildcard, tail ? 'additionalItems' : 'items'),
           schemaPath: append(
@@ -357,6 +361,14 @@ export function compileSchema(
             paths: expression.paths.map((path) => rebaseRead(path, 1)),
           };
         }
+        if (entry.controlGroup && facets.interactionRules)
+          facets.interactionRules = facets.interactionRules.map((rule) => ({
+            ...rule,
+            expression: {
+              ...rule.expression,
+              paths: rule.expression.paths.map((path) => rebaseRead(path, 1)),
+            },
+          }));
         if (
           Object.keys(facets).length === 0 &&
           (entry.controlGroup ||
