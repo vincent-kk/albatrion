@@ -44,7 +44,7 @@ describe('relay cleanup across immediate commits and failed flushes', () => {
     dispatchMount(root, { a: 'old', b: 'old' });
     const pair = getDispatchChild(root, 'pair');
     const emitted = ['x', 'y'];
-    const before = runtime.commitNumber;
+    const before = runtime.commitNumber ?? 0;
     dispatchBatch(root, () => {
       dispatchRelayInput(pair, emitted, WriteOption.Overwrite, (value) =>
         dispatchSetValue(pair, value),
