@@ -121,9 +121,15 @@ describe('presence readers', () => {
             ),
             t,
           );
-          expect(observePresenceTree(root)).toEqual(
-            observePresenceTree(mountPresenceTree(schema, value(t))),
-          );
+          const input = value(t);
+          let fresh = mountPresenceTree(schema, input);
+          if (shape === 'derived') {
+            const history = t === 'off' || start === 'on' ? 'x' : 'Z';
+            expect(getDispatchNode(fresh, 'z').__outputValue__).toBe('Z');
+            expect(getDispatchNode(root, 'z').__outputValue__).toBe(history);
+            fresh = mountPresenceTree(schema, { ...input, z: history });
+          }
+          expect(observePresenceTree(root)).toEqual(observePresenceTree(fresh));
         }
       }
     }
