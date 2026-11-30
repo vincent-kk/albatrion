@@ -73,7 +73,7 @@ it('resolves a function from the preceding committed value and full context', ()
   expect(root.find('/group/value')!.value).toBe('after');
 });
 
-it('prefers an explicit closing value and resolves only an exit without one', () => {
+it('uses the registered departure resolver even when the closing write names the field', () => {
   const resolver = vi.fn(() => 'declared');
   const listener = vi.fn(() => 'listener');
   const { root } = makeFieldNodeTree({
@@ -90,8 +90,8 @@ it('prefers an explicit closing value and resolves only an exit without one', ()
   root.find('/value')!.onInactive(listener);
   root.setValue({ open: false, value: 'explicit' });
   expect(resolver).not.toHaveBeenCalled();
-  expect(listener).not.toHaveBeenCalled();
-  expect(root.inactiveValues).toEqual([{ path: '/value', value: 'explicit' }]);
+  expect(listener).toHaveBeenCalledTimes(1);
+  expect(root.inactiveValues).toEqual([{ path: '/value', value: 'listener' }]);
   root.find('/open')!.setValue(true);
   root.find('/open')!.setValue(false);
   expect(resolver).toHaveBeenCalledTimes(1);
@@ -175,7 +175,7 @@ it('applies descendant results after ancestor JSON, retaining undeclared extras'
   });
 });
 
-it('does not resolve values whose effective exit policy clears them', () => {
+it('resolves a departing child with its own setting inside a cleared parent', () => {
   const resolver = vi.fn(() => 'after');
   const { root } = makeFieldNodeTree({
     type: 'object',
@@ -192,6 +192,6 @@ it('does not resolve values whose effective exit policy clears them', () => {
   });
   root.setValue({ open: true, group: { value: 'before' } });
   root.find('/open')!.setValue(false);
-  expect(resolver).not.toHaveBeenCalled();
-  expect(root.inactiveValues).toEqual([]);
+  expect(resolver).toHaveBeenCalledTimes(1);
+  expect(root.inactiveValues).toEqual([{ path: '/group/value', value: 'after' }]);
 });

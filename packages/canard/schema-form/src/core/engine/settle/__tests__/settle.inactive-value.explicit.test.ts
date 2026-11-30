@@ -44,7 +44,7 @@ it('keeps caller whole coverage after a later automatic write in its batch', () 
   );
 });
 
-it('keeps whole coverage when a later empty merge shares its batch', () => {
+it('runs the departure resolver after a whole write followed by an empty merge', () => {
   const resolver = vi.fn(() => 'resolved');
   const { root } = makeFieldNodeTree({
     type: 'object',
@@ -65,9 +65,9 @@ it('keeps whole coverage when a later empty merge shares its batch', () => {
     root.find('/group')!.setValue({}, WriteOption.Merge);
     root.find('/open')!.setValue(false);
   });
-  expect(resolver).not.toHaveBeenCalled();
+  expect(resolver).toHaveBeenCalledTimes(1);
   root.find('/open')!.setValue(true);
-  expect(root.find('/group/x')!.value).toBeUndefined();
+  expect(root.find('/group/x')!.value).toBe('resolved');
 });
 
 it('treats a form input merge like a caller merge', () => {
@@ -121,7 +121,7 @@ it('keeps omitted descendants below a batched Merge just as a sequential Merge d
 });
 
 it.each([false, true])(
-  'honors an explicit ancestor whole or merge input: merge=%s',
+  'runs the departure resolver for ancestor writes with or without merge: merge=%s',
   (merge) => {
     const resolver = vi.fn(() => 'resolved');
     const { root } = makeFieldNodeTree({
@@ -142,9 +142,9 @@ it.each([false, true])(
       { open: false, group: {} },
       merge ? WriteOption.Merge : WriteOption.Overwrite,
     );
-    expect(resolver).toHaveBeenCalledTimes(merge ? 1 : 0);
+    expect(resolver).toHaveBeenCalledTimes(1);
     root.find('/open')!.setValue(true);
-    expect(root.find('/group/x')!.value).toBe(merge ? 'resolved' : undefined);
+    expect(root.find('/group/x')!.value).toBe('resolved');
   },
 );
 
