@@ -50,7 +50,7 @@ $defs·definitions와 prefixItems·items 튜플을 모두 읽습니다. 옛 튜�
 
 ### BLUEPRINT-036 — 전략은 생성 후 고정입니다
 
-기본 분석에서 union은 object·array를 포함해도 값 전체를 담는 terminal입니다. `bindUnionChildren`을 지정하면 컨테이너 유형에 선언된 자식을 결합하고, 명시된 terminal 전략이 우선합니다. 단일 행 종류와 맞지 않는 options.terminal은 오류입니다. object·array는 명시 terminal → 주입된 renderer 판정 → branch 기본값 순으로 결정하며, 노드가 존재하는 게이트 문맥마다 전략이 같아야 합니다. 게이트 없는 나중 선언이 이기는 경우와 게이트 전환으로 전략이 바뀌는 경우를 구별하여 편집 단위가 실행 중 갈라지지 않게 합니다. 선언 선택은 effectiveSchema의 SCHEMA-044와 일치합니다.
+컨테이너 유형을 허용하는 union에는 선언된 자식을 결합하고, 명시된 terminal 전략이 우선합니다. 단일 행 종류와 맞지 않는 options.terminal은 오류입니다. object·array는 명시 terminal → 주입된 renderer 판정 → branch 기본값 순으로 결정하며, 노드가 존재하는 게이트 문맥마다 전략이 같아야 합니다. 게이트 없는 나중 선언이 이기는 경우와 게이트 전환으로 전략이 바뀌는 경우를 구별하여 편집 단위가 실행 중 갈라지지 않게 합니다. 선언 선택은 effectiveSchema의 SCHEMA-044와 일치합니다.
 
 ### BLUEPRINT-017 — 명시 판별의 오류와 허용 범위
 
