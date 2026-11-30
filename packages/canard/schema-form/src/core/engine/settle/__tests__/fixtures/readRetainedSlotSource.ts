@@ -61,8 +61,17 @@ export const readRetainedSlotSource = (
   path: string,
   token?: string,
 ): unknown => {
-  for (const { state, source, template } of findKeptSources(root, path, token)) {
-    const value = readInstalledSource(state.sources, state.baseline, template, source);
+  for (const { state, source, template } of findKeptSources(
+    root,
+    path,
+    token,
+  )) {
+    const value = readInstalledSource(
+      state.sources,
+      state.baseline,
+      template,
+      source,
+    );
     if (value !== undefined) return value;
   }
   return undefined;
@@ -99,10 +108,16 @@ export const readRetainedSlotEntry = (
   path: string,
   token?: string,
 ): BlueprintChildEntry | undefined => {
-  for (const { state, source, template } of findKeptSources(root, path, token)) {
+  for (const { state, source, template } of findKeptSources(
+    root,
+    path,
+    token,
+  )) {
     const parent = state.sources.get(source.parentSlot!);
     const host = parent && state.blueprint.nodes[parent.template];
-    const entry = host?.childEntries.find(({ node }) => node.id === template.id);
+    const entry = host?.childEntries.find(
+      ({ node }) => node.id === template.id,
+    );
     if (entry) return entry;
   }
   return undefined;

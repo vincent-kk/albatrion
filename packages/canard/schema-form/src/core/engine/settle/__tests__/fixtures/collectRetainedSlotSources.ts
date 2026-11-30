@@ -34,7 +34,12 @@ export const collectRetainedSlotSources = <Self extends FieldNodeRecord<Self>>(
         result.push({
           path: joinPointer(source.path.map(String)),
           kind: getBlueprintNodeIdentity(template),
-          source: readInstalledSource(state.sources, state.baseline, template, source),
+          source: readInstalledSource(
+            state.sources,
+            state.baseline,
+            template,
+            source,
+          ),
         });
       }
       visit(source.slot);
