@@ -37,8 +37,13 @@ export function publishRecordField<Self extends FieldNodeRecord<Self>>(
     field.hasTypeConflict && !merged.hasTypeConflict
       ? { ...merged, hasTypeConflict: true }
       : merged;
+  const held = node.__schema__;
   node.__selectedDeclarationIds__ = ids;
-  node.__schema__ = captureFieldNodeChange(node, '__schema__', schema);
+  node.__schema__ = captureFieldNodeChange(
+    node,
+    '__schema__',
+    reusePublishedValue([held], schema) === held ? held : schema,
+  );
   node.isActive = captureFieldNodeChange(node, 'isActive', true);
   node.__value__ = captureFieldNodeChange(
     node,
