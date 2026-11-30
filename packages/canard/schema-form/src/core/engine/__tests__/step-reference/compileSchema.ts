@@ -231,7 +231,10 @@ export function compileSchema(
       : known;
     const properties = new Map<ChildName, SchemaDeclaration[]>();
     const tuple = new Map<number, SchemaDeclaration[]>();
-    const tailControls: { firstIndex: number; group: SchemaDeclaration }[] = [];
+    const tailInputs: {
+      firstIndex: number;
+      inputs: SchemaDeclaration[];
+    }[] = [];
     for (const declaration of declarations) {
       if (declaration.controlGroup) continue;
       for (const [index, [key, child]] of Object.entries(
@@ -278,13 +281,9 @@ export function compileSchema(
         typeof wildcard !== 'boolean' &&
         !Array.isArray(wildcard)
       ) {
-        const inputs = properties.get(REPEATED_ITEM) ?? [];
         const group = fragmentControls(declaration, depth);
-        if (group) {
-          inputs.push(group);
-          tailControls.push({ firstIndex: positions?.length ?? 0, group });
-        }
-        inputs.push({
+        const declared: SchemaDeclaration[] = group ? [group] : [];
+        declared.push({
           schema: schemaRecord(wildcard, tail ? 'additionalItems' : 'items'),
           schemaPath: append(
             declaration.schemaPath,
@@ -298,7 +297,11 @@ export function compileSchema(
           conditions: declaration.conditions,
           declarationOnly: declaration.declarationOnly,
         });
-        properties.set(REPEATED_ITEM, inputs);
+        tailInputs.push({ firstIndex: positions?.length ?? 0, inputs: declared });
+        properties.set(REPEATED_ITEM, [
+          ...(properties.get(REPEATED_ITEM) ?? []),
+          ...declared,
+        ]);
       }
     }
     for (const declaration of declarations)
@@ -334,8 +337,8 @@ export function compileSchema(
       template.prefixItems = [...tuple]
         .sort(([a], [b]) => a - b)
         .map(([index, inputs]) => {
-          for (const { firstIndex, group } of tailControls)
-            if (index >= firstIndex) inputs.push(group);
+          for (const { firstIndex, inputs: declared } of tailInputs)
+            if (index >= firstIndex) inputs.push(...declared);
           return build(inputs, depth + 1, template, childKnown, true);
         });
     }
