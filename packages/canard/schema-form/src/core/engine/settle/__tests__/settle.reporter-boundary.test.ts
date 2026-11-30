@@ -13,31 +13,39 @@ import { settleFieldNodeMount as loadFieldNodeAtMount } from '../entries';
 afterEach(() => vi.restoreAllMocks());
 
 it('ERROR-019 delivers missing-validator warnings after the mount commits', () => {
-  const { root } = createTestTree({
-    type: 'object',
-    properties: {
-      value: { type: 'string', default: 'ready' },
-    },
-    if: { required: ['value'] },
-    then: {
+  const createReportedTree = () => {
+    const { root } = createTestTree({
+      type: 'object',
       properties: {
-        conditional: { type: 'string' },
+        value: { type: 'string', default: 'ready' },
       },
-    },
-  });
-  root.runtime.validator = undefined;
-  root.runtime.validationMode = ValidationMode.OnChange;
-  const observed: unknown[] = [];
-  const report = vi.fn<FormErrorReporter['report']>(() =>
-    observed.push({
-      value: root.__value__,
-      commit: root.runtime.commitNumber,
-      initialized: root.__isDeliveryInitialized__,
-    }),
-  );
-  root.runtime.errorReporter = { hasConsumer: () => true, report };
-  expect(report).not.toHaveBeenCalled();
-  expect(observed).toEqual([]);
+      if: { required: ['value'] },
+      then: {
+        properties: {
+          conditional: { type: 'string' },
+        },
+      },
+    });
+    root.runtime.validator = undefined;
+    root.runtime.validationMode = ValidationMode.OnChange;
+    const observed: unknown[] = [];
+    const report = vi.fn<FormErrorReporter['report']>(() =>
+      observed.push({
+        value: root.__value__,
+        commit: root.runtime.commitNumber,
+        initialized: root.__isDeliveryInitialized__,
+      }),
+    );
+    root.runtime.errorReporter = { hasConsumer: () => true, report };
+    return { root, observed, report };
+  };
+  const settled = createReportedTree();
+  loadFieldNodeAtMount(settled.root, undefined, WriteOption.Overwrite);
+  expect(settled.root.__value__).toEqual({ value: 'ready' });
+  expect(settled.root.runtime.commitNumber).toBe(1);
+  expect(settled.report).not.toHaveBeenCalled();
+  expect(settled.observed).toEqual([]);
+  const { root, observed, report } = createReportedTree();
   dispatchMount(root, undefined, WriteOption.Overwrite);
   expect(root.__value__).toEqual({ value: 'ready' });
   expect(root.runtime.commitNumber).toBe(1);
