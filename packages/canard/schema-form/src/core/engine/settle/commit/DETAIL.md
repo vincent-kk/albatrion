@@ -2,7 +2,7 @@
 
 ## Requirements
 
-[계산 모델](../../assets/MODEL.md)이 확정 규칙의 정본입니다. 끝까지 비활성이었던 원본을 보존하는 결정은 `shouldRestoreCallerSource`에 모아 정책을 바꾸더라도 다른 원본 편집의 자격이 함께 변하지 않게 합니다.
+[계산 모델](../../assets/MODEL.md)이 확정 규칙의 정본입니다. `shouldRestoreCallerSource`는 중간의 완결 해에서만 활성인 자리의 호출자 원본을 복원합니다. 어떤 완결 해에서도 활성인 적이 없는 자리에는 정착 중 설치된 원본을 보존합니다.
 
 ## API Contracts
 
