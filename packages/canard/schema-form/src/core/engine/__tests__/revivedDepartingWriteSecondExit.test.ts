@@ -353,7 +353,8 @@ it.each([
             o: on ? { y: written } : undefined,
             closeAgain: 'closed',
             retained: y === undefined ? {} : { [address]: y },
-            resolverCalls,
+            resolverCalls:
+              policy === 'onInactive' && on && !isMerge ? 1 : resolverCalls,
             diagnostics,
           });
         }
