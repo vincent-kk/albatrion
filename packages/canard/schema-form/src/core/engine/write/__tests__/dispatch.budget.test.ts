@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { createDispatchTree } from '@/schema-form/core/engine/__tests__/fixtures/createDispatchTree';
 import type { DispatchTestNode } from '@/schema-form/core/engine/__tests__/fixtures/createDispatchTree';
@@ -7,6 +7,7 @@ import {
   FieldNodeRequestType,
 } from '@/schema-form/core/engine/record';
 import { FieldNodeState } from '@/schema-form/core/engine/types/state';
+import { FormErrorCode } from '@/schema-form/errors';
 
 import { dispatchBatch } from '../utils/entry/dispatchBatch';
 import { dispatchClearExternalErrors } from '../utils/entry/dispatchClearExternalErrors';
@@ -144,18 +145,17 @@ describe('dispatcher budgets', () => {
     expect(root.__outputValue__).toBe(25);
   });
 
-  it('CONTROLS-079 treats a user callback write as nested feedback', () => {
-    // The callback mutates its captured tree during shipping execution.
-    let root: DispatchTestNode | undefined;
-    const { root: created, runtime } = createDispatchTree({
+  it('CONTROLS-079 refuses a callback write without starting nested feedback', () => {
+    let target: DispatchTestNode | undefined;
+    const report = vi.fn();
+    const { root, runtime } = createDispatchTree({
       type: 'object',
       properties: {
         source: {
           type: 'string',
           controls: {
             injectTo: () => {
-              if (root)
-                dispatchSetValue(getDispatchChild(root, 'target'), 'callback');
+              if (target) dispatchSetValue(target, 'callback');
               return {};
             },
           },
@@ -163,10 +163,19 @@ describe('dispatcher budgets', () => {
         target: { type: 'string' },
       },
     });
-    root = created;
+    runtime.errorReporter = { hasConsumer: () => true, report };
     dispatchMount(root, { source: 'start', target: 'old' });
+    target = getDispatchChild(root, 'target');
+    report.mockClear();
     dispatchSetValue(getDispatchChild(root, 'source'), 'next');
-    expect(getDispatchChild(root, 'target').__outputValue__).toBe('callback');
+    expect(target.__outputValue__).toBe('old');
+    expect(report).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        level: 'warning',
+        code: FormErrorCode.WriteInObserver,
+        path: '/target',
+      }),
+    );
     expect(runtime.entryDepth).toBe(0);
   });
 });

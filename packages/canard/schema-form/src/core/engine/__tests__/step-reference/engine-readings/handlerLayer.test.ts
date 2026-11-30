@@ -2,14 +2,16 @@ import { expect, it, vi } from 'vitest';
 
 import { makeFieldNodeTree } from '@/schema-form/core/__tests__/makeFieldNodeTree';
 import type { FieldNode } from '@/schema-form/core/surface';
+import { FormErrorCode } from '@/schema-form/errors';
 
-it('runs a public write issued by a handler before the handler returns', () => {
-  let root: FieldNode | undefined;
+it('refuses a public write issued inside a handler', () => {
+  let target: FieldNode | null = null;
+  const report = vi.fn();
   const injectTo = vi.fn((value: unknown, context: unknown) => {
-    if (value === 'start') {
-      root?.find('/target')?.setValue('callback');
-      expect(root?.find('/target')?.value).toBe('callback');
-    }
+    if (value !== 'start') return {};
+    if (!target) throw new Error('Expected the handler write target');
+    target.setValue('callback');
+    expect(target.value).toBe('old');
     expect(context).toMatchObject({
       dataPath: '/source',
       schemaPath: '#/properties/source',
@@ -22,14 +24,26 @@ it('runs a public write issued by a handler before the handler returns', () => {
     });
     return {};
   });
-  root = makeFieldNodeTree({
-    type: 'object',
-    properties: {
-      source: { type: 'string', controls: { injectTo } },
-      target: { type: 'string' },
+  const { root } = makeFieldNodeTree(
+    {
+      type: 'object',
+      properties: {
+        source: { type: 'string', controls: { injectTo } },
+        target: { type: 'string' },
+      },
     },
-  }).root;
-  root.setValue({ source: 'start' });
+    { errorReporter: { hasConsumer: () => true, report } },
+  );
+  root.setValue({ source: 'idle', target: 'old' });
+  target = root.find('/target');
+  root.find('/source')!.setValue('start');
   expect(injectTo).toHaveBeenCalled();
-  expect(root.outputValue).toEqual({ source: 'start', target: 'callback' });
+  expect(root.outputValue).toEqual({ source: 'start', target: 'old' });
+  expect(report).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({
+      level: 'warning',
+      code: FormErrorCode.WriteInObserver,
+      path: '/target',
+    }),
+  );
 });
