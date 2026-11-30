@@ -1,4 +1,4 @@
-import { FieldNode } from '../../runtime/FieldNode';
+import type { FieldNode } from '../../runtime/FieldNode';
 
 /**
  * Count instances reachable through current shape and parent links.

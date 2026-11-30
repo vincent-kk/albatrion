@@ -58,7 +58,6 @@ export default [
       'src/core/engine/record/**/*.ts',
       'src/core/engine/behaviors/**/*.ts',
       'src/core/engine/navigation/**/*.ts',
-      'src/core/engine/derive/**/*.ts',
       'src/core/engine/settle/**/*.ts',
       'src/core/engine/utils/compute/**/*.ts',
       'src/core/engine/utils/paths/**/*.ts',
@@ -87,7 +86,7 @@ export default [
     },
   },
   {
-    files: ['src/core/surface/classes/FieldNode.ts'],
+    files: ['src/core/surface/runtime/FieldNode.ts'],
     rules: {
       'no-restricted-syntax': [
         'error',
@@ -162,7 +161,7 @@ export default [
       'src/errors/**/*.{ts,tsx}',
       'src/index.ts',
     ],
-    ignores: ['src/core/surface/classes/FieldNode.ts', '**/__tests__/**'],
+    ignores: ['src/core/surface/runtime/FieldNode.ts', '**/__tests__/**'],
     rules: {
       'no-restricted-syntax': [
         'error',
