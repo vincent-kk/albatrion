@@ -450,3 +450,40 @@ it('compares the current flag where the reference keeps no fold and each fold ke
     '/list/0 current item fold without a reference fold',
   );
 });
+
+it.each([
+  ['items', false],
+  ['items', true],
+  ['prefixItems', false],
+  ['prefixItems', true],
+] as const)(
+  'publishes a %s position with two live item kinds as a type conflict (number first=%s)',
+  (keyword, later) => {
+    const first = { type: 'string' };
+    const second = { type: 'number' };
+    compareHistory(
+      { a: !later, b: later, list: [later ? 7 : 'first'] },
+      [[later ? 'a' : 'b', true], [later ? 'b' : 'a', false]],
+      {
+        type: 'object',
+        properties: {
+          a: { type: 'boolean' },
+          b: { type: 'boolean' },
+          list: {
+            type: 'array',
+            allOf: [
+              {
+                controls: { active: '../a' },
+                [keyword]: keyword === 'items' ? first : [first],
+              },
+              {
+                controls: { active: '../b' },
+                [keyword]: keyword === 'items' ? second : [second],
+              },
+            ],
+          },
+        },
+      },
+    );
+  },
+);

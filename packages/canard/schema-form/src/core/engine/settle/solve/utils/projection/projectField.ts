@@ -5,7 +5,11 @@ import { hasOwnProperty } from '@winglet/common-utils/lib';
 import { appendSegment } from '@/schema-form/helpers/jsonPointer';
 
 import { mergeEffectiveSchema } from '../../../../blueprint';
-import type { BlueprintChildEntry, BlueprintNode } from '../../../../blueprint';
+import type {
+  BlueprintChildEntry,
+  BlueprintNode,
+  SchemaTypeName,
+} from '../../../../blueprint';
 import type { FieldPath } from '../../../types/address';
 import type { ModelValue } from '../../../types/modelData';
 import type { FieldSource } from '../../../types/sourceState';
@@ -34,6 +38,7 @@ import { projectValue } from './projectValue';
 import { readArrayBindings } from './readArrayBindings';
 import { readRecursiveDemand } from './readRecursiveDemand';
 import { readVirtualTuples } from './readVirtualTuples';
+import { resolvePositionFolds } from './resolvePositionFolds';
 import { bindProjectedSchema } from './utils/bindProjectedSchema';
 
 /**
@@ -65,6 +70,8 @@ export const projectField = (
     host?: BlueprintNode;
     /** The owner's virtual group edges, which declare controls for their members. */
     groups?: readonly BlueprintChildEntry[];
+    /** Static types of an item position whose live folds share no kind; marks the conflict. */
+    conflictTypes?: readonly SchemaTypeName[];
   },
   supplied?: ModelValue,
   entry?: BlueprintChildEntry,
@@ -130,7 +137,8 @@ export const projectField = (
     { mode: 'runtime' },
     state.schemaMemo,
   );
-  const types = readSelectedTypes(template, effective, selected);
+  const types =
+    parent?.conflictTypes ?? readSelectedTypes(template, effective, selected);
   const requiredNames =
     template.kind === 'object' &&
     typeof effective.schema === 'object' &&
@@ -258,28 +266,39 @@ export const projectField = (
       const fold = origin
         ? undefined
         : readFoldProjection(state, source, position, entries, supplied);
-      for (const child of entries)
-        children.push(
-          projectField(
-            state,
-            child.node,
-            [...path, position],
-            {
-              source,
-              pointer,
-              isLive: isLive && isArrayBranch && position < admitted,
-              origin,
-              ancestors,
-              declarations,
-              frame,
-              fold,
-              usesFoldInput,
-              rank: [...rank, template.childEntries.length + position],
-            },
-            fold ? fold.value : supplied,
-            child,
-          ),
+      const projectFold = (
+        index: number,
+        isFoldLive: boolean,
+        conflictTypes?: readonly SchemaTypeName[],
+      ) =>
+        projectField(
+          state,
+          entries[index].node,
+          [...path, position],
+          {
+            source,
+            pointer,
+            isLive: isFoldLive,
+            origin,
+            ancestors,
+            declarations,
+            frame,
+            fold,
+            usesFoldInput,
+            rank: [...rank, template.childEntries.length + position],
+            conflictTypes,
+          },
+          fold ? fold.value : supplied,
+          entries[index],
         );
+      const isPositionLive = isLive && isArrayBranch && position < admitted;
+      children.push(
+        ...resolvePositionFolds(
+          entries.map((_, index) => projectFold(index, isPositionLive)),
+          fold,
+          (index, types) => projectFold(index, types !== undefined, types),
+        ),
+      );
     }
   }
   const value = isObjectBranch
@@ -313,7 +332,8 @@ export const projectField = (
     selected,
     source,
     types,
-    hasTypeConflict: effective.hasTypeConflict,
+    hasTypeConflict:
+      parent?.conflictTypes !== undefined || effective.hasTypeConflict,
     raw,
     readsInstalledObject: raw === held && !parent?.fold && isPlainObject(raw),
     held,

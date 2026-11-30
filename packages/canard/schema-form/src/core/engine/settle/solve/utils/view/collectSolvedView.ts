@@ -1,4 +1,3 @@
-import { intersectAllowedTypes } from '../../../../blueprint';
 import type { InstanceId, RuleInstance } from '../../../types/address';
 import type { DeclarationEvaluation } from '../../../types/settlementFailure';
 import type { SolveInput, SolveResult } from '../../../types/solve';
@@ -7,6 +6,7 @@ import { isWithinPath } from '../../../utils/readings/isWithinPath';
 import { readOutput } from '../../../utils/readings/readOutput';
 import type { EquationResult } from '../../types/equationResult';
 import type { ProjectedField } from '../../types/projectedField';
+import { accumulateSelectedTypes } from '../selection/accumulateSelectedTypes';
 import { readStructuralTypes } from '../selection/readStructuralTypes';
 import { canAllocateChildren } from './canAllocateChildren';
 import { collectAttachments } from './collectAttachments';
@@ -177,13 +177,7 @@ export const collectSolvedView = (
       ? readActiveGatedBranches(field.selected)
       : undefined;
     const sharing = field.isLive ? fields.get(instance) : undefined;
-    const types =
-      (sharing && intersectAllowedTypes(sharing.types, field.types)) ??
-      field.types;
-    const hasTypeConflict =
-      field.hasTypeConflict ||
-      sharing?.hasTypeConflict === true ||
-      types.length === 0;
+    const { types, hasTypeConflict } = accumulateSelectedTypes(sharing, field);
     const staticTemplate =
       sharing && hasTypeConflict && parent
         ? input.blueprint.nodes[parent.template].childEntries.find(
