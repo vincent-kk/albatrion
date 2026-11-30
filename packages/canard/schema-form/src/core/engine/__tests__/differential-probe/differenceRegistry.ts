@@ -19,9 +19,9 @@ export const differenceRegistry: Readonly<
     witness: { form: 'live-rule-attachment', operation: 1 },
   },
   'batch-is-fold': {
-    forms: 5,
+    forms: 6,
     signature:
-      'b5884e57fba933accaefdebb42c6995534cf0cd25f5234e1a7f284e7ba1f87e1',
+      '3a013a1363432f97f6d187fe941de871e2b2f67722357664e7b7a4bd856f394f',
     witness: { form: 'batch-reads-and-reverses', operation: 1 },
   },
   budget: {
@@ -37,9 +37,9 @@ export const differenceRegistry: Readonly<
     witness: { form: 'container-default-rest', operation: 0 },
   },
   counts: {
-    forms: 2,
+    forms: 3,
     signature:
-      '47199f0a64a89296fb4bf9b929154c1acdd18ab490382e2a21550ac656c054e4',
+      '957479d79440fd17e646b9eb6c9f69c980cc37ac4ee99f8f8c25ed928c250f62',
     witness: { form: 'mutual-injection-budget', operation: 1 },
   },
   'default-order': {
@@ -85,9 +85,9 @@ export const differenceRegistry: Readonly<
     witness: { form: 'default-placement', operation: 0 },
   },
   'load-protects-initial-values': {
-    forms: 6,
+    forms: 7,
     signature:
-      '9df1b203adc575ef2000d88b19f867d36fa86c434665e9d166bc4a3f47ae0a89',
+      'c26b4f2f64c7de755a2f0927242773b8dada7f55bd9b3459552c95757613db1f',
     witness: { form: 'supplied-derived', operation: 0 },
   },
   'middle-only-source-restoration': {

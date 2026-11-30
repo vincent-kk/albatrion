@@ -3,6 +3,7 @@ import { generateForm } from '../../step-reference/generateForm';
 import { selectGeneratedSeeds } from '../../step-reference/selectGeneratedSeeds';
 import type { ProbeForm } from '../types';
 import { containerForms } from './containerForms';
+import { contextForms } from './contextForms';
 import { departureForms } from './departureForms';
 import { invariantForms } from './invariantForms';
 import { projectionForms } from './projectionForms';
@@ -10,6 +11,7 @@ import { reactionWriteForms } from './reactionWriteForms';
 import { routeForms } from './routeForms';
 import { settlementForms } from './settlementForms';
 import { structureForms } from './structureForms';
+import { withGeneratedContext } from './withGeneratedContext';
 
 /** Sparse representatives of the reference's scalar, array, and opaque object generators. */
 const scalarSeeds = [1, 11];
@@ -38,6 +40,7 @@ export function generateCorpus(expanded: boolean): ProbeForm[] {
     ...reactionWriteForms(),
     ...containerForms(),
     ...projectionForms(),
+    ...contextForms(),
   ];
   for (const seed of seeds) {
     const form = generateForm(seed, expanded && seed % 3 === 2);
@@ -48,13 +51,14 @@ export function generateCorpus(expanded: boolean): ProbeForm[] {
       first.operation.kind !== 'load'
     )
       throw new Error('Generated form must begin with a load: ' + seed);
-    forms.push({
+    const probe: ProbeForm = {
       name: 'generated-' + seed,
       schema: annotateGeneratedSchema(form.schema),
       data: first.operation.value,
       context: first.operation.context,
       operations: rest.map(({ operation }) => operation),
-    });
+    };
+    forms.push(expanded ? withGeneratedContext(probe, seed) : probe);
   }
   return forms;
 }
