@@ -619,24 +619,26 @@ describe('newly selected declaration baselines', () => {
       { enabled: false, s: 'S1', t: 'T1', x: '' },
       WriteOption.Overwrite,
     );
-    const key = JSON.stringify(['/x', 'string']);
-    const before = root.runtime.committedDeclarationIds?.get(key);
     writeFieldNode(
       root.__childrenByName__!.x,
       'm',
       FieldNodeWriteKind.Input,
       WriteOption.Overwrite,
     );
+    expect(root.__childrenByName__?.x?.source).toBe('m');
     writeFieldNode(
       root.__childrenByName__!.enabled,
       true,
       FieldNodeWriteKind.Input,
       WriteOption.Overwrite,
     );
-    const after = root.runtime.committedDeclarationIds?.get(key);
-    expect(after?.length).toBe(before?.length);
-    expect(after).not.toEqual(before);
     expect(root.__childrenByName__?.x?.source).toBe('S1');
+    expect(root.__value__).toEqual({
+      enabled: true,
+      s: 'S1',
+      t: 'T1',
+      x: 'S1',
+    });
     writeFieldNode(
       root.__childrenByName__!.s,
       'S2',
