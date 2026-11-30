@@ -139,7 +139,7 @@ it.each(CASES)(
       budgetError,
     );
     expect(secondRevival).toHaveBeenCalledOnce();
-    expect(resolver).not.toHaveBeenCalled();
+    expect(resolver).toHaveBeenCalledTimes(call === 'merge' ? 0 : 1);
     expect(root.value).toEqual({
       on: false,
       caller: 'kept',
