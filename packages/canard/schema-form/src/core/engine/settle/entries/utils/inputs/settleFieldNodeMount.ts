@@ -1,8 +1,7 @@
 import type { FieldNodeRecord } from '../../../../record';
-import { FieldNodeWriteKind, WriteOption } from '../../../../types/value';
-import { prepareMountInput } from '../../../loadFieldNodeAtMount';
-import { runRecordOperation } from '../../../publish';
-import { operation } from '../../../operation';
+import type { WriteOption } from '../../../../types/value';
+import { FieldNodeWriteKind } from '../../../../types/value';
+import { runRecordOperation } from './runRecordOperation';
 
 /**
  * Load one freshly mounted form through the operation and its load plan.
@@ -18,8 +17,7 @@ export function settleFieldNodeMount<Self extends FieldNodeRecord<Self>>(
   root.runtime.diagnostics = { status: 'stable' };
   runRecordOperation(
     root,
-    prepareMountInput(value, option),
+    { kind: 'load', scope: 'mount', value, option },
     FieldNodeWriteKind.Load,
-    operation,
   );
 }

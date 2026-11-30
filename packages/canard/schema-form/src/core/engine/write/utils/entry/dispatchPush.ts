@@ -1,5 +1,5 @@
 import type { FieldNodeRecord } from '../../../record';
-import { arrangeFieldNodeItems, readArrayLength } from '../../../settle';
+import { settleFieldNodeItems, readArrayLength } from '../../../settle';
 import { captureChainError } from '../chain/captureChainError';
 import { enterFieldNodeChain } from '../chain/enterFieldNodeChain';
 import { exitFieldNodeChain } from '../chain/exitFieldNodeChain';
@@ -19,7 +19,7 @@ export const dispatchPush = <Self extends FieldNodeRecord<Self>>(
   if (refuseDetachedWrite(node)) return readArrayLength(node);
   if (!enterFieldNodeChain(node)) return readArrayLength(node);
   try {
-    const length = arrangeFieldNodeItems(node, { kind: 'push', value });
+    const length = settleFieldNodeItems(node, { kind: 'push', value });
     if (typeof length === 'number') return length;
   } catch (error) {
     if (node.rootNode.runtime.batchDepth) throw error;

@@ -4,11 +4,9 @@ import { hasOwnProperty } from '@winglet/common-utils/lib';
 import type { Nullable } from '@aileron/declare';
 
 import type { FieldNodeRecord } from '../../../record';
-import {
-  composeBatchValue,
-  readStoredInput,
-  replaceAtPath,
-} from '../../../settle';
+import { composeBatchValue } from '../../../settle/utils/input/composeBatchValue';
+import { readStoredInput } from '../../../settle/utils/input/readStoredInput';
+import { replaceAtPath } from '../../../settle/utils/input/replaceAtPath';
 import { WriteOption } from '../../../types/value';
 import { resolveStorageTargets } from '../../../utils/paths/resolveStorageTargets';
 

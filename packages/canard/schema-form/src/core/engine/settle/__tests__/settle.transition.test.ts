@@ -1,3 +1,4 @@
+import { writeSettlementFixture as writeFieldNode } from './fixtures/writeSettlementFixture';
 import { describe, expect, it } from 'vitest';
 
 import { FieldNodeState } from '@/schema-form/core/engine/types/state';
@@ -11,7 +12,6 @@ import {
   settleFieldNodeMount as loadFieldNodeAtMount,
   settleFieldNodeFormReset as resetFieldNodeForm,
   settleFieldNodeSubtreeReset as resetFieldNodeSubtree,
-  settleFieldNodeBatch as writeFieldNode,
 } from '../entries';
 import { readFieldNodeDefaultValue } from '../utils/loadValues/readFieldNodeDefaultValue';
 import { readRetainedSlotSource } from './fixtures/readRetainedSlotSource';

@@ -1,11 +1,10 @@
 import type { FieldNodeRecord } from '../../../../record';
-import { FieldNodeWriteKind, WriteOption } from '../../../../types/value';
+import type { FieldNodeWriteKind, WriteOption } from '../../../../types/value';
 import type { SettlementInput } from '../../../types/operation';
-import { assertVirtualWriteShape } from '../../../utils/input/assertVirtualWriteShape';
+import { assertVirtualWriteShape } from './assertVirtualWriteShape';
 import { callerWrite } from '../../../utils/writes/callerWrite';
 import { readRecordWriteTarget } from './readRecordWriteTarget';
-import { runRecordOperation } from '../../../publish';
-import { operation } from '../../../operation';
+import { runRecordOperation } from './runRecordOperation';
 
 /**
  * Apply one value or updater from the public record boundary.
@@ -37,5 +36,5 @@ export function settleFieldNodeValue<Self extends FieldNodeRecord<Self>>(
           kind: 'write',
           write: callerWrite(target, validate(input), option),
         };
-  runRecordOperation(node, normalized, kind, operation);
+  runRecordOperation(node, normalized, kind);
 }

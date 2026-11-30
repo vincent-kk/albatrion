@@ -1,7 +1,7 @@
 import { FormWarningCode } from '../../../../../errors';
 import type { PendingFormErrorRecord } from '../../../../../errors';
 import type { FieldNodeRecord } from '../../../record';
-import { loadFieldNodeAtMount } from '../../../settle';
+import { settleFieldNodeMount } from '../../../settle';
 import { ValidationMode } from '../../../types/state';
 import { WriteOption } from '../../../types/value';
 import { captureChainError } from '../chain/captureChainError';
@@ -42,7 +42,7 @@ export const dispatchMount = <Self extends FieldNodeRecord<Self>>(
   root.runtime.isInMountingGuardPass = process.env.NODE_ENV !== 'production';
   try {
     try {
-      loadFieldNodeAtMount(root, value, option);
+      settleFieldNodeMount(root, value, option);
     } catch (error) {
       captureChainError(root.runtime, error);
     } finally {

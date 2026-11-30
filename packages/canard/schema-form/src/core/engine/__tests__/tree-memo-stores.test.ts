@@ -1,11 +1,6 @@
 import { expect, it } from 'vitest';
 
-import {
-  disposeFieldNodeTree,
-  loadFieldNodeAtMount,
-  resetFieldNodeForm,
-  resetFieldNodeSubtree,
-} from '../settle';
+import { disposeFieldNodeTree, settleFieldNodeMount as loadFieldNodeAtMount, settleFieldNodeFormReset as resetFieldNodeForm, settleFieldNodeSubtreeReset as resetFieldNodeSubtree } from '../settle';
 import { WriteOption } from '../types/value';
 import { getCommittedDeclarationKey } from '../utils/controls/getCommittedDeclarationKey';
 import { createPlainNode } from './fixtures/createPlainNode';

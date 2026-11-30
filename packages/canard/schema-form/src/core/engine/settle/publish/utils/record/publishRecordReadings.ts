@@ -6,12 +6,12 @@ import {
 } from '../../../../record';
 import type { FieldNodeRecord } from '../../../../record';
 import type { InstanceId } from '../../../types/address';
-import type { SettlementContext } from '../../../types/settlement';
+import type { Publication } from '../../../../record';
 import type { SettlementState } from '../../../types/settlementState';
 import type { PublishedReadings } from '../../../types/solvedState';
-import { createChildNode } from '../../../utils/compute/createChildNode';
-import { detachPerishedNode } from '../../../utils/transition/utils/detachPerishedNode';
-import { indexLiveRecords } from './indexLiveRecords';
+import { createPublishedChild } from './createPublishedChild';
+import { retirePublishedChild } from './retirePublishedChild';
+import { indexLiveRecords } from '../../../utils/readings/indexLiveRecords';
 import { publishRecordChildren } from './publishRecordChildren';
 import { publishRecordField } from './publishRecordField';
 import { recordBinding } from './recordBinding';
@@ -29,7 +29,7 @@ export function publishRecordReadings<Self extends FieldNodeRecord<Self>>(
   state: SettlementState,
   previous: PublishedReadings,
   published: PublishedReadings,
-  context: SettlementContext<Self>,
+  context: Publication<Self>,
   isWholeLoad = false,
 ): ReadonlyMap<InstanceId, Self> {
   const { root } = context;
@@ -54,7 +54,7 @@ export function publishRecordReadings<Self extends FieldNodeRecord<Self>>(
         : undefined;
     if (next !== undefined) survivors.set(next, node);
     else if (node !== root) {
-      detachPerishedNode(node, context);
+      retirePublishedChild(node, context);
       context.exitedNodes.add(node);
     }
   }
@@ -66,7 +66,7 @@ export function publishRecordReadings<Self extends FieldNodeRecord<Self>>(
     const node = !field.path.length
       ? root
       : (retained ??
-        (parent && binding ? createChildNode(parent, binding) : undefined));
+        (parent && binding ? createPublishedChild(parent, binding) : undefined));
     if (!node) continue;
     if (!retained) context.enteredNodes.add(node);
     const name = String(field.path.at(-1) ?? '');
@@ -78,8 +78,10 @@ export function publishRecordReadings<Self extends FieldNodeRecord<Self>>(
     ) {
       const previous = node.path;
       updateFieldNodeNameAndPath(node, name, parent);
-      if (node.path !== previous)
+      if (node.path !== previous) {
+        node.runtime.misfitPaths.delete(previous);
         context.pathChanges.push({ node, previous, current: node.path });
+      }
     }
     if (parent) {
       const siblings = children.get(parent);

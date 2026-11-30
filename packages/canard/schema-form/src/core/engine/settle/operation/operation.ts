@@ -34,6 +34,7 @@ import { recordEvaluations } from './utils/budget/recordEvaluations';
 import type { FailedEvaluation } from './utils/budget/recordEvaluations';
 import { runGuardedCallback } from './utils/budget/runGuardedCallback';
 import { sourceSlot } from '../utils/sources/sourceSlot';
+import { alignWrittenArraySnapshot } from './utils/load/alignWrittenArraySnapshot';
 import { SUPPLIED_RECURSIVE_DEPTH } from '../utils/loadProtection/suppliedRecursiveDepth';
 
 /**
@@ -324,6 +325,9 @@ export function operation(
   const chosen = budget
     ? first
     : current && { sources, memory, completed, view: current, nextInstance };
+  const alignedSnapshot = input.kind === 'write' || input.kind === 'update'
+    ? alignWrittenArraySnapshot(loadSnapshot, state.sources, chosen?.sources ?? callerSources)
+    : loadSnapshot;
   const result = chosen
     ? commit(
         {
@@ -353,7 +357,7 @@ export function operation(
           closeSettlement(state, changes, {
             ...chosen,
             context,
-            loadSnapshot,
+            loadSnapshot: alignedSnapshot,
             recursiveInputRefusal,
           }),
       )
@@ -367,7 +371,7 @@ export function operation(
             sources: callerSources,
             nextInstance: startingInstance,
             context,
-            loadSnapshot,
+            loadSnapshot: alignedSnapshot,
             recursiveInputRefusal,
           }),
       );

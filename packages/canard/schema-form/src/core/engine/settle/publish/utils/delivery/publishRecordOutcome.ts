@@ -1,111 +1,81 @@
+import { publishMisfitReadings } from './publishMisfitReadings';
+import type { InstanceId } from '../../../types/address';
+import { advanceLoadInteractionEpochs } from '../record/advanceLoadInteractionEpochs';
 import { captureFieldNodeChange, shallowPatch } from '../../../../record';
 import type { FieldNodeRecord } from '../../../../record';
 import { FieldNodeState } from '../../../../types/state';
 import { FieldNodeWriteKind } from '../../../../types/value';
 import type { SettlementInput, SettlementOutcome } from '../../../types/operation';
+import type { SettlementState } from '../../../types/settlementState';
 import type { PublishedReadings } from '../../../types/solvedState';
-import type { WriteRange } from '../../../types/writeRange';
-import { publishCommitDelivery } from '../../../utils/commit/publishCommitDelivery';
-import { publishStateKeys } from '../../../utils/compute/publishStateKeys';
-import { throwUnclaimedSettlementFailures } from '../../../utils/errors/throwUnclaimedSettlementFailures';
-import { alignArraySnapshotSlots } from '../../../utils/loadValues/alignArraySnapshotSlots';
-import { clearSubtreeState } from '../../../utils/reset/clearSubtreeState';
-import { getSettlementScratch } from '../../../utils/scratch/getSettlementScratch';
-import { releaseSettlementScratch } from '../../../utils/scratch/releaseSettlementScratch';
-import { publishArrayValidationMoves } from '../../../utils/validation/publishArrayValidationMoves';
-import type { SettlementRecord } from '../record/SettlementRecord';
-import { createRecordDelivery } from './createRecordDelivery';
-import { isModelValue } from '../../../utils/readings/isModelValue';
-import { operationOptions } from './operationOptions';
+import { publishControlledProperties } from '../controls/publishControlledProperties';
 import { publishInactiveRecords } from '../record/publishInactiveRecords';
 import { publishRecordReadings } from '../record/publishRecordReadings';
+import { publishArrayValidationMoves } from '../validation/publishArrayValidationMoves';
+import { createRecordDelivery } from './createRecordDelivery';
 import { recordOperationReports } from './recordOperationReports';
+import { stagePublication } from './stagePublication';
+import { throwUnclaimedOperationFailures } from './throwUnclaimedOperationFailures';
 
 /**
- * Send the selected endpoint to the synchronous node and delivery adapters.
- * @param node - Target whose public entry owns the active chain
- * @param record - Mounted semantic state in which the outcome already committed
- * @param previous - Endpoint the public records currently represent
- * @param outcome - Completed operation with reports owned by the active chain
- * @param kind - Origin of the public entry
- * @param input - Original operation, including its delivery flags
- * @param coverage - Original caller coverage for a composed layer
+ * Publish the selected endpoint and record observations for the active chain.
+ * @param node - Input address in the public tree.
+ * @param state - Committed sources and interaction memory for this endpoint.
+ * @param instances - Bindings of public records to their current semantic lifetimes.
+ * @param previous - Endpoint currently represented by the public records.
+ * @param outcome - Selected endpoint and reports for this member.
+ * @param kind - Caller transport for event provenance.
+ * @param input - Operation whose channel determines publication metadata.
  */
 export function publishRecordOutcome<Self extends FieldNodeRecord<Self>>(
   node: Self,
-  record: SettlementRecord,
+  state: SettlementState,
+  instances: WeakMap<object, InstanceId>,
   previous: PublishedReadings,
   outcome: Extract<SettlementOutcome, { kind: 'settled' }>,
   kind: FieldNodeWriteKind,
   input: SettlementInput,
-  coverage?: readonly WriteRange[],
 ): void {
   if (outcome.published === previous && !outcome.reports.length) return;
   const runtime = node.rootNode.runtime;
-  const scratch = getSettlementScratch(runtime);
-  const { state } = record;
-  try {
-    const delivery = createRecordDelivery(
-      node,
-      kind,
-      operationOptions(input),
-      scratch,
-    );
-    if (input.kind === 'context') delivery.entryApi = 'setContext';
-    if (kind === FieldNodeWriteKind.Load) delivery.loadScope = node;
-    delivery.writeOrigins = coverage;
-    if (outcome.checkpoint !== 'callerOnly') {
-      if (input.kind === 'reset') clearSubtreeState(node);
-      if (input.kind === 'load' && input.scope === 'formReset')
-        clearSubtreeState(node, true);
-    }
-    const records = publishRecordReadings(
-      state,
-      previous,
-      outcome.published,
-      delivery,
-      input.kind === 'load',
-    );
-    if (input.kind === 'array' && input.operation.kind !== 'update')
-      publishArrayValidationMoves(delivery);
-    if (outcome.formulaRefresh)
-      delivery.formulaRefreshPaths = outcome.formulaRefresh.flatMap(
-        (instance) => {
-          const record = records.get(instance);
-          return record ? [record.path] : [];
-        },
-      );
-    publishInactiveRecords(state, outcome.published, records);
-    runtime.context = state.context;
-    runtime.loadSnapshot = state.loadSnapshot;
-    if (
-      delivery.arrayCounts.size > 0 &&
-      (input.kind === 'write' || input.kind === 'update')
-    ) {
-      alignArraySnapshotSlots([...delivery.arrayCounts.keys()]);
-      if (isModelValue(runtime.loadSnapshot, true))
-        state.loadSnapshot = runtime.loadSnapshot;
-    }
-    for (const instance of outcome.clearedInteractions) {
-      const cleared = records.get(instance);
-      if (!cleared) continue;
-      cleared.__state__ = captureFieldNodeChange(
-        cleared,
-        '__state__',
-        shallowPatch(cleared.__state__, {
-          [FieldNodeState.Edited]: false,
-          [FieldNodeState.Touched]: false,
-        }),
-      );
-      delivery.changedNodes.add(cleared);
-    }
-    for (const path of delivery.changedSource)
-      delivery.dependencyOwnerPaths.add(path);
-    publishStateKeys(delivery);
-    recordOperationReports(delivery, outcome.reports);
-    publishCommitDelivery(delivery);
-    throwUnclaimedSettlementFailures(delivery);
-  } finally {
-    releaseSettlementScratch(scratch);
+  const delivery = createRecordDelivery(node, kind);
+  if (kind === FieldNodeWriteKind.Load) delivery.loadScopes.add(node);
+  if (outcome.checkpoint !== 'callerOnly' && (input.kind === 'reset' || (input.kind === 'load' && input.scope === 'formReset')))
+    advanceLoadInteractionEpochs(node, input.kind === 'load', delivery);
+  const records = publishRecordReadings(state, previous, outcome.published, delivery, input.kind === 'load');
+  for (const [instance, record] of records) instances.set(record, instance);
+  if (input.kind === 'array' && input.operation.kind !== 'update')
+    publishArrayValidationMoves(delivery);
+  for (const instance of outcome.formulaRefresh ?? []) {
+    const record = records.get(instance);
+    if (record) delivery.refreshPaths.add(record.path);
   }
+  publishInactiveRecords(state, outcome.published, records);
+  runtime.context = state.context;
+  runtime.loadSnapshot = state.loadSnapshot;
+  if (delivery.loadScopes.has(node.rootNode))
+    runtime.loadBaseline = { value: node.rootNode.__outputValue__ };
+  for (const instance of outcome.clearedInteractions) {
+    const record = records.get(instance);
+    if (!record) continue;
+    const memory = state.memory.get(instance);
+    record.__state__ = captureFieldNodeChange(
+      record,
+      '__state__',
+      shallowPatch(record.__state__, {
+        [FieldNodeState.Edited]: memory?.isEdited === true,
+        [FieldNodeState.Touched]: memory?.isTouched === true,
+      }),
+    );
+    delivery.changedNodes.add(record);
+  }
+  publishControlledProperties(delivery);
+  recordOperationReports(delivery, outcome.reports);
+  const commit = (runtime.commitNumber ?? 0) + 1;
+  runtime.commitNumber = commit;
+  if (delivery.failures?.length && runtime.diagnostics.status !== 'degraded')
+    runtime.diagnostics = { status: 'degraded', cause: delivery.cause, exceededBudget: delivery.exceededBudget, commit };
+  publishMisfitReadings(delivery);
+  stagePublication(delivery);
+  throwUnclaimedOperationFailures(delivery);
 }

@@ -3,7 +3,7 @@ import { expect, it, vi } from 'vitest';
 import { createDispatchTree } from '../../__tests__/fixtures/createDispatchTree';
 import { step } from '../../__tests__/step-reference/step';
 import { dispatchMount } from '../../write';
-import { readFormState } from '../publish/utils/record/readFormState';
+import { readFormState } from './fixtures/readFormState';
 import * as priorSettlement from '../utils/settlement/finishSettlement';
 import { withoutCallableIdentity } from './fixtures/withoutCallableIdentity';
 

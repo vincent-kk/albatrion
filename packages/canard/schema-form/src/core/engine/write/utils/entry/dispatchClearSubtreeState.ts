@@ -7,10 +7,9 @@ import {
   FieldNodeEventType,
   accumulateGlobalStateDeltas,
   publishGlobalStateDeltas,
-  recordFieldNodeRevealBaseline,
 } from '../../../record';
 import type { FieldNodeRecord } from '../../../record';
-import { assertFieldNodeWritable } from '../../../settle';
+import { assertFieldNodeWritable, settleFieldNodeInteraction } from '../../../settle';
 import { scheduleFieldNodeRevealDrop } from '../../../validation';
 import { closeNonSettleEntry } from '../chain/closeNonSettleEntry';
 import { refuseListenerFeedback } from '../chain/refuseListenerFeedback';
@@ -34,11 +33,9 @@ export const dispatchClearSubtreeState = <Self extends FieldNodeRecord<Self>>(
   const deltas = new Map<string, number>();
   visitFieldNodes(node, (current) => {
     if (current.isDetached) return false;
-    current.__interactionEpoch__ += 1;
-    if (Object.keys(current.__state__).length) {
-      const previous = current.__state__;
-      recordFieldNodeRevealBaseline(current);
-      current.__state__ = {};
+    const previous = current.__state__;
+    settleFieldNodeInteraction(current);
+    if (previous !== current.__state__) {
       accumulateGlobalStateDeltas(
         deltas,
         previous,

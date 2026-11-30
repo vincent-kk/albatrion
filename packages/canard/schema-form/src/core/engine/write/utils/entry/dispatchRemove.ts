@@ -1,5 +1,5 @@
 import type { FieldNodeRecord } from '../../../record';
-import { arrangeFieldNodeItems } from '../../../settle';
+import { settleFieldNodeItems } from '../../../settle';
 import { captureChainError } from '../chain/captureChainError';
 import { enterFieldNodeChain } from '../chain/enterFieldNodeChain';
 import { exitFieldNodeChain } from '../chain/exitFieldNodeChain';
@@ -19,7 +19,7 @@ export const dispatchRemove = <Self extends FieldNodeRecord<Self>>(
   if (refuseDetachedWrite(node)) return;
   if (!enterFieldNodeChain(node)) return;
   try {
-    return arrangeFieldNodeItems(node, { kind: 'remove', index });
+    return settleFieldNodeItems(node, { kind: 'remove', index });
   } catch (error) {
     if (node.rootNode.runtime.batchDepth) throw error;
     captureChainError(node.rootNode.runtime, error);

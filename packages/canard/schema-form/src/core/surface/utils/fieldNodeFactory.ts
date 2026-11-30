@@ -166,6 +166,7 @@ export function fieldNodeFactory(
     committedRuleKeysByTarget: runtimeSeed.committedRuleKeysByTarget,
     isRevisionObserved: runtimeSeed.isRevisionObserved,
     inputRelays: undefined,
+    pendingPublication: undefined,
     misfitPaths: runtimeSeed.misfitPaths ?? new PathKeyedSet(),
     globalStateCounts: new Map(),
     globalState: {},

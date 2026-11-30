@@ -1,5 +1,5 @@
 import type { ArrayOperation, FieldNodeRecord } from '../../../record';
-import { arrangeFieldNodeItems } from '../../../settle';
+import { arrangeFieldNodeItems } from '../../../settle/arrangeFieldNodeItems';
 import { refuseDetachedWrite } from '../report/refuseDetachedWrite';
 import { flushBatchWrites } from './flushBatchWrites';
 

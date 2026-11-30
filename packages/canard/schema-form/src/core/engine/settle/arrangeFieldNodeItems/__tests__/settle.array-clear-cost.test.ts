@@ -3,7 +3,7 @@ import { expect, it, vi } from 'vitest';
 import { createDispatchTree } from '../../../__tests__/fixtures/createDispatchTree';
 import { dispatchClear, dispatchMount } from '../../../write';
 import { countOperationVisits } from '../../__tests__/fixtures/countOperationVisits';
-import { SettlementRecord } from '../../publish/utils/record/SettlementRecord';
+import { SettlementRecord } from '../../utils/modelState/SettlementRecord';
 
 /**
  * Count source removals and publication work during the public clear.

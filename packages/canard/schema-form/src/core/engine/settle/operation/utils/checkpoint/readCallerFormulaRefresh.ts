@@ -1,7 +1,7 @@
 import type { InstanceId } from '../../../types/address';
 import type { SolveResult } from '../../../types/solve';
 import type { WriteStep } from '../../../types/writeStep';
-import { equalWorkingValue } from '../writes/equalWorkingValue';
+import { sameModelValue } from '../../../utils/readings/sameModelValue';
 import { isWithinPath } from '../../../utils/readings/isWithinPath';
 import { readWorkingValue } from '../writes/readWorkingValue';
 
@@ -30,7 +30,7 @@ export function readCallerFormulaRefresh(
       )
     )
       return [];
-    return equalWorkingValue(readWorkingValue(caller, field.path), value)
+    return sameModelValue(readWorkingValue(caller, field.path), value)
       ? []
       : [instance];
   });

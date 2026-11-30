@@ -1,7 +1,7 @@
 import type { FieldNodeRecord } from '../../../../record';
-import { FieldNodeWriteKind, WriteOption } from '../../../../types/value';
-import { runRecordOperation } from '../../../publish';
-import { operation } from '../../../operation';
+import type { WriteOption } from '../../../../types/value';
+import { FieldNodeWriteKind } from '../../../../types/value';
+import { runRecordOperation } from './runRecordOperation';
 
 /**
  * Reset the form from a replacement load snapshot.
@@ -19,6 +19,5 @@ export function settleFieldNodeFormReset<Self extends FieldNodeRecord<Self>>(
     root,
     { kind: 'load', scope: 'formReset', value, option },
     FieldNodeWriteKind.Load,
-    operation,
   );
 }

@@ -1,3 +1,4 @@
+import { writeSettlementFixture as writeFieldNode } from './fixtures/writeSettlementFixture';
 import { describe, expect, it } from 'vitest';
 
 import { createTestValidator } from '@/schema-form/core/__tests__/fixtures/createTestValidator';
@@ -9,7 +10,6 @@ import {
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
 import {
   settleFieldNodeMount as loadFieldNodeAtMount,
-  settleFieldNodeBatch as writeFieldNode,
 } from '../entries';
 import { getGateRegistry } from '../utils/gates/getGateRegistry';
 

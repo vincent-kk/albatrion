@@ -2,8 +2,7 @@ import type { Dictionary } from '@aileron/declare';
 import type { FieldNodeRecord } from '../../../../record';
 import { FieldNodeWriteKind, WriteOption } from '../../../../types/value';
 import { sameValue } from '../../../../utils/compute/sameValue';
-import { runRecordOperation } from '../../../publish';
-import { operation } from '../../../operation';
+import { runRecordOperation } from './runRecordOperation';
 
 /**
  * Replace the form context through the same committed boundary as value writes.
@@ -19,6 +18,5 @@ export function settleFieldNodeContext<Self extends FieldNodeRecord<Self>>(
     root,
     { kind: 'context', context, option: WriteOption.Overwrite },
     FieldNodeWriteKind.Automatic,
-    operation,
   );
 }

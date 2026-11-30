@@ -8,7 +8,7 @@ import {
 
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
 import { arrangeFieldNodeItems } from '../arrangeFieldNodeItems';
-import { settleFieldNodeBatch as writeFieldNode } from '../entries';
+import { writeSettlementFixture as writeFieldNode } from './fixtures/writeSettlementFixture';
 import * as independentDefaults from '../utils/compute/utils/hasIndependentLeafDefaults';
 
 /** Load through the generic path used as the static-first-load oracle. */

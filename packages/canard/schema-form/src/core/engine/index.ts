@@ -60,8 +60,8 @@ export {
   readFieldNodeIsMisfit,
   readFieldNodeMisfits,
   readFieldNodeWatchValues,
-  loadFieldNodeAtMount,
-  resetFieldNodeForm,
+  settleFieldNodeMount as loadFieldNodeAtMount,
+  settleFieldNodeFormReset as resetFieldNodeForm,
 } from './settle';
 export { ValidationMode, FieldNodeState } from './types/state';
 export { WriteOption } from './types/value';

@@ -2,9 +2,8 @@ import { isArray } from '@winglet/common-utils/filter';
 import type { ArrayOperation, FieldNodeRecord } from '../../../../record';
 import { FieldNodeWriteKind, WriteOption } from '../../../../types/value';
 import { readRecordWriteTarget } from './readRecordWriteTarget';
-import { runRecordOperation } from '../../../publish';
-import { readArrayLength } from '../../../utils/structure/readArrayLength';
-import { operation } from '../../../operation';
+import { runRecordOperation } from './runRecordOperation';
+import { readArrayLength } from '../../../publish';
 
 /**
  * Apply one array action through the mounted settlement boundary.
@@ -32,7 +31,6 @@ export function settleFieldNodeItems<Self extends FieldNodeRecord<Self>>(
       option: WriteOption.Overwrite,
     },
     FieldNodeWriteKind.CallerReplace,
-    operation,
   );
   if (outcome.kind !== 'settled') return;
   if (returnsLength) return readArrayLength(node);

@@ -1,3 +1,4 @@
+import type { Publication } from './publication';
 import type { Dictionary, Fn } from '@aileron/declare';
 
 import type {
@@ -252,6 +253,8 @@ export interface FieldNodeRuntime<Self> extends FieldNodeRootRuntimeState {
   batchHasArrayOperation?: true;
   /** Last relayed input output value per node, consumed by the first synchronous settlement. */
   inputRelays?: FieldNodeInputRelay<Self>[];
+  /** First captured public readings and accumulated changes in an open batch. */
+  pendingPublication?: Publication<Self>;
   /** Number of active nested `visitSubtree` walks on this tree. */
   visitDepth?: number;
   /** Entry whose write opened the batch held open until the outermost walk ends. */

@@ -8,7 +8,7 @@ import type { WriteStep } from '../../../types/writeStep';
 import { boundSuppliedInput } from '../budget/boundSuppliedInput';
 import { collectSuppliedPaths } from '../budget/collectSuppliedPaths';
 import { ensureWriteAncestors } from './ensureWriteAncestors';
-import { equalWorkingValue } from './equalWorkingValue';
+import { sameModelValue as equalWorkingValue } from '../../../utils/readings/sameModelValue';
 import { fillProtectedValue } from '../../../utils/loadProtection/fillProtectedValue';
 import { installRawSource } from '../../../utils/sources/installRawSource';
 import { isLoadScope } from '../../../utils/loadProtection/isLoadScope';

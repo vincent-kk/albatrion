@@ -1,6 +1,6 @@
 import type { FieldNodeRecord } from '../../../../record';
 import { readFieldNodeGuard } from '../../../../validation';
-import { SettlementRecord } from './SettlementRecord';
+import { SettlementRecord } from '../../../utils/modelState/SettlementRecord';
 import { createSettlementState } from '../../../operation';
 
 /**

@@ -2,7 +2,7 @@
 
 ## Requirements
 
-[계산 모델의 Settlement](../../assets/MODEL.md#modelsettlement)는 유도와 반응의 순서 및 체크포인트를 정합니다. 조작은 현재 작업 상태에 값을 설치하고 결과를 확정에 넘깁니다. 범위와 계보는 한 호출의 수명을 갖습니다.
+[계산 모델의 Settlement](../../assets/MODEL.md#settlement)는 유도와 반응의 순서 및 체크포인트를 정합니다. 조작은 현재 작업 상태에 값을 설치하고 결과를 확정에 넘깁니다. 범위와 계보는 한 호출의 수명을 갖습니다.
 
 ## API Contracts
 

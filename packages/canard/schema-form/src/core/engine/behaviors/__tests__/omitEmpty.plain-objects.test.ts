@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
 import { blueprint } from '../../blueprint';
-import { loadFieldNodeAtMount } from '../../settle';
+import { settleFieldNodeMount as loadFieldNodeAtMount } from '../../settle';
 import { WriteOption } from '../../types/value';
 import { isOmittedEmpty } from '../utils/options/isOmittedEmpty';
 

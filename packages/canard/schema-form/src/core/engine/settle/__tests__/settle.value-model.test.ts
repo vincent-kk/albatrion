@@ -1,3 +1,4 @@
+import { writeSettlementFixture as writeFieldNode } from './fixtures/writeSettlementFixture';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -9,7 +10,6 @@ import { createTestTree } from '../../__tests__/fixtures/createTestTree';
 import {
   settleFieldNodeMount as loadFieldNodeAtMount,
   settleFieldNodeSubtreeReset as resetFieldNodeSubtree,
-  settleFieldNodeBatch as writeFieldNode,
 } from '../entries';
 import { collectRetainedSlotSources } from './fixtures/collectRetainedSlotSources';
 import { readInactiveValuesAt } from './fixtures/readInactiveValuesAt';

@@ -1,5 +1,5 @@
 import type { FieldNodeRecord } from '../../../../record';
-import { SettlementRecord } from './SettlementRecord';
+import { SettlementRecord } from '../../../utils/modelState/SettlementRecord';
 import { createRecordSettlement } from './createRecordSettlement';
 
 /**

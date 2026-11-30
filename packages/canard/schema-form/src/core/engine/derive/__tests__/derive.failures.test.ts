@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { PlainNode } from '@/schema-form/core/engine/__tests__/fixtures/createPlainNode';
 import { createTestTree } from '@/schema-form/core/engine/__tests__/fixtures/createTestTree';
-import { loadFieldNodeAtMount } from '@/schema-form/core/engine/settle';
+import { settleFieldNodeMount as loadFieldNodeAtMount } from '@/schema-form/core/engine/settle';
 import { WriteOption } from '@/schema-form/core/engine/types/value';
 
 import { evaluateDeriveRound } from '../evaluateDeriveRound';

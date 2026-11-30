@@ -1,7 +1,6 @@
-import type { ReadFormState } from '../../../types/formState';
-import { SettlementRecord } from './SettlementRecord';
-import { snapshotSettlement } from '../../../operation';
-import { syncRecordInteraction } from './syncRecordInteraction';
+import type { ReadFormState } from '../../types/formState';
+import { SettlementRecord } from '../../utils/modelState/SettlementRecord';
+import { snapshotSettlement } from '../../operation/utils/checkpoint/snapshotSettlement';
 
 /**
  * Read the mounted root's complete semantic state, separate from delivery and validation.
@@ -16,6 +15,5 @@ export const readFormState: ReadFormState = (root) => {
     ...settlement.state,
     memory: new Map(settlement.state.memory),
   };
-  syncRecordInteraction(root.rootNode, state);
   return snapshotSettlement(state);
 };

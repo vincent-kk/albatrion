@@ -2,8 +2,9 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { createTestTree } from '@/schema-form/core/engine/__tests__/fixtures/createTestTree';
 import { blueprint } from '@/schema-form/core/engine/blueprint';
-import { loadFieldNodeAtMount } from '@/schema-form/core/engine/settle';
-import { writeFieldNode } from '@/schema-form/core/engine/settle';
+import { settleFieldNodeMount as loadFieldNodeAtMount } from '@/schema-form/core/engine/settle';
+import { writeSettlementFixture as writeFieldNode } from '../../settle/__tests__/fixtures/writeSettlementFixture';
+
 import {
   FieldNodeWriteKind,
   WriteOption,

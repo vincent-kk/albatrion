@@ -5,11 +5,10 @@ import {
 import {
   FieldNodeEventType,
   accumulateGlobalStateDeltas,
-  patchFieldNodeInteractionState,
   publishGlobalStateDeltas,
 } from '../../../record';
 import type { FieldNodeRecord } from '../../../record';
-import { assertFieldNodeWritable } from '../../../settle';
+import { assertFieldNodeWritable, settleFieldNodeInteraction } from '../../../settle';
 import type { NodeStateFlags } from '../../../types/state';
 import { scheduleFieldNodeRevealDrop } from '../../../validation';
 import { closeNonSettleEntry } from '../chain/closeNonSettleEntry';
@@ -34,7 +33,7 @@ export const dispatchSetState = <Self extends FieldNodeRecord<Self>>(
   if (refuseListenerFeedback(runtime)) return;
   advanceFieldNodeRevealSequence(node);
   const previous = node.__state__;
-  patchFieldNodeInteractionState(node, state);
+  settleFieldNodeInteraction(node, state);
   if (previous === node.__state__) return;
   const deltas = new Map<string, number>();
   accumulateGlobalStateDeltas(deltas, previous, node.__state__, state);

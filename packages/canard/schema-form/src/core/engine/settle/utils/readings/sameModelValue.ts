@@ -2,12 +2,12 @@ import { isArray, isPlainObject } from '@winglet/common-utils/filter';
 import { hasOwnProperty } from '@winglet/common-utils/lib';
 
 /**
- * Compare acyclic input and the working reading, treating opaque leaves as references.
- * @param left - Published reading with earlier writes of the step applied
- * @param right - Proposed raw value or merged contents
- * @returns Whether the write would leave every working reading unchanged
+ * Compare model values by content and opaque values by their identity.
+ * @param left - Reading or raw input for the first endpoint
+ * @param right - Reading or raw input for the second endpoint
+ * @returns Whether both values contain the same data
  */
-export function equalWorkingValue(left: unknown, right: unknown): boolean {
+export function sameModelValue(left: unknown, right: unknown): boolean {
   const pending: [unknown, unknown][] = [[left, right]];
   for (const [before, after] of pending) {
     if (before === after || (Number.isNaN(before) && Number.isNaN(after)))

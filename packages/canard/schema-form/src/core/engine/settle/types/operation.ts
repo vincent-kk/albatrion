@@ -21,8 +21,6 @@ export type SettlementInput =
       readonly kind: 'write';
       /** Mode, target, raw input and originating call. */
       readonly write: CallerWrite;
-      /** Physical entries of a composed caller layer, installed before one Solve. */
-      readonly composed?: readonly CallerWrite[];
     }
   | {
       /** Evaluate a caller updater once against the presently readable local value. */

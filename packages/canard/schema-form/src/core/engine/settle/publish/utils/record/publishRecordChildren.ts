@@ -2,7 +2,7 @@ import type { Dictionary } from '@aileron/declare';
 
 import { captureFieldNodeChange } from '../../../../record';
 import type { FieldNodeRecord } from '../../../../record';
-import type { SettlementContext } from '../../../types/settlement';
+import type { Publication } from '../../../../record';
 
 /**
  * Reuse a published child collection when it still denotes the same records.
@@ -13,7 +13,7 @@ import type { SettlementContext } from '../../../types/settlement';
 export function publishRecordChildren<Self extends FieldNodeRecord<Self>>(
   node: Self,
   members: readonly Self[],
-  context: SettlementContext<Self>,
+  context: Publication<Self>,
 ): void {
   const { children, __childrenByName__: previous } = node;
   if (!children) return;

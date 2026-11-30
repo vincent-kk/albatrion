@@ -5,7 +5,7 @@ import { FormErrorCode } from '../../../../../errors';
 import type { PendingFormErrorRecord } from '../../../../../errors';
 import type { FieldNodeRecord } from '../../../record';
 import { indexFieldNodeWarning } from '../../../record';
-import { sameValueZero } from '../../../utils/compute/sameValueZero';
+import { publishSettlementEvents, sameModelValue } from '../../../settle';
 import {
   prepareFieldNodeValidation,
   scheduleFieldNodeRevealDrop,
@@ -57,6 +57,8 @@ export const exitFieldNodeChain = <Self extends FieldNodeRecord<Self>>(
     } catch (error) {
       captureChainError(runtime, error);
     }
+    publishSettlementEvents(root);
+    runtime.inputRelays = undefined;
     runDeliveryWaves(root);
     flushQueuedEvents(
       resolveFieldNodeChainRoot(root, passed),
@@ -124,7 +126,7 @@ export const exitFieldNodeChain = <Self extends FieldNodeRecord<Self>>(
       }
       guardRecords.clear();
     }
-    const changed = !sameValueZero(
+    const changed = !sameModelValue(
       runtime.chainInitialOutputValue,
       root.__outputValue__,
     );

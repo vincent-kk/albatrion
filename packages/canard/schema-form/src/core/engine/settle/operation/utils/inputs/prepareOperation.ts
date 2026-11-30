@@ -9,7 +9,6 @@ import { boundSuppliedInput } from '../budget/boundSuppliedInput';
 import { callerWrite } from '../../../utils/writes/callerWrite';
 import { isModelValue } from '../../../utils/readings/isModelValue';
 import { isWithinPath } from '../../../utils/readings/isWithinPath';
-import { operationOptions } from '../../../publish';
 import { planArrayWrites } from '../arrays/planArrayWrites';
 import { readPathValue } from '../../../utils/readings/readPathValue';
 import { resolveWritePath } from '../writes/resolveWritePath';
@@ -24,7 +23,7 @@ export function prepareOperation(
   state: SettlementState,
   input: SettlementInput,
 ): PreparedOperation {
-  const option = operationOptions(input);
+  const option = input.kind === 'write' ? input.write.origin.option : input.option;
   const published = state.diagnostic ?? state.baseline;
   const read = (path: FieldPath) => readPathValue(published.output, path);
   const context =
@@ -43,7 +42,7 @@ export function prepareOperation(
     writes: [],
   };
   if (input.kind === 'write')
-    return { ...plan, writes: input.composed ?? [input.write] };
+    return { ...plan, writes: [input.write] };
   if (input.kind === 'context') return plan;
   if (input.kind === 'array')
     return {

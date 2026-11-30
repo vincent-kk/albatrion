@@ -7,7 +7,7 @@ import {
 } from '@/schema-form/core/engine/types/value';
 
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
-import { settleFieldNodeBatch as writeFieldNode } from '../entries';
+import { writeSettlementFixture as writeFieldNode } from './fixtures/writeSettlementFixture';
 import { readFieldNodeIsMisfit } from '../utils/detached/readFieldNodeIsMisfit';
 import {
   hasRetainedSlotOwnSource,

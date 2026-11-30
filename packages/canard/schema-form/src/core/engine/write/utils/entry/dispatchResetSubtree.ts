@@ -1,5 +1,5 @@
 import type { FieldNodeRecord } from '../../../record';
-import { resetFieldNodeSubtree } from '../../../settle';
+import { settleFieldNodeSubtreeReset } from '../../../settle';
 import { WriteOption } from '../../../types/value';
 import { captureChainError } from '../chain/captureChainError';
 import { enterFieldNodeChain } from '../chain/enterFieldNodeChain';
@@ -22,7 +22,7 @@ export const dispatchResetSubtree = <Self extends FieldNodeRecord<Self>>(
   const runtime = node.rootNode.runtime;
   (runtime.validationTargets ??= new Set()).add(node);
   try {
-    resetFieldNodeSubtree(node, option);
+    settleFieldNodeSubtreeReset(node, option);
   } catch (error) {
     captureChainError(runtime, error);
   } finally {

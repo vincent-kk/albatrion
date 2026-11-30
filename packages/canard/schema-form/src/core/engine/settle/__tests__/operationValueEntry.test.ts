@@ -2,7 +2,7 @@ import { expect, it, vi } from 'vitest';
 
 import { createDispatchTree } from '../../__tests__/fixtures/createDispatchTree';
 import { dispatchMount, dispatchSetValue } from '../../write';
-import { readFormState } from '../publish/utils/record/readFormState';
+import { readFormState } from './fixtures/readFormState';
 import * as settlement from '../utils/settlement/finishSettlement';
 
 it('passes the local value to an updater and drops an equal published write', () => {

@@ -1,39 +1,33 @@
-import type { FieldNodeRecord, SettlementScratch } from '../../../../record';
-import type { FieldNodeWriteKind, WriteOption } from '../../../../types/value';
-import type { SettlementContext } from '../../../types/settlement';
+import type { FieldNodeRecord, Publication } from '../../../../record';
+import type { FieldNodeWriteKind } from '../../../../types/value';
 
 /**
- * Open only the publication and delivery workspace for an operation.
- * @param target - Caller target on the mounted public tree
- * @param kind - Input origin for warnings and delivery
- * @param option - Original call options
- * @param scratch - Reserved containers shared with the edge
- * @returns No gate or legacy derivation registration is opened by delivery
+ * Capture only the facts observed at the publication boundary.
+ * @param target - Public record at the input address.
+ * @param kind - Transport attributed to writes in this member.
+ * @returns An empty publication workspace and the pre-operation public endpoint.
  */
 export function createRecordDelivery<Self extends FieldNodeRecord<Self>>(
   target: Self,
   kind: FieldNodeWriteKind,
-  option: WriteOption,
-  scratch: SettlementScratch<Self>,
-): SettlementContext<Self> {
+): Publication<Self> {
   const root = target.rootNode;
   return {
-    ...scratch,
     root,
     target,
     kind,
-    option,
     previousOutputValue: root.__outputValue__,
     previousContext: root.runtime.context,
-    source: undefined,
-    writeOrigins: undefined,
-    hasGates: false,
-    virtualReferenceIndex: null,
-    isAutomaticWriteSuppressed: false,
-    pendingExitScratch: scratch,
-    isInTransition: false,
-    isAutomatic: false,
-    hasAutomaticChanged: false,
-    registrationEpoch: 0,
+    pathChanges: [],
+    changedNodes: new Set(),
+    enteredNodes: new Set(),
+    exitedNodes: new Set(),
+    stateDirtyNodes: new Set(),
+    selectedDeclarationIds: new Map(),
+    changedSource: new Set(),
+    sourceKinds: new Map(),
+    shapeDirtyPaths: new Set(),
+    loadScopes: new Set(),
+    refreshPaths: new Set(),
   };
 }

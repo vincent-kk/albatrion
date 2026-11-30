@@ -8,7 +8,7 @@ import {
   dispatchMount,
   dispatchSetValue,
 } from '../../write';
-import { readFormState } from '../publish/utils/record/readFormState';
+import { readFormState } from './fixtures/readFormState';
 
 it('compares generated context replacements through the mounted entry and in a batch', () => {
   const totals = {

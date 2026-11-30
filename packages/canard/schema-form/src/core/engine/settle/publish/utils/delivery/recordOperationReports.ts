@@ -6,8 +6,8 @@ import {
 
 import type { FieldNodeRecord, SettlementFailureCause } from '../../../../record';
 import type { SettlementOutcome } from '../../../types/operation';
-import type { SettlementContext } from '../../../types/settlement';
-import { recordSettlementFailure } from '../../../utils/errors/recordSettlementFailure';
+import type { Publication } from '../../../../record';
+import { appendPublicationFailure } from './appendPublicationFailure';
 
 /**
  * Preserve the operation's scoped failure reports through the public error chain.
@@ -15,7 +15,7 @@ import { recordSettlementFailure } from '../../../utils/errors/recordSettlementF
  * @param reports - Ordered failures and refused callback writes
  */
 export function recordOperationReports<Self extends FieldNodeRecord<Self>>(
-  context: SettlementContext<Self>,
+  context: Publication<Self>,
   reports: Extract<SettlementOutcome, { kind: 'settled' }>['reports'],
 ): void {
   const { runtime } = context.root;
@@ -73,6 +73,6 @@ export function recordOperationReports<Self extends FieldNodeRecord<Self>>(
             ? 'sharedConflict'
             : 'expression';
     }
-    recordSettlementFailure(context, error, cause, String(index));
+    appendPublicationFailure(context, error, cause, String(index));
   }
 }

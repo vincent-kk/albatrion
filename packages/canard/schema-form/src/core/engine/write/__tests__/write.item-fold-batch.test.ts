@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 
 import { createItemFoldTree } from '../../__tests__/fixtures/createItemFoldTree';
-import { loadFieldNodeAtMount } from '../../settle';
+import { settleFieldNodeMount as loadFieldNodeAtMount } from '../../settle';
 import { WriteOption } from '../../types/value';
 import { markBatchArrayOperation } from '../utils/chain/markBatchArrayOperation';
 

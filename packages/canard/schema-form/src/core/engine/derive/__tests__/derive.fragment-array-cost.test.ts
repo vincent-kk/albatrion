@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
-import { loadFieldNodeAtMount } from '../../settle';
+import { settleFieldNodeMount as loadFieldNodeAtMount } from '../../settle';
 import { WriteOption } from '../../types/value';
 import { evaluateDeriveRound } from '../evaluateDeriveRound';
 import { evaluateResetInteraction } from '../utils/evaluate/evaluateResetInteraction';

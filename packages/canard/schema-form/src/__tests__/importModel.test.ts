@@ -139,6 +139,56 @@ function readImports(file: string): { specifier: string; line: number }[] {
   return imports;
 }
 
+it('keeps the published settlement path independent of retired settlement modules', () => {
+  const engine = join(sourceRoot, 'core/engine');
+  const settle = join(engine, 'settle');
+  const implementation = ['entries', 'operation', 'solve', 'react', 'commit', 'publish'];
+  const foundations = [
+    'loadProtection',
+    'modelState',
+    'readings',
+    'sources',
+    'writes',
+  ].map((topic) => join(settle, 'utils', topic));
+  const contracts = join(settle, 'types');
+  const retiredContracts = new Set(['settlement.ts', 'slots.ts', 'writeRange.ts']);
+  const owners = implementation.map((name) => join(settle, name));
+  const retired = (file: string) => {
+    if (isWithin(file, join(engine, 'derive'))) return true;
+    if (!isWithin(file, settle)) return false;
+    if (file === join(settle, 'index.ts')) return false;
+    if (file === join(settle, 'utils', 'collectIfGateReadNames.ts')) return false;
+    if (isWithin(file, contracts)) return retiredContracts.has(basename(file));
+    return ![...owners, ...foundations].some((owner) => isWithin(file, owner));
+  };
+  const violations: string[] = [];
+  for (const owner of owners) {
+    for (const file of walkFiles(owner)) {
+      if (!/\.tsx?$/.test(file) || file.split(sep).includes('__tests__')) continue;
+      for (const { specifier, line } of readImports(file)) {
+        const target = resolveImport(specifier, file);
+        if (!target) continue;
+        const connectsOperationAndPublish =
+          (owner === join(settle, 'operation') && isWithin(target, join(settle, 'publish'))) ||
+          (owner === join(settle, 'publish') && isWithin(target, join(settle, 'operation')));
+        if (retired(target) || connectsOperationAndPublish)
+          violations.push(`${relative(sourceRoot, file)}:${line} -> ${relative(sourceRoot, target)}`);
+      }
+    }
+  }
+  const entry = join(sourceRoot, 'index.ts');
+  const reachable = new Set([entry]);
+  for (const file of reachable) {
+    if (!/\.tsx?$/.test(file)) continue;
+    if (retired(file)) violations.push(`Public entry reaches ${relative(sourceRoot, file)}`);
+    for (const { specifier } of readImports(file)) {
+      const target = resolveImport(specifier, file);
+      if (target && isWithin(target, sourceRoot)) reachable.add(target);
+    }
+  }
+  expect(violations).toEqual([]);
+}, 60000);
+
 /**
  * Classifies one resolved edge under the U, D and S1 rules.
  * @param importer - Absolute source file path inside src.

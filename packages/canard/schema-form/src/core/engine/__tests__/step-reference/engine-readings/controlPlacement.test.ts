@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 
-import { loadFieldNodeAtMount } from '../../../settle';
+import { settleFieldNodeMount as loadFieldNodeAtMount } from '../../../settle';
 import { WriteOption } from '../../../types/value';
 import { createTestTree } from '../../fixtures/createTestTree';
 import { defaultPlacements } from '../defaultPlacements';

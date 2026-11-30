@@ -1,8 +1,10 @@
 import type { Fn } from '@aileron/declare';
 
 import type { FieldNodeRecord } from '../../../record';
+import { publishSettlementEvents } from '../../../settle';
 import { captureChainError } from '../chain/captureChainError';
 import { enterFieldNodeChain } from '../chain/enterFieldNodeChain';
+import { exitFailedFieldNodeChain } from '../chain/exitFailedFieldNodeChain';
 import { exitFieldNodeChain } from '../chain/exitFieldNodeChain';
 import { resolveFieldNodeChainRoot } from '../chain/resolveFieldNodeChainRoot';
 
@@ -32,7 +34,11 @@ export const dispatchBatch = <Self extends FieldNodeRecord<Self>>(
     const activeRoot = resolveFieldNodeChainRoot(node.rootNode);
     const activeRuntime = activeRoot.runtime;
     activeRuntime.batchDepth = (activeRuntime.batchDepth ?? 1) - 1;
-    if (!activeRuntime.batchDepth) activeRuntime.inputRelays = undefined;
+    try {
+      if (!activeRuntime.batchDepth) publishSettlementEvents(activeRoot);
+    } catch (error) {
+      exitFailedFieldNodeChain(node, error);
+    }
     exitFieldNodeChain(node);
   }
 };

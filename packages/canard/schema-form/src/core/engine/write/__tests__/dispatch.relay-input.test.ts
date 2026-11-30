@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { createDispatchTree } from '@/schema-form/core/engine/__tests__/fixtures/createDispatchTree';
 import { FieldNodeEventType } from '@/schema-form/core/engine/record';
-import { arrangeFieldNodeItems } from '@/schema-form/core/engine/settle';
+import { settleFieldNodeItems as arrangeFieldNodeItems } from '@/schema-form/core/engine/settle';
 import { WriteOption } from '@/schema-form/core/engine/types/value';
 
 import { adoptFieldNodeChain } from '../utils/chain/adoptFieldNodeChain';

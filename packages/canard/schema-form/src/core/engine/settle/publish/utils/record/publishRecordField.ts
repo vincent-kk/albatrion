@@ -4,7 +4,7 @@ import { mergeEffectiveSchema } from '../../../../blueprint';
 import { captureFieldNodeChange } from '../../../../record';
 import type { FieldNodeRecord } from '../../../../record';
 import { sameValue } from '../../../../utils/compute/sameValue';
-import type { SettlementContext } from '../../../types/settlement';
+import type { Publication } from '../../../../record';
 import type { SettlementState } from '../../../types/settlementState';
 import type { FieldReading } from '../../../types/solvedState';
 import { readInstalledSource } from '../../../utils/sources/readInstalledSource';
@@ -20,7 +20,7 @@ export function publishRecordField<Self extends FieldNodeRecord<Self>>(
   node: Self,
   field: FieldReading,
   state: SettlementState,
-  context: SettlementContext<Self>,
+  context: Publication<Self>,
 ): void {
   const ids = field.selectedDeclarationIds ?? [];
   const schema = mergeEffectiveSchema(node.blueprintNode, ids, {
@@ -67,14 +67,12 @@ export function publishRecordField<Self extends FieldNodeRecord<Self>>(
     node.source = value;
     node.extras = extras;
     context.changedSource.add(node.path);
+    if (node === context.target) context.sourceKinds.set(node.path, context.kind);
   }
   if (node.behavior.type === 'array' && node.behavior.strategy === 'branch') {
     const count =
       source?.array?.length ?? (isArray(field.value) ? field.value.length : 0);
-    if (count !== node.__itemCount__) {
-      context.arrayCounts.set(node, node.__itemCount__);
-      node.__itemCount__ = count;
-    }
+    node.__itemCount__ = count;
   }
   if (node.__deliveryChanges__ || context.changedSource.has(node.path))
     context.changedNodes.add(node);

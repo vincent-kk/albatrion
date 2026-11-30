@@ -1,3 +1,4 @@
+import { writeSettlementFixture as writeFieldNode } from './fixtures/writeSettlementFixture';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -8,7 +9,6 @@ import {
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
 import {
   settleFieldNodeMount as loadFieldNodeAtMount,
-  settleFieldNodeBatch as writeFieldNode,
 } from '../entries';
 
 describe('settle descendant rebirth regression', () => {

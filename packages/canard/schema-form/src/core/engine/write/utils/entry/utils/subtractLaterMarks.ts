@@ -1,8 +1,9 @@
 import { isArray } from '@winglet/common-utils/filter';
 
 import type { FieldNodeRecord, FieldNodeRuntime } from '../../../../record';
-import { mergeMarkedValue, readWriteCoverage } from '../../../../settle';
-import type { WriteRange } from '../../../../settle';
+import { mergeMarkedValue } from '../../../../settle/utils/input/mergeMarkedValue';
+import { readWriteCoverage } from '../../../../settle/utils/write/readWriteCoverage';
+import type { WriteRange } from '../../../../settle/types/writeRange';
 
 type BatchWrite<Self extends FieldNodeRecord<Self>> = NonNullable<
   FieldNodeRuntime<Self>['batchWrites']

@@ -1,3 +1,4 @@
+import { writeSettlementFixture as writeFieldNode } from './fixtures/writeSettlementFixture';
 import { afterEach, expect, it, vi } from 'vitest';
 
 import { DeriveConvergenceTargets } from '@/schema-form/core/engine/blueprint';
@@ -10,7 +11,6 @@ import { createTestTree } from '../../__tests__/fixtures/createTestTree';
 import { engineModes } from '../../utils/cache/engineModes';
 import {
   settleFieldNodeMount as loadFieldNodeAtMount,
-  settleFieldNodeBatch as writeFieldNode,
 } from '../entries';
 import { runDeriveConvergenceCase } from './fixtures/runDeriveConvergenceCase';
 

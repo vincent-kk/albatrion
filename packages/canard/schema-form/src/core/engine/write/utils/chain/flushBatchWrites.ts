@@ -1,11 +1,9 @@
 import { find } from '../../../navigation';
 import type { FieldNodeRecord } from '../../../record';
-import {
-  composeBatchValue,
-  isMergeWrite,
-  settleFieldNodeBatch,
-} from '../../../settle';
-import type { WriteRange } from '../../../settle';
+import { composeBatchValue } from '../../../settle/utils/input/composeBatchValue';
+import { isMergeWrite } from '../../../settle/utils/input/isMergeWrite';
+import { writeFieldNode as settleFieldNodeBatch } from '../../../settle/utils/write/writeFieldNode';
+import type { WriteRange } from '../../../settle/types/writeRange';
 import { FieldNodeWriteKind } from '../../../types/value';
 import { WriteOption } from '../../../types/value';
 import { captureChainError } from './captureChainError';
@@ -48,8 +46,7 @@ export const flushBatchWrites = <Self extends FieldNodeRecord<Self>>(
           write.option,
           write.source,
           undefined,
-          write.virtualTargets,
-          markRanges,
+
         );
       }
       return;
@@ -79,8 +76,7 @@ export const flushBatchWrites = <Self extends FieldNodeRecord<Self>>(
       option,
       source,
       ranges,
-      single ? writes[0].virtualTargets : undefined,
-      single ? markRanges : undefined,
+
     );
   } catch (error) {
     captureChainError(runtime, error);

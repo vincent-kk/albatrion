@@ -1,8 +1,8 @@
 import type { FieldNodeRecord } from '../../../../record';
-import { FieldNodeWriteKind, WriteOption } from '../../../../types/value';
+import type { WriteOption } from '../../../../types/value';
+import { FieldNodeWriteKind } from '../../../../types/value';
 import { readRecordWriteTarget } from './readRecordWriteTarget';
-import { runRecordOperation } from '../../../publish';
-import { operation } from '../../../operation';
+import { runRecordOperation } from './runRecordOperation';
 
 /**
  * Reset a live subtree from the aligned load snapshot.
@@ -18,6 +18,5 @@ export function settleFieldNodeSubtreeReset<Self extends FieldNodeRecord<Self>>(
     node,
     { kind: 'reset', target: readRecordWriteTarget(node.path), option },
     FieldNodeWriteKind.Load,
-    operation,
   );
 }

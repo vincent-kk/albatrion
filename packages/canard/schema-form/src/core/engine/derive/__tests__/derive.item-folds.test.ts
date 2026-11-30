@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { createItemFoldTree } from '../../__tests__/fixtures/createItemFoldTree';
 import { getItemEntries } from '../../blueprint';
-import { loadFieldNodeAtMount } from '../../settle';
+import { settleFieldNodeMount as loadFieldNodeAtMount } from '../../settle';
 import { WriteOption } from '../../types/value';
 import { getDeriveRuleTable } from '../utils/rules/getDeriveRuleTable';
 

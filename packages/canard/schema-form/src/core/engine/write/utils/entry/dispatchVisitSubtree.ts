@@ -3,7 +3,9 @@ import type { Fn } from '@aileron/declare';
 import { visitFieldNodes } from '../../../navigation';
 import { advanceFieldNodeRevealSequence } from '../../../record';
 import type { FieldNodeRecord } from '../../../record';
+import { publishSettlementEvents } from '../../../settle';
 import { captureChainError } from '../chain/captureChainError';
+import { exitFailedFieldNodeChain } from '../chain/exitFailedFieldNodeChain';
 import { exitFieldNodeChain } from '../chain/exitFieldNodeChain';
 import { resolveFieldNodeChainRoot } from '../chain/resolveFieldNodeChainRoot';
 
@@ -43,7 +45,11 @@ export const dispatchVisitSubtree = <Self extends FieldNodeRecord<Self>>(
     if (entry !== undefined) {
       activeRuntime.visitBatchEntry = undefined;
       activeRuntime.batchDepth = (activeRuntime.batchDepth ?? 1) - 1;
-      if (!activeRuntime.batchDepth) activeRuntime.inputRelays = undefined;
+      try {
+        if (!activeRuntime.batchDepth) publishSettlementEvents(activeRoot);
+      } catch (error) {
+        exitFailedFieldNodeChain(entry, error);
+      }
       exitFieldNodeChain(entry);
     }
   }

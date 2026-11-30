@@ -1,3 +1,4 @@
+import { writeSettlementFixture as writeFieldNode } from './fixtures/writeSettlementFixture';
 import { describe, expect, it, vi } from 'vitest';
 
 import {
@@ -9,7 +10,6 @@ import { createTestTree } from '../../__tests__/fixtures/createTestTree';
 import {
   settleFieldNodeMount as loadFieldNodeAtMount,
   settleFieldNodeFormReset as resetFieldNodeForm,
-  settleFieldNodeBatch as writeFieldNode,
 } from '../entries';
 import {
   hasRetainedSlotOwnSource,

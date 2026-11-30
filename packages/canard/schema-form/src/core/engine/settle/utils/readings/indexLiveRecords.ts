@@ -1,4 +1,4 @@
-import type { FieldNodeRecord } from '../../../../record';
+import type { FieldNodeRecord } from '../../../record';
 
 /**
  * Index public records by current address while binding a settlement to a mounted tree.

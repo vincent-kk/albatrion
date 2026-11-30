@@ -1,5 +1,5 @@
 import type { FieldNodeRecord } from '../../../record';
-import { resetFieldNodeForm } from '../../../settle';
+import { settleFieldNodeFormReset } from '../../../settle';
 import { WriteOption } from '../../../types/value';
 import { settleFieldNodeValidation } from '../../../validation';
 import { captureChainError } from '../chain/captureChainError';
@@ -39,7 +39,7 @@ export const dispatchResetForm = <Self extends FieldNodeRecord<Self>>(
     (root.runtime.validationTargets ??= new Set()).add(root);
   try {
     clearFieldNodeFormErrors(root);
-    resetFieldNodeForm(root, value, option);
+    settleFieldNodeFormReset(root, value, option);
   } catch (error) {
     captureChainError(root.runtime, error);
   } finally {
