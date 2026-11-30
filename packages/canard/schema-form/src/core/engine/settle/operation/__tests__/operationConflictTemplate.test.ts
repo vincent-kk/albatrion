@@ -13,8 +13,14 @@ it('reports a conflict with the static template of a shared scalar field', () =>
     type: 'object',
     properties: { enabled: { type: 'boolean' } },
     allOf: [
-      { controls: { active: './enabled' }, properties: { shared: { type: 'number' } } },
-      { controls: { active: './enabled' }, properties: { shared: { type: 'string' } } },
+      {
+        controls: { active: './enabled' },
+        properties: { shared: { type: 'number' } },
+      },
+      {
+        controls: { active: './enabled' },
+        properties: { shared: { type: 'string' } },
+      },
     ],
   };
   const analysis = blueprint(schema);
@@ -26,11 +32,19 @@ it('reports a conflict with the static template of a shared scalar field', () =>
   const initial = step(schema, undefined, { kind: 'load', value });
   compareSettlementReading(
     state,
-    operation(state, { kind: 'load', scope: 'mount', value, option: WriteOption.None }),
+    operation(state, {
+      kind: 'load',
+      scope: 'mount',
+      value,
+      option: WriteOption.None,
+    }),
     initial,
   );
 
-  const reference = step(schema, initial.state, { path: '/enabled', value: true });
+  const reference = step(schema, initial.state, {
+    path: '/enabled',
+    value: true,
+  });
   const actual = operation(state, {
     kind: 'write',
     write: callerWrite({ path: ['enabled'] }, true, WriteOption.None),
@@ -40,7 +54,9 @@ it('reports a conflict with the static template of a shared scalar field', () =>
   const field = [...state.baseline.fields.values()].find(
     ({ context }) => context.dataPath === '/shared',
   );
-  const template = analysis.root.childEntries.find(({ name }) => name === 'shared')?.node;
+  const template = analysis.root.childEntries.find(
+    ({ name }) => name === 'shared',
+  )?.node;
   expect(template?.schemaType).toBe('number');
   expect(field?.template).toBe(template?.id);
 });

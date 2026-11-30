@@ -6,7 +6,9 @@ import { transientAlternatives } from '../../../__tests__/step-reference/fixture
 import { step } from '../../../__tests__/step-reference/step';
 
 it('publishes the selected container without reporting its retained other-kind input as a misfit', () => {
-  const form = transientAlternatives.find(({ container }) => container === '/value');
+  const form = transientAlternatives.find(
+    ({ container }) => container === '/value',
+  );
   if (!form) throw Error('Expected the mixed container witness');
   const { schema, initial } = form;
   const { root, reports, thrownErrors } = startSceneRun({ schema }, initial);

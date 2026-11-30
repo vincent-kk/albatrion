@@ -38,7 +38,8 @@ export function readSplitContainerLayout(
 }
 
 /** Whether this template declares named children in its source. */
-const declaresNames = (node: BlueprintNode): boolean => node.childEntries.length > 0;
+const declaresNames = (node: BlueprintNode): boolean =>
+  node.childEntries.length > 0;
 
 /** Whether this template gives array positions their own bindings. */
 const declaresPositions = (node: BlueprintNode): boolean =>

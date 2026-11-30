@@ -1,7 +1,10 @@
 import { expect, it } from 'vitest';
 
 import { step } from '../../../__tests__/step-reference/step';
-import type { Settlement, State } from '../../../__tests__/step-reference/types';
+import type {
+  Settlement,
+  State,
+} from '../../../__tests__/step-reference/types';
 import { blueprint } from '../../../blueprint';
 import { compareSettlementReading } from '../../__tests__/fixtures/compareSettlementReading';
 import { operationInput } from '../../__tests__/fixtures/operationInput';
@@ -22,8 +25,14 @@ it('retires the installed extent when an array-only field receives a wrong-kind 
   let referenceState: State | undefined;
   for (const command of commands) {
     const reference = step(schema, referenceState, command);
-    compareSettlementReading(state, operation(state, operationInput(command)), reference);
-    expect(state.sources.get('')?.array?.length).toBe(reference.state.sources.itemCount);
+    compareSettlementReading(
+      state,
+      operation(state, operationInput(command)),
+      reference,
+    );
+    expect(state.sources.get('')?.array?.length).toBe(
+      reference.state.sources.itemCount,
+    );
     referenceState = reference.state;
   }
 });
@@ -35,7 +44,9 @@ it('installs named input alongside the separate positions of a container alterna
     allOf: [
       {
         controls: { active: '!./numeric' },
-        properties: { value: { type: 'object', properties: { '0': { type: 'string' } } } },
+        properties: {
+          value: { type: 'object', properties: { '0': { type: 'string' } } },
+        },
       },
       {
         controls: { active: './numeric' },

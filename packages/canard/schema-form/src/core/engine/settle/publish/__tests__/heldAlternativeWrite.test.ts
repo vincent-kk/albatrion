@@ -35,7 +35,11 @@ it('keeps a held write addressed to the same lifetime until that lifetime retire
   const warning = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
   try {
     held.setValue('8');
-    reference = step(schema, reference.state, { kind: 'setHeld', instance, value: '8' });
+    reference = step(schema, reference.state, {
+      kind: 'setHeld',
+      instance,
+      value: '8',
+    });
     expect(root.outputValue).toEqual(reference.readings.get('')?.output);
     expect(warning).not.toHaveBeenCalledWith(
       FormWarningCode.DetachedNodeWrite,
@@ -47,7 +51,11 @@ it('keeps a held write addressed to the same lifetime until that lifetime retire
     reference = step(schema, reference.state, { path: '/open', value: false });
     expect(root.outputValue).toEqual(reference.readings.get('')?.output);
     held.setValue('9');
-    reference = step(schema, reference.state, { kind: 'setHeld', instance, value: '9' });
+    reference = step(schema, reference.state, {
+      kind: 'setHeld',
+      instance,
+      value: '9',
+    });
     expect(root.outputValue).toEqual(reference.readings.get('')?.output);
     expect(warning).toHaveBeenCalledExactlyOnceWith(
       FormWarningCode.DetachedNodeWrite,
