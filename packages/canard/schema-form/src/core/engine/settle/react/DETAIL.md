@@ -6,7 +6,7 @@
 
 ## API Contracts
 
-`SelectDefault`는 `SolvedView`, `SolvedBaseline`, 작업의 기본값 표식, 진입 시 배열 슬롯, 선택적인 `LoadProtection`을 받아 표식과 차감 신원을 갖춘 기본값 `Write` 한 건 또는 부재를 반환합니다.
+`SelectDefault`는 `SolvedView`, `SolvedBaseline`, 작업의 기본값 표식, 진입 시 설치된 배열 위치, 선택적인 `LoadProtection`을 받아 표식과 차감 신원을 갖춘 기본값 `Write` 한 건 또는 부재를 반환합니다. 설치 여부는 배열 슬롯과 위치의 결합으로 판단합니다. 선택된 폴드 슬롯을 대신 쓰면 이미 설치된 빈 위치도 다른 폴드가 들어올 때 기본값을 받습니다.
 
 `CollectInjects`는 직전 층의 `SolvedBaseline`과 현재 `SolvedView`를 받아 `InjectLayer`를 반환합니다. 정착은 층의 발화 목록을 먼저 차감하고 격리된 입력으로 핸들러를 실행합니다. 반환된 `InjectReturns`에는 병합 순서의 모든 정의된 쓰기와 평가 결과가 담깁니다.
 
