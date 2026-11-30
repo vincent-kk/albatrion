@@ -24,7 +24,7 @@
 
 ### operation-virtual-return — 가상 그룹에 대한 핸들러 반환
 
-호출자나 핸들러가 가상 그룹 주소에 구성원 수와 길이가 같은 배열도 undefined도 아닌 값을 쓰면 `INVALID_VIRTUAL_NODE_VALUES`를 던지고 아무것도 확정하지 않습니다. 참조 해석기의 읽기를 따르며, 주소를 찾지 못한 반환의 `INJECT_TARGET_MISSING`과 다릅니다. 확정하지 않으므로 호출 전 상태가 그대로 남습니다.
+가상 그룹 주소에 구성원 수와 길이가 같은 배열도 undefined도 아닌 값을 쓰면 `applyStepWrite`가 `INVALID_VIRTUAL_NODE_VALUES`를 던집니다. 호출자의 쓰기이면 그 쓰기 전체가 거부되어 아무것도 확정하지 않고 호출 전 상태가 그대로 남습니다. 핸들러가 반환한 쓰기이면 그 쓰기 하나만 거부됩니다. `applyFiringWrites`는 그 오류를 잡아 같은 발화의 나머지 쓰기를 설치하고 오류를 층에 돌려주며, 층은 그 발화의 평가 오류로 남겨 실패한 반응과 같은 경로로 보고합니다. 그래서 층의 다른 쓰기는 진행되고, 정착은 확정되며, 폼은 `writeShape` 원인으로 저하됩니다. 주소를 찾지 못한 반환의 `INJECT_TARGET_MISSING`이 발화의 반환 전체를 버리는 것과 다릅니다. 모양이 틀린 값은 주소가 아니라 값의 잘못이므로 같은 반환의 다른 항목까지 버릴 근거가 없습니다.
 
 ### operation-refused-callback-writes — 콜백 안 공개 쓰기의 거절
 
