@@ -10,7 +10,7 @@ export interface FailureTracker {
     schemaPath: string,
     targetInstance?: number,
   ): void;
-  /** Read the latest remaining failure of each authored occurrence. */
+  /** Read the latest remaining failure of each ordinary or target-scoped evaluation. */
   reports(): Pick<Result, 'failures'>;
 }
 
@@ -28,7 +28,12 @@ export function createFailureTracker(): FailureTracker {
         targetInstance,
       ]);
       failures.delete(key);
-      failures.set(key, failure);
+      failures.set(
+        key,
+        targetInstance === undefined
+          ? failure
+          : { ...failure, target: targetInstance },
+      );
     },
     clearFailure(
       instance: number,
@@ -38,13 +43,7 @@ export function createFailureTracker(): FailureTracker {
       failures.delete(JSON.stringify([instance, schemaPath, targetInstance]));
     },
     reports(): Pick<Result, 'failures'> {
-      const latest = new Map<string, DeclarationFailure>();
-      for (const failure of failures.values())
-        latest.set(
-          JSON.stringify([failure.instance, failure.schemaPath]),
-          failure,
-        );
-      const ordered = [...latest.values()].sort(
+      const ordered = [...failures.values()].sort(
         (a, b) =>
           a.declaration - b.declaration ||
           a.path.localeCompare(b.path) ||

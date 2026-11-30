@@ -55,14 +55,10 @@ export const expectReferenceFailures = (
   expect(occurrences(alternate), label + ' reference schedule targets').toEqual(
     occurrences(forward),
   );
-  const actualReports = [
-    ...new Map(
-      actual.map(([path, declaration]) => [
-        JSON.stringify([path, declaration]),
-        [path, declaration],
-      ]),
-    ).values(),
-  ];
+  const actualReports = actual.map(([path, declaration]) => [
+    path,
+    declaration,
+  ]);
   const published = reports.map(({ path, schemaPath }) => [path, schemaPath]);
   expect(
     reverse?.reports.map(({ path, schemaPath }) => [path, schemaPath]),

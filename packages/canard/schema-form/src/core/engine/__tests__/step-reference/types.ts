@@ -60,6 +60,8 @@ export interface Expression {
       run: () => Value,
       schemaPath: string,
       hostClimb: number,
+      firstInput: number,
+      pastLastInput: number,
     ) => Value,
   ) => Value;
 }
@@ -394,6 +396,8 @@ export interface Call extends Member {
 export type DeclarationFailure = Member & {
   /** Expression or handler location in the authored schema. */
   schemaPath: string;
+  /** Target lifetime when the clause read its raw input separately. */
+  target?: number;
 } & (
     | {
         /** Phase that threw while evaluating the declaration. */

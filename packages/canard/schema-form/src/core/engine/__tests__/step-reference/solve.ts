@@ -301,17 +301,21 @@ export function solve(
     try {
       branch = condition.run(
         inputs.slice(0, condition.paths.length),
-        (run, schemaPath, hostClimb) => {
+        (run, schemaPath, hostClimb, firstInput, pastLastInput) => {
           let host = target;
           for (let step = 0; step < hostClimb && host.parent; step++)
             host = host.parent;
+          let rawTarget: number | undefined;
+          for (let input = firstInput; input < pastLastInput; input++) {
+            const field = rule.rawConditionInputs.get(input);
+            if (field) {
+              rawTarget = field.slot.instance;
+              break;
+            }
+          }
           try {
             const value = run();
-            context.clearFailure?.(
-              host.slot.instance,
-              schemaPath,
-              target.slot.instance,
-            );
+            context.clearFailure?.(host.slot.instance, schemaPath, rawTarget);
             return value;
           } catch (cause) {
             context.recordFailure?.(
@@ -323,7 +327,7 @@ export function solve(
                 schemaPath,
                 cause,
               },
-              target.slot.instance,
+              rawTarget,
             );
             throw cause;
           }

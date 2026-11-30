@@ -42,7 +42,7 @@ export function conjoinConditions(
           return false;
         const run = () => clause.expression.run(values.slice(offset, end));
         const value = evaluate
-          ? evaluate(run, clause.schemaPath, depth - clause.depth)
+          ? evaluate(run, clause.schemaPath, depth - clause.depth, offset, end)
           : run();
         return (
           value !== undefined && Boolean(value) !== (clause.isNegated ?? false)

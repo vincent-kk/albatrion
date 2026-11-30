@@ -27,7 +27,7 @@ export const runReferenceLayout = (
   const raw = clone(state.sources);
   let nextInstance = state.nextInstance;
   const tracker = createFailureTracker();
-  const failures = new Map<string, DeclarationFailure & { target?: number }>();
+  const failures = new Map<string, DeclarationFailure>();
   const solution = solveOccurrenceLayout(
     facts.template,
     raw,

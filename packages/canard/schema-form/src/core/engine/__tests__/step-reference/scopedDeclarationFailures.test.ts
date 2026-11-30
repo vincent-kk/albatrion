@@ -3,7 +3,7 @@ import { expect, it } from 'vitest';
 import { step } from './step';
 import type { Schema } from './types';
 
-it('keeps a failed self-typing gate when a different target succeeds', () => {
+it('keeps the raw-target and ordinary failures of a self-typing gate', () => {
   const schema: Schema = {
     properties: {
       p: { type: ['string', 'number'] },
@@ -34,13 +34,19 @@ it('keeps a failed self-typing gate when a different target succeeds', () => {
     },
   });
   expect(changed.readings.get('/p')?.output).toBe('2');
-  expect(changed.failures).toEqual([
-    expect.objectContaining({
-      path: '',
-      schemaPath: '#/allOf/0/controls/active',
-      cause: new Error('raw text'),
-    }),
-  ]);
+  const failure = {
+    path: '',
+    schemaPath: '#/allOf/0/controls/active',
+    cause: new Error('raw text'),
+  };
+  const target = changed.readings.get('/p')?.instance;
+  expect(target).toBeDefined();
+  const failures = changed.failures ?? [];
+  expect(failures).toHaveLength(2);
+  for (const report of failures) expect(report).toMatchObject(failure);
+  expect(new Set(failures.map((report) => report.target))).toEqual(
+    new Set([undefined, target]),
+  );
   const recovered = step(schema, changed.state, {
     kind: 'context',
     value: { permit: () => true },

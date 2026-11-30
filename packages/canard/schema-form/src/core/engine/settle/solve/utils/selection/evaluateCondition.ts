@@ -90,7 +90,14 @@ export const evaluateCondition = (
       error: new SchemaFormError(
         code,
         `Gate evaluation failed at ${gate.schemaPath}`,
-        { cause, path: occurrence.host, schemaPath: gate.schemaPath },
+        {
+          cause,
+          path: occurrence.host,
+          schemaPath: gate.schemaPath,
+          ...(occurrence.rawTarget !== undefined && {
+            targetPath: occurrence.rawTarget,
+          }),
+        },
       ),
     };
   }
