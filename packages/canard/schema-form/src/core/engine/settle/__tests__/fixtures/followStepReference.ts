@@ -4,9 +4,16 @@ import { isPlainObject } from '@winglet/common-utils/filter';
 
 import { OutsideReferenceError } from '../../../__tests__/step-reference/OutsideReferenceError';
 import { step } from '../../../__tests__/step-reference/step';
-import type { Schema, State } from '../../../__tests__/step-reference/types';
+import type {
+  Result,
+  Schema,
+  State,
+  Switches,
+} from '../../../__tests__/step-reference/types';
 import type { BlueprintSchema } from '../../../blueprint';
 import * as entry from '../../operation';
+import type { SettlementOutcome } from '../../types/operation';
+import type { SettlementState } from '../../types/settlementState';
 import { compareSettlementReading } from './compareSettlementReading';
 import { referenceOperationOf } from './referenceOperationOf';
 
@@ -29,9 +36,19 @@ export interface StepReferenceFollower {
  * reports and kept sources. Differences are held until `check` so that a step that catches errors cannot hide them.
  * A form or operation outside the reference's subset ends the replay and is named by `outside`.
  * @param schema - Authored record schema of the one tree whose operations are followed
+ * @param compare - Comparison of one settled operation with the reference's result; all published readings by default
+ * @param switches - Reference settings the form needs, such as the condition provider for `if` schemas
  * @returns The follower; call `restore` when the tree's history ends
  */
-export function followStepReference(schema: BlueprintSchema): StepReferenceFollower {
+export function followStepReference(
+  schema: BlueprintSchema,
+  compare: (
+    state: SettlementState,
+    actual: SettlementOutcome,
+    reference: Result,
+  ) => void = compareSettlementReading,
+  switches: Switches = {},
+): StepReferenceFollower {
   if (!isPlainObject<Schema>(schema))
     throw Error('Reference comparison requires an authored record');
   const run = entry.operation;
@@ -39,22 +56,28 @@ export function followStepReference(schema: BlueprintSchema): StepReferenceFollo
   let prior: State | undefined;
   let compared = 0;
   let outside: string | undefined;
-  const spy = vi.spyOn(entry, 'operation').mockImplementation((state, input, services) => {
-    const operation = referenceOperationOf(input, state);
-    const outcome = run(state, input, services);
-    if (outside !== undefined || operation === undefined || outcome.kind !== 'settled')
+  const spy = vi
+    .spyOn(entry, 'operation')
+    .mockImplementation((state, input, services) => {
+      const operation = referenceOperationOf(input, state);
+      const outcome = run(state, input, services);
+      if (
+        outside !== undefined ||
+        operation === undefined ||
+        outcome.kind !== 'settled'
+      )
+        return outcome;
+      try {
+        const reference = step(schema, prior, operation, switches);
+        prior = reference.state;
+        compared++;
+        compare(state, outcome, reference);
+      } catch (error) {
+        if (error instanceof OutsideReferenceError) outside = error.keyword;
+        else failures.push(error);
+      }
       return outcome;
-    try {
-      const reference = step(schema, prior, operation);
-      prior = reference.state;
-      compared++;
-      compareSettlementReading(state, outcome, reference);
-    } catch (error) {
-      if (error instanceof OutsideReferenceError) outside = error.keyword;
-      else failures.push(error);
-    }
-    return outcome;
-  });
+    });
   return {
     check() {
       const first = failures[0];

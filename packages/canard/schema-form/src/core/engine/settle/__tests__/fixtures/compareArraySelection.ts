@@ -11,9 +11,9 @@ import type { FormErrorCode } from '@/schema-form/errors';
 import type { PlainNode } from '../../../__tests__/fixtures/createPlainNode';
 import { createTestTree } from '../../../__tests__/fixtures/createTestTree';
 import { followStepReference } from './followStepReference';
-import { pinPresentReadings } from './pinPresentReadings';
 import { observeArraySelection } from './observeArraySelection';
 import { observeDetachedReads } from './observeDetachedReads';
+import { pinPresentReadings } from './pinPresentReadings';
 
 /**
  * Run public writes on one tree and compare every settled operation with the model's reference on the same form

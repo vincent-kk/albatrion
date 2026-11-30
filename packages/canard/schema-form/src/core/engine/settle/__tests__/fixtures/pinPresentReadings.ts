@@ -1,5 +1,4 @@
 import { createHash } from 'node:crypto';
-
 import { expect } from 'vitest';
 
 /** Serialized size above which a pinned history is kept as its digest instead of its text. */
@@ -34,8 +33,14 @@ function encode(_key: string, value: unknown): unknown {
   if (value === undefined) return '[undefined]';
   if (typeof value === 'number' && !Number.isFinite(value)) return `[${value}]`;
   if (Object.is(value, -0)) return '[-0]';
-  if (typeof value === 'function' || typeof value === 'symbol') return `[${typeof value}]`;
-  if (value instanceof Error) return { error: value.name, message: value.message, code: Reflect.get(value, 'code') };
+  if (typeof value === 'function' || typeof value === 'symbol')
+    return `[${typeof value}]`;
+  if (value instanceof Error)
+    return {
+      error: value.name,
+      message: value.message,
+      code: Reflect.get(value, 'code'),
+    };
   if (value instanceof Map) return { map: [...value] };
   if (value instanceof Set) return { set: [...value] };
   return value;

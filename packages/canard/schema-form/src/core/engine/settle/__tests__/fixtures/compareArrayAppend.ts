@@ -11,8 +11,8 @@ import { createDispatchTree } from '../../../__tests__/fixtures/createDispatchTr
 import type { DispatchTestNode } from '../../../__tests__/fixtures/createDispatchTree';
 import { defaultsOf } from './defaultsOf';
 import { followStepReference } from './followStepReference';
-import { pinPresentReadings } from './pinPresentReadings';
 import { observeArraySelection } from './observeArraySelection';
+import { pinPresentReadings } from './pinPresentReadings';
 import { slotsOf } from './slotsOf';
 
 /** One public write; every operation it settles is replayed on the model's reference. */

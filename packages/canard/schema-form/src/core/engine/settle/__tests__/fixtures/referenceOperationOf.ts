@@ -26,7 +26,13 @@ export function referenceOperationOf(
         ? { automatic: 'on' as const }
         : {};
   if (input.kind === 'load')
-    return { kind: 'load', value: input.value, context: input.context, ...flags };
+    return {
+      kind: 'load',
+      value: input.value,
+      context: input.context,
+      ...(state.disableAutomaticWrites ? { disableAutomaticWrites: true } : {}),
+      ...flags,
+    };
   if (input.kind === 'context')
     return { kind: 'context', value: input.context, ...flags };
   const target = input.kind === 'write' ? input.write.target : input.target;
@@ -52,11 +58,23 @@ export function referenceOperationOf(
   }
   const edit = input.operation;
   if (edit.kind === 'update')
-    return { kind: 'updateItem', path, index: edit.index, value: edit.value, ...flags };
+    return {
+      kind: 'updateItem',
+      path,
+      index: edit.index,
+      value: edit.value,
+      ...flags,
+    };
   if (edit.kind === 'push')
     return { kind: 'push', path, value: edit.value, ...flags };
   if (edit.kind === 'insert')
-    return { kind: 'insert', path, index: edit.index, value: edit.value, ...flags };
+    return {
+      kind: 'insert',
+      path,
+      index: edit.index,
+      value: edit.value,
+      ...flags,
+    };
   if (edit.kind === 'remove')
     return { kind: 'remove', path, index: edit.index, ...flags };
   return { kind: edit.kind, path, ...flags };
@@ -68,7 +86,10 @@ export function referenceOperationOf(
  * @param state - Engine state whose last commit holds the live lifetimes
  * @returns The JSON pointer, or undefined for a lifetime that is no longer live
  */
-function addressOf(target: WriteTarget, state: SettlementState): string | undefined {
+function addressOf(
+  target: WriteTarget,
+  state: SettlementState,
+): string | undefined {
   if ('segments' in target) return joinPointer([...target.segments]);
   if ('path' in target) return joinPointer(target.path.map(String));
   return state.baseline.fields.get(target.instance)?.context.dataPath;
