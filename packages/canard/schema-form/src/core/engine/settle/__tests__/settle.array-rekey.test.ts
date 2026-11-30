@@ -94,29 +94,30 @@ describe('array path movement', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
-        a: { type: ['string', 'boolean'] },
-        items: {
-          type: 'array',
-          default: ['filled'],
-          items: { type: 'string' },
+        a: {
+          type: 'number',
+          controls: {
+            injectTo: (value: unknown) =>
+              typeof value === 'number' ? { '': value + 1 } : undefined,
+          },
         },
+        items: { type: 'array', items: { type: 'string' } },
       },
-      allOf: [
-        {
-          controls: { active: './a === "0"' },
-          properties: { a: { type: 'boolean' } },
-        },
-        {
-          controls: { active: './a !== "0"' },
-          properties: { a: { type: 'string' } },
-        },
-      ],
     });
+    writeSettlementFixture(
+      root,
+      { items: ['spent'] },
+      FieldNodeWriteKind.CallerReplace,
+      WriteOption.Overwrite,
+    );
+    const host = root.__childrenByName__!.items;
+    const removedKey = host.children![0].__itemKey__;
+    expect(settleFieldNodeItems(host, { kind: 'pop' })).toBe('spent');
     let caught: unknown;
     try {
       writeSettlementFixture(
-        root,
-        { a: 0 },
+        root.__childrenByName__!.a,
+        0,
         FieldNodeWriteKind.CallerReplace,
         WriteOption.Overwrite,
       );
@@ -127,12 +128,13 @@ describe('array path movement', () => {
     if (!(caught instanceof SchemaFormError))
       throw new Error('Missing budget failure');
     expect(caught.code).toBe('SCHEMA_FORM_ERROR.BUDGET_EXCEEDED');
-    const host = root.__childrenByName__!.items;
+    expect(root.__childrenByName__!.a.__value__).toBe(0);
     const spent = host.__nextItemKey__;
     expect(spent).toBeGreaterThan(0);
     root.runtime.disableAutomaticWrites = true;
     settleFieldNodeItems(host, { kind: 'push', value: 'caller' });
     expect(host.children![0].__itemKey__).toBe(spent);
+    expect(host.children![0].__itemKey__).not.toBe(removedKey);
     expect(host.__nextItemKey__).toBeGreaterThan(spent);
   });
 });

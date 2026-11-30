@@ -21,7 +21,13 @@ describe('array integration runtime stores', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
-        a: { type: ['string', 'boolean'] },
+        a: {
+          type: 'number',
+          controls: {
+            injectTo: (value: unknown) =>
+              typeof value === 'number' ? { '': value + 1 } : undefined,
+          },
+        },
         list: {
           type: 'array',
           items: {
@@ -30,16 +36,6 @@ describe('array integration runtime stores', () => {
           },
         },
       },
-      allOf: [
-        {
-          controls: { active: './a === "0"' },
-          properties: { a: { type: 'boolean' } },
-        },
-        {
-          controls: { active: './a !== "0"' },
-          properties: { a: { type: 'string' } },
-        },
-      ],
     });
     let caught: unknown;
     try {
@@ -58,11 +54,11 @@ describe('array integration runtime stores', () => {
     expect(caught.details.errors).toEqual([
       expect.objectContaining({
         code: 'SCHEMA_FORM_ERROR.INJECT_TARGET_MISSING',
-        details: expect.objectContaining({ sourcePath: '/list/1' }),
+        details: expect.objectContaining({ sourcePath: '/list/0' }),
       }),
       expect.objectContaining({
         code: 'SCHEMA_FORM_ERROR.INJECT_TARGET_MISSING',
-        details: expect.objectContaining({ sourcePath: '/list/0' }),
+        details: expect.objectContaining({ sourcePath: '/list/1' }),
       }),
       expect.objectContaining({ code: 'SCHEMA_FORM_ERROR.BUDGET_EXCEEDED' }),
     ]);
