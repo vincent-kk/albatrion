@@ -40,6 +40,7 @@ import { isModelData } from './utils/operation/isModelData';
 import { keepDefaultMark } from './utils/operation/keepDefaultMark';
 import { prepareComposedWrites } from './utils/operation/prepareComposedWrites';
 import { prepareOperation } from './utils/operation/prepareOperation';
+import { readBudgetParticipants } from './utils/operation/readBudgetParticipants';
 import { readDetachedOutcome } from './utils/operation/readDetachedOutcome';
 import { readInputAddress } from './utils/operation/readInputAddress';
 import { readRecordWriteTarget } from './utils/operation/readRecordWriteTarget';
@@ -388,6 +389,7 @@ export function settle(
       }
     | undefined;
   let budget: BudgetFailure | undefined;
+  let budgetPhase: 'solve' | 'default' | 'inject' | 'materialize' = 'solve';
   let diagnostic:
     | Extract<CommitInput, { kind: 'firstSolveFailed' }>['diagnostic']
     | undefined;
@@ -423,6 +425,7 @@ export function settle(
     recordEvaluations(failures, result.evaluations);
     if (result.kind === 'budget') {
       budget = result.failure;
+      if (budget.kind === 'lineage') budgetPhase = 'materialize';
       diagnostic = result.diagnostic;
       break;
     }
@@ -464,7 +467,10 @@ export function settle(
       );
       if (writes.length > 0) {
         budget = chargeLineage(lineage, [origin.rule]);
-        if (budget) break;
+        if (budget) {
+          budgetPhase = 'default';
+          break;
+        }
         staged.flush((slot, source) => sources.set(slot, source));
         const charged = lineage.get(origin.rule.instance);
         if (charged)
@@ -496,7 +502,10 @@ export function settle(
     }
     const layer = collectInjects(seen, current);
     budget = chargeLineage(lineage, layer.firings);
-    if (budget) break;
+    if (budget) {
+      budgetPhase = 'inject';
+      break;
+    }
     const returned = layer.collectWrites(
       (invoke) => runGuardedCallback(state, invoke),
       (writes, rule, refusal) =>
@@ -567,7 +576,16 @@ export function settle(
     kind: 'declaration',
     evaluation,
   }));
-  if (budget) reports.push({ kind: 'budget', failure: budget });
+  if (budget)
+    reports.push({
+      kind: 'budget',
+      failure: budget,
+      phase: budgetPhase,
+      participants: readBudgetParticipants(
+        budget,
+        diagnostic ?? current ?? baseline,
+      ),
+    });
   if (recursivePath !== undefined)
     reports.push({
       kind: 'recursiveShape',

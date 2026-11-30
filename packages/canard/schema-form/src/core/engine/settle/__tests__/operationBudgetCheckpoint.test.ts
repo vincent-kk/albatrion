@@ -1,0 +1,119 @@
+import { expect, it } from 'vitest';
+
+import { step } from '../../__tests__/step-reference/step';
+import type { Settlement, State } from '../../__tests__/step-reference/types';
+import { blueprint } from '../../blueprint';
+import { settle } from '../settle';
+import { createSettlementState } from '../utils/operation/createSettlementState';
+import { snapshotSettlement } from '../utils/operation/snapshotSettlement';
+import { compareSettlementReading } from './fixtures/compareSettlementReading';
+import { operationInput } from './fixtures/operationInput';
+
+it('reports the refused array lifetime before rollback and calls only the first fifty handlers', () => {
+  const calls: unknown[] = [];
+  const schema = {
+    type: 'object',
+    properties: {
+      arr: {
+        type: 'array',
+        items: {
+          type: 'number',
+          controls: {
+            injectTo: (value: unknown) => {
+              calls.push(value);
+              if (typeof value !== 'number') return undefined;
+              return {
+                '/arr': Array.from({ length: value + 2 }, (_, index) => index),
+              };
+            },
+          },
+        },
+      },
+    },
+  };
+  const analysis = blueprint(schema);
+  const options = { disableAutomaticWrites: false, unsetOnInactive: false };
+  const state = createSettlementState(analysis, options);
+  const checkpoint = createSettlementState(analysis, options);
+  const load: Settlement = { kind: 'load', value: { arr: [] } };
+  let reference = step(schema, undefined, load);
+  const write: Settlement = { path: '/arr', value: [0] };
+  compareSettlementReading(
+    state,
+    settle(state, operationInput(load)),
+    reference,
+  );
+  expect(calls.splice(0)).toEqual([]);
+  reference = step(schema, reference.state, write);
+  const expectedCalls = calls.splice(0);
+  const failed = settle(state, operationInput(write));
+  compareSettlementReading(state, failed, reference);
+  expect(calls.splice(0)).toEqual(expectedCalls);
+  expect(expectedCalls).toHaveLength(50);
+  expect(failed).toMatchObject({
+    checkpoint: 'firstSolved',
+    published: { output: { arr: [0] } },
+    reports: [
+      {
+        kind: 'budget',
+        phase: reference.error?.kind,
+        participants: [
+          {
+            path: reference.error?.members[0].path,
+            schemaPath: '#/properties/arr/items/controls/injectTo',
+          },
+        ],
+      },
+    ],
+  });
+  expect(reference.error?.members.map(({ path }) => path)).toEqual(['/arr/50']);
+
+  settle(checkpoint, operationInput(load));
+  settle(checkpoint, operationInput({ ...write, automatic: 'off' }));
+  expect(snapshotSettlement(state)).toEqual(snapshotSettlement(checkpoint));
+  const replay = operationInput({ path: '/arr', value: [] });
+  expect(settle(state, replay)).toEqual(settle(checkpoint, replay));
+});
+
+it('discards a default mark when its later reaction fails the budget', () => {
+  const schema = {
+    type: 'object',
+    properties: {
+      open: { type: 'boolean' },
+      once: {
+        type: 'number',
+        default: 1,
+        controls: {
+          active: '../open',
+          injectTo: (value: unknown) =>
+            typeof value === 'number' ? { '/once': value + 1 } : undefined,
+        },
+      },
+    },
+  };
+  const state = createSettlementState(blueprint(schema), {
+    disableAutomaticWrites: false,
+    unsetOnInactive: false,
+  });
+  let reference: State | undefined;
+  const operations: Settlement[] = [
+    { kind: 'load', value: { open: false } },
+    { path: '/open', value: true },
+    { path: '/open', value: false },
+  ];
+  for (const operation of operations) {
+    const expected = step(schema, reference, operation);
+    const actual = settle(state, operationInput(operation));
+    compareSettlementReading(state, actual, expected);
+    if (expected.error) {
+      expect(actual).toMatchObject({ checkpoint: 'firstSolved' });
+      expect(
+        [...state.memory.values()].some(
+          ({ hasTakenDefault }) => hasTakenDefault === true,
+        ),
+      ).toBe(false);
+      expect(expected.state.memory.marks.size).toBe(0);
+    }
+    reference = expected.state;
+  }
+});

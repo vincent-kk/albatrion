@@ -91,7 +91,7 @@ export function publishRecordOutcome<Self extends FieldNodeRecord<Self>>(
     for (const path of delivery.changedSource)
       delivery.dependencyOwnerPaths.add(path);
     publishStateKeys(delivery);
-    recordOperationReports(delivery, outcome.published, outcome.reports);
+    recordOperationReports(delivery, outcome.reports);
     publishCommitDelivery(delivery);
   } finally {
     releaseSettlementScratch(scratch);

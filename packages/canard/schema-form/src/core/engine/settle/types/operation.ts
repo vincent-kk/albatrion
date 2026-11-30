@@ -112,6 +112,15 @@ type SettlementReport =
       readonly kind: 'budget';
       /** Declaration, participants or array expansion that exhausted the budget. */
       readonly failure: BudgetFailure;
+      /** Phase in which the attempt was refused. */
+      readonly phase: 'solve' | 'default' | 'inject' | 'materialize';
+      /** Participant names at detection, including occurrences rolled back later. */
+      readonly participants: readonly {
+        /** Canonical data pointer when available from the failed step. */
+        readonly path: string | undefined;
+        /** Authored occurrence distinguished from other rules at the same pointer. */
+        readonly schemaPath: string;
+      }[];
     };
 
 /** One operation's result consumed by the edge, before any delivery or feedback. */

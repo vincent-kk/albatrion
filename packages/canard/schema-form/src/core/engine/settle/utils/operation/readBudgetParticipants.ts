@@ -1,0 +1,30 @@
+import { joinPointer } from '@/schema-form/helpers/jsonPointer';
+
+import type { BudgetFailure } from '../../types/settlementFailure';
+import type { PublishedReadings } from '../../types/solvedState';
+
+/**
+ * Name exhausted declarations at the detection endpoint before rollback.
+ * @param failure - Typed budget exhaustion from the operation or Solve
+ * @param detection - Readings when the budget was exhausted
+ * @returns Authored declaration and data address for each reported participant
+ */
+export function readBudgetParticipants(
+  failure: BudgetFailure,
+  detection: PublishedReadings,
+): readonly {
+  readonly path: string | undefined;
+  readonly schemaPath: string;
+}[] {
+  const members =
+    failure.kind === 'arrayExpansion' ? [failure.formula] : failure.members;
+  return members.map((member) => {
+    const path =
+      ('materializedPath' in member ? member.materializedPath : undefined) ??
+      detection.fields.get(member.instance)?.path;
+    return {
+      path: path && joinPointer(path.map(String)),
+      schemaPath: member.schemaPath,
+    };
+  });
+}
