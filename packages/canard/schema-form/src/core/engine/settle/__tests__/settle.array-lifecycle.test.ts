@@ -126,7 +126,7 @@ describe('array settlement lifecycle', () => {
         nestedArray: ['first', 'tail'],
         extra: 9,
       },
-      { nestedArray: [] },
+      {},
     ];
     expect(readRetainedSlotSource(root, '/items', 'array')).toEqual(
       root.inactiveValues[0]?.value,

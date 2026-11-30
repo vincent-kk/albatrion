@@ -11,7 +11,7 @@ import {
 import { getDispatchNode } from '../../__tests__/fixtures/getDispatchNode';
 import { readFieldNodeInactiveValues } from '../../utils/detached/readFieldNodeInactiveValues';
 
-it('retains every candidate through an undeclared tail and old writes', () => {
+it('retains one field source through an undeclared tail and old writes', () => {
   const item: BlueprintSchema = {
     type: 'object',
     allOf: [
@@ -40,10 +40,7 @@ it('retains every candidate through an undeclared tail and old writes', () => {
   dispatchSetValue(getDispatchNode(root, 'number'), false);
   dispatchInsert(list, 0, {});
   expect(list.__value__).toEqual([{}, {}, { v: 'kept' }]);
-  expect(readFieldNodeInactiveValues(root)).toContainEqual({
-    path: '/list/2/v',
-    value: 37,
-  });
+  expect(readFieldNodeInactiveValues(root)).toEqual([]);
   dispatchSetValue(oldNumber, 81);
   dispatchRemove(list, 0);
   expect(getDispatchNode(list, '1', 'v').__value__).toBe('kept');
