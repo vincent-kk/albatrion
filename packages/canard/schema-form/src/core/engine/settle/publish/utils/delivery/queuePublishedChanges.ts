@@ -1,43 +1,39 @@
 import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
-import { isArray } from '@winglet/common-utils/filter';
 
 import type { Fn, Optional } from '@aileron/declare';
 
 import { BIT_MASK_NONE } from '@/schema-form/constants/bitmask';
-import { INPUT_VALUE_REVISION } from '@/schema-form/constants/externalValueRevision';
-import {
-  JSONPointer as $,
-  resolvePointer,
-} from '@/schema-form/helpers/jsonPointer';
 
 import { getFeatureNodeIndex } from '../../../../blueprint';
 import {
-  DISABLED_BIT_SHIFT,
   FieldNodeEventType,
   FieldNodeRevisionLedger,
-  READ_ONLY_BIT_SHIFT,
-  VISIBLE_BIT_SHIFT,
   advanceFieldNodeRevision,
   canOmitFieldNodePayload,
   clearFieldNodeChanges,
   markFieldNodeEvent,
 } from '../../../../record';
-import type { FieldNodeRecord } from '../../../../record';
-import { FieldNodeWriteKind } from '../../../../types/value';
-import type { Publication } from '../../../../record';
-import { isSameEffectiveSchema } from '../record/isSameEffectiveSchema';
+import type { FieldNodeRecord, Publication } from '../../../../record';
+import { collectWatchAffectedPaths } from '../events/collectWatchAffectedPaths';
+import { markRequiredChanges } from '../events/markRequiredChanges';
+import { queueChildrenEvent } from '../events/queueChildrenEvent';
+import { queueControlledPropertiesEvent } from '../events/queueControlledPropertiesEvent';
+import { queuePathEvent } from '../events/queuePathEvent';
+import { queueRefreshRequest } from '../events/queueRefreshRequest';
+import { queueSchemaEvent } from '../events/queueSchemaEvent';
+import { queueStateEvent } from '../events/queueStateEvent';
+import { queueValueEvent } from '../events/queueValueEvent';
+import { releaseDepartedRecords } from '../events/releaseDepartedRecords';
+import { createWatchDeliveryIndex } from '../readings/createWatchDeliveryIndex';
+import { getWatchDeliveryPaths } from '../readings/getWatchDeliveryPaths';
+import { isSameDeliveryValue } from '../readings/isSameDeliveryValue';
 import { readFieldNodeWatchValues } from '../readings/readFieldNodeWatchValues';
 import { collectGlobalStateDeltas } from './collectGlobalStateDeltas';
-import { createWatchDeliveryIndex } from '../readings/createWatchDeliveryIndex';
-import { getRequiredChildren } from '../readings/getRequiredChildren';
-import { getWatchDeliveryPaths } from '../readings/getWatchDeliveryPaths';
-import { isInPublishedLoad } from './isInPublishedLoad';
-import { isRelayedInput } from '../readings/isRelayedInput';
-import { sameModelValue } from '../../../utils/readings/sameModelValue';
-import { isSameDeliveryValue } from '../readings/isSameDeliveryValue';
 
 /**
- * Mark one committed delivery set and advance its per-bit revision ledgers.
+ * Compare every candidate record of the outer edge between its first and last public reading,
+ * queue one event per changed fact, and advance the per-bit revision ledgers.
+ * Each fact is decided in its own file under `utils/events/`.
  * @param context - Final settlement observations and write origin
  * @returns Nothing; records hold committed baselines and pending deliveries
  */
@@ -48,72 +44,11 @@ export const queuePublishedChanges = <Self extends FieldNodeRecord<Self>>(
   runtime.deliveries ??= new Set();
   const previousTransitions = runtime.revisionTransitions;
   try {
-    const refreshTargets = runtime.refreshTargets;
     const watchIndex = runtime.deliveryWatchIndex;
     const watchNodes = getFeatureNodeIndex(runtime.blueprint).watchNodes;
-    let affectedPaths: Optional<Set<string>>;
-    if (watchIndex?.allNodes.size) {
-      affectedPaths = runtime.deliveryAffectedPaths ?? new Set();
-      for (const node of context.enteredNodes) affectedPaths.add(node.path);
-      for (const node of context.exitedNodes)
-        affectedPaths.add(node.__deliveryPreviousPath__ ?? node.path);
-      for (const change of context.pathChanges) {
-        affectedPaths.add(change.previous);
-        affectedPaths.add(change.current);
-      }
-      // A deleted ancestor's chain was already covered by the surviving descendant.
-      for (const path of affectedPaths) {
-        let ancestor = path;
-        while (ancestor) {
-          ancestor = resolvePointer(ancestor, $.Parent);
-          if (!context.changedSource.has(ancestor))
-            affectedPaths.delete(ancestor);
-        }
-      }
-    }
+    const affectedPaths = collectWatchAffectedPaths(context);
     const candidates = new Set<unknown>();
-    const enteredByParent = new Map<Self, Self[]>();
-    for (const child of context.enteredNodes) {
-      const parent = child.__parent__;
-      if (!parent) continue;
-      const children = enteredByParent.get(parent);
-      if (children) children.push(child);
-      else enteredByParent.set(parent, [child]);
-    }
-    for (const host of context.changedNodes) {
-      if (
-        host.isDetached ||
-        host.blueprintNode.kind !== 'object' ||
-        !host.children
-      )
-        continue;
-      if (
-        host.__isDeliveryInitialized__ &&
-        host.__deliveryPreviousSchema__ === undefined &&
-        !(host.__deliveryChanges__ & FieldNodeEventType.UpdateChildren)
-      )
-        continue;
-      const schema = host.__schema__.schema;
-      const required = typeof schema === 'object' ? schema.required : undefined;
-      const children = getRequiredChildren(
-        host,
-        enteredByParent.get(host) ?? EMPTY_ARRAY,
-      );
-      for (let index = 0; index < children.length; index++) {
-        const child = children[index];
-        if (child.__parent__ !== host || child.blueprintNode.kind === 'virtual')
-          continue;
-        const next = isArray(required) && required.indexOf(child.name) !== -1;
-        if (child.isRequired === next) continue;
-        child.isRequired = next;
-        candidates.add(child);
-        if (child.__isDeliveryInitialized__)
-          markFieldNodeEvent(
-            child,
-            FieldNodeEventType.UpdateControlledProperties,
-          );
-      }
-    }
+    markRequiredChanges(context, candidates);
     candidates.add(context.root);
     for (const change of context.pathChanges) candidates.add(change.node);
     if (watchIndex) {
@@ -197,9 +132,7 @@ export const queuePublishedChanges = <Self extends FieldNodeRecord<Self>>(
         continue;
       }
       const initialized = node.__isDeliveryInitialized__;
-      const changes = node.__deliveryChanges__;
       const previousWatchValues = node.__deliveryWatchValues__ ?? EMPTY_ARRAY;
-      const pendingPayload = node.__pendingDelivery__?.payload;
       const hasWatch = watchNodes.has(node.blueprintNode.id);
       const watched = hasWatch ? readFieldNodeWatchValues(node) : EMPTY_ARRAY;
       if (hasWatch) {
@@ -221,164 +154,15 @@ export const queuePublishedChanges = <Self extends FieldNodeRecord<Self>>(
       const silent = canOmitFieldNodePayload(node);
       mark = silent ? markSilent : markFieldNodeEvent;
       silentMask = BIT_MASK_NONE;
+      queueValueEvent(node, context, mark, silent);
       if (initialized) {
-        if (
-          changes & FieldNodeEventType.UpdateValue &&
-          (!sameModelValue(
-            node.__deliveryPreviousValue__,
-            node.__value__,
-          ) ||
-            !sameModelValue(
-              node.__deliveryPreviousOutputValue__,
-              node.__outputValue__,
-            ))
-        ) {
-          if (
-            (context.sourceKinds.get(node.path) === FieldNodeWriteKind.Input ||
-              (runtime.inputRelays && isRelayedInput(runtime.inputRelays, node.path, isSameDeliveryValue))) &&
-            node.behavior.strategy === 'branch'
-          )
-            node.__pendingRevisionMask__ |= INPUT_VALUE_REVISION;
-          if (silent) mark(node, FieldNodeEventType.UpdateValue);
-          else {
-            const pendingValue =
-              pendingPayload?.[FieldNodeEventType.UpdateValue];
-            const oldValue =
-              pendingValue !== null && typeof pendingValue === 'object'
-                ? Reflect.get(pendingValue, 'previous')
-                : node.behavior.strategy === 'branch'
-                  ? {
-                      value: node.__deliveryPreviousValue__,
-                      outputValue: node.__deliveryPreviousOutputValue__,
-                    }
-                  : node.__deliveryPreviousValue__;
-            const current =
-              node.behavior.strategy === 'branch'
-                ? {
-                    value: node.__value__,
-                    outputValue: node.__outputValue__,
-                  }
-                : node.__value__;
-            const payload = { previous: oldValue, current };
-            const source =
-              context.sourceKinds.get(node.path) ?? context.kind;
-            mark(
-              node,
-              FieldNodeEventType.UpdateValue,
-              process.env.NODE_ENV !== 'production'
-                ? Object.freeze(payload)
-                : payload,
-              { source },
-            );
-          }
-        }
-        if (
-          changes & FieldNodeEventType.UpdatePath &&
-          node.__deliveryPreviousPath__ !== node.path
-        ) {
-          if (silent) mark(node, FieldNodeEventType.UpdatePath);
-          else {
-            const pendingPath = pendingPayload?.[FieldNodeEventType.UpdatePath];
-            const oldPath =
-              pendingPath !== null && typeof pendingPath === 'object'
-                ? Reflect.get(pendingPath, 'previous')
-                : node.__deliveryPreviousPath__;
-            const payload = { previous: oldPath, current: node.path };
-            mark(
-              node,
-              FieldNodeEventType.UpdatePath,
-              process.env.NODE_ENV !== 'production'
-                ? Object.freeze(payload)
-                : payload,
-            );
-          }
-        }
-        if (
-          changes & FieldNodeEventType.UpdateChildren &&
-          !sameChildren(node.__deliveryPreviousChildren__, node.children)
-        )
-          mark(node, FieldNodeEventType.UpdateChildren);
-        if (
-          changes & FieldNodeEventType.UpdateState &&
-          node.__deliveryPreviousState__ !== node.__state__
-        ) {
-          runtime.hasStateChanged = true;
-          if (
-            !(
-              (node.__pendingNonSettleDelivery__?.type ?? BIT_MASK_NONE) &
-              FieldNodeEventType.UpdateState
-            )
-          )
-            mark(node, FieldNodeEventType.UpdateState);
-        }
-        if (
-          (changes & FieldNodeEventType.UpdateControlledProperties &&
-            node.__deliveryPreviousComputedBits__ !==
-              (+node.isActive |
-                (+node.isVisible << VISIBLE_BIT_SHIFT) |
-                (+node.isReadOnly << READ_ONLY_BIT_SHIFT) |
-                (+node.isDisabled << DISABLED_BIT_SHIFT))) ||
-          watchChanged
-        )
-          mark(node, FieldNodeEventType.UpdateControlledProperties);
-        if (
-          changes & FieldNodeEventType.UpdateJsonSchema &&
-          node.__deliveryPreviousSchema__ !== node.__schema__ &&
-          !(
-            node.__deliveryPreviousSchema__ !== undefined &&
-            isSameEffectiveSchema(
-              node.__deliveryPreviousSchema__,
-              node.__schema__,
-            )
-          )
-        ) {
-          if (silent) mark(node, FieldNodeEventType.UpdateJsonSchema);
-          else {
-            const pendingSchema =
-              pendingPayload?.[FieldNodeEventType.UpdateJsonSchema];
-            const oldSchema =
-              pendingSchema !== null && typeof pendingSchema === 'object'
-                ? Reflect.get(pendingSchema, 'previous')
-                : node.__deliveryPreviousSchema__?.schema;
-            const payload = {
-              previous: oldSchema,
-              current: node.__schema__.schema,
-            };
-            mark(
-              node,
-              FieldNodeEventType.UpdateJsonSchema,
-              process.env.NODE_ENV !== 'production'
-                ? Object.freeze(payload)
-                : payload,
-            );
-          }
-        }
-      } else if (context.changedNodes.has(node)) {
-        if (silent) mark(node, FieldNodeEventType.UpdateValue);
-        else {
-          const current =
-            node.behavior.strategy === 'branch'
-              ? { value: node.__value__, outputValue: node.__outputValue__ }
-              : node.__value__;
-          const payload = { previous: undefined, current };
-          const source =
-            context.sourceKinds.get(node.path) ?? context.kind;
-          mark(
-            node,
-            FieldNodeEventType.UpdateValue,
-            process.env.NODE_ENV !== 'production'
-              ? Object.freeze(payload)
-              : payload,
-            { source },
-          );
-        }
+        queuePathEvent(node, mark, silent);
+        queueChildrenEvent(node, mark);
+        queueStateEvent(node, mark);
+        queueControlledPropertiesEvent(node, mark, watchChanged);
+        queueSchemaEvent(node, mark, silent);
       }
-      if (
-        isInPublishedLoad(context, node.path)
-      )
-        mark(node, FieldNodeEventType.RequestRefresh);
-      else if (refreshTargets?.has(node.path))
-        mark(node, FieldNodeEventType.RequestRefresh);
+      queueRefreshRequest(node, context, mark);
       node.__isDeliveryInitialized__ = true;
       if (hasWatch) node.__deliveryWatchValues__ = watched;
       clearFieldNodeChanges(node);
@@ -396,39 +180,7 @@ export const queuePublishedChanges = <Self extends FieldNodeRecord<Self>>(
     }
     globalState.finish();
     runtime.revisionNodes?.clear();
-    const departing: Self[] = [];
-    for (const node of context.exitedNodes) departing.push(node);
-    const seenDeparting = new Set<Self>();
-    while (departing.length) {
-      const node = departing.pop();
-      if (!node || !node.isDetached || seenDeparting.has(node)) continue;
-      seenDeparting.add(node);
-      clearFieldNodeChanges(node);
-      node.__deliveryWatchValues__ = undefined;
-      node.__pendingDelivery__ = undefined;
-      node.__pendingRevisionMask__ = BIT_MASK_NONE;
-      node.__pendingNonSettleDelivery__ = undefined;
-      runtime.deliveryWatchIndex?.remove(node);
-      runtime.deliveries?.delete(node);
-      runtime.revisionNodes?.delete(node);
-      runtime.queuedNonSettleEvents?.delete(node);
-      runtime.validationErrors?.delete(node);
-      runtime.nodeErrors?.delete(node);
-      runtime.formExternalErrorGroups?.delete(node);
-      if (runtime.externalContributions?.has(node))
-        (runtime.pendingExternalErrorNodes ??= new Set()).add(node);
-      runtime.combinedErrors?.delete(node);
-      runtime.validationChangedNodes?.delete(node);
-      runtime.unboundValidationErrors?.delete(node);
-      runtime.unboundExternalErrors?.delete(node);
-      runtime.combinedUnboundErrors?.delete(node);
-      runtime.unboundValidationChangedNodes?.delete(node);
-      runtime.validationTargets?.delete(node);
-      runtime.validationPendingTargets?.delete(node);
-      const children = node.children;
-      for (let index = 0; children && index < children.length; index++)
-        departing.push(children[index]);
-    }
+    releaseDepartedRecords(context);
     runtime.deliveredContext = runtime.context;
     runtime.deliveryAffectedPaths = undefined;
   } finally {
@@ -436,12 +188,3 @@ export const queuePublishedChanges = <Self extends FieldNodeRecord<Self>>(
       runtime.revisionTransitions = previousTransitions;
   }
 };
-
-/** Tell whether the same records remain in the same positions. */
-function sameChildren<Self>(
-  before: readonly Self[] | null | undefined,
-  after: readonly Self[] | null | undefined,
-): boolean {
-  return before === after || (!!before && !!after && before.length === after.length &&
-    before.every((node, index) => node === after[index]));
-}
