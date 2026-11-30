@@ -10,6 +10,8 @@ batchHasArrayOperation은 배열 연산이 있는 배치에서만 true로 기록
 
 레코드·행·런타임은 자기 형 `Self`로 부모·자식·생성 결과를 연결하며 공개 클래스에 역의존하지 않습니다. 실제 칸과 호출형은 [레코드 선언](types/record.ts)과 [행 선언](types/behavior.ts)이 정본입니다.
 
+루트 런타임은 정착의 형식 불투명한 실행 기록과 작성 콜백의 재진입 차단 능력을 보유합니다. 둘은 마운트 수명에 귀속됩니다. 레코드는 정착의 구현 타입을 가져오거나 콜백을 실행하지 않습니다.
+
 종류별 계산은 [behaviors](../behaviors/DETAIL.md), 원본의 선택·복원·커밋은 [settle](../settle/DETAIL.md), 사건 배달과 진입은 [write](../write/DETAIL.md), 공개 수명은 [surface](../../surface/DETAIL.md)가 소유합니다. 이 모듈은 그 구현을 실행하지 않습니다.
 
 ### record-validation-settings — 실행 설정 수명
