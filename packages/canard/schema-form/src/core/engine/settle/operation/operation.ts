@@ -217,7 +217,22 @@ export function operation(
     }
     if (recursiveInputRefusal)
       recursivePath = joinPointer(recursiveInputRefusal.map(String));
-    if (automaticOff || recursivePath !== undefined) break;
+    if (recursivePath !== undefined) break;
+    if (automaticOff) {
+      for (;;) {
+        const pending = selectDefault(
+          current,
+          baseline,
+          marks,
+          installedPositions,
+          load,
+        );
+        if (!pending) break;
+        marks.add(pending.origin.slot);
+        keepDefaultMark(memory, pending.origin.rule.instance);
+      }
+      break;
+    }
     writes = [];
     const step: WriteStep = {
       blueprint: state.blueprint,

@@ -6,6 +6,7 @@ import { step } from '../../__tests__/step-reference/step';
 import type { TraceEvent } from '../../__tests__/step-reference/traceTypes';
 import type { State } from '../../__tests__/step-reference/types';
 import { blueprint } from '../../blueprint';
+import { operation as settle } from '../operation/operation';
 import { createSettlementState } from '../operation/utils/state/createSettlementState';
 import { compareSettlementReading } from './fixtures/compareSettlementReading';
 import { observeOperation } from './fixtures/observeOperation';
@@ -135,5 +136,60 @@ it('matches generated histories starting from each interpreter’s own source an
   console.log(
     'SETTLEMENT_REFERENCE_CONTEXTS',
     JSON.stringify({ operationsCompared, contextsCompared, covered }),
+  );
+}, 120_000);
+
+it('matches generated histories in which every third operation turns automatic writes off', () => {
+  const failures: string[] = [];
+  let automaticOff = 0;
+  let markedWhileOff = 0;
+  for (let seed = 0; seed < 120; seed++) {
+    const { schema, operations } = generateForm(seed);
+    const authored = annotateGeneratedSchema(schema);
+    const mounted = createSettlementState(blueprint(authored), {
+      disableAutomaticWrites: false,
+      unsetOnInactive: false,
+    });
+    let prior: State | undefined;
+    for (const [index, { operation }] of operations.entries()) {
+      try {
+        const members =
+          'kind' in operation && operation.kind === 'batch'
+            ? operation.writes
+            : [operation];
+        for (const authoredMember of members) {
+          const member =
+            index % 3 === 0
+              ? { ...authoredMember, automatic: 'off' as const }
+              : authoredMember;
+          const reference = step(authored, prior, member);
+          compareSettlementReading(
+            mounted,
+            settle(mounted, operationInput(member)),
+            reference,
+          );
+          if (member.automatic === 'off') {
+            automaticOff++;
+            markedWhileOff += Number(
+              reference.state.memory.marks.size >
+                (prior?.memory.marks.size ?? 0),
+            );
+          }
+          prior = reference.state;
+        }
+      } catch (error) {
+        failures.push(String(seed) + ' operation ' + String(index) + ' ' + String(error));
+        break;
+      }
+    }
+  }
+  expect(failures.slice(0, 12), failures.length + ' failing histories').toEqual(
+    [],
+  );
+  expect(automaticOff).toBeGreaterThanOrEqual(20);
+  expect(markedWhileOff).toBeGreaterThan(0);
+  console.log(
+    'SETTLEMENT_AUTOMATIC_OFF',
+    JSON.stringify({ automaticOff, markedWhileOff }),
   );
 }, 120_000);

@@ -92,6 +92,35 @@ it('solves after the first default before choosing the next candidate', () => {
   );
 });
 
+it('marks every default candidate without writing it while automatic writes are off', () => {
+  const schema = {
+    type: 'object',
+    properties: {
+      a: { type: 'number', default: 1 },
+      b: { type: 'string' },
+    },
+  };
+  const state = createSettlementState(blueprint(schema), {
+    disableAutomaticWrites: false,
+    unsetOnInactive: false,
+  });
+  const operations: Settlement[] = [
+    { kind: 'load', value: {}, automatic: 'off' },
+    { path: '/b', value: 'next', automatic: 'on' },
+  ];
+  let reference: State | undefined;
+  for (const operation of operations) {
+    const expected = step(schema, reference, operation);
+    compareSettlementReading(
+      state,
+      settle(state, operationInput(operation)),
+      expected,
+    );
+    reference = expected.state;
+  }
+  expect(state.baseline.output).toEqual({ b: 'next' });
+});
+
 it('evaluates every handler in a layer against the same completed solution', () => {
   const schema = {
     type: 'object',
