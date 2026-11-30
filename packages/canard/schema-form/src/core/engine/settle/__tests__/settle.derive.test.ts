@@ -70,49 +70,6 @@ describe('settle derivation', () => {
     expect(root.runtime.diagnostics.status).toBe('stable');
   });
 
-  it('WRITE-028 load unset clears a true target but leaves its input', () => {
-    const { root } = createTestTree({
-      type: 'object',
-      properties: {
-        clear: { type: 'boolean' },
-        target: { type: 'string', controls: { unsetValue: '../clear' } },
-      },
-    });
-    loadFieldNodeAtMount(
-      root,
-      { clear: true, target: 'X' },
-      WriteOption.Overwrite,
-    );
-    expect(root.__childrenByName__?.target?.source).toBeUndefined();
-    expect(root.__childrenByName__?.clear?.source).toBe(true);
-  });
-
-  it('WRITE-029 rebirth treats a newly active true unset rule as an edge', () => {
-    const { root } = createTestTree({
-      type: 'object',
-      properties: {
-        present: { type: 'boolean' },
-        target: {
-          type: 'string',
-          default: 'D',
-          controls: {
-            active: '../present',
-            unsetValue: 'true',
-          },
-        },
-      },
-    });
-    loadFieldNodeAtMount(root, { present: false }, WriteOption.Overwrite);
-    writeFieldNode(
-      root.__childrenByName__!.present,
-      true,
-      FieldNodeWriteKind.Input,
-      WriteOption.Overwrite,
-    );
-    expect(root.__childrenByName__?.target).toBeDefined();
-    expect(root.__childrenByName__?.target?.source).toBeUndefined();
-  });
-
   it('WRITE-015 suppress derive consumes the load edge without an automatic write', () => {
     const { root } = createTestTree({
       type: 'object',
@@ -295,43 +252,6 @@ describe('settle derivation', () => {
     });
     loadFieldNodeAtMount(root, { source: 'A' }, WriteOption.Overwrite);
     expect(root.__childrenByName__?.target?.source).toBe('A');
-  });
-
-  it('TEST-016 settle trace records a derived candidate that loses to unsetValue', () => {
-    const { root } = createTestTree({
-      type: 'object',
-      properties: {
-        source: { type: 'string' },
-        clear: { type: 'boolean' },
-        target: {
-          type: 'string',
-          controls: {
-            derived: '../source',
-            unsetValue: '../clear',
-          },
-        },
-      },
-    });
-    loadFieldNodeAtMount(
-      root,
-      { source: 'A', clear: true },
-      WriteOption.Overwrite,
-    );
-    const entries = root.runtime.settlementTrace?.rounds.flat() ?? [];
-    expect(entries).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          kind: 'derived',
-          targetPath: '/target',
-          result: 'lost',
-        }),
-        expect.objectContaining({
-          kind: 'unsetValue',
-          targetPath: '/target',
-          result: 'applied',
-        }),
-      ]),
-    );
   });
 
   it('TEST-016 settle trace withdraws a candidate outside the final shape', () => {

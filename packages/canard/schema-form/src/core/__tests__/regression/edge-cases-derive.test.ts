@@ -4,47 +4,6 @@ import { makeFieldNodeTree } from '../makeFieldNodeTree';
 
 // filid:contract factory-single-path
 describe('round9 derive edge cases', () => {
-  for (const [name, missingTitle, initial] of [
-    [
-      'edge-cases.mjs:12 missing self-dependent unset settles',
-      'edge-cases.mjs:13 missing self-dependent unset leaves x missing',
-      {},
-    ],
-    [
-      'edge-cases.mjs:12 present self-dependent unset settles',
-      'edge-cases.mjs:13 present self-dependent unset leaves x missing',
-      { x: 'D' },
-    ],
-  ] as const) {
-    it(name, () => {
-      const { root } = makeFieldNodeTree({
-        type: 'object',
-        properties: {
-          x: {
-            type: 'string',
-            default: 'D',
-            controls: { unsetValue: '../x === "D"' },
-          },
-        },
-      });
-      root.setValue(initial);
-      expect(root.diagnostics.status).toBe('stable');
-    });
-    it(missingTitle, () => {
-      const { root } = makeFieldNodeTree({
-        type: 'object',
-        properties: {
-          x: {
-            type: 'string',
-            default: 'D',
-            controls: { unsetValue: '../x === "D"' },
-          },
-        },
-      });
-      root.setValue(initial);
-      expect(root.find('/x')?.source).toBeUndefined();
-    });
-  }
 
   const clearedObject = () => {
     const { root } = makeFieldNodeTree({
@@ -53,7 +12,7 @@ describe('round9 derive edge cases', () => {
         clear: { type: 'boolean' },
         group: {
           type: 'object',
-          controls: { unsetValue: '../clear === true' },
+          controls: { active: '../clear !== true', unsetOnInactive: true },
           properties: { x: { type: 'string', default: 'D' } },
         },
       },
@@ -63,8 +22,8 @@ describe('round9 derive edge cases', () => {
     return root;
   };
 
-  it('edge-cases.mjs:31 cleared object descendants are not refilled', () => {
-    expect(clearedObject().find('/group/x')?.source).toBeUndefined();
+  it('edge-cases.mjs:31 a departing object clears descendant sources', () => {
+    expect(clearedObject().inactiveValues).toEqual([]);
   });
   it('edge-cases.mjs:32 cleared object emits no value', () => {
     expect(clearedObject().outputValue).toEqual({ clear: true });
@@ -87,29 +46,6 @@ describe('round9 derive edge cases', () => {
     root.find('/src')?.setValue('edge');
     expect(root.find('/group/x')?.source).toBeUndefined();
   });
-
-  for (const [name, schema] of [
-    [
-      'edge-cases.mjs:57 SETTLE-004 derived first uses unsetValue priority',
-      { derived: '../src * 2', unsetValue: 'true' },
-    ],
-    [
-      'edge-cases.mjs:57 SETTLE-004 unset first uses unsetValue priority',
-      { unsetValue: 'true', derived: '../src * 2' },
-    ],
-  ] as const) {
-    it(name, () => {
-      const { root } = makeFieldNodeTree({
-        type: 'object',
-        properties: {
-          src: { type: 'number' },
-          x: { type: 'number', default: 0, controls: schema },
-        },
-      });
-      root.setValue({ src: 2, x: 9 });
-      expect(root.find('/x')?.source).toBeUndefined();
-    });
-  }
 
   const budgetTree = () =>
     makeFieldNodeTree({

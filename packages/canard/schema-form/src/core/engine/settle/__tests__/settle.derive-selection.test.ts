@@ -237,39 +237,6 @@ describe('active derive declarations', () => {
     );
   });
 
-  it('CONTROLS-077 fragment unsetValue consumes a false-to-true dependency edge', () => {
-    const { root } = createTestTree({
-      type: 'object',
-      properties: {
-        c: { type: 'boolean' },
-        H: {
-          type: 'object',
-          allOf: [
-            {
-              controls: { unsetValue: '../c' },
-              properties: { x: { type: 'string' } },
-            },
-          ],
-        },
-      },
-    });
-    loadFieldNodeAtMount(
-      root,
-      { c: false, H: { x: 'v' } },
-      WriteOption.Overwrite,
-    );
-    expect(root.__childrenByName__?.H?.__childrenByName__?.x?.source).toBe('v');
-    writeFieldNode(
-      root.__childrenByName__!.c,
-      true,
-      FieldNodeWriteKind.Input,
-      WriteOption.Overwrite,
-    );
-    expect(
-      root.__childrenByName__?.H?.__childrenByName__?.x?.source,
-    ).toBeUndefined();
-  });
-
   it('SETTLE-049 inactive ancestor fragment does not derive on a nested write', () => {
     const { root } = createTestTree({
       type: 'object',
@@ -546,51 +513,6 @@ describe('active derive declarations', () => {
       WriteOption.Overwrite,
     );
     expect(root.__childrenByName__?.x?.source).toBe('S1');
-  });
-
-  it('FRAGMENT-050 shared node baseline only for unsetValue, then false-to-true fires', () => {
-    const { root } = createTestTree({
-      type: 'object',
-      properties: {
-        flag: { type: 'boolean' },
-        clear: { type: 'boolean' },
-        target: { type: 'string' },
-      },
-      allOf: [
-        {
-          controls: { active: './flag' },
-          properties: {
-            target: { type: 'string', controls: { unsetValue: '../clear' } },
-          },
-        },
-      ],
-    });
-    loadFieldNodeAtMount(
-      root,
-      { flag: false, clear: true, target: 'held' },
-      WriteOption.Overwrite,
-    );
-    writeFieldNode(
-      root.__childrenByName__!.flag,
-      true,
-      FieldNodeWriteKind.Input,
-      WriteOption.Overwrite,
-    );
-    expect(root.__childrenByName__?.target?.source).toBe('held');
-    writeFieldNode(
-      root.__childrenByName__!.clear,
-      false,
-      FieldNodeWriteKind.Input,
-      WriteOption.Overwrite,
-    );
-    expect(root.__childrenByName__?.target?.source).toBe('held');
-    writeFieldNode(
-      root.__childrenByName__!.clear,
-      true,
-      FieldNodeWriteKind.Input,
-      WriteOption.Overwrite,
-    );
-    expect(root.__childrenByName__?.target?.source).toBeUndefined();
   });
 
   it('FRAGMENT-050 injectTo reacts on attachment to shared and newly entered sources', () => {
@@ -896,42 +818,6 @@ describe('newly selected declaration baselines', () => {
       WriteOption.Overwrite,
     );
     expect(root.__childrenByName__?.x?.source).toBe('S2');
-  });
-
-  it('FRAGMENT-050 if/then shared unsetValue fires on its next false-to-true edge', () => {
-    const { root } = createTestTree({
-      type: 'object',
-      properties: {
-        enabled: { type: 'boolean' },
-        c: { type: 'boolean' },
-        x: { type: 'string' },
-      },
-      if: { properties: { enabled: { const: true } }, required: ['enabled'] },
-      then: {
-        properties: {
-          x: { type: 'string', controls: { unsetValue: '../c' } },
-        },
-      },
-    });
-    loadFieldNodeAtMount(
-      root,
-      { enabled: false, c: false, x: 'keep' },
-      WriteOption.Overwrite,
-    );
-    writeFieldNode(
-      root.__childrenByName__!.enabled,
-      true,
-      FieldNodeWriteKind.Input,
-      WriteOption.Overwrite,
-    );
-    expect(root.__childrenByName__?.x?.source).toBe('keep');
-    writeFieldNode(
-      root.__childrenByName__!.c,
-      true,
-      FieldNodeWriteKind.Input,
-      WriteOption.Overwrite,
-    );
-    expect(root.__childrenByName__?.x?.source).toBeUndefined();
   });
 
   it('FRAGMENT-050 if/then shared resetInteraction fires on its next edge', () => {

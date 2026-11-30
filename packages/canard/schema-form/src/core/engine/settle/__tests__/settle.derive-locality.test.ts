@@ -59,60 +59,51 @@ describe('derive rule locality', () => {
     expect(observed).toEqual(['', 'manual', 'manual', 'T1']);
   });
 
-  it.each([
-    ['without own rule', undefined],
-    ['with own unsetValue', '../../s === "clear"'],
-  ])(
-    'SETTLE-004 visited child keeps unvisited host baseline %s',
-    (_variant, unsetValue) => {
-      const { root } = createTestTree({
-        type: 'object',
-        properties: {
-          s: { type: 'string' },
-          t: { type: 'string' },
-          H: {
-            type: 'object',
-            controls: {
-              fields: [{ targets: ['x'], controls: { derived: '../t' } }],
-            },
-            properties: {
-              x: {
-                type: 'string',
-                ...(unsetValue ? { controls: { unsetValue } } : {}),
-              },
-              y: { type: 'string' },
-            },
+  it('SETTLE-004 visited child keeps an unvisited host baseline', () => {
+    const { root } = createTestTree({
+      type: 'object',
+      properties: {
+        s: { type: 'string' },
+        t: { type: 'string' },
+        H: {
+          type: 'object',
+          controls: {
+            fields: [{ targets: ['x'], controls: { derived: '../t' } }],
+          },
+          properties: {
+            x: { type: 'string' },
+            y: { type: 'string' },
           },
         },
-      });
-      loadFieldNodeAtMount(
-        root,
-        { t: 'T1', s: 'a', H: { x: '', y: '' } },
-        WriteOption.Overwrite,
-      );
-      writeFieldNode(
-        root.__childrenByName__!.H.__childrenByName__!.x,
-        'manual',
-        FieldNodeWriteKind.Input,
-        WriteOption.Overwrite,
-      );
-      writeFieldNode(
-        root.__childrenByName__!.s,
-        'b',
-        FieldNodeWriteKind.Input,
-        WriteOption.Overwrite,
-      );
-      writeFieldNode(
-        root.__childrenByName__!.H.__childrenByName__!.y,
-        'Y',
-        FieldNodeWriteKind.Input,
-        WriteOption.Overwrite,
-      );
-      expect(root.__childrenByName__?.H?.__childrenByName__?.x?.source).toBe(
-        'manual',
-      );
-    },
-  );
+      },
+    });
+    loadFieldNodeAtMount(
+      root,
+      { t: 'T1', s: 'a', H: { x: '', y: '' } },
+      WriteOption.Overwrite,
+    );
+    writeFieldNode(
+      root.__childrenByName__!.H.__childrenByName__!.x,
+      'manual',
+      FieldNodeWriteKind.Input,
+      WriteOption.Overwrite,
+    );
+    writeFieldNode(
+      root.__childrenByName__!.s,
+      'b',
+      FieldNodeWriteKind.Input,
+      WriteOption.Overwrite,
+    );
+    writeFieldNode(
+      root.__childrenByName__!.H.__childrenByName__!.y,
+      'Y',
+      FieldNodeWriteKind.Input,
+      WriteOption.Overwrite,
+    );
+    expect(root.__childrenByName__?.H?.__childrenByName__?.x?.source).toBe(
+      'manual',
+    );
+  });
 
   it('SETTLE-017 leaf commit parses no unrelated derived baselines', () => {
     const parseCount = (size: number): number => {

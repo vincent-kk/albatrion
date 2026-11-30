@@ -329,7 +329,6 @@ it('matches literal null and wrong-kind defaults with ordered warning records', 
 it.each([
   ['control-default', { default: 'control' }],
   ['undefined-control-default', { default: undefined }],
-  ['unset', { unsetValue: 'true' }],
   ['inject', { injectTo: () => '/target' }],
   ['watch', { watch: ['../target'] }],
   ['state-expression', { visible: 'true' }],

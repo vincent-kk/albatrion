@@ -11,45 +11,6 @@ import {
 
 // filid:contract derive-rank derive-inject-to
 describe('injectTo and same-target settlement', () => {
-  it('SETTLE-004 kind rank prefers unsetValue, then derived, then injectTo', () => {
-    const injectTo = vi.fn(() => ({ '../target': 'injected' }));
-    const { root } = createTestTree({
-      type: 'object',
-      properties: {
-        source: { type: 'string', controls: { injectTo } },
-        clear: { type: 'boolean' },
-        target: {
-          type: 'string',
-          controls: {
-            derived: '../source + " derived"',
-            unsetValue: '../clear',
-          },
-        },
-      },
-    });
-    loadFieldNodeAtMount(
-      root,
-      { source: 'A', clear: false },
-      WriteOption.Overwrite,
-    );
-    expect(injectTo).toHaveBeenCalledOnce();
-    expect(root.__childrenByName__?.target?.source).toBe('A derived');
-    writeFieldNode(
-      root.__childrenByName__!.target,
-      'manual',
-      FieldNodeWriteKind.Input,
-      WriteOption.Overwrite,
-    );
-    expect(root.__childrenByName__?.target?.source).toBe('manual');
-    expect(injectTo).toHaveBeenCalledOnce();
-    writeFieldNode(
-      root.__childrenByName__!.clear,
-      true,
-      FieldNodeWriteKind.Input,
-      WriteOption.Overwrite,
-    );
-    expect(root.__childrenByName__?.target?.source).toBeUndefined();
-  });
 
   it('SETTLE-004 document order chooses the later source node', () => {
     const { root } = createTestTree({

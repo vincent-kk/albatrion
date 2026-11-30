@@ -87,7 +87,7 @@ describe('CONTROLS-077 reset candidate membership cost', () => {
   });
 });
 
-describe.each(['derived', 'unsetValue', 'resetInteraction'] as const)(
+describe.each(['derived', 'resetInteraction'] as const)(
   'CONTROLS-077 %s host expression cost',
   (kind) => {
     it('shares one host evaluation across prefixItems and the remaining item template', () => {

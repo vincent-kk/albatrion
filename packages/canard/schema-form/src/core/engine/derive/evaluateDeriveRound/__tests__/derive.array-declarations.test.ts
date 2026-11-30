@@ -34,14 +34,17 @@ describe('array item derivation', () => {
     expect(root.find('/1/target')?.value).toBe('E');
   });
 
-  it('35C-08 WRITE-028 unsets only the item whose rule turns true', () => {
+  it('35C-08 WRITE-028 clears a departing field only in the selected item', () => {
     const { root } = makeFieldNodeTree({
       type: 'array',
       items: {
         type: 'object',
         properties: {
           clear: { type: 'boolean' },
-          target: { type: 'string', controls: { unsetValue: '../clear' } },
+          target: {
+            type: 'string',
+            controls: { active: '../clear !== true', unsetOnInactive: true },
+          },
         },
       },
     });
@@ -51,7 +54,11 @@ describe('array item derivation', () => {
     ]);
     root.find('/1/clear')?.setValue(true);
     expect(root.find('/0/target')?.value).toBe('A');
-    expect(root.find('/1/target')?.value).toBeUndefined();
+    expect(root.find('/1/target')).toBeNull();
+    root.find('/1/clear')?.setValue(false);
+    const restored = root.find('/1/target');
+    expect(restored).not.toBeNull();
+    expect(restored?.value).toBeUndefined();
   });
 
   it('35C-08 CONTROLS-073 resolves fields derived targets per item', () => {

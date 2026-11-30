@@ -83,26 +83,6 @@ describe('settled value rule layers', () => {
     ]).toEqual(['shared', 'shared']);
   });
 
-  it('CONTROLS-073 fields unsetValue evaluates one expression for all targets', () => {
-    const { root } = createTestTree({
-      type: 'object',
-      controls: {
-        fields: [
-          { targets: ['a', 'b'], controls: { unsetValue: '@.clear()' } },
-        ],
-      },
-      properties: { a: { type: 'string' }, b: { type: 'string' } },
-    });
-    const clear = vi.fn(() => true);
-    root.runtime.context = { clear };
-    loadFieldNodeAtMount(root, { a: 'A', b: 'B' }, WriteOption.Overwrite);
-    expect(clear).toHaveBeenCalledTimes(2);
-    expect([
-      root.__childrenByName__?.a?.source,
-      root.__childrenByName__?.b?.source,
-    ]).toEqual([undefined, undefined]);
-  });
-
   it('CONTROLS-073 fields resetInteraction evaluates once for all targets', () => {
     const { root } = createTestTree({
       type: 'object',

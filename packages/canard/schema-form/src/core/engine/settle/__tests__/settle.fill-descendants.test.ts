@@ -165,7 +165,7 @@ describe('90C-01 같은 전이 라운드의 호스트 채움 자손', () => {
     expect(root.runtime.diagnostics).toEqual({ status: 'stable' });
   });
 
-  it('배열 D가 만든 아이템은 채움 전에 unset과 derived의 우선순위를 적용한다', () => {
+  it('배열 기본값이 만든 아이템에서 활성 필드의 초기 기본값을 보존한다', () => {
     const root = loadGeneric({
       type: 'array',
       default: [{ value: 3 }],
@@ -176,7 +176,7 @@ describe('90C-01 같은 전이 라운드의 호스트 채움 자손', () => {
           hidden: {
             type: 'string',
             default: 'fill',
-            controls: { unsetValue: 'true' },
+            controls: { active: false },
           },
           derived: {
             type: 'number',
@@ -186,8 +186,8 @@ describe('90C-01 같은 전이 라운드의 호스트 채움 자손', () => {
         },
       },
     });
-    expect(root.__outputValue__).toEqual([{ value: 3, derived: 4 }]);
-    expect(root.children![0].__childrenByName__!.hidden.source).toBeUndefined();
+    expect(root.__outputValue__).toEqual([{ value: 3, derived: -1 }]);
+    expect(root.children![0].__childrenByName__?.hidden).toBeUndefined();
     expect(root.runtime.diagnostics).toEqual({ status: 'stable' });
   });
 

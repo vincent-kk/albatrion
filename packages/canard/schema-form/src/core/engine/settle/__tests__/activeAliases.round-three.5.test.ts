@@ -53,19 +53,6 @@ const twoDepths = (Q: any) =>
   });
 
 describe('edge controls alone in a reused template with an outer path', () => {
-  it('E1 unsetValue only', () => {
-    const Q = {
-      type: 'object',
-      properties: {
-        a: { type: 'string', default: 'v' },
-        t: { type: 'string', controls: { unsetValue: '../../flag === true' } },
-      },
-    };
-    const schema = twoDepths(Q);
-    const load = { x: { t: 'keepX' }, g: { flag: false, y: { t: 'keepY' } } };
-    const steps = [(root: any) => root.find('/g/flag')!.setValue(true)];
-    expect(run(schema, load, steps)).toEqual(run(inline(schema), load, steps));
-  });
 
   it('E2 resetInteraction only', () => {
     const Q = {

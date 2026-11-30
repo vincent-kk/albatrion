@@ -171,41 +171,6 @@ it('runs every writing round of a dependency chain', () => {
   expect(result.contexts[1].deriveRounds).toBe(3);
 });
 
-it('consumes losing edges and preserves rank across subsequent caller writes', () => {
-  const result = runDeriveConvergenceCase(
-    {
-      type: 'object',
-      properties: {
-        source: {
-          type: 'number',
-          controls: { injectTo: () => ({ '/target': 99 }) },
-        },
-        target: {
-          type: 'number',
-          controls: { derived: '../source', unsetValue: '../source > 0' },
-        },
-      },
-    },
-    { source: 1, target: 5 },
-    [
-      { path: '/target', value: 7 },
-      { path: '/source', value: 2 },
-    ],
-  );
-  expect(result.root.__outputValue__).toEqual({ source: 2, target: 2 });
-  const mount = JSON.parse(result.snapshots[0]);
-  expect(
-    mount.trace.rounds[0].filter(
-      (entry: { result: string }) => entry.result === 'lost',
-    ),
-  ).toHaveLength(2);
-  expect(
-    JSON.parse(result.snapshots[1]).nodes.find(
-      (node: { path: string }) => node.path === '/target',
-    ).source,
-  ).toBe(7);
-});
-
 it('re-enters derive after transition fills even when an earlier round was terminal', () => {
   const result = runDeriveConvergenceCase(
     {

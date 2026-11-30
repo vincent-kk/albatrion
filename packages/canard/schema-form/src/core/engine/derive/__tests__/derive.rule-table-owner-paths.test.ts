@@ -69,10 +69,9 @@ const tableOf = (schema: BlueprintSchema, legacy: boolean) => {
   return snapshot(getDeriveRuleTable(blueprint(schema)));
 };
 
-/** Fragment controls that produce one rule of every derive kind. */
+/** Fragment controls for value and interaction rules. */
 const RULES = {
   derived: '../source',
-  unsetValue: '../source === "x"',
   resetInteraction: '../source',
 };
 
@@ -144,7 +143,7 @@ const EDGE_SCHEMAS: readonly [string, BlueprintSchema][] = [
           additionalItems: { type: 'string' },
           allOf: [
             {
-              controls: { unsetValue: '../source === "x"' },
+              controls: { resetInteraction: '../source === "x"' },
               items: [{ type: 'string' }],
               additionalItems: { type: 'string' },
             },
@@ -183,7 +182,7 @@ describe('derive rule table under the shared owner rule', () => {
       JSON.parse(tableOf(EDGE_SCHEMAS[0][1], false)).rules.filter(
         (rule: { layer: string }) => rule.layer === 'fragment',
       ),
-    ).toHaveLength(12);
+    ).toHaveLength(8);
     expect(
       JSON.parse(tableOf(EDGE_SCHEMAS[2][1], false)).rules.map(
         (rule: {
@@ -194,8 +193,8 @@ describe('derive rule table under the shared owner rule', () => {
       ),
     ).toEqual([
       ['derived', undefined, true],
-      ['unsetValue', '0', undefined],
-      ['unsetValue', undefined, true],
+      ['resetInteraction', '0', undefined],
+      ['resetInteraction', undefined, true],
       ['resetInteraction', '0', undefined],
     ]);
     expect(JSON.parse(tableOf(EDGE_SCHEMAS[2][1], true)).rules).toHaveLength(2);

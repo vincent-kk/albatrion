@@ -59,7 +59,7 @@ describe('derive rule table', () => {
           controls: {
             watch: ['../watched'],
             derived: '../source',
-            unsetValue: '../other',
+            resetInteraction: '../other',
           },
         },
       },
@@ -171,29 +171,6 @@ describe('derive expression failures', () => {
         WriteOption.Overwrite,
       ),
     ).not.toThrow();
-  });
-
-  it('ERROR-122 drops a thrown unsetValue candidate and retains caller input', () => {
-    const { root } = createTestTree({
-      type: 'object',
-      properties: {
-        target: {
-          type: 'string',
-          controls: {
-            unsetValue: '(() => { throw new Error("boom") })()',
-          },
-        },
-      },
-    });
-    expect(() =>
-      loadFieldNodeAtMount(root, { target: 'X' }, WriteOption.Overwrite),
-    ).toThrow('Derive expression failed');
-    expect(root.__childrenByName__?.target?.source).toBe('X');
-    expect(root.runtime.diagnostics).toMatchObject({
-      status: 'degraded',
-      cause: 'expression',
-      commit: 1,
-    });
   });
 
   it('ERROR-195 classifies an invalid derived virtual write the same way', () => {
