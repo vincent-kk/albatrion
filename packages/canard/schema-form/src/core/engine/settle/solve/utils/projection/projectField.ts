@@ -97,6 +97,7 @@ export const projectField = (
   const frame: GateFrame = {
     pointer,
     addresses: new Set(authored.map(({ path }) => path)),
+    entry,
     parent: parent?.frame,
   };
   const declarations = [

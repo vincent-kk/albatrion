@@ -1,6 +1,5 @@
 import {
   appendSegment,
-  parsePointerSegments,
   resolvePointer,
 } from '@/schema-form/helpers/jsonPointer';
 
@@ -9,7 +8,7 @@ import { collectIfGateReadNames } from '../../../utils/collectIfGateReadNames';
 import type { BoundDeclaration } from '../../types/boundDeclaration';
 import type { BoundGate } from '../../types/boundGate';
 import type { ProjectionState } from '../../types/projectionState';
-import { isAtOrBelow } from './isAtOrBelow';
+import { readGateHost } from './readGateHost';
 
 /**
  * Rebind one condition to the concrete occurrence of its declaration target.
@@ -25,16 +24,7 @@ export const bindGate = (
   declaration: BoundDeclaration,
   target: string,
 ): BoundGate => {
-  let frame = declaration.frame;
-  while (frame && !frame.addresses.has(gate.hostPath)) frame = frame.parent;
-  let host = frame?.pointer ?? target;
-  if (!frame && isAtOrBelow(gate.hostPath, declaration.path)) {
-    const climbs =
-      parsePointerSegments(declaration.path).length -
-      parsePointerSegments(gate.hostPath).length;
-    for (let level = 0; level < climbs; level++)
-      host = resolvePointer(host, '..');
-  } else if (!frame) host = gate.hostPath;
+  const host = readGateHost(gate, declaration, target);
   const expression = state.expressions.get(gate.schemaPath);
   const names: string[] = [];
   const ifNames =

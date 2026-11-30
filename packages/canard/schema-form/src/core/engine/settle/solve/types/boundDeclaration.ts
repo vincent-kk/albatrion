@@ -1,4 +1,7 @@
-import type { PropertyDeclaration } from '../../../blueprint';
+import type {
+  BlueprintChildEntry,
+  PropertyDeclaration,
+} from '../../../blueprint';
 
 /** Hosts introduced along the current projected occurrence, including reusable template addresses. */
 export interface GateFrame {
@@ -6,6 +9,8 @@ export interface GateFrame {
   readonly pointer: string;
   /** Authored addresses introduced at this concrete node. */
   readonly addresses: ReadonlySet<string>;
+  /** Referring edge that binds the template's inherited gates at this occurrence. */
+  readonly entry?: BlueprintChildEntry;
   /** Enclosing frame survives repeated uses of the same child template. */
   readonly parent?: GateFrame;
 }
