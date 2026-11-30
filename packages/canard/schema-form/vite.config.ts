@@ -12,10 +12,6 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 /** Shadow setup contracts and stored full-visitation histories run only in the vitest.verify.config.ts projects. */
 const verifyOnlyTests = [
   'src/core/engine/settle/__tests__/settle.derive-shadow-setup.test.ts',
-  'src/core/engine/settle/__tests__/settle.gate-selection-preparation-invariants.test.ts',
-  'src/core/engine/settle/__tests__/settle.gate-table-characterization.test.ts',
-  'src/core/engine/settle/__tests__/settle.gate-table-key-order.test.ts',
-  'src/core/engine/settle/__tests__/settle.gate-table-wheel-characterization.test.ts',
 ];
 
 const resolvePackage = createRequire(import.meta.url).resolve;
