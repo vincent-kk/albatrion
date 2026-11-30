@@ -209,7 +209,7 @@ describe('injectTo edge boundaries', () => {
       WriteOption.Overwrite,
     );
     expect(root.__childrenByName__?.target?.source).toBe('manual');
-    expect(injectTo).toHaveBeenCalledOnce();
+    expect(injectTo).not.toHaveBeenCalled();
   });
 
   it('SETTLE-049 reset outside the source leaves its injection dormant', () => {
