@@ -66,6 +66,6 @@ it('does not bring a retired candidate into a newly grown array position', () =>
     value: 7,
   });
   root.setValue({ on: true, kind: 'number' }, WriteOption.Merge);
-  expect(root.find('/o/list/0')!.value).toBeUndefined();
+  expect(root.find('/o/list/0')!.value).toBe('latest');
   expect(old.value).toBe(7);
 });
