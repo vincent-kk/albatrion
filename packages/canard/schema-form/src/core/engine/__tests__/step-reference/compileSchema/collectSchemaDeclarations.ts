@@ -10,6 +10,7 @@ import type { SchemaDeclaration } from './compiledTemplate';
 import { conditionExpression } from './conditionExpression';
 import type { localReferences } from './localReferences';
 import { readDiscriminatorValues } from './readDiscriminatorValues';
+import { resolveReferenceChain } from './resolveReferenceChain';
 import { schemaRecord } from './schemaRecord';
 
 /** Syntax decoded by this front end, including validation-only field keywords. */
@@ -77,20 +78,7 @@ export function collectSchemaDeclarations(
   if (visiting.includes(schemaPath)) return [];
   for (const key of Object.keys(schema))
     if (!fieldKeywords.includes(key)) throw new OutsideReferenceError(key);
-  const references: SchemaDeclaration[] = [];
-  for (let source = input; hasOwnProperty(source.schema, '$ref'); ) {
-    if (typeof source.schema.$ref !== 'string')
-      throw new OutsideReferenceError('$ref');
-    const next = resolve(source.schema.$ref, source.schemaPath);
-    if (
-      next.schemaPath === schemaPath ||
-      visiting.includes(next.schemaPath) ||
-      references.some((item) => item.schemaPath === next.schemaPath)
-    )
-      break;
-    source = { ...source, ...next };
-    references.push(source);
-  }
+  const references = resolveReferenceChain(input, resolve, visiting);
   const conditions = [...input.conditions];
   if (!input.controlGroup)
     for (const source of [input, ...references]) {

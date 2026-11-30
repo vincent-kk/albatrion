@@ -18,8 +18,8 @@ import type {
 } from './compileSchema/compiledTemplate';
 import { conjoinConditions } from './compileSchema/conjoinConditions';
 import { fragmentControls } from './compileSchema/fragmentControls';
-import { itemFoldKey } from './compileSchema/itemFoldKey';
 import { localReferences } from './compileSchema/localReferences';
+import { readItemCandidateKind } from './compileSchema/readItemCandidateKind';
 import { readVirtualGroups } from './compileSchema/readVirtualGroups';
 import { rebaseRead } from './compileSchema/rebaseRead';
 import { schemaRecord } from './compileSchema/schemaRecord';
@@ -138,19 +138,9 @@ export function compileSchema(
     if (isItem) {
       const kinds = [...shapes]
         .sort((left, right) => comparePosition(left.rank, right.rank))
-        .map(({ schema }) => {
-          const hint = branchTypeHint(schema);
-          const types = compileFacets(
-            hint,
-            next,
-            append(source.schemaPath, 'controls'),
-          ).types;
-          if (types) return itemFoldKey(types);
-          if (schema.properties !== undefined) return 'object';
-          if (schema.items !== undefined || schema.prefixItems !== undefined)
-            return 'array';
-          return undefined;
-        });
+        .map((candidate) =>
+          readItemCandidateKind(candidate, resolveReference, next),
+        );
       const first = kinds[0];
       template.inactiveItemKind =
         first === 'object' || first === 'array' ? first : 'leaf';
@@ -297,7 +287,10 @@ export function compileSchema(
           conditions: declaration.conditions,
           declarationOnly: declaration.declarationOnly,
         });
-        tailInputs.push({ firstIndex: positions?.length ?? 0, inputs: declared });
+        tailInputs.push({
+          firstIndex: positions?.length ?? 0,
+          inputs: declared,
+        });
         properties.set(REPEATED_ITEM, [
           ...(properties.get(REPEATED_ITEM) ?? []),
           ...declared,

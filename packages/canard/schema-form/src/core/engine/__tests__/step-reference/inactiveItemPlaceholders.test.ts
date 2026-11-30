@@ -64,3 +64,52 @@ it.each<{
     expect(inactive.readings.get('/v')?.output).toEqual([empty]);
   },
 );
+
+it.each([
+  {
+    shape: { type: 'object', properties: { n: { type: 'number' } } },
+    value: { n: 1 },
+    empty: {},
+  },
+  {
+    shape: { type: 'array', items: { type: 'number' } },
+    value: [1],
+    empty: [],
+  },
+])(
+  'uses the referenced $shape.type placeholder within the referring resource',
+  ({ shape, value, empty }) => {
+    const schema = {
+      type: 'object',
+      $defs: {
+        scoped: {
+          $id: 'scoped.json',
+          $defs: { alias: { $ref: '#/$defs/shape' }, shape },
+        },
+      },
+      properties: {
+        enabled: { type: 'boolean' },
+        list: {
+          type: 'array',
+          allOf: [
+            {
+              controls: { active: '#/enabled' },
+              items: { $ref: 'scoped.json#/$defs/alias' },
+            },
+          ],
+        },
+      },
+    };
+    const loaded = step(schema, undefined, {
+      kind: 'load',
+      value: { enabled: true, list: [value] },
+    });
+    expect(loaded.readings.get('/list')?.output).toEqual([value]);
+    const inactive = step(schema, loaded.state, {
+      path: '/enabled',
+      value: false,
+    });
+    expect(inactive.readings.get('/list/0')?.isLive).toBe(false);
+    expect(inactive.readings.get('/list')?.output).toEqual([empty]);
+  },
+);
