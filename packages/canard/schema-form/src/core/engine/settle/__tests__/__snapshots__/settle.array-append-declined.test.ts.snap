@@ -98,8 +98,8 @@ exports[`append admission declines and the general path settles > an array insid
 exports[`append admission declines and the general path settles > an array inside a if then branch schema 1`] = `
 {
   "digest": {
-    "length": 6995,
-    "sha256": "d32c47b33d18db239af8cbc856859cac0c8a5d36dfa896f2098e1a767ee1cd8a",
+    "length": 7111,
+    "sha256": "cdf5c4caae4e5c696f3e1dc4b3f2dd0fbb6d81dd5f92b411e9fdd5d3cf5a6205",
   },
   "probes": {
     "counts": {

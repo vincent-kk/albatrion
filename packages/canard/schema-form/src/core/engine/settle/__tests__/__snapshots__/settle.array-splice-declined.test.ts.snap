@@ -98,8 +98,8 @@ exports[`splice admission declines and the general path settles > an array insid
 exports[`splice admission declines and the general path settles > an array inside a if then branch schema 1`] = `
 {
   "digest": {
-    "length": 18922,
-    "sha256": "b9783cd559e7c9bfc74101577562b4c8e9fca7fe85fba574f8b32adc777d0384",
+    "length": 19154,
+    "sha256": "c5212b730747e60adfaf33990554b90b1db26b3f6ff3d6ec26f30c730aea7499",
   },
   "probes": {
     "counts": {

@@ -98,8 +98,8 @@ exports[`pop admission declines and the general path settles > an array inside a
 exports[`pop admission declines and the general path settles > an array inside a if then branch schema 1`] = `
 {
   "digest": {
-    "length": 6103,
-    "sha256": "2f7044fe56979ce764b4c66f71406fa24eeb99ba315494a3770e664dd79d34f3",
+    "length": 6219,
+    "sha256": "883606f845d83d2d40d9a4fda41d7c55f0537a36abac33c84ef10c1294257c0d",
   },
   "probes": {
     "counts": {
