@@ -37,7 +37,7 @@ export const publishCommitDelivery = <Self extends FieldNodeRecord<Self>>(
   const development = process.env.NODE_ENV !== 'production';
   const commit = (runtime.commitNumber ?? 0) + 1;
   runtime.commitNumber = commit;
-  if (context.hasGates) {
+  if (context.hasGates && runtime.settlementState === undefined) {
     const declarations = (runtime.committedDeclarationIds ??= new PathKeyedMap(
       'pair',
     ));

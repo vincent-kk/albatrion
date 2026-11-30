@@ -178,6 +178,8 @@ export interface FieldNodeRecord<Self> {
    * stay equal. Cleared by a form reset and by disposal.
    */
   __declarationKey__?: CommittedDeclarationKey;
+  /** Selected declaration IDs published for this lifetime, including an empty selection. */
+  __selectedDeclarationIds__?: readonly number[];
   /**
    * Gate wheel budget cap computed for this host's gate list, reused while the list keeps the same gates
    * in the same order. Cleared by a form reset and by disposal.

@@ -21,14 +21,12 @@ export function publishRecordField<Self extends FieldNodeRecord<Self>>(
   source: FieldSource | undefined,
   context: SettlementContext<Self>,
 ): void {
-  const active = new Set(field.selectedDeclarations);
-  const ids = node.blueprintNode.declarations
-    .filter(({ schemaPath }) => active.has(schemaPath))
-    .map(({ id }) => id);
+  const ids = field.selectedDeclarationIds ?? [];
   const schema = mergeEffectiveSchema(node.blueprintNode, ids, {
     mode: 'runtime',
     isAtomic: node.runtime.blueprint.isAtomic,
   });
+  node.__selectedDeclarationIds__ = ids;
   context.selectedDeclarationIds.set(node, ids);
   context.stateDirtyNodes.add(node);
   node.__schema__ = captureFieldNodeChange(node, '__schema__', schema);

@@ -76,8 +76,8 @@ export interface FieldReading {
   readonly types: readonly SchemaTypeName[];
   /** True when the selected intersection is empty and static types supply the reading. */
   readonly hasTypeConflict?: true;
-  /** Authored declarations selected at this occurrence, in declaration order. */
-  readonly selectedDeclarations?: readonly DeclarationKey[];
+  /** Selected declaration identities, including distinct entries with the same schema path. */
+  readonly selectedDeclarationIds?: readonly number[];
   /** Selected value controls and projection options, including for nonempty fields. */
   readonly settings?: {
     /** Winning default, including a selected undefined that suppresses earlier values. */

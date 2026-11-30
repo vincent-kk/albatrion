@@ -133,7 +133,7 @@ export const collectSolvedView = (
       path: source.path,
       types: field.types,
       ...(field.hasTypeConflict ? { hasTypeConflict: true } : {}),
-      selectedDeclarations: field.selected.map(({ schemaPath }) => schemaPath),
+      selectedDeclarationIds: field.selected.map(({ id }) => id),
       settings: readFieldSettings(field),
       value: field.value,
       localOutput: field.output,

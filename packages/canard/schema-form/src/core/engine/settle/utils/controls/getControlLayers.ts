@@ -22,6 +22,8 @@ export interface ControlTarget<Self> {
   readonly __parent__: Nullable<Self>;
   /** Reused committed declaration key of this occurrence. */
   __declarationKey__?: CommittedDeclarationKey;
+  /** Published declaration selection of this lifetime. */
+  readonly __selectedDeclarationIds__?: readonly number[];
   /** Last active declaration choices for the whole tree. */
   readonly runtime: {
     readonly blueprint?: Blueprint;
@@ -76,6 +78,7 @@ export const getControlLayers = <Self extends ControlTarget<Self>>(
   if (!own.length && !inherited?.length) return [];
   const selected = (current: Self): readonly number[] =>
     selectedDeclarationIds.get(current) ??
+    current.__selectedDeclarationIds__ ??
     getStaticDeclarationIds(current) ??
     current.runtime.committedDeclarationIds?.get(
       getCommittedDeclarationKey(current),
