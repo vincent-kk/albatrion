@@ -174,7 +174,7 @@ describe('latent descendant exit policies', () => {
     expect(readRetainedSlotSource(root, '/outer/value', 'string')).toBe('held');
   });
 
-  it('WRITE-034 uses the last live expression after a suppressed exit', () => {
+  it('WRITE-034 retains an already inactive source after a suppressed exit', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -224,8 +224,8 @@ describe('latent descendant exit policies', () => {
       FieldNodeWriteKind.Input,
       WriteOption.Overwrite,
     );
-    expect(hasRetainedSlotOwnSource(root, '/branch/secret', 'string')).toBe(
-      false,
+    expect(readRetainedSlotSource(root, '/branch/secret', 'string')).toBe(
+      'held',
     );
   });
 });

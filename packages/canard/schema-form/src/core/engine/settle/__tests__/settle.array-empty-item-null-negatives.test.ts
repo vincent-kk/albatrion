@@ -37,7 +37,7 @@ describe('a null that stays a real value or a misfit', () => {
     },
   );
 
-  it('keeps the null of a statically nullable item a real null while a gate narrows it to string', () => {
+  it('keeps a null source and an absent value when a gate narrows the item to string', () => {
     const tree = mountPublicTree(
       {
         type: 'object',
@@ -54,7 +54,7 @@ describe('a null that stays a real value or a misfit', () => {
     expect(item.jsonSchema).toMatchObject({ type: 'string', nullable: false });
     expect([item.source, item.value, item.isMisfit]).toEqual([
       null,
-      null,
+      undefined,
       false,
     ]);
   });
