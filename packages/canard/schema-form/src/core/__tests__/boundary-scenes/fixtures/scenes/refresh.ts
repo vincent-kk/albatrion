@@ -20,10 +20,8 @@ export const refreshScenes: readonly BoundaryScene[] = [
     steps: [{ input: '/x', value: 'D' }],
     probes: ['value /x', 'refresh /x'],
     modes: ['sequential'],
-    state: 'known',
+    state: 'expected',
     expected: { 'value /x': null, 'refresh /x': true },
-    difference: 'The refresh channel records no delivery for the cleared leaf.',
-    known: { sequential: { 'value /x': null, 'refresh /x': false } },
   },
   {
     id: 'refresh/narrowed-union-input-keeps-typed-text',
