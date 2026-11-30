@@ -2,7 +2,6 @@ import type { Blueprint } from '../../blueprint';
 import type { InactiveValueResolver } from '../../types/controls';
 import type { FieldPath, InstanceId } from './address';
 import type { MemoryByInstance } from './fieldMemory';
-import type { ModelValue } from './modelData';
 import type { DeclarationEvaluation } from './settlementFailure';
 import type {
   PublishedReadings,
@@ -16,7 +15,7 @@ export interface ExitResolver {
   /** Lifetime that owns the registration. */
   readonly instance: InstanceId;
   /** A defined result replaces the kept source. Reads are from the last commit. */
-  readonly resolver: InactiveValueResolver<ModelValue>;
+  readonly resolver: InactiveValueResolver;
 }
 
 /** Scoped store edit owned by commit, with the policy that permits it. */
@@ -44,8 +43,8 @@ export type CommitInput =
       readonly baseline: SolvedBaseline;
       /** Selected complete solution, including reset predicates. */
       readonly solved: SolvedView;
-      /** Slots live in at least one completed solution through the selected checkpoint. */
-      readonly completedLiveSlots: ReadonlySet<string>;
+      /** Lifetimes live in at least one completed solution through the selected checkpoint. */
+      readonly completedLiveInstances: ReadonlySet<InstanceId>;
       /** Working keys, marks and interaction flags at the selected checkpoint. */
       readonly memory: MemoryByInstance;
       /**

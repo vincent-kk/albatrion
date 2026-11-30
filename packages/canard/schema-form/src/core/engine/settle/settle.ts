@@ -36,7 +36,6 @@ import { closeSettlement } from './utils/operation/closeSettlement';
 import { establishSolve } from './utils/operation/establishSolve';
 import { isAutomaticDisabled } from './utils/operation/isAutomaticDisabled';
 import { isLoadScope } from './utils/operation/isLoadScope';
-import { isModelData } from './utils/operation/isModelData';
 import { keepDefaultMark } from './utils/operation/keepDefaultMark';
 import { prepareComposedWrites } from './utils/operation/prepareComposedWrites';
 import { prepareOperation } from './utils/operation/prepareOperation';
@@ -133,7 +132,7 @@ export function settleFieldNodeContext<Self extends FieldNodeRecord<Self>>(
   root: Self,
   context: Readonly<Dictionary<unknown>>,
 ): void {
-  if (sameValue(root.runtime.context, context) || !isModelData(context)) return;
+  if (sameValue(root.runtime.context, context)) return;
   runRecordOperation(
     root,
     { kind: 'context', context, option: WriteOption.Overwrite },
@@ -345,7 +344,7 @@ export function settle(
   let load: LoadProtection | undefined = prepared.load;
   let sources = callerSources;
   let memory = new StoreOverlay(callerMemory);
-  let completed = new Set<string>();
+  let completed = new Set<InstanceId>();
   let writes: AppliedWrite[] = [];
   const caller: WriteStep = {
     blueprint: state.blueprint,
@@ -383,7 +382,7 @@ export function settle(
     | {
         readonly sources: StoreOverlay<string, FieldSource>;
         readonly memory: StoreOverlay<InstanceId, FieldMemory>;
-        readonly completed: ReadonlySet<string>;
+        readonly completed: ReadonlySet<InstanceId>;
         readonly view: SolvedView;
         readonly nextInstance: InstanceId;
       }
@@ -433,8 +432,7 @@ export function settle(
     current = result.view;
     nextInstance = result.nextInstance;
     previous = current;
-    for (const { slot } of current.fields.values())
-      if (slot !== undefined) completed.add(slot);
+    for (const instance of current.fields.keys()) completed.add(instance);
     if (!first) {
       first = { sources, memory, completed, view: current, nextInstance };
       sources = new StoreOverlay(sources);
@@ -534,7 +532,7 @@ export function settle(
           blueprint: state.blueprint,
           baseline,
           solved: chosen.view,
-          completedLiveSlots: chosen.completed,
+          completedLiveInstances: chosen.completed,
           memory: chosen.memory,
           sources: chosen.sources,
           callerSources,

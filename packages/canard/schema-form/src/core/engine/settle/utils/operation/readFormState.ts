@@ -1,6 +1,7 @@
 import type { ReadFormState } from '../../types/formState';
 import { SettlementRecord } from './SettlementRecord';
 import { snapshotSettlement } from './snapshotSettlement';
+import { syncRecordInteraction } from './syncRecordInteraction';
 
 /**
  * Read the mounted root's complete semantic state, separate from delivery and validation.
@@ -11,5 +12,10 @@ export const readFormState: ReadFormState = (root) => {
   const settlement = root.rootNode.runtime.settlementState;
   if (!(settlement instanceof SettlementRecord))
     throw Error('The root has no mounted settlement state');
-  return snapshotSettlement(settlement.state);
+  const state = {
+    ...settlement.state,
+    memory: new Map(settlement.state.memory),
+  };
+  syncRecordInteraction(root.rootNode, state);
+  return snapshotSettlement(state);
 };

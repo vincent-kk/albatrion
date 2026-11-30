@@ -24,6 +24,7 @@ export const dispatchResetSubtree = <Self extends FieldNodeRecord<Self>>(
   node: Self,
   option: WriteOption = WriteOption.Overwrite,
 ): void => {
+  if (node.rootNode.runtime.refuseSettlementCallbackWrite?.(node.path)) return;
   if (node.isDetached) {
     refuseInactiveResolverWrite(node);
     return;

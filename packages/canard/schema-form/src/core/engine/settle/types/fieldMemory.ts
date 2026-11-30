@@ -1,12 +1,11 @@
 import type { DeclarationKey, InstanceId } from './address';
-import type { ModelData } from './modelData';
 
 /** Comparison key for a held formula, with one captured reading per dependency. */
 export interface DerivedKey {
   /** Authored occurrence that supplied the formula. */
   readonly declaration: DeclarationKey;
   /** Published outputs or context reads in stable order, including absence. */
-  readonly inputs: readonly ModelData[];
+  readonly inputs: readonly unknown[];
 }
 
 /**

@@ -6,7 +6,6 @@ import type { ExitResolver } from '../../types/commit';
 import type { SettlementState } from '../../types/settlementState';
 import { EMPTY_FIELD_MEMORY } from './emptyFieldMemory';
 import { indexLiveRecords } from './indexLiveRecords';
-import { isModelValue } from './isModelValue';
 
 /**
  * Read externally managed interaction flags and resolver registrations before the operation.
@@ -28,14 +27,8 @@ export function syncRecordInteraction<Self extends FieldNodeRecord<Self>>(
     const isTouched = node.__state__[FieldNodeState.Touched] === true;
     if (memory.isEdited !== isEdited || memory.isTouched !== isTouched)
       state.memory.set(instance, { ...memory, isEdited, isTouched });
-    for (const registered of runtime.inactiveListeners?.get(node) ?? [])
-      resolvers.push({
-        instance,
-        resolver: (value, context) => {
-          const proposed = registered(value, context);
-          return isModelValue(proposed) ? proposed : undefined;
-        },
-      });
+    for (const resolver of runtime.inactiveListeners?.get(node) ?? [])
+      resolvers.push({ instance, resolver });
   }
   state.resolvers = resolvers;
   state.disableAutomaticWrites = runtime.disableAutomaticWrites === true;

@@ -15,6 +15,8 @@ export const refuseDetachedWrite = <Self extends FieldNodeRecord<Self>>(
   origin: 'load' | 'write' = 'write',
 ): boolean => {
   if (!node.isDetached) return false;
+  if (node.rootNode.runtime.refuseSettlementCallbackWrite?.(node.path))
+    return true;
   if (refuseInactiveResolverWrite(node, origin)) return true;
   if (process.env.NODE_ENV !== 'production')
     deliverChainRecords(

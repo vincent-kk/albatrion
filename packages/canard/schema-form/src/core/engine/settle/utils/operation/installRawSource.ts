@@ -6,9 +6,11 @@ import type { BlueprintNode } from '../../../blueprint';
 import type { ModelValue } from '../../types/modelData';
 import type { SourceInstall } from '../../types/sourceInstall';
 import type { FieldSource } from '../../types/sourceState';
+import { discardSourceSubtree } from './discardSourceSubtree';
 import { findTemplate } from './findTemplate';
 import { readContainerKind } from './readContainerKind';
 import { readSourceAt } from './readSourceAt';
+import { sourceSlot } from './sourceSlot';
 import { splitSource } from './splitSource';
 
 /**
@@ -76,15 +78,40 @@ export function installRawSource(
       rawContainer: 'array',
       array: { length: value.length, rawExtras },
     });
-    for (let index = 0; index < value.length; index++) {
+    const fixed = template.prefixItems?.length ?? 0;
+    const installedLength = Math.max(fixed, value.length);
+    if (!context.isDeparture)
+      for (
+        let index = installedLength;
+        index < (split.array?.length ?? 0);
+        index++
+      )
+        for (const { node } of getItemEntries(template, index))
+          discardSourceSubtree(
+            sources,
+            node,
+            sourceSlot([...source.path, index], node.id, source.slot),
+          );
+    for (let index = 0; index < installedLength; index++) {
       const path = [...source.path, index];
       const item = findTemplate(template, path, source.slot, sources, baseline);
       if (!item) {
-        rawExtras.push({ index, value: value[index] });
+        if (index < value.length)
+          rawExtras.push({ index, value: value[index] });
         continue;
       }
       const child = readSourceAt(sources, item, path, source);
       if (context.isDeparture && sources.has(child.slot)) continue;
+      if (index >= value.length) {
+        const wasLive =
+          child.instance !== undefined && baseline.fields.has(child.instance);
+        if (
+          clearOmissions &&
+          (wasLive || context.resetsScope || context.wasSuppliedInStep?.(child))
+        )
+          installRawSource(context, item, child, undefined);
+        continue;
+      }
       const pending =
         getItemEntries(template, index).length > 1 &&
         (child.instance === undefined || !baseline.fields.has(child.instance));

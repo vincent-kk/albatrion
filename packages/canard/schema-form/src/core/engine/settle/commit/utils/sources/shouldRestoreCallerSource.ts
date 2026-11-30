@@ -11,11 +11,11 @@ export function shouldRestoreCallerSource(
   input: Extract<CommitInput, { kind: 'solved' }>,
   source: FieldSource,
 ): boolean {
-  const { instance, slot } = source;
+  const { instance } = source;
   return (
-    input.completedLiveSlots.has(slot) &&
-    (instance === undefined ||
-      (!input.baseline.fields.has(instance) &&
-        !input.solved.fields.has(instance)))
+    instance !== undefined &&
+    input.completedLiveInstances.has(instance) &&
+    !input.baseline.fields.has(instance) &&
+    !input.solved.fields.has(instance)
   );
 }

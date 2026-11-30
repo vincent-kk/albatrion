@@ -16,14 +16,16 @@ export function createRecordSettlement<Self extends FieldNodeRecord<Self>>(
     createSettlementState(runtime.blueprint, {
       disableAutomaticWrites: runtime.disableAutomaticWrites === true,
       unsetOnInactive: runtime.unsetOnInactive === true,
-      predicate: (_condition, value, gate) => {
-        const result: unknown = readFieldNodeGuard(runtime, gate)?.(value);
-        if (result !== undefined && typeof result !== 'boolean')
-          throw new TypeError(
-            `Guard at ${gate.schemaPath} did not return a boolean`,
-          );
-        return result;
-      },
+      ...(runtime.validator !== undefined && {
+        predicate: (_condition, value, gate) => {
+          const result: unknown = readFieldNodeGuard(runtime, gate)?.(value);
+          if (result !== undefined && typeof result !== 'boolean')
+            throw new TypeError(
+              `Guard at ${gate.schemaPath} did not return a boolean`,
+            );
+          return result;
+        },
+      }),
     }),
   );
 }

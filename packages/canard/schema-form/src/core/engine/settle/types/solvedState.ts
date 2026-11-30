@@ -14,7 +14,7 @@ import type {
   InstanceId,
   RuleInstance,
 } from './address';
-import type { ModelData, ModelValue } from './modelData';
+import type { FormContext, ModelData, ModelValue } from './modelData';
 
 /** Boolean schema or acyclic authored keywords with immutable values. */
 type ModelSchema = boolean | Readonly<Record<string, ModelData>>;
@@ -29,7 +29,7 @@ export type HandlerContext = Omit<
   /** Emitted root reading of the same completed solution. */
   readonly rootValue: ModelValue;
   /** Form context of the same solution, detached before a user call. */
-  readonly context: Readonly<Record<string, ModelData>>;
+  readonly context: FormContext;
 };
 
 /** One attached authored handler with its declaration order and snapped argument metadata. */
@@ -118,7 +118,7 @@ export interface PublishedReadings {
 /** Previous successful commit or the completed solution a layer last read. */
 export interface SolvedBaseline extends PublishedReadings {
   /** Form context at this boundary, including the context of a field that later leaves. */
-  readonly context: Readonly<Record<string, ModelData>>;
+  readonly context: FormContext;
 }
 
 /** A default selected for a live place, subject to candidacy and readiness checks. */

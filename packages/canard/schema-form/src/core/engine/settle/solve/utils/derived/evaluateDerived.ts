@@ -7,7 +7,6 @@ import {
   readPointerSegment,
 } from '@/schema-form/helpers/jsonPointer';
 
-import type { ModelData } from '../../../types/modelData';
 import { fillProtectedValue } from '../../../utils/operation/fillProtectedValue';
 import { isLoadScope } from '../../../utils/operation/isLoadScope';
 import { isModelValue } from '../../../utils/operation/isModelValue';
@@ -42,7 +41,7 @@ export const evaluateDerived = (
   )
     return undefined;
   const { input } = state;
-  const read = (path: string): ModelData =>
+  const read = (path: string): unknown =>
     readPointerSegment(path, 0) === PointerOperator.Context
       ? input.context
       : readOutput(root.output, path);

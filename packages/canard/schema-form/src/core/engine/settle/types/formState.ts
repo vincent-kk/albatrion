@@ -1,9 +1,9 @@
 import type { BlueprintExpression, BlueprintOptions } from '../../blueprint';
 import type { FieldNodeRecord } from '../../record';
-import type { DeclarationKey, InstanceId } from './address';
+import type { DeclarationKey, FieldPath, InstanceId } from './address';
 import type { ExitResolver } from './commit';
 import type { FieldMemory } from './fieldMemory';
-import type { ModelData, ModelValue } from './modelData';
+import type { FormContext, ModelData, ModelValue } from './modelData';
 import type { SolveInput } from './solve';
 import type {
   DepartureSettings,
@@ -61,13 +61,20 @@ export interface FormState {
   /** Exit resolver registrations, preserving per-lifetime order. */
   readonly resolvers: readonly ExitResolver[];
   /** Current acyclic context data. Pure callable leaves retain identity. */
-  readonly context: Readonly<Record<string, ModelData>>;
+  readonly context: FormContext;
   /** Aligned initialization data, preserving absent entries and installed extent. */
   readonly loadSnapshot: ModelValue;
   /** All installed and retained slots in canonical binding order. */
   readonly sources: readonly FieldSource[];
   /** Next free identity within this mount. */
   readonly nextInstance: InstanceId;
+  /** Last addresses of retired lifetimes that can still receive a held call. */
+  readonly retired: readonly {
+    /** Retired lifetime in this mount. */
+    readonly instance: InstanceId;
+    /** Last known address carried by a refused held write. */
+    readonly path: FieldPath;
+  }[];
   /** Instance-owned memory in identity order, with no keys or marks for inactive lifetimes. */
   readonly memory: readonly {
     /** Lifetime owning the committed memory in this mount. */

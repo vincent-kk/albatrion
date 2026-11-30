@@ -1,7 +1,7 @@
 import type { WriteOption } from '../../types/value';
 import type { StoreOverlay } from '../utils/operation/StoreOverlay';
 import type { FieldPath } from './address';
-import type { ModelData, ModelValue } from './modelData';
+import type { FormContext, ModelValue } from './modelData';
 import type { SettlementInput } from './operation';
 import type { SolvedBaseline } from './solvedState';
 import type { FieldSource, LoadProtection } from './sourceState';
@@ -15,7 +15,7 @@ export interface PreparedOperation {
   /** Baseline excluding loaded scopes, used by reactions and departure rules. */
   readonly baseline: SolvedBaseline;
   /** Context supplied by this operation. */
-  readonly context: Readonly<Record<string, ModelData>>;
+  readonly context: FormContext;
   /** Raw load snapshot after the caller's structural changes. */
   readonly loadSnapshot: ModelValue;
   /** Optional anchors belonging to a full or scoped load. */

@@ -23,3 +23,6 @@ export type ModelData =
   | ModelFunctionSignature['invoke']
   | readonly ModelData[]
   | { readonly [key: string]: ModelData };
+
+/** Public context record read by declarations, including renderer-provided opaque leaves. */
+export type FormContext = Readonly<Record<string, unknown>>;

@@ -8,6 +8,7 @@ import type { ModelValue } from '../../../types/modelData';
 import type { DeclarationEvaluation } from '../../../types/settlementFailure';
 import type { FieldReading } from '../../../types/solvedState';
 import { evaluateCommitPredicate } from '../../../utils/operation/evaluateCommitPredicate';
+import { isModelValue } from '../../../utils/operation/isModelValue';
 
 /**
  * Read an own departure decision against the preceding successful commit.
@@ -58,7 +59,7 @@ export function readDeparture(
       const value = invoke(() =>
         registration.resolver(cloneLite(field.output), cloneLite(context)),
       );
-      if (value !== undefined) result = value;
+      if (value !== undefined && isModelValue(value)) result = value;
       evaluations.push({ instance, declaration });
     } catch (cause) {
       record(declaration, cause);

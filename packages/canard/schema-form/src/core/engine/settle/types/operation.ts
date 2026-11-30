@@ -3,7 +3,7 @@ import type { FormWarningCode, SchemaFormError } from '@/schema-form/errors';
 import type { ArrayOperation } from '../../record';
 import type { WriteOption } from '../../types/value';
 import type { FieldPath, InstanceId, RuleInstance } from './address';
-import type { ModelData, ModelValue } from './modelData';
+import type { FormContext, ModelValue } from './modelData';
 import type { BudgetFailure, DeclarationEvaluation } from './settlementFailure';
 import type { PublishedReadings } from './solvedState';
 import type { Write, WriteTarget } from './write';
@@ -52,7 +52,7 @@ export type SettlementInput =
       /** Replace the context and settle its dependent declarations. */
       readonly kind: 'context';
       /** Acyclic context with pure function leaves. */
-      readonly context: Readonly<Record<string, ModelData>>;
+      readonly context: FormContext;
       /** Automatic-write option of this member. */
       readonly option: WriteOption;
     }
@@ -64,7 +64,7 @@ export type SettlementInput =
       /** Whole-form caller input, including absent initial data. */
       readonly value: unknown;
       /** Context supplied for this load, if it changes at the same boundary. */
-      readonly context?: Readonly<Record<string, ModelData>>;
+      readonly context?: FormContext;
       /** Automatic-write option of this member. */
       readonly option: WriteOption;
     }

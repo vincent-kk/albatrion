@@ -27,6 +27,7 @@ export const dispatchSetSubtreeState = <Self extends FieldNodeRecord<Self>>(
   node: Self,
   state: NodeStateFlags,
 ): void => {
+  if (node.rootNode.runtime.refuseSettlementCallbackWrite?.(node.path)) return;
   assertFieldNodeWritable(node);
   if (node.isDetached) return;
   const runtime = node.rootNode.runtime;

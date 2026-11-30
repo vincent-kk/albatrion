@@ -6,7 +6,7 @@ import type {
   RuleInstance,
 } from './address';
 import type { DerivedKey, MemoryByInstance } from './fieldMemory';
-import type { ModelData, ModelValue } from './modelData';
+import type { FormContext, ModelData, ModelValue } from './modelData';
 import type { BudgetFailure, DeclarationEvaluation } from './settlementFailure';
 import type { PublishedReadings, SolvedView } from './solvedState';
 import type { FieldSource, LoadProtection } from './sourceState';
@@ -96,7 +96,7 @@ export interface SolveInput {
    */
   readonly blueprint: Blueprint;
   /** Current form context, including authored pure functions. */
-  readonly context: Readonly<Record<string, ModelData>>;
+  readonly context: FormContext;
   /**
    * Installed store after this step's writes, keyed by stable slot. An adapter
    * can read frozen sources lazily over records. Solve uses keyed reads.

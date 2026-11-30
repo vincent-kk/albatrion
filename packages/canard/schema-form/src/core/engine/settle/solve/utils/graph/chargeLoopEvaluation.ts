@@ -1,6 +1,5 @@
 import { equals } from '@winglet/common-utils/object';
 
-import type { ModelData } from '../../../types/modelData';
 import type { LoopCharge } from '../../types/loopCharge';
 
 /** One declaration may be evaluated with changed inputs fifty times per solve. */
@@ -16,7 +15,7 @@ const ALLOWED_EVALUATIONS = 50;
 export const chargeLoopEvaluation = (
   budget: Map<string, LoopCharge>,
   member: string,
-  inputs: readonly ModelData[],
+  inputs: readonly unknown[],
 ): boolean => {
   const previous = budget.get(member);
   if (previous && equals(previous.inputs, inputs))

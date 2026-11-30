@@ -1,7 +1,7 @@
 import type { InstanceId } from '../../types/address';
 import type { CommitChanges } from '../../types/commit';
 import type { FieldMemory } from '../../types/fieldMemory';
-import type { ModelData, ModelValue } from '../../types/modelData';
+import type { FormContext, ModelValue } from '../../types/modelData';
 import type { SettlementState } from '../../types/settlementState';
 import type { FieldSource } from '../../types/sourceState';
 import { StoreOverlay } from './StoreOverlay';
@@ -18,7 +18,7 @@ export function closeSettlement(
   checkpoint: {
     readonly sources: StoreOverlay<string, FieldSource>;
     readonly nextInstance: InstanceId;
-    readonly context: Readonly<Record<string, ModelData>>;
+    readonly context: FormContext;
     readonly loadSnapshot: ModelValue;
   },
 ): void {

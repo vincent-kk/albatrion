@@ -1,7 +1,6 @@
 import type { FieldNodeRecord } from '../../../record';
 import { SettlementRecord } from './SettlementRecord';
 import { createRecordSettlement } from './createRecordSettlement';
-import { isModelData } from './isModelData';
 
 /**
  * Attach the operation store to its mounted runtime.
@@ -15,8 +14,7 @@ export function attachRecordSettlement<Self extends FieldNodeRecord<Self>>(
   const existing = runtime.settlementState;
   if (existing instanceof SettlementRecord) return existing;
   const record = createRecordSettlement(root);
-  const context = isModelData(runtime.context) ? runtime.context : {};
-  record.state.context = context;
+  record.state.context = runtime.context ?? {};
   runtime.settlementState = record;
   runtime.refuseSettlementCallbackWrite = (path) => {
     const refuse = record.state.refuseCallbackWrite;

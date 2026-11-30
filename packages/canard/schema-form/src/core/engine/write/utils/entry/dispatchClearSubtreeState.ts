@@ -24,6 +24,7 @@ import { assertNotInDelivery } from '../report/assertNotInDelivery';
 export const dispatchClearSubtreeState = <Self extends FieldNodeRecord<Self>>(
   node: Self,
 ): void => {
+  if (node.rootNode.runtime.refuseSettlementCallbackWrite?.(node.path)) return;
   assertFieldNodeWritable(node);
   if (node.isDetached) return;
   const runtime = node.rootNode.runtime;

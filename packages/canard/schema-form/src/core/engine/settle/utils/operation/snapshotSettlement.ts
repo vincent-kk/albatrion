@@ -34,6 +34,9 @@ export function snapshotSettlement(state: SettlementState): FormState {
       left.slot < right.slot ? -1 : Number(left.slot !== right.slot),
     ),
     nextInstance,
+    retired: [...state.retired]
+      .sort(([left], [right]) => left - right)
+      .map(([instance, path]) => ({ instance, path })),
     memory: [...state.memory]
       .sort(([left], [right]) => left - right)
       .map(([instance, value]) => ({
