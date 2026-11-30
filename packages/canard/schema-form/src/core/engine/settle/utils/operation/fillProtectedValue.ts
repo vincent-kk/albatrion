@@ -23,6 +23,8 @@ export const fillProtectedValue = (
   template: BlueprintNode | undefined,
 ): ModelValue => {
   const held = readProtectedValue(load, path);
+  if (template?.strategy === 'terminal')
+    return held === undefined ? proposed : held;
   if (isArray(proposed) && (held === undefined || isArray(held))) {
     const count =
       held === undefined
