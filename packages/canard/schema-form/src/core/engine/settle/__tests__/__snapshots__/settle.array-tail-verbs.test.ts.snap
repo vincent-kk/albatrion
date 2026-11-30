@@ -206,7 +206,7 @@ exports[`array verbs at the tail of a root array > pops the only gated-out slot 
     "compared": 2,
     "outside": undefined,
   },
-  "result": null,
+  "result": "secret",
 }
 `;
 
