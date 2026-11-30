@@ -23,16 +23,6 @@ const inline = (schema: any, root: any = schema): any => {
   return out;
 };
 
-const run = (schema: any, load: any, steps: ((root: any) => void)[]) => {
-  const root = tree(schema, load);
-  const seen: any[] = [root.value];
-  for (const step of steps) {
-    step(root);
-    seen.push(root.value);
-  }
-  return seen;
-};
-
 const withQ = (Q: any, properties: any) => ({
   type: 'object',
   properties,
@@ -53,7 +43,6 @@ const twoDepths = (Q: any) =>
   });
 
 describe('edge controls alone in a reused template with an outer path', () => {
-
   it('E2 resetInteraction only', () => {
     const Q = {
       type: 'object',
