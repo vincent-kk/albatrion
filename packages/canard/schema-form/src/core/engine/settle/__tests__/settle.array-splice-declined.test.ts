@@ -1,11 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { createDispatchTree } from '../../__tests__/fixtures/createDispatchTree';
 import type { DispatchTestNode } from '../../__tests__/fixtures/createDispatchTree';
 import type { BlueprintSchema } from '../../blueprint';
 import { WriteOption } from '../../types/value';
 import {
   dispatchBatch,
   dispatchInsert,
+  dispatchMount,
   dispatchPop,
   dispatchRemove,
   dispatchSetValue,
@@ -13,6 +15,7 @@ import {
 } from '../../write';
 import { compareArraySplice } from './fixtures/compareArraySplice';
 import type { SpliceStep } from './fixtures/compareArraySplice';
+import { runOnStepReference } from './fixtures/runOnStepReference';
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -45,6 +48,17 @@ const insert = (index: number, value: unknown): SpliceStep => ({
 const listOf = (root: DispatchTestNode): DispatchTestNode =>
   root.children!.find((child) => child.name === 'list')!;
 
+/**
+ * Mount an array through the public dispatcher.
+ * @param schema - Authored array schema
+ * @param input - Source mounted
+ * @returns The mounted root
+ */
+const mounted = (schema: BlueprintSchema, input: unknown): DispatchTestNode => {
+  const { root } = createDispatchTree(schema);
+  dispatchMount(root, input, WriteOption.Overwrite, { deferValidation: true });
+  return root;
+};
 
 describe('splice admission declines and the general path settles', () => {
   it.each<[string, BlueprintSchema, unknown, unknown]>([
@@ -310,5 +324,110 @@ describe('splice admission declines and the general path settles', () => {
       ],
     );
     expect(candidate.__outputValue__).toEqual([3, 4]);
+  });
+
+  it('keeps the last position on the pop and append paths and the out-of-range positions as no-ops', () => {
+    compareArraySplice(
+      { type: 'array', items: { type: 'number' } },
+      [1, 2, 3],
+      [
+        remove(2),
+        insert(2, 4),
+        remove(3),
+        remove(-1),
+        remove(1.5),
+        insert(4, 5),
+        insert(-1, 5),
+        insert(0.5, 5),
+        { apply: (root) => dispatchRemove(root, 0), splice: true },
+      ],
+    );
+  });
+});
+
+describe('positional readers outside the static admission recompute the shifted tail', () => {
+  it.each<[string, BlueprintSchema, unknown[]]>([
+    [
+      'a gate reading a position',
+      {
+        type: 'array',
+        items: {
+          type: 'object',
+          properties: {
+            key: { type: 'number' },
+            note: { type: 'string', controls: { active: '../../0/key > 0' } },
+          },
+        },
+      },
+      [
+        { key: 1, note: 'a' },
+        { key: 0, note: 'b' },
+        { key: 2, note: 'c' },
+      ],
+    ],
+    [
+      'an expression',
+      itemsWith({ readOnly: '../flag' }),
+      [{ flag: true, field: 1 }, { field: 2 }, { flag: false, field: 3 }],
+    ],
+    [
+      'a derive',
+      itemsWith({ derived: '../key + 1' }),
+      [{ key: 1 }, { key: 2 }, { key: 3 }],
+    ],
+    [
+      'a watch',
+      itemsWith({ watch: ['../key'] }),
+      [{ key: 1 }, { key: 2 }, { key: 3 }],
+    ],
+  ])('%s', (name, schema, input) => {
+    const history = () => {
+      const root = mounted(schema, input);
+      dispatchRemove(root, 0);
+      dispatchInsert(root, 0, input[0]);
+    };
+    // A `readOnly` expression on an item field is outside the reference's subset.
+    if (name === 'an expression') history();
+    else runOnStepReference(schema, history);
+  });
+});
+
+describe('the splice admission reads the shared static admission and the tail', () => {
+  it('the application alone publishes the cut prefix, the shifted tail and a dense snapshot before selection runs', () => {
+    const splice = (edit: (root: DispatchTestNode) => unknown) => {
+      const root = mounted(
+        { type: 'array', items: { type: 'number' } },
+        [1, 2, 3, 4, 5],
+      );
+      const before = [...root.children!];
+      const removed = edit(root);
+      return {
+        removed,
+        before,
+        keys: Object.keys(root.__childrenByName__!),
+        childrenByName: Object.values(root.__childrenByName__!),
+        children: root.children,
+        count: root.__itemCount__,
+      };
+    };
+    const removal = splice((root) => dispatchRemove(root, 1));
+    const kept = [0, 2, 3, 4].map((position) => removal.before[position]);
+    expect(removal.removed).toBe(2);
+    expect(removal.keys).toEqual(['0', '1', '2', '3']);
+    expect(removal.childrenByName).toEqual(kept);
+    expect(removal.children).toEqual(kept);
+    expect(removal.count).toBe(4);
+
+    const insertion = splice((root) => dispatchInsert(root, 2, 9));
+    expect(insertion.keys).toEqual(['0', '1', '2', '3', '4', '5']);
+    expect(insertion.children).toEqual(insertion.childrenByName);
+    expect(
+      insertion.children!.filter((child, position) =>
+        position === 2
+          ? false
+          : child !== insertion.before[position < 2 ? position : position - 1],
+      ),
+    ).toEqual([]);
+    expect(insertion.before).not.toContain(insertion.children![2]);
   });
 });

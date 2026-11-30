@@ -1,10 +1,12 @@
-import { afterEach, describe, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { createDispatchTree } from '../../__tests__/fixtures/createDispatchTree';
 import type { DispatchTestNode } from '../../__tests__/fixtures/createDispatchTree';
 import type { BlueprintSchema } from '../../blueprint';
 import { WriteOption } from '../../types/value';
 import {
   dispatchBatch,
+  dispatchMount,
   dispatchPop,
   dispatchRemove,
   dispatchSetValue,
@@ -233,5 +235,30 @@ describe('pop admission declines and the general path settles', () => {
         { apply: (root) => dispatchRemove(root, -1), pop: false },
       ],
     );
+  });
+
+  it('a selection-time proof failure continues in the general selection and full assembly within the same settlement', () => {
+    const { candidate } = compareArrayPop(
+      {
+        type: 'array',
+        items: { type: 'object', properties: { v: { type: 'number' } } },
+      },
+      [{ v: 1 }, { v: 2 }, { v: 3 }],
+      [
+        { apply: (root) => dispatchPop(root), pop: true },
+        { apply: (root) => dispatchRemove(root, 1), pop: true },
+      ],
+    );
+    expect(candidate.__outputValue__).toEqual([{ v: 1 }]);
+
+    const { root } = createDispatchTree({
+      type: 'array',
+      items: { type: 'number' },
+    });
+    dispatchMount(root, [1, 2, 3, 4], WriteOption.Overwrite, {
+      deferValidation: true,
+    });
+    expect(dispatchPop(root)).toBe(4);
+    expect(root.__value__).toEqual([1, 2, 3]);
   });
 });
