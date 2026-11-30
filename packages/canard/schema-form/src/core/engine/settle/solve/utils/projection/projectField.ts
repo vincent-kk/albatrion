@@ -29,9 +29,9 @@ import { assembleObject } from './assembleObject';
 import { interpretFieldSource } from './interpretFieldSource';
 import { projectValue } from './projectValue';
 import { readArrayBindings } from './readArrayBindings';
-import { readHandlerSchema } from './readHandlerSchema';
 import { readRecursiveDemand } from './readRecursiveDemand';
 import { readVirtualTuples } from './readVirtualTuples';
+import { bindProjectedSchema } from './utils/bindProjectedSchema';
 
 /**
  * Read a field and assemble its children without modifying any store slot.
@@ -231,7 +231,7 @@ export const projectField = (
   const output = isLive
     ? projectValue(value, choices, path.length === 0)
     : undefined;
-  return {
+  return bindProjectedSchema({
     pointer,
     template,
     origin,
@@ -251,17 +251,11 @@ export const projectField = (
     types,
     hasTypeConflict: effective.hasTypeConflict,
     raw,
-    readRaw: () =>
-      raw === held && !parent?.fold && isPlainObject(raw)
-        ? readSelectedSourceValue(state.input, source, template, types, true)
-        : raw,
+    readsInstalledObject: raw === held && !parent?.fold && isPlainObject(raw),
     held,
     schemaPath: template.schemaPath,
-    get schema() {
-      return readHandlerSchema(template, declarations, selected, types);
-    },
     children: isObjectBranch ? readVirtualTuples(children) : children,
     value,
     output,
-  };
+  });
 };

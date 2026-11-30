@@ -35,6 +35,7 @@ export const collectSolvedView = (
   instancesByPath: ReadonlyMap<string, InstanceId>;
   instancesBySlot: ReadonlyMap<string, InstanceId>;
 } => {
+  const { load } = input;
   const { root, demands } = solution;
   const fields = new Map<InstanceId, FieldReading>();
   const expressions = new Map(
@@ -176,7 +177,7 @@ export const collectSolvedView = (
   }
   let defaults: ReturnType<typeof collectDefaultPlaces> | undefined;
   const getDefaults = () =>
-    (defaults ??= collectDefaultPlaces(root, instancesBySlot, input.load));
+    (defaults ??= collectDefaultPlaces(root, instancesBySlot, load));
   return {
     view: {
       context: input.context,
