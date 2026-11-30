@@ -8,8 +8,10 @@ import type { ProjectionState } from '../../types/projectionState';
 import { readSelectedSourceValue } from './readSelectedSourceValue';
 
 /**
- * Read a fold's held source once per position, before interpreting a candidate. Naming the
- * owning fold's slot lets a selected candidate of another fold switch to its own slot.
+ * Read a fold's held source once per position, before interpreting a candidate. A fold the
+ * calculation switched to resumes its retained source when the position leaves a current fold;
+ * pending input, or the supplied input of a position without a binding, stays the source read in
+ * the switched slot, since an entering fold receives supplied input.
  * @param state - Stable store and fold choices from complete layouts
  * @param parent - Source owning the repeated or fixed position
  * @param index - Physical index at the current address
@@ -37,29 +39,42 @@ export const readFoldProjection = (
     ? binding.source.slot
     : undefined;
   const switched = state.folds.get(position);
-  if (switched !== undefined) {
+  const pendingInput =
+    binding &&
+    (binding.source.unboundItem ||
+      input.writtenItemFolds?.has(binding.source.slot))
+      ? binding.source
+      : undefined;
+  if (switched !== undefined && binding && !pendingInput) {
     const entry = entries.find((candidate) => readSlot(candidate) === switched);
     const source = input.sources.get(switched);
     return {
       position,
       current,
       slot: switched,
+      initialSlot: switched,
       value:
         source &&
         entry &&
         readSelectedSourceValue(input, source, entry.node, [], true),
     };
   }
-  if (!binding) return { position, value: supplied };
-  const value = readSelectedSourceValue(
-    input,
-    binding.source,
-    binding.entry.node,
-    [],
-    true,
-  );
-  return binding.source.unboundItem ||
-    input.writtenItemFolds?.has(binding.source.slot)
-    ? { position, current, pendingInput: binding.source, value }
-    : { position, current, slot: binding.source.slot, value };
+  const value = binding
+    ? readSelectedSourceValue(
+        input,
+        binding.source,
+        binding.entry.node,
+        [],
+        true,
+      )
+    : supplied;
+  const slot = switched ?? (pendingInput ? undefined : binding?.source.slot);
+  return {
+    position,
+    current,
+    ...(slot !== undefined && { slot }),
+    ...(pendingInput && { pendingInput }),
+    initialSlot: slot ?? pendingInput?.slot ?? readSlot(entries[0]),
+    value,
+  };
 };

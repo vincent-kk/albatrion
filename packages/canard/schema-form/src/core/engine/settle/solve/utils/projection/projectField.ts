@@ -23,7 +23,7 @@ import { projectValue } from './projectValue';
 import { readArrayBindings } from './readArrayBindings';
 import { readRecursiveDemand } from './readRecursiveDemand';
 import { readVirtualTuples } from './readVirtualTuples';
-import { resolvePositionFolds } from './resolvePositionFolds';
+import { solvePositionField } from './solvePositionField';
 import { bindProjectedSchema } from './utils/bindProjectedSchema';
 
 /**
@@ -34,7 +34,8 @@ import { bindProjectedSchema } from './utils/bindProjectedSchema';
  * @param parent - Owning source, current pointer and shape admission when present
  * @param supplied - Unsplit source carried by the parent
  * @param entry - Referring property binding when the template has edge-specific declaration data
- * @param prepared - Bound selection when resolving a position before projecting it
+ * @param prepared - Bound selection; for an array position with several item folds, the position's
+ *   one solved selection on the fold chosen to store its source
  * @returns The field's local and published readings
  */
 export const projectField = (
@@ -44,19 +45,22 @@ export const projectField = (
   parent?: ProjectionParent,
   supplied?: ModelValue,
   entry?: BlueprintChildEntry,
-  prepared = prepareFieldProjection(
-    state,
-    template,
-    path,
-    parent,
-    supplied,
-    entry,
-  ),
+  prepared: ReturnType<typeof prepareFieldProjection> & {
+    readonly bindsFold?: boolean;
+    readonly hasCombinedTypes?: boolean;
+  } = prepareFieldProjection(state, template, path, parent, supplied, entry),
 ): ProjectedField => {
-  const { bound, name, pointer, gateFrame, declarations, selected, effective } =
-    prepared;
-  const isLive = parent?.position?.isLive ?? prepared.isLive;
-  const types = parent?.position?.types ?? prepared.types;
+  const {
+    bound,
+    name,
+    pointer,
+    gateFrame,
+    declarations,
+    selected,
+    effective,
+    isLive,
+    types,
+  } = prepared;
   const pendingInput = parent?.fold?.pendingInput;
   const source =
     isLive &&
@@ -208,41 +212,37 @@ export const projectField = (
         rank: [...rank, template.childEntries.length + position],
       };
       const input = fold ? fold.value : supplied;
-      const prepared = entries.map((entry) =>
-        prepareFieldProjection(
-          state,
-          entry.node,
-          itemPath,
-          itemParent,
-          input,
-          entry,
-        ),
-      );
-      const choice = resolvePositionFolds(prepared, fold);
-      for (let index = 0; index < entries.length; index++) {
-        const entry = entries[index];
-        children.push(
-          projectField(
+      if (entries.length < 2) {
+        for (const entry of entries)
+          children.push(
+            projectField(state, entry.node, itemPath, itemParent, input, entry),
+          );
+        continue;
+      }
+      const solved = solvePositionField(
+        entries.map((entry) =>
+          prepareFieldProjection(
             state,
             entry.node,
             itemPath,
-            choice
-              ? {
-                  ...itemParent,
-                  position: {
-                    isLive: index === choice.index,
-                    types: index === choice.index ? choice.types : undefined,
-                    hasTypeConflict:
-                      index === choice.index && choice.hasTypeConflict,
-                  },
-                }
-              : itemParent,
+            itemParent,
             input,
             entry,
-            prepared[index],
           ),
-        );
-      }
+        ),
+        fold,
+      );
+      children.push(
+        projectField(
+          state,
+          solved.template,
+          itemPath,
+          itemParent,
+          input,
+          entries.find(({ node }) => node === solved.template),
+          solved,
+        ),
+      );
     }
   }
   const value = isObjectBranch
@@ -257,7 +257,7 @@ export const projectField = (
     pointer,
     template,
     origin,
-    fold: parent?.fold,
+    fold: prepared.bindsFold === false ? undefined : parent?.fold,
     recursion:
       isLive && isDeferred && (isObjectBranch || isArrayBranch)
         ? readRecursiveDemand(source, selected, origin)
@@ -276,8 +276,8 @@ export const projectField = (
     selected,
     source,
     types,
-    hasTypeConflict:
-      parent?.position?.hasTypeConflict === true || prepared.hasTypeConflict,
+    hasTypeConflict: prepared.hasTypeConflict,
+    hasCombinedTypes: prepared.hasCombinedTypes === true,
     raw,
     readsInstalledObject: raw === held && !parent?.fold && isPlainObject(raw),
     hasSplitLayout,

@@ -2,7 +2,6 @@ import type {
   BlueprintChildEntry,
   BlueprintGateEdge,
   BlueprintNode,
-  SchemaTypeName,
 } from '../../../blueprint';
 import type { FieldSource } from '../../types/sourceState';
 import type { FormulaOrigin } from './arrayProjection';
@@ -39,10 +38,4 @@ export interface ProjectionParent {
   host?: BlueprintNode;
   /** The owner's virtual group edges, which declare controls for their members. */
   groups?: readonly BlueprintChildEntry[];
-  /** Position-level admission and types, when this child competes with other kind folds. */
-  position?: {
-    readonly isLive: boolean;
-    readonly types?: readonly SchemaTypeName[];
-    readonly hasTypeConflict?: boolean;
-  };
 }

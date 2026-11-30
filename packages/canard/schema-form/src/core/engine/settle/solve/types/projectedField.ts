@@ -15,7 +15,10 @@ export interface ProjectedField {
   readonly template: BlueprintNode;
   /** Requested item extent and its binding capacity for an admitted array. */
   readonly array?: ArrayProjection;
-  /** Shared raw source for competing candidates at this array position. */
+  /**
+   * Held source and fold binding of a multi-kind array position, present when the solution binds
+   * the projected fold there: the fold of the solved kind, or the position's current fold.
+   */
   readonly fold?: FoldProjection;
   /** Formula proposal supplying this field or an enclosing shape. */
   readonly origin?: FormulaOrigin;
@@ -44,6 +47,8 @@ export interface ProjectedField {
   readonly types: readonly SchemaTypeName[];
   /** Empty intersection falls back to the static types. */
   readonly hasTypeConflict: boolean;
+  /** Whether `types` intersects the selected declarations of more than one template of the address. */
+  readonly hasCombinedTypes: boolean;
   /** Held raw source of the currently selected container or item kind, before any formula. */
   readonly held: ModelValue;
   /** Admitted input before interpretation and composition. */

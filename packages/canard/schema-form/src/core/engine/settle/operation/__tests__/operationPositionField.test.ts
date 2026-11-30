@@ -55,7 +55,11 @@ function compareHistory(schema: Schema, operations: readonly Settlement[]) {
   let reference: Result | undefined;
   for (const input of operations) {
     reference = step(schema, reference?.state, input);
-    compareSettlementReading(state, operation(state, operationInput(input)), reference);
+    compareSettlementReading(
+      state,
+      operation(state, operationInput(input)),
+      reference,
+    );
   }
 }
 

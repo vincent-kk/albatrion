@@ -184,17 +184,17 @@ export const collectSolvedView = (
             ({ name }) => name === source.path.at(-1),
           )?.node
         : undefined;
+    const template =
+      staticTemplate ??
+      (sharing ? input.blueprint.nodes[sharing.template] : field.template);
     const reading: FieldReading = {
       instance,
       slot: source.slot,
-      template: (staticTemplate ?? field.template).id,
+      template: template.id,
       parent: parent?.instance,
       path: source.path,
-      types:
-        sharing && hasTypeConflict
-          ? readStructuralTypes(staticTemplate ?? field.template)
-          : types,
-      ...(sharing && { hasCombinedTypes: true }),
+      types: sharing && hasTypeConflict ? readStructuralTypes(template) : types,
+      ...((sharing || field.hasCombinedTypes) && { hasCombinedTypes: true }),
       ...(hasTypeConflict && { hasTypeConflict: true }),
       ...(field.array && { isArrayBranch: true }),
       ...(field.isRequired ? { isRequired: true } : {}),
@@ -203,7 +203,10 @@ export const collectSolvedView = (
         layoutSource: field.held,
       }),
       rank: field.rank,
-      selectedDeclarationIds: field.selected.map(({ id }) => id),
+      selectedDeclarationIds: [
+        ...(sharing?.selectedDeclarationIds ?? []),
+        ...field.selected.map(({ id }) => id),
+      ],
       ...(activeGatedBranches && { activeGatedBranches }),
       settings: readFieldSettings(field),
       value: field.value,

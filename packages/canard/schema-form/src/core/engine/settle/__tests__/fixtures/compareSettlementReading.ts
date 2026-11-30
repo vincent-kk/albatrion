@@ -7,12 +7,12 @@ import { joinPointer } from '@/schema-form/helpers/jsonPointer';
 import { compileSchema } from '../../../__tests__/step-reference/compileSchema';
 import { listFields } from '../../../__tests__/step-reference/listFields';
 import type { Result, Schema } from '../../../__tests__/step-reference/types';
-import { indexReferenceDeclarations } from './indexReferenceDeclarations';
 import type { SettlementOutcome } from '../../types/operation';
 import type { SettlementState } from '../../types/settlementState';
 import { readInstalledSource } from '../../utils/sources/readInstalledSource';
 import { compareItemFoldSources } from './compareItemFoldSources';
 import { compareOperationReports } from './compareOperationReports';
+import { indexReferenceDeclarations } from './indexReferenceDeclarations';
 
 /**
  * Compare a completed operation from each interpreter without sharing their state; an address
@@ -78,7 +78,9 @@ export function compareSettlementReading(
   );
   expect(
     actual.clearedInteractions
-      .map((instance) => actual.published.fields.get(instance)?.context.dataPath)
+      .map(
+        (instance) => actual.published.fields.get(instance)?.context.dataPath,
+      )
       .sort(),
     'cleared interaction flags',
   ).toEqual(
@@ -123,11 +125,7 @@ export function compareSettlementReading(
         ? source.object
         : source &&
             template &&
-            readInstalledSource(
-              state.sources,
-              template,
-              source,
-            ),
+            readInstalledSource(state.sources, template, source),
       path,
     ).toEqual(reading.keptSource);
   }

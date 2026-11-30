@@ -67,7 +67,10 @@ it('publishes the type intersection of the item declarations that reach an array
         type: 'array',
         allOf: [
           { controls: { active: '../a' }, items: { type: ['string', 'null'] } },
-          { controls: { active: '../b' }, items: { type: ['string', 'number'] } },
+          {
+            controls: { active: '../b' },
+            items: { type: ['string', 'number'] },
+          },
         ],
       },
     },
@@ -105,8 +108,6 @@ it('publishes the type intersection of the item declarations that reach an array
       typeof schema === 'object'
         ? [schema.type, schema.nullable === true ? 'null' : []].flat()
         : schema;
-    expect
-      .soft(published)
-      .toEqual(reference.readings.get('/list/0')?.types);
+    expect.soft(published).toEqual(reference.readings.get('/list/0')?.types);
   }
 });
