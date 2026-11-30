@@ -1,5 +1,6 @@
 import { clone } from '@winglet/common-utils/object';
 
+import { callbackContext } from '../callbackContext';
 import { pointer } from '../pointer';
 import { readFormOutput } from '../readFormOutput';
 import type {
@@ -37,15 +38,27 @@ export function resolveInactiveSource(
   if (!before || !previous) return undefined;
   const [dataPath] = previous;
   const rootValue = before.committed.get('')?.output;
-  const inputs = {
+  const callbacks = before.committedCallbacks;
+  const schema = callbacks?.schemas.get(dataPath);
+  const parentSchema =
+    dataPath === ''
+      ? null
+      : (callbacks?.schemas.get(pointer(dataPath, '..'))?.jsonSchema ??
+        field.parent?.template.schema ??
+        null);
+  const inputs = callbackContext(
     dataPath,
-    parentValue:
-      dataPath === ''
-        ? null
-        : readFormOutput(rootValue, pointer(dataPath, '..')),
-    rootValue,
-    context: before.context,
-  };
+    schema ?? {
+      schemaPath: field.template.schemaPath,
+      jsonSchema: field.template.schema,
+    },
+    parentSchema,
+    {
+      rootValue,
+      rootJSONSchema: callbacks?.schemas.get('')?.jsonSchema ?? {},
+      context: callbacks?.context ?? before.context,
+    },
+  );
   const held = readFormOutput(rootValue, dataPath);
   let result: Value;
   const registered = [...new Set(listeners)];

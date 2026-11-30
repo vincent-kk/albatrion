@@ -359,7 +359,9 @@ export function compileSchema(
         }
         if (
           Object.keys(facets).length === 0 &&
-          (target.isBase || entry.controlGroup || fragment)
+          (entry.controlGroup ||
+            ((target.isBase || fragment) &&
+              !Object.keys(schema).some((name) => name !== 'controls')))
         )
           return;
         const patch: TargetOverlay = {

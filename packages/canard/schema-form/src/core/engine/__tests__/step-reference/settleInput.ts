@@ -36,6 +36,7 @@ import { expandVirtualWrite } from './settleInput/expandVirtualWrite';
 import { finishInteractionCommit } from './settleInput/finishInteractionCommit';
 import { hasTerminalAncestor } from './settleInput/hasTerminalAncestor';
 import { readAlignedSnapshot } from './settleInput/readAlignedSnapshot';
+import { readCommittedCallbacks } from './settleInput/readCommittedCallbacks';
 import { readDepartureSettings } from './settleInput/readDepartureSettings';
 import { refreshSources } from './settleInput/refreshSources';
 import { solveInputLayout } from './settleInput/solveInputLayout';
@@ -332,6 +333,7 @@ export function settleInput(
       nextInstance: callerNext,
       memory: baseline ? clone(baseline.memory) : memory,
       committed: baseline?.committed ?? new Map<string, Reading>(),
+      committedCallbacks: baseline?.committedCallbacks,
       departureSettings: baseline?.departureSettings,
       failedReadings: first.projection.readings,
       context,
@@ -358,6 +360,11 @@ export function settleInput(
     nextInstance,
     memory,
     committed: first.projection.readings,
+    committedCallbacks: readCommittedCallbacks(
+      work.fields,
+      first.projection,
+      context,
+    ),
     departureSettings: readDepartureSettings(work.fields, first.projection),
     context,
     loadSnapshot: readAlignedSnapshot(
@@ -505,6 +512,11 @@ export function settleInput(
     nextInstance,
     memory,
     committed,
+    committedCallbacks: readCommittedCallbacks(
+      work.fields,
+      last.projection,
+      context,
+    ),
     departureSettings: readDepartureSettings(work.fields, last.projection),
     context,
     loadSnapshot: readAlignedSnapshot(

@@ -104,7 +104,7 @@ export function project(fields: Field[], effects: Effects): Projection {
   for (const field of fields) {
     selected.set(field.slot.id, {
       ...field.template.base,
-      schema: field.template.schema,
+      ...(field.template.isBase && { schema: field.template.schema }),
     });
     lives.set(
       field.slot.id,

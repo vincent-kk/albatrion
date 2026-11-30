@@ -11,33 +11,33 @@ export type Schema = Readonly<Record<string, unknown>>;
 /** Plain authored context available to expressions and callbacks. */
 export type FormContext = Readonly<Record<string, unknown>>;
 
-/** Data channels a handler can read from its solved layer. */
+/** Data channels an injection handler or departure resolver can read. */
 export interface HandlerContext {
   /** Address of the live source occurrence. */
   dataPath: string;
   /** Authored schema address of the source field. */
   schemaPath: string;
   /** Effective schema of the source in this layer. */
-  jsonSchema: Schema;
+  jsonSchema: Schema | boolean;
   /** Solved output of the parent, or null for a root handler. */
   parentValue: Value;
   /** Effective schema of the parent, or null for a root handler. */
-  parentJSONSchema: Schema | null;
+  parentJSONSchema: Schema | boolean | null;
   /** Solved output of the form. */
   rootValue: Value;
   /** Effective schema of the form at the layer. */
-  rootJSONSchema: Schema;
+  rootJSONSchema: Schema | boolean;
   /** Explicit form context. */
   context: FormContext;
 }
 
+/** Selected schema and authored address carried by a callback snapshot. */
+export type CallbackSchema = Pick<HandlerContext, 'schemaPath' | 'jsonSchema'>;
+
 /** Pure replacement of a departing instance's source from the previous commit. */
 export type InactiveResolver = (
   value: Value,
-  context: Pick<
-    HandlerContext,
-    'dataPath' | 'parentValue' | 'rootValue' | 'context'
-  >,
+  context: HandlerContext,
 ) => Value;
 
 /** JSON Schema kinds supported by the engine's interpretation table. */
@@ -264,6 +264,13 @@ export interface State {
   };
   /** Previous commit's readings. */
   committed: Map<string, Reading>;
+  /** Metadata and context of the same successful commit, even after a failed Solve. */
+  committedCallbacks?: {
+    /** Effective schema and authored pointer at each live address. */
+    schemas: Map<string, CallbackSchema>;
+    /** Form context read by the commit's declarations. */
+    context: FormContext;
+  };
   /** Exit settings selected for live instances in the last successful commit. */
   departureSettings?: Map<
     number,

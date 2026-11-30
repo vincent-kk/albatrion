@@ -17,11 +17,14 @@ function wholeState(schema: Schema, switches: Switches, state: State) {
   return {
     schema,
     switches,
-    context: state.context,
+    context: state.failedReadings
+      ? { requested: state.context, committed: state.committedCallbacks?.context }
+      : state.context,
     load: state.loadSnapshot,
     sources: state.sources,
     memory: { ...state.memory, failedReadings: state.failedReadings },
     commit: state.committed,
+    callbackSchemas: state.committedCallbacks?.schemas,
     nextInstance: state.nextInstance,
   };
 }
