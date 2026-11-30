@@ -11,10 +11,10 @@ import {
 
 it.each([
   ['node', 'fields', 'node'],
-  ['node', 'fragment', 'node'],
-  ['fields', 'fragment', 'fields'],
+  ['node', 'fragment', 'fragment'],
+  ['fields', 'fragment', 'fragment'],
 ] as const)(
-  'chooses between %s and %s defaults by layer rank',
+  'chooses between %s and %s defaults by declaration order',
   (first, second, value) => {
     const { root } = createTestTree(defaultPlacements(first, second));
     loadFieldNodeAtMount(root, {}, WriteOption.Overwrite);
