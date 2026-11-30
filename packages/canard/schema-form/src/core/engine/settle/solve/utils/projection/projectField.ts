@@ -24,6 +24,7 @@ import { selectDeclarations } from '../selection/selectDeclarations';
 import { readFieldSource } from '../source/readFieldSource';
 import { readFoldProjection } from '../source/readFoldProjection';
 import { readSelectedSourceValue } from '../source/readSelectedSourceValue';
+import { readsSelectedContainer } from '../source/readsSelectedContainer';
 import { wasSupplied } from '../source/wasSupplied';
 import { assembleArray } from './assembleArray';
 import { assembleObject } from './assembleObject';
@@ -60,6 +61,7 @@ export const projectField = (
     frame?: GateFrame;
     requiredNames?: readonly unknown[];
     rank: readonly number[];
+    host?: BlueprintNode;
   },
   supplied?: ModelValue,
   entry?: BlueprintChildEntry,
@@ -135,7 +137,12 @@ export const projectField = (
     : parent?.origin;
   const held = parent?.fold
     ? parent.fold.value
-    : readSelectedSourceValue(state.input, source, template, types);
+    : readSelectedSourceValue(
+        state.input,
+        source,
+        template,
+        readsSelectedContainer(template, path, parent?.host) ? types : [],
+      );
   const raw =
     template.kind === 'virtual'
       ? undefined
@@ -210,6 +217,7 @@ export const projectField = (
             usesFoldInput,
             requiredNames,
             rank: [...rank, index],
+            host: template,
           },
           object && hasOwnProperty(object, child.name)
             ? object[child.name]
