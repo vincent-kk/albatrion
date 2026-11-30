@@ -9,6 +9,30 @@ import type { SettlementOutcome } from '../../../types/operation';
 import type { Publication } from '../../../../record';
 import { appendPublicationFailure } from './appendPublicationFailure';
 
+/** A budget report of a settled operation. */
+type BudgetReport = Extract<
+  Extract<SettlementOutcome, { kind: 'settled' }>['reports'][number],
+  { kind: 'budget' }
+>;
+
+/**
+ * Name the exhausted budget as the package names it to consumers.
+ * @param report - Budget report with its phase, failure and participants
+ * @returns `Derive` for injections, formula arrays and loops with a derived member; `Transition` for defaults;
+ * `Host wheel` for a loop of conditions alone; `Settlement` for a demanded recursive shape
+ */
+const nameBudget = (report: BudgetReport): string => {
+  if (report.phase === 'default') return 'Transition';
+  if (report.phase === 'materialize') return 'Settlement';
+  if (report.phase === 'inject' || report.failure.kind === 'arrayExpansion')
+    return 'Derive';
+  return report.participants.some(({ schemaPath }) =>
+    schemaPath.endsWith('/derived'),
+  )
+    ? 'Derive'
+    : 'Host wheel';
+};
+
 /**
  * Preserve the operation's scoped failure reports through the public error chain.
  * @param context - Active delivery workspace and caller address
@@ -48,7 +72,7 @@ export function recordOperationReports<Self extends FieldNodeRecord<Self>>(
       const { failure, participants } = report;
       error = new SchemaFormError(
         FormErrorCode.BudgetExceeded,
-        'Settlement budget exceeded',
+        `${nameBudget(report)} budget exceeded at ${context.target.path}`,
         {
           path: context.target.path,
           cause: failure.kind,

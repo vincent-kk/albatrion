@@ -87,11 +87,11 @@ export const evaluateCondition = (
         ? FormErrorCode.GuardFailed
         : FormErrorCode.ExpressionThrew;
     return {
-      error: new SchemaFormError(code, 'Condition evaluation failed', {
-        cause,
-        path: occurrence.host,
-        schemaPath: gate.schemaPath,
-      }),
+      error: new SchemaFormError(
+        code,
+        `Gate evaluation failed at ${gate.schemaPath}`,
+        { cause, path: occurrence.host, schemaPath: gate.schemaPath },
+      ),
     };
   }
 };

@@ -52,7 +52,7 @@ export function evaluateInteraction(
         declaration,
         error: new SchemaFormError(
           FormErrorCode.ExpressionThrew,
-          'Interaction reset condition failed',
+          `Reset interaction expression failed at ${schemaPath}`,
           {
             cause,
             path: context.dataPath,

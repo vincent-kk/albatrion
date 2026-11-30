@@ -7,6 +7,7 @@ import {
   markFieldNodeEvent,
 } from '../../../../record';
 import type { FieldNodeRecord } from '../../../../record';
+import { FieldNodeWriteKind } from '../../../../types/value';
 import { sameValue } from '../../../../utils/compute/sameValue';
 import type { Publication } from '../../../../record';
 import type { SettlementState } from '../../../types/settlementState';
@@ -70,6 +71,8 @@ export function publishRecordField<Self extends FieldNodeRecord<Self>>(
     node.extras = extras;
     context.changedSource.add(node.path);
     if (node === context.target) context.sourceKinds.set(node.path, context.kind);
+    else if (field.settings?.derived !== undefined)
+      context.sourceKinds.set(node.path, FieldNodeWriteKind.Automatic);
   }
   if (node.behavior.type === 'array' && node.behavior.strategy === 'branch') {
     const count =

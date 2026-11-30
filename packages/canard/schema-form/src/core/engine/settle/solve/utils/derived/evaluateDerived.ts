@@ -94,7 +94,7 @@ export const evaluateDerived = (
       evaluation: {
         error: new SchemaFormError(
           FormErrorCode.ExpressionThrew,
-          'Derived expression failed',
+          `Derive expression failed at ${key.declaration}`,
           {
             cause,
             path: field.pointer,

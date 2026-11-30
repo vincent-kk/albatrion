@@ -24,17 +24,18 @@ export function readDeparture(
 ): { value: ModelValue } | null | undefined {
   const { instance, departure, context } = field;
   const unset = departure.unsetOnInactive;
-  const record = (declaration: string, cause: unknown) => {
+  const record = (declaration: string, cause: unknown, message: string) => {
     evaluations.push({
       instance,
       declaration,
-      error: new SchemaFormError(
-        FormErrorCode.ExpressionThrew,
-        'Departure control failed',
-        { path: context.dataPath, schemaPath: declaration, cause },
-      ),
+      error: new SchemaFormError(FormErrorCode.ExpressionThrew, message, {
+        path: context.dataPath,
+        schemaPath: declaration,
+        cause,
+      }),
     });
   };
+  const resolverFailed = `Inactive value resolver failed at ${context.dataPath}`;
   try {
     if (
       unset === true ||
@@ -43,7 +44,11 @@ export function readDeparture(
     )
       return { value: undefined };
   } catch (cause) {
-    record(departure.declaration, cause);
+    record(
+      departure.declaration,
+      cause,
+      `Exit policy expression failed at ${departure.declaration}`,
+    );
   }
   let result: ModelValue;
   const invoke =
@@ -62,7 +67,7 @@ export function readDeparture(
       if (value !== undefined && isModelValue(value)) result = value;
       evaluations.push({ instance, declaration });
     } catch (cause) {
-      record(declaration, cause);
+      record(declaration, cause, resolverFailed);
     }
   }
   if (result !== undefined) return { value: result };
@@ -78,7 +83,7 @@ export function readDeparture(
       evaluations.push({ instance, declaration });
     if (value !== undefined) return { value };
   } catch (cause) {
-    record(declaration, cause);
+    record(declaration, cause, resolverFailed);
   }
   return departure.hasOwnSetting ? null : undefined;
 }

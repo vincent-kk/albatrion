@@ -5,19 +5,19 @@ exports[`child selection through public writes > settles if-then branches under 
   "guardMode": "throw",
   "nested": false,
   "outputs": [
-    "SCHEMA_FORM_ERROR: Condition evaluation failed",
+    "SCHEMA_FORM_ERROR: Gate evaluation failed at #/if",
     {
       "kind": "off",
     },
-    "SCHEMA_FORM_ERROR: Condition evaluation failed",
+    "SCHEMA_FORM_ERROR: Gate evaluation failed at #/if",
     {
       "kind": "on",
     },
-    "SCHEMA_FORM_ERROR: Condition evaluation failed",
+    "SCHEMA_FORM_ERROR: Gate evaluation failed at #/if",
     {
       "kind": "off",
     },
-    "SCHEMA_FORM_ERROR: Condition evaluation failed",
+    "SCHEMA_FORM_ERROR: Gate evaluation failed at #/if",
     {
       "kind": "on",
     },
@@ -30,25 +30,25 @@ exports[`child selection through public writes > settles if-then branches under 
   "guardMode": "throw",
   "nested": true,
   "outputs": [
-    "SCHEMA_FORM_ERROR: Condition evaluation failed",
+    "SCHEMA_FORM_ERROR: Gate evaluation failed at #/properties/a~1b~0c/if",
     {
       "a/b~c": {
         "kind": "off",
       },
     },
-    "SCHEMA_FORM_ERROR: Condition evaluation failed",
+    "SCHEMA_FORM_ERROR: Gate evaluation failed at #/properties/a~1b~0c/if",
     {
       "a/b~c": {
         "kind": "on",
       },
     },
-    "SCHEMA_FORM_ERROR: Condition evaluation failed",
+    "SCHEMA_FORM_ERROR: Gate evaluation failed at #/properties/a~1b~0c/if",
     {
       "a/b~c": {
         "kind": "off",
       },
     },
-    "SCHEMA_FORM_ERROR: Condition evaluation failed",
+    "SCHEMA_FORM_ERROR: Gate evaluation failed at #/properties/a~1b~0c/if",
     {
       "a/b~c": {
         "kind": "on",
@@ -63,19 +63,19 @@ exports[`child selection through public writes > settles if-then branches under 
   "guardMode": "promise",
   "nested": false,
   "outputs": [
-    "SCHEMA_FORM_ERROR: Condition evaluation failed",
+    "SCHEMA_FORM_ERROR: Gate evaluation failed at #/if",
     {
       "kind": "off",
     },
-    "SCHEMA_FORM_ERROR: Condition evaluation failed",
+    "SCHEMA_FORM_ERROR: Gate evaluation failed at #/if",
     {
       "kind": "on",
     },
-    "SCHEMA_FORM_ERROR: Condition evaluation failed",
+    "SCHEMA_FORM_ERROR: Gate evaluation failed at #/if",
     {
       "kind": "off",
     },
-    "SCHEMA_FORM_ERROR: Condition evaluation failed",
+    "SCHEMA_FORM_ERROR: Gate evaluation failed at #/if",
     {
       "kind": "on",
     },
@@ -88,25 +88,25 @@ exports[`child selection through public writes > settles if-then branches under 
   "guardMode": "promise",
   "nested": true,
   "outputs": [
-    "SCHEMA_FORM_ERROR: Condition evaluation failed",
+    "SCHEMA_FORM_ERROR: Gate evaluation failed at #/properties/a~1b~0c/if",
     {
       "a/b~c": {
         "kind": "off",
       },
     },
-    "SCHEMA_FORM_ERROR: Condition evaluation failed",
+    "SCHEMA_FORM_ERROR: Gate evaluation failed at #/properties/a~1b~0c/if",
     {
       "a/b~c": {
         "kind": "on",
       },
     },
-    "SCHEMA_FORM_ERROR: Condition evaluation failed",
+    "SCHEMA_FORM_ERROR: Gate evaluation failed at #/properties/a~1b~0c/if",
     {
       "a/b~c": {
         "kind": "off",
       },
     },
-    "SCHEMA_FORM_ERROR: Condition evaluation failed",
+    "SCHEMA_FORM_ERROR: Gate evaluation failed at #/properties/a~1b~0c/if",
     {
       "a/b~c": {
         "kind": "on",
@@ -121,19 +121,19 @@ exports[`child selection through public writes > settles if-then branches under 
   "guardMode": "throw",
   "nested": false,
   "outputs": [
-    "SCHEMA_FORM_ERROR: Condition evaluation failed",
+    "SCHEMA_FORM_ERROR: Gate evaluation failed at #/if",
     {
       "kind": "off",
     },
-    "SCHEMA_FORM_ERROR: Condition evaluation failed",
+    "SCHEMA_FORM_ERROR: Gate evaluation failed at #/if",
     {
       "kind": "on",
     },
-    "SCHEMA_FORM_ERROR: Condition evaluation failed",
+    "SCHEMA_FORM_ERROR: Gate evaluation failed at #/if",
     {
       "kind": "off",
     },
-    "SCHEMA_FORM_ERROR: Condition evaluation failed",
+    "SCHEMA_FORM_ERROR: Gate evaluation failed at #/if",
     {
       "kind": "on",
     },
@@ -146,25 +146,25 @@ exports[`child selection through public writes > settles if-then branches under 
   "guardMode": "throw",
   "nested": true,
   "outputs": [
-    "SCHEMA_FORM_ERROR: Condition evaluation failed",
+    "SCHEMA_FORM_ERROR: Gate evaluation failed at #/properties/a~1b~0c/if",
     {
       "a/b~c": {
         "kind": "off",
       },
     },
-    "SCHEMA_FORM_ERROR: Condition evaluation failed",
+    "SCHEMA_FORM_ERROR: Gate evaluation failed at #/properties/a~1b~0c/if",
     {
       "a/b~c": {
         "kind": "on",
       },
     },
-    "SCHEMA_FORM_ERROR: Condition evaluation failed",
+    "SCHEMA_FORM_ERROR: Gate evaluation failed at #/properties/a~1b~0c/if",
     {
       "a/b~c": {
         "kind": "off",
       },
     },
-    "SCHEMA_FORM_ERROR: Condition evaluation failed",
+    "SCHEMA_FORM_ERROR: Gate evaluation failed at #/properties/a~1b~0c/if",
     {
       "a/b~c": {
         "kind": "on",
@@ -179,19 +179,19 @@ exports[`child selection through public writes > settles if-then branches under 
   "guardMode": "promise",
   "nested": false,
   "outputs": [
-    "SCHEMA_FORM_ERROR: Condition evaluation failed",
+    "SCHEMA_FORM_ERROR: Gate evaluation failed at #/if",
     {
       "kind": "off",
     },
-    "SCHEMA_FORM_ERROR: Condition evaluation failed",
+    "SCHEMA_FORM_ERROR: Gate evaluation failed at #/if",
     {
       "kind": "on",
     },
-    "SCHEMA_FORM_ERROR: Condition evaluation failed",
+    "SCHEMA_FORM_ERROR: Gate evaluation failed at #/if",
     {
       "kind": "off",
     },
-    "SCHEMA_FORM_ERROR: Condition evaluation failed",
+    "SCHEMA_FORM_ERROR: Gate evaluation failed at #/if",
     {
       "kind": "on",
     },
@@ -204,25 +204,25 @@ exports[`child selection through public writes > settles if-then branches under 
   "guardMode": "promise",
   "nested": true,
   "outputs": [
-    "SCHEMA_FORM_ERROR: Condition evaluation failed",
+    "SCHEMA_FORM_ERROR: Gate evaluation failed at #/properties/a~1b~0c/if",
     {
       "a/b~c": {
         "kind": "off",
       },
     },
-    "SCHEMA_FORM_ERROR: Condition evaluation failed",
+    "SCHEMA_FORM_ERROR: Gate evaluation failed at #/properties/a~1b~0c/if",
     {
       "a/b~c": {
         "kind": "on",
       },
     },
-    "SCHEMA_FORM_ERROR: Condition evaluation failed",
+    "SCHEMA_FORM_ERROR: Gate evaluation failed at #/properties/a~1b~0c/if",
     {
       "a/b~c": {
         "kind": "off",
       },
     },
-    "SCHEMA_FORM_ERROR: Condition evaluation failed",
+    "SCHEMA_FORM_ERROR: Gate evaluation failed at #/properties/a~1b~0c/if",
     {
       "a/b~c": {
         "kind": "on",
