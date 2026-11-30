@@ -10,6 +10,7 @@ import {
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
 import {
   settleFieldNodeMount as loadFieldNodeAtMount,
+  settleFieldNodeContext,
 } from '../entries';
 import {
   hasRetainedSlotOwnSource,
@@ -41,7 +42,7 @@ describe('throwing gate exit isolation', () => {
     }
   });
 
-  it('ERROR-125 a throwing ancestor gate clears the source of an earlier child exit', () => {
+  it('ERROR-125 a throwing ancestor gate clears its departing children and keeps the source of an earlier child exit', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -73,11 +74,13 @@ describe('throwing gate exit isolation', () => {
       WriteOption.Overwrite,
     );
     expect(readRetainedSlotSource(root, '/h/d', 'string')).toBe('D');
-    root.runtime.context = {
-      gate: () => {
-        throw new Error('gate');
-      },
-    };
+    expect(() =>
+      settleFieldNodeContext(root, {
+        gate: () => {
+          throw new Error('gate');
+        },
+      }),
+    ).toThrow('Gate evaluation failed');
     expect(() =>
       writeFieldNode(
         root,
@@ -87,7 +90,8 @@ describe('throwing gate exit isolation', () => {
       ),
     ).toThrow('Gate evaluation failed');
     expect(root.__childrenByName__?.h).toBeUndefined();
-    expect(readRetainedSlotSource(root, '/h/d', 'string')).toBeUndefined();
+    expect(readRetainedSlotSource(root, '/h/e', 'string')).toBeUndefined();
+    expect(readRetainedSlotSource(root, '/h/d', 'string')).toBe('D');
   });
 
   it('ERROR-125 throwing gate preserves its exit while another clears and derive runs', () => {
@@ -122,11 +126,13 @@ describe('throwing gate exit isolation', () => {
       { flag: true, source: 'A', bad: { child: 'B' }, other: 'O' },
       WriteOption.Overwrite,
     );
-    root.runtime.context = {
-      gate: () => {
-        throw new Error('gate');
-      },
-    };
+    expect(() =>
+      settleFieldNodeContext(root, {
+        gate: () => {
+          throw new Error('gate');
+        },
+      }),
+    ).toThrow('Gate evaluation failed');
     expect(() =>
       writeFieldNode(
         root,
