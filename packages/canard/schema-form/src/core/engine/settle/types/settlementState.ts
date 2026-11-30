@@ -25,6 +25,8 @@ export interface SettlementState {
   context: FormContext;
   /** Loaded raw data aligned by array membership edits. */
   loadSnapshot: ModelValue;
+  /** Address clipped from supplied input that is still under an inactive shape. */
+  recursiveInputRefusal?: FieldPath;
   /** Raw values at stable bindings. */
   readonly sources: Map<string, FieldSource>;
   /** Lifetime-owned persistent comparison and interaction state. */

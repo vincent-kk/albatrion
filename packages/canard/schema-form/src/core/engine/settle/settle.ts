@@ -36,6 +36,7 @@ import { closeSettlement } from './utils/operation/closeSettlement';
 import { establishSolve } from './utils/operation/establishSolve';
 import { isAutomaticDisabled } from './utils/operation/isAutomaticDisabled';
 import { isLoadScope } from './utils/operation/isLoadScope';
+import { isWithinPath } from './utils/operation/isWithinPath';
 import { keepDefaultMark } from './utils/operation/keepDefaultMark';
 import { prepareComposedWrites } from './utils/operation/prepareComposedWrites';
 import { prepareOperation } from './utils/operation/prepareOperation';
@@ -294,10 +295,6 @@ export function settle(
   const detached = readDetachedOutcome(state, input);
   if (detached) return detached;
   const prepared = prepareOperation(state, input);
-  const recursivePath =
-    prepared.recursiveInputRefusal === undefined
-      ? undefined
-      : joinPointer(prepared.recursiveInputRefusal.map(String));
   const { baseline, context, loadSnapshot, option } = prepared;
   const automaticOff = isAutomaticDisabled(
     option,
@@ -362,6 +359,16 @@ export function settle(
       new Map(),
       load !== undefined || prepared.installedValue,
     );
+  const heldRecursion = state.recursiveInputRefusal;
+  let recursiveInputRefusal =
+    prepared.recursiveInputRefusal ??
+    (input.kind !== 'load' &&
+    heldRecursion &&
+    !writes.some(({ path }) => isWithinPath(path, heldRecursion))
+      ? heldRecursion
+      : undefined);
+  const suppliedLimitParent = recursiveInputRefusal?.slice(0, -1);
+  let recursivePath: string | undefined;
 
   if (
     writes.length === 0 &&
@@ -417,8 +424,7 @@ export function settle(
         }),
       ),
       disableAutomaticWrites: automaticOff,
-      suppliedDepthLimit:
-        recursivePath === undefined ? undefined : SUPPLIED_RECURSIVE_DEPTH,
+      suppliedDepthLimit: recursiveInputRefusal && SUPPLIED_RECURSIVE_DEPTH,
       predicate: state.predicate,
     });
     recordEvaluations(failures, result.evaluations);
@@ -439,6 +445,17 @@ export function settle(
       memory = new StoreOverlay(memory);
       completed = new Set(completed);
     }
+    if (recursiveInputRefusal && suppliedLimitParent)
+      for (const { path } of current.fields.values()) {
+        if (
+          path.length !== suppliedLimitParent.length ||
+          !isWithinPath(path, suppliedLimitParent)
+        )
+          continue;
+        recursivePath = joinPointer(recursiveInputRefusal.map(String));
+        recursiveInputRefusal = undefined;
+        break;
+      }
     if (automaticOff || recursivePath !== undefined) break;
     writes = [];
     const step: WriteStep = {
@@ -551,7 +568,12 @@ export function settle(
           unsetOnInactive: state.unsetOnInactive,
         },
         (changes) =>
-          closeSettlement(state, changes, { ...chosen, context, loadSnapshot }),
+          closeSettlement(state, changes, {
+            ...chosen,
+            context,
+            loadSnapshot,
+            recursiveInputRefusal,
+          }),
       )
     : commit(
         {
@@ -564,6 +586,7 @@ export function settle(
             nextInstance: startingInstance,
             context,
             loadSnapshot,
+            recursiveInputRefusal,
           }),
       );
   recordEvaluations(failures, result.evaluations);

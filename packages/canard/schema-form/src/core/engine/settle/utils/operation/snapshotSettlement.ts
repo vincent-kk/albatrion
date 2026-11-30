@@ -30,6 +30,9 @@ export function snapshotSettlement(state: SettlementState): FormState {
     resolvers: state.resolvers,
     context,
     loadSnapshot: state.loadSnapshot,
+    ...(state.recursiveInputRefusal && {
+      recursiveInputRefusal: state.recursiveInputRefusal,
+    }),
     sources: [...state.sources.values()].sort((left, right) =>
       left.slot < right.slot ? -1 : Number(left.slot !== right.slot),
     ),

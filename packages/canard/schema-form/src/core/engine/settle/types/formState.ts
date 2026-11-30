@@ -64,6 +64,8 @@ export interface FormState {
   readonly context: FormContext;
   /** Aligned initialization data, preserving absent entries and installed extent. */
   readonly loadSnapshot: ModelValue;
+  /** Address of an inactive supplied shape whose activation will exceed the depth limit. */
+  readonly recursiveInputRefusal?: FieldPath;
   /** All installed and retained slots in canonical binding order. */
   readonly sources: readonly FieldSource[];
   /** Next free identity within this mount. */
