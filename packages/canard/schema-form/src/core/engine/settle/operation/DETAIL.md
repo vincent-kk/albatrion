@@ -18,9 +18,13 @@
 
 스냅숏 정렬은 배열 편집과 전체 배열 쓰기의 작업 상태에서 계산합니다. 확정이 정렬된 스냅숏을 저장합니다.
 
+### operation-ineffective-input — 바뀌지 않는 입력
+
+현재 맥락과 같은 맥락 입력은 아무 흔적도 남기지 않습니다. 유도를 실행하지 않고 직전 공개 읽기를 그대로 돌려줍니다.
+
 ### operation-virtual-return — 가상 그룹에 대한 핸들러 반환
 
-핸들러가 가상 그룹 주소에 구성원 수와 길이가 같은 배열도 undefined도 아닌 값을 반환하면 `INVALID_VIRTUAL_NODE_VALUES`를 던지고 아무것도 확정하지 않습니다. 참조 해석기의 읽기를 따르며, 주소를 찾지 못한 반환의 `INJECT_TARGET_MISSING`과 다릅니다. 확정하지 않으므로 호출 전 상태가 그대로 남습니다.
+호출자나 핸들러가 가상 그룹 주소에 구성원 수와 길이가 같은 배열도 undefined도 아닌 값을 쓰면 `INVALID_VIRTUAL_NODE_VALUES`를 던지고 아무것도 확정하지 않습니다. 참조 해석기의 읽기를 따르며, 주소를 찾지 못한 반환의 `INJECT_TARGET_MISSING`과 다릅니다. 확정하지 않으므로 호출 전 상태가 그대로 남습니다.
 
 ## Last Updated
 
