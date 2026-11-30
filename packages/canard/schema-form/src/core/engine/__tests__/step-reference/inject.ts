@@ -9,6 +9,7 @@ import type { Projection } from './project';
 import { reactionCharge } from './reactionCharge';
 import { readProjection } from './readProjection';
 import { same } from './same';
+import { templateAtPath } from './templateAtPath';
 import type { Emission } from './traceTypes';
 import type {
   Call,
@@ -40,9 +41,9 @@ interface Context {
   context: FormContext;
   /** Public operation at which handler reports are delivered. */
   origin: 'load' | 'write';
-  /** Report a callback exception without poisoning other callbacks in this layer. */
+  /** Report a callback exception or refused address without stopping other callbacks. */
   recordFailure?: (failure: DeclarationFailure) => void;
-  /** Clear a previous report after this handler returns successfully. */
+  /** Clear a previous report after this handler returns valid entries. */
   clearFailure?: (instance: number, schemaPath: string) => void;
   /** Optional schedule for the actual handler calls. */
   shuffle?: <T>(elements: readonly T[]) => T[];
@@ -76,6 +77,8 @@ export function inject(
   projection: Projection,
   context: Context,
 ): { writes: ReactionWrite[]; error?: Result['error'] } {
+  const root = fields[0];
+  if (!root) return { writes: [] };
   const firing = fields.flatMap((field) => {
     const reading = projection.bySlot.get(field.slot.id);
     if (!reading?.isLive) return [];
@@ -128,8 +131,11 @@ export function inject(
     const emissionStart = emissions.length;
     for (const [index, [address, input]] of entries(returned).entries()) {
       if (input === undefined) continue;
-      const path = resolveInjectionAddress(field.path, address);
-      if (path === undefined) {
+      const target = resolveInjectionAddress(field.path, address);
+      if (
+        !target ||
+        !templateAtPath(root.template, target.path, projection.readings)
+      ) {
         emissions.length = emissionStart;
         context.recordFailure?.({
           ...charge.member,
@@ -137,7 +143,7 @@ export function inject(
           level: 'error',
           code: FormErrorCode.InjectTargetMissing,
           origin: context.origin,
-          path: address,
+          path: target?.targetPath ?? address,
           schemaPath: handler.schemaPath,
           cause: address,
           details: { sourcePath: field.path, cause: address },
@@ -149,7 +155,7 @@ export function inject(
         handler,
         index,
         write: {
-          path,
+          path: target.path,
           value: input,
           lineage,
           source: field.path,

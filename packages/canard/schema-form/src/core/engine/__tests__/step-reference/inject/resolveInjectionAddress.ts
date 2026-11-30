@@ -12,21 +12,20 @@ import { append } from '../append';
  * Resolve an authored injection address using the package's pointer convention.
  * @param source - Reference pointer of the firing field.
  * @param address - Address returned by its handler.
- * @returns A reference pointer, or undefined if a resolved step is an operator.
+ * @returns Reference and package pointers, or undefined if a step is an operator.
  */
 export function resolveInjectionAddress(
   source: string,
   address: string,
-): string | undefined {
+): { path: string; targetPath: string } | undefined {
   const names =
     source === '' ? [] : source.slice(1).split('/').map(unescapeSegment);
-  const segments = parsePointerSegments(
-    resolvePointer(joinPointer(names), address),
-  );
+  const targetPath = resolvePointer(joinPointer(names), address);
+  const segments = parsePointerSegments(targetPath);
   let path = '';
   for (const segment of segments) {
     if (typeof segment !== 'string') return undefined;
     path = append(path, segment);
   }
-  return path;
+  return { path, targetPath };
 }

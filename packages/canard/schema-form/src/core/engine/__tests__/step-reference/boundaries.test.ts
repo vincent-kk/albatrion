@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 
-import { OutsideReferenceError } from './OutsideReferenceError';
+import { FormErrorCode } from '@/schema-form/errors';
+
 import { play } from './play';
 import { step } from './step';
 
@@ -144,7 +145,7 @@ it('commits the first solved sources and readings after late budget exhaustion',
   );
 });
 
-it('the shorter pointer addresses an undeclared array member', () => {
+it('refuses the shorter pointer to an undeclared array member', () => {
   const schema = {
     properties: {
       rows: {
@@ -157,14 +158,16 @@ it('the shorter pointer addresses an undeclared array member', () => {
       win: {},
     },
   };
-  expect(() =>
-    play(
-      schema,
-      { rows: [] },
-      {
-        path: '/rows',
-        value: [{ v: 'A' }, { v: 'B' }],
-      },
-    ),
-  ).toThrow(new OutsideReferenceError('path: /rows/win'));
+  const rows = [{ v: 'A' }, { v: 'B' }];
+  const result = play(schema, { rows: [] }, { path: '/rows', value: rows });
+  expect(result.readings.get('')?.output).toEqual({ rows });
+  expect(result.error).toBeUndefined();
+  expect(result.failures).toMatchObject(
+    ['/rows/0/v', '/rows/1/v'].map((sourcePath) => ({
+      code: FormErrorCode.InjectTargetMissing,
+      origin: 'write',
+      path: '/rows/win',
+      details: { cause: '../../win', sourcePath },
+    })),
+  );
 });

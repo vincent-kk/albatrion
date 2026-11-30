@@ -1,5 +1,7 @@
 import { expect, it } from 'vitest';
 
+import { FormErrorCode } from '@/schema-form/errors';
+
 import { play } from './play';
 import { step } from './step';
 
@@ -109,7 +111,7 @@ it('an enclosing formula respects the opaque key set installed by a child defaul
   });
 });
 
-it('a direct load write cannot add an opaque key to a supplied object', () => {
+it('a load injection to an opaque key discards its declared write too', () => {
   const schema = {
     properties: {
       t: { controls: { injectTo: 'v => ({ "/box/extra": 2, "/box/k": 1 })' } },
@@ -118,5 +120,13 @@ it('a direct load write cannot add an opaque key to a supplied object', () => {
   };
   const loaded = play(schema, { box: {} });
   expect(loaded.error).toBeUndefined();
-  expect(loaded.readings.get('/box')?.output).toEqual({ k: 1 });
+  expect(loaded.readings.get('')?.output).toEqual({});
+  expect(loaded.failures).toMatchObject([
+    {
+      code: FormErrorCode.InjectTargetMissing,
+      origin: 'load',
+      path: '/box/extra',
+      details: { cause: '/box/extra', sourcePath: '/t' },
+    },
+  ]);
 });
