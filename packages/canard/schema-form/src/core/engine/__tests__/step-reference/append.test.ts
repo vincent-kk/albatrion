@@ -8,3 +8,11 @@ it('addresses a property named * by its percent escape and leaves other names to
   expect(append('', '*x')).toBe('/*x');
   expect(append('', 'a/b~c')).toBe('/a~1b~0c');
 });
+
+it('addresses properties named @, . and .. by their percent escapes and leaves longer names alone', () => {
+  expect(append('', '@')).toBe('/%40');
+  expect(append('/a', '.')).toBe('/a/%2E');
+  expect(append('/a/0', '..')).toBe('/a/0/%2E%2E');
+  expect(append('', '@x')).toBe('/@x');
+  expect(append('', '...')).toBe('/...');
+});
