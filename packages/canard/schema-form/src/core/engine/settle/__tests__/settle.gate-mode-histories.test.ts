@@ -18,6 +18,7 @@ import {
   dispatchPush,
   dispatchRemove,
   dispatchSetValue,
+  dispatchWriteInput,
 } from '../../write';
 import { settleFieldNodeMount } from '../entries';
 import { createGatePredicateSchema } from './fixtures/createGatePredicateSchema';
@@ -216,25 +217,15 @@ describe('gate modes and arrangements settle as the reference does', () => {
         ],
       };
       runOnStepReference(schema, () => {
-        const { root } = createTestTree(schema);
         const reports: unknown[] = [];
-        root.runtime.errorReporter = {
+        const { root } = createDispatchTree(schema, undefined, undefined, {
           hasConsumer: () => true,
           report: (record) => reports.push(record),
-        };
-        settleFieldNodeMount(
-          root,
-          { kind: 'none', other: 'on' },
-          WriteOption.Overwrite,
-        );
+        });
+        dispatchMount(root, { kind: 'none', other: 'on' });
         for (const kind of ['both', 'b', 'none', 'both'])
-          writeSettlementFixture(
-            root.__childrenByName__!.kind,
-            kind,
-            FieldNodeWriteKind.Input,
-            WriteOption.Overwrite,
-          );
-        // The removed test read the internal warning key set; the warnings reach a consumer through the reporter.
+          dispatchWriteInput(getDispatchNode(root, 'kind'), kind);
+        // Warnings reach the reporter when the public write path's chain exits.
         if (keyword === 'oneOf') expect(reports.length).toBeGreaterThan(0);
       });
     },
