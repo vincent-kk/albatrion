@@ -13,8 +13,9 @@ import { isAtOrBelow } from './isAtOrBelow';
  * host added it to the template's input (a `controls.fields` entry's gate).
  * @param frame - Occurrence whose referring edge the clause crosses
  * @param gate - Clause in the coordinates of the template that edge reaches
- * @returns The clause in the host's coordinates, or undefined when the frame's occurrence is its host;
- *   throws when the clause is neither a gate of the template nor hosted at the template's position
+ * @returns The clause in the host's coordinates (unchanged at a frame no edge reached: the root or a
+ *   virtual group), or undefined when the frame's occurrence is its host; throws when the clause is
+ *   neither a gate of the template nor hosted at the template's position
  */
 const carryGate = (
   frame: GateFrame,
