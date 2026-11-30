@@ -20,6 +20,7 @@ import { isInPublishedLoad } from './isInPublishedLoad';
 import { readEffectiveType } from '../warnings/readEffectiveType';
 import { receivedType } from '../warnings/receivedType';
 import type { FieldReading } from '../../../types/solvedState';
+import { readSplitContainerLayout } from '../../../utils/sources/readSplitContainerLayout';
 
 /**
  * Publish current misfit readings while retaining any warnings on the open chain
@@ -43,10 +44,17 @@ export function publishMisfitReadings<Self extends FieldNodeRecord<Self>>(
     const reading = readings.get(node);
     const effective = reading && readEffectiveType(reading);
     // Only a virtual node lacks a JSON type, and it never misfits.
-    if (schemaType === undefined || effective === undefined) continue;
-    // A terminal node is judged on what it reads, so an empty item's stored null is no misfit.
+    if (schemaType === undefined || effective === undefined || !reading)
+      continue;
+    const usesSelectedReading =
+      node.behavior.strategy === 'terminal' ||
+      readSplitContainerLayout(
+        node.blueprintNode,
+        reading.path,
+        node.__parent__?.blueprintNode,
+      ) !== undefined;
     const misfit = isMisfit(
-      node.behavior.strategy === 'terminal' ? node.__value__ : node.source,
+      usesSelectedReading ? node.__value__ : node.source,
       effective,
       node.isNullable,
     );
