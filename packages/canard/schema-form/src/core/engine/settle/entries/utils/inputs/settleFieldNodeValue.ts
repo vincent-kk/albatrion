@@ -22,6 +22,15 @@ export function settleFieldNodeValue<Self extends FieldNodeRecord<Self>>(
   const normalized: SettlementInput =
     typeof input === 'function'
       ? { kind: 'update', target, update: (value) => input(value), option }
-      : { kind: 'write', write: callerWrite(target, input, option) };
+      : {
+          kind: 'write',
+          write: callerWrite(
+            target,
+            input,
+            option,
+            undefined,
+            node.blueprintNode,
+          ),
+        };
   runRecordOperation(node, normalized, kind);
 }

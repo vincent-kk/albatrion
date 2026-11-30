@@ -58,14 +58,22 @@ export function prepareOperation(
       input.target,
     )?.at(-1);
     if (!binding) return plan;
-    const { source } = binding;
+    const { source, template } = binding;
     const local =
       source.instance === undefined
         ? undefined
         : published.fields.get(source.instance)?.value;
     return {
       ...plan,
-      writes: [callerWrite(input.target, input.update(local), option)],
+      writes: [
+        callerWrite(
+          input.target,
+          input.update(local),
+          option,
+          undefined,
+          template,
+        ),
+      ],
     };
   }
   const root = state.blueprint.root;
