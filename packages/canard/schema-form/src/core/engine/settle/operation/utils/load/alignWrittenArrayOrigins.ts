@@ -6,7 +6,7 @@ import type { StoreOverlay } from '../../../utils/sources/StoreOverlay';
 import { remapArrayOrigins } from './remapArrayOrigins';
 
 /**
- * Update origins for live arrays resized at the chosen checkpoint.
+ * Update array origins for membership changed at the chosen checkpoint.
  * @param data - Original load data.
  * @param layout - Positional alignment before the whole write.
  * @param before - Installed sources when the caller entered.
@@ -23,18 +23,32 @@ export function alignWrittenArrayOrigins(
 ): OriginalLayout | undefined {
   const edits = new Map<string, FieldSource | undefined>();
   chosen.flushThrough((slot, source) => edits.set(slot, source));
-  const resized = [...edits.values()]
-    .filter(
-      (source) =>
-        source !== undefined &&
-        (source.array?.length ?? 0) !==
-          (before.get(source.slot)?.array?.length ?? 0),
-    )
-    .sort((a, b) => (a?.path.length ?? 0) - (b?.path.length ?? 0));
-  for (const source of resized) {
-    if (!source || !isLive(source, readings)) continue;
-    const length = source.array?.length ?? 0;
-    const positions = Array.from({ length }, (_, index) => index);
+  const changed: {
+    source: FieldSource;
+    length: number;
+    survivingLength: number;
+  }[] = [];
+  for (const [slot, source] of edits) {
+    if (source === undefined) continue;
+    const previous = before.get(slot);
+    const length = source.array?.length;
+    const previousLength = previous?.array?.length;
+    if (length === undefined && previousLength === undefined) continue;
+    if (length !== undefined && !isLive(source, readings)) continue;
+    const replaced =
+      previous?.instance !== undefined && previous.instance !== source.instance;
+    if (length === previousLength && !replaced) continue;
+    changed.push({
+      source,
+      length: length ?? 0,
+      survivingLength: replaced ? 0 : (previousLength ?? 0),
+    });
+  }
+  changed.sort((a, b) => a.source.path.length - b.source.path.length);
+  for (const { source, length, survivingLength } of changed) {
+    const positions = Array.from({ length }, (_, index) =>
+      index < survivingLength ? index : -1,
+    );
     layout = remapArrayOrigins(data, layout, source.path, positions);
   }
   return layout;
@@ -42,7 +56,7 @@ export function alignWrittenArrayOrigins(
 
 /**
  * Tell whether a source's lifetime is live in the checkpoint's readings.
- * @param source - Resized source of the checkpoint
+ * @param source - Array source of the checkpoint
  * @param readings - Live readings keyed by instance
  * @returns True when the source's instance has a live reading bound to the same slot
  */
