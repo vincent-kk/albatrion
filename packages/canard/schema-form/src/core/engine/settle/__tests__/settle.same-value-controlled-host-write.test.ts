@@ -15,6 +15,7 @@ import {
   readFieldNodeRevision,
   subscribeFieldNode,
 } from '../../write';
+import { readFieldNodeDefaultValue } from '../publish';
 import { replaySameValueWrites } from './fixtures/replaySameValueWrites';
 import { runOnStepReference } from './fixtures/runOnStepReference';
 
@@ -163,7 +164,15 @@ describe('same-value admission declines and the general path settles', () => {
       dispatchMount(root, INPUT);
       const host = hostOf(root);
       const sibling = root.__childrenByName__!.s;
-      const hostValue = host.__outputValue__;
+      const hostValue = host.__value__;
+      const hostOutput = host.__outputValue__;
+      const expectUnchangedHost = () => {
+        expect(host.__value__).toBe(hostValue);
+        expect(host.__outputValue__).toBe(hostOutput);
+        expect(readFieldNodeDefaultValue(host)).toEqual(INPUT.h);
+        expect(root.runtime.misfitPaths.size).toBe(0);
+        expect(root.runtime.globalErrors).toBeUndefined();
+      };
       const delivered: [string, number][] = [];
       dispatchVisitSubtree(root, (node) => {
         subscribeFieldNode(node, ({ type }) =>
@@ -175,6 +184,7 @@ describe('same-value admission declines and the general path settles', () => {
       expect(root.__childrenByName__!.s).toBe(sibling);
       expect(root.__outputValue__).toEqual(INPUT);
       expect(delivered).toEqual([]);
+      expectUnchangedHost();
 
       const revision = readFieldNodeRevision(host);
       const repeatHostAndWrite = (value: string) => {
@@ -188,12 +198,13 @@ describe('same-value admission declines and the general path settles', () => {
       dispatchBatch(root, () => repeatHostAndWrite('t'));
       expect(delivered.splice(0)).toEqual(changedPaths);
       expect(root.__outputValue__).toEqual({ ...INPUT, s: 't' });
+      expectUnchangedHost();
       dispatchVisitSubtree(root, (node) => {
         if (node === root) repeatHostAndWrite('u');
       });
       expect(delivered).toEqual(changedPaths);
       expect(root.__outputValue__).toEqual({ ...INPUT, s: 'u' });
-      expect(host.__outputValue__).toEqual(hostValue);
+      expectUnchangedHost();
       expect(readFieldNodeRevision(host)).toBe(revision);
     });
   });
