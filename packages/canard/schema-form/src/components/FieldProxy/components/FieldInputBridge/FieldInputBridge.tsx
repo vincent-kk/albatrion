@@ -12,6 +12,7 @@ import {
   type FieldNodeInputLifetime,
   SetValueOption,
   finishFieldNodeInput,
+  isFieldNodeDetached,
   readFieldNodeInteractionEpoch,
   relayFieldNodeInput,
   writeFieldNodeInput,
@@ -163,6 +164,8 @@ export const FieldInputBridge = memo(
     );
     const handleChange = useCallback<SetStateFnWithOptions<any>>(
       (value, option = SetValueOption.Overwrite) => {
+        if (!node.isActive && isFieldNodeDetached(node))
+          return writeFieldNodeInput(node, value, option, selection);
         if (
           !accepts() ||
           committedLockRef.current ||

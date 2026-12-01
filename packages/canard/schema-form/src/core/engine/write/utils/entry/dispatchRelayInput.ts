@@ -5,6 +5,7 @@ import type { FieldNodeInputLifetime, FieldNodeRecord } from '../../../record';
 import { copyCallerInput } from '../../../settle';
 import { FieldNodeState } from '../../../types/state';
 import type { WriteOption } from '../../../types/value';
+import { refuseDetachedWrite } from '../report/refuseDetachedWrite';
 import { dispatchBatch } from './dispatchBatch';
 import { dispatchClearExternalErrors } from './dispatchClearExternalErrors';
 import { dispatchSetState } from './dispatchSetState';
@@ -34,6 +35,7 @@ export const dispatchRelayInput = <
   lifetime?: FieldNodeInputLifetime,
 ): void => {
   if (node.isDisposed || node.rootNode.isDisposed) return;
+  if (refuseDetachedWrite(node)) return;
   dispatchBatch(node, () => {
     const value = typeof input === 'function' ? input(node.__value__) : input;
     const capturedValue = copyCallerInput(value, node.blueprintNode);

@@ -24,6 +24,7 @@ export {
   adoptFieldNodeTree,
   relayFieldNodeInput,
   writeFieldNodeInput,
+  isFieldNodeDetached,
   finishFieldNodeInput,
   readFieldNodeInteractionEpoch,
   startFieldNodeLoadValidation,

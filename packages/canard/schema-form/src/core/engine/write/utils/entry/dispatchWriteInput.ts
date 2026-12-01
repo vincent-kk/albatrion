@@ -2,6 +2,7 @@ import type { FieldNodeInputLifetime, FieldNodeRecord } from '../../../record';
 import { FieldNodeState } from '../../../types/state';
 import type { WriteOption } from '../../../types/value';
 import { FieldNodeWriteKind } from '../../../types/value';
+import { refuseDetachedWrite } from '../report/refuseDetachedWrite';
 import { dispatchBatch } from './dispatchBatch';
 import { dispatchClearExternalErrors } from './dispatchClearExternalErrors';
 import { dispatchSetState } from './dispatchSetState';
@@ -25,6 +26,7 @@ export const dispatchWriteInput = <Self extends FieldNodeRecord<Self>>(
   lifetime?: FieldNodeInputLifetime,
 ): void => {
   if (node.isDisposed || node.rootNode.isDisposed) return;
+  if (refuseDetachedWrite(node)) return;
   dispatchBatch(node, () => {
     dispatchSetValue(node, input, option, FieldNodeWriteKind.Input, lifetime);
     if (node.isDisposed || node.rootNode.isDisposed) return;
