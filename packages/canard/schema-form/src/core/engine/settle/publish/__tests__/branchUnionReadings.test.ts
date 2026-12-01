@@ -90,7 +90,7 @@ it('publishes live union children and retires their handles on a scalar switch',
   expect(field.find('./a')).not.toBe(held);
 });
 
-it('publishes only the selected container and lists a retained named child', () => {
+it('publishes only the selected container and clears the live children it replaces', () => {
   const schema = {
     type: ['object', 'array'],
     properties: { a: { type: 'string' } },
@@ -103,20 +103,17 @@ it('publishes only the selected container and lists a retained named child', () 
   reference = step(schema, reference.state, { path: '', value: [1] });
   expect(root.outputValue).toEqual(reference.readings.get('')?.output);
   expect(root.children?.map(({ path }) => path)).toEqual(['/0']);
-  expect(root.inactiveValues).toContainEqual({
-    path: '/a',
-    value: reference.readings.get('/a')?.keptSource,
-  });
+  expect(reference.readings.get('/a')?.keptSource).toBeUndefined();
+  expect(root.inactiveValues).toEqual([]);
   expect(root.find('/a')).toBeNull();
   root.setValue({});
   reference = step(schema, reference.state, { path: '', value: {} });
   expect(root.outputValue).toEqual(reference.readings.get('')?.output);
-  expect(root.find('/a')?.value).toBe('kept');
+  expect(root.children?.map(({ path }) => path)).toEqual(['/a']);
+  expect(root.find('/a')?.value).toBeUndefined();
   expect(root.find('/0')).toBeNull();
-  expect(root.inactiveValues).toContainEqual({
-    path: '/0',
-    value: reference.readings.get('/0')?.keptSource,
-  });
+  expect(reference.readings.get('/0')?.keptSource).toBeUndefined();
+  expect(root.inactiveValues).toEqual([]);
 });
 
 it.each([

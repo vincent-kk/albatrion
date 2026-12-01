@@ -120,7 +120,16 @@ describe('92C-01 원본 없는 재귀 사슬', () => {
     ).toThrow(
       expect.objectContaining({
         code: 'SCHEMA_FORM_ERROR.BUDGET_EXCEEDED',
-        message: expect.stringContaining('/rows' + '/0/next'.repeat(65)),
+        details: expect.objectContaining({
+          cause: 'lineage',
+          phase: 'default',
+          declarations: [
+            {
+              path: '/rows' + '/0/next'.repeat(65),
+              schemaPath: '#/$defs/Rows/default',
+            },
+          ],
+        }),
       }),
     );
     expect(root.runtime.diagnostics).toMatchObject({
@@ -128,6 +137,7 @@ describe('92C-01 원본 없는 재귀 사슬', () => {
       cause: 'budget',
       exceededBudget: 'default',
     });
+    expect(root.runtime.diagnostics).not.toHaveProperty('iterations');
   });
 });
 

@@ -37,6 +37,7 @@ const LEDGER = {
   expected: [
     'child-consistency/omit-empty-two-levels-below-gate',
     'batched-writes/untouched-union-keeps-its-value',
+    'batched-writes/untouched-omit-empty-item',
     'batched-writes/untouched-nullable-item-without-value',
     'batched-writes/untouched-trailing-empty-items',
     'batched-writes/write-into-a-position-the-output-omits',
@@ -49,6 +50,7 @@ const LEDGER = {
     'batched-writes/context-change-after-marks',
     'derived-order/rule-dropped-by-a-later-pass',
     'refresh/narrowed-union-input-keeps-typed-text',
+    'refresh/typed-value-cleared-by-unset-rule',
     'settlement/gate-reads-before-default-fill',
     'support-limits/self-reader-through-a-derived-copy',
     'support-limits/conditions-that-negate-each-other',
@@ -119,8 +121,6 @@ const LEDGER = {
   known: [
     'validation-routing/false-union-branch-without-fragment',
     'validation-routing/false-property-names-in-unselected-reference',
-    'refresh/typed-value-cleared-by-unset-rule',
-    'batched-writes/untouched-omit-empty-item',
     'batched-writes/out-of-range-remove-in-a-batch',
   ],
   open: [],

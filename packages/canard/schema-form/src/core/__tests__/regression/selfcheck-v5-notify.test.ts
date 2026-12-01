@@ -155,6 +155,7 @@ describe('selfcheck-v5 notification ports', () => {
     const order: string[] = [];
     const failure = new Error('boom');
     const revision = root.revision();
+    const valueRevision = root.revision(FieldNodeEventType.UpdateValue);
     root.subscribe(() => {
       throw failure;
     });
@@ -166,7 +167,10 @@ describe('selfcheck-v5 notification ports', () => {
     });
     expect(() => leaf.setValue('a2')).toThrow(failure);
     expect(order).toEqual(['mid', 'leaf']);
-    expect(root.revision()).toBe(revision + 1);
+    expect(root.revision()).toBe(revision + 2);
+    expect(root.revision(FieldNodeEventType.UpdateValue)).toBe(
+      valueRevision + 1,
+    );
   });
 
   it('selfcheck-v5.mjs:745 leaves revisions and listeners untouched on a same-value write', () => {

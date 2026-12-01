@@ -462,17 +462,26 @@ describe('array settlement lifecycle', () => {
     expect(root.runtime.diagnostics).toMatchObject({ status: 'stable' });
     expect(host.children![1]).toBeUndefined();
     expect(item.isDetached).toBe(true);
-    expect(item.__detachedReads__).toBeUndefined();
-    expect(name.__detachedReads__).toBeUndefined();
+    expect(name.isDetached).toBe(true);
+    const itemReads = item.__detachedReads__;
+    const nameReads = name.__detachedReads__;
+    expect(itemReads?.isMisfit).toBe(false);
+    expect(nameReads?.isMisfit).toBe(false);
     write({
       a: 'stable',
       flag: false,
       items: [{ name: 'x' }, { name: { bad: true } }],
     });
-    expect(readFieldNodeIsMisfit(name)).toBe(true);
+    const nextName = host.children![1].__childrenByName__!.name;
+    expect(nextName).not.toBe(name);
+    expect(readFieldNodeIsMisfit(nextName)).toBe(true);
+    expect(readFieldNodeIsMisfit(name)).toBe(false);
     write({ a: 'stable', flag: false, items: [{ name: 'x' }] });
-    expect(name.isDetached).toBe(true);
-    expect(readFieldNodeIsMisfit(name)).toBe(true);
+    expect(nextName.isDetached).toBe(true);
+    expect(readFieldNodeIsMisfit(nextName)).toBe(true);
+    expect(item.__detachedReads__).toBe(itemReads);
+    expect(name.__detachedReads__).toBe(nameReads);
+    expect(readFieldNodeIsMisfit(name)).toBe(false);
   });
 
   it('35C-08 gates out an item as an exit while retaining its array slot', () => {

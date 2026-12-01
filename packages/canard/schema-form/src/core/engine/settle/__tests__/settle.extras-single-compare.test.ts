@@ -187,14 +187,13 @@ describe('single extras comparison observations', () => {
       ],
     });
     dispatchMount(root, { flag: false, h: { known: 1, extra: { value: 2 } } });
-    const previous = readRetainedSlotSource(root, '/h', 'object') as {
+    const extra = { value: 2 };
+    dispatchWriteInput(root, { h: { extra } }, WriteOption.Merge);
+    const merged = readRetainedSlotSource(root, '/h', 'object') as {
       extra: unknown;
     };
-    dispatchWriteInput(root, { h: { extra: { value: 2 } } }, WriteOption.Merge);
-    expect(
-      (readRetainedSlotSource(root, '/h', 'object') as { extra: unknown })
-        .extra,
-    ).toBe(previous.extra);
+    expect(merged).toEqual({ known: 1, extra: { value: 2 } });
+    expect(merged.extra).not.toBe(extra);
     dispatchWriteInput(root, { flag: true }, WriteOption.Merge);
     expect(root.__outputValue__).toEqual({
       flag: true,
