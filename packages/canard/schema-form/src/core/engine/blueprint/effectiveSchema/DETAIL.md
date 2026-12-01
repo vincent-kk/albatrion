@@ -6,7 +6,7 @@
 
 ## API Contracts
 
-반환의 schema와 hasTypeConflict를 구별합니다. 게이트 판정·활성 집합 선택·형 충돌의 실행 처분은 [settle](../../settle/DETAIL.md)이 소유하며, 이 모듈은 전달받은 활성 ID로 기여를 선택하고 합칩니다. 키워드별 잎 교차의 동등 판정은 [schemaIntersection](../../../../helpers/schemaIntersection/DETAIL.md)을 따릅니다.
+반환의 schema와 hasTypeConflict를 구별합니다. 게이트 판정·활성 집합 선택·형 충돌의 실행 처분은 [settle](../../settle/DETAIL.md)이 소유합니다. 활성 ID만 받으면 속성 공급자를 골라 합치며, 유도가 주소의 속성 공급자를 전달하면 같은 선택을 그대로 사용합니다. 키워드별 잎 교차의 동등 판정은 [schemaIntersection](../../../../helpers/schemaIntersection/DETAIL.md)을 따릅니다.
 
 ## Acceptance Criteria
 
