@@ -225,7 +225,9 @@ it.each([
     if (supportsErrorStatus) expect(errorStatus()).toBeNull();
     act(() => ref.current!.setValue(bad as never));
     expect(control()).not.toBeNull();
-    expect(ref.current!.getValue()).toEqual(bad);
+    expect(ref.current!.getValue()).toEqual(
+      jsonSchema.type === 'array' ? [] : undefined,
+    );
     expect(invalid()).not.toBeNull();
     if (supportsErrorStatus) expect(errorStatus()).not.toBeNull();
     act(() => ref.current!.setValue(good as never));
@@ -256,7 +258,7 @@ it.each([
     ['a'],
   ],
 ] as MisfitCase[])(
-  '%s keeps the input and node value without marking the array parent',
+  '%s keeps an empty item position without marking the array parent',
   (_, definition, jsonSchema, bad, good) => {
     const ref = createRef<FormHandle>();
     const { container } = render(
@@ -273,7 +275,7 @@ it.each([
     expect(ref.current!.getValue()).toEqual(good);
     act(() => ref.current!.setValue(bad as never));
     expect(control()).not.toBeNull();
-    expect(ref.current!.getValue()).toEqual(bad);
+    expect(ref.current!.getValue()).toEqual(['a', null]);
     expect(
       container.querySelector('input:checked, .ant-select-selection-item'),
     ).not.toBeNull();
@@ -298,7 +300,9 @@ it('Uri renders an object value without throwing and shows the error status', ()
   );
   const input = container.querySelector('input[type="text"]');
   expect(input).not.toBeNull();
+  expect(ref.current!.getValue()).toBeUndefined();
   expect(container.querySelector('.ant-input-status-error')).not.toBeNull();
   act(() => ref.current!.setValue('https://a.b'));
+  expect(ref.current!.getValue()).toBe('https://a.b');
   expect(container.querySelector('.ant-input-status-error')).toBeNull();
 });
