@@ -7,6 +7,7 @@ import type { Schema } from './types';
 it('replaces a rejected initial number source only where a default fills', () => {
   const result = play(
     {
+      type: 'object',
       properties: {
         filled: { type: 'number', default: 7 },
         unfilled: { type: 'number' },
@@ -26,7 +27,7 @@ it('replaces a rejected initial number source only where a default fills', () =>
 
 it('keeps a rejected write to a live field without refilling it', () => {
   const result = play(
-    { properties: { n: { type: 'number', default: 7 } } },
+    { type: 'object', properties: { n: { type: 'number', default: 7 } } },
     { n: 5 },
     { path: '/n', value: 'bad' },
   );
@@ -41,6 +42,7 @@ it('keeps a rejected write to a live field without refilling it', () => {
 it('protects an accepted null and fills a rejected null', () => {
   const result = play(
     {
+      type: 'object',
       properties: {
         requiredKind: { type: 'string', default: 'd' },
         nullable: { type: ['string', 'null'], default: 'd' },
@@ -60,8 +62,12 @@ it('protects an accepted null and fills a rejected null', () => {
 it('opens a rejected object source and fills its child', () => {
   const result = play(
     {
+      type: 'object',
       properties: {
-        box: { type: 'object', properties: { n: { default: 3 } } },
+        box: {
+          type: 'object',
+          properties: { n: { type: 'number', default: 3 } },
+        },
       },
     },
     { box: 'bad' },
@@ -72,9 +78,17 @@ it('opens a rejected object source and fills its child', () => {
   expect(result.readings.get('')?.output).toEqual({ box: { n: 3 } });
 });
 
-it('opens an inferred object kind with a rejected null source', () => {
+it('opens an object kind with a rejected null source', () => {
   const result = play(
-    { properties: { box: { properties: { n: { default: 3 } } } } },
+    {
+      type: 'object',
+      properties: {
+        box: {
+          type: 'object',
+          properties: { n: { type: 'number', default: 3 } },
+        },
+      },
+    },
     { box: null },
   );
 
@@ -87,6 +101,7 @@ it.each([false, true])(
   'fills a narrowed union on readmission, with batching %s',
   (batch) => {
     const schema: Schema = {
+      type: 'object',
       properties: {
         open: { type: 'boolean' },
         narrow: { type: 'boolean' },
@@ -135,11 +150,12 @@ it.each([false, true])(
 
 it('fills a newly selected default at reload while a live field stays empty', () => {
   const schema: Schema = {
+    type: 'object',
     properties: { choose: { type: 'boolean' }, p: { type: 'number' } },
     allOf: [
       {
         controls: { active: './choose === true' },
-        properties: { p: { default: 7 } },
+        properties: { p: { type: 'number', default: 7 } },
       },
     ],
   };
@@ -162,6 +178,7 @@ it('fills a newly selected default at reload while a live field stays empty', ()
 
 it('holds a rejected formula result and advances its dependency key', () => {
   const schema: Schema = {
+    type: 'object',
     properties: {
       n: { type: 'number', controls: { derived: '"x"' } },
       other: { type: 'boolean' },
@@ -184,7 +201,10 @@ it('holds a rejected formula result and advances its dependency key', () => {
 
 it('lets a formula fill its rejected initial value', () => {
   const result = play(
-    { properties: { n: { type: 'number', controls: { derived: '9' } } } },
+    {
+      type: 'object',
+      properties: { n: { type: 'number', controls: { derived: '9' } } },
+    },
     { n: 'bad' },
   );
 
@@ -195,8 +215,10 @@ it('lets a formula fill its rejected initial value', () => {
 it('protects accepted entries and fills rejected ones in a compound injection', () => {
   const result = play(
     {
+      type: 'object',
       properties: {
         box: {
+          type: 'object',
           properties: {
             keep: { type: 'number' },
             fill: { type: 'number' },
@@ -204,8 +226,9 @@ it('protects accepted entries and fills rejected ones in a compound injection', 
           },
         },
         trigger: {
+          type: 'number',
           controls: {
-            injectTo: '() => ({ "/box": { keep: 8, fill: 9, extra: 10 } })',
+            injectTo: () => ({ '/box': { keep: 8, fill: 9, extra: 10 } }),
           },
         },
       },
@@ -216,22 +239,30 @@ it('protects accepted entries and fills rejected ones in a compound injection', 
   expect(result.readings.get('/box/keep')?.keptSource).toBe('2');
   expect(result.readings.get('/box/fill')?.keptSource).toBe(9);
   expect(result.readings.get('/box/leave')?.keptSource).toBe('also bad');
-  expect(result.readings.get('')?.output).toEqual({ box: { keep: 2, fill: 9 } });
+  expect(result.readings.get('')?.output).toEqual({
+    box: { keep: 2, fill: 9 },
+  });
 });
 
 it('protects array extent and fills rejected entries from a container default', () => {
   const result = play(
-    { type: 'array', items: { type: 'number' }, default: [8, 9, 10] },
-    ['2', 'bad'],
+    {
+      type: 'object',
+      properties: {
+        list: { type: 'array', items: { type: 'number' }, default: [8, 9, 10] },
+      },
+    },
+    { list: ['2', 'bad'] },
   );
 
-  expect(result.readings.get('/0')?.keptSource).toBe('2');
-  expect(result.readings.get('/1')?.keptSource).toBe(9);
-  expect(result.readings.get('')?.output).toEqual([2, 9]);
+  expect(result.readings.get('/list/0')?.keptSource).toBe('2');
+  expect(result.readings.get('/list/1')?.keptSource).toBe(9);
+  expect(result.readings.get('/list')?.output).toEqual([2, 9]);
 });
 
 it('uses the selected kinds for a formula load under compatible schedules', () => {
   const schema: Schema = {
+    type: 'object',
     properties: {
       narrow: { type: 'boolean' },
       n: {
@@ -262,7 +293,10 @@ it('uses the selected kinds for a formula load under compatible schedules', () =
 });
 
 it('keeps a rejected source unread when written again', () => {
-  const schema: Schema = { properties: { n: { type: 'number' } } };
+  const schema: Schema = {
+    type: 'object',
+    properties: { n: { type: 'number' } },
+  };
   const loaded = play(schema, { n: 'bad' });
   const repeated = step(schema, loaded.state, { path: '/n', value: 'bad' });
   expect(repeated.readings.get('/n')).toMatchObject({
@@ -273,13 +307,15 @@ it('keeps a rejected source unread when written again', () => {
 
 it('recomputes a descendant when a whole write repeats the source with a different output', () => {
   const schema: Schema = {
+    type: 'object',
     properties: {
       mode: { type: 'string' },
       obj: {
+        type: 'object',
         properties: {
-          a: { default: 1 },
+          a: { type: 'number', default: 1 },
           u: { type: ['string', 'number'] },
-          d: { controls: { derived: '../a' } },
+          d: { type: 'number', controls: { derived: '../a' } },
         },
         allOf: [
           {

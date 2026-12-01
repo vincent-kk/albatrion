@@ -6,10 +6,14 @@ import type { Schema } from './types';
 
 it('types its directly read source while using typed readings at other paths', () => {
   const schema: Schema = {
+    type: 'object',
     properties: {
       p: { type: ['string', 'number'] },
       toggle: { type: 'boolean' },
-      receipt: { controls: { active: 'typeof ../p === "number"' } },
+      receipt: {
+        type: 'string',
+        controls: { active: 'typeof ../p === "number"' },
+      },
     },
     allOf: [
       {
@@ -35,6 +39,7 @@ it.each([undefined, false])(
   'types its own empty string with omitEmpty %s',
   (omitEmpty) => {
     const schema: Schema = {
+      type: 'object',
       properties: { p: { type: ['string', 'number'], options: { omitEmpty } } },
       allOf: [
         {
@@ -57,6 +62,7 @@ it.each([undefined, false])(
 
 it('types a container from its own source before composing children', () => {
   const schema: Schema = {
+    type: 'object',
     properties: {
       box: {
         type: ['object', 'string'],
@@ -85,6 +91,7 @@ it.each(['p', 'flag'] as const)(
     const p: Schema = { type: 'number' };
     const flag: Schema = { type: 'boolean' };
     const schema: Schema = {
+      type: 'object',
       properties: { p: { type: ['string', 'number'] } },
       allOf: [
         {
@@ -109,6 +116,7 @@ it.each(['p', 'flag'] as const)(
 
 it('types from absence while its target is inactive', () => {
   const schema: Schema = {
+    type: 'object',
     properties: {
       open: { type: 'boolean' },
       p: {
@@ -141,8 +149,10 @@ it('types from absence while its target is inactive', () => {
 
 it('keeps the typed read of the target through its ancestor object', () => {
   const schema: Schema = {
+    type: 'object',
     properties: {
       box: {
+        type: 'object',
         properties: { p: { type: ['string', 'number'] } },
         allOf: [
           {
@@ -162,6 +172,7 @@ it('keeps the typed read of the target through its ancestor object', () => {
 
 it('can change the output when a fresh load loses the stored union source', () => {
   const schema: Schema = {
+    type: 'object',
     properties: { p: { type: ['string', 'number'] } },
     allOf: [
       {

@@ -6,6 +6,7 @@ import type { Schema } from './types';
 
 /** Type gate that uses the source at its own target. */
 const selfTyping: Schema = {
+  type: 'object',
   properties: { p: { type: ['string', 'number'] } },
   allOf: [
     {
@@ -17,7 +18,7 @@ const selfTyping: Schema = {
 
 it('keeps a rejected number source from a load', () => {
   const result = play(
-    { properties: { n: { type: 'number' } } },
+    { type: 'object', properties: { n: { type: 'number' } } },
     { n: 'SAVE10' },
   );
 
@@ -31,7 +32,7 @@ it('keeps a rejected number source from a load', () => {
 
 it('keeps a rejected number source from a caller write', () => {
   const result = play(
-    { properties: { n: { type: 'number' } } },
+    { type: 'object', properties: { n: { type: 'number' } } },
     { n: 5 },
     { path: '/n', value: 'SAVE10' },
   );
@@ -45,7 +46,10 @@ it('keeps a rejected number source from a caller write', () => {
 });
 
 it('reads a numeric string without replacing it', () => {
-  const result = play({ properties: { n: { type: 'number' } } }, { n: '3' });
+  const result = play(
+    { type: 'object', properties: { n: { type: 'number' } } },
+    { n: '3' },
+  );
 
   expect(result.readings.get('/n')).toMatchObject({
     value: 3,
@@ -55,7 +59,10 @@ it('reads a numeric string without replacing it', () => {
 });
 
 it('reads a finite fraction at an integer field', () => {
-  const result = play({ properties: { n: { type: 'integer' } } }, { n: 1.5 });
+  const result = play(
+    { type: 'object', properties: { n: { type: 'integer' } } },
+    { n: 1.5 },
+  );
 
   expect(result.readings.get('/n')?.value).toBe(1.5);
   expect(result.readings.get('')?.output).toEqual({ n: 1.5 });
@@ -64,6 +71,7 @@ it('reads a finite fraction at an integer field', () => {
 it('reads null only at fields that allow it', () => {
   const result = play(
     {
+      type: 'object',
       properties: {
         n: { type: 'number' },
         nullable: { type: 'number', nullable: true },
@@ -79,7 +87,10 @@ it('reads null only at fields that allow it', () => {
 
 it('infers object acceptance for a field with declared properties', () => {
   const result = play(
-    { properties: { box: { properties: { n: { default: 3 } } } } },
+    {
+      type: 'object',
+      properties: { box: { properties: { n: { default: 3 } } } },
+    },
     { box: null },
   );
 
@@ -89,7 +100,10 @@ it('infers object acceptance for a field with declared properties', () => {
 });
 
 it('reads NaN as absent at a number field', () => {
-  const result = play({ properties: { n: { type: 'number' } } }, { n: NaN });
+  const result = play(
+    { type: 'object', properties: { n: { type: 'number' } } },
+    { n: NaN },
+  );
 
   expect(result.readings.get('/n')?.value).toBeUndefined();
   expect(result.readings.get('')?.output).toEqual({});
@@ -97,7 +111,7 @@ it('reads NaN as absent at a number field', () => {
 
 it('reads an object as absent at a string field', () => {
   const result = play(
-    { properties: { s: { type: 'string' } } },
+    { type: 'object', properties: { s: { type: 'string' } } },
     { s: { x: 1 } },
   );
 
@@ -107,6 +121,7 @@ it('reads an object as absent at a string field', () => {
 
 it('opens the children of a rejected object source and replaces it on a child write', () => {
   const schema: Schema = {
+    type: 'object',
     properties: {
       box: { type: 'object', properties: { child: { type: 'number' } } },
     },
@@ -127,6 +142,7 @@ it('opens the children of a rejected object source and replaces it on a child wr
 it('opens the declared positions of a rejected array source', () => {
   const result = play(
     {
+      type: 'object',
       properties: {
         pair: {
           type: 'array',
@@ -147,7 +163,10 @@ it('opens the declared positions of a rejected array source', () => {
 
 it('reads a Date at an object field without children', () => {
   const date = new Date(0);
-  const result = play({ properties: { d: { type: 'object' } } }, { d: date });
+  const result = play(
+    { type: 'object', properties: { d: { type: 'object' } } },
+    { d: date },
+  );
 
   expect(result.readings.get('/d')?.value).toBe(date);
   expect(result.readings.get('')?.output).toEqual({ d: date });
@@ -164,6 +183,7 @@ it('keeps admitted non-plain objects and null whole at object branches', () => {
   };
   const result = play(
     {
+      type: 'object',
       properties: {
         date: branch,
         instance: branch,
@@ -191,6 +211,7 @@ it('keeps admitted non-plain objects and null whole at object branches', () => {
 
 it('recovers a stored word when a union widens again', () => {
   const schema: Schema = {
+    type: 'object',
     properties: {
       p: { type: ['string', 'number'] },
       narrow: { type: 'boolean' },
@@ -216,7 +237,7 @@ it('recovers a stored word when a union widens again', () => {
 
 it('reads absence when two different scalar conversions succeed', () => {
   const result = play(
-    { properties: { p: { type: ['string', 'boolean'] } } },
+    { type: 'object', properties: { p: { type: ['string', 'boolean'] } } },
     { p: 1 },
   );
 
