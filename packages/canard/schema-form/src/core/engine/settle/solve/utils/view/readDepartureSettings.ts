@@ -32,6 +32,7 @@ export const readDepartureSettings = (
       ? {
           dependencies: predicate.dependencies.map(rebasePointerReadToChild),
           evaluate: predicate.evaluate,
+          schemaPath: predicate.schemaPath,
         }
       : predicate;
   return {

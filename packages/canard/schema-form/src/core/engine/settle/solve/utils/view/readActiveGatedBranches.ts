@@ -4,9 +4,24 @@ import {
   joinPointerWithPrefixOf,
   parsePointerSegments,
 } from '@/schema-form/helpers/jsonPointer';
+import type { PointerSegment } from '@/schema-form/helpers/jsonPointer';
 
 import type { PropertyDeclaration } from '../../../../blueprint';
 import type { FieldReading } from '../../../types/solvedState';
+
+/**
+ * Find the deepest numbered oneOf branch along a parsed schema pointer.
+ * @param segments - Decoded segments of a declaration's schema pointer.
+ * @returns The oneOf keyword's position and its branch name, when present.
+ */
+function findInnermostBranch(segments: readonly PointerSegment[]) {
+  for (let index = segments.length - 2; index >= 0; index--) {
+    if (segments[index] !== 'oneOf') continue;
+    const name = segments[index + 1];
+    if (typeof name === 'string' && /^\d+$/.test(name)) return { index, name };
+  }
+  return undefined;
+}
 
 /**
  * Find the `oneOf` arrays of which more than one branch gated inside itself contributes to a field.
@@ -21,22 +36,14 @@ export const readActiveGatedBranches = (
   let byArray: Map<string, number[]> | undefined;
   for (const declaration of selected) {
     const segments = parsePointerSegments(declaration.schemaPath);
-    const index = segments.findLastIndex((segment, index) => {
-      const position = segments[index + 1];
-      return (
-        segment === 'oneOf' &&
-        typeof position === 'string' &&
-        /^\d+$/.test(position)
-      );
-    });
-    const branchName = segments[index + 1];
-    if (index < 0 || typeof branchName !== 'string') continue;
+    const crossing = findInnermostBranch(segments);
+    if (!crossing) continue;
     const schemaPath = joinPointerWithPrefixOf(
       declaration.schemaPath,
-      segments.slice(0, index + 1),
+      segments.slice(0, crossing.index + 1),
     );
-    const position = Number(branchName);
-    const branch = appendSegment(schemaPath, branchName);
+    const position = Number(crossing.name);
+    const branch = appendSegment(schemaPath, crossing.name);
     if (
       !declaration.gates.some((gate) =>
         isDescendantPath(gate.schemaPath, branch),

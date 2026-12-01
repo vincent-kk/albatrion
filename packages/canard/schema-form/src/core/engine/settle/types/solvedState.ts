@@ -54,7 +54,7 @@ export interface InjectAttachment {
 /** Compiled predicate and the reads needed to evaluate it from its bound frame. */
 export type CommitExpression = Pick<
   BlueprintExpression,
-  'dependencies' | 'evaluate'
+  'dependencies' | 'evaluate' | 'schemaPath'
 >;
 
 /** Settings chosen for a field in the corresponding solved state. */
