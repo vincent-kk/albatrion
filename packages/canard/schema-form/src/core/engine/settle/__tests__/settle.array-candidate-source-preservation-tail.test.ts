@@ -9,9 +9,10 @@ import {
 } from '../../write';
 import { createCandidateSourceRecord } from './fixtures/createCandidateSourceRecord';
 import { getDispatchNode } from './fixtures/getDispatchNode';
+import { readFormState } from './fixtures/readFormState';
 import { readRetainedSlotSource } from './fixtures/readRetainedSlotSource';
 
-it('retains live and latent candidate sources while a slot is parked in an undeclared tail', () => {
+it('does not revive discarded candidate sources after a slot returns from an undeclared tail', () => {
   const { root, runtime } = createDispatchTree({
     type: 'object',
     properties: {
@@ -31,21 +32,18 @@ it('retains live and latent candidate sources while a slot is parked in an undec
   runtime.disableAutomaticWrites = true;
   dispatchInsert(list, 0, {});
   expect(old.isDetached).toBe(true);
-  expect(list.__outputValue__).toEqual([{}, { v: 'live' }]);
-  expect(readRetainedSlotSource(root, '/list/1/v', 'string')).toBe('live');
-  expect(readRetainedSlotSource(root, '/list/1/v', 'number')).toBe(37);
+  expect(list.__outputValue__).toEqual([{}, {}]);
+  expect(readRetainedSlotSource(root, '/list/1/v', 'string')).toBeUndefined();
+  expect(readRetainedSlotSource(root, '/list/1/v', 'number')).toBeUndefined();
 
   dispatchSetValue(getDispatchNode(root, 'kind'), 'number');
   dispatchRemove(list, 0);
-  expect(list.__outputValue__).toEqual([{ v: 'live' }]);
-  expect(readRetainedSlotSource(root, '/list/0/v', 'string')).toBe('live');
+  expect(list.__outputValue__).toEqual([{}]);
+  expect(readRetainedSlotSource(root, '/list/0/v', 'string')).toBeUndefined();
   dispatchSetValue(getDispatchNode(root, 'kind'), 'string');
-  expect(root.__outputValue__).toEqual({
-    kind: 'string',
-    list: [{ v: 'live' }],
-  });
-  expect(readRetainedSlotSource(root, '/list/0/v', 'number')).toBe(37);
-  expect(runtime.loadSnapshot).toEqual({
+  expect(root.__outputValue__).toEqual({ kind: 'string', list: [{}] });
+  expect(readRetainedSlotSource(root, '/list/0/v', 'number')).toBeUndefined();
+  expect(readFormState(root).loadSnapshot).toEqual({
     kind: 'string',
     list: [{ v: 'live' }],
   });
