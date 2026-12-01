@@ -105,7 +105,7 @@ describe('판별 게이트의 엄격 비교', () => {
     expect(root.runtime.diagnostics?.status).toBe('stable');
   });
 
-  it('NaN은 NaN const 분기를 켜고 유한 enum 분기는 켜지 않습니다', () => {
+  it('읽을 수 없는 NaN은 const와 enum 판별 분기를 선택하지 않습니다', () => {
     const { root } = createTestTree({
       type: 'object',
       controls: { discriminator: 'kind' },
@@ -131,9 +131,9 @@ describe('판별 게이트의 엄격 비교', () => {
       FieldNodeWriteKind.CallerReplace,
       WriteOption.Overwrite,
     );
-    expect(root.__childrenByName__?.nan?.__outputValue__).toBe('숨김');
+    expect(root.__childrenByName__?.nan?.__outputValue__).toBe(undefined);
     expect(root.__childrenByName__?.finite).toBeUndefined();
-    expect(root.__outputValue__).toEqual({ kind: NaN, nan: '숨김' });
+    expect(root.__outputValue__).toEqual({});
     expect(root.runtime.diagnostics?.status).toBe('stable');
   });
 });

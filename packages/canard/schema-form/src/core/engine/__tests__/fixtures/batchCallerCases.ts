@@ -102,7 +102,7 @@ export const callerCases = [
         const parent = root.find('/parent')!;
         const child = root.find('/parent/child')!;
         parent.setValue(source);
-        expect(parent.outputValue).toBe(source);
+        expect(parent.outputValue).toBe(source === null ? null : undefined);
         let seen: unknown;
         const calls = () => {
           root.find('/other')!.setValue(true);

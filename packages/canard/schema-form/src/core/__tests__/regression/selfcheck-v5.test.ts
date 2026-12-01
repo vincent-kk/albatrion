@@ -97,7 +97,7 @@ describe('selfcheck-v5 PR-2 regression', () => {
       },
     }).root;
 
-  it('selfcheck-v5.mjs:318 ignores a write through a child detached by a null host', () => {
+  it('keeps a held child writable after a rejected null replaces its host', () => {
     const { root } = makeFieldNodeTree({
       type: 'object',
       properties: {
@@ -108,9 +108,9 @@ describe('selfcheck-v5 PR-2 regression', () => {
     root.setValue({ note: 'typed', keep: 'K1' });
     const note = root.find('/note');
     root.setValue(null);
-    expect(root.outputValue).toBeNull();
+    expect(root.outputValue).toEqual({});
     note?.setValue('Z');
-    expect(root.outputValue).toBeNull();
+    expect(root.outputValue).toEqual({ note: 'Z' });
     expect(root.find('/keep')?.source).toBeUndefined();
   });
 
@@ -161,8 +161,8 @@ describe('selfcheck-v5 PR-2 regression', () => {
   });
 
   for (const [name, value] of [
-    ['selfcheck-v5.mjs:405 a string host detaches its former child', 'broken'],
-    ['selfcheck-v5.mjs:405 an array host detaches its former child', []],
+    ['keeps a held child writable after a rejected string replaces its host', 'broken'],
+    ['keeps a held child writable after a rejected array replaces its host', []],
   ] as const) {
     it(name, () => {
       const { root } = makeFieldNodeTree({
@@ -175,9 +175,9 @@ describe('selfcheck-v5 PR-2 regression', () => {
       root.setValue({ keep: 'OLD' });
       const note = root.find('/note');
       root.setValue(value);
-      expect(root.outputValue).toEqual(value);
+      expect(root.outputValue).toEqual({});
       note?.setValue('Z');
-      expect(root.outputValue).toEqual(value);
+      expect(root.outputValue).toEqual({ note: 'Z' });
     });
   }
 

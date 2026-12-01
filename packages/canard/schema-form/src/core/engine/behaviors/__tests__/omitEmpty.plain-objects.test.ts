@@ -6,7 +6,7 @@ import { WriteOption } from '../../types/value';
 
 // filid:contract empty-values
 describe('omitEmpty counts only plain objects as empty', () => {
-  it('empty-values emits a Date held by string, union and terminal object nodes', () => {
+  it('empty-values emits a Date only for a field whose kinds admit objects', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -21,8 +21,8 @@ describe('omitEmpty counts only plain objects as empty', () => {
       { text: date, either: date, meta: date },
       WriteOption.Overwrite,
     );
-    expect(root.__childrenByName__!.text.__outputValue__).toBe(date);
-    expect(root.__childrenByName__!.either.__outputValue__).toBe(date);
+    expect(root.__childrenByName__!.text.__outputValue__).toBe(undefined);
+    expect(root.__childrenByName__!.either.__outputValue__).toBe(undefined);
     expect(root.__childrenByName__!.meta.__outputValue__).toBe(date);
   });
 

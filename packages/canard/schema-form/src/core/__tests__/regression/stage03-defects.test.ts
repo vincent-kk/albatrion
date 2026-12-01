@@ -121,7 +121,7 @@ describe('node creation and dispatch regressions', () => {
     expect(root.outputValue).toEqual({ target: null });
   });
 
-  it('selfcheck-v5.mjs:485 does not fill on a first non-load null write', () => {
+  it('fills appearing children on a first non-load rejected null write', () => {
     const { root } = makeFieldNodeTree({
       type: 'object',
       properties: {
@@ -137,9 +137,9 @@ describe('node creation and dispatch regressions', () => {
       ],
     });
     root.setValue(null);
-    expect(root.source).toBeNull();
-    expect(root.find('/kind')?.source).toBeUndefined();
-    expect(root.outputValue).toBeNull();
+    expect(root.source).toEqual({});
+    expect(root.find('/kind')?.source).toBe('cat');
+    expect(root.outputValue).toEqual({ kind: 'cat', meow: true });
   });
 
   it('r8-port.mjs:392 preserves extras order across Merge writes', () => {
