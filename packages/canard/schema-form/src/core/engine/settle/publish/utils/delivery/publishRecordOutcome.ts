@@ -47,12 +47,9 @@ export function publishRecordOutcome<Self extends FieldNodeRecord<Self>>(
   const runtime = node.rootNode.runtime;
   const effects = outcome.memberEffects;
   if (kind === FieldNodeWriteKind.Input && effects?.emission)
-    recordInputEmission(node, effects.emission.value, effects.emission.channel);
+    recordInputEmission(node, effects.emission.value);
   if (outcome.published === previous && !outcome.reports.length) {
-    if (!runtime.batchDepth) {
-      runtime.inputRelays = undefined;
-      runtime.refreshTargets?.clear();
-    }
+    if (!runtime.batchDepth) runtime.inputEmissions = undefined;
     return;
   }
   const delivery = createRecordDelivery(node, kind);
@@ -60,7 +57,7 @@ export function publishRecordOutcome<Self extends FieldNodeRecord<Self>>(
   if (outcome.checkpoint !== 'callerOnly' && (input.kind === 'reset' || (input.kind === 'load' && input.scope === 'formReset')))
     advanceLoadInteractionEpochs(node, input.kind === 'load', delivery);
   if (input.kind === 'load' && outcome.published !== previous)
-    runtime.inputRelays = undefined;
+    runtime.inputEmissions = undefined;
   const records = publishRecordReadings(
     state,
     previous,

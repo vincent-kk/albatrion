@@ -1,18 +1,16 @@
 import type { FieldNodeRecord } from '../types/record';
 
 /**
- * Append an already copied input emission to the open delivery.
+ * Append an input emission to the open delivery.
  * @param node - Record representing the input's lifetime at entry
- * @param value - Copied emission, including an explicit undefined
- * @param channel - Direct input route, omitted for a relay through a parent
+ * @param value - Captured stored source or copied relay payload, including undefined
  */
 export function recordInputEmission<Self extends FieldNodeRecord<Self>>(
   node: Self,
   value: unknown,
-  channel?: 'write' | 'update',
 ): void {
-  const emissions = (node.rootNode.runtime.inputRelays ??= []);
-  const entry = { node, path: node.path, value, ...(channel && { channel }) };
+  const emissions = (node.rootNode.runtime.inputEmissions ??= []);
+  const entry = { node, value };
   if (emissions.at(-1)?.node === node) emissions[emissions.length - 1] = entry;
   else emissions.push(entry);
 }

@@ -13,8 +13,8 @@ import { sameInputEmission } from '../readings/sameInputEmission';
 export function compareDeliveryEmissions<Self extends FieldNodeRecord<Self>>(
   root: Self,
 ): ReadonlyMap<Self, boolean> | undefined {
-  const { inputRelays: emissions, settlementState } = root.runtime;
-  root.runtime.inputRelays = undefined;
+  const { inputEmissions: emissions, settlementState } = root.runtime;
+  root.runtime.inputEmissions = undefined;
   if (!emissions?.length || !(settlementState instanceof SettlementRecord))
     return undefined;
   const { instances, state } = settlementState;

@@ -50,8 +50,6 @@ export const queuePublishedChanges = <Self extends FieldNodeRecord<Self>>(
     const affectedPaths = collectWatchAffectedPaths(context);
     const candidates = new Set<unknown>();
     for (const node of emittingInputs?.keys() ?? []) candidates.add(node);
-    const refreshTargets = (runtime.refreshTargets ??= new Set());
-    refreshTargets.clear();
     candidates.add(context.root);
     for (const change of context.pathChanges) candidates.add(change.node);
     if (watchIndex) {
@@ -169,10 +167,7 @@ export const queuePublishedChanges = <Self extends FieldNodeRecord<Self>>(
         queueControlledPropertiesEvent(node, mark, watchChanged);
         queueSchemaEvent(node, mark, silent);
       }
-      if (refreshInput) {
-        refreshTargets.add(node.path);
-        mark(node, FieldNodeEventType.RequestRefresh);
-      }
+      if (refreshInput) mark(node, FieldNodeEventType.RequestRefresh);
       node.__isDeliveryInitialized__ = true;
       if (hasWatch) node.__deliveryWatchValues__ = watched;
       clearFieldNodeChanges(node);

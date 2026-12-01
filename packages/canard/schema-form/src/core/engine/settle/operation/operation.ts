@@ -153,7 +153,7 @@ export function operation(
     captureInputEmission &&
     (input.kind === 'write' || input.kind === 'update') &&
     prepared.writes[0]
-      ? readInputEmission(caller, prepared.writes[0].target, input.kind)
+      ? readInputEmission(caller, prepared.writes[0].target)
       : undefined;
   const automaticWrites = new Map<string, AutomaticWriteKind>();
   const recursiveInputRefusal =

@@ -12,5 +12,5 @@ export function publishSettlementEvents<Self extends FieldNodeRecord<Self>>(
   const edge = runtime.pendingPublication;
   runtime.pendingPublication = undefined;
   if (edge) queuePublishedDelivery(edge);
-  else runtime.inputRelays = undefined;
+  else runtime.inputEmissions = undefined;
 }

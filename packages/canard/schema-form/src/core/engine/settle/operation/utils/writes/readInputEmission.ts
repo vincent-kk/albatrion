@@ -10,14 +10,12 @@ import { resolveWritePath } from './resolveWritePath';
  * Capture the source installed by one mounted input write before automatic effects.
  * @param step - Caller overlay immediately after application
  * @param target - Held input lifetime or its address
- * @param channel - Direct write or evaluated updater
  * @returns Stored source, including virtual members in order, or absence for an invalid target
  */
 export function readInputEmission(
   step: WriteStep,
   target: WriteTarget,
-  channel: 'write' | 'update',
-): { channel: 'write' | 'update'; value: unknown } | undefined {
+): { value: ModelValue } | undefined {
   const resolve = (address: WriteTarget) =>
     resolveWritePath(
       step.blueprint,
@@ -29,13 +27,13 @@ export function readInputEmission(
   const binding = resolve(target);
   if (!binding) return undefined;
   if (binding.template.kind !== 'virtual')
-    return { channel, value: readBindingSource(step, binding) };
+    return { value: readBindingSource(step, binding) };
   const parent = binding.source.path.slice(0, -1);
   const value = (binding.template.fields ?? []).map((name) => {
     const member = resolve({ path: [...parent, name] });
     return member && readBindingSource(step, member);
   });
-  return { channel, value };
+  return { value };
 }
 
 /**

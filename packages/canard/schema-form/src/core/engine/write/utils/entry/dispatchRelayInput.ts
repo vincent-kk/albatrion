@@ -46,7 +46,7 @@ export const dispatchRelayInput = <
       dispatchSetState(node, EDITED_STATE_PATCH);
     });
   } finally {
-    if (!runtime.batchDepth && runtime.inputRelays !== undefined)
-      runtime.inputRelays = undefined;
+    if (!runtime.batchDepth && runtime.inputEmissions !== undefined)
+      runtime.inputEmissions = undefined;
   }
 };

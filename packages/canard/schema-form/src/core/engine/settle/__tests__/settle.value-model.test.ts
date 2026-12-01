@@ -12,6 +12,7 @@ import {
   settleFieldNodeSubtreeReset as resetFieldNodeSubtree,
 } from '../entries';
 import { collectRetainedSlotSources } from './fixtures/collectRetainedSlotSources';
+import { observeRefreshPaths } from './fixtures/observeRefreshPaths';
 import { readInactiveValuesAt } from './fixtures/readInactiveValuesAt';
 import {
   hasRetainedSlotOwnSource,
@@ -158,6 +159,7 @@ describe('per-node branch sources', () => {
       'z',
     ]);
     const extras = root.extras;
+    const refreshedPaths = observeRefreshPaths(root);
     writeFieldNode(
       root,
       root.__outputValue__,
@@ -165,7 +167,7 @@ describe('per-node branch sources', () => {
       WriteOption.Overwrite,
     );
     expect(root.extras).toBe(extras);
-    expect(root.runtime.refreshTargets?.size).toBe(0);
+    expect(refreshedPaths()).toHaveLength(0);
   });
 
   it('WRITE-079/O6/26C-14 distributes detached Merge without mutating V', () => {

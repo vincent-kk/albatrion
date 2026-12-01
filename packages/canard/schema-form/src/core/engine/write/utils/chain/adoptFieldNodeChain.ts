@@ -121,7 +121,7 @@ export const adoptFieldNodeChain = <Self extends FieldNodeRecord<Self>>(
     previous.entryDepth = 0;
     previous.batchDepth = 0;
     previous.pendingPublication = undefined;
-    if (previous.inputRelays !== undefined) previous.inputRelays = undefined;
+    if (previous.inputEmissions !== undefined) previous.inputEmissions = undefined;
     previous.visitDepth = 0;
     previous.visitBatchEntry = undefined;
     previous.deliveries = undefined;

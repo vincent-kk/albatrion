@@ -8,6 +8,7 @@ import {
 
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
 import { settleFieldNodeMount } from '../entries';
+import { observeRefreshPaths } from './fixtures/observeRefreshPaths';
 import { readInactiveValuesAt } from './fixtures/readInactiveValuesAt';
 import { hasRetainedSlotOwnSource } from './fixtures/readRetainedSlotSource';
 import { writeSettlementFixture } from '../../__tests__/fixtures/writeSettlementFixture';
@@ -301,22 +302,24 @@ describe('settle commit', () => {
       FieldNodeWriteKind.CallerReplace,
       WriteOption.Overwrite,
     );
+    const refreshedPaths = observeRefreshPaths(root);
     writeSettlementFixture(
       root,
       { a: 'new', b: 'same' },
       FieldNodeWriteKind.CallerReplace,
       WriteOption.Overwrite,
     );
-    expect([...root.runtime.refreshTargets!]).toEqual(['/a']);
+    expect(refreshedPaths()).toEqual(['/a']);
     expect(root.runtime.commitNumber).toBe(2);
     const revision = root.__childrenByName__!.a.__revisionLedger__;
+    const refreshedAgain = observeRefreshPaths(root);
     writeSettlementFixture(
       root,
       root.__outputValue__,
       FieldNodeWriteKind.CallerReplace,
       WriteOption.Overwrite,
     );
-    expect(root.runtime.refreshTargets?.size).toBe(0);
+    expect(refreshedAgain()).toHaveLength(0);
     expect(root.__childrenByName__!.a.__revisionLedger__).toBe(revision);
   });
 
@@ -333,20 +336,22 @@ describe('settle commit', () => {
       FieldNodeWriteKind.CallerReplace,
       WriteOption.Overwrite,
     );
+    const refreshedByCaller = observeRefreshPaths(root);
     writeSettlementFixture(
       root.__childrenByName__!.a,
       'caller',
       FieldNodeWriteKind.CallerReplace,
       WriteOption.Overwrite,
     );
-    expect([...root.runtime.refreshTargets!]).toEqual(['/a']);
+    expect(refreshedByCaller()).toEqual(['/a']);
+    const refreshedByInput = observeRefreshPaths(root);
     writeSettlementFixture(
       root.__childrenByName__!.a,
       'typed',
       FieldNodeWriteKind.Input,
       WriteOption.Overwrite,
     );
-    expect(root.runtime.refreshTargets?.size).toBe(0);
+    expect(refreshedByInput()).toHaveLength(0);
   });
 
   it('WRITE-087 memoizes frozen inactive values after a gate leaves', () => {

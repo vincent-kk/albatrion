@@ -145,10 +145,8 @@ export type SettlementOutcome =
         readonly writtenPaths: ReadonlySet<string>;
         /** Input source captured after the caller write and before the first Solve. */
         readonly emission?: {
-          /** Route that produced this source. */
-          readonly channel: 'write' | 'update';
           /** Installed source, including retained merge members and explicit absence. */
-          readonly value: unknown;
+          readonly value: ModelValue;
         };
       };
       /**

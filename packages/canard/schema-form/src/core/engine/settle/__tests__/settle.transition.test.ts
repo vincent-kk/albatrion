@@ -13,6 +13,7 @@ import {
   settleFieldNodeSubtreeReset as resetFieldNodeSubtree,
 } from '../entries';
 import { readFieldNodeDefaultValue } from '../publish';
+import { observeRefreshPaths } from './fixtures/observeRefreshPaths';
 import { readRetainedSlotSource } from './fixtures/readRetainedSlotSource';
 import { setTestInteractionState } from './fixtures/setTestInteractionState';
 import { writeSettlementFixture as writeFieldNode } from '../../__tests__/fixtures/writeSettlementFixture';
@@ -326,6 +327,7 @@ describe('settle transitions and loads', () => {
     );
     expect(root.__outputValue__).toEqual(outputValue);
     const afterFirst = root.__outputValue__;
+    const refreshedPaths = observeRefreshPaths(root);
     writeFieldNode(
       root,
       afterFirst,
@@ -333,7 +335,7 @@ describe('settle transitions and loads', () => {
       WriteOption.Overwrite,
     );
     expect(root.__outputValue__).toBe(afterFirst);
-    expect(root.runtime.refreshTargets?.size).toBe(0);
+    expect(refreshedPaths()).toHaveLength(0);
   });
 
   it('WRITE-097 a whole undefined clears old source but fills a newly gated node', () => {

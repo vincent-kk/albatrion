@@ -40,7 +40,7 @@ describe('binding input relay', () => {
     expect(input.__value__).toBe('x');
     expect(readFieldNodeRevision(input, REFRESH)).toBe(before);
     expect(readFieldNodeRevision(other, REFRESH)).toBe(siblingBefore + 1);
-    expect(runtime.inputRelays).toBeUndefined();
+    expect(runtime.inputEmissions).toBeUndefined();
   });
 
   it('does not Refresh a terminal array input when the parent commits an equal copy of its emitted value', () => {
@@ -103,9 +103,9 @@ describe('binding input relay', () => {
     dispatchBatch(root, () => {
       dispatchRelayInput(root, 'x', OPTION, () => dispatchSetValue(root, 'x'));
       dispatchRelayInput(root, 'y', OPTION, () => undefined);
-      expect(runtime.inputRelays).toEqual([
-        { node: root, path: '', value: 'y' },
-      ]);
+      expect(runtime.inputEmissions).toHaveLength(1);
+      expect(runtime.inputEmissions?.[0]?.node).toBe(root);
+      expect(runtime.inputEmissions?.[0]?.value).toBe('y');
     });
     expect(root.__value__).toBe('x');
     expect(readFieldNodeRevision(root, REFRESH)).toBe(before + 1);
@@ -144,7 +144,7 @@ describe('binding input relay', () => {
     subscribeFieldNode(root, () => {
       if (!first) return;
       first = false;
-      expect(runtime.inputRelays).toBeUndefined();
+      expect(runtime.inputEmissions).toBeUndefined();
       dispatchSetValue(root, 'followup');
     });
     dispatchRelayInput(root, 'x', OPTION, (value) =>
@@ -160,7 +160,7 @@ describe('binding input relay', () => {
     dispatchMount(root, 'old');
     const before = readFieldNodeRevision(root, REFRESH);
     dispatchRelayInput(root, 'x', OPTION, () => undefined);
-    expect(runtime.inputRelays).toBeUndefined();
+    expect(runtime.inputEmissions).toBeUndefined();
     expect(root.__value__).toBe('old');
     dispatchSetValue(root, 'x');
     expect(readFieldNodeRevision(root, REFRESH)).toBe(before + 1);
@@ -174,12 +174,12 @@ describe('binding input relay', () => {
       dispatchRelayInput(root, 'x', OPTION, (value) =>
         dispatchSetValue(root, value),
       );
-      expect(runtime.inputRelays).toHaveLength(1);
+      expect(runtime.inputEmissions).toHaveLength(1);
       expect(root.__value__).toBe('x');
     });
     expect(root.__value__).toBe('x');
     expect(readFieldNodeRevision(root, REFRESH)).toBe(before);
-    expect(runtime.inputRelays).toBeUndefined();
+    expect(runtime.inputEmissions).toBeUndefined();
     dispatchSetValue(root, 'later');
     expect(readFieldNodeRevision(root, REFRESH)).toBe(before + 1);
   });
@@ -189,9 +189,9 @@ describe('binding input relay', () => {
     dispatchMount(root, 'old');
     dispatchBatch(root, () => {
       dispatchRelayInput(root, 'x', OPTION, () => undefined);
-      expect(runtime.inputRelays).toHaveLength(1);
+      expect(runtime.inputEmissions).toHaveLength(1);
     });
-    expect(runtime.inputRelays).toBeUndefined();
+    expect(runtime.inputEmissions).toBeUndefined();
     const before = readFieldNodeRevision(root, REFRESH);
     dispatchSetValue(root, 'x');
     expect(readFieldNodeRevision(root, REFRESH)).toBe(before + 1);
@@ -218,7 +218,7 @@ describe('binding input relay', () => {
     });
     expect(root.__value__).toEqual(['inserted', 'x']);
     expect(readFieldNodeRevision(input, REFRESH)).toBe(before);
-    expect(runtime.inputRelays).toBeUndefined();
+    expect(runtime.inputEmissions).toBeUndefined();
   });
 
   it('leaves no relay in either runtime when the callback replaces the root', () => {
@@ -232,12 +232,12 @@ describe('binding input relay', () => {
     expect(() =>
       dispatchRelayInput(previous.root, 'x', OPTION, () => {
         adoptFieldNodeChain(previous.root, next.root);
-        expect(next.runtime.inputRelays).toBeUndefined();
+        expect(next.runtime.inputEmissions).toBeUndefined();
         dispatchMount(next.root, 'x');
       }),
     ).not.toThrow();
-    expect(previous.runtime.inputRelays).toBeUndefined();
-    expect(next.runtime.inputRelays).toBeUndefined();
+    expect(previous.runtime.inputEmissions).toBeUndefined();
+    expect(next.runtime.inputEmissions).toBeUndefined();
     expect(previous.root.__state__).toBe(state);
     expect(previous.runtime.nodeErrors?.get(previous.root)).toEqual([
       { dataPath: '', message: 'kept' },

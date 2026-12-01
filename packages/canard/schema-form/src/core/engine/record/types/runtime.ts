@@ -83,12 +83,8 @@ export interface MisfitRecord {
 interface FieldNodeInputEmission<Self> {
   /** Public record through which the input emitted. */
   node: Self;
-  /** Address at emission time, independent of the record's address at delivery. */
-  path: string;
-  /** Copy of the input value or the evaluated updater result. */
+  /** Applied source or copied relay payload. */
   value: unknown;
-  /** Direct input channel; omitted for a parent-control relay. */
-  channel?: 'write' | 'update';
 }
 
 /** Minimal per-tree slots consumed by the first settlement engine. */
@@ -181,7 +177,7 @@ export interface FieldNodeRuntime<Self> extends FieldNodeRootRuntimeState {
   /** Number of active nested batch callbacks. */
   batchDepth?: number;
   /** Ordered input emissions, cleared when the outer delivery closes. */
-  inputRelays?: FieldNodeInputEmission<Self>[];
+  inputEmissions?: FieldNodeInputEmission<Self>[];
   /** First captured public readings and accumulated changes in an open batch. */
   pendingPublication?: Publication<Self>;
   /** Number of active nested `visitSubtree` walks on this tree. */
@@ -328,8 +324,6 @@ export interface FieldNodeRuntime<Self> extends FieldNodeRootRuntimeState {
   blueprint: Blueprint;
   /** Number of completed synchronous settlement calls. */
   commitNumber?: number;
-  /** Paths sent a refresh request in the last delivery. */
-  refreshTargets?: Set<string>;
   /** Newly lit misfit records in the last committed batch. */
   misfitRecords?: readonly MisfitRecord[];
   /** Subtree misfit path lists, each row stamped with the commit that built it. */

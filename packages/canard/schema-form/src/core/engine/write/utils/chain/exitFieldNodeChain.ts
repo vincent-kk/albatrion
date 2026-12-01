@@ -58,7 +58,7 @@ export const exitFieldNodeChain = <Self extends FieldNodeRecord<Self>>(
       captureChainError(runtime, error);
     }
     publishSettlementEvents(root);
-    runtime.inputRelays = undefined;
+    runtime.inputEmissions = undefined;
     runDeliveryWaves(root);
     flushQueuedEvents(
       resolveFieldNodeChainRoot(root, passed),

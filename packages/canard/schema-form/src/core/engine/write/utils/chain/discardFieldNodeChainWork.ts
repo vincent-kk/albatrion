@@ -8,7 +8,7 @@ export const discardFieldNodeChainWork = <Self extends FieldNodeRecord<Self>>(
   const runtime = root.runtime;
   for (const node of runtime.pendingPublication?.changedNodes ?? []) clearFieldNodeChanges(node);
   runtime.pendingPublication = undefined;
-  runtime.inputRelays = undefined;
+  runtime.inputEmissions = undefined;
   for (const node of runtime.deliveries ?? [])
     node.__pendingDelivery__ = undefined;
   for (const node of runtime.queuedNonSettleEvents ?? [])
