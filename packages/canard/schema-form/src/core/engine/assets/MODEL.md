@@ -278,7 +278,7 @@ Each input uses its own override or the form default (`disableAutomaticWrites`).
 
 ### The budget error
 
-A budget error selects a checkpoint. When the first `Solve` succeeded, the committed state is that first solved state: the caller's writes with every condition, type and derived value calculated, no default, no injection, memory as of that `Solve`. When the first `Solve` itself fails, the sources `S₀ ⊕ w` are stored, memory stays `M₀`, and `x₀` stays the baseline of the next settlement; the form publishes the diagnostic readings of the last complete sweep. The error is reported either way.
+A budget error selects a checkpoint. When the first `Solve` succeeded, the committed state is that first solved state: the caller's writes with every condition, type and derived value calculated, no default, no injection, memory as of that `Solve`. When the first `Solve` itself fails, the sources `S₀ ⊕ w` are stored, memory stays `M₀`, and `x₀` stays the baseline of the next settlement; the form publishes the diagnostic readings of the last complete sweep. An entering replacement selected by an exhausted loop is inactive in those readings. The error is reported either way.
 
 ### The commit
 
