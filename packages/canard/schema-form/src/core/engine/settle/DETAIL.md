@@ -273,7 +273,7 @@ null과 스칼라 객체 호스트는 자식을 받지 않고 보존되며, 불�
 
 ### settle-transition — 최종 형상의 나감과 재진입
 
-종류가 바뀌어도 마지막 입력 원본과 통째 쓰기 원본을 유지하며, 통째 쓰기는 범위 안 모든 종류의 유일한 원본이 됩니다.
+선택한 노드 종류가 달라지면 진입 수명의 원본을 [계산 모델](../assets/MODEL.md)의 Field instances and sources에 따라 정합니다.
 
 ### settle-pending-exit-key — 나감 대기의 키
 
