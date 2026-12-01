@@ -40,6 +40,7 @@ interface FieldNodeDiagnostics {
   exceededBudget?: SettlementBudget;
   /** Number of iterations at the exceeded limit. */
   iterations?: number;
+  /** Commit number of the last completed operation when it ended with a failure. */
   commit?: number;
 }
 
