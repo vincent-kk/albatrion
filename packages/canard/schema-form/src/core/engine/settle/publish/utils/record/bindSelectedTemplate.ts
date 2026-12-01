@@ -8,25 +8,20 @@ import { clearFieldNodeMemos } from './clearFieldNodeMemos';
  * @param node - Record of a lifetime live in both readings
  * @param template - Template of the alternative the new reading selected
  * @param isArrayItem - Whether the solved address is an array position
- * @returns Whether the record now denotes that template; false when the two templates select
- * different behavior rows at an item position. Named alternatives keep the same record.
+ * @throws Error when the selected template has no behavior row
  */
 export const bindSelectedTemplate = <Self extends FieldNodeRecord<Self>>(
   node: Self,
   template: BlueprintNode,
   isArrayItem: boolean,
-): boolean => {
-  if (node.blueprintNode === template) return true;
+): void => {
+  if (node.blueprintNode === template) return;
   const behavior = selectBehavior(template, isArrayItem);
-  if (
-    !behavior ||
-    (isArrayItem &&
-      behavior !== selectBehavior(node.blueprintNode, isArrayItem))
-  )
-    return false;
-  if (behavior !== selectBehavior(node.blueprintNode, isArrayItem))
-    node.behavior = behavior;
+  if (!behavior)
+    throw new Error(
+      `Missing behavior for ${template.kind}/${template.strategy}`,
+    );
+  if (node.behavior !== behavior) node.behavior = behavior;
   node.__blueprintNode__ = template;
   clearFieldNodeMemos(node);
-  return true;
 };

@@ -70,17 +70,15 @@ export function publishRecordReadings<Self extends FieldNodeRecord<Self>>(
         ? undefined
         : published.fields.get(next)
       : after;
-    if (
-      selected &&
-      (node === root ||
+    if (selected) {
+      if (node !== root)
         bindSelectedTemplate(
           node,
           state.blueprint.nodes[selected.template],
           typeof selected.path.at(-1) === 'number',
-        ))
-    )
+        );
       survivors.set(selected.instance, node);
-    else if (node !== root) {
+    } else if (node !== root) {
       retirePublishedChild(node, context, previousSnapshot);
       context.exitedNodes.add(node);
       retired.push(node);

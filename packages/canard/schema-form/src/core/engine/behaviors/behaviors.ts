@@ -43,7 +43,7 @@ const ITEM_LEAF_BEHAVIORS: Readonly<{
 });
 
 /**
- * Select the row a new node keeps for its lifetime.
+ * Select the row for an occurrence's current template.
  * @param template - Blueprint template of the node; its kind, strategy and static nullability decide
  * @param isArrayItem - Whether the occurrence occupies a solved array position
  * @returns The item leaf row of a non-nullable string, number, boolean or union item, otherwise the
@@ -61,7 +61,7 @@ export const selectBehavior = (
 
 /**
  * Tell whether a node's row is an item leaf row, the one way settlement recognizes an empty item position.
- * @param behavior - Fixed row of a node
+ * @param behavior - Selected row of a node
  * @returns Whether the row is the item leaf row of its kind
  */
 export const isItemLeafBehavior = <Self>(behavior: Behavior<Self>): boolean =>
