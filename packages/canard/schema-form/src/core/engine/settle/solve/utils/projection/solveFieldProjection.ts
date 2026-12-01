@@ -53,8 +53,8 @@ export function solveFieldProjection(
   const held =
     fold && projections.find(({ bound }) => bound.slot === fold.initialSlot);
   const matches =
-    fold && kind !== undefined
-      ? projections.filter(
+    kind !== undefined && (fold || live.length > 1)
+      ? (fold ? projections : live).filter(
           ({ template }) => foldAllowedTypes(template.schemaType) === kind,
         )
       : [];
@@ -67,7 +67,7 @@ export function solveFieldProjection(
       ? (projections.find(({ bound }) => state.input.sources.has(bound.slot)) ??
         first)
       : undefined;
-  const chosen = fold ? (matching ?? held ?? anchor) : anchor;
+  const chosen = matching ?? held ?? anchor;
   return {
     ...chosen,
     bound: stored?.bound ?? chosen.bound,
