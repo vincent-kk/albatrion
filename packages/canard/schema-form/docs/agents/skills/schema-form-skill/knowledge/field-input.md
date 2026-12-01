@@ -79,6 +79,8 @@ const valueReading: FieldInputDefinition[] = [
 
 The `value` prop follows the [field's current reading](value-acceptance.md). A text editor for a non-string field keeps incomplete text such as `1.` or `-` locally and emits an accepted value or `undefined` through `onChange`. Read `misfit` on every render. A mounted input receives a change to `misfit` even when its `value` stays the same. Include the flag in any custom props comparison.
 
+The built-in text and number inputs emit `undefined` through `onChange` when the user empties them. For an item in a branch array, this clear leaves a [`null` output placeholder](arrays-and-scale.md#array-output-filters-omittrailingempty--omitempty) if the position survives trimming.
+
 - Connect the optional `focusRef` prop to one control's React `ref`. A DOM anchor must be a connected element in the same document as the input container. You can also connect a public component handle with a synchronous `focus()` method. Let the control provide its own keyboard behavior and disconnect an imperative handle when it cannot receive focus.
 - `focus(path)` calls the eligible target once. Without one, it chooses the first in DOM order matching `[data-focus-target], input, textarea, select, button`. When you fill an empty array slot, automatic focus looks for an anchor on the new item's input within that row, then uses the same DOM fallback within the row if needed. A fallback marker belongs on an already focusable element. Mounted-target detection checks native disabled controls and `aria-disabled="true"`.
 - Destructure `focusRef` before forwarding the remaining props to a control.
