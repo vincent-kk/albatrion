@@ -1,0 +1,181 @@
+import { isArray } from '@winglet/common-utils/filter';
+import { stableEquals } from '@winglet/common-utils/object';
+
+import { JSONPointer, appendSegment } from '@/schema-form/helpers/jsonPointer';
+
+import {
+  SCHEMA_LIST_KEYWORDS,
+  SCHEMA_MAP_KEYWORDS,
+  SCHEMA_SINGLE_KEYWORDS,
+} from '../../../../../constants/schemaKeywords';
+import { readSchemaIdentifierKeyword } from '../../../../../utils/schema/readSchemaIdentifierKeyword';
+import type { ReferenceContext } from '../../../../types/analysis';
+import type {
+  AmbiguousResourceIdentifier,
+  SchemaResource,
+  SchemaResourceIndex,
+} from '../../../../types/references';
+import { isBlueprintSchema } from '../isBlueprintSchema';
+import { resolveResourceIdentifier } from './resolveResourceIdentifier';
+
+/** A document object and the lexical state inherited from its enclosing object. */
+interface DocumentEntry {
+  /** Authored object or array. */
+  value: object;
+  /** Canonical authored pointer. */
+  schemaPath: string;
+  /** Nearest resource on the way to this object. */
+  resource: SchemaResource;
+  /** Nearest schema-position dialect, used to determine which identifier forms are valid. */
+  dialect: string | undefined;
+  /** Schema or subschema container reached from the root through schema keywords. */
+  keywordPosition?: 'schema' | 'children';
+  /** Whether this object holds author-defined names. */
+  isMap?: boolean;
+  /** Whether the object lies inside instance data. */
+  isData?: boolean;
+  /** Whether this frame ends the object's traversal for cycle detection. */
+  isExit?: true;
+}
+
+/**
+ * Index resource identities and record identifier locations that do not establish resources.
+ * @param context - Analysis owning the immutable authored document.
+ * @returns Cached resource identities, registration positions and ambiguous or unregistered identifiers.
+ */
+export const getResourceIndex = (
+  context: ReferenceContext,
+): SchemaResourceIndex => {
+  if (context.resourceIndex) return context.resourceIndex;
+  let root: SchemaResource = {
+    schema: context.schema,
+    schemaPath: JSONPointer.Fragment,
+    uri: 'https://schema-form.invalid/',
+  };
+  const declaredRootDialect =
+    typeof context.schema === 'object' ? context.schema.$schema : undefined;
+  const rootDialect =
+    typeof declaredRootDialect === 'string' ? declaredRootDialect : undefined;
+  const identifierKey = readSchemaIdentifierKeyword(rootDialect);
+  const resources = new Map<string, SchemaResource>();
+  let ambiguousIdentifiers:
+    | Map<string, AmbiguousResourceIdentifier>
+    | undefined;
+  const registrations = new Map<string, SchemaResource>();
+  const unregisteredIdentifiers = new Map<string, 'unread' | 'non-resource'>();
+  const ancestors = new WeakSet<object>();
+  const pending: DocumentEntry[] =
+    typeof context.schema === 'object'
+      ? [
+          {
+            value: context.schema,
+            schemaPath: root.schemaPath,
+            resource: root,
+            dialect: rootDialect,
+            keywordPosition: 'schema',
+          },
+        ]
+      : [];
+  for (let entry = pending.pop(); entry; entry = pending.pop()) {
+    const { value, schemaPath, isMap, isData, isExit } = entry;
+    if (isExit) {
+      ancestors.delete(value);
+      continue;
+    }
+    if (ancestors.has(value)) continue;
+    const isSchema = !isData && !isMap && !isArray(value);
+    let { dialect, resource } = entry;
+    if (
+      isSchema &&
+      entry.keywordPosition === 'schema' &&
+      schemaPath !== JSONPointer.Fragment
+    ) {
+      const declared: unknown = Reflect.get(value, '$schema');
+      if (typeof declared === 'string') dialect = declared;
+    }
+    const identifier: unknown = Reflect.get(value, identifierKey);
+    if (typeof identifier === 'string') {
+      const isModern =
+        dialect?.includes('2019-09') || dialect?.includes('2020-12');
+      if (
+        isSchema &&
+        identifier !== '' &&
+        identifier !== '#' &&
+        (isModern || identifier[0] !== '#') &&
+        isBlueprintSchema(value)
+      ) {
+        const candidate = {
+          schema: value,
+          schemaPath,
+          uri: resolveResourceIdentifier(
+            identifier,
+            resource.uri,
+            schemaPath,
+            context,
+          ),
+        };
+        const previous = resources.get(candidate.uri);
+        if (previous?.schemaPath === JSONPointer.Fragment) {
+          unregisteredIdentifiers.set(schemaPath, 'unread');
+        } else {
+          resource = candidate;
+          if (previous && !stableEquals(previous.schema, value)) {
+            ambiguousIdentifiers ??= new Map();
+            if (!ambiguousIdentifiers.has(resource.uri))
+              ambiguousIdentifiers.set(resource.uri, {
+                identifier: resource.uri,
+                schemaPath,
+                previousSchemaPath: previous.schemaPath,
+              });
+          } else resources.set(resource.uri, resource);
+          if (schemaPath === JSONPointer.Fragment) root = resource;
+          registrations.set(schemaPath, resource);
+        }
+      } else if (schemaPath !== JSONPointer.Fragment) {
+        unregisteredIdentifiers.set(
+          schemaPath,
+          isSchema ? 'non-resource' : 'unread',
+        );
+      }
+    }
+    ancestors.add(value);
+    pending.push({ ...entry, isExit: true });
+    for (const [key, child] of Object.entries(value))
+      if (child !== null && typeof child === 'object') {
+        const isMap = isSchema && SCHEMA_MAP_KEYWORDS.includes(key);
+        let keywordPosition: DocumentEntry['keywordPosition'];
+        if (entry.keywordPosition === 'children') keywordPosition = 'schema';
+        else if (entry.keywordPosition === 'schema') {
+          if (SCHEMA_SINGLE_KEYWORDS.includes(key))
+            keywordPosition = isArray(child) ? 'children' : 'schema';
+          else if (isArray(child) ? SCHEMA_LIST_KEYWORDS.includes(key) : isMap)
+            keywordPosition = 'children';
+        }
+        pending.push({
+          value: child,
+          schemaPath: appendSegment(schemaPath, key),
+          resource,
+          dialect,
+          isMap,
+          isData: isData || (isSchema && isDataKeyword(key)),
+          keywordPosition,
+        });
+      }
+  }
+  if (!resources.has(root.uri)) resources.set(root.uri, root);
+  return (context.resourceIndex = {
+    root,
+    resources,
+    ambiguousIdentifiers,
+    registrations,
+    unregisteredIdentifiers,
+  });
+};
+
+/**
+ * Identify a keyword whose value contains instance data.
+ * @param key - Key on a document object at a potential schema position.
+ * @returns Whether its subtree can contain identifiers but cannot register them.
+ */
+const isDataKeyword = (key: string) =>
+  key === 'enum' || key === 'const' || key === 'default' || key === 'examples';
