@@ -3,7 +3,7 @@ import { isArray } from '@winglet/common-utils/filter';
 import type { FieldPath } from '../../../types/address';
 import type { ModelValue } from '../../../types/modelData';
 import type { OriginalLayout } from '../../../types/originalLayout';
-import { readLoadOrigin } from '../../../utils/load/readLoadOrigin';
+import { readLoadOrigin } from '../../../utils/readings/readLoadOrigin';
 import { replaceOriginalLayout } from './replaceOriginalLayout';
 
 /**

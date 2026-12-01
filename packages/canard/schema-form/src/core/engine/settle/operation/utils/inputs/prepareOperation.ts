@@ -4,7 +4,7 @@ import type { SettlementInput } from '../../../types/operation';
 import type { PreparedOperation } from '../../../types/preparedOperation';
 import type { SettlementState } from '../../../types/settlementState';
 import type { LoadProtection } from '../../../types/sourceState';
-import { readLoadOrigin } from '../../../utils/load/readLoadOrigin';
+import { readLoadOrigin } from '../../../utils/readings/readLoadOrigin';
 import { isModelValue } from '../../../utils/readings/isModelValue';
 import { isWithinPath } from '../../../utils/readings/isWithinPath';
 import { readPathValue } from '../../../utils/readings/readPathValue';

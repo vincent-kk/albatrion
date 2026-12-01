@@ -4,7 +4,7 @@ import type { FieldPath } from '../../../types/address';
 import type { ModelValue } from '../../../types/modelData';
 import type { OriginalLayout } from '../../../types/originalLayout';
 import type { PublishedReadings } from '../../../types/solvedState';
-import { readLoadOrigin } from '../../../utils/load/readLoadOrigin';
+import { readLoadOrigin } from '../../../utils/readings/readLoadOrigin';
 
 /** The immutable load and positional alignment available to retired record reads. */
 export class PublishedLoadData {

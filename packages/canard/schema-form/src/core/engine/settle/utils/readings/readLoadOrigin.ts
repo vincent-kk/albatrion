@@ -3,7 +3,7 @@ import { isArray } from '@winglet/common-utils/filter';
 import type { FieldPath } from '../../types/address';
 import type { ModelValue } from '../../types/modelData';
 import type { OriginalLayout } from '../../types/originalLayout';
-import { readPathValue } from '../readings/readPathValue';
+import { readPathValue } from './readPathValue';
 
 /**
  * Follow an occurrence's route through its current positional alignment.

@@ -1,5 +1,5 @@
 import type { FieldNodeRecord } from '../../../../record';
-import { readLoadOrigin } from '../../../utils/load/readLoadOrigin';
+import { readLoadOrigin } from '../../../utils/readings/readLoadOrigin';
 import { SettlementRecord } from '../../../utils/modelState/SettlementRecord';
 import { PublishedLoadData } from './PublishedLoadData';
 import { getLoadValue } from './getLoadValue';
