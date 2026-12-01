@@ -4,11 +4,12 @@ import type { SettlementState } from '../../../types/settlementState';
 import type { LineageCounts, SolveResult } from '../../../types/solve';
 import type { FieldSource } from '../../../types/sourceState';
 import type { AppliedWrite, WriteStep } from '../../../types/writeStep';
-import type { StoreOverlay } from '../../../utils/sources/StoreOverlay';
 import { EMPTY_FIELD_MEMORY } from '../../../utils/modelState/emptyFieldMemory';
+import type { StoreOverlay } from '../../../utils/sources/StoreOverlay';
 import { installRawSource } from '../../../utils/sources/installRawSource';
-import { readCausalLineage } from '../budget/readCausalLineage';
+import { readStorageTemplates } from '../../../utils/sources/readStorageTemplates';
 import { rebindSourceSubtree } from '../arrays/rebindSourceSubtree';
+import { readCausalLineage } from '../budget/readCausalLineage';
 
 /**
  * Install only the advances the completed Solve returned.
@@ -47,7 +48,8 @@ export function establishSolve(
     }
     if (advance.kind === 'selected') {
       const source = sources.get(advance.slot);
-      if (source) sources.set(advance.slot, { ...source, template: advance.template });
+      if (source)
+        sources.set(advance.slot, { ...source, template: advance.template });
       continue;
     }
     if (advance.kind === 'bound') {
@@ -109,7 +111,10 @@ export function establishSolve(
     const source =
       field.slot === undefined ? undefined : sources.get(field.slot);
     const template = source && state.blueprint.nodes[source.template];
-    const host = field.parent === undefined ? undefined : result.view.fields.get(field.parent);
+    const host =
+      field.parent === undefined
+        ? undefined
+        : result.view.fields.get(field.parent);
     if (template && source)
       installRawSource(
         { sources, baseline: result.view, mode: 'replace', recordSourceWrite },
@@ -117,6 +122,7 @@ export function establishSolve(
         source,
         value,
         host && state.blueprint.nodes[host.template],
+        readStorageTemplates(state.blueprint.root, source.path),
       );
   }
 }

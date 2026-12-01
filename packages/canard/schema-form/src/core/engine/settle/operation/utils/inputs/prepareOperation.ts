@@ -9,6 +9,7 @@ import { isWithinPath } from '../../../utils/readings/isWithinPath';
 import { readPathValue } from '../../../utils/readings/readPathValue';
 import { StoreOverlay } from '../../../utils/sources/StoreOverlay';
 import { markItemInput } from '../../../utils/sources/markItemInput';
+import { readStorageTemplates } from '../../../utils/sources/readStorageTemplates';
 import { callerWrite } from '../../../utils/writes/callerWrite';
 import { copyCallerInput } from '../../../utils/writes/copyCallerInput';
 import { planArrayWrites } from '../arrays/planArrayWrites';
@@ -124,7 +125,7 @@ export function prepareOperation(
         : state.sources.get(source.parentSlot);
     sources.set(
       source.slot,
-      markItemInput(parent && state.blueprint.nodes[parent.template], {
+      markItemInput(parent && readStorageTemplates(root, parent.path), {
         ...unbound,
         value: undefined,
         rawContainer: undefined,

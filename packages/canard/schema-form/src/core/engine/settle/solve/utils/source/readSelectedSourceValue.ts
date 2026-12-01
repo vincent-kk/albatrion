@@ -1,9 +1,10 @@
-import { getItemEntries } from '../../../../blueprint';
 import type { BlueprintNode, SchemaTypeName } from '../../../../blueprint';
 import type { ModelValue } from '../../../types/modelData';
 import type { SolveInput } from '../../../types/solve';
 import type { FieldSource } from '../../../types/sourceState';
 import { findItemBinding } from '../../../utils/sources/findItemBinding';
+import { groupNamedStorageEntries } from '../../../utils/sources/groupNamedStorageEntries';
+import { readStorageEntries } from '../../../utils/sources/readStorageEntries';
 
 /**
  * Read retained content through its only storage home, before interpretation.
@@ -12,6 +13,7 @@ import { findItemBinding } from '../../../utils/sources/findItemBinding';
  * @param template - Authored names and positions that own their own sources
  * @param types - A selected container kind can read its envelope independently of the last write
  * @param includeProperties - Include raw named children for a container read or item transfer
+ * @param layouts - All layouts that may store children at this address
  * @returns The field's own source, reconstructing installed array positions and requested properties
  */
 export const readSelectedSourceValue = (
@@ -20,6 +22,7 @@ export const readSelectedSourceValue = (
   template: BlueprintNode,
   types: readonly SchemaTypeName[] = [],
   includeProperties = false,
+  layouts: readonly BlueprintNode[] = [template],
 ): ModelValue => {
   if (source.storage !== 'split' || source.value !== undefined)
     return source.value;
@@ -32,7 +35,8 @@ export const readSelectedSourceValue = (
   if (container === 'object') {
     if (!includeProperties || !source.object) return source.object;
     const entries = Object.entries(source.object);
-    for (const { name, node } of template.childEntries) {
+    for (const [name, declarations] of groupNamedStorageEntries(layouts)) {
+      const { node } = declarations[0];
       const slot = input.resolveSourceSlot(
         [...source.path, name],
         node.id,
@@ -40,7 +44,14 @@ export const readSelectedSourceValue = (
       );
       const child = input.sources.get(slot);
       if (!child) continue;
-      const value = readSelectedSourceValue(input, child, node, [], true);
+      const value = readSelectedSourceValue(
+        input,
+        child,
+        node,
+        [],
+        true,
+        declarations.map((entry) => entry.node),
+      );
       if (value !== undefined) entries.push([name, value]);
     }
     return Object.fromEntries(entries);
@@ -51,10 +62,9 @@ export const readSelectedSourceValue = (
   );
   return Array.from({ length: source.array.length }, (_, index) => {
     const path = [...source.path, index];
-    const binding = findItemBinding(
-      getItemEntries(template, index),
-      ({ node }) =>
-        input.sources.get(input.resolveSourceSlot(path, node.id, source.slot)),
+    const positionLayouts = readStorageEntries(layouts, index);
+    const binding = findItemBinding(positionLayouts, ({ node }) =>
+      input.sources.get(input.resolveSourceSlot(path, node.id, source.slot)),
     );
     return binding
       ? readSelectedSourceValue(
@@ -63,6 +73,7 @@ export const readSelectedSourceValue = (
           binding.entry.node,
           [],
           true,
+          positionLayouts.map(({ node }) => node),
         )
       : extras.get(index);
   });

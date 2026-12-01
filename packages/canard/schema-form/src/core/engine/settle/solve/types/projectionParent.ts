@@ -16,6 +16,8 @@ export interface ProjectionParent {
   pointer: string;
   /** Whether the parent and its selected shape admit the address. */
   isLive: boolean;
+  /** Whether this edge exists only in a dormant alternative of a merged owner. */
+  isDormantLayout?: boolean;
   /** Ancestor formula supplying the child's unsplit input. */
   origin?: FormulaOrigin;
   /** Shared source of the position's competing array folds. */

@@ -1,5 +1,7 @@
 import { it, vi } from 'vitest';
 
+import { isPlainObject } from '@winglet/common-utils/filter';
+
 import * as layout from '../../solve/utils/graph/settleLayout';
 import { compareSelectedFieldHistory } from './fixtures/compareSelectedFieldHistory';
 import { itemAlternatives } from './fixtures/itemAlternatives';
@@ -54,6 +56,21 @@ it('reads one position across switches between named alternatives and their over
   );
 });
 
+it('keeps one same-kind item source across all routes to its position', () => {
+  compareSelectedFieldHistory(
+    namedAlternatives(
+      { type: ['array', 'string'], items: { type: 'string', minLength: 1 } },
+      { type: ['array', 'number'], items: { type: 'string', maxLength: 4 } },
+    ),
+    [
+      { kind: 'load', value: { a: true, b: false, shared: ['7'] } },
+      { path: '/b', value: true },
+      { path: '/a', value: false },
+      { path: '/shared/0', value: '8' },
+    ],
+  );
+});
+
 it('selects a nested child from the declarations of both item alternatives', () => {
   compareSelectedFieldHistory(
     itemAlternatives(
@@ -67,6 +84,19 @@ it('selects a nested child from the declarations of both item alternatives', () 
   );
 });
 
+it('takes a nested type only from the route that supplies a type keyword', () => {
+  compareSelectedFieldHistory(
+    namedAlternatives(
+      { type: ['object', 'string'], properties: { x: { enum: ['kept'] } } },
+      { type: ['object', 'number'], properties: { x: { type: 'number' } } },
+    ),
+    [
+      { kind: 'load', value: { a: true, b: true, shared: { x: 7 } } },
+      { path: '/shared/x', value: 8 },
+    ],
+  );
+});
+
 it('uses null as the placeholder when the selected container types intersect only at null', () => {
   compareSelectedFieldHistory(
     itemAlternatives({ type: ['object', 'null'] }, { type: ['array', 'null'] }),
@@ -74,6 +104,44 @@ it('uses null as the placeholder when the selected container types intersect onl
       { kind: 'load', value: { a: true, b: false, list: [{}] } },
       { path: '', value: { a: false, b: true }, merge: true },
       { path: '/a', value: true },
+    ],
+  );
+});
+
+it('keeps a supplied recursive frontier when a nested item alternative becomes active', () => {
+  const branch = itemAlternatives(
+    { type: ['string', 'number'] },
+    { type: 'number' },
+  );
+  if (!isPlainObject(branch.properties))
+    throw new Error('Expected a branch form');
+  compareSelectedFieldHistory(
+    {
+      type: 'object',
+      $defs: {
+        tree: {
+          ...branch,
+          properties: {
+            ...branch.properties,
+            next: { $ref: '#/$defs/tree' },
+          },
+        },
+      },
+      properties: { tree: { $ref: '#/$defs/tree' } },
+    },
+    [
+      {
+        kind: 'load',
+        value: {
+          tree: {
+            a: true,
+            b: false,
+            list: ['7'],
+            next: { a: true, b: false, list: ['8'] },
+          },
+        },
+      },
+      { path: '/tree/b', value: true },
     ],
   );
 });

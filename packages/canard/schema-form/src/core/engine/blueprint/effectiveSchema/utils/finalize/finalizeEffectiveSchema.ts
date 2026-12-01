@@ -55,7 +55,7 @@ export const finalizeEffectiveSchema = (
   schema.type =
     node.kind === 'virtual'
       ? 'virtual'
-      : state.hasConflictingType || unchanged
+      : state.hasConflictingType || unchanged || types === undefined
         ? node.schemaType
         : types?.length === 0
           ? 'null'

@@ -6,7 +6,6 @@ export { mergeEffectiveSchema } from './effectiveSchema';
 export { getDeclaredChildNames } from './utils/children/getDeclaredChildNames';
 export { descendGateHosts } from './utils/children/descendGateHosts';
 export { getItemEntries } from './utils/itemEntry/getItemEntries';
-export { intersectAllowedTypes } from './utils/allowedTypes/intersectAllowedTypes';
 export type {
   Blueprint,
   BlueprintOptions,

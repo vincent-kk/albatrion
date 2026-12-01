@@ -4,9 +4,10 @@ import type { ModelValue } from '../../../types/modelData';
 import type { DeclarationEvaluation } from '../../../types/settlementFailure';
 import type { FieldSource } from '../../../types/sourceState';
 import { compareFieldPaths } from '../../../utils/order/compareFieldPaths';
+import { readPathValue } from '../../../utils/readings/readPathValue';
 import { StoreOverlay } from '../../../utils/sources/StoreOverlay';
 import { installRawSource } from '../../../utils/sources/installRawSource';
-import { readPathValue } from '../../../utils/readings/readPathValue';
+import { readStorageTemplates } from '../../../utils/sources/readStorageTemplates';
 import { readDeparture } from '../controls/readDeparture';
 import { readRestorationSource } from './readRestorationSource';
 import { retainDepartureContainers } from './retainDepartureContainers';
@@ -127,6 +128,7 @@ export function planSourceEdits(
         source,
         decision.value,
         host && input.blueprint.nodes[host.template],
+        readStorageTemplates(input.blueprint.root, source.path),
       );
     }
     const current = view.get(source.slot);

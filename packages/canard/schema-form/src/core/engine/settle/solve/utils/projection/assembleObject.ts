@@ -1,28 +1,27 @@
 import { isPlainObject } from '@winglet/common-utils/filter';
 
 import { assembleObjectValue } from '../../../../behaviors';
-import type { BlueprintNode } from '../../../../blueprint';
+import type { BlueprintChildEntry } from '../../../../blueprint';
 import type { ModelValue } from '../../../types/modelData';
 import type { ModelObject } from '../../types/modelObject';
 import type { ProjectedField } from '../../types/projectedField';
 
 /**
  * Assemble object outputs using the shared key-order calculation.
- * @param template - Template supplying the authored order and declared names
- * @param children - Admitted child readings
+ * @param entries - Declared properties, including those at a deferred frontier
+ * @param children - Child readings in authored order, including dormant properties
  * @param propertyOrder - Selected explicit key priority
  * @param input - The field's current compatible object source
  * @returns An owned object including only published children and opaque keys
  */
 export const assembleObject = (
-  template: BlueprintNode,
+  entries: readonly BlueprintChildEntry[],
   children: readonly ProjectedField[],
   propertyOrder: readonly string[],
   input: ModelObject | undefined,
 ): ModelObject => {
   const childValues = new Map<string, ModelValue>();
-  for (const entry of template.childEntries)
-    childValues.set(entry.name, undefined);
+  for (const entry of entries) childValues.set(entry.name, undefined);
   for (const field of children) {
     const name = field.source.path.at(-1);
     if (field.isLive && typeof name === 'string')
@@ -30,7 +29,7 @@ export const assembleObject = (
   }
   const result = assembleObjectValue(
     undefined,
-    template.childEntries,
+    entries,
     propertyOrder,
     undefined,
     childValues,

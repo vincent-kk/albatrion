@@ -5,6 +5,7 @@ import { blueprint } from '../../../blueprint';
 import { operationInput } from '../../__tests__/fixtures/operationInput';
 import { operation } from '../operation';
 import { createSettlementState } from '../utils/state/createSettlementState';
+import { compareSelectedFieldHistory } from './fixtures/compareSelectedFieldHistory';
 import { namedAlternatives } from './fixtures/namedAlternatives';
 
 it.each([
@@ -41,4 +42,19 @@ it.each([
     types: ['null'],
     conflict: undefined,
   });
+});
+
+it('takes no null type from nullable on a declaration without its own type', () => {
+  compareSelectedFieldHistory(
+    {
+      type: 'object',
+      properties: {
+        x: {
+          nullable: true,
+          anyOf: [{ type: 'object', properties: { y: { type: 'number' } } }],
+        },
+      },
+    },
+    [{ kind: 'load', value: { x: { y: 7 } } }],
+  );
 });

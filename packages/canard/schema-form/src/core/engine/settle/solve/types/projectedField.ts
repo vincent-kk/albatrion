@@ -1,4 +1,9 @@
-import type { BlueprintNode, SchemaTypeName } from '../../../blueprint';
+import type {
+  BlueprintChildEntry,
+  BlueprintNode,
+  EffectiveSchema,
+  SchemaTypeName,
+} from '../../../blueprint';
 import type { ModelValue } from '../../types/modelData';
 import type { HandlerContext } from '../../types/solvedState';
 import type { FieldSource } from '../../types/sourceState';
@@ -13,8 +18,18 @@ export interface ProjectedField {
   readonly pointer: string;
   /** Blueprint used for this candidate's shape and placeholder kind. */
   readonly template: BlueprintNode;
+  /** Authored edge selected for the record, when this is a child occurrence. */
+  readonly entry?: BlueprintChildEntry;
+  /** First authored item's kind when none of the position's declarations are selected. */
+  readonly inactiveKind: BlueprintNode['kind'];
   /** Requested item extent and its binding capacity for an admitted array. */
   readonly array?: ArrayProjection;
+  /** Whether the selected templates admit a public branch layout. */
+  readonly hasChildLayout: boolean;
+  /** Whether the selected kinds admit array operations. */
+  readonly canEditArray: boolean;
+  /** Template supplying array positions when the selected branch has declared items. */
+  readonly arrayTemplate?: BlueprintNode['id'];
   /**
    * Held source and fold binding of a multi-kind array position, present when the solution binds
    * the projected fold there: the fold of the solved kind, or the position's current fold.
@@ -26,6 +41,8 @@ export interface ProjectedField {
   readonly recursion?: RecursiveDemand;
   /** Whether this binding is admitted in the working projection. */
   readonly isLive: boolean;
+  /** An address seen solely through alternate layouts that the owner did not select. */
+  readonly isDormantLayout?: boolean;
   /** Whether the parent object's selected `required` list names this property. */
   readonly isRequired: boolean;
   /**
@@ -43,6 +60,8 @@ export interface ProjectedField {
   readonly schemaPath: string;
   /** Selected schema metadata for the field and its reactions. */
   readonly schema: HandlerContext['jsonSchema'];
+  /** Renderer schema assembled from the selected declarations. */
+  readonly effective: EffectiveSchema;
   /** Allowed JSON kinds after selection. */
   readonly types: readonly SchemaTypeName[];
   /** Empty intersection falls back to the static types. */

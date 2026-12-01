@@ -20,11 +20,11 @@ import { assembleObject } from './assembleObject';
 import { interpretFieldSource } from './interpretFieldSource';
 import { prepareFieldProjection } from './prepareFieldProjection';
 import { projectValue } from './projectValue';
-import { readArrayBindings } from './readArrayBindings';
 import { readRecursiveDemand } from './readRecursiveDemand';
 import { readVirtualTuples } from './readVirtualTuples';
-import { solvePositionField } from './solvePositionField';
+import { solveFieldProjection } from './solveFieldProjection';
 import { bindProjectedSchema } from './utils/bindProjectedSchema';
+import { groupChildProjections } from './utils/groupChildProjections';
 import { hasInstalledChildren } from './utils/hasInstalledChildren';
 
 /**
@@ -35,8 +35,7 @@ import { hasInstalledChildren } from './utils/hasInstalledChildren';
  * @param parent - Owning source, current pointer and shape admission when present
  * @param supplied - Unsplit source carried by the parent
  * @param entry - Referring property binding when the template has edge-specific declaration data
- * @param prepared - Bound selection; for an array position with several item folds, the position's
- *   one solved selection on the fold chosen to store its source
+ * @param prepared - One solved selection for the address, including alternative routes to its children
  * @returns The field's local and published readings
  */
 export const projectField = (
@@ -46,10 +45,9 @@ export const projectField = (
   parent?: ProjectionParent,
   supplied?: ModelValue,
   entry?: BlueprintChildEntry,
-  prepared: ReturnType<typeof prepareFieldProjection> & {
-    readonly bindsFold?: boolean;
-    readonly hasCombinedTypes?: boolean;
-  } = prepareFieldProjection(state, template, path, parent, supplied, entry),
+  prepared = solveFieldProjection(state, [
+    prepareFieldProjection(state, template, path, parent, supplied, entry),
+  ]),
 ): ProjectedField => {
   const {
     bound,
@@ -61,6 +59,7 @@ export const projectField = (
     effective,
     isLive,
     types,
+    layouts,
   } = prepared;
   const pendingInput = parent?.fold?.pendingInput;
   const source =
@@ -87,8 +86,10 @@ export const projectField = (
       ? { pointer, declaration: applied.key.declaration }
       : undefined
     : parent?.origin;
+  const templates = layouts.map((layout) => layout.template);
   const hasSplitLayout =
-    readSplitContainerLayout(template, path, parent?.host) !== undefined;
+    readSplitContainerLayout(template, path, parent?.host, templates) !==
+    undefined;
   const held = parent?.fold
     ? parent.fold.value
     : readSelectedSourceValue(
@@ -96,6 +97,8 @@ export const projectField = (
         source,
         template,
         hasSplitLayout ? types : [],
+        false,
+        templates,
       );
   const raw =
     template.kind === 'virtual'
@@ -118,12 +121,16 @@ export const projectField = (
     state.arrayPositions.get(source.slot) ?? 0,
   );
   const requestedLength = array?.length ?? 0;
+  const hasBranch = layouts.some(
+    (layout) =>
+      (!isLive || layout.isLive) && layout.template.strategy === 'branch',
+  );
   const isObjectBranch =
-    template.strategy === 'branch' &&
+    hasBranch &&
     types.includes('object') &&
     (raw === undefined || object !== undefined);
   const isArrayBranch =
-    template.strategy === 'branch' &&
+    hasBranch &&
     types.includes('array') &&
     !isObjectBranch &&
     (raw === undefined || array !== undefined);
@@ -135,8 +142,11 @@ export const projectField = (
   const hasSuppliedShape =
     suppliedValue !== null && typeof suppliedValue === 'object';
   // A property shape repeats when its referring holder repeats, as the model compiles a reference per holder.
-  const shapeKey = entry?.declarations[0]?.schemaPath ?? template.schemaPath;
-  const isRecursive = parent?.ancestors.has(shapeKey) === true;
+  const shapeKeys = layouts.map(
+    ({ entry, template }) =>
+      entry?.declarations[0]?.schemaPath ?? template.schemaPath,
+  );
+  const isRecursive = shapeKeys.some((key) => parent?.ancestors.has(key));
   const isDeferred =
     isRecursive &&
     !hasSuppliedShape &&
@@ -155,125 +165,167 @@ export const projectField = (
       isObjectBranch ? 'object' : 'array',
       boundLength,
     );
-  const ancestors = new Set(parent?.ancestors).add(shapeKey);
+  const ancestors = new Set(parent?.ancestors);
+  for (const key of shapeKeys) ancestors.add(key);
   const rank = parent?.rank ?? EMPTY_ARRAY;
   const discoverChildren =
-    template.strategy === 'branch' &&
+    layouts.some(({ template }) => template.strategy === 'branch') &&
     template.kind !== 'virtual' &&
     (!isDeferred || canReuseChildren) &&
     (state.input.suppliedDepthLimit === undefined ||
       path.length < state.input.suppliedDepthLimit);
-  if (discoverChildren) template.materializeChildren?.();
-  const groups = discoverChildren
-    ? template.childEntries.filter(({ node }) => node.kind === 'virtual')
-    : EMPTY_ARRAY;
-  const children: ProjectedField[] = discoverChildren
-    ? template.childEntries.map((child, index) =>
-        projectField(
-          state,
-          child.node,
-          [...path, child.name],
+  const { named, items }: ReturnType<typeof groupChildProjections> =
+    discoverChildren
+      ? groupChildProjections(
+          layouts,
           {
             source,
             pointer,
-            isLive: isLive && isObjectBranch,
             origin,
             ancestors,
-            declarations,
             gateFrame,
             usesFoldInput,
             requiredNames: isObjectBranch ? requiredNames : undefined,
-            rank: [...rank, index],
-            host: template,
-            groups,
+            rank,
           },
-          object && hasOwnProperty(object, child.name)
-            ? object[child.name]
-            : undefined,
-          child,
-        ),
-      )
-    : [];
-  if (discoverChildren) {
-    const admitted = Math.max(
-      requestedLength,
-      template.prefixItems?.length ?? 0,
-    );
-    for (const { entries, position } of readArrayBindings(
-      template,
-      boundLength,
-    )) {
-      const supplied = array?.[position];
-      const fold = origin
-        ? undefined
-        : readFoldProjection(state, source, position, entries, supplied);
-      const itemPath = [...path, position];
-      const itemParent: ProjectionParent = {
-        source,
-        pointer,
-        isLive: isLive && isArrayBranch && position < admitted,
-        origin,
-        ancestors,
-        declarations,
-        gateFrame,
-        itemEdge: template.prefixItems?.[position] ? 'prefix' : 'item',
-        fold,
-        usesFoldInput,
-        rank: [...rank, template.childEntries.length + position],
-      };
-      const input = fold ? fold.value : supplied;
-      if (entries.length < 2) {
-        for (const entry of entries)
-          children.push(
-            projectField(state, entry.node, itemPath, itemParent, input, entry),
-          );
-        continue;
-      }
-      const solved = solvePositionField(
-        entries.map((entry) =>
-          prepareFieldProjection(
-            state,
-            entry.node,
-            itemPath,
-            itemParent,
-            input,
-            entry,
-          ),
-        ),
-        fold,
-      );
-      children.push(
-        projectField(
+          {
+            template: template.id,
+            isObjectBranch,
+            isArrayBranch,
+            boundLength,
+            requestedLength,
+          },
+        )
+      : { named: new Map(), items: new Map() };
+  const children: ProjectedField[] = [];
+  for (const [childName, routes] of named) {
+    const childPath = [...path, childName];
+    const value =
+      object && hasOwnProperty(object, childName)
+        ? object[childName]
+        : undefined;
+    const solved = solveFieldProjection(
+      state,
+      routes.map(({ entry, parent }) =>
+        prepareFieldProjection(
           state,
-          solved.template,
-          itemPath,
-          itemParent,
-          input,
-          entries.find(({ node }) => node === solved.template),
-          solved,
+          entry.node,
+          childPath,
+          parent,
+          value,
+          entry,
         ),
-      );
-    }
+      ),
+    );
+    const childParent = {
+      ...routes[0].parent,
+      rank: [...rank, children.length],
+    };
+    children.push(
+      projectField(
+        state,
+        solved.template,
+        childPath,
+        childParent,
+        value,
+        solved.entry,
+        solved,
+      ),
+    );
+  }
+  for (const [position, routes] of items) {
+    const value = array?.[position];
+    const distinct = new Map<number, BlueprintChildEntry>();
+    for (const { entry } of routes)
+      if (!distinct.has(entry.node.id)) distinct.set(entry.node.id, entry);
+    const fold = origin
+      ? undefined
+      : readFoldProjection(
+          state,
+          source,
+          position,
+          [...distinct.values()],
+          value,
+        );
+    const itemPath = [...path, position];
+    const input = fold ? fold.value : value;
+    const solved = solveFieldProjection(
+      state,
+      routes.map(({ entry, parent }) =>
+        prepareFieldProjection(
+          state,
+          entry.node,
+          itemPath,
+          parent,
+          input,
+          entry,
+        ),
+      ),
+      fold,
+    );
+    const itemParent = {
+      ...routes[0].parent,
+      fold,
+      rank: [...rank, named.size + position],
+    };
+    children.push(
+      projectField(
+        state,
+        solved.template,
+        itemPath,
+        itemParent,
+        input,
+        solved.entry,
+        solved,
+      ),
+    );
   }
   const value = isObjectBranch
-    ? assembleObject(template, children, choices.propertyOrder, object)
+    ? assembleObject(
+        layouts.flatMap(({ template }) => template.childEntries),
+        children,
+        choices.propertyOrder,
+        object,
+      )
     : isArrayBranch
-      ? assembleArray(template, array, children)
+      ? assembleArray(array, children)
       : interpretFieldSource(raw, types, path);
   const output = isLive
     ? projectValue(value, choices, path.length === 0)
     : undefined;
+  const arrayTemplate = layouts.find(
+    ({ isLive, template }) =>
+      isLive &&
+      (template.item !== undefined || template.prefixItems !== undefined),
+  )?.template.id;
   return bindProjectedSchema({
     pointer,
     template,
+    inactiveKind: layouts[0].template.kind,
+    hasChildLayout: hasBranch,
+    canEditArray:
+      types.includes('array') &&
+      (arrayTemplate !== undefined ||
+        isArrayBranch ||
+        array !== undefined ||
+        types.every((type) => type === 'array' || type === 'null')),
+    arrayTemplate,
     origin,
     fold: prepared.bindsFold === false ? undefined : parent?.fold,
     recursion: canReuseChildren ? undefined : demand,
     array:
       isLive && isArrayBranch
-        ? { boundLength, requestedLength, origin }
+        ? {
+            boundLength,
+            requestedLength,
+            origin,
+            hasRepeatedItems: layouts.some(
+              (layout) => layout.isLive && layout.template.item !== undefined,
+            ),
+          }
         : undefined,
     isLive,
+    isDormantLayout: layouts.every((layout) => layout.isDormantLayout),
     rank,
     isRequired:
       template.kind !== 'virtual' &&
@@ -284,7 +336,9 @@ export const projectField = (
     source,
     types,
     hasTypeConflict: prepared.hasTypeConflict,
-    hasCombinedTypes: prepared.hasCombinedTypes === true,
+    hasCombinedTypes: prepared.hasCombinedTypes,
+    effective,
+    ...(prepared.entry && { entry: prepared.entry }),
     raw,
     readsInstalledObject: raw === held && !parent?.fold && isPlainObject(raw),
     hasSplitLayout,

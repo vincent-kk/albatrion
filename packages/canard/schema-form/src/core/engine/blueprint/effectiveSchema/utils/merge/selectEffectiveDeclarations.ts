@@ -9,12 +9,14 @@ import type { BlueprintNode, PropertyDeclaration } from '../../../types/node';
  * @param node - Owner of declarations and overlays.
  * @param activeIds - Gated IDs selected by the settlement caller.
  * @param staticConjunctions - Optional one-shot conjunctive sequence from static construction.
+ * @param candidates - Alternative runtime contributions selected across several layouts.
  * @returns Contributions in authored total order, omitting shared disjunctive hints.
  */
 export const selectEffectiveDeclarations = (
   node: BlueprintNode,
   activeIds: readonly number[],
   staticConjunctions?: readonly PropertyDeclaration[],
+  candidates = node.declarations,
 ): PropertyDeclaration[] => {
   if (staticConjunctions !== undefined) {
     const selected: PropertyDeclaration[] = [];
@@ -28,10 +30,11 @@ export const selectEffectiveDeclarations = (
   const selected: PropertyDeclaration[] = [];
   let declaration: Optional<PropertyDeclaration>;
   let declarationCount = 0;
-  for (const entry of node.declarations) {
+  const active = new Set(activeIds);
+  for (const entry of candidates) {
     if (
       entry.isValidationOnly ||
-      (entry.gates.length > 0 && activeIds.indexOf(entry.id) === -1)
+      (entry.gates.length > 0 && !active.has(entry.id))
     )
       continue;
     if (entry.role === 'declaration') {

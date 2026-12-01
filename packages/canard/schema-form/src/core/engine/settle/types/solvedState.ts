@@ -1,6 +1,8 @@
 import type {
+  BlueprintChildEntry,
   BlueprintExpression,
   BlueprintNode,
+  EffectiveSchema,
   PropertyDeclaration,
   SchemaTypeName,
 } from '../../blueprint';
@@ -89,6 +91,10 @@ export interface FieldReading {
    * share the lifetime and slot, so the slot's installed template does not name the selected one.
    */
   readonly template: BlueprintNode['id'];
+  /** Solved child binding used to construct a record, absent at the root. */
+  readonly entry?: BlueprintChildEntry;
+  /** Renderer metadata computed from this solution's complete field selection. */
+  readonly effectiveSchema?: EffectiveSchema;
   /** Parent lifetime in this observation, used for inherited departures. */
   readonly parent?: InstanceId;
   /** Absolute data address in this observation. */
@@ -107,6 +113,12 @@ export interface FieldReading {
   readonly hasTypeConflict?: true;
   /** True when the solution composes this branch as an array. */
   readonly isArrayBranch?: true;
+  /** Whether this reading has a branch layout, including an empty child collection. */
+  readonly hasChildLayout?: true;
+  /** Whether the selected layout admits array verbs at this live address. */
+  readonly canEditArray?: true;
+  /** Authored storage layout of the selected array branch, when it declares positions. */
+  readonly arrayTemplate?: BlueprintNode['id'];
   /** True when the parent object's selected `required` list names this field; absent otherwise. */
   readonly isRequired?: true;
   /**

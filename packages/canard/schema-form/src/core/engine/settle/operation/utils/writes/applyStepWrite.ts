@@ -133,9 +133,10 @@ export function applyStepWrite(
         ),
     },
     template,
-    markItemInput(chain.at(-2)?.template, source),
+    markItemInput(chain.at(-2)?.layouts, source),
     proposed,
     chain.at(-2)?.template,
+    target.layouts,
   );
   step.applied.push({
     write,

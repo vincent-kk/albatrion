@@ -15,10 +15,10 @@ export function readArrayResult(
 ): unknown {
   const position = prepared.updatedPosition;
   if (!position) return prepared.arrayResult;
-  const { template, host, index } = position;
+  const { layouts, host, index } = position;
   return readArrayItemValue(
     state,
-    template,
+    layouts,
     state.sources.get(host.slot) ?? host,
     index,
   );

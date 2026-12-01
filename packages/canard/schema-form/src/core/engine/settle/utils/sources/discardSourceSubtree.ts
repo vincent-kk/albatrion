@@ -1,6 +1,7 @@
-import { getItemEntries } from '../../../blueprint';
 import type { BlueprintNode } from '../../../blueprint';
 import type { SourceEditor } from '../../types/sourceInstall';
+import { groupNamedStorageEntries } from './groupNamedStorageEntries';
+import { readStorageEntries } from './readStorageEntries';
 import { sourceSlot } from './sourceSlot';
 
 /**
@@ -8,26 +9,35 @@ import { sourceSlot } from './sourceSlot';
  * @param sources - Caller or reaction version removing array membership
  * @param template - Layout of the discarded binding
  * @param slot - Installed binding key under its original parent
+ * @param layouts - Potential layouts that supply the binding's children
  */
 export function discardSourceSubtree(
   sources: SourceEditor,
   template: BlueprintNode,
   slot: string,
+  layouts: readonly BlueprintNode[] = [template],
 ): void {
   const source = sources.get(slot);
   if (source === undefined) return;
   sources.set(slot, undefined);
-  for (const { name, node } of template.childEntries)
+  for (const [name, entries] of groupNamedStorageEntries(layouts)) {
+    const { node } = entries[0];
     discardSourceSubtree(
       sources,
       node,
       sourceSlot([...source.path, name], node.id, slot),
+      entries.map((entry) => entry.node),
     );
-  for (let index = 0; index < (source.array?.length ?? 0); index++)
-    for (const { node } of getItemEntries(template, index))
+  }
+  for (let index = 0; index < (source.array?.length ?? 0); index++) {
+    const entries = readStorageEntries(layouts, index);
+    const children = entries.map(({ node }) => node);
+    for (const node of children)
       discardSourceSubtree(
         sources,
         node,
         sourceSlot([...source.path, index], node.id, slot),
+        children,
       );
+  }
 }

@@ -68,7 +68,18 @@ export const settleEquations = (
     if (result.exhausted.length > 0) return result;
     const growth = growArrayLayout(result.root, arrayPositions, expansions);
     if (growth.exhausted) return { ...result, arrayFailure: growth.exhausted };
-    if (growth.changed || switchFoldSources(result.root, folds)) continue;
+    if (growth.changed) continue;
+    const switched = switchFoldSources(result.root, folds, budget);
+    const foldFailure = switched.exhausted;
+    if (foldFailure)
+      return {
+        ...result,
+        foldFailure,
+        exhausted: result.equations.filter(({ targets }) =>
+          targets.has(foldFailure.pointer),
+        ),
+      };
+    if (switched.changed) continue;
     const recursion = growRecursiveLayout(
       input,
       result.root,

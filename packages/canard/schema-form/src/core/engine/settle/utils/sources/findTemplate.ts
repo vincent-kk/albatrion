@@ -1,5 +1,5 @@
 import { getItemEntries } from '../../../blueprint';
-import type { BlueprintNode } from '../../../blueprint';
+import type { BlueprintChildEntry, BlueprintNode } from '../../../blueprint';
 import type { FieldPath } from '../../types/address';
 import type { SolvedBaseline } from '../../types/solvedState';
 import type { FieldSource } from '../../types/sourceState';
@@ -14,6 +14,7 @@ import { sourceSlot } from './sourceSlot';
  * @param parentSlot - Owned array/object slot
  * @param sources - Installed sources at this step
  * @param baseline - Completed solution of the step before its earliest write
+ * @param candidates - Authored routes to the child when several parent templates declare it
  * @returns That template, else the first authored candidate; absence for an untemplated child
  */
 export function findTemplate(
@@ -22,14 +23,16 @@ export function findTemplate(
   parentSlot: string,
   sources: ReadonlyMap<string, FieldSource>,
   baseline: SolvedBaseline,
+  candidates?: readonly BlueprintChildEntry[],
 ): BlueprintNode | undefined {
   template.materializeChildren?.();
   const token = path.at(-1);
   if (token === undefined) return undefined;
   const entries =
-    typeof token === 'number'
+    candidates ??
+    (typeof token === 'number'
       ? getItemEntries(template, token)
-      : template.childEntries.filter(({ name }) => name === token);
+      : template.childEntries.filter(({ name }) => name === token));
   if (typeof token === 'number')
     return (
       findItemBinding(entries, ({ node }) =>

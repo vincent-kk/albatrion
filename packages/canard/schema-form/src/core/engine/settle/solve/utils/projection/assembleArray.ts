@@ -1,63 +1,47 @@
-import { isArray } from '@winglet/common-utils/filter';
-
-import { assembleArrayValue } from '../../../../behaviors';
-import { getItemEntries } from '../../../../blueprint';
-import type { BlueprintNode } from '../../../../blueprint';
 import type { ModelValue } from '../../../types/modelData';
 import type { ProjectedField } from '../../types/projectedField';
 
 /**
- * Assemble projected item slots and raw extras using the shared placeholder calculation.
- * @param template - Array template with its prefix and repeated candidates
+ * Assemble projected positions and raw extras in index order.
  * @param input - Raw array reconstructed from its stored positions, or a proposed array
- * @param children - Item readings in position order, one per projected position
- * @returns Owned array before application of the host's output options
+ * @param children - Child readings of the selected field, one per address
+ * @returns Owned array with solved placeholders before the host's output options
  */
-export const assembleArray = (
-  template: BlueprintNode,
+export function assembleArray(
   input: readonly ModelValue[] | undefined,
   children: readonly ProjectedField[],
-): readonly ModelValue[] => {
+): readonly ModelValue[] {
   let count = input?.length ?? 0;
-  const selected = new Map<number, ProjectedField>();
-  const bound = new Set<number>();
+  const positions = new Map<number, ProjectedField>();
   for (const child of children) {
     const index = child.source.path.at(-1);
-    if (typeof index === 'number') bound.add(index);
-    if (!child.isLive || typeof index !== 'number') continue;
-    selected.set(index, child);
+    if (typeof index !== 'number') continue;
+    positions.set(index, child);
     if (child.output !== undefined) count = Math.max(count, index + 1);
   }
-  const extras: ModelValue[] = [];
-  const pending: [
-    string,
-    { blueprintNode: BlueprintNode; __outputValue__: ModelValue },
-  ][] = [];
-  for (let index = 0; index < count; index++) {
-    const candidate = getItemEntries(template, index)[0]?.node;
-    if (!candidate) extras.push(input?.[index]);
-    else if (!bound.has(index))
-      pending.push([
-        String(index),
-        { blueprintNode: candidate, __outputValue__: input?.[index] ?? null },
-      ]);
-  }
-  const result = assembleArrayValue({
-    blueprintNode: template,
-    source: input,
-    extras,
-    __itemCount__: count,
-    __childrenByName__: Object.fromEntries([
-      ...pending,
-      ...[...selected].map(([index, child]) => [
-        String(index),
-        { blueprintNode: child.template, __outputValue__: child.output },
-      ]),
-    ]),
+  return Array.from({ length: count }, (_, index) => {
+    const child = positions.get(index);
+    return child
+      ? child.output === undefined
+        ? emptyPosition(child)
+        : child.output
+      : input?.[index];
   });
-  if (!isArray(result))
-    throw new Error(
-      'Array assembly must return an array for a compatible source',
-    );
-  return result;
-};
+}
+
+/**
+ * Supply the empty value of a position's solved kind, or the first authored kind while inactive.
+ * @param field - A single position's current reading
+ * @returns An empty container for an unambiguous container kind, otherwise null
+ */
+function emptyPosition(field: ProjectedField): ModelValue {
+  const kinds = field.types.filter((type) => type !== 'null');
+  const kind = field.isLive
+    ? kinds.length === 1
+      ? kinds[0]
+      : undefined
+    : field.inactiveKind;
+  if (kind === 'array') return [];
+  if (kind === 'object') return {};
+  return null;
+}

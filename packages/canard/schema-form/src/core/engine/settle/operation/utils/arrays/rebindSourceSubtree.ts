@@ -2,6 +2,7 @@ import type { Blueprint } from '../../../../blueprint';
 import type { SourceEditor } from '../../../types/sourceInstall';
 import type { FieldSource } from '../../../types/sourceState';
 import { collectSourceSubtree } from '../../../utils/sources/collectSourceSubtree';
+import { readStorageTemplates } from '../../../utils/sources/readStorageTemplates';
 
 /**
  * Transfer an unbound raw item and its contents to the selected kind's binding.
@@ -41,6 +42,7 @@ export function rebindSourceSubtree(
     sources,
     blueprint.nodes[input.template],
     from,
+    readStorageTemplates(blueprint.root, input.path),
   );
   for (const source of moved) {
     sources.set(source.slot, undefined);

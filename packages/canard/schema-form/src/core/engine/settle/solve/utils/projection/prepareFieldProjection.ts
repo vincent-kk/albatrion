@@ -2,14 +2,12 @@ import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
 
 import { appendSegment } from '@/schema-form/helpers/jsonPointer';
 
-import { mergeEffectiveSchema } from '../../../../blueprint';
 import type { BlueprintChildEntry, BlueprintNode } from '../../../../blueprint';
 import type { FieldPath } from '../../../types/address';
 import type { ModelValue } from '../../../types/modelData';
 import type { ProjectionParent } from '../../types/projectionParent';
 import type { ProjectionState } from '../../types/projectionState';
 import { readChildControlDeclarations } from '../selection/readChildControlDeclarations';
-import { readSelectedTypes } from '../selection/readSelectedTypes';
 import { readVirtualMemberDeclarations } from '../selection/readVirtualMemberDeclarations';
 import { selectDeclarations } from '../selection/selectDeclarations';
 import { readFieldSource } from '../source/readFieldSource';
@@ -22,7 +20,7 @@ import { readFieldSource } from '../source/readFieldSource';
  * @param parent - Owning field and its declaration frame when present
  * @param supplied - Unsplit source carried by the parent
  * @param entry - Referring edge with occurrence-specific bindings
- * @returns The source binding, selections, local types and structural admission
+ * @returns The source binding, eligible contributions and the route's admission
  */
 export function prepareFieldProjection(
   state: ProjectionState,
@@ -69,28 +67,21 @@ export function prepareFieldProjection(
       : EMPTY_ARRAY),
   ];
   const selected = selectDeclarations(state, declarations, pointer);
+  const isAdmitted = parent?.isLive ?? true;
   const isLive =
-    (parent?.isLive ?? true) &&
-    selected.some(({ role }) => role === 'declaration');
-  const effective = mergeEffectiveSchema(
-    template,
-    selected.map(({ id }) => id),
-    { mode: 'runtime' },
-    state.schemaMemo,
-  );
-  const types = readSelectedTypes(template, effective, selected);
+    isAdmitted && selected.some(({ role }) => role === 'declaration');
 
   return {
     template,
+    entry,
     bound,
     name,
     pointer,
     gateFrame,
     declarations,
     selected,
+    isAdmitted,
     isLive,
-    effective,
-    types,
-    hasTypeConflict: effective.hasTypeConflict,
+    isDormantLayout: parent?.isDormantLayout === true,
   };
 }

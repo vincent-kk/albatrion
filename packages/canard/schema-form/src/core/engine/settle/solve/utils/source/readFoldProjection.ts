@@ -2,6 +2,7 @@ import type { BlueprintChildEntry } from '../../../../blueprint';
 import type { ModelValue } from '../../../types/modelData';
 import type { FieldSource } from '../../../types/sourceState';
 import { findItemBinding } from '../../../utils/sources/findItemBinding';
+import { hasItemKindFolds } from '../../../utils/sources/hasItemKindFolds';
 import { itemPositionKey } from '../../../utils/sources/itemPositionKey';
 import type { FoldProjection } from '../../types/foldProjection';
 import type { ProjectionState } from '../../types/projectionState';
@@ -26,22 +27,22 @@ export const readFoldProjection = (
   entries: readonly BlueprintChildEntry[],
   supplied: ModelValue,
 ): FoldProjection | undefined => {
-  if (entries.length < 2) return undefined;
+  if (!hasItemKindFolds(entries)) return undefined;
   const { input } = state;
   const position = itemPositionKey(parent.slot, index);
   const path = [...parent.path, index];
   const readSlot = ({ node }: BlueprintChildEntry) =>
     input.resolveSourceSlot(path, node.id, parent.slot);
-  const binding = findItemBinding(entries, (entry) =>
-    input.sources.get(readSlot(entry)),
-  );
+  const binding =
+    findItemBinding(entries, (entry) => input.sources.get(readSlot(entry))) ??
+    readUnmarkedInput();
   const current = binding?.source.isCurrentItemFold
     ? binding.source.slot
     : undefined;
   const switched = state.folds.get(position);
   const pendingInput =
     binding &&
-    (binding.source.unboundItem ||
+    (!binding.source.isCurrentItemFold ||
       input.writtenItemFolds?.has(binding.source.slot))
       ? binding.source
       : undefined;
@@ -56,7 +57,14 @@ export const readFoldProjection = (
       value:
         source &&
         entry &&
-        readSelectedSourceValue(input, source, entry.node, [], true),
+        readSelectedSourceValue(
+          input,
+          source,
+          entry.node,
+          [],
+          true,
+          entries.map(({ node }) => node),
+        ),
     };
   }
   const value = binding
@@ -66,6 +74,7 @@ export const readFoldProjection = (
         binding.entry.node,
         [],
         true,
+        entries.map(({ node }) => node),
       )
     : supplied;
   const slot = switched ?? (pendingInput ? undefined : binding?.source.slot);
@@ -77,4 +86,16 @@ export const readFoldProjection = (
     initialSlot: slot ?? pendingInput?.slot ?? readSlot(entries[0]),
     value,
   };
+
+  /**
+   * Find supplied input installed through an alternative that provided just one candidate.
+   * @returns Its source when there is exactly one installed candidate
+   */
+  function readUnmarkedInput() {
+    const supplied = entries.flatMap((entry) => {
+      const source = input.sources.get(readSlot(entry));
+      return source ? [{ entry, source }] : [];
+    });
+    return supplied.length === 1 ? supplied[0] : undefined;
+  }
 };

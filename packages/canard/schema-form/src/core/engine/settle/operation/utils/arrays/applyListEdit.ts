@@ -2,23 +2,23 @@ import { isArray } from '@winglet/common-utils/filter';
 
 import { joinPointer } from '@/schema-form/helpers/jsonPointer';
 
-import { getItemEntries } from '../../../../blueprint';
 import type { ArrayOperation } from '../../../../record';
 import type { ModelValue } from '../../../types/modelData';
 import type { PreparedOperation } from '../../../types/preparedOperation';
 import type { SettlementState } from '../../../types/settlementState';
 import type { SourceEditor } from '../../../types/sourceInstall';
-import { callerWrite } from '../../../utils/writes/callerWrite';
 import { isModelValue } from '../../../utils/readings/isModelValue';
+import { readPathValue } from '../../../utils/readings/readPathValue';
+import { readInstalledSource } from '../../../utils/sources/readInstalledSource';
+import { readPositionBinding } from '../../../utils/sources/readPositionBinding';
+import { readStorageEntries } from '../../../utils/sources/readStorageEntries';
+import { splitSource } from '../../../utils/sources/splitSource';
+import { callerWrite } from '../../../utils/writes/callerWrite';
+import type { ResolvedWritePath } from '../writes/resolveWritePath';
+import { writePath } from '../writes/writePath';
 import type { ArraySourceMove } from './moveArraySources';
 import { moveArraySources } from './moveArraySources';
 import { readArrayItemValue } from './readArrayItemValue';
-import { readInstalledSource } from '../../../utils/sources/readInstalledSource';
-import { readPathValue } from '../../../utils/readings/readPathValue';
-import { readPositionBinding } from '../../../utils/sources/readPositionBinding';
-import type { ResolvedWritePath } from '../writes/resolveWritePath';
-import { splitSource } from '../../../utils/sources/splitSource';
-import { writePath } from '../writes/writePath';
 
 /**
  * Stage an array edit, keeping lifetimes only at destinations that admit their templates.
@@ -44,7 +44,7 @@ export function applyListEdit(
   | 'installedValue'
   | 'writtenPaths'
 > {
-  const { template, source } = binding;
+  const { layouts, source } = binding;
   const { path } = source;
   const length = source.array?.length ?? 0;
   const snapshot = readPathValue(state.loadSnapshot, path);
@@ -88,7 +88,7 @@ export function applyListEdit(
       return noChange;
     positions.splice(index, 1);
     aligned.splice(index, 1);
-    arrayResult = readArrayItemValue(state, template, source, index);
+    arrayResult = readArrayItemValue(state, layouts, source, index);
   }
   const mapping = new Map<number, ArraySourceMove>();
   const rawExtras: { index: number; value: ModelValue }[] = [];
@@ -96,13 +96,11 @@ export function applyListEdit(
     const previous =
       old < 0
         ? undefined
-        : readPositionBinding(state.sources, template, source, old);
+        : readPositionBinding(state.sources, layouts, source, old);
     const target = [...path, index];
-    const destinations = getItemEntries(template, index);
+    const destinations = readStorageEntries(layouts, index);
     if (previous && destinations.length > 0) {
-      const templates = new Set(
-        destinations.map(({ node }) => node.id),
-      );
+      const templates = new Set(destinations.map(({ node }) => node.id));
       if (templates.has(previous.entry.node.id)) {
         mapping.set(old, { index, templates });
         continue;
@@ -116,6 +114,7 @@ export function applyListEdit(
               state.sources,
               previous.entry.node,
               previous.source,
+              readStorageEntries(layouts, old).map(({ node }) => node),
             )
           : extras.get(old);
     if (destinations.length > 0)

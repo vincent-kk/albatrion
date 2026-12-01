@@ -6,7 +6,7 @@ import type {
   EffectiveSchemaMemo,
   EffectiveSchemaOptions,
 } from '../../../types/effectiveSchema';
-import type { BlueprintNode } from '../../../types/node';
+import type { BlueprintNode, PropertyDeclaration } from '../../../types/node';
 import { ensureEffectiveSchemaCache } from '../finalize/ensureEffectiveSchemaCache';
 import { mergeSchemaContributions } from './mergeSchemaContributions';
 import { selectEffectiveDeclarations } from './selectEffectiveDeclarations';
@@ -22,6 +22,7 @@ const DEFAULT_MERGE_OPTIONS: EffectiveSchemaOptions = {};
  * @param activeDeclarationIds - IDs of active gated contributions; ungated ones always apply.
  * @param options - Static error policy and renderer atomic-value predicate.
  * @param memo - Optional caller-owned memo; omission uses the module's weak node cache.
+ * @param selectedDeclarations - Already selected contributions when the field spans several layouts.
  * @returns Shared result record for this active set; runtime const/enum conflicts remain schema
  * data and a type conflict is exposed as `hasTypeConflict`.
  * @throws Static intersection failures with their contributing authored location.
@@ -31,22 +32,30 @@ export const mergeEffectiveSchema = (
   activeDeclarationIds: readonly number[],
   options: EffectiveSchemaOptions = DEFAULT_MERGE_OPTIONS,
   memo?: EffectiveSchemaMemo,
+  selectedDeclarations?: readonly PropertyDeclaration[],
 ): EffectiveSchema => {
   const defaultNoActive =
     activeDeclarationIds.length === 0 &&
     (options.mode === undefined || options.mode === 'runtime') &&
     options.isAtomic === undefined &&
     options.collect === undefined &&
-    memo === undefined;
+    memo === undefined &&
+    selectedDeclarations === undefined;
   if (defaultNoActive) {
     const cached = getHostDerived<'defaultEffectiveSchema', EffectiveSchema>(
       node,
     ).defaultEffectiveSchema;
     if (cached !== undefined) return cached;
   }
-  const declarations = selectEffectiveDeclarations(node, activeDeclarationIds);
+  const declarations = selectEffectiveDeclarations(
+    node,
+    activeDeclarationIds,
+    undefined,
+    selectedDeclarations,
+  );
   const schemas = ensureEffectiveSchemaCache(memo, node, options);
-  const key = mapArray(declarations, (declaration) => declaration.id).join(',');
+  const ids = mapArray(declarations, (declaration) => declaration.id).join(',');
+  const key = selectedDeclarations === undefined ? ids : 'selected:' + ids;
   const cached = schemas.get(key);
   if (cached !== undefined) return cached;
   if (
@@ -54,6 +63,7 @@ export const mergeEffectiveSchema = (
     options.collect === undefined &&
     options.isAtomic === undefined &&
     (options.mode === undefined || options.mode === 'runtime') &&
+    selectedDeclarations === undefined &&
     node.declarations.length === 1 &&
     node.declarations[0].gates.length === 0
   ) {
@@ -66,7 +76,12 @@ export const mergeEffectiveSchema = (
       return normalized;
     }
   }
-  const effective = mergeSchemaContributions(node, declarations, options);
+  const effective = mergeSchemaContributions(
+    node,
+    declarations,
+    options,
+    selectedDeclarations === undefined,
+  );
   schemas.set(key, effective);
   if (defaultNoActive)
     getHostDerived<'defaultEffectiveSchema', EffectiveSchema>(

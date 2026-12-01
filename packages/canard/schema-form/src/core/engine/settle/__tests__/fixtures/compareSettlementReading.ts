@@ -10,6 +10,7 @@ import type { Result, Schema } from '../../../__tests__/step-reference/types';
 import type { SettlementOutcome } from '../../types/operation';
 import type { SettlementState } from '../../types/settlementState';
 import { readInstalledSource } from '../../utils/sources/readInstalledSource';
+import { readStorageTemplates } from '../../utils/sources/readStorageTemplates';
 import { compareEffectiveSchema } from './compareEffectiveSchema';
 import { compareItemFoldSources } from './compareItemFoldSources';
 import { compareOperationReports } from './compareOperationReports';
@@ -79,7 +80,12 @@ export function compareSettlementReading(
         ? source.object
         : source &&
             template &&
-            readInstalledSource(state.sources, template, source),
+            readInstalledSource(
+              state.sources,
+              template,
+              source,
+              readStorageTemplates(state.blueprint.root, source.path),
+            ),
       path + ' live source',
     ).toEqual(reading.keptSource);
   }
@@ -140,7 +146,12 @@ export function compareSettlementReading(
         ? source.object
         : source &&
             template &&
-            readInstalledSource(state.sources, template, source),
+            readInstalledSource(
+              state.sources,
+              template,
+              source,
+              readStorageTemplates(state.blueprint.root, source.path),
+            ),
       path,
     ).toEqual(reading.keptSource);
   }

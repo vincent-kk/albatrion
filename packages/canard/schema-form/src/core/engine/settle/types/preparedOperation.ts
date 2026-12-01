@@ -35,8 +35,8 @@ export interface PreparedOperation {
    * verb's result, so the update returns what the operation left there.
    */
   readonly updatedPosition?: {
-    /** Template of the array host. */
-    readonly template: BlueprintNode;
+    /** Layouts of the array host. */
+    readonly layouts: readonly BlueprintNode[];
     /** Array host source before the operation; its slot finds the host after the commit. */
     readonly host: FieldSource;
     /** Updated position. */

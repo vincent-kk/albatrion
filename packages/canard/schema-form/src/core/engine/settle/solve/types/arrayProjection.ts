@@ -14,6 +14,8 @@ export interface ArrayProjection {
   readonly boundLength: number;
   /** Number of positions supplied by the calculation, excluding missing fixed prefix places. */
   readonly requestedLength: number;
+  /** Whether a selected declaration supplies a template beyond the fixed prefix. */
+  readonly hasRepeatedItems: boolean;
   /** Formula which provided the new extent, when computed. */
   readonly origin?: FormulaOrigin;
 }

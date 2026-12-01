@@ -9,6 +9,7 @@ import type { SettlementState } from '../../types/settlementState';
 import type { FieldSource } from '../../types/sourceState';
 import { itemPositionKey } from '../../utils/sources/itemPositionKey';
 import { readInstalledSource } from '../../utils/sources/readInstalledSource';
+import { readStorageTemplates } from '../../utils/sources/readStorageTemplates';
 import { sourceSlot } from '../../utils/sources/sourceSlot';
 
 /**
@@ -86,7 +87,15 @@ export function compareItemFoldSources(
       candidateSlots.set(key, binding);
       if (source.isCurrentItemFold) current.push(key);
       if (key === fold.key) bindings.set(slot.id, binding);
-      actual.set(key, readInstalledSource(state.sources, node, source));
+      actual.set(
+        key,
+        readInstalledSource(
+          state.sources,
+          node,
+          source,
+          readStorageTemplates(state.blueprint.root, source.path),
+        ),
+      );
     }
     const expected = new Map(
       [...fold.retained].map(([key, retained]) => [

@@ -14,14 +14,21 @@ interface SplitContainerLayout {
  * @param template - A template of the bound address.
  * @param path - Address whose named alternatives share a source.
  * @param host - Template containing the authored declaration edges for the address.
+ * @param layouts - Additional placements of the same named address, when bound together.
  * @returns Both layouts when the address declares names and positions together.
  */
 export function readSplitContainerLayout(
   template: BlueprintNode,
   path: FieldPath,
   host?: BlueprintNode,
+  layouts: readonly BlueprintNode[] = [template],
 ): SplitContainerLayout | undefined {
   const name = path.at(-1);
+  if (typeof name === 'string' && layouts.length > 1) {
+    const object = layouts.find(declaresNames);
+    const array = layouts.find(declaresPositions);
+    if (object && array) return { object, array };
+  }
   if (!host?.hasPropertyCandidates || typeof name !== 'string')
     return declaresNames(template) && declaresPositions(template)
       ? { object: template, array: template }

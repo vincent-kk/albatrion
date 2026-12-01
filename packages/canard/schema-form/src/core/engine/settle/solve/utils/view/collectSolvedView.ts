@@ -6,8 +6,6 @@ import { isWithinPath } from '../../../utils/readings/isWithinPath';
 import { readOutput } from '../../../utils/readings/readOutput';
 import type { EquationResult } from '../../types/equationResult';
 import type { ProjectedField } from '../../types/projectedField';
-import { accumulateSelectedTypes } from '../selection/accumulateSelectedTypes';
-import { readStructuralTypes } from '../selection/readStructuralTypes';
 import { canAllocateChildren } from './canAllocateChildren';
 import { collectAttachments } from './collectAttachments';
 import { collectDefaultDependencies } from './collectDefaultDependencies';
@@ -17,6 +15,7 @@ import { readActiveGatedBranches } from './readActiveGatedBranches';
 import { readDepartureSettings } from './readDepartureSettings';
 import { readFieldSettings } from './readFieldSettings';
 import { readPresentationFlags } from './readPresentationFlags';
+import { readPublishedTypeSchema } from './readPublishedTypeSchema';
 
 /** Flags of a reading that is never published, because its field is not live. */
 const UNPUBLISHED_FLAGS = Object.freeze({
@@ -82,7 +81,11 @@ export const collectSolvedView = (
     const { field, parent } = current;
     const { source } = field;
     const existing = source.instance ?? instancesBySlot.get(source.slot);
-    if (existing === undefined && !field.isLive && !current.canAllocate)
+    if (
+      existing === undefined &&
+      !field.isLive &&
+      (!current.canAllocate || field.isDormantLayout)
+    )
       continue;
     const instance = existing ?? nextInstance++;
     instancesBySlot.set(source.slot, instance);
@@ -158,6 +161,7 @@ export const collectSolvedView = (
     }
     if (
       field.isLive &&
+      typeof source.path.at(-1) === 'string' &&
       source.template !== field.template.id &&
       input.sources.has(source.slot) &&
       input.provenance.some(({ path }) => isWithinPath(path, source.path))
@@ -173,37 +177,30 @@ export const collectSolvedView = (
     const activeGatedBranches = field.isLive
       ? readActiveGatedBranches(field.selected)
       : undefined;
-    const sharing = field.isLive ? fields.get(instance) : undefined;
-    const { types, hasTypeConflict } = accumulateSelectedTypes(sharing, field);
-    const staticTemplate =
-      sharing && hasTypeConflict && parent
-        ? input.blueprint.nodes[parent.template].childEntries.find(
-            ({ name }) => name === source.path.at(-1),
-          )?.node
-        : undefined;
-    const template =
-      staticTemplate ??
-      (sharing ? input.blueprint.nodes[sharing.template] : field.template);
     const reading: FieldReading = {
       instance,
       slot: source.slot,
-      template: template.id,
+      template: field.template.id,
+      entry: field.entry,
+      effectiveSchema: readPublishedTypeSchema(field.effective, field),
       parent: parent?.instance,
       path: source.path,
-      types: sharing && hasTypeConflict ? readStructuralTypes(template) : types,
-      ...((sharing || field.hasCombinedTypes) && { hasCombinedTypes: true }),
-      ...(hasTypeConflict && { hasTypeConflict: true }),
+      types: field.types,
+      ...(field.hasCombinedTypes && { hasCombinedTypes: true }),
+      ...(field.hasTypeConflict && { hasTypeConflict: true }),
       ...(field.array && { isArrayBranch: true }),
+      ...(field.hasChildLayout && { hasChildLayout: true }),
+      ...(field.canEditArray && { canEditArray: true }),
+      ...(field.arrayTemplate !== undefined && {
+        arrayTemplate: field.arrayTemplate,
+      }),
       ...(field.isRequired ? { isRequired: true } : {}),
       ...(field.hasSplitLayout && {
         hasSplitLayout: true,
         layoutSource: field.held,
       }),
       rank: field.rank,
-      selectedDeclarationIds: [
-        ...(sharing?.selectedDeclarationIds ?? []),
-        ...field.selected.map(({ id }) => id),
-      ],
+      selectedDeclarationIds: field.selected.map(({ id }) => id),
       ...(activeGatedBranches && { activeGatedBranches }),
       settings: readFieldSettings(field),
       value: field.value,
@@ -234,7 +231,10 @@ export const collectSolvedView = (
       fields.set(instance, reading);
       readAttachments.push(getAttachments);
     }
-    const canAllocate = current.canAllocate && canAllocateChildren(field);
+    const canAllocate =
+      current.canAllocate &&
+      !field.isDormantLayout &&
+      canAllocateChildren(field);
     for (let index = field.children.length - 1; index >= 0; index--)
       pending.push({
         field: field.children[index],

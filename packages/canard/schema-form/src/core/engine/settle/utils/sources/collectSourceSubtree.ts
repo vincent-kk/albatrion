@@ -8,16 +8,18 @@ import { sourceSlot } from './sourceSlot';
  * @param sources - Current source installation, including inactive children.
  * @param template - Layout of the root binding.
  * @param slot - Bound root key.
+ * @param layouts - All static routes to the root binding.
  * @returns Source records within the reached subtree in parent-first order.
  */
 export function collectSourceSubtree(
   sources: ReadonlyMap<string, FieldSource>,
   template: BlueprintNode,
   slot: string,
+  layouts: readonly BlueprintNode[] = [template],
 ): readonly FieldSource[] {
   const captured = new Map<string, FieldSource>();
   const visited = new Set<string>();
-  const pending = [{ node: template, slot }];
+  const pending = layouts.map((node) => ({ node, slot }));
   for (const binding of pending) {
     const source = sources.get(binding.slot);
     if (!source) continue;

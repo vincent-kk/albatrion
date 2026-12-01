@@ -20,7 +20,6 @@ export const applyTypeContribution = (
   schemaPath: string,
   options: EffectiveSchemaOptions,
 ): void => {
-  if (!state.allowedTypes) return;
   state.allowedTypes = intersectAllowedTypes(
     state.allowedTypes,
     readAllowedTypes(schema, schemaPath, options),

@@ -33,8 +33,8 @@ type TypeContribution = Pick<
  * The effective schema also carries kinds the model does not count as type contributions: an unguarded
  * `oneOf`/`anyOf` alternative at the field contributes no type, and the field's own `const` or `enum` gives none
  * (literals inside an alternative stay type hints). When declarations are selected and none contributes a type,
- * the field's structure decides, with `null` added only by a contributing `nullable: true`. A field with no selected
- * declaration keeps its static types, which its retained source is read by.
+ * the field's structure decides. A field with no selected declaration keeps its static types,
+ * which its retained source is read by.
  * @param template - Static type anchor for the field
  * @param effective - Immutable selected schema and conflict result
  * @param selected - Declarations selected for the field in this solution
@@ -48,10 +48,7 @@ export const readSelectedTypes = (
   if (effective.hasTypeConflict || typeof effective.schema === 'boolean')
     return readTemplateTypes(template);
   const { type, nullable } = effective.schema;
-  if (
-    selected.length === 0 &&
-    (type === undefined || type === 'virtual')
-  )
+  if (selected.length === 0 && (type === undefined || type === 'virtual'))
     return readTemplateTypes(template);
   const hasConjunctionShape =
     selected.length > 0 &&
@@ -64,13 +61,8 @@ export const readSelectedTypes = (
     (type === undefined ||
       type === 'virtual' ||
       !selected.some((entry) => givesType(entry, hasConjunctionShape)))
-  ) {
-    const structural = readStructuralTypes(template);
-    return selected.some((entry) => givesNull(entry, hasConjunctionShape)) &&
-      !structural.includes('null')
-      ? [...structural, 'null']
-      : structural;
-  }
+  )
+    return readStructuralTypes(template);
   const types = (isArray(type) ? type : [type]).filter(
     (entry): entry is SchemaTypeName => kinds.some((kind) => kind === entry),
   );
@@ -89,7 +81,10 @@ const givesType = (
   hasConjunctionShape: boolean,
 ) => {
   const { schema, context } = declaration;
-  if (typeof schema === 'boolean' || isTypeless(declaration, hasConjunctionShape))
+  if (
+    typeof schema === 'boolean' ||
+    isTypeless(declaration, hasConjunctionShape)
+  )
     return false;
   return (
     hasOwnProperty(schema, 'type') ||
@@ -97,17 +92,3 @@ const givesType = (
       (hasOwnProperty(schema, 'const') || hasOwnProperty(schema, 'enum')))
   );
 };
-
-/**
- * Tell whether a selected declaration that contributes facets declares the field nullable.
- * @param declaration - One selected declaration of the field
- * @param hasConjunctionShape - Whether the field's template has a node-scope conjunction declaration
- * @returns True for `nullable: true` outside a typeless declaration
- */
-const givesNull = (
-  declaration: TypeContribution,
-  hasConjunctionShape: boolean,
-) =>
-  typeof declaration.schema !== 'boolean' &&
-  declaration.schema.nullable === true &&
-  !isTypeless(declaration, hasConjunctionShape);

@@ -8,6 +8,7 @@ import type { WriteTarget } from '../../../types/write';
 import { findTemplate } from '../../../utils/sources/findTemplate';
 import { readContainerKind } from '../../../utils/sources/readContainerKind';
 import { readSourceAt } from '../../../utils/sources/readSourceAt';
+import { readStorageEntries } from '../../../utils/sources/readStorageEntries';
 
 /** Resolved ancestors and target used by the source editor. */
 export type ResolvedWritePath = readonly {
@@ -15,6 +16,8 @@ export type ResolvedWritePath = readonly {
   readonly template: Blueprint['root'];
   /** Existing or empty raw binding. */
   readonly source: FieldSource;
+  /** All authored layouts reaching this source's concrete address. */
+  readonly layouts: readonly Blueprint['root'][];
 }[];
 
 /**
@@ -41,10 +44,16 @@ export function resolveWritePath(
         : target.segments;
   if (!names) return undefined;
   let template = blueprint.root;
+  let layouts = [template];
   let source = readSourceAt(sources, template, []);
-  const chain = [{ template, source }];
+  const chain = [{ template, source, layouts }];
   for (const name of names) {
-    if (template.strategy === 'terminal') return undefined;
+    const field =
+      source.instance === undefined
+        ? undefined
+        : baseline.fields.get(source.instance);
+    if (template.strategy === 'terminal' && !field?.hasChildLayout)
+      return undefined;
     let token = name;
     if ('segments' in target) {
       const kind = readContainerKind(
@@ -59,11 +68,20 @@ export function resolveWritePath(
       token = decoded;
     }
     const path = [...source.path, token];
-    const next = findTemplate(template, path, source.slot, sources, baseline);
+    const entries = readStorageEntries(layouts, token);
+    const next = findTemplate(
+      template,
+      path,
+      source.slot,
+      sources,
+      baseline,
+      entries,
+    );
     if (next === undefined) return undefined;
     template = next;
+    layouts = entries.map(({ node }) => node);
     source = readSourceAt(sources, template, path, source);
-    chain.push({ template, source });
+    chain.push({ template, source, layouts });
   }
   return chain;
 }

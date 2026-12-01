@@ -1,5 +1,6 @@
 import type { BlueprintChildEntry } from '../../../blueprint';
 import type { FieldSource } from '../../types/sourceState';
+import { hasItemKindFolds } from './hasItemKindFolds';
 
 /** The installed source bound to a position and the template that describes it. */
 interface ItemBinding {
@@ -22,11 +23,12 @@ export function findItemBinding(
   readSource: (entry: BlueprintChildEntry) => FieldSource | undefined,
 ): ItemBinding | undefined {
   let binding: ItemBinding | undefined;
+  const hasFolds = hasItemKindFolds(entries);
   for (const entry of entries) {
     const source = readSource(entry);
     if (
       !source ||
-      (entries.length > 1 && !source.isCurrentItemFold && !source.unboundItem)
+      (hasFolds && !source.isCurrentItemFold && !source.unboundItem)
     )
       continue;
     if (binding)

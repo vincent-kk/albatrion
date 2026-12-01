@@ -3,7 +3,6 @@ import { stableEquals } from '@winglet/common-utils/object';
 
 import { joinPointer } from '@/schema-form/helpers/jsonPointer';
 
-import { getItemEntries } from '../../../../blueprint';
 import type { BlueprintNode } from '../../../../blueprint';
 import type { ArrayOperation } from '../../../../record';
 import type { WriteOption } from '../../../../types/value';
@@ -13,6 +12,7 @@ import type { SourceEditor } from '../../../types/sourceInstall';
 import type { WriteTarget } from '../../../types/write';
 import { isModelValue } from '../../../utils/readings/isModelValue';
 import { readPathValue } from '../../../utils/readings/readPathValue';
+import { readStorageEntries } from '../../../utils/sources/readStorageEntries';
 import { splitSource } from '../../../utils/sources/splitSource';
 import { callerWrite } from '../../../utils/writes/callerWrite';
 import { copyCallerInput } from '../../../utils/writes/copyCallerInput';
@@ -77,13 +77,27 @@ export function planArrayWrites(
     target,
   )?.at(-1);
   if (!binding) return { writes: [] };
-  const { source, template } = binding;
+  const { source, layouts } = binding;
+  const field =
+    source.instance === undefined
+      ? undefined
+      : baseline.fields.get(source.instance);
+  const template =
+    field?.arrayTemplate === undefined
+      ? binding.template
+      : state.blueprint.nodes[field.arrayTemplate];
   const previous = read(source.path);
   const own = isArray(source.value) ? source.value : previous;
   const length = source.array?.length ?? (isArray(own) ? own.length : 0);
   const operation = copyArrayPayload(request, template, length);
   if (operation.kind !== 'update' && template.strategy === 'branch')
-    return applyListEdit(state, sources, binding, operation, option);
+    return applyListEdit(
+      state,
+      sources,
+      { ...binding, template },
+      operation,
+      option,
+    );
   const value = Array.from({ length }, (_, index) =>
     isArray(own) ? own[index] : undefined,
   );
@@ -94,11 +108,11 @@ export function planArrayWrites(
       operation.index < 0
     )
       return { writes: [] };
-    const updatedPosition = { template, host: source, index: operation.index };
+    const updatedPosition = { layouts, host: source, index: operation.index };
     if (!isModelValue(operation.value)) return { writes: [], updatedPosition };
     const path = [...source.path, operation.index];
     if (template.strategy === 'branch') {
-      if (getItemEntries(template, operation.index).length > 0)
+      if (readStorageEntries(layouts, operation.index).length > 0)
         return {
           writes: [callerWrite({ path }, operation.value, option)],
           updatedPosition,
@@ -151,7 +165,7 @@ export function planArrayWrites(
     value.splice(index, 1);
     return {
       writes: [callerWrite(target, value, option)],
-      arrayResult: readArrayItemValue(state, template, source, index),
+      arrayResult: readArrayItemValue(state, layouts, source, index),
     };
   }
   return { writes: [callerWrite(target, value, option)] };

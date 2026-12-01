@@ -20,8 +20,8 @@ export const growArrayLayout = (
   const pending = [root];
   for (const field of pending) {
     pending.push(...field.children);
-    const { array, template, source } = field;
-    if (!array || !template.item || array.requestedLength <= array.boundLength)
+    const { array, source } = field;
+    if (!array?.hasRepeatedItems || array.requestedLength <= array.boundLength)
       continue;
     const count = (counts.get(source.slot) ?? 0) + 1;
     if (count > ARRAY_EXPANSION_LIMIT) return { changed, exhausted: field };
