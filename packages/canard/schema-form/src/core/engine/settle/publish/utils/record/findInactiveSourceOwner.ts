@@ -1,16 +1,13 @@
-import type { Blueprint } from '../../../../blueprint';
 import type { FieldSource } from '../../../types/sourceState';
 
 /**
  * Locate the live record whose inactive projection lists this source.
- * @param blueprint - Authored item candidates of each installed array
  * @param sources - Committed store keyed by binding
  * @param live - Published records keyed by live binding
  * @param source - Inactive source to publish
  * @returns Owning record when the source has an individual entry in the inactive projection
  */
 export function findInactiveSourceOwner<Self>(
-  blueprint: Blueprint,
   sources: ReadonlyMap<string, FieldSource>,
   live: ReadonlyMap<string, Self>,
   source: FieldSource,
@@ -18,7 +15,6 @@ export function findInactiveSourceOwner<Self>(
   let child = source;
   let slot = child.parentSlot;
   let owner: Self | undefined;
-  let isPacked = false;
   let isWithinLiveExtent = false;
   let isWithinInactiveExtent = false;
   let isRetained = source.isRetainedOnDeparture === true;
@@ -31,26 +27,11 @@ export function findInactiveSourceOwner<Self>(
       isRetained ||= child.isRetainedOnDeparture === true;
       if (host === undefined) isWithinInactiveExtent = true;
       else isWithinLiveExtent = true;
-    } else if (owner === undefined && parent.rawContainer === 'array') {
-      const index = child.path.at(-1);
-      if (typeof index !== 'number') isPacked = true;
-      else {
-        const template = blueprint.nodes[parent.template];
-        const candidates =
-          index < (template.prefixItems?.length ?? 0)
-            ? template.prefixItemCandidates?.[index]
-            : template.itemCandidates;
-        if (
-          (candidates?.length ?? 0) < 2 &&
-          !blueprint.nodes[child.template].hasCandidateDescendants
-        )
-          isPacked = true;
-      }
-    }
+    } else if (owner === undefined && parent.rawContainer === 'array')
+      return undefined;
     child = parent;
     slot = child.parentSlot;
   }
-  if (isPacked) return undefined;
   if (isWithinInactiveExtent) return isRetained ? owner : undefined;
   if (
     isWithinLiveExtent &&

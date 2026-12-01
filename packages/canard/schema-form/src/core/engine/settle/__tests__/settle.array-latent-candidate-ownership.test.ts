@@ -42,7 +42,7 @@ describe('tuple source-slot candidate ownership', () => {
       expect(moved).not.toBe(instance);
       expect(getDispatchNode(moved, ...names).source).toBeUndefined();
       expect(moved.__value__).toEqual({});
-      expect(moved.__outputValue__).toBeUndefined();
+      expect(moved.__outputValue__).toEqual({});
     },
   );
 
