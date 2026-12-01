@@ -128,7 +128,7 @@ The fixed scalar conversion table applies the number conversion to both `number`
 
 On a same-type close, compose recursively from the children admitted in the host's working branch Solve, including in the revival Solve for a kept branch source. Carry each child's accepted local reading, including an empty string, before output omission. A nested terminal contributes its accepted whole reading. Preserve opaque extras and omit object properties without a reading. Fill every unread position in the branch's held array extent with its branch placeholder, preserving indices and extent without trimming the terminal payload. An effective whole replacement for the closing boundary supplies its own payload as written. Evaluate acceptance and whole-field omission on that source.
 
-A placeholder in ordinary branch output supplies no value to an entering instance.
+A placeholder in ordinary branch output supplies no value to an entering instance. Any `null` source at an array index whose selected item kinds exclude `null`, `object` and `array` is an empty item, regardless of which operation installed it: its local reading is absent, misfit is off and it can take its selected default on appearance. A `null` placeholder in a terminal payload instead supplies an accepted, protected `null` when the item admits `null` on reopening.
 
 ```
 properties: { text: { type: 'string' } },        load { text: '' }  →  out = {}
