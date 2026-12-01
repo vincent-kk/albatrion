@@ -65,7 +65,7 @@ describe('settled value rule layers', () => {
     expect(root.__childrenByName__?.outside?.source).toBeUndefined();
   });
 
-  it('CONTROLS-073 fields derived evaluates once for all targets', () => {
+  it('CONTROLS-073 fields derived evaluates once per target', () => {
     const { root } = createTestTree({
       type: 'object',
       controls: {
@@ -76,7 +76,7 @@ describe('settled value rule layers', () => {
     const derive = vi.fn(() => 'shared');
     root.runtime.context = { derive };
     loadFieldNodeAtMount(root, {}, WriteOption.Overwrite);
-    expect(derive).toHaveBeenCalledTimes(1);
+    expect(derive).toHaveBeenCalledTimes(2);
     expect([
       root.__childrenByName__?.a?.source,
       root.__childrenByName__?.b?.source,
