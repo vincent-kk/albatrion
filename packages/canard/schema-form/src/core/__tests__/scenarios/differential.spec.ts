@@ -61,8 +61,10 @@ describe('same-ajv path comparison on the core node tree', () => {
         expect(emitted).toEqual(step.expect.outputValue);
       if (scenario.name === 'validation.if-only-oneof-invalid')
         expect(issues.map((issue) => issue.keyword)).toContain('oneOf');
-      if (scenario.name === 'validation.union-type-error-on-node')
+      if (scenario.name === 'validation.union-type-error-on-node') {
         expect(root.find('/choice')?.errors).toEqual([]);
+        expect(root.find('/choice')?.isMisfit).toBe(true);
+      }
     }
   });
 });
