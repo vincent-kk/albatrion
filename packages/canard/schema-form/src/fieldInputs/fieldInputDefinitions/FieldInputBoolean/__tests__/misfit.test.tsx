@@ -25,7 +25,7 @@ it('marks an object boolean value as unchecked until a valid value is written', 
   let input = screen.getByRole<HTMLInputElement>('checkbox');
   expect(input.getAttribute('aria-invalid')).toBe('true');
   expect(input.checked).toBe(false);
-  expect(ref.current!.getValue()).toEqual(value);
+  expect(ref.current!.getValue()).toEqual(undefined);
   act(() => ref.current!.setValue(true));
   input = screen.getByRole<HTMLInputElement>('checkbox');
   expect(input.hasAttribute('aria-invalid')).toBe(false);
@@ -34,5 +34,5 @@ it('marks an object boolean value as unchecked until a valid value is written', 
   input = screen.getByRole<HTMLInputElement>('checkbox');
   expect(input.getAttribute('aria-invalid')).toBe('true');
   expect(input.checked).toBe(false);
-  expect(ref.current!.getValue()).toEqual(value);
+  expect(ref.current!.getValue()).toEqual(undefined);
 });

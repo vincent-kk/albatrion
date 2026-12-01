@@ -24,7 +24,7 @@ it('marks a wrong-typed radio value until a valid value is written', () => {
     />,
   );
   expect(view.getByRole('group').getAttribute('aria-invalid')).toBe('true');
-  expect(ref.current!.getValue()).toEqual(value);
+  expect(ref.current!.getValue()).toEqual(undefined);
   act(() => ref.current!.setValue('M'));
   expect(view.getByRole('group').hasAttribute('aria-invalid')).toBe(false);
   expect(ref.current!.getValue()).toBe('M');

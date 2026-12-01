@@ -26,7 +26,7 @@ it('marks a wrong-typed date-format value until a valid value is written', () =>
   expect(
     view.container.querySelector('input')!.getAttribute('aria-invalid'),
   ).toBe('true');
-  expect(ref.current!.getValue()).toEqual(value);
+  expect(ref.current!.getValue()).toEqual(undefined);
   act(() => ref.current!.setValue('2024-02-29'));
   expect(
     view.container.querySelector('input')!.hasAttribute('aria-invalid'),

@@ -175,13 +175,13 @@ it('LANDING-041 OnRequest skips mount and reset validation while OnChange runs o
   expect(validate).toHaveBeenCalledTimes(2);
 });
 
-it('LANDING-044 onError observes mismatch warnings without replacing the value', async () => {
+it('LANDING-044 onError observes the warning when a rejected source is unread', async () => {
   form = await renderForm(
     { type: 'number' },
     { validationMode: ValidationMode.None },
   );
   await form.setValue('unconvertible');
-  expect(form.getValue()).toBe('unconvertible');
+  expect(form.getValue()).toBe(undefined);
   expect(form.errorRecords()).toEqual(
     expect.arrayContaining([
       expect.objectContaining({
