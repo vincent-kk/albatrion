@@ -2,6 +2,7 @@ import { affectsRaw } from './affectsRaw';
 import { arrayReadScopes } from './arrayReadScopes';
 import type { ArrayReadScope } from './arrayReadScopes';
 import { atOrBelow } from './atOrBelow';
+import { canChangeTypes } from './canChangeTypes';
 import type { Declaration } from './declarations';
 import type { Field } from './types';
 
@@ -22,17 +23,21 @@ interface Component {
  * @param declarations - Complete list of runtime declarations and their potential effects.
  * @param fields - Layout used to locate reads hidden by array trimming.
  * @param deferToDefaults - Whether selected defaults can suspend a derived rule.
+ * @param checksInitialType - Whether selected kinds can protect an initial source.
  * @returns Authored members and predecessor indices for each component.
  */
 export function components(
   declarations: Declaration[],
   fields: readonly Field[],
   deferToDefaults?: (path: string) => boolean,
+  checksInitialType?: (path: string) => boolean,
 ): Component[] {
   const scopes = arrayReadScopes(fields);
   const edges = declarations.map((reader) =>
     declarations.flatMap((writer, index) =>
-      reads(reader, writer, scopes, deferToDefaults) ? [index] : [],
+      reads(reader, writer, scopes, deferToDefaults, checksInitialType)
+        ? [index]
+        : [],
     ),
   );
   const groups = stronglyConnected(edges);
@@ -68,6 +73,7 @@ export function components(
  * @param writer - Declaration that can influence them.
  * @param scopes - Array suffixes that can suppress each read path.
  * @param deferToDefaults - Whether a gate selecting a default affects its formula.
+ * @param checksInitialType - Whether a type gate can change load protection.
  * @returns Whether the writer must precede the reader outside a loop.
  */
 function reads(
@@ -75,6 +81,7 @@ function reads(
   writer: Declaration,
   scopes: ReadonlyMap<string, readonly ArrayReadScope[]>,
   deferToDefaults: ((path: string) => boolean) | undefined,
+  checksInitialType: ((path: string) => boolean) | undefined,
 ): boolean {
   if (
     writer.changes.some((field) =>
@@ -116,9 +123,11 @@ function reads(
     branch.some(
       (patch) =>
         affectsRaw(patch, reader.field.path) ||
-        (deferToDefaults?.(reader.field.path) &&
-          patch.field === reader.field &&
-          patch.facets.defaultOrder !== undefined),
+        (patch.field === reader.field &&
+          ((deferToDefaults?.(reader.field.path) &&
+            patch.facets.defaultOrder !== undefined) ||
+            (checksInitialType?.(reader.field.path) &&
+              canChangeTypes(patch.field, patch.facets)))),
     ),
   );
 }

@@ -57,6 +57,7 @@ export function applyInputWrites(
   const before = work.current?.projection.readings ?? start;
   const presented = work.current ? before : (failedReadings ?? before);
   const working = workingOutput(template, presented.get('')?.output);
+  const initial = loadInitial?.forReadings(before);
   const layer =
     origin === 'inject'
       ? new Map(
@@ -76,8 +77,8 @@ export function applyInputWrites(
     const targetTemplate = templateAtPath(template, path, before);
     const input = copyWriteInput(write.value, targetTemplate);
     const value =
-      origin === 'inject' && loadInitial
-        ? loadInitial.fill(path, input)
+      origin === 'inject' && initial
+        ? initial.fill(path, input)
         : input;
     if (origin === 'inject' && value === undefined) continue;
     const isMerge = 'merge' in write && write.merge === true;

@@ -1,6 +1,7 @@
 import { hasOwnProperty } from '@winglet/common-utils/lib';
 
 import { OutsideReferenceError } from './OutsideReferenceError';
+import { acceptsSource } from './acceptsSource';
 import { append } from './append';
 import { arrayItemTemplate } from './arrayItemTemplate';
 import { arraySlots } from './arraySlots';
@@ -130,7 +131,7 @@ function replace(
   if (template.virtualMembers) return;
   if (
     context.defaultMode === 'fill' &&
-    slot.raw !== undefined &&
+    acceptsSource(slot.raw, context.before.get(path)?.types) &&
     (!isRecord(slot.raw) || !isRecord(value))
   )
     return;
@@ -240,7 +241,9 @@ function replace(
   const previous = slot.itemChildren ? slot.objectSource : slot.raw;
   slot.raw = isRecord(value)
     ? context.defaultMode === 'fill'
-      ? fillMissing(previous, extras, { shallow: true })
+      ? fillMissing(isRecord(previous) ? previous : undefined, extras, {
+          shallow: true,
+        })
       : context.isMerge
         ? mergeValue(previous, extras)
         : extras

@@ -19,7 +19,8 @@ export function loadDefaultEntries(
   options: FillOptions,
   path: string,
 ): Value {
-  if (before === undefined) return value;
+  if (before === undefined || options.acceptsHeld?.(path, before) === false)
+    return value;
   if (options.isTerminal?.(path)) return undefined;
   if (Array.isArray(value) && Array.isArray(before)) {
     const entries = Array.from(

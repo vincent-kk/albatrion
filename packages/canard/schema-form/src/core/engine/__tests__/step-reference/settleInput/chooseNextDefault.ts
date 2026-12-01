@@ -30,18 +30,20 @@ export function chooseNextDefault(
     marks,
     loadInitial?.covers,
   );
+  const initial = loadInitial?.forReadings(solved.projection.readings);
   const candidates = pending.filter(({ path, slot }) => {
     const reading = solved.projection.bySlot.get(slot.id);
     if (!reading?.isLive) return false;
     const value = solved.projection.selected.get(slot.id)?.defaultValue;
     if (value === undefined) return false;
-    if (!loadInitial?.covers(path)) return !same(reading.output, value);
-    const supplied = loadInitial.defaultEntries(path, value);
+    if (!loadInitial?.covers(path) || !initial)
+      return !same(reading.output, value);
+    const supplied = initial.defaultEntries(path, value);
     return (
       supplied !== undefined &&
       !same(
         reading.output,
-        loadInitial.defaultWrite(
+        initial.defaultWrite(
           path,
           supplied,
           keptSource(slot, true, selectedContainer(reading.types)),

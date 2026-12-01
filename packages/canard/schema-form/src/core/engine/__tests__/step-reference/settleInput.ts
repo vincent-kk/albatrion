@@ -481,7 +481,9 @@ export function settleInput(
       const charge = reactionCharge(field, declaration, counts);
       if (charge.count > CHARGE_BUDGET)
         return fallback({ kind: 'default', members: [charge.member] });
-      const load = loadInitial?.covers(field.path) ? loadInitial : undefined;
+      const load = loadInitial?.covers(field.path)
+        ? loadInitial.forReadings(last.projection.readings)
+        : undefined;
       const supplied = load?.defaultEntries(field.path, value);
       const input = load
         ? load.defaultWrite(

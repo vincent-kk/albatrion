@@ -6,6 +6,8 @@ import type { Value } from './types';
 
 /** How a fill treats opaque keys and positional length bounds. */
 export interface FillOptions {
+  /** Whether an initial entry at this pointer protects its supplied value. */
+  acceptsHeld?: (path: string, value: Value) => boolean;
   /** Keep each held opaque extra as a unit. */
   shallow?: boolean;
   /** Maximum length of an initialized array at this absolute pointer. */
@@ -30,7 +32,11 @@ export function fillMissing(
   options?: FillOptions,
   path = '',
 ): Value {
-  if (held === undefined) return proposed;
+  if (
+    held === undefined ||
+    (proposed !== undefined && options?.acceptsHeld?.(path, held) === false)
+  )
+    return proposed;
   if (options?.isTerminal?.(path)) return held;
   if (Array.isArray(held) && Array.isArray(proposed))
     return Array.from(
