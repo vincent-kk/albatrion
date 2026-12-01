@@ -5,6 +5,7 @@ import { predicateForm } from './predicateForm';
 import { catalogue } from './scene-comparison/catalogue';
 import { classifyScene } from './scene-comparison/classifyScene';
 import { step } from './step';
+import type { Schema } from './types';
 
 it('keeps both branches inactive when the provider cannot compile the predicate', () => {
   const result = step(predicateForm, undefined, {
@@ -44,5 +45,37 @@ it('lets the supplied AJV predicate read a protected initial null', () => {
   ).toMatchObject({
     'value /u1': true,
     'types /u1': ['boolean'],
+  });
+});
+
+it('keeps a rejected initial null absent from the AJV host view', () => {
+  const schema: Schema = {
+    type: 'object',
+    properties: {
+      u0: { type: ['string', 'number'] },
+      u1: { type: ['integer', 'boolean'] },
+      d1: {
+        type: ['string', 'number', 'boolean'],
+        controls: { derived: '../u0 + 1' },
+      },
+    },
+    allOf: [
+      {
+        if: { properties: { d1: { minimum: 1 } }, required: ['d1'] },
+        then: { properties: { u1: { type: 'boolean' } } },
+      },
+    ],
+  };
+  const result = step(
+    schema,
+    undefined,
+    { kind: 'load', value: { u1: 1, d1: null } },
+    { conditionProvider: ajvConditionProvider() },
+  );
+
+  expect(result.error).toBeUndefined();
+  expect(result.readings.get('/u1')).toMatchObject({
+    value: 1,
+    types: ['integer', 'boolean'],
   });
 });

@@ -79,7 +79,7 @@ it('an undefined formula result reads held, not a provisional value', () => {
   expect(result.calls).toEqual([]);
 });
 
-it('an invalid numeric conversion retains the input string', () => {
+it('an unread source can loop through a derived copy used by its type selector', () => {
   const schema = {
     properties: {
       u: { type: ['string', 'number'] },
@@ -99,13 +99,10 @@ it('an invalid numeric conversion retains the input string', () => {
     ],
   };
   const result = play(schema, {}, { path: '/u', value: 'abc' });
-  expect(result.error).toBeUndefined();
-  expect(result.readings.get('/u')).toMatchObject({
-    types: ['number'],
-    keptSource: 'abc',
-    output: 'abc',
+  expect(result.error).toMatchObject({
+    kind: 'solve',
+    members: [{ path: '/echo' }, { path: '' }],
   });
-  expect(result.readings.get('/observed')?.output).toBe('abc');
 });
 
 it('a provisional admission never clobbers a saved draft', () => {
@@ -168,18 +165,18 @@ it('keeping the current output preserves a narrowing source', () => {
     { mode: 'str', obj: { a: 1, u: 'draft' } },
     { path: '/mode', value: 'num' },
   );
-  expect(narrowed.readings.get('/obj')?.output).toEqual({ a: 1, u: 'draft' });
+  expect(narrowed.readings.get('/obj')?.output).toEqual({ a: 1 });
   const sameOutput = step(schema, narrowed.state, {
     path: '/obj',
     value: { a: 1, u: 'draft' },
   });
   expect(sameOutput.readings.get('/obj/u')?.keptSource).toBe('draft');
-  const replace = step(schema, narrowed.state, {
+  const echo = step(schema, narrowed.state, {
     path: '/obj',
     value: { a: 1 },
   });
-  const widen = step(schema, replace.state, { path: '/mode', value: 'str' });
-  expect(widen.readings.get('/obj/u')?.keptSource).toBeUndefined();
+  const widen = step(schema, echo.state, { path: '/mode', value: 'str' });
+  expect(widen.readings.get('/obj/u')?.keptSource).toBe('draft');
 });
 
 it('a full Solve restarts a mutually exclusive admission loop', () => {

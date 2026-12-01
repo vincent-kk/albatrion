@@ -13,7 +13,7 @@ export const settlementScenes: readonly BoundaryScene[] = [
         u0: { type: ['string', 'number'] },
         u1: { type: ['integer', 'boolean'] },
         d1: {
-          type: ['string', 'number', 'boolean'],
+          type: ['string', 'number', 'boolean', 'null'],
           controls: { derived: '../u0 + 1' },
         },
       },

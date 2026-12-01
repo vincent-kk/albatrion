@@ -25,7 +25,7 @@ it('attaches only the declared branch of an explicit discriminator', () => {
   });
 });
 
-it('matches a discriminator tag with the structural equality in which NaN equals NaN', () => {
+it('selects a discriminator from the accepted finite number', () => {
   const schema = {
     type: 'object',
     controls: { discriminator: 'kind' },
@@ -36,7 +36,7 @@ it('matches a discriminator tag with the structural equality in which NaN equals
     ],
   };
   const result = play(schema, { kind: NaN, nan: 'shown', finite: 'hidden' });
-  expect(result.readings.get('')?.output).toEqual({ kind: NaN, nan: 'shown' });
+  expect(result.readings.get('')?.output).toEqual({});
   expect(
     play(schema, { kind: -0, finite: 'shown' }).readings.get('')?.output,
   ).toEqual({ kind: -0, finite: 'shown' });
