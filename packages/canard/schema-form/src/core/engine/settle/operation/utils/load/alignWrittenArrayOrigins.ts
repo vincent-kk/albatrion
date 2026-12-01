@@ -9,7 +9,7 @@ import { remapArrayOrigins } from './remapArrayOrigins';
  * Update array origins for membership changed at the chosen checkpoint.
  * @param data - Original load data.
  * @param layout - Positional alignment before the whole write.
- * @param before - Installed sources when the caller entered.
+ * @param before - Installed sources when the caller entered, empty on first publication.
  * @param chosen - Source edits of the operation's selected checkpoint.
  * @param readings - Live readings of the same checkpoint, the diagnostic sweep when the first solve failed.
  * @returns Alignment retaining original values at surviving positions and absence at new ones.
@@ -21,6 +21,7 @@ export function alignWrittenArrayOrigins(
   chosen: StoreOverlay<string, FieldSource>,
   readings: PublishedReadings,
 ): OriginalLayout | undefined {
+  if (before.size === 0) return layout;
   const edits = new Map<string, FieldSource | undefined>();
   chosen.flushThrough((slot, source) => edits.set(slot, source));
   const changed: {
