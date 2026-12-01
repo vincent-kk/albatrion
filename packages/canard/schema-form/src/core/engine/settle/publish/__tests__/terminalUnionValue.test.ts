@@ -55,7 +55,7 @@ it.each(positions)(
             type: 'boolean',
             controls: {
               injectTo: (value: unknown) =>
-              value === true ? { [path]: { y: 5 } } : undefined,
+                value === true ? { [path]: { y: 5 } } : undefined,
             },
           },
           ...(!isProperty && { v: { type: 'array', ...placementSchema } }),
@@ -75,6 +75,12 @@ it.each(positions)(
         ['load', { x: 3 }],
         ['setValue', { x: 4 }],
         ['path', { y: 5 }],
+        ['setValue', { x: 6 }],
+        ['setValue', 'text'],
+        ['setValue', { y: 7 }],
+        ['setValue', { x: 8 }],
+        ['setValue', [9]],
+        ['setValue', { y: 10 }],
       ] as const) {
         const target = root.find(path);
         if (!target) throw new Error('Expected the union field');

@@ -1,4 +1,5 @@
 import { isArray, isPlainObject } from '@winglet/common-utils/filter';
+import { hasOwnProperty } from '@winglet/common-utils/lib';
 
 import type { BlueprintNode } from '../../../blueprint';
 import type { ModelValue } from '../../types/modelData';
@@ -76,6 +77,12 @@ export function installRawSource(
     source.instance === undefined
       ? undefined
       : baseline.fields.get(source.instance);
+  const terminalObject =
+    previous &&
+    !previous.hasChildLayout &&
+    isPlainObject<Readonly<Record<string, ModelValue>>>(previous.value)
+      ? previous.value
+      : undefined;
   if (isObject) {
     const clearsArray =
       mode !== 'fill' &&
@@ -134,6 +141,7 @@ export function installRawSource(
       else if (
         clearOmissions &&
         (wasLive ||
+          (terminalObject && hasOwnProperty(terminalObject, name)) ||
           context.wasSuppliedInStep?.(child) ||
           (context.resetsScope && sources.has(child.slot)))
       )
@@ -175,8 +183,9 @@ export function installRawSource(
         if (!node) continue;
         const child = readSourceAt(sources, node, path, source);
         if (
-          child.instance !== undefined &&
-          baseline.fields.has(child.instance)
+          (child.instance !== undefined &&
+            baseline.fields.has(child.instance)) ||
+          (terminalObject && hasOwnProperty(terminalObject, name))
         )
           installRawSource(
             whole,
@@ -263,6 +272,7 @@ export function installRawSource(
       child.instance !== undefined && baseline.fields.has(child.instance);
     if (
       wasLive ||
+      (terminalObject && hasOwnProperty(terminalObject, name)) ||
       context.wasSuppliedInStep?.(child) ||
       (context.resetsScope && sources.has(child.slot))
     )
