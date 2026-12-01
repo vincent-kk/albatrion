@@ -1,5 +1,7 @@
 import { cloneLite } from '@winglet/common-utils/object';
 
+import { atOrBelow } from '../atOrBelow';
+import type { CompiledTemplate } from '../compileSchema/compiledTemplate';
 import { copySources } from '../copySources';
 import { fieldAtPath } from '../fieldAtPath';
 import type { initialSources } from '../initialSources';
@@ -12,7 +14,7 @@ import { mergeValue } from '../mergeValue';
 import { pointer } from '../pointer';
 import { same } from '../same';
 import { templateAtPath } from '../templateAtPath';
-import type { Reading, Slot, Template, Write } from '../types';
+import type { Reading, Slot, Value, Write } from '../types';
 import { workingOutput } from '../workingOutput';
 import { writeSource } from '../writeSource';
 import type { SettlementWork } from './SettlementWork';
@@ -22,7 +24,7 @@ import { expandVirtualWrite } from './expandVirtualWrite';
 /** Fixed write resources for a single settlement. */
 interface Input {
   /** Form schema used for storage and value comparison. */
-  template: Template;
+  template: CompiledTemplate;
   /** Settlement-owned mutable source tree. */
   sources: Slot;
   /** Working liveness before the first solve. */
@@ -68,6 +70,7 @@ export function applyInputWrites(
         )
       : undefined;
   let changed = false;
+  const replacements: string[] = [];
   work.lineage = new Map();
   for (const write of writes.flatMap((entry) =>
     expandVirtualWrite(template, entry, before),
@@ -77,11 +80,12 @@ export function applyInputWrites(
     const targetTemplate = templateAtPath(template, path, before);
     const input = copyWriteInput(write.value, targetTemplate);
     const value =
-      origin === 'inject' && initial
-        ? initial.fill(path, input)
-        : input;
+      origin === 'inject' && initial ? initial.fill(path, input) : input;
     if (origin === 'inject' && value === undefined) continue;
-    const isMerge = 'merge' in write && write.merge === true;
+    const isMerge =
+      'merge' in write &&
+      write.merge === true &&
+      before.get(path)?.strategy !== 'terminal';
     const next = isMerge ? mergeValue(output, value, targetTemplate) : value;
     if (origin !== 'reset' && same(output, next)) {
       const unapplied =
@@ -93,7 +97,9 @@ export function applyInputWrites(
       if (same(raw, isMerge ? mergeValue(raw, value, targetTemplate) : value))
         continue;
     }
-    const targets = isMerge ? mergeTargets(path, value, targetTemplate) : [path];
+    const targets = isMerge
+      ? mergeTargets(path, value, targetTemplate)
+      : [path];
     const patch = isMerge ? workingOutput(template, value) : undefined;
     for (const target of targets) {
       const field = fieldAtPath(work.fields, target, before.get(target));
@@ -136,6 +142,17 @@ export function applyInputWrites(
     changed = true;
     work.fields = listFields(template, sources);
     working.write(path, next);
+    replacements.push(...targets);
+  }
+  if (changed && template.hasTerminals) {
+    const wholeInputs = new WeakMap<Slot, Value>();
+    for (const { path, slot } of work.fields)
+      if (
+        work.supplied.get(slot) === 'whole' &&
+        replacements.some((target) => atOrBelow(target, path))
+      )
+        wholeInputs.set(slot, working.read(path));
+    work.replacements = wholeInputs;
   }
   return changed;
 }

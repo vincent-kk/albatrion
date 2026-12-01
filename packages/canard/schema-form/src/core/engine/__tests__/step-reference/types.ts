@@ -219,6 +219,10 @@ export interface Slot {
   instance: number;
   /** Type of the last field to hold this source, absent before admission. */
   nodeType?: Reading['nodeType'];
+  /** Last committed strategy for the container source owned by this slot. */
+  lastStrategy?: Strategy;
+  /** The raw source owns its interior as data, without descendant slots. */
+  isOpaque?: true;
   /** Own raw value or a container's presence and opaque extras. */
   raw: Value;
   /** Source array length, separate from trial slots created by Solve. */

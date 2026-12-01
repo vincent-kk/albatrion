@@ -15,6 +15,7 @@ export function readSuppliedSource(
   const mode = supplied.get(slot);
   if (!mode) return undefined;
   const { raw } = slot;
+  if (slot.isOpaque) return raw;
   if (Array.isArray(raw)) {
     const result = mode === 'whole' ? raw.slice() : [];
     result.length = slot.itemCount ?? raw.length;

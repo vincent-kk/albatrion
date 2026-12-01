@@ -136,7 +136,7 @@ function replace(
   )
     return;
   context.supplied?.set(slot, 'whole');
-  if (template.isTerminal) {
+  if (template.isTerminal || slot.isOpaque) {
     slot.raw = value;
     return;
   }

@@ -59,7 +59,9 @@ export function solveOccurrenceLayout(
         replaced.add(slot.id);
         continue;
       }
-      const reading = result.projection.bySlot.get(slot.id);
+      const reading =
+        result.projection.bySlot.get(slot.id) ??
+        result.projection.closingChildren.get(slot.id);
       if (!reading?.isLive && !positions.has(slot)) continue;
       let position = positions.get(slot);
       if (!position) {
@@ -103,9 +105,11 @@ export function solveOccurrenceLayout(
     let hasExpanded = false;
     for (const field of fields) {
       const { path, slot, parent } = field;
+      const { bySlot, closingChildren, closingOutputs } = result.projection;
+      const reading = bySlot.get(slot.id) ?? closingChildren.get(slot.id);
       if (
         !('pendingChildren' in slot) ||
-        result.projection.bySlot.get(slot.id)?.strategy !== 'branch'
+        (reading?.strategy !== 'branch' && !closingOutputs.has(slot.id))
       )
         continue;
       const demand = result.projection.shapeDemands.get(slot.id);

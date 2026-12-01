@@ -11,6 +11,7 @@ import { projectOutput } from './projectOutput';
 import { readInput } from './readInput';
 import { readNodeType } from './readNodeType';
 import { selectedContainer } from './selectedContainer';
+import { readSuppliedSource } from './settleInput/solveOccurrenceLayout/readSuppliedSource';
 import type {
   Facets,
   Field,
@@ -18,6 +19,7 @@ import type {
   Kind,
   MaterializationDemand,
   Reading,
+  Slot,
   Template,
   Value,
 } from './types';
@@ -64,6 +66,12 @@ export interface Projection {
   readings: Map<string, Reading>;
   /** Readings for storage occurrences, including latent children at a shared address. */
   bySlot: Map<number, Reading>;
+  /** Private descendant readings used only while composing a closing branch. */
+  closingChildren: Map<number, Reading>;
+  /** The ordinary branch outputs available to rules inside a closing subtree. */
+  closingOutputs: Map<number, Value>;
+  /** Opaque source installations staged for the selected checkpoint. */
+  terminalSources: Map<number, Value>;
   /** Selected facets keyed by instance. */
   selected: Map<number, Facets>;
   /** Latest value of the selected formula, if evaluated. */
@@ -76,6 +84,16 @@ export interface Projection {
   arraySizes: Map<number, number>;
   /** Selected declarations supplying provisional shape, keyed by slot. */
   shapeDemands: Map<number, MaterializationDemand>;
+}
+
+/** Source provenance and earlier payloads from the same settlement. */
+export interface ClosingInputs {
+  /** Effective replacements made before this Solve. */
+  supplied: WeakMap<Slot, 'whole' | 'descendant'>;
+  /** The write layer's exact payloads before split storage interpretation. */
+  replacements?: WeakMap<Slot, Value>;
+  /** Terminal payloads chosen by the preceding successful Solve, if any. */
+  previous?: ReadonlyMap<number, Value>;
 }
 
 /** An authored type contribution and its position in the selected stack. */
@@ -102,9 +120,14 @@ const allKinds: readonly Kind[] = [
  * Materialize the readings of a working Solve configuration.
  * @param fields - Runtime tree in parent-first order.
  * @param effects - Current gate and derived registers.
+ * @param closing - Settlement-local inputs for selecting an opaque source.
  * @returns Solved or provisional readings without updating any source.
  */
-export function project(fields: Field[], effects: Effects): Projection {
+export function project(
+  fields: Field[],
+  effects: Effects,
+  closing?: ClosingInputs,
+): Projection {
   const selected = new Map<number, Facets>();
   const terminalVotes = new Set<number>();
   const branchVotes = new Set<number>();
@@ -239,6 +262,9 @@ export function project(fields: Field[], effects: Effects): Projection {
   const projection: Projection = {
     readings: new Map(),
     bySlot: new Map(),
+    closingChildren: new Map(),
+    closingOutputs: new Map(),
+    terminalSources: new Map(),
     selected,
     computed: new Map(),
     base: new Map(),
@@ -246,6 +272,7 @@ export function project(fields: Field[], effects: Effects): Projection {
     arraySizes: new Map(),
     shapeDemands: new Map(),
   };
+  const localPayloads = new Map<number, Value>();
   for (const { instance, result } of effects.computed.values()) {
     if (selected.get(instance)?.derived?.order === result.key.declaration)
       projection.computed.set(instance, result);
@@ -274,12 +301,14 @@ export function project(fields: Field[], effects: Effects): Projection {
    * @param field - Slot being read.
    * @param admitted - Liveness of the enclosing structure.
    * @param inherited - Base supplied by an ancestor's derived object.
+   * @param inClosure - Whether the parent is composing a private branch payload.
    * @returns Reading used when the parent assembles its own value.
    */
   function visit(
     field: Field,
     admitted: boolean,
     inherited?: { value: Value; demand?: MaterializationDemand },
+    inClosure = false,
   ): Reading {
     const { id } = field.slot;
     const facets = selected.get(id) ?? {};
@@ -322,11 +351,38 @@ export function project(fields: Field[], effects: Effects): Projection {
         field.template.isTerminal === true ||
         (terminalVotes.has(id) && !branchVotes.has(id)));
     const isLive = admitted && (lives.get(id) ?? false);
+    const stagesTerminal =
+      isLive &&
+      isTerminal &&
+      !field.template.isTerminal &&
+      !field.slot.isOpaque &&
+      (canBranch || field.slot.lastStrategy === 'branch');
+    const hasWholeWrite =
+      stagesTerminal &&
+      (closing?.replacements?.has(field.slot) ??
+        closing?.supplied.get(field.slot) === 'whole');
+    const reusesPayload =
+      stagesTerminal && !hasWholeWrite && closing?.previous?.has(id);
+    const isClosing =
+      stagesTerminal &&
+      !hasWholeWrite &&
+      !reusesPayload &&
+      field.slot.nodeType === nodeType &&
+      field.slot.lastStrategy === 'branch';
+    const readsBranch = !isTerminal || isClosing;
+    const composesPayload = inClosure || isClosing;
     const kind = isLive ? selectedContainer(types) : undefined;
     const emptyArray =
       types.includes('array') &&
       types.every((type) => type === 'array' || type === 'null');
-    const held = keptSource(field.slot, isTerminal, kind);
+    const held =
+      hasWholeWrite && closing
+        ? closing.replacements
+          ? closing.replacements.get(field.slot)
+          : readSuppliedSource(field.slot, closing.supplied)
+        : reusesPayload
+          ? closing?.previous?.get(id)
+          : keptSource(field.slot, isTerminal && !isClosing, kind);
     const base = inherited ? inherited.value : held;
     projection.base.set(id, base);
     const derived = isLive ? projection.computed.get(id) : undefined;
@@ -341,8 +397,8 @@ export function project(fields: Field[], effects: Effects): Projection {
     const array = Array.isArray(value) ? value : undefined;
     const fitsObject = value === undefined || object !== undefined;
     const fitsArray = value === undefined || array !== undefined;
-    const readsObject = !isTerminal && acceptsObject && fitsObject;
-    const readsItems = !isTerminal && acceptsArray && fitsArray && !readsObject;
+    const readsObject = readsBranch && acceptsObject && fitsObject;
+    const readsItems = readsBranch && acceptsArray && fitsArray && !readsObject;
     const isDerivedBase =
       derived?.isFormula === true || inherited !== undefined;
     const formulaDemand = derived?.isFormula
@@ -353,11 +409,11 @@ export function project(fields: Field[], effects: Effects): Projection {
         }
       : inherited?.demand;
     const demand =
-      ((acceptsObject && object !== undefined) ||
-        (acceptsArray && array !== undefined))
+      (acceptsObject && object !== undefined) ||
+      (acceptsArray && array !== undefined)
         ? (formulaDemand ?? admissions.get(id))
         : admissions.get(id);
-    if (isLive && !isTerminal && demand)
+    if (isLive && readsBranch && demand)
       projection.shapeDemands.set(id, demand);
     const count = acceptsArray ? (array?.length ?? 0) : 0;
     if (isLive && readsItems) projection.arraySizes.set(id, count);
@@ -379,11 +435,14 @@ export function project(fields: Field[], effects: Effects): Projection {
         ? facets.handlers?.map(({ order }) => order).sort((a, b) => a - b)
         : undefined,
     };
-    projection.bySlot.set(id, reading);
-    const addressed = projection.readings.get(field.path);
-    if (!addressed || isLive || (admitted && !addressed.isLive))
-      projection.readings.set(field.path, reading);
-    const children = isTerminal
+    if (inClosure) projection.closingChildren.set(id, reading);
+    else {
+      projection.bySlot.set(id, reading);
+      const addressed = projection.readings.get(field.path);
+      if (!addressed || isLive || (admitted && !addressed.isLive))
+        projection.readings.set(field.path, reading);
+    }
+    const children = !readsBranch
       ? []
       : field.children.map((child) => {
           const childAdmitted =
@@ -400,10 +459,12 @@ export function project(fields: Field[], effects: Effects): Projection {
             isDerivedBase
               ? { value: childValue, demand: formulaDemand }
               : undefined,
+            composesPayload,
           );
         });
     if (field.template.virtualMembers) return reading;
     let output = value;
+    let payload = value;
     if (readsObject) {
       const extras = object
         ? Object.entries(object).filter(
@@ -411,19 +472,28 @@ export function project(fields: Field[], effects: Effects): Projection {
           )
         : [];
       const outputs = [...extras];
+      const entries = composesPayload ? [...extras] : undefined;
       for (const [index, child] of children.entries()) {
-        const { name, itemIndex } = field.children[index];
+        const { name, itemIndex, slot } = field.children[index];
         if (itemIndex === undefined && child.output !== undefined)
           outputs.push([name, child.output]);
+        if (entries && itemIndex === undefined && child.isLive) {
+          const local = localPayloads.get(slot.id);
+          if (local !== undefined) entries.push([name, local]);
+        }
       }
       value = output = Object.fromEntries(outputs);
+      if (entries) payload = Object.fromEntries(entries);
     } else if (readsItems) {
       const items = new Map<number, Reading>();
+      const locals = composesPayload ? new Map<number, Value>() : undefined;
       let outputCount = count;
       for (const [index, child] of field.children.entries()) {
         if (child.itemIndex === undefined) continue;
         const item = children[index];
         items.set(child.itemIndex, item);
+        if (item.isLive)
+          locals?.set(child.itemIndex, localPayloads.get(child.slot.id));
         if (item.output !== undefined)
           outputCount = Math.max(outputCount, child.itemIndex + 1);
       }
@@ -444,16 +514,59 @@ export function project(fields: Field[], effects: Effects): Projection {
             )
           : child.output;
       });
-    } else if (!isTerminal && value === undefined && emptyArray) {
+      if (locals)
+        payload = Array.from({ length: outputCount }, (_, index) => {
+          const child = items.get(index);
+          const template = arrayItemTemplate(field.template, index);
+          const local = child
+            ? locals.get(index)
+            : template
+              ? undefined
+              : array?.[index];
+          return local === undefined
+            ? emptyPosition(
+                child?.types ?? [],
+                child?.isLive ? undefined : template?.inactiveItemKind,
+              )
+            : local;
+        });
+    } else if (readsBranch && value === undefined && emptyArray) {
       value = output = [];
+      payload = value;
     }
+    if (isClosing)
+      projection.closingOutputs.set(
+        id,
+        projectOutput(output, facets, !field.parent),
+      );
+    if (stagesTerminal) {
+      const source = isClosing ? canonicalValue(payload) : input;
+      projection.terminalSources.set(id, source);
+      reading.keptSource = source;
+      value = output = readInput(source, types);
+      payload = value;
+    }
+    if (composesPayload) localPayloads.set(id, payload);
     reading.value = canonicalValue(value);
     reading.output = isLive
-      ? canonicalValue(projectOutput(output, facets, !field.parent))
+      ? canonicalValue(
+          projectOutput(
+            output,
+            isTerminal ? { ...facets, omitTrailingEmpty: false } : facets,
+            !field.parent,
+          ),
+        )
       : undefined;
     if (isLive)
-      projection.raw.set(id, inherited || derived ? input : field.slot.raw);
-    if (isLive && readsItems && Array.isArray(output)) {
+      projection.raw.set(
+        id,
+        stagesTerminal
+          ? reading.keptSource
+          : inherited || derived
+            ? input
+            : field.slot.raw,
+      );
+    if (isLive && !isTerminal && readsItems && Array.isArray(output)) {
       const length = Array.isArray(reading.output) ? reading.output.length : 0;
       for (const [index, fieldChild] of field.children.entries()) {
         const { itemIndex } = fieldChild;
@@ -466,7 +579,7 @@ export function project(fields: Field[], effects: Effects): Projection {
           children[index].output = reading.output[itemIndex];
       }
     }
-    if (isLive && reading.output === undefined)
+    if (isLive && !isTerminal && reading.output === undefined)
       for (const child of field.children) suppressOutput(child);
     return reading;
   }
@@ -476,7 +589,9 @@ export function project(fields: Field[], effects: Effects): Projection {
    * @param field - Root of the suppressed subtree.
    */
   function suppressOutput(field: Field): void {
-    const reading = projection.bySlot.get(field.slot.id);
+    const reading =
+      projection.bySlot.get(field.slot.id) ??
+      projection.closingChildren.get(field.slot.id);
     if (reading) reading.output = undefined;
     for (const child of field.children) suppressOutput(child);
   }

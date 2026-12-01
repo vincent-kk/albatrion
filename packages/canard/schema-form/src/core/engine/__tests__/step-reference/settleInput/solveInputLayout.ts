@@ -61,6 +61,11 @@ export function solveInputLayout(work: SettlementWork, input: Input): Solved {
     ...solveContext,
     previous: work.prior,
     whole: work.whole,
+    closing: {
+      supplied: work.supplied,
+      replacements: work.replacements,
+      previous: work.current?.projection.terminalSources,
+    },
   };
   const solved = solveOccurrenceLayout(
     template,
@@ -101,9 +106,16 @@ export function solveInputLayout(work: SettlementWork, input: Input): Solved {
   );
   pruneCapacity(work.fields);
   work.fields = listFields(template, sources);
-  refreshSources(template, sources, solved.projection.readings);
+  refreshSources(
+    template,
+    sources,
+    solved.projection.readings,
+    true,
+    solved.projection.terminalSources,
+  );
   work.whole = new Set();
   work.supplied = new WeakMap();
+  work.replacements = undefined;
   work.current = solved;
   return solved;
 }

@@ -13,6 +13,8 @@ export interface SettlementWork {
   whole: Set<string>;
   /** Slots with supplied input since the prior Solve. */
   supplied: WeakMap<Slot, 'whole' | 'descendant'>;
+  /** As-written membership of whole replacements in the current write layer. */
+  replacements?: WeakMap<Slot, Value>;
   /** Caller input usable by a later candidate at the same occurrence. */
   callerSupplied: WeakMap<Slot, Value>;
   /** Current layer's carried budget charges. */

@@ -292,6 +292,10 @@ export function compileSchema(
     }
 
     if (
+      runtime.some(({ strategyStatement }) => strategyStatement === 'terminal')
+    )
+      hasTerminals = true;
+    if (
       runtime.some(
         ({ strategyStatement, conditions }) =>
           strategyStatement === 'terminal' && conditions.length === 0,
@@ -299,7 +303,6 @@ export function compileSchema(
       !runtime.some(({ strategyStatement }) => strategyStatement === 'branch')
     ) {
       template.isTerminal = true;
-      hasTerminals = true;
       return template;
     }
     const scope = recurring

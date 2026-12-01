@@ -28,6 +28,7 @@ import { reactionCharge } from './reactionCharge';
 import { readOriginAddress } from './readOriginAddress';
 import { readResetValue } from './readResetValue';
 import { retire } from './retire';
+import { installTerminalSources } from './retire/installTerminalSources';
 import { same } from './same';
 import { selectedContainer } from './selectedContainer';
 import type { SettlementWork } from './settleInput/SettlementWork';
@@ -43,10 +44,10 @@ import { hasTerminalAncestor } from './settleInput/hasTerminalAncestor';
 import { readCommittedCallbacks } from './settleInput/readCommittedCallbacks';
 import { readDepartureSettings } from './settleInput/readDepartureSettings';
 import { refreshSources } from './settleInput/refreshSources';
-import { readSuppliedSource } from './settleInput/solveOccurrenceLayout/readSuppliedSource';
 import { resizeArrayOrigins } from './settleInput/resizeArrayOrigins';
-import type { CandidatePosition } from './settleInput/solveOccurrenceLayout/candidatePosition';
 import { solveInputLayout } from './settleInput/solveInputLayout';
+import type { CandidatePosition } from './settleInput/solveOccurrenceLayout/candidatePosition';
+import { readSuppliedSource } from './settleInput/solveOccurrenceLayout/readSuppliedSource';
 import { terminalArrayValue } from './settleInput/terminalArrayValue';
 import type { TraceListener } from './traceTypes';
 import type {
@@ -56,8 +57,8 @@ import type {
   Result,
   Schema,
   Settlement,
-  State,
   Slot,
+  State,
   Switches,
 } from './types';
 
@@ -320,7 +321,7 @@ export function settleInput(
     const root = work.fields[0];
     if (!array || !root) throw new OutsideReferenceError(operation.kind);
     const extent = array.slot.itemCount ?? 0;
-    if (array.template.isTerminal) {
+    if (array.template.isTerminal || array.slot.isOpaque) {
       const types = start.get(path)?.types ?? array.template.base.types;
       if (selectedContainer(types) !== 'array')
         throw new OutsideReferenceError(operation.kind);
@@ -330,7 +331,10 @@ export function settleInput(
         applyInputWrites(work, writeContext, [{ path, value }], 'caller');
     } else if (operation.kind === 'clear') {
       isEffective = applyInputWrites(
-        work, writeContext, [{ path, value: [] }], 'caller',
+        work,
+        writeContext,
+        [{ path, value: [] }],
+        'caller',
       );
     } else if (operation.kind === 'updateItem') {
       const { index, value } = operation;
@@ -339,7 +343,10 @@ export function settleInput(
         index >= 0 &&
         index < extent &&
         applyInputWrites(
-          work, writeContext, [{ path: append(path, String(index)), value }], 'caller',
+          work,
+          writeContext,
+          [{ path: append(path, String(index)), value }],
+          'caller',
         );
     } else {
       const edit: ArrayEdit =
@@ -467,6 +474,11 @@ export function settleInput(
     disableAutomaticWrites,
   });
 
+  installTerminalSources(
+    listFields(template, firstState.sources),
+    first.projection,
+    firstState.memory,
+  );
   const checkpoint = {
     state: firstState,
     readings: firstState.committed,

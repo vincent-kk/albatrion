@@ -12,6 +12,7 @@ import type { Projection } from './project';
 import { reactionCharge } from './reactionCharge';
 import { readProjection } from './readProjection';
 import { same } from './same';
+import { hasTerminalAncestor } from './settleInput/hasTerminalAncestor';
 import { invalidVirtualWrite } from './settleInput/invalidVirtualWrite';
 import { templateAtPath } from './templateAtPath';
 import type { Emission } from './traceTypes';
@@ -139,6 +140,7 @@ export function inject(
       const target = resolveInjectionAddress(field.path, address);
       const template =
         target &&
+        !hasTerminalAncestor(root.template, target.path, projection.readings) &&
         templateAtPath(root.template, target.path, projection.readings);
       if (!target || !template) {
         emissions.length = emissionStart;

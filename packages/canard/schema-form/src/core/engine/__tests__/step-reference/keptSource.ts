@@ -14,6 +14,7 @@ export function keptSource(
   includeChildren = false,
   selected?: 'object' | 'array',
 ): Value {
+  if (slot.isOpaque) return slot.raw;
   let raw = slot.raw;
   if (
     slot.itemChildren &&

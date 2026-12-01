@@ -1,6 +1,7 @@
 import { isArrayLeaf } from './isArrayLeaf';
 import type { Projection } from './project';
 import { applyDepartureSources } from './retire/applyDepartureSources';
+import { installTerminalSources } from './retire/installTerminalSources';
 import { restoreMiddleSources } from './retire/restoreMiddleSources';
 import type {
   DeclarationFailure,
@@ -39,11 +40,12 @@ export function retire(
   switches: Pick<Switches, 'inactiveResolvers'>,
   recordFailure: (failure: DeclarationFailure) => void,
 ): Field[] {
-  const root = fields[0];
+  const surviving = installTerminalSources(fields, snapshot, memory);
+  const root = surviving[0];
   if (root)
     restoreMiddleSources(root, caller, start, liveDuringSolve, snapshot);
   const live = new Set<number>();
-  for (const field of fields) {
+  for (const field of surviving) {
     const { slot } = field;
     const reading = snapshot.bySlot.get(slot.id);
     if (!reading?.isLive) continue;
@@ -59,7 +61,7 @@ export function retire(
   const departedArrays =
     automatic === 'on' && before
       ? applyDepartureSources(
-          fields,
+          surviving,
           live,
           start,
           before,

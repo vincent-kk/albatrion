@@ -6,7 +6,7 @@ import type { Reading, Template } from '../types';
  * @param root - Compiled structure.
  * @param path - Canonical address requested by the caller.
  * @param readings - Current selections at shared addresses.
- * @returns Whether the nearest declared ancestor owns its full value.
+ * @returns Whether an ancestor owns its full value.
  */
 export function hasTerminalAncestor(
   root: Template,
@@ -15,8 +15,13 @@ export function hasTerminalAncestor(
 ): boolean {
   while (path !== '') {
     path = path.slice(0, path.lastIndexOf('/'));
+    const reading = readings.get(path);
+    if (reading?.isLive) {
+      if (reading.strategy === 'terminal') return true;
+      continue;
+    }
     const ancestor = templateAtPath(root, path, readings);
-    if (ancestor) return ancestor.isTerminal === true;
+    if (ancestor?.isTerminal) return true;
   }
   return false;
 }

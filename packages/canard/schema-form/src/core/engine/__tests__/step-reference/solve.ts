@@ -5,8 +5,15 @@ import { declarations } from './declarations';
 import type { initialSources } from './initialSources';
 import { keptSource } from './keptSource';
 import { project } from './project';
-import type { Computed, Contribution, Effects, Projection } from './project';
+import type {
+  ClosingInputs,
+  Computed,
+  Contribution,
+  Effects,
+  Projection,
+} from './project';
 import { readAddress } from './readAddress';
+import { readFormOutput } from './readFormOutput';
 import { readProjection } from './readProjection';
 import { same } from './same';
 import { selectedContainer } from './selectedContainer';
@@ -45,6 +52,8 @@ export interface SolveContext {
   keys: ReadonlyMap<number, Key>;
   /** Effective whole ancestor writes relevant to this Solve. */
   whole: ReadonlySet<string>;
+  /** Source provenance for working strategy transitions. */
+  closing?: ClosingInputs;
   /** Form context for the reserved expression input. */
   context: FormContext;
   /** Suppressed formulas advance dependency keys using the held values. */
@@ -105,7 +114,7 @@ export function solve(
     computed: new Map(),
     undecidedDirectStartsLive: context.undecidedDirectStartsLive,
   };
-  let projection = project(fields, effects);
+  let projection = project(fields, effects, context.closing);
 
   const { graph, edges } = components(
     rules,
@@ -182,7 +191,7 @@ export function solve(
         if (evaluation === 'exhausted') {
           effects.gates = gates;
           effects.computed = computed;
-          projection = project(fields, effects);
+          projection = project(fields, effects, context.closing);
           return false;
         }
         changed = changed || evaluation;
@@ -201,14 +210,23 @@ export function solve(
     const rule = rules[index];
     const { field } = rule;
     const target = rule.kind === 'gate' ? rule.branches[0][0]?.field : field;
-    for (let owner = target?.parent; owner; owner = owner.parent)
-      if (projection.bySlot.get(owner.slot.id)?.strategy === 'terminal')
+    for (let owner = target?.parent; owner; owner = owner.parent) {
+      const id = owner.slot.id;
+      const reading =
+        projection.bySlot.get(id) ?? projection.closingChildren.get(id);
+      if (
+        reading?.strategy === 'terminal' &&
+        !projection.closingOutputs.has(id)
+      )
         return false;
+    }
     const instance = field.slot.id;
     const inputs = rule.reads.map((path, index) => {
       const rawField =
         rule.kind === 'gate' ? rule.rawConditionInputs.get(index) : undefined;
-      return rawField ? projection.raw.get(rawField.slot.id) : read(path);
+      return rawField
+        ? projection.raw.get(rawField.slot.id)
+        : read(path, target);
     });
     if (rule.kind === 'gate') {
       if (isLoop && exceeded(index, inputs)) return 'exhausted';
@@ -216,15 +234,17 @@ export function solve(
       if (same(next, effects.gates.get(index))) return false;
       effects.gates.set(index, next);
     } else {
-      const reading = projection.bySlot.get(instance);
+      const reading =
+        projection.bySlot.get(instance) ??
+        projection.closingChildren.get(instance);
       const isLive = reading?.isLive === true;
       const selected = projection.selected.get(instance)?.derived?.order;
       const isSelected = isLive && selected === rule.order;
-      const held = keptSource(
-        field.slot,
-        true,
-        selectedContainer(reading?.types),
-      );
+      const held =
+        projection.terminalSources.has(instance) &&
+        !projection.closingOutputs.has(instance)
+          ? projection.base.get(instance)
+          : keptSource(field.slot, true, selectedContainer(reading?.types));
       if (isLoop && exceeded(index, [isSelected, held, inputs]))
         return 'exhausted';
       if (!isSelected) return false;
@@ -292,7 +312,7 @@ export function solve(
       if (same(next, effects.computed.get(index)?.result)) return false;
       effects.computed.set(index, { instance, result: next });
     }
-    projection = project(fields, effects);
+    projection = project(fields, effects, context.closing);
     return true;
   }
 
@@ -363,7 +383,9 @@ export function solve(
         try {
           isLive = Boolean(
             active.run(
-              active.paths.map((path) => read(readAddress(target.path, path))),
+              active.paths.map((path) =>
+                read(readAddress(target.path, path), target),
+              ),
             ),
           );
           context.clearFailure?.(target.slot.instance, schemaPath);
@@ -402,10 +424,21 @@ export function solve(
   /**
    * Read a solved output or its operation context.
    * @param path - Canonical pointer or reserved context token.
+   * @param target - Rule target determining whether a private branch is visible.
    * @returns The input to the current declaration.
    */
-  function read(path: string): Value {
-    return path === '@' ? context.context : readProjection(projection, path);
+  function read(path: string, target: Field | undefined): Value {
+    if (path === '@') return context.context;
+    for (let owner = target?.parent; owner; owner = owner.parent)
+      if (
+        atOrBelow(owner.path, path) &&
+        projection.closingOutputs.has(owner.slot.id)
+      )
+        return readFormOutput(
+          projection.closingOutputs.get(owner.slot.id),
+          path.slice(owner.path.length),
+        );
+    return readProjection(projection, path);
   }
 
   /**

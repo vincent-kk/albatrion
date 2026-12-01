@@ -32,7 +32,7 @@ export function resizeArrayOrigins(
   const next = new Map(origins);
   for (const field of listFields(template, root)) {
     const { path, slot } = field;
-    if (!isArrayTemplate(field.template)) continue;
+    if (slot.isOpaque || !isArrayTemplate(field.template)) continue;
     const previous = previousArrays.get(slot.id);
     const count = slot.itemCount;
     if (count === undefined && previous?.count === undefined) continue;
