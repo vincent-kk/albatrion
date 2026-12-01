@@ -58,7 +58,7 @@ The code keeps the same roles, and each role imports in one direction only: `wri
 
 **Paths** are token sequences; ancestry is token prefix.
 
-**Values** can include opaque runtime objects. JSON values compare structurally: object key order is ignored and `NaN` equals `NaN`. Opaque objects compare by reference. Absence `⊥` differs from `null` and from an empty container.
+**Values** range over JSON. JSON values compare structurally, ignoring object key order. A plain object has prototype `Object.prototype` or `null`. Absence `⊥` differs from `null` and from an empty container.
 
 **Declaration order** is one total order over declarations, fixed before any evaluation. The root's rank is the empty vector. Each step down appends a pair:
 
@@ -440,6 +440,7 @@ What an implementation must guarantee for each proof to apply:
 <!-- MODEL:limits -->
 ## Known limits
 
+- The copying and equality of non-plain objects are outside the model.
 - Reversing a trigger does not itself undo its reaction, in a batch or within one operation (see Batches). The target's source follows the commit rules. A derived field is writable, and a dependency that changes and comes back can still replace a manual value in the intermediate `Solve`.
 - A default is chosen once, when its field appears. A value that must follow other fields is written as `derived`.
 - A loop that reaches an unchanged sweep is accepted. A loop can have several stable solutions; its sweeps start from held values and undecided gates, so reloading an output can select another solution than the one saved.
