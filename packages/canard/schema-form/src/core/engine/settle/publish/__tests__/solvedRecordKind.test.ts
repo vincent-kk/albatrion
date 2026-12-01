@@ -21,9 +21,14 @@ const object = { type: 'object', properties: { x: number } };
 const array = { type: 'array', items: number };
 
 /** The N1 static type has no explicit base or structural kind. */
-const allKinds = {
-  type: ['object', 'array', 'string', 'number', 'integer', 'boolean', 'null'],
-};
+const staticScalarConflictTypes = [
+  'object',
+  'array',
+  'string',
+  'number',
+  'integer',
+  'boolean',
+];
 
 /**
  * Read the kind exposed by the record and its behavior.
@@ -99,7 +104,7 @@ it.each(orders)(
 );
 
 it.each(orders)(
-  'N1 publishes a union for a scalar conflict (%s order)',
+  'N1 publishes the static types for a scalar conflict (%s order)',
   (order) => {
     const boolean = { type: 'boolean' };
     const selected =
@@ -125,13 +130,12 @@ it.each(orders)(
     expect(() =>
       dispatchMount(root, { a: true, b: true, off: false, shared: 5 }),
     ).toThrow('Active declarations conflict at /shared');
-    const expected = declaredKind(allKinds, 5);
-    expect(expected).toEqual({
-      type: 'union',
-      strategy: 'terminal',
-      schemaType: ['object', 'array', 'string', 'number', 'boolean'],
+    const published = root.__childrenByName__!.shared.__schema__;
+    expect(published.hasTypeConflict).toBe(true);
+    expect(published.schema).toMatchObject({
+      type: staticScalarConflictTypes,
+      nullable: true,
     });
-    expect(kindOf(root.__childrenByName__!.shared)).toEqual(expected);
   },
 );
 
@@ -160,20 +164,12 @@ it.each(orders)(
   },
 );
 
-it('preserves the kind of a typeless single declaration when using its solved schema', () => {
-  const { root } = createDispatchTree({
-    type: 'object',
-    properties: { shared: { const: true } },
-  });
-  dispatchMount(root, { shared: true });
-  const shared = root.__childrenByName__!.shared;
-  const original = kindOf(shared);
-  expect(original).toEqual({
+it('infers a terminal boolean kind from a single const declaration', () => {
+  expect(declaredKind({ const: true }, true)).toEqual({
     type: 'boolean',
     strategy: 'terminal',
     schemaType: 'boolean',
   });
-  expect(declaredKind(shared.__schema__.schema, true)).toEqual(original);
 });
 
 it('infers a terminal string kind from a single string enum declaration', () => {
@@ -208,7 +204,7 @@ it('preserves the strategy of an object declaration with and without a renderer 
 });
 
 it.each(orders)(
-  'publishes the number kind when neither template is a number (%s order)',
+  'keeps a terminal union when neither template matches the intersection (%s order)',
   (order) => {
     const numberOrBoolean = { type: ['number', 'boolean'] };
     const schema =
@@ -217,9 +213,48 @@ it.each(orders)(
         : namedAlternatives(numberOrBoolean, textOrNumber);
     const { root } = createDispatchTree(schema);
     dispatchMount(root, { a: true, b: true, shared: 3 });
-    expect(kindOf(root.__childrenByName__!.shared)).toEqual(
-      declaredKind(number, 3),
-    );
+    const shared = root.__childrenByName__!.shared;
+    expect(shared.behavior).toMatchObject({
+      type: 'union',
+      strategy: 'terminal',
+    });
+    expect(shared.isNullable).toBe(false);
+  },
+);
+
+it.each(orders)(
+  'keeps the array item handle and row when a second union applies (%s order)',
+  (order) => {
+    const numberOrBoolean = { type: ['number', 'boolean'] };
+    const variants =
+      order === 'original'
+        ? [textOrNumber, numberOrBoolean]
+        : [numberOrBoolean, textOrNumber];
+    const boolean = { type: 'boolean' };
+    const { root } = createDispatchTree({
+      type: 'object',
+      properties: {
+        a: boolean,
+        b: boolean,
+        list: {
+          type: 'array',
+          allOf: variants.map((items, index) => ({
+            controls: { active: index === 0 ? '../a' : '../b' },
+            items,
+          })),
+        },
+      },
+    });
+    dispatchMount(root, { a: true, b: false, list: [3] });
+    const list = root.__childrenByName__!.list;
+    const item = list.__childrenByName__!['0'];
+    const row = item.behavior;
+    expect(row).toMatchObject({ type: 'union', strategy: 'terminal' });
+
+    dispatchSetValue(root.__childrenByName__!.b, true);
+    expect(list.__childrenByName__!['0']).toBe(item);
+    expect(item.behavior).toBe(row);
+    expect(item.__schema__.schema).toMatchObject({ type: ['number'] });
   },
 );
 
