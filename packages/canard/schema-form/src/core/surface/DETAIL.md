@@ -84,7 +84,7 @@ SURFACE-062. 방문은 자기 포함 전위이며 false는 그 하위만 생략�
 
 ### binding-input-relay — 입력 중계의 바인딩 경계
 
-relayFieldNodeInput은 덮어쓴 입력 콜백을 엔진의 동기 중계 진입에 연결하는 바인딩 전용 통로입니다. 함수 갱신자의 평가와 중계 기록의 수명은 엔진이 소유합니다. inputRelays는 살아 있는 런타임의 노드 참조를 보유하는 작업 칸이므로 batchWrites와 같이 FieldNodeRuntimeSeed에서 제외합니다. FieldNode의 공개 메서드나 패키지 소비자 진입점에는 중계 이름과 입력 출처 옵션을 더하지 않습니다.
+relayFieldNodeInput은 덮어쓴 입력 콜백을 엔진의 동기 중계 진입에 연결하는 바인딩 전용 통로입니다. 함수 갱신자의 평가와 중계 기록의 수명은 엔진이 소유합니다. 입력 방출 장부는 살아 있는 런타임의 노드 참조를 보유하는 작업 칸이므로 batchWrites와 같이 FieldNodeRuntimeSeed에서 제외합니다. FieldNode의 공개 메서드나 패키지 소비자 진입점에는 중계 이름과 입력 출처 옵션을 더하지 않습니다.
 
 ## Boundary Exemptions
 
