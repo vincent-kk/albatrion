@@ -438,13 +438,7 @@ describe('per-node branch sources', () => {
     );
     const user = root.__childrenByName__!.user;
     expect(user.source).toBeNull();
-    writeFieldNode(
-      user.__childrenByName__!.name,
-      undefined,
-      FieldNodeWriteKind.Input,
-      WriteOption.Overwrite,
-    );
-    expect(user.source).toBeNull();
+    expect(user.__childrenByName__?.name).toBeUndefined();
     writeFieldNode(
       user,
       {},
