@@ -1047,6 +1047,7 @@ exports[`whole and merge writes that repeat or change values of a host or the ro
           "defaultValue": "{"zero":0,"nan":1,"d":null}",
           "keys": [
             "zero",
+            "nan",
             "d",
           ],
           "misfits": [],
@@ -1153,6 +1154,7 @@ exports[`whole and merge writes that repeat or change values of a host or the ro
           "defaultValue": "{"zero":0,"nan":1,"d":null}",
           "keys": [
             "zero",
+            "nan",
             "d",
           ],
           "misfits": [],

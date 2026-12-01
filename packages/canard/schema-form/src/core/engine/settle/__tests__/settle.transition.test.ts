@@ -290,7 +290,7 @@ describe('settle transitions and loads', () => {
     }
   });
 
-  it('VALUE-036 a non-array source loaded into an array leaves its items unfilled', () => {
+  it('VALUE-036 fills a declared position when an array rejects its loaded source', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -301,8 +301,10 @@ describe('settle transitions and loads', () => {
       },
     });
     loadFieldNodeAtMount(root, { list: 'x' }, WriteOption.Overwrite);
-    expect(root.__childrenByName__!.list!.source).toBe('x');
-    expect(root.__childrenByName__!.list!.children).toEqual([]);
+    expect(root.__childrenByName__!.list!.source).toEqual(['P']);
+    expect(root.__childrenByName__!.list!.children).toEqual([
+      expect.objectContaining({ path: '/list/0', source: 'P' }),
+    ]);
   });
 
   it('WRITE-094 whole replacement clears latent source and is idempotent on a second call', () => {
