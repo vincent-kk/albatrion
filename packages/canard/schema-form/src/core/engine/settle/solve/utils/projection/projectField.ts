@@ -320,11 +320,7 @@ export const projectField = (
     inactiveKind: layouts[0].template.kind,
     hasChildLayout: hasBranch,
     canEditArray:
-      types.includes('array') &&
-      (arrayTemplate !== undefined ||
-        isArrayBranch ||
-        array !== undefined ||
-        types.every((type) => type === 'array' || type === 'null')),
+      types.includes('array') && (hasBranch || !types.includes('object')),
     arrayTemplate,
     origin,
     fold: prepared.bindsFold === false ? undefined : parent?.fold,
