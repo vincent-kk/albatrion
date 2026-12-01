@@ -17,6 +17,7 @@ type ObserveFirst = (state: State, facts: FirstSolveFacts) => void;
 
 let observe: ObserveFirst | undefined;
 let observeInherited: ObserveFirst | undefined;
+let observeLater: ObserveFirst | undefined;
 let applyingDerived = false;
 let captured: WeakSet<object>;
 let pending: WeakMap<
@@ -48,9 +49,7 @@ vi.mock(
       const first = !captured.has(input);
       const listener = first
         ? observe
-        : work.lineage.size
-          ? observeInherited
-          : undefined;
+        : observeLater ?? (work.lineage.size ? observeInherited : undefined);
       captured.add(input);
       if (listener) {
         const fields = listFields(input.template, input.sources);
@@ -101,16 +100,19 @@ vi.mock(
  * @param operation - Synchronous reference step or batch
  * @param onSolve - Read-only comparison run before the reference continues
  * @param onInherited - Optional comparison after a reaction write carrying lineage
+ * @param onLater - Optional observer for every later Solve checkpoint
  * @returns The unchanged reference result for generating the next caller state
  */
 export const recordFirstReferenceSolves = <Result>(
   operation: () => Result,
   onSolve: ObserveFirst,
   onInherited?: ObserveFirst,
+  onLater?: ObserveFirst,
 ): Result => {
   if (observe) throw new Error('First Solve observers cannot nest');
   observe = onSolve;
   observeInherited = onInherited;
+  observeLater = onLater;
   captured = new WeakSet();
   pending = new WeakMap();
   try {
@@ -118,5 +120,6 @@ export const recordFirstReferenceSolves = <Result>(
   } finally {
     observe = undefined;
     observeInherited = undefined;
+    observeLater = undefined;
   }
 };
