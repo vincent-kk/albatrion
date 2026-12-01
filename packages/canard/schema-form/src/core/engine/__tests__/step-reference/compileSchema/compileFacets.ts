@@ -29,6 +29,8 @@ export function compileFacets(
     if (typeof schema.nullable !== 'boolean')
       throw new OutsideReferenceError('nullable');
     result.nullable = schema.nullable;
+    if (schema.nullable && result.types && !result.types.includes('null'))
+      result.types = [...result.types, 'null'];
   }
   if (hasOwnProperty(schema, 'options'))
     Object.assign(result, compileOptions(schema.options));

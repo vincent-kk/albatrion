@@ -236,13 +236,9 @@ export function project(fields: Field[], effects: Effects): Projection {
       isRecord(field.template.schema.properties);
     const fixed = field.template.prefixItems?.length ?? 0;
     const hasTypeConflict = facets.types?.length === 0;
-    const declaredTypes: readonly Kind[] =
+    const types: readonly Kind[] =
       (hasTypeConflict ? field.template.base.types : facets.types) ??
       (infersArray ? ['array'] : hasObject ? ['object'] : allKinds);
-    const types: readonly Kind[] =
-      facets.nullable && !declaredTypes.includes('null')
-        ? [...declaredTypes, 'null']
-        : declaredTypes;
     const isLive = admitted && (lives.get(id) ?? false);
     const kind = isLive ? selectedContainer(types) : undefined;
     const emptyArray =
