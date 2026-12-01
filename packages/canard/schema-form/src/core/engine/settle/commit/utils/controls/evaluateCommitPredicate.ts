@@ -3,9 +3,12 @@ import {
   readPointerSegment,
 } from '@/schema-form/helpers/jsonPointer';
 
-import type { BlueprintExpression } from '../../../../blueprint';
 import { resolveDependencyPath } from '../../../../utils/paths/resolveDependencyPath';
-import type { HandlerContext, SolvedBaseline } from '../../../types/solvedState';
+import type {
+  CommitExpression,
+  HandlerContext,
+  SolvedBaseline,
+} from '../../../types/solvedState';
 import { readOutput } from '../../../utils/readings/readOutput';
 
 /**
@@ -17,7 +20,7 @@ import { readOutput } from '../../../utils/readings/readOutput';
  * @returns Truth of the control's result
  */
 export function evaluateCommitPredicate(
-  expression: BlueprintExpression,
+  expression: CommitExpression,
   context: HandlerContext,
   observation: SolvedBaseline,
   host: string = context.dataPath,

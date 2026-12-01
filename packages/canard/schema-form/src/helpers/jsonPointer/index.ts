@@ -24,6 +24,7 @@ export { readFormattedPointerSegment } from './utils/readFormattedPointerSegment
 export { readFormattedNameSegment } from './utils/readFormattedNameSegment';
 export { getChildPointer } from './utils/getChildPointer';
 export { rebasePointer } from './utils/rebasePointer';
+export { rebasePointerReadToChild } from './utils/rebasePointerReadToChild';
 export { hasPointerOperator } from './utils/hasPointerOperator';
 export { bindPointerTemplate } from './utils/bindPointerTemplate';
 export { isAbsolutePath } from './utils/isAbsolutePath';

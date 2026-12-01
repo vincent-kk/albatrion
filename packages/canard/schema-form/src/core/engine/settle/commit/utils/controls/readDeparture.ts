@@ -41,12 +41,7 @@ export function readDeparture(
     if (
       unset === true ||
       (typeof unset === 'object' &&
-        evaluateCommitPredicate(
-          unset,
-          context,
-          input.baseline,
-          departure.unsetOnInactiveHost,
-        ))
+        evaluateCommitPredicate(unset, context, input.baseline))
     )
       return { value: undefined };
   } catch (cause) {

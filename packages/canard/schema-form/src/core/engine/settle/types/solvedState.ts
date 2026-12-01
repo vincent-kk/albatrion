@@ -51,16 +51,20 @@ export interface InjectAttachment {
   readonly context: HandlerContext;
 }
 
+/** Compiled predicate and the reads needed to evaluate it from its bound frame. */
+export type CommitExpression = Pick<
+  BlueprintExpression,
+  'dependencies' | 'evaluate'
+>;
+
 /** Settings chosen for a field in the corresponding solved state. */
 export interface DepartureSettings {
   /** Own setting exists even if it supplies neither a clear nor a replacement. */
   readonly hasOwnSetting: boolean;
   /** Authored contribution identifying this setting, or the base anchor when absent. */
   readonly declaration: DeclarationKey;
-  /** Selected unset control, ready to evaluate against the preceding commit if needed. */
-  readonly unsetOnInactive?: boolean | BlueprintExpression;
-  /** Pointer of the declaring host or owner its relative reads resolve from, when a fragment or `fields` entry wrote it. */
-  readonly unsetOnInactiveHost?: string;
+  /** Selected unset control with reads expressed relative to the departing field. */
+  readonly unsetOnInactive?: boolean | CommitExpression;
   /** Selected replacement value or compiled resolver. */
   readonly inactiveValue?: ModelValue | InactiveValueResolver<ModelValue>;
   /** Authored replacement key when its selected contribution differs from the setting anchor. */
