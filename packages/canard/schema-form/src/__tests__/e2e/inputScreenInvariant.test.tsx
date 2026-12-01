@@ -143,7 +143,7 @@ it.each([
   expect(shownValue(view.getByLabelText(scenario.editor))).toBe(scenario.final);
 });
 
-it('refreshes after the same input relays a later value without writing it', () => {
+it('keeps a later draft when the same input already wrote the final source', () => {
   const relay = vi.fn();
   const Control = ({ Input }: Pick<FieldRendererProps, 'Input'>) => {
     const [hasOverride, setHasOverride] = useState(false);
@@ -180,7 +180,9 @@ it('refreshes after the same input relays a later value without writing it', () 
   );
   expect(relay).toHaveBeenCalledWith('y', expect.any(Number));
   expect(ref.current!.findNode('/s')!.value).toBe('x');
-  expect(shownValue(view.getByLabelText('/s'))).toBe('x');
+  const shown = view.getByLabelText('/s');
+  expect(shownValue(shown)).toBe('y');
+  expect(shown).toBe(input);
 });
 
 it('keeps focus for a changed updater result and an identity updater', () => {
