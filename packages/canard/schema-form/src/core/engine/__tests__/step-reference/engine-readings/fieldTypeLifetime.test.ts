@@ -1,10 +1,11 @@
 import { expect, it } from 'vitest';
 
-import type { AuthoredSchema, FieldNode } from '@/schema-form/core';
-import { SetValueOption, reloadFieldNodeForm } from '@/schema-form/core';
 import { startSceneRun } from '@/schema-form/core/__tests__/boundary-scenes/fixtures/utils/startSceneRun';
 import { FormWarningCode } from '@/schema-form/errors';
 
+import { SetValueOption, reloadFieldNodeForm } from '../../../../surface';
+import type { FieldNode } from '../../../../surface';
+import type { AuthoredSchema } from '../../../types/jsonSchema';
 import { step } from '../step';
 import type { Result, Settlement } from '../types';
 
