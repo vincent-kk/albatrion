@@ -29,14 +29,26 @@ vi.mock(
 
 const { step } = await import('../../../__tests__/step-reference/step');
 
+/** Cases with zero or two contested default choices. Every other case has one. */
+const comparisonCounts = new Map([
+  ['stops following formula inputs while its load default controls the reading', 2],
+  ['retains a loaded child when its ancestor kind admits it again', 0],
+  ['retains a loaded child when its ancestor kind admits it again in reverse property order', 0],
+  ['waits for a virtual member to be hidden by another default', 2],
+  ['takes a container default before its array item default in reverse property order', 2],
+  ['selects omitEmpty while preserving the accepted empty source', 0],
+  ['selects omitEmpty while preserving the accepted empty source in reverse property order', 0],
+]);
+
 it.each(defaultReadinessCases.flat())(
   '$title',
-  ({ schema, load, write, output }) => {
+  ({ title, schema, load, write, output }) => {
     const loadOperation = { kind: 'load', value: load ?? {} } as const;
     const state = write
       ? step(schema, undefined, loadOperation).state
       : undefined;
     let checkpoint: SolveInput | undefined;
+    let comparisonCount = 0;
     const capture: Parameters<typeof recordFirstReferenceSolves>[1] = (
       state,
       facts,
@@ -44,6 +56,7 @@ it.each(defaultReadinessCases.flat())(
       checkpoint = replayReferenceSolve(schema, state, facts).input;
     };
     compare = (reads) => {
+      comparisonCount++;
       if (!checkpoint)
         throw new Error('Expected a Solve before default choice');
       const result = solve(checkpoint);
@@ -80,6 +93,7 @@ it.each(defaultReadinessCases.flat())(
       );
       expect(result.error).toBeUndefined();
       expect(result.readings.get('')?.output).toEqual(output);
+      expect(comparisonCount).toBe(comparisonCounts.get(title) ?? 1);
     } finally {
       compare = undefined;
     }
