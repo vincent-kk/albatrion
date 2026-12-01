@@ -55,5 +55,5 @@ it('publishes the refused reaction phase with the direct caller checkpoint', () 
     cause: 'budget',
     exceededBudget: reference.error?.kind,
   });
-  expect(root.runtime.diagnostics).not.toHaveProperty('iterations');
+  expect(root.runtime.diagnostics).toHaveProperty('iterations', 64);
 });
