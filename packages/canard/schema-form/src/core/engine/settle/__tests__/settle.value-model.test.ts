@@ -12,6 +12,7 @@ import {
   settleFieldNodeSubtreeReset as resetFieldNodeSubtree,
 } from '../entries';
 import { collectRetainedSlotSources } from './fixtures/collectRetainedSlotSources';
+import { compareSelectedFieldHistory } from './fixtures/compareSelectedFieldHistory';
 import { observeRefreshPaths } from './fixtures/observeRefreshPaths';
 import { readInactiveValuesAt } from './fixtures/readInactiveValuesAt';
 import {
@@ -415,6 +416,27 @@ describe('per-node branch sources', () => {
         .map((entry) => entry.source)
         .some((value) => typeof value === 'string' && value === 'D'),
     ).toBe(false);
+  });
+
+  it('keeps a null object when a write from the root clears its absent child', () => {
+    compareSelectedFieldHistory(
+      {
+        type: 'object',
+        properties: {
+          user: {
+            type: 'object',
+            properties: {
+              name: { type: 'string' },
+              sibling: { type: 'string', default: 'D' },
+            },
+          },
+        },
+      },
+      [
+        { kind: 'load', value: { user: null } },
+        { path: '/user/name', value: undefined },
+      ],
+    );
   });
 
   it('WRITE-013/Q1 creates an object on Merge and fills its missing sibling', () => {
