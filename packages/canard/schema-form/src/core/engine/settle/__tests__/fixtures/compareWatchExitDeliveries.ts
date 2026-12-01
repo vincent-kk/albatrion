@@ -39,6 +39,8 @@ export interface WatchExitObservation {
   delivered: { path: string; type: number }[];
   /** Root output value after the step. */
   outputValue: unknown;
+  /** Paths of the live watchers held by the reverse watch index, sorted. */
+  watchers: string[];
   /** Paths whose watch values were re-read in this step's commit, sorted. */
   reread: string[];
 }
@@ -94,13 +96,17 @@ export const compareWatchExitDeliveries = (
       }
       follower.check();
       const commit = root.runtime.commitNumber;
+      const watchers: string[] = [];
       const reread: string[] = [];
-      for (const node of root.runtime.deliveryWatchIndex?.allNodes ?? [])
-        if (isRecord(node) && node.__watchValues__?.commit === commit)
-          reread.push(node.path);
+      for (const node of root.runtime.deliveryWatchIndex?.allNodes ?? []) {
+        if (!isRecord(node)) continue;
+        watchers.push(node.path);
+        if (node.__watchValues__?.commit === commit) reread.push(node.path);
+      }
       history.push({
         delivered: [...delivered],
         outputValue: structuredClone(root.__outputValue__),
+        watchers: watchers.sort(),
         reread: reread.sort(),
       });
     }

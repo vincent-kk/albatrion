@@ -151,7 +151,9 @@ describe('L2 (c) EVENT-064 exits look up the watch index', () => {
       ],
     );
     expect(watchDeliveries(history[0]).sort()).toEqual(['/wa', '/wd']);
+    expect(history[0].watchers).not.toContain('/outer/inner/iw');
     expect(watchDeliveries(history[1]).sort()).toEqual(['/u0', '/u1']);
+    expect(history[2].watchers).toContain('/outer/inner/iw');
     expect(watchDeliveries(history[3]).sort()).toEqual([
       '/outer/inner/iw',
       '/u0',
