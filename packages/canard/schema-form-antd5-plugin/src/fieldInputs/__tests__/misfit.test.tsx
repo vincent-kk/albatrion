@@ -36,7 +36,6 @@ type MisfitCase = readonly [
   jsonSchema: JSONSchema,
   bad: unknown,
   good: unknown,
-  initial?: unknown,
 ];
 
 it.each([
@@ -138,7 +137,6 @@ it.each([
     { type: 'array', format: 'date-range', items: { type: 'string' } },
     'ab',
     ['2024-01-01', '2024-01-02'],
-    [],
   ],
   [
     'MonthRange',
@@ -146,7 +144,6 @@ it.each([
     { type: 'array', format: 'month-range', items: { type: 'string' } },
     'ab',
     ['2024-01', '2024-02'],
-    [],
   ],
   [
     'TimeRange',
@@ -154,7 +151,6 @@ it.each([
     { type: 'array', format: 'time-range', items: { type: 'string' } },
     'ab',
     ['10:00:00+00:00', '11:00:00+00:00'],
-    [],
   ],
   [
     'String with an uncoercible object',
@@ -193,7 +189,8 @@ it.each([
   ],
 ] as MisfitCase[])(
   '%s marks a misfit value in the DOM and clears it for a valid one',
-  (name, definition, jsonSchema, bad, good, initial = good) => {
+  (name, definition, jsonSchema, bad, good) => {
+    const initial = name.endsWith('Range') ? [] : good;
     const ref = createRef<FormHandle>();
     const { container } = render(
       <Form
