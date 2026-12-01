@@ -34,6 +34,7 @@ Rules of thumb:
 - If an inactive array position publishes `null`, writing back the same array output leaves that position's retained value available for re-entry.
 - To keep a placeholder at the tail, leave `omitTrailingEmpty` off for that array, or emit a value that is not empty (`false`, `0`, `{ placeholder: true }`); in a branch array, a row field with `omitEmpty: false` keeps the row as `{ name: '' }`.
 - Primary use case: let users add rows and leave the trailing ones empty without polluting the submitted/validated value. Validation sees the trimmed value, so trailing empty items do not count toward `minItems`.
+- In a custom array `FieldInput`, derive row count from `node.children` (or `ChildFields`), never from `value.length` — the emitted value is shorter than the rendered rows by design.
 - Reset loads the original data through the [appearance default rules](value-acceptance.md#fill-on-appearance). `minItems` creates no data entries. A plain `setValue(undefined)` clears the items.
 - Saved output cannot restore values or positions the filters omitted. A filtered empty string or an empty item position that remains in the saved output can fill on load if it has a default.
 - `injectTo` handlers receive the **filtered** value (`node.outputValue`), so mirror targets hold the trimmed copy, not the rendered rows.
