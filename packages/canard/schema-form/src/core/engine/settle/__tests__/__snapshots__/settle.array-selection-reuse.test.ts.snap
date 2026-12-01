@@ -444,15 +444,15 @@ exports[`static array selection matches the full route > preserves tuple extras,
 exports[`static array selection matches the full route > recomputes a derived child when its existing source changes 1`] = `
 {
   "digest": {
-    "length": 10583,
-    "sha256": "30d85292522d29d9e0568fd64f97d2c6e548461f4858ca8ec40fbd1d6cae7bda",
+    "length": 10586,
+    "sha256": "595fc2a32684982627e5c4706e3cd683455aa4a74641691ca2647bcc880885f5",
   },
   "probes": {
     "counts": {
       "history": 2,
       "reference": 2,
     },
-    "final": "{"result":"[undefined]","delivered":[{"path":"","event":{"type":8196,"payload":{"4":{"previous":{"value":[{"source":2,"doubled":4},{"source":3,"doubled":6}],"ou… (5324 characters)",
+    "final": "{"result":"[undefined]","delivered":[{"path":"","event":{"type":8196,"payload":{"4":{"previous":{"value":[{"source":2,"doubled":4},{"source":3,"doubled":6}],"ou… (5327 characters)",
     "first": {
       "reference": "{"compared":3,"outside":"[undefined]"}",
     },
@@ -1435,15 +1435,15 @@ exports[`static array selection matches the full route > retains full selection 
 exports[`static array selection matches the full route > reuses a non-root array without changing ancestor deliveries 1`] = `
 {
   "digest": {
-    "length": 7767,
-    "sha256": "5f715bc0134f632fe397b8006529a8c27572802968e878042cca13fda8cf7013",
+    "length": 7773,
+    "sha256": "4b2342fcab1fb9c88b40d10a3116153c1edc7e9a0d8c7fa10b5bee27da148c8c",
   },
   "probes": {
     "counts": {
       "history": 2,
       "reference": 2,
     },
-    "final": "{"result":3,"delivered":[{"path":"","event":{"type":4,"payload":{"4":{"previous":{"value":{"rows":[1,2,3],"sibling":"same"},"outputValue":{"rows":[1,2,3],"sibli… (3534 characters)",
+    "final": "{"result":3,"delivered":[{"path":"","event":{"type":8196,"payload":{"4":{"previous":{"value":{"rows":[1,2,3],"sibling":"same"},"outputValue":{"rows":[1,2,3],"si… (3537 characters)",
     "first": {
       "reference": "{"compared":3,"outside":"[undefined]"}",
     },

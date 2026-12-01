@@ -44,7 +44,10 @@ describe('clear empties the host by host prefix with positional detached reads',
       });
     dispatchClear(host);
     expect(delivered).toEqual([
-      ['', FieldNodeEventType.UpdateValue],
+      [
+        '',
+        FieldNodeEventType.UpdateValue | FieldNodeEventType.RequestRefresh,
+      ],
       [
         '/list',
         FieldNodeEventType.UpdateValue |

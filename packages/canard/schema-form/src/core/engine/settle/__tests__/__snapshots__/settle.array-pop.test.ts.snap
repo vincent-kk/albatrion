@@ -79,8 +79,8 @@ exports[`static pop through the truncation path matches the general path > pops 
 exports[`static pop through the truncation path matches the general path > pops a non-root array until its output value is omitted, then pops it as a no-op 1`] = `
 {
   "digest": {
-    "length": 8170,
-    "sha256": "796d988428ba4c9ee8586487f39ab7947372eb0f8436f2da25238c5c4ffab392",
+    "length": 8176,
+    "sha256": "02b374ebda50f70f82fda048a5f672f73172519a04584e1e7767df3e4ac286e0",
   },
   "probes": {
     "counts": {

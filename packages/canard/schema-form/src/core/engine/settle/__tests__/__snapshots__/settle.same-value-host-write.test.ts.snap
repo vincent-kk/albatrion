@@ -3,15 +3,15 @@
 exports[`whole and merge writes that repeat or change values of a host or the root > changes every key of an object host, nested object and array included 1`] = `
 {
   "digest": {
-    "length": 4275,
-    "sha256": "261b5979703cb014f109a4671d90a4c0d8c47c2122c3aa39f4fee8661ec9d452",
+    "length": 4284,
+    "sha256": "50816347af572cf74f7886e8ee16cc0b17c1282f06ffa02d45d998505815fafc",
   },
   "probes": {
     "counts": {
       "history": 1,
       "reference": 2,
     },
-    "final": "{"result":"[undefined]","delivered":[{"path":"","event":{"type":4,"payload":{"4":{"previous":{"value":{"h":{"a":1,"b":"b","c":true,"d":null,"n":{"x":1,"y":"y"},… (4210 characters)",
+    "final": "{"result":"[undefined]","delivered":[{"path":"","event":{"type":8196,"payload":{"4":{"previous":{"value":{"h":{"a":1,"b":"b","c":true,"d":null,"n":{"x":1,"y":"y… (4219 characters)",
     "first": {
       "reference": "{"compared":2,"outside":"[undefined]"}",
     },
@@ -111,7 +111,7 @@ exports[`whole and merge writes that repeat or change values of a host or the ro
                 },
               },
             },
-            "type": 4,
+            "type": 8196,
           },
           "path": "",
         },
@@ -190,7 +190,7 @@ exports[`whole and merge writes that repeat or change values of a host or the ro
                 },
               },
             },
-            "type": 4,
+            "type": 8196,
           },
           "path": "/h",
         },
@@ -354,15 +354,15 @@ exports[`whole and merge writes that repeat or change values of a host or the ro
 exports[`whole and merge writes that repeat or change values of a host or the root > falls back on a merge that adds or clears a key 1`] = `
 {
   "digest": {
-    "length": 5476,
-    "sha256": "60578410b4f6c9897b2cfbc597a8f17a0aa2cceb0c4e27269a12782fe33c4879",
+    "length": 5488,
+    "sha256": "c65c1c23d1335b2d8f735c913a192fba7c2450fa434a36f10c0fecb524e35199",
   },
   "probes": {
     "counts": {
       "history": 2,
       "reference": 2,
     },
-    "final": "{"result":"[undefined]","delivered":[{"path":"","event":{"type":4,"payload":{"4":{"previous":{"value":{"h":{"b":"b","c":true,"d":null,"n":{"x":1,"y":"y"},"list"… (2689 characters)",
+    "final": "{"result":"[undefined]","delivered":[{"path":"","event":{"type":8196,"payload":{"4":{"previous":{"value":{"h":{"b":"b","c":true,"d":null,"n":{"x":1,"y":"y"},"li… (2695 characters)",
     "first": {
       "reference": "{"compared":3,"outside":"[undefined]"}",
     },
@@ -408,7 +408,7 @@ exports[`whole and merge writes that repeat or change values of a host or the ro
                 },
               },
             },
-            "type": 4,
+            "type": 8196,
           },
           "path": "",
         },
@@ -853,7 +853,7 @@ exports[`whole and merge writes that repeat or change values of a host or the ro
                 },
               },
             },
-            "type": 4,
+            "type": 8196,
           },
           "path": "",
         },
@@ -888,7 +888,7 @@ exports[`whole and merge writes that repeat or change values of a host or the ro
                 },
               },
             },
-            "type": 4,
+            "type": 8196,
           },
           "path": "/h",
         },
@@ -1019,8 +1019,8 @@ exports[`whole and merge writes that repeat or change values of a host or the ro
 exports[`whole and merge writes that repeat or change values of a host or the root > merges one key, a nested key and the same value 1`] = `
 {
   "digest": {
-    "length": 7400,
-    "sha256": "67daa575c593d742f925c443d2aad61ec75b521a01f9d10fa0155d972d985407",
+    "length": 7415,
+    "sha256": "d43bca7ecb10d40aee8b087d81dac4ea9ec4dbea9f168b21e7bafdf8f72562a2",
   },
   "probes": {
     "counts": {
@@ -1135,7 +1135,7 @@ exports[`whole and merge writes that repeat or change values of a host or the ro
                 },
               },
             },
-            "type": 4,
+            "type": 8196,
           },
           "path": "",
         },
@@ -1242,7 +1242,7 @@ exports[`whole and merge writes that repeat or change values of a host or the ro
                 },
               },
             },
-            "type": 4,
+            "type": 8196,
           },
           "path": "",
         },
@@ -1384,15 +1384,15 @@ exports[`whole and merge writes that repeat or change values of a host or the ro
 exports[`whole and merge writes that repeat or change values of a host or the root > writes an array of objects of the same length with one nested change and a hole 1`] = `
 {
   "digest": {
-    "length": 6436,
-    "sha256": "c39d75f0b85e3bd929553aa2848d61c86d7b463392d9bda87c15ff846f31d56e",
+    "length": 6442,
+    "sha256": "1a641164aed368ed0070f9f75c8cfabf5b0249516afaf7cb4aae15f32a6fab4c",
   },
   "probes": {
     "counts": {
       "history": 3,
       "reference": 2,
     },
-    "final": "{"result":"[undefined]","delivered":[{"path":"","event":{"type":8196,"payload":{"4":{"previous":{"value":[{"v":0,"w":"0"},{"v":10,"w":"1"},{"v":2,"w":"2"},{"v":… (2641 characters)",
+    "final": "{"result":"[undefined]","delivered":[{"path":"","event":{"type":8196,"payload":{"4":{"previous":{"value":[{"v":0,"w":"0"},{"v":10,"w":"1"},{"v":2,"w":"2"},{"v":… (2644 characters)",
     "first": {
       "reference": "{"compared":4,"outside":"[undefined]"}",
     },
@@ -1403,15 +1403,15 @@ exports[`whole and merge writes that repeat or change values of a host or the ro
 exports[`whole and merge writes that repeat or change values of a host or the root > writes an array of the same length: same reference, one item, every item, then other lengths 1`] = `
 {
   "digest": {
-    "length": 13719,
-    "sha256": "02f83596667ce53dd3af24c06339040738495961126042e3c646bbbe0e310e7b",
+    "length": 13743,
+    "sha256": "e7a2575d099457c01a9222c48d2a730b599d9773304f220dea5d43d6b8749067",
   },
   "probes": {
     "counts": {
       "history": 5,
       "reference": 2,
     },
-    "final": "{"result":"[undefined]","delivered":[{"path":"","event":{"type":4,"payload":{"4":{"previous":{"value":{"h":{"a":1,"b":"b","c":true,"d":null,"n":{"x":1,"y":"y"},… (3192 characters)",
+    "final": "{"result":"[undefined]","delivered":[{"path":"","event":{"type":8196,"payload":{"4":{"previous":{"value":{"h":{"a":1,"b":"b","c":true,"d":null,"n":{"x":1,"y":"y… (3198 characters)",
     "first": {
       "reference": "{"compared":6,"outside":"[undefined]"}",
     },
@@ -1511,7 +1511,7 @@ exports[`whole and merge writes that repeat or change values of a host or the ro
                 },
               },
             },
-            "type": 4,
+            "type": 8196,
           },
           "path": "",
         },

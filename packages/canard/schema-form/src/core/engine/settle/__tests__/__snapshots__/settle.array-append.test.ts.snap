@@ -461,8 +461,8 @@ exports[`static push through the append path matches the general path > appends 
 exports[`static push through the append path matches the general path > appends to a non-root array without changing its sibling 1`] = `
 {
   "digest": {
-    "length": 9123,
-    "sha256": "77e4b01360cacc358ce46b2e0ea01f60a0aedd84123054ad074aed5114e69197",
+    "length": 9129,
+    "sha256": "4f74a9ec2749a4ea450021169db36629633894fbef8db9c5e8955a49a0bdca65",
   },
   "probes": {
     "counts": {

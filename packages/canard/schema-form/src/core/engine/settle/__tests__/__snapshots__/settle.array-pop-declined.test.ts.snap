@@ -79,8 +79,8 @@ exports[`pop admission declines and the general path settles > a selection-time 
 exports[`pop admission declines and the general path settles > an array inside a anyOf branch schema 1`] = `
 {
   "digest": {
-    "length": 6018,
-    "sha256": "7876cfa970ef1c5ae446a755a5e90cee8c6d83037b5f4bc8b2d011db8daae407",
+    "length": 6024,
+    "sha256": "828db879861791382c666e2e00ea11a6c03d7447905b9863dacfbf483251a304",
   },
   "probes": {
     "counts": {
@@ -98,8 +98,8 @@ exports[`pop admission declines and the general path settles > an array inside a
 exports[`pop admission declines and the general path settles > an array inside a if then branch schema 1`] = `
 {
   "digest": {
-    "length": 6219,
-    "sha256": "883606f845d83d2d40d9a4fda41d7c55f0537a36abac33c84ef10c1294257c0d",
+    "length": 6225,
+    "sha256": "c78ff0f66e4dae234ed1b16c9a4dea5eff39c3d049d974e28af1042449b309ec",
   },
   "probes": {
     "counts": {
@@ -117,8 +117,8 @@ exports[`pop admission declines and the general path settles > an array inside a
 exports[`pop admission declines and the general path settles > an array inside a oneOf branch schema 1`] = `
 {
   "digest": {
-    "length": 7389,
-    "sha256": "13a6ad9f9eaeee7dff3fd7e3884551a77f886429b40b48d9e71c82e563fe7854",
+    "length": 7395,
+    "sha256": "7eb822a98f1a176f5ea271333f60b55b340390876c1ed27ac497e63a4f0f204b",
   },
   "probes": {
     "counts": {

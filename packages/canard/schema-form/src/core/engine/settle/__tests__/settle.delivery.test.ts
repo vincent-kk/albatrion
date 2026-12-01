@@ -181,7 +181,7 @@ describe('settlement delivery ledger', () => {
     ).toEqual({ source: FieldNodeWriteKind.Automatic });
   });
 
-  it('EVENT-039 and EVENT-071 refresh every loaded node and only changed non-load descendants', () => {
+  it('EVENT-039 and EVENT-071 refresh every loaded node and only changed fields on a whole write', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -218,7 +218,7 @@ describe('settlement delivery ledger', () => {
     ).toBe(0);
     expect(
       (root.__pendingDelivery__?.type ?? 0) & FieldNodeEventType.RequestRefresh,
-    ).toBe(0);
+    ).toBe(FieldNodeEventType.RequestRefresh);
   });
 
   it('EVENT-071 and SETTLE-049 refresh an injection target outside the loaded subtree', () => {
@@ -291,7 +291,7 @@ describe('settlement delivery ledger', () => {
     ).toBe(targetRevision + 1);
     expect(instance.source).toBe('A');
     expect(instance.__revisionLedger__[FieldNodeEventType.RequestRefresh]).toBe(
-      sourceRevision + 1,
+      sourceRevision,
     );
     expect(rightTarget.source).toBe('manual-right');
     expect(

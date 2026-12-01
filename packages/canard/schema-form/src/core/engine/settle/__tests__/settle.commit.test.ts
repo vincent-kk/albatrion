@@ -288,7 +288,7 @@ describe('settle commit', () => {
     });
   });
 
-  it('EVENT-071 records changed descendants outside the caller target', () => {
+  it('EVENT-071 refreshes the root and changed descendants of a whole write', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -309,7 +309,7 @@ describe('settle commit', () => {
       FieldNodeWriteKind.CallerReplace,
       WriteOption.Overwrite,
     );
-    expect(refreshedPaths()).toEqual(['/a']);
+    expect(refreshedPaths()).toEqual(['', '/a']);
     expect(root.runtime.commitNumber).toBe(2);
     const revision = root.__childrenByName__!.a.__revisionLedger__;
     const refreshedAgain = observeRefreshPaths(root);
@@ -343,7 +343,7 @@ describe('settle commit', () => {
       FieldNodeWriteKind.CallerReplace,
       WriteOption.Overwrite,
     );
-    expect(refreshedByCaller()).toEqual(['/a']);
+    expect(refreshedByCaller()).toEqual(['', '/a']);
     const refreshedByInput = observeRefreshPaths(root);
     writeSettlementFixture(
       root.__childrenByName__!.a,
@@ -351,7 +351,7 @@ describe('settle commit', () => {
       FieldNodeWriteKind.Input,
       WriteOption.Overwrite,
     );
-    expect(refreshedByInput()).toHaveLength(0);
+    expect(refreshedByInput()).toEqual(['']);
   });
 
   it('WRITE-087 memoizes frozen inactive values after a gate leaves', () => {
