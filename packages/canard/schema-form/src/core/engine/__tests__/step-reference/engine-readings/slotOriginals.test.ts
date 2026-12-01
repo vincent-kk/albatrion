@@ -61,6 +61,10 @@ it.each(slotOriginals)('$title', ({ schema, initial, steps }) => {
     if (!('twin' in member)) return;
     const twin = fresh.get(member);
     if (!twin) throw new Error('Expected a fresh load');
+    if ('value' in member) {
+      expect.soft(root.find(member.path)?.value).toEqual(member.value);
+      expect.soft(twin.find(member.path)?.value).toEqual(member.value);
+    }
     for (const path of member.members ?? [member.path]) {
       try {
         expectResetScope(root, twin, path);

@@ -4,6 +4,8 @@ import type { ArrayEdit, Schema, Settlement, Write } from '../types';
 type ScopedReset = Extract<Settlement, { kind: 'reset' }> & {
   /** Full input with the surrounding state and the expected original in scope. */
   twin: unknown;
+  /** Literal reading required at the reset address in both loads. */
+  value?: unknown;
   /** Constituent scopes to compare when the addressed node is virtual. */
   members?: readonly string[];
 };
@@ -90,6 +92,26 @@ const provisional = alternatives(list, text);
 
 /** Shared histories let the reference and engine face the same inputs and original data. */
 export const slotOriginals: readonly SlotHistory[] = [
+  ...[undefined, { derived: '9' }].map((controls): SlotHistory => ({
+    title: controls
+      ? 'uses the selected default ahead of the formula on a rejected original'
+      : 'uses the selected default on resetting a rejected original',
+    schema: {
+      type: 'object',
+      properties: { k: text },
+      controls: { discriminator: 'k' },
+      oneOf: [
+        { properties: { k: { const: 'a' }, v: text } },
+        { properties: { k: { const: 'b' }, v: { ...number, controls } } },
+      ],
+    },
+    initial: { k: 'a', v: 'abc' },
+    steps: [
+      { path: '/k', value: 'b' },
+      { path: '/v', value: 12, reading: { path: '/v', value: 12 } },
+      { kind: 'reset', path: '/v', twin: { k: 'b', v: 'abc' }, value: 7 },
+    ],
+  })),
   {
     title: 'loads a named original in both directions and at the root',
     schema: namedSlotSchema,

@@ -23,6 +23,10 @@ it.each(slotOriginals)('$title', ({ schema, initial, steps }) => {
         value: member.twin,
       });
       expect.soft(twin.error).toBeUndefined();
+      if ('value' in member) {
+        expect.soft(twin.readings.get(member.path)?.value).toEqual(member.value);
+        expect.soft(result.readings.get(member.path)?.value).toEqual(member.value);
+      }
       for (const path of member.members ?? [member.path]) {
         const actual = result.readings.get(path);
         const expected = twin.readings.get(path);
