@@ -15,8 +15,7 @@ import type { OracleCase } from './fixtures/types';
  * The gate binding oracle: after the load and after every step, a generated form reads as a
  * fresh form loaded with its stored sources. A one-direction mismatch is a failure of the property;
  * a cyclic form must still settle or throw the budget error, and its mismatches are recorded apart.
- * A fresh load receives null for an empty string position that emitted null. The oracle checks
- * that position's fresh value separately while comparing its output and selected schema.
+ * A fresh load receives the raw terminal source even when the output uses a placeholder.
  */
 
 /** Last seed of the full range. */

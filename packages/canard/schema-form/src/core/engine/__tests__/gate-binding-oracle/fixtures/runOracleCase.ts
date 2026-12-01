@@ -37,7 +37,7 @@ export const runOracleCase = (
     result.thrown.push(
       ...fresh.thrownErrors.map((error) => `${step} fresh ${error}`),
     );
-    const expected = observeOracleNodes(run.root, true);
+    const expected = observeOracleNodes(run.root);
     const actual = observeOracleNodes(fresh.root);
     const live = differingLines(expected, actual);
     const freshOnly = differingLines(actual, expected);

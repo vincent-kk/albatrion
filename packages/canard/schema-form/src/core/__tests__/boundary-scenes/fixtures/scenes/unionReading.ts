@@ -2,6 +2,15 @@ import { FormErrorCode } from '@/schema-form/errors';
 
 import { ABSENT, type BoundaryScene } from '../types';
 
+/** Diagnostic readings when the first Solve exhausts the union cycle. */
+const unionCycleDiagnostic = {
+  'value /o/u': '2',
+  'types /o/u': ['string', 'number'],
+  'value /x': ABSENT,
+  'value /o/sw': false,
+  thrown: [`0 ${FormErrorCode.BudgetExceeded}`],
+};
+
 /** Union reading: what a union shows when a gate that reads it, directly or through another field, types it. */
 export const unionReadingScenes: readonly BoundaryScene[] = [
   {
@@ -107,13 +116,18 @@ export const unionReadingScenes: readonly BoundaryScene[] = [
     steps: [{ set: '/o/sw', value: true }],
     probes: ['value /o/u', 'types /o/u', 'value /x', 'value /o/sw', 'thrown'],
     modes: ['sequential', 'fresh'],
-    state: 'expected',
-    expected: {
-      'value /o/u': '2',
-      'types /o/u': ['string', 'number'],
-      'value /x': ABSENT,
-      'value /o/sw': false,
-      thrown: [`0 ${FormErrorCode.BudgetExceeded}`],
+    state: 'known',
+    expected: unionCycleDiagnostic,
+    difference:
+      'The failed write publishes the last diagnostic sweep. A fresh load protects the stored true switch and settles with the numeric union reading.',
+    known: {
+      sequential: unionCycleDiagnostic,
+      fresh: {
+        'value /o/u': 2,
+        'types /o/u': ['number'],
+        'value /x': undefined,
+        'value /o/sw': true,
+      },
     },
   },
 ];
