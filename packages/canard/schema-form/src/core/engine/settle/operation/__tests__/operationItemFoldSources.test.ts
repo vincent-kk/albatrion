@@ -269,6 +269,80 @@ it('keeps a rejected handler return from supplying an entering item', () =>
     },
   ));
 
+it.each([true, false])(
+  'restores the caller source when reactions open and close a replacement (initially open=%s)',
+  (open) =>
+    compareHistory(
+      { open, numeric: false, phase: 0, list: ['A'] },
+      [
+        ['open', false],
+        ['root', { open: false, numeric: false, phase: 1 }],
+      ],
+      {
+        ...hiddenFolds,
+        properties: {
+          ...hiddenFolds.properties,
+          phase: {
+            type: 'number',
+            controls: {
+              injectTo: (value: unknown) => {
+                if (value === 1)
+                  return { '/open': true, '/numeric': true, '/phase': 2 };
+                if (value === 2) return { '/open': false };
+                return undefined;
+              },
+            },
+          },
+        },
+      },
+    ),
+);
+
+/** An always-active list whose positions hold strings unless `numeric` selects numbers. */
+const resettableList = {
+  type: 'object',
+  properties: {
+    numeric: { type: 'boolean' },
+    list: {
+      type: 'array',
+      allOf: [
+        { controls: { active: '!../numeric' }, items: { type: 'string' } },
+        { controls: { active: '../numeric' }, items: { type: 'number' } },
+      ],
+    },
+  },
+};
+
+it.each([
+  ['string', []],
+  ['string', ['list']],
+  ['string', ['list', 0]],
+  ['number', []],
+  ['number', ['list']],
+  ['number', ['list', 0]],
+] as const)(
+  'loads the original with the %s item selected at reset scope %j',
+  (kind, scope) => {
+    const list = resettableList.properties.list;
+    for (const allOf of [list.allOf, [...list.allOf].reverse()])
+      compareHistory(
+        { numeric: true, list: [5] },
+        [
+          ['numeric', false],
+          ['item', 0, 'x'],
+          ...(kind === 'number' ? [['numeric', true] as const] : []),
+          ['reset', scope],
+          ['numeric', true],
+          ['numeric', false],
+        ],
+        {
+          ...resettableList,
+          properties: { ...resettableList.properties, list: { ...list, allOf } },
+        },
+      );
+  },
+);
+
 it('detects a duplicate source at an aligned position', () => {
   const state = createSettlementState(blueprint(hiddenFolds), {
     disableAutomaticWrites: false,
