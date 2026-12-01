@@ -160,7 +160,8 @@ export function project(fields: Field[], effects: Effects): Projection {
             types,
             order,
             schemaPath: typeSchemaPath,
-            hasDeclaredType: schema !== undefined && hasOwnProperty(schema, 'type'),
+            hasDeclaredType:
+              schema !== undefined && hasOwnProperty(schema, 'type'),
           };
           const contributions = typeContributions.get(instance);
           if (contributions) contributions.push(contribution);
@@ -311,7 +312,7 @@ export function project(fields: Field[], effects: Effects): Projection {
     const emptyArray =
       types.includes('array') &&
       types.every((type) => type === 'array' || type === 'null');
-    const held = keptSource(field.slot, false, kind);
+    const held = keptSource(field.slot, isTerminal, kind);
     const base = inherited ? inherited.value : held;
     projection.base.set(id, base);
     const derived = isLive ? projection.computed.get(id) : undefined;
