@@ -7,6 +7,7 @@ import type {
 } from '../../../../record';
 import type { InstanceId } from '../../../types/address';
 import { SettlementRecord } from '../../../utils/modelState/SettlementRecord';
+import type { InputSourceBinding } from '../../types/inputScreen';
 import { readStoredSource } from '../readings/readStoredSource';
 import { sameInputEmission } from '../readings/sameInputEmission';
 import { collectTouchedInputFields } from './collectTouchedInputFields';
@@ -46,7 +47,10 @@ export function compareDeliveryEmissions<Self extends FieldNodeRecord<Self>>(
     if (emission.lifetime?.active !== false)
       last.set(emission.lifetime ?? emission.node, emission);
 
-  const candidates = new Map<InstanceId, FieldNodeInputEmission<Self>[]>();
+  const candidates = new Map<
+    InstanceId,
+    { field: InputSourceBinding; emissions: FieldNodeInputEmission<Self>[] }
+  >();
   for (const [key, emission] of last) {
     const instance = instances.get(emission.node);
     const field =
@@ -63,8 +67,8 @@ export function compareDeliveryEmissions<Self extends FieldNodeRecord<Self>>(
       continue;
     }
     const sharing = candidates.get(instance);
-    if (sharing) sharing.push(emission);
-    else candidates.set(instance, [emission]);
+    if (sharing) sharing.emissions.push(emission);
+    else candidates.set(instance, { field, emissions: [emission] });
   }
 
   if (!candidates.size) {
@@ -72,10 +76,15 @@ export function compareDeliveryEmissions<Self extends FieldNodeRecord<Self>>(
     return undefined;
   }
   const touched =
-    members && collectTouchedInputFields(state, members, candidates.keys());
+    members &&
+    collectTouchedInputFields(
+      state,
+      published.fields,
+      members,
+      candidates.keys(),
+    );
   const refresh = new Map<Self, boolean>();
-  for (const [instance, emissions] of candidates) {
-    const field = published.fields.get(instance)!;
+  for (const [instance, { field, emissions }] of candidates) {
     const wasTouched = touched?.has(instance) === true;
     const stored =
       wasTouched ||
@@ -84,7 +93,12 @@ export function compareDeliveryEmissions<Self extends FieldNodeRecord<Self>>(
           heldInputEmissions?.get(emission.lifetime ?? emission.node) !==
           emission,
       )
-        ? readStoredSource(state.blueprint, state.sources, published, field)
+        ? readStoredSource(
+            state.blueprint,
+            state.sources,
+            published.fields,
+            field,
+          )
         : undefined;
     for (const emission of emissions) {
       const { node, value, lifetime } = emission;

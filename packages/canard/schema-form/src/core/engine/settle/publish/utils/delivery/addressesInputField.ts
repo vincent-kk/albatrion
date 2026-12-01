@@ -1,7 +1,7 @@
 import { joinPointer } from '@/schema-form/helpers/jsonPointer';
 
 import type { Blueprint } from '../../../../blueprint';
-import type { FieldReading } from '../../../types/solvedState';
+import type { InputSourceBinding } from '../../types/inputScreen';
 
 /**
  * Decide whether an explicit write covers a field, using the member's addresses.
@@ -12,7 +12,7 @@ import type { FieldReading } from '../../../types/solvedState';
  */
 export function addressesInputField(
   blueprint: Blueprint,
-  field: FieldReading,
+  field: InputSourceBinding,
   writes: ReadonlyMap<string, boolean> | undefined,
 ): boolean {
   if (!writes?.size) return false;

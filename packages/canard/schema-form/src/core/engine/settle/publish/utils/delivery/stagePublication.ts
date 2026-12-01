@@ -1,8 +1,6 @@
 import type { FieldNodeRecord, Publication } from '../../../../record';
-import {
-  type InputScreenMember,
-  inputScreenMembers,
-} from './inputScreenMembers';
+import type { InputScreenMember } from '../../types/inputScreen';
+import { inputScreenMembers } from './inputScreenMembers';
 import { publishOperationDiagnostics } from './publishOperationDiagnostics';
 import { queuePublishedDelivery } from './queuePublishedDelivery';
 

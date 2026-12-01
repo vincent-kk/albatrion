@@ -1,52 +1,66 @@
 import type { InstanceId } from '../../../types/address';
 import type { SettlementState } from '../../../types/settlementState';
-import { sameModelValue } from '../../../utils/readings/sameModelValue';
 import { StoreOverlay } from '../../../utils/sources/StoreOverlay';
+import type {
+  InputScreenMember,
+  InputSourceBinding,
+} from '../../types/inputScreen';
 import { readStoredSource } from '../readings/readStoredSource';
 import { sameInputEmission } from '../readings/sameInputEmission';
 import { addressesInputField } from './addressesInputField';
-import type { InputScreenMember } from './inputScreenMembers';
 
 /**
  * Follow the candidates through each member's positions and installed values.
  * @param state - Final source installation, used as the base for inverse member edits.
+ * @param finalFields - Final field bindings for the same checkpoint.
  * @param members - Completed members in caller order.
  * @param candidates - Surviving input lifetimes with an emission to examine.
  * @returns Candidates touched by an explicit address or a changed reading.
  */
 export function collectTouchedInputFields(
   state: SettlementState,
+  finalFields: ReadonlyMap<InstanceId, InputSourceBinding>,
   members: readonly InputScreenMember[],
   candidates: Iterable<InstanceId>,
 ): ReadonlySet<InstanceId> {
   const pending = new Set(candidates);
   const touched = new Set<InstanceId>();
   const sources = new StoreOverlay(state.sources);
+  const fields = new StoreOverlay(finalFields);
   for (let index = members.length - 1; index >= 0 && pending.size; index--) {
-    const { previous, published, effects } = members[index];
-    const before = new StoreOverlay(sources);
-    for (const [slot, source] of effects.previousSources ?? [])
-      before.set(slot, source);
+    const { previousFields, previousSources, changedValues, addressedWrites } =
+      members[index];
+    const earlierSources = new StoreOverlay(sources);
+    const earlierFields = new StoreOverlay(fields);
+    for (const [slot, source] of previousSources ?? [])
+      earlierSources.set(slot, source);
+    for (const [instance, binding] of previousFields)
+      earlierFields.set(instance, binding);
     for (const instance of pending) {
-      const end = published.fields.get(instance);
+      const end = fields.get(instance);
       if (!end) continue;
-      const start = previous.fields.get(instance);
+      const start = earlierFields.get(instance);
       if (
         !start ||
-        addressesInputField(state.blueprint, end, effects.addressedWrites) ||
-        !sameModelValue(start.value, end.value) ||
-        (effects.previousSources?.size &&
+        changedValues.has(instance) ||
+        addressesInputField(state.blueprint, end, addressedWrites) ||
+        ((previousSources?.size || previousFields.size) &&
           !sameInputEmission(
-            readStoredSource(state.blueprint, before, previous, start),
-            readStoredSource(state.blueprint, sources, published, end),
+            readStoredSource(
+              state.blueprint,
+              earlierSources,
+              earlierFields,
+              start,
+            ),
+            readStoredSource(state.blueprint, sources, fields, end),
           ))
       ) {
         pending.delete(instance);
         touched.add(instance);
       }
     }
-    for (const [slot, source] of effects.previousSources ?? [])
-      sources.set(slot, source);
+    earlierSources.flush((slot, source) => sources.set(slot, source));
+    earlierFields.flush((instance, field) => fields.set(instance, field));
   }
   return touched;
 }

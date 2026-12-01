@@ -16,6 +16,7 @@ import { publishInactiveRecords } from '../record/publishInactiveRecords';
 import { publishRecordReadings } from '../record/publishRecordReadings';
 import { publishArrayValidationMoves } from '../validation/publishArrayValidationMoves';
 import { reportActiveGatedBranches } from '../warnings/reportActiveGatedBranches';
+import { captureInputScreenMember } from './captureInputScreenMember';
 import { createRecordDelivery } from './createRecordDelivery';
 import { markAutomaticSources } from './markAutomaticSources';
 import { publishSettlementEvents } from './publishSettlementEvents';
@@ -51,17 +52,23 @@ export function publishRecordOutcome<Self extends FieldNodeRecord<Self>>(
   const effects = outcome.memberEffects;
   if (kind === FieldNodeWriteKind.Input && effects?.emission)
     recordInputEmission(node, effects.emission.value, lifetime);
-  const screen = effects && { previous, published: outcome.published, effects };
   if (outcome.published === previous && !outcome.reports.length) {
     const observesInput =
-      screen &&
-      (screen.effects.addressedWrites?.size || screen.effects.previousSources?.size) &&
-      (runtime.batchDepth || runtime.heldInputEmissions?.size || runtime.inputEmissions?.length);
+      effects &&
+      (effects.addressedWrites?.size || effects.previousSources?.size) &&
+      (runtime.batchDepth ||
+        runtime.heldInputEmissions?.size ||
+        runtime.inputEmissions?.length);
     if (
       observesInput ||
       (runtime.diagnostics.status === 'degraded' && !runtime.pendingPublication)
     )
-      stagePublication(createRecordDelivery(node, kind), observesInput ? screen : undefined);
+      stagePublication(
+        createRecordDelivery(node, kind),
+        observesInput
+          ? captureInputScreenMember(previous, outcome.published, effects)
+          : undefined,
+      );
     else if (!runtime.batchDepth) publishSettlementEvents(node.rootNode);
     return;
   }
@@ -122,8 +129,8 @@ export function publishRecordOutcome<Self extends FieldNodeRecord<Self>>(
   reportActiveGatedBranches(delivery, readings);
   stagePublication(
     delivery,
-    runtime.batchDepth || runtime.heldInputEmissions?.size || runtime.inputEmissions?.length
-      ? screen
+    effects && (runtime.batchDepth || runtime.heldInputEmissions?.size || runtime.inputEmissions?.length)
+      ? captureInputScreenMember(previous, outcome.published, effects)
       : undefined,
   );
   throwUnclaimedOperationFailures(delivery);
