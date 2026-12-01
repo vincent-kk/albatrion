@@ -5,6 +5,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 
 import {
   type FieldInputProps,
+  FieldNodeEventType,
   Form,
   type FormHandle,
   type JSONSchema,
@@ -64,9 +65,11 @@ function mountProbe(
     />,
   );
   const node = ref.current!.findNode(path)!;
-  const input = view.getByRole<HTMLInputElement>('textbox', {
+  const input = view.getByRole('textbox', {
     name: 'Reading',
   });
+  if (!(input instanceof HTMLInputElement))
+    throw new Error('Missing probe input');
   input.focus();
   fireEvent.change(input, { target: { value: 'local text' } });
   const expectDelivery = () => {
@@ -80,25 +83,26 @@ function mountProbe(
 }
 
 it.each([
-  ['root branch array', listSchema, '', [], []],
+  ['root branch array', listSchema, '', [], [], 'ab'],
   [
     'nested branch array',
     { type: 'object', properties: { field: listSchema } },
     '/field',
     { field: [] },
     [],
+    'ab',
   ],
-  ['branch object', objectSchema, '', {}, {}],
-  ['absent number', { type: 'number' }, '', undefined, undefined],
+  ['branch object', objectSchema, '', {}, {}, 'ab'],
+  ['absent number', { type: 'number' }, '', undefined, undefined, 'x'],
 ] as const)(
   'delivers a misfit to a mounted %s whose reading stays the same',
-  (_name, schema, path, initial, reading) => {
+  (_name, schema, path, initial, reading, rejected) => {
     const { node, expectDelivery } = mountProbe(schema, initial, path);
     const previous = node.value;
     expect(previous).toEqual(reading);
     expect(node.isMisfit).toBe(false);
 
-    act(() => node.setValue('ab'));
+    act(() => node.setValue(rejected));
     expect(node.value).toBe(previous);
     expect(node.isMisfit).toBe(true);
     expectDelivery();
@@ -193,22 +197,71 @@ it.each([
       true,
     );
     const gate = root.find('/narrow')!;
-    expect([node.jsonSchema.type].flat()).toEqual(['number']);
+    expect(node.jsonSchema).toMatchObject({ type: ['number'] });
     expect(node.value).toBeUndefined();
     expect(node.isMisfit).toBe(true);
 
     act(() => gate.setValue(false));
-    expect([node.jsonSchema.type].flat()).toEqual(['number', 'string']);
+    expect(node.jsonSchema).toMatchObject({ type: ['number', 'string'] });
     expect(node.source).toEqual(source);
     expect(node.value).toBe(wideReading);
     expect(node.isMisfit).toBe(isWideMisfit);
     expectDelivery();
 
     act(() => gate.setValue(true));
-    expect([node.jsonSchema.type].flat()).toEqual(['number']);
+    expect(node.jsonSchema).toMatchObject({ type: ['number'] });
     expect(node.source).toEqual(source);
     expect(node.value).toBeUndefined();
     expect(node.isMisfit).toBe(true);
     expectDelivery();
   },
 );
+
+it('delivers a gate-driven misfit change for an absent array item reading', () => {
+  const { root, node, expectDelivery } = mountProbe(
+    {
+      type: 'object',
+      properties: {
+        narrow: { type: 'boolean' },
+        list: {
+          type: 'array',
+          items: {
+            type: ['number', 'object'],
+            allOf: [{ controls: { active: '#/narrow' }, type: 'number' }],
+          },
+        },
+      },
+    },
+    { narrow: false, list: [null] },
+    '/list/0',
+  );
+  const gate = root.find('/narrow')!;
+  const revision = () =>
+    node.revision(FieldNodeEventType.UpdateControlledProperties);
+  const before = revision();
+  expect([node.source, node.value, node.isMisfit]).toEqual([
+    null,
+    undefined,
+    true,
+  ]);
+
+  act(() => gate.setValue(true));
+  expect(root.find('/list/0')).toBe(node);
+  expect(node.jsonSchema).toMatchObject({ type: ['number'] });
+  expect([node.source, node.value, node.isMisfit]).toEqual([
+    null,
+    undefined,
+    false,
+  ]);
+  expect(revision()).toBe(before + 1);
+  expectDelivery();
+
+  act(() => gate.setValue(false));
+  expect([node.source, node.value, node.isMisfit]).toEqual([
+    null,
+    undefined,
+    true,
+  ]);
+  expect(revision()).toBe(before + 2);
+  expectDelivery();
+});

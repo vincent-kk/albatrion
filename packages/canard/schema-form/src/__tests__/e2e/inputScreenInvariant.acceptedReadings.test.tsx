@@ -172,3 +172,47 @@ it('keeps the native number editor focused through decimal and minus keystrokes'
     expect(document.activeElement).toBe(input);
   }
 });
+
+it('keeps a native number input on a whole write with the same reading and refreshes it when the reading changes', () => {
+  const ref = createRef<FormHandle>();
+  const view = render(
+    <Form
+      ref={ref}
+      jsonSchema={{ type: 'object', properties: { field: { type: 'number' } } }}
+      validationMode={ValidationMode.None}
+      onError={() => {}}
+    />,
+  );
+  const root = ref.current!.node!;
+  const field = ref.current!.findNode('/field')!;
+  const input = view.getByRole('spinbutton');
+  input.focus();
+
+  act(() => root.setValue({ field: 'invalid' }));
+  expect(root.find('/field')).toBe(field);
+  expect([field.source, field.value, field.isMisfit]).toEqual([
+    'invalid',
+    undefined,
+    true,
+  ]);
+  expect(view.getByRole('spinbutton')).toBe(input);
+  expect(document.activeElement).toBe(input);
+  expect(input).toHaveProperty('value', '');
+  expect(input.getAttribute('aria-invalid')).toBe('true');
+
+  fireEvent.change(input, { target: { value: '4' } });
+  expect(view.getByRole('spinbutton')).toBe(input);
+  expect(field.value).toBe(4);
+
+  act(() => root.setValue({ field: 'invalid' }));
+  expect(root.find('/field')).toBe(field);
+  expect([field.source, field.value, field.isMisfit]).toEqual([
+    'invalid',
+    undefined,
+    true,
+  ]);
+  const refreshed = view.getByRole('spinbutton');
+  expect(refreshed).not.toBe(input);
+  expect(refreshed).toHaveProperty('value', '');
+  expect(refreshed.getAttribute('aria-invalid')).toBe('true');
+});
