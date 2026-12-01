@@ -3,38 +3,53 @@ import { listFields } from '../listFields';
 import type { Reading, Slot, State, Template, Value } from '../types';
 import { alignArrayOrigins } from './alignArrayOrigins';
 
+/** Array membership and live identity before the checkpoint's writes. */
+interface PriorArray {
+  /** Installed extent, absent when the array has no stored membership. */
+  readonly count: number | undefined;
+  /** Last live identity, absent when the condition hid the retained array. */
+  readonly instance: number | undefined;
+}
+
 /**
- * Align the arrays resized at the selected checkpoint.
+ * Align array originals at the selected checkpoint, dropping destroyed membership.
  * @param template - Root schema used to enumerate storage occurrences.
  * @param data - Last whole-form load.
  * @param origins - Alignment after preparing the caller's input.
- * @param counts - Previous extent of each array, indexed by its storage identity.
+ * @param previousArrays - Previous membership and live identity by storage slot.
  * @param root - Selected sources.
  * @param readings - Live readings at the selected checkpoint.
- * @returns Alignment with origins only for the surviving positions of resized arrays.
+ * @returns Alignment with surviving originals for resized or replaced arrays.
  */
 export function resizeArrayOrigins(
   template: Template,
   data: Value,
   origins: NonNullable<State['arrayOrigins']>,
-  counts: ReadonlyMap<number, number>,
+  previousArrays: ReadonlyMap<number, PriorArray>,
   root: Slot,
   readings: ReadonlyMap<string, Reading>,
 ): Map<string, readonly Value[]> {
   const next = new Map(origins);
   for (const field of listFields(template, root)) {
     const { path, slot } = field;
+    if (!isArrayTemplate(field.template)) continue;
+    const previous = previousArrays.get(slot.id);
+    const count = slot.itemCount;
+    if (count === undefined && previous?.count === undefined) continue;
     const reading = readings.get(path);
-    const before = counts.get(slot.id) ?? 0;
-    const count = slot.itemCount ?? 0;
     if (
-      !isArrayTemplate(field.template) ||
-      !reading?.isLive ||
-      reading.instance !== slot.instance ||
-      count === before
+      count !== undefined &&
+      (!reading?.isLive || reading.instance !== slot.instance)
     )
       continue;
-    const positions = Array.from({ length: count }, (_, index) => index);
+    const startsOver =
+      previous !== undefined &&
+      (previous.count === undefined ||
+        (previous.instance !== undefined && previous.instance !== slot.instance));
+    if (count === previous?.count && !startsOver) continue;
+    const positions = Array.from({ length: count ?? 0 }, (_, index) =>
+      startsOver ? undefined : index,
+    );
     alignArrayOrigins(next, data, field, positions);
   }
   return next;

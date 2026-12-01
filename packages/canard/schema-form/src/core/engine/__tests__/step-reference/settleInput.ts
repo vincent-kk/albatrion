@@ -210,10 +210,18 @@ export function settleInput(
       itemIndex < parent.slot.itemCount
     )
       existingPositions.add(slot.id);
-  const snapshotCounts = new Map(
+  const previousArrays = new Map(
     work.fields
       .filter((field) => isArrayTemplate(field.template))
-      .map(({ slot }) => [slot.id, slot.itemCount ?? 0]),
+      .map(({ slot }) => [
+        slot.id,
+        {
+          count: slot.itemCount,
+          instance: startByInstance.get(slot.instance)?.isLive
+            ? slot.instance
+            : undefined,
+        },
+      ]),
   );
   let seen = startByInstance;
   const writeContext = {
@@ -370,7 +378,10 @@ export function settleInput(
           positions,
           edit.kind === 'remove' ? undefined : edit.value,
         );
-        snapshotCounts.set(array.slot.id, array.slot.itemCount ?? 0);
+        previousArrays.set(array.slot.id, {
+          count: array.slot.itemCount,
+          instance: array.slot.instance,
+        });
       }
       work.fields = listFields(template, sources);
     }
@@ -406,7 +417,7 @@ export function settleInput(
             template,
             loadSnapshot,
             arrayOrigins,
-            snapshotCounts,
+            previousArrays,
             callerSources,
             first.projection.readings,
           ),
@@ -439,7 +450,7 @@ export function settleInput(
           template,
           loadSnapshot,
           arrayOrigins,
-          snapshotCounts,
+          previousArrays,
           sources,
           first.projection.readings,
         ),
@@ -594,7 +605,7 @@ export function settleInput(
           template,
           loadSnapshot,
           arrayOrigins,
-          snapshotCounts,
+          previousArrays,
           sources,
           committed,
         ),
