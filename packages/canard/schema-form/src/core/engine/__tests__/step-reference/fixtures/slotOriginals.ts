@@ -316,6 +316,31 @@ export const slotOriginals: readonly SlotHistory[] = [
     ],
   },
   {
+    title: 'ends item slots when an ancestor departure replaces the array',
+    schema: {
+      type: 'object',
+      properties: {
+        on: { type: 'boolean' },
+        box: {
+          type: 'object',
+          controls: { active: '../on', inactiveValue: { arr: ['x'] } },
+          properties: { arr: list },
+        },
+      },
+    },
+    initial: { on: true, box: { arr: ['A'] } },
+    steps: [
+      { path: '/on', value: false },
+      { path: '/on', value: true, reading: { path: '/box/arr/0', value: 'x' } },
+      { path: '/box/arr/0', value: 'B' },
+      {
+        kind: 'reset',
+        path: '/box/arr/0',
+        twin: { on: true, box: { arr: [undefined] } },
+      },
+    ],
+  },
+  {
     title:
       'keeps item slots when a reaction reverses the selected type provisionally',
     schema: {
