@@ -3,6 +3,7 @@ import {
   FormWarningCode,
   SchemaFormError,
 } from '@/schema-form/errors';
+import { readFormattedPointerSegment } from '@/schema-form/helpers/jsonPointer';
 
 import type { FieldNodeRecord, SettlementFailureCause } from '../../../../record';
 import type { InstanceId } from '../../../types/address';
@@ -81,7 +82,7 @@ export function recordOperationReports<Self extends FieldNodeRecord<Self>>(
           declarations: participants,
           ...(failure.kind === 'loop' && {
             participants: participants.map(({ path, schemaPath }) => ({
-              kind: schemaPath.slice(schemaPath.lastIndexOf('/') + 1),
+              kind: readFormattedPointerSegment(schemaPath, -1) ?? '',
               path,
               schemaPath,
             })),
