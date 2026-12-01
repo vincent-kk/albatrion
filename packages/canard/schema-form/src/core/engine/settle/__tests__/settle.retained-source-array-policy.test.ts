@@ -84,7 +84,7 @@ it.each([
   },
 );
 
-it.each<{ item: JSONSchema; list: unknown[]; paths: string[] }>([
+it.each<{ item: JSONSchema; list: unknown[] }>([
   {
     item: {
       type: 'array',
@@ -94,7 +94,6 @@ it.each<{ item: JSONSchema; list: unknown[]; paths: string[] }>([
       ],
     },
     list: [['A']],
-    paths: ['/list', '/list/0', '/list/0/0'],
   },
   {
     item: {
@@ -111,9 +110,8 @@ it.each<{ item: JSONSchema; list: unknown[]; paths: string[] }>([
       ],
     },
     list: [{ x: 'A' }],
-    paths: ['/list', '/list/0/x'],
   },
-])('lists retained array descendants at $paths', ({ item, list, paths }) => {
+])('lists the whole inactive array with a nested $item.type', ({ item, list }) => {
   const { root } = createDispatchTree({
     type: 'object',
     properties: {
@@ -126,7 +124,7 @@ it.each<{ item: JSONSchema; list: unknown[]; paths: string[] }>([
   dispatchMount(root, { open: true, a: true, b: false, list });
   dispatchSetValue(getDispatchNode(root, 'open'), false);
 
-  expect(readFieldNodeInactiveValues(root).map(({ path }) => path)).toEqual(
-    paths,
-  );
+  expect(readFieldNodeInactiveValues(root)).toEqual([
+    { path: '/list', value: list },
+  ]);
 });
