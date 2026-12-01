@@ -40,7 +40,7 @@ it.each([false, true])(
       await form.toggle('/open');
       expect(form.exists('/list/1/keep')).toBe(false);
       expect(form.handle.node!.inactiveValues).toEqual([
-        { path: '/list', value: [undefined, { keep: 'held' }] },
+        { path: '/list/1/keep', value: 'held' },
       ]);
       await form.toggle('/open');
       expect(form.node('/list')!.children).toHaveLength(2);
