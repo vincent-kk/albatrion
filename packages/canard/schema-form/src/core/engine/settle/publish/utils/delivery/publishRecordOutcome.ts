@@ -18,6 +18,7 @@ import { publishArrayValidationMoves } from '../validation/publishArrayValidatio
 import { reportActiveGatedBranches } from '../warnings/reportActiveGatedBranches';
 import { createRecordDelivery } from './createRecordDelivery';
 import { markAutomaticSources } from './markAutomaticSources';
+import { publishSettlementEvents } from './publishSettlementEvents';
 import { readTypeConflicts } from './readTypeConflicts';
 import { recordOperationReports } from './recordOperationReports';
 import { stagePublication } from './stagePublication';
@@ -46,36 +47,21 @@ export function publishRecordOutcome<Self extends FieldNodeRecord<Self>>(
 ): void {
   const runtime = node.rootNode.runtime;
   const effects = outcome.memberEffects;
-  if (
-    runtime.recordRelayWrite &&
-    input.kind !== 'context' &&
-    effects?.writtenPaths.size
-  ) {
-    const writtenPaths = effects.writtenPaths;
-    // A virtual target applies its write through its members' storage addresses.
-    runtime.recordRelayWrite(
-      node.blueprintNode.kind === 'virtual'
-        ? [node.path, ...writtenPaths]
-        : writtenPaths,
-    );
-  }
   if (kind === FieldNodeWriteKind.Input && effects?.emission)
     recordInputEmission(node, effects.emission.value);
   if (outcome.published === previous && !outcome.reports.length) {
-    if (!runtime.batchDepth) runtime.inputEmissions = undefined;
     if (
       runtime.diagnostics.status === 'degraded' &&
       !runtime.pendingPublication
     )
       stagePublication(createRecordDelivery(node, kind));
+    else if (!runtime.batchDepth) publishSettlementEvents(node.rootNode);
     return;
   }
   const delivery = createRecordDelivery(node, kind);
   if (kind === FieldNodeWriteKind.Load) delivery.loadScopes.add(node);
   if (outcome.checkpoint !== 'callerOnly' && (input.kind === 'reset' || (input.kind === 'load' && input.scope === 'formReset')))
     advanceLoadInteractionEpochs(node, input.kind === 'load', delivery);
-  if (input.kind === 'load' && outcome.published !== previous)
-    runtime.inputEmissions = undefined;
   const records = publishRecordReadings(
     state,
     previous,

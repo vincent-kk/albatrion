@@ -1,4 +1,5 @@
 import type { FieldNodeRecord, Publication } from '../../../../record';
+import { publishOperationDiagnostics } from './publishOperationDiagnostics';
 import { queuePublishedDelivery } from './queuePublishedDelivery';
 
 /**
@@ -10,6 +11,7 @@ export function stagePublication<Self extends FieldNodeRecord<Self>>(
 ): void {
   const runtime = member.root.runtime;
   if (!runtime.batchDepth) {
+    publishOperationDiagnostics(member);
     queuePublishedDelivery(member);
     return;
   }
