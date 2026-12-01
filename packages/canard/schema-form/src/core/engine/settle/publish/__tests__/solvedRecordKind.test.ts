@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 
+import { buildFieldNodeTree, mountFieldNode } from '../../../../surface';
 import type { DispatchTestNode } from '../../../__tests__/fixtures/createDispatchTree';
 import { createDispatchTree } from '../../../__tests__/fixtures/createDispatchTree';
 import type { BlueprintSchema } from '../../../blueprint';
@@ -173,4 +174,36 @@ it('preserves the kind of a typeless single declaration when using its solved sc
     schemaType: 'boolean',
   });
   expect(declaredKind(shared.__schema__.schema, true)).toEqual(original);
+});
+
+it('infers a terminal string kind from a single string enum declaration', () => {
+  expect(declaredKind({ enum: ['open', 'closed'] }, 'open')).toEqual({
+    type: 'string',
+    strategy: 'terminal',
+    schemaType: 'string',
+  });
+});
+
+it('infers the object kind from a single properties declaration and preserves renderer strategy', () => {
+  const properties = { label: { type: 'string' } } as const;
+  const jsonSchema = { type: 'object', properties } as const;
+  const value = { label: 'open' };
+  const branch = buildFieldNodeTree({ jsonSchema });
+  const terminal = buildFieldNodeTree({ jsonSchema, isTerminal: () => true });
+
+  mountFieldNode(branch, value);
+  mountFieldNode(terminal, value);
+
+  const branchKind = {
+    type: 'object',
+    strategy: 'branch',
+    schemaType: 'object',
+  };
+  expect(branch).toMatchObject(branchKind);
+  expect(terminal).toMatchObject({
+    ...branchKind,
+    strategy: 'terminal',
+  });
+  expect(terminal.jsonSchema).toEqual(branch.jsonSchema);
+  expect(declaredKind({ properties }, value)).toEqual(branchKind);
 });
