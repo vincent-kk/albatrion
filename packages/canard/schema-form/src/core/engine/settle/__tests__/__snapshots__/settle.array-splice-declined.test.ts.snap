@@ -38,25 +38,6 @@ exports[`splice admission declines and the general path settles > a detached arr
 }
 `;
 
-exports[`splice admission declines and the general path settles > a retained misfit and a wrong-kind host source 1`] = `
-{
-  "digest": {
-    "length": 10564,
-    "sha256": "62fc232fb86220944f140e5bdbfb13cd15f1d467572a4e2e22593c603d5031e5",
-  },
-  "probes": {
-    "counts": {
-      "history": 5,
-      "reference": 2,
-    },
-    "final": "[1]",
-    "first": {
-      "reference": "{"compared":6,"outside":"[undefined]"}",
-    },
-  },
-}
-`;
-
 exports[`splice admission declines and the general path settles > a tail that fails the check declines before application and the same call commits once on the general path 1`] = `
 {
   "digest": {
@@ -155,8 +136,8 @@ exports[`splice admission declines and the general path settles > derive 1`] = `
 exports[`splice admission declines and the general path settles > expression 1`] = `
 {
   "digest": {
-    "length": 27223,
-    "sha256": "586b0ce4d10e51e7b635a82236ec53308a61519569427678b52de8a7df65e614",
+    "length": 27179,
+    "sha256": "3239d63ea6b59987c380189619960bcb09d2e6a15cf316624fc68ef445c35134",
   },
   "probes": {
     "counts": {
@@ -320,13 +301,6 @@ exports[`splice admission declines and the general path settles > untemplated po
       "reference": "{"compared":5,"outside":"[undefined]"}",
     },
   },
-}
-`;
-
-exports[`splice admission declines and the general path settles > virtual 1`] = `
-{
-  "length": 77207,
-  "sha256": "42c8a95e72c4967522311cfac16f260dfac218f7a4012e3431f5b3570ab52a5f",
 }
 `;
 

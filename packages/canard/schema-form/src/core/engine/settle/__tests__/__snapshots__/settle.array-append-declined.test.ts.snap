@@ -57,30 +57,11 @@ exports[`append admission declines and the general path settles > a push at the 
 }
 `;
 
-exports[`append admission declines and the general path settles > a retained misfit and a wrong-kind host source 1`] = `
-{
-  "digest": {
-    "length": 7161,
-    "sha256": "b91bb2df90bd5f42ee9c47da3084f93171f7173897ef3d8d21a670ab27816fb1",
-  },
-  "probes": {
-    "counts": {
-      "history": 4,
-      "reference": 2,
-    },
-    "final": "[3]",
-    "first": {
-      "reference": "{"compared":5,"outside":"[undefined]"}",
-    },
-  },
-}
-`;
-
 exports[`append admission declines and the general path settles > an array inside a anyOf branch schema 1`] = `
 {
   "digest": {
-    "length": 7031,
-    "sha256": "a3f5592776083512f2c8de1b5418ed724d0d038b03f20ac6fb39ca27ec44be35",
+    "length": 7022,
+    "sha256": "72c3c0c33997fd8c9448d451ec9286ba2e3ba5a17b1eca4c4db3751510d3e312",
   },
   "probes": {
     "counts": {
@@ -98,8 +79,8 @@ exports[`append admission declines and the general path settles > an array insid
 exports[`append admission declines and the general path settles > an array inside a if then branch schema 1`] = `
 {
   "digest": {
-    "length": 6367,
-    "sha256": "4a10200da941d50e99e23fa5d72cef097ef82e73f7c75364fdcab9b0ba05d662",
+    "length": 6358,
+    "sha256": "5ed424e619bf7e651cb5922903d9e35ffc85c25716cea6df244a7a9fdd5ddf82",
   },
   "probes": {
     "counts": {
@@ -174,8 +155,8 @@ exports[`append admission declines and the general path settles > derive 1`] = `
 exports[`append admission declines and the general path settles > expression 1`] = `
 {
   "digest": {
-    "length": 9326,
-    "sha256": "45ea9d110c2178c50c201f669766fa582342dc645e8d4374d20ed492a440afe6",
+    "length": 9304,
+    "sha256": "a45a626c7471bc73d6bdb53324ca82eb40a22c9b5cb207c6ec851c441bd5d3ed",
   },
   "probes": {
     "counts": {
@@ -193,8 +174,8 @@ exports[`append admission declines and the general path settles > expression 1`]
 exports[`append admission declines and the general path settles > gate 1`] = `
 {
   "digest": {
-    "length": 9247,
-    "sha256": "e8cf8db6f1ae8ab60d182d789035604366499afbf63fd56f7a8bb5698e92ac16",
+    "length": 9225,
+    "sha256": "10689bec00f96b6876c97c24fe6b1cc4c6a29cbcc11a75a23c70e502cb0dcb40",
   },
   "probes": {
     "counts": {
@@ -212,8 +193,8 @@ exports[`append admission declines and the general path settles > gate 1`] = `
 exports[`append admission declines and the general path settles > omitTrailingEmpty 1`] = `
 {
   "digest": {
-    "length": 5235,
-    "sha256": "572f32c8136fedf7e30f28ba0e0a2511ddd29e5840b05919bd256ba0cc4d06c7",
+    "length": 5360,
+    "sha256": "2d654db3f92319e8cfa2980c107437e68fb7a8c2a8ce7793d96eb84a4967e0cf",
   },
   "probes": {
     "counts": {
@@ -504,19 +485,448 @@ exports[`append admission declines and the general path settles > terminal array
 
 exports[`append admission declines and the general path settles > tuple position 1`] = `
 {
-  "digest": {
-    "length": 4097,
-    "sha256": "e593bee977710e6be28d1be95a52310c466a56dbd5a586e25abae7fcde713164",
-  },
-  "probes": {
-    "counts": {
-      "history": 2,
-      "reference": 2,
+  "history": [
+    {
+      "defaults": [
+        [
+          "",
+          [],
+        ],
+        [
+          "/0",
+          2,
+        ],
+        [
+          "/1",
+          undefined,
+        ],
+      ],
+      "delivered": [
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": [
+                    "2",
+                  ],
+                  "value": [
+                    "2",
+                  ],
+                },
+                "previous": {
+                  "outputValue": [],
+                  "value": [],
+                },
+              },
+            },
+            "type": 8324,
+          },
+          "path": "",
+        },
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": "2",
+                "previous": undefined,
+              },
+            },
+            "type": 4,
+          },
+          "path": "/0",
+        },
+      ],
+      "outputValue": [
+        "2",
+      ],
+      "owners": [
+        false,
+        false,
+      ],
+      "result": 1,
+      "settlement": {
+        "commit": 2,
+        "counts": [],
+        "declarations": [],
+        "deliveryOrder": [],
+        "diagnostics": {
+          "status": "stable",
+        },
+        "globalState": {},
+        "inactive": [],
+        "inactiveMemo": [],
+        "latent": [],
+        "misfits": [],
+        "misfitsMemo": [
+          [
+            "",
+            {
+              "commit": 1,
+              "paths": [],
+            },
+          ],
+        ],
+        "nodes": [
+          {
+            "count": 1,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": null,
+            "name": "",
+            "nextKey": 4,
+            "output": [
+              "2",
+            ],
+            "path": "",
+            "revisions": {
+              "counts": [
+                ,
+                ,
+                2,
+                ,
+                ,
+                ,
+                ,
+                1,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "items": {
+                "type": "boolean",
+              },
+              "prefixItems": [
+                {
+                  "type": "string",
+                },
+                {
+                  "type": "number",
+                },
+              ],
+              "type": "array",
+            },
+            "source": [
+              2,
+            ],
+            "state": {},
+            "value": [
+              "2",
+            ],
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": 2,
+            "name": "0",
+            "nextKey": 0,
+            "output": "2",
+            "path": "/0",
+            "revisions": {
+              "counts": [
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "type": "string",
+            },
+            "source": 2,
+            "state": {},
+            "value": "2",
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": 3,
+            "name": "1",
+            "nextKey": 0,
+            "output": undefined,
+            "path": "/1",
+            "revisions": {},
+            "schema": {
+              "type": "number",
+            },
+            "source": undefined,
+            "state": {},
+            "value": undefined,
+          },
+        ],
+        "snapshot": undefined,
+        "warningRecords": [],
+        "warnings": [],
+      },
+      "value": [
+        "2",
+      ],
     },
-    "final": "["2",null]",
-    "first": {
-      "reference": "{"compared":3,"outside":"[undefined]"}",
+    {
+      "defaults": [
+        [
+          "",
+          [],
+        ],
+        [
+          "/0",
+          2,
+        ],
+        [
+          "/1",
+          undefined,
+        ],
+      ],
+      "delivered": [
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": [
+                    "2",
+                    null,
+                  ],
+                  "value": [
+                    "2",
+                    null,
+                  ],
+                },
+                "previous": {
+                  "outputValue": [
+                    "2",
+                  ],
+                  "value": [
+                    "2",
+                  ],
+                },
+              },
+            },
+            "type": 8324,
+          },
+          "path": "",
+        },
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": undefined,
+                "previous": undefined,
+              },
+            },
+            "type": 4,
+          },
+          "path": "/1",
+        },
+      ],
+      "outputValue": [
+        "2",
+        null,
+      ],
+      "owners": [
+        true,
+        false,
+      ],
+      "result": 2,
+      "settlement": {
+        "commit": 3,
+        "counts": [],
+        "declarations": [],
+        "deliveryOrder": [],
+        "diagnostics": {
+          "status": "stable",
+        },
+        "globalState": {},
+        "inactive": [],
+        "inactiveMemo": [],
+        "latent": [],
+        "misfits": [],
+        "misfitsMemo": [
+          [
+            "",
+            {
+              "commit": 1,
+              "paths": [],
+            },
+          ],
+        ],
+        "nodes": [
+          {
+            "count": 2,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": null,
+            "name": "",
+            "nextKey": 5,
+            "output": [
+              "2",
+              null,
+            ],
+            "path": "",
+            "revisions": {
+              "counts": [
+                ,
+                ,
+                3,
+                ,
+                ,
+                ,
+                ,
+                2,
+                ,
+                ,
+                ,
+                ,
+                ,
+                2,
+              ],
+            },
+            "schema": {
+              "items": {
+                "type": "boolean",
+              },
+              "prefixItems": [
+                {
+                  "type": "string",
+                },
+                {
+                  "type": "number",
+                },
+              ],
+              "type": "array",
+            },
+            "source": [
+              2,
+              null,
+            ],
+            "state": {},
+            "value": [
+              "2",
+              null,
+            ],
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": 2,
+            "name": "0",
+            "nextKey": 0,
+            "output": "2",
+            "path": "/0",
+            "revisions": {
+              "counts": [
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "type": "string",
+            },
+            "source": 2,
+            "state": {},
+            "value": "2",
+          },
+          {
+            "count": 0,
+            "delivery": undefined,
+            "extras": undefined,
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": 4,
+            "name": "1",
+            "nextKey": 0,
+            "output": null,
+            "path": "/1",
+            "revisions": {
+              "counts": [
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "type": "number",
+            },
+            "source": null,
+            "state": {},
+            "value": undefined,
+          },
+        ],
+        "snapshot": undefined,
+        "warningRecords": [],
+        "warnings": [],
+      },
+      "value": [
+        "2",
+        null,
+      ],
     },
+  ],
+  "reference": {
+    "compared": 3,
+    "outside": undefined,
   },
 }
 `;
@@ -893,8 +1303,8 @@ exports[`append admission declines and the general path settles > untemplated po
 exports[`append admission declines and the general path settles > watch 1`] = `
 {
   "digest": {
-    "length": 9285,
-    "sha256": "9ec30679c9405c9cc16dffaf4fbeb11a34bf06d44f5a3499a345e4e2d27f4cc0",
+    "length": 9263,
+    "sha256": "822dce5b1fa346ebe42397cc6d797555ee33ffb6b5b2888728d2ef8d7aea7b61",
   },
   "probes": {
     "counts": {

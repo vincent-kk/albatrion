@@ -404,8 +404,8 @@ exports[`static push through the append path matches the general path > appends 
 exports[`static push through the append path matches the general path > appends numbers, undefined and an absent value, then a leaf edit, -0 and NaN 1`] = `
 {
   "digest": {
-    "length": 21701,
-    "sha256": "3d511bd6e919427fa00dbcd685392690bebfebd2324fd4c010ec03f25ee5f38d",
+    "length": 21620,
+    "sha256": "acbbf0f2e262df11fe864c59aaf4dac58126273a906e9763e804920efdfdcc59",
   },
   "probes": {
     "counts": {
@@ -461,15 +461,15 @@ exports[`static push through the append path matches the general path > creates 
 exports[`static push through the append path matches the general path > keeps load-snapshot defaults and reset sources across pushes, a remove and a reset 1`] = `
 {
   "digest": {
-    "length": 24301,
-    "sha256": "444d934090ba47dd10af1f559a8255c735750f8b07a992a35bebd73dfab06e64",
+    "length": 19644,
+    "sha256": "85ab3ca9091c228dcc59a8b9d11774c4579bd5ab394f7d2c6d9f5371389c9bfc",
   },
   "probes": {
     "counts": {
       "history": 5,
       "reference": 2,
     },
-    "final": "[{"v":1},{"v":9},{"v":1},{"v":3}]",
+    "final": "[{"v":5},{"v":1},{"v":3}]",
     "first": {
       "reference": "{"compared":6,"outside":"[undefined]"}",
     },

@@ -3,8 +3,8 @@
 exports[`static pop through the truncation path matches the general path > alternates push and pop, a leaf edit and a reset on their shortcuts 1`] = `
 {
   "digest": {
-    "length": 42956,
-    "sha256": "418574e003b67d18e10d23e34b38fea33be4f77ecde54367a4a73abbecbef780",
+    "length": 36572,
+    "sha256": "50337df8a4dc04720513d0bfb6f8f16732c46a3d94fc997a3904c197d7d9df70",
   },
   "probes": {
     "counts": {
@@ -60,8 +60,8 @@ exports[`static pop through the truncation path matches the general path > keeps
 exports[`static pop through the truncation path matches the general path > pops a misfit NaN on the general path, then -0, undefined and numbers down to empty, then pops the empty array as a no-op 1`] = `
 {
   "digest": {
-    "length": 24300,
-    "sha256": "ccc32435f88f1d28ae634a6dd4c0b2c1bbb47794be93e2ac324ed87385f112f8",
+    "length": 21046,
+    "sha256": "f47441bd76139cbf6021f37e2433f77ac16d9050696b99ca178f93a4f12cfce5",
   },
   "probes": {
     "counts": {
@@ -79,8 +79,8 @@ exports[`static pop through the truncation path matches the general path > pops 
 exports[`static pop through the truncation path matches the general path > pops a non-root array until its output value is omitted, then pops it as a no-op 1`] = `
 {
   "digest": {
-    "length": 8176,
-    "sha256": "02b374ebda50f70f82fda048a5f672f73172519a04584e1e7767df3e4ac286e0",
+    "length": 7624,
+    "sha256": "3ffce21238ffda8ce49574be72c312bf8b89094003716dbec1231c659a87d04c",
   },
   "probes": {
     "counts": {
@@ -98,8 +98,8 @@ exports[`static pop through the truncation path matches the general path > pops 
 exports[`static pop through the truncation path matches the general path > repeats pops on a 1000-item array with the same history 1`] = `
 {
   "digest": {
-    "length": 1166823,
-    "sha256": "8c30b56b0143e0092ce5ea60f0c1eefd646c505c298008ad8ea757b6171501dc",
+    "length": 883261,
+    "sha256": "53d97250ea8f71f7c540481aa55c0bdf706cda9c8f8869cfa84e925a638774f8",
   },
   "probes": {
     "counts": {
@@ -117,8 +117,8 @@ exports[`static pop through the truncation path matches the general path > repea
 exports[`static pop through the truncation path matches the general path > repeats pops on a 8000-item array with the same history 1`] = `
 {
   "digest": {
-    "length": 9608779,
-    "sha256": "4e378ddd89f6c639bb7a81bad1986179b33e11cf48f6386ecfe50ef2468baac5",
+    "length": 7337220,
+    "sha256": "35439a9352b843243885a37a3b501a8cc881f63d78eb54884d2c92e9152c3150",
   },
   "probes": {
     "counts": {
@@ -136,8 +136,8 @@ exports[`static pop through the truncation path matches the general path > repea
 exports[`static pop through the truncation path matches the general path > retires a nested object item and keeps its detached reads and latent-free runtime 1`] = `
 {
   "digest": {
-    "length": 13538,
-    "sha256": "d74e922b05bbf3a0e6f91935aa9793f4aa57519f67f9307e48b2d2b0a7157dc0",
+    "length": 11156,
+    "sha256": "ccc961d8d16c15f3cc1d9f0291d7cea10f16e36d97f34b4067ac067b4979a81e",
   },
   "probes": {
     "counts": {
@@ -155,8 +155,8 @@ exports[`static pop through the truncation path matches the general path > retir
 exports[`static pop through the truncation path matches the general path > takes the same path for remove(N-1) and declines every other position 1`] = `
 {
   "digest": {
-    "length": 15754,
-    "sha256": "dd80825d2c99b86b1ae782e95f9e9b52438922da8052bff7269f93acc0963c4f",
+    "length": 13538,
+    "sha256": "c6bea92b72fa4375434982ceb7777b5eab12dde47b3c3041ba2b6a6bb1b1e070",
   },
   "probes": {
     "counts": {

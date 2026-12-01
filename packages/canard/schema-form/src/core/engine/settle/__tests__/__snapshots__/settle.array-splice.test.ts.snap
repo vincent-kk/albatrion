@@ -3,15 +3,15 @@
 exports[`static middle remove and insert through the splice path match the general path > alternates splices with push, a leaf edit and a reset 1`] = `
 {
   "digest": {
-    "length": 106988,
-    "sha256": "7f517d04863d720b869a8a91509d780f2c0677e014354e3cef73deaca3b8f84a",
+    "length": 84105,
+    "sha256": "fb90b27f0294b9f1c40863d1e3c8828ae1f71c3a52815bcb1a0137b9070c8eb6",
   },
   "probes": {
     "counts": {
       "history": 6,
       "reference": 2,
     },
-    "final": "[{"name":"z","fill":7},{"name":"x","fill":7},{"name":"b","fill":7},{"name":"c","fill":7},{"name":"p","fill":7}]",
+    "final": "[{"name":"z","fill":7},{"name":"a","fill":7},{"name":"b","fill":7},{"name":"c","fill":7}]",
     "first": {
       "reference": "{"compared":7,"outside":"[undefined]"}",
     },
@@ -22,8 +22,8 @@ exports[`static middle remove and insert through the splice path match the gener
 exports[`static middle remove and insert through the splice path match the general path > inserts number items, undefined and -0 at 0, 1, N/2 and N-2, leaves N to push, and declines after a misfit NaN 1`] = `
 {
   "digest": {
-    "length": 37915,
-    "sha256": "95f7b5de8f82ae81a32ade0c766aad20fb59120a0d3470819e0b2c04a3689ddc",
+    "length": 37861,
+    "sha256": "ab75072500b5a78f5ea7a47ebec54515cdf35ea65c9904586e582362b02647d7",
   },
   "probes": {
     "counts": {
