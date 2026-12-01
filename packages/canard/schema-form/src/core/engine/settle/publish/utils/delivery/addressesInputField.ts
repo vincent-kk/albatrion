@@ -1,4 +1,7 @@
-import { joinPointer } from '@/schema-form/helpers/jsonPointer';
+import {
+  isDescendantPath,
+  joinPointer,
+} from '@/schema-form/helpers/jsonPointer';
 
 import type { Blueprint } from '../../../../blueprint';
 import type { InputSourceBinding } from '../../types/inputScreen';
@@ -39,8 +42,8 @@ function addressesPath(
   for (const [written, coversChildren] of writes)
     if (
       written === path ||
-      written.startsWith(`${path}/`) ||
-      (coversChildren && path.startsWith(`${written}/`))
+      isDescendantPath(written, path) ||
+      (coversChildren && isDescendantPath(path, written))
     )
       return true;
   return false;
