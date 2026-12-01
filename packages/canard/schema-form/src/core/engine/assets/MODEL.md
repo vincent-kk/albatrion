@@ -282,7 +282,7 @@ A budget error selects a checkpoint. When the first `Solve` succeeded, the commi
 
 ### The commit
 
-At addresses whose selection changed, compare the entering node type with the live instance in `x₀` or the type of the single kept source, parent before child. On mismatch release the entire former owned source tree and memory without departure resolvers. Keep the entering solution's source and memory. The `inactiveValues` reading enumerates retained sources of surviving owners.
+The `inactiveValues` reading enumerates retained sources of surviving owners.
 
 The commit stores `K`, marks and sources; marks and `K` of fields that are not live are forgotten. Then, in this order:
 
