@@ -56,7 +56,7 @@ it('loads the scenario input on a form reset after extending its array', () => {
       {
         action: 'resetSubtree',
         path: '',
-        expect: { outputValue: ['original', 'new'] },
+        expect: { outputValue: ['original'] },
       },
       { action: 'reset', expect: { outputValue: ['original'] } },
     ],

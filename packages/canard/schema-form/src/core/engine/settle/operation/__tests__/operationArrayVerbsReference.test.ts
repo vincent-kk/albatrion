@@ -60,7 +60,7 @@ it.each([false, true])(
       );
       before = expected.state;
     }
-    expect(before?.committed.get('')?.output).toEqual(terminal ? [1, 2] : []);
+    expect(before?.committed.get('')?.output).toEqual([1, 2]);
   },
 );
 

@@ -119,7 +119,7 @@ describe('array legacy contract ports', () => {
       expect(list.value).toEqual([]);
       expect(root.value).toEqual({});
       list.resetSubtree();
-      expect(list.value).toEqual(terminal ? ['S', 'S'] : []);
+      expect(list.value).toEqual(['S', 'S']);
     },
   );
 

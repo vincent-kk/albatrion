@@ -109,7 +109,7 @@ it('discards transient defaults before the next appearance', () => {
   expect(next.readings.get('/tmp')?.output).toBe('Y');
 });
 
-it('restores the aligned snapshot when the form is an array', () => {
+it('restores loaded membership when the form is an array', () => {
   const schema = { items: {} };
   const changed = play(
     schema,
@@ -118,5 +118,5 @@ it('restores the aligned snapshot when the form is an array', () => {
     { path: '', value: [4, 5] },
   );
   const reset = step(schema, changed.state, { kind: 'reset', path: '' });
-  expect(reset.readings.get('')?.output).toEqual([1, null]);
+  expect(reset.readings.get('')?.output).toEqual([1, 2]);
 });

@@ -70,7 +70,7 @@ exports[`same-value admission declines and the general path settles > a detached
       "nodes": [
         {
           "copied": true,
-          "defaultValue": "[{"v":1,"w":"a"}]",
+          "defaultValue": "[{"v":1,"w":"a"},{"v":2,"w":"b"}]",
           "keys": [
             "0",
           ],
@@ -115,7 +115,7 @@ exports[`same-value admission declines and the general path settles > a detached
       "nodes": [
         {
           "copied": false,
-          "defaultValue": "[{"v":1,"w":"a"}]",
+          "defaultValue": "[{"v":1,"w":"a"},{"v":2,"w":"b"}]",
           "keys": [
             "0",
           ],
@@ -262,7 +262,7 @@ exports[`same-value admission declines and the general path settles > a detached
       "nodes": [
         {
           "copied": true,
-          "defaultValue": "[{"v":1,"w":"a"}]",
+          "defaultValue": "[{"v":1,"w":"a"},{"v":2,"w":"b"}]",
           "keys": [
             "0",
           ],
@@ -619,15 +619,15 @@ exports[`same-value admission declines and the general path settles > a misfit u
 exports[`same-value admission declines and the general path settles > a root same-value write is admitted after an ignored detached write 1`] = `
 {
   "digest": {
-    "length": 5290,
-    "sha256": "51a5ec4bbe8c82680de0f5c8bc0e1be2887aac4af0491e76165fbc75d4a0c0ad",
+    "length": 5338,
+    "sha256": "3180cbd87917904017db3ab89469d7d6bffb9b3fe440ad41c6cebaf5e0b0c00a",
   },
   "probes": {
     "counts": {
       "history": 4,
       "reference": 2,
     },
-    "final": "{"result":"[undefined]","delivered":[],"records":[],"order":"[{\\"a\\":{\\"v\\":1,\\"rows\\":[[1]]},\\"b\\":{\\"w\\":3}},{\\"a\\":{\\"v\\":1,\\"rows\\":[[1]]},\\"b\\":{\\"w\\":3}}]… (891 characters)",
+    "final": "{"result":"[undefined]","delivered":[],"records":[],"order":"[{\\"a\\":{\\"v\\":1,\\"rows\\":[[1]]},\\"b\\":{\\"w\\":3}},{\\"a\\":{\\"v\\":1,\\"rows\\":[[1]]},\\"b\\":{\\"w\\":3}}]… (903 characters)",
     "first": {
       "reference": "{"compared":4,"outside":"[undefined]"}",
     },
@@ -1086,15 +1086,15 @@ exports[`same-value admission declines and the general path settles > gate 1`] =
 exports[`same-value admission declines and the general path settles > ignored detached writes create no latent source and permit subsequent same-value admission 1`] = `
 {
   "digest": {
-    "length": 6182,
-    "sha256": "f53423f95bab243f8c4c88ae5ed82565ec982f464121c84789e4b97c1640918e",
+    "length": 6242,
+    "sha256": "00609b55e4c596534c72c673d7de7fa813b72996b2300e6e13d59942641ce6d8",
   },
   "probes": {
     "counts": {
       "history": 5,
       "reference": 2,
     },
-    "final": "{"result":"[undefined]","delivered":[],"records":[],"order":"[{\\"a\\":{\\"v\\":1,\\"rows\\":[[1]]},\\"b\\":{\\"w\\":3}},{\\"a\\":{\\"v\\":1,\\"rows\\":[[1]]},\\"b\\":{\\"w\\":3}}]… (891 characters)",
+    "final": "{"result":"[undefined]","delivered":[],"records":[],"order":"[{\\"a\\":{\\"v\\":1,\\"rows\\":[[1]]},\\"b\\":{\\"w\\":3}},{\\"a\\":{\\"v\\":1,\\"rows\\":[[1]]},\\"b\\":{\\"w\\":3}}]… (903 characters)",
     "first": {
       "reference": "{"compared":5,"outside":"[undefined]"}",
     },

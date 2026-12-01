@@ -281,7 +281,7 @@ const CASES: readonly Case[] = [
     on: true,
     calls: [inject({ x: 'auto' }), reset('/object')],
     expected: {
-      object: { x: 'x0', y: 'y0', nested: { p: 'p0', q: 'q0' } },
+      object: INITIAL,
       retained: [],
     },
     isSequenceEqual: true,
@@ -338,7 +338,7 @@ describe('subtree reset ends a mark segment (EVENT-013)', () => {
       on: true,
       calls: [inject({ x: 'auto' }), reset('/group')],
       expected: {
-        object: { x: 'x0', y: 'y0', nested: { p: 'p0', q: 'q0' } },
+        object: INITIAL,
         retained: [],
       },
     },
@@ -372,7 +372,7 @@ describe('subtree reset ends a mark segment (EVENT-013)', () => {
         (root) => root.batch(() => root.find('/object')!.resetSubtree()),
       ],
       expected: {
-        object: { x: 'x0', y: 'y0', nested: { p: 'p0', q: 'q0' } },
+        object: INITIAL,
         retained: [],
       },
     },

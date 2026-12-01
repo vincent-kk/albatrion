@@ -3,7 +3,7 @@ import { expect, it } from 'vitest';
 import { startSceneRun } from '@/schema-form/core/__tests__/boundary-scenes/fixtures/utils/startSceneRun';
 import { isArrayNode } from '@/schema-form/core/surface';
 
-it('takes the reset snapshot from retained slots, explicit pushes, and empty whole-write growth', () => {
+it('keeps the pushed item original and resets each container to the loaded data', () => {
   const { root } = startSceneRun(
     {
       schema: {
@@ -26,10 +26,10 @@ it('takes the reset snapshot from retained slots, explicit pushes, and empty who
   list.find('./1')?.resetSubtree();
   expect(list.value).toEqual(['x', 'c', 'z']);
   list.resetSubtree();
-  expect(root.outputValue).toEqual({ list: ['b', 'c', null], other: 'edited' });
+  expect(root.outputValue).toEqual({ list: ['a', 'b'], other: 'edited' });
   root.resetSubtree();
   expect(root.outputValue).toEqual({
-    list: ['b', 'c', null],
+    list: ['a', 'b'],
     other: 'initial',
   });
 });

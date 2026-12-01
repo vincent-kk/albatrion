@@ -56,7 +56,7 @@ describe('array settlement writes', () => {
     root.setValue([{}, {}]);
     expect(root.value).toEqual([{}, { a: 'x' }]);
     root.resetSubtree();
-    expect(root.value).toEqual([{ a: 'x' }, { a: 'x' }]);
+    expect(root.value).toEqual([]);
   });
 
   it('WRITE-048 resets by load while retaining surviving item identity', () => {
@@ -69,10 +69,10 @@ describe('array settlement writes', () => {
     root.setValue(['x']);
     root.resetSubtree();
     expect(root.children![0]).toBe(first);
-    expect(root.value).toEqual(['a']);
+    expect(root.value).toEqual(['a', 'b']);
   });
 
-  it('WRITE-095 aligns snapshot slots after replacement and Merge', () => {
+  it('WRITE-095 preserves item origins on writes and restores the loaded list', () => {
     const { root } = makeFieldNodeTree(
       {
         type: 'object',
@@ -88,7 +88,7 @@ describe('array settlement writes', () => {
     const items = root.find('/items')!;
     expect(items.children![1].defaultValue).toBeUndefined();
     items.resetSubtree();
-    expect(items.value).toEqual(['a', 'fill']);
+    expect(items.value).toEqual(['a', 'b']);
     items.setValue(['q'], WriteOption.Merge);
     expect(items.value).toEqual(['q']);
     expect(items.children).toHaveLength(1);
