@@ -143,11 +143,11 @@ export type SettlementOutcome =
       readonly memberEffects?: {
         /** Applied source addresses belonging to the selected checkpoint. */
         readonly writtenPaths: ReadonlySet<string>;
-        /** Already copied argument or updater result from a value entry. */
+        /** Input source captured after the caller write and before the first Solve. */
         readonly emission?: {
-          /** Route that produced this copied value. */
+          /** Route that produced this source. */
           readonly channel: 'write' | 'update';
-          /** The value written or returned by the input updater. */
+          /** Installed source, including retained merge members and explicit absence. */
           readonly value: unknown;
         };
       };

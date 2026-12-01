@@ -1,5 +1,5 @@
 import type { FieldNodeRecord } from '../../../../record';
-import type { FieldNodeWriteKind } from '../../../../types/value';
+import { FieldNodeWriteKind } from '../../../../types/value';
 import { operation } from '../../../operation';
 import { publishRecordOutcome } from '../../../publish';
 import type { SettlementInput, SettlementOutcome } from '../../../types/operation';
@@ -38,6 +38,7 @@ export function runRecordOperation<Self extends FieldNodeRecord<Self>>(
     state,
     normalized,
     readOperationServices(root, record),
+    kind === FieldNodeWriteKind.Input,
   );
   if (outcome.kind === 'settled')
     publishRecordOutcome(

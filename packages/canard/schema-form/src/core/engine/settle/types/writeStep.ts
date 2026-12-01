@@ -11,7 +11,7 @@ import type { Write } from './write';
 export interface AppliedWrite {
   /** Resolved target used by the overlay. */
   readonly path: FieldPath;
-  /** Exact raw payload stamped over the solved output. */
+  /** Working value over the prior solved output, including retained keys for a merge. */
   readonly value: ModelValue;
   /** Provenance within this step, including a clear or compound replacement. */
   readonly write: Write;

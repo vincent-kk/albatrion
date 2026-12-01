@@ -39,6 +39,7 @@ import { recordLastAutomaticWrite } from './utils/publication/recordLastAutomati
 import { readAnchoredPositions } from './utils/arrays/readAnchoredPositions';
 import { readArrayResult } from './utils/arrays/readArrayResult';
 import { readInputAddress } from './utils/inputs/readInputAddress';
+import { readInputEmission } from './utils/writes/readInputEmission';
 import { recordEvaluations } from './utils/budget/recordEvaluations';
 import type { FailedEvaluation } from './utils/budget/recordEvaluations';
 import { runGuardedCallback } from './utils/budget/runGuardedCallback';
@@ -52,12 +53,14 @@ import { SUPPLIED_RECURSIVE_DEPTH } from '../utils/loadProtection/suppliedRecurs
  * @param state - Root-owned source installation and previous successful baseline
  * @param input - One normalized input with its own automatic-write mode
  * @param services - Current form options and resolver registrations; the commit installs them
+ * @param captureInputEmission - Whether the entry came from the mounted input itself
  * @returns The committed publication or diagnostic and the edge's pending reports
  */
 export function operation(
   state: SettlementState,
   input: SettlementInput,
   services: OperationServices = state,
+  captureInputEmission = false,
 ): SettlementOutcome {
   if (state.refuseCallbackWrite) {
     state.refuseCallbackWrite(readInputAddress(state, input));
@@ -147,11 +150,10 @@ export function operation(
   for (const { writtenPaths: applied } of writes)
     for (const path of applied) writtenPaths.add(path);
   const emission =
-    input.kind === 'write' || input.kind === 'update'
-      ? prepared.writes[0] && {
-          channel: input.kind,
-          value: prepared.writes[0].value,
-        }
+    captureInputEmission &&
+    (input.kind === 'write' || input.kind === 'update') &&
+    prepared.writes[0]
+      ? readInputEmission(caller, prepared.writes[0].target, input.kind)
       : undefined;
   const automaticWrites = new Map<string, AutomaticWriteKind>();
   const recursiveInputRefusal =

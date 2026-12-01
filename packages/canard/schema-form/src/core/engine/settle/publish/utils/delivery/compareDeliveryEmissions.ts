@@ -2,8 +2,8 @@ import { find } from '../../../../navigation';
 import type { FieldNodeRecord } from '../../../../record';
 import type { InstanceId } from '../../../types/address';
 import { SettlementRecord } from '../../../utils/modelState/SettlementRecord';
-import { sameModelValue } from '../../../utils/readings/sameModelValue';
 import { readStoredSource } from '../readings/readStoredSource';
+import { sameInputEmission } from '../readings/sameInputEmission';
 
 /**
  * Close the emission ledger and compare the current source of each surviving input.
@@ -31,7 +31,7 @@ export function compareDeliveryEmissions<Self extends FieldNodeRecord<Self>>(
     const node = find(root, field.context.dataPath);
     if (!node || instances.get(node) !== instance) continue;
     const stored = readStoredSource(state, published, instances, node);
-    if (stored) refresh.set(node, !sameModelValue(stored.value, value));
+    if (stored) refresh.set(node, !sameInputEmission(stored.value, value));
   }
   return refresh;
 }
