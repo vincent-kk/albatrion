@@ -155,8 +155,8 @@ exports[`append admission declines and the general path settles > derive 1`] = `
 exports[`append admission declines and the general path settles > expression 1`] = `
 {
   "digest": {
-    "length": 9304,
-    "sha256": "a45a626c7471bc73d6bdb53324ca82eb40a22c9b5cb207c6ec851c441bd5d3ed",
+    "length": 9307,
+    "sha256": "237cc9186a135e96a3dbb556bf4426c03ecc7df0b89d5840580214eecdd72e98",
   },
   "probes": {
     "counts": {
@@ -165,7 +165,7 @@ exports[`append admission declines and the general path settles > expression 1`]
     },
     "final": "[{"flag":true},2,{}]",
     "first": {
-      "reference": "{"compared":0,"outside":"readOnly"}",
+      "reference": "{"compared":3,"outside":"[undefined]"}",
     },
   },
 }

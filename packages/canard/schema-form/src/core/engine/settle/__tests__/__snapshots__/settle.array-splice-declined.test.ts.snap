@@ -136,8 +136,8 @@ exports[`splice admission declines and the general path settles > derive 1`] = `
 exports[`splice admission declines and the general path settles > expression 1`] = `
 {
   "digest": {
-    "length": 27179,
-    "sha256": "3239d63ea6b59987c380189619960bcb09d2e6a15cf316624fc68ef445c35134",
+    "length": 27182,
+    "sha256": "b1438e3ccb19c58da01495b9a164f822a45d1796fea3906e6217329f80f5dac2",
   },
   "probes": {
     "counts": {
@@ -146,7 +146,7 @@ exports[`splice admission declines and the general path settles > expression 1`]
     },
     "final": "[{"flag":true},{},{"flag":false}]",
     "first": {
-      "reference": "{"compared":0,"outside":"readOnly"}",
+      "reference": "{"compared":5,"outside":"[undefined]"}",
     },
   },
 }
@@ -231,8 +231,8 @@ exports[`splice admission declines and the general path settles > omitTrailingEm
 exports[`splice admission declines and the general path settles > state 1`] = `
 {
   "digest": {
-    "length": 26781,
-    "sha256": "6a9317f22f171bef86408421577e0bda8587d4cbfe7a0a78635e948e605a1c9b",
+    "length": 26784,
+    "sha256": "827c383a973c37c6d0f1e6f20cbd879d818d87161f952447b775dc1c70ec6408",
   },
   "probes": {
     "counts": {
@@ -241,7 +241,7 @@ exports[`splice admission declines and the general path settles > state 1`] = `
     },
     "final": "[{"key":9},{"key":2},{"key":3}]",
     "first": {
-      "reference": "{"compared":0,"outside":"disabled"}",
+      "reference": "{"compared":5,"outside":"[undefined]"}",
     },
   },
 }

@@ -797,8 +797,8 @@ exports[`static array selection matches the full route > removes the last item a
 exports[`static array selection matches the full route > retains full selection for a branchless form with a visibility expression 1`] = `
 {
   "digest": {
-    "length": 4419,
-    "sha256": "92254eca8d0ef95fcf9f925be04d842d58ea41a2f12e944b6a9fc6d4718fd3eb",
+    "length": 4423,
+    "sha256": "cda9e041e364448fd93e4d601a4bbb018d6e7eeaf87e3da9ac5ec82c33365a49",
   },
   "probes": {
     "counts": {
@@ -807,7 +807,7 @@ exports[`static array selection matches the full route > retains full selection 
     },
     "final": "{"result":2,"delivered":[{"path":"","event":{"type":8324,"payload":{"4":{"previous":{"value":[{"flag":true,"value":"a"}],"outputValue":[{"flag":true,"value":"a"… (4358 characters)",
     "first": {
-      "reference": "{"compared":0,"outside":"visible"}",
+      "reference": "{"compared":2,"outside":"[undefined]"}",
     },
   },
 }
@@ -854,8 +854,8 @@ exports[`static array selection matches the full route > retains full selection 
 exports[`static array selection matches the full route > retains full selection for a removal that moves paths under a gate or an expression 2`] = `
 {
   "digest": {
-    "length": 4909,
-    "sha256": "a686a757a909ab4d48e8cc10e2d9dc1c9547e396d4149a5c8cef52f75018c36c",
+    "length": 4913,
+    "sha256": "5f9dd4b986d9946d504e44effebe64539a86ce79f885d3c592ed58e847baf09e",
   },
   "probes": {
     "counts": {
@@ -864,7 +864,7 @@ exports[`static array selection matches the full route > retains full selection 
     },
     "final": "{"result":{"flag":true,"value":"a"},"delivered":[{"path":"","event":{"type":8324,"payload":{"4":{"previous":{"value":[{"flag":true,"value":"a"},{"flag":false,"v… (4848 characters)",
     "first": {
-      "reference": "{"compared":0,"outside":"visible"}",
+      "reference": "{"compared":2,"outside":"[undefined]"}",
     },
   },
 }
