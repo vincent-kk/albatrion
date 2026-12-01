@@ -140,6 +140,8 @@ it('shows the default when an item cleared by typing re-enters through a gate', 
   const user = userEvent.setup();
   const live = await mountForm(gatedList, { flag: true, list: ['x', 'y'] });
   await user.clear(secondRow(live.view).input);
+  expect(secondRow(live.view).input.value).toBe('');
+  expect(live.handle().getValue()).toEqual({ flag: true, list: ['x', null] });
   const flagInput = live.view.container.querySelector(
     '[data-path="/flag"] input[type="checkbox"]',
   );
