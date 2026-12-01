@@ -9,7 +9,6 @@ export {
 export { getDeclaredChildNames } from './utils/children/getDeclaredChildNames';
 export { descendGateHosts } from './utils/children/descendGateHosts';
 export { getItemEntries } from './utils/itemEntry/getItemEntries';
-export { readAllowedTypes } from './utils/allowedTypes/readAllowedTypes';
 export type {
   Blueprint,
   BlueprintOptions,
