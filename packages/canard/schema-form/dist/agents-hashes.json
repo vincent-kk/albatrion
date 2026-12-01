@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "package": {
+    "name": "@canard/schema-form",
+    "version": "0.16.1"
+  },
+  "generatedAt": "2026-12-01T21:13:13.966Z",
+  "algorithm": "sha256",
+  "assetRoot": "docs/agents",
+  "files": {
+    "rules/schema-form-rule.md": "7e4bc048bdaa042c6750ff5077808a297974ea404e86a40515b03c8559d01af3",
+    "skills/schema-form-skill/SKILL.md": "f424253022a3c1750b5201fda807cd8327e5d49125337bd10d85f23cf90f01a8",
+    "skills/schema-form-skill/knowledge/arrays-and-scale.md": "ba4884004470510d33bc03a9d546fec5b310cda91884f8e625e2c111e8ab16de",
+    "skills/schema-form-skill/knowledge/error-feedback.md": "25d69d74c5419f797d8af549aac06b7a63f29a6e7080915f755fd234a52cb5c3",
+    "skills/schema-form-skill/knowledge/event-system.md": "e6128560f23ff3cff2f4288a89e56fe045b8618f0fea695a23a3ae8ae6e68620",
+    "skills/schema-form-skill/knowledge/expressions.md": "4af17f5cec32e2d2b33c8ab4e2b702da0288908cc29e49cd6ab7b6cc66f38e1f",
+    "skills/schema-form-skill/knowledge/field-input.md": "d64ddf5a1d2c1aa5d1bd1487aaf554602b88c71917789b1c9400d42d67ee7409",
+    "skills/schema-form-skill/knowledge/imperative-and-layout.md": "39aca319ad65af9f8e8404c86861491a66f803203fcc4beef4e039101b908c1a",
+    "skills/schema-form-skill/knowledge/inject-to.md": "f89e4a258204af67f58368455cece46b8b1438acf7da11cab016ade63e8b61b2",
+    "skills/schema-form-skill/knowledge/interaction-state.md": "0b1347b3860a07d5035fb28c5a58e7fecde0e5fb2fabbc8b08ee37166a0ddfbb",
+    "skills/schema-form-skill/knowledge/jsonpointer.md": "cb89c15513c0d9009e2b3c19c56d9b1ecab00e3e6ab4c2002f87d2889831d0ac",
+    "skills/schema-form-skill/knowledge/migration-from-0x.md": "7db97815df5f501936da64136b49fa829bd1ec58f5ac3cea6751fb0e803c12e8",
+    "skills/schema-form-skill/knowledge/nullable-branch-nodes.md": "a41691af44814d82a71b3b0d23ef17d83848f1a9f5831ba637d5aba139de7cb9",
+    "skills/schema-form-skill/knowledge/plugin-system.md": "1e8a2885fbe1e99985b308ae8742ac613836e8daf6983cbf280347ce96f46b86",
+    "skills/schema-form-skill/knowledge/troubleshooting.md": "508450a0a6be6ff3b725b8ee577d687b9d575e89aef8543dcf99c0d68bb1eca0",
+    "skills/schema-form-skill/knowledge/validation-failures.md": "9961ef8a650f4b87f6ba3dda738fcb40ae4b5f5b8255bd16b495c7524e8290c8",
+    "skills/schema-form-skill/knowledge/validation-ux.md": "90f88b5d4960fb2b99b8b8668739bd6ef488c068f81daf2d1f281ca7b8fac399",
+    "skills/schema-form-skill/knowledge/value-acceptance.md": "d57f6302ca283cba2f55f43b9e80d42ae568c1147b523c6177a223d73f002502",
+    "skills/schema-form-skill/knowledge/virtual-schema.md": "d8be4291450c14b0076612fa2a54306eee6b7b807eca2f4846af9c0c3e155d92"
+  },
+  "ruleBodyHashes": {
+    "rules/schema-form-rule.md": "7e4bc048bdaa042c6750ff5077808a297974ea404e86a40515b03c8559d01af3"
+  },
+  "previousVersions": {}
+}
