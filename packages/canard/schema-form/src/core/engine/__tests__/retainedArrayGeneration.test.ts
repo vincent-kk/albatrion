@@ -54,7 +54,7 @@ it('does not bring a retired candidate into a newly grown array position', () =>
   const old = root.find('/o/list/0')!;
   root.find('/kind')!.setValue('text');
   root.find('/kind')!.setValue('number');
-  expect(root.find('/o/list/0')!.value).toBe(7);
+  expect(root.find('/o/list/0')!.value).toBeUndefined();
   root.find('/kind')!.setValue('text');
   root.find('/start')!.setValue(true);
   expect(root.inactiveValues).toContainEqual({
