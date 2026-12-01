@@ -1,6 +1,7 @@
 import { expect } from 'vitest';
 
-import type { Schema } from '../../../__tests__/step-reference/types';
+import type { Reading, Schema } from '../../../__tests__/step-reference/types';
+import type { FieldReading } from '../../types/solvedState';
 
 /** Structural metadata uses the interpreter's own template representation. */
 const STRUCTURAL_KEYS = new Set([
@@ -23,28 +24,54 @@ const STRUCTURAL_KEYS = new Set([
   'controls',
   'options',
   'default',
-  'enum',
 ]);
 
 /**
- * Compare effective schema types and independently reported facets.
- * Enum intersection needs a model assertion because the reference callback reports the last list.
- * @param actual - Engine schema carried by the published reading
- * @param expected - Independently selected reference metadata at the same address
- * @param path - Current address for assertion failures
+ * Compare the published schema against the reference's selected metadata and type reading.
+ * @param field - Published engine field at the live address
+ * @param expected - Reference metadata for the same successful reading
+ * @param reading - Reference projection carrying the resolved types and conflict
  */
 export function compareEffectiveSchema(
-  actual: Schema | boolean,
+  field: FieldReading,
   expected: Schema | boolean,
-  path: string,
+  reading: Reading,
 ): void {
-  expect(schemaTypes(actual), path + ' effective schema types').toEqual(
-    schemaTypes(expected),
+  const { schema: actual, hasTypeConflict } = field.effectiveSchema;
+  const path = field.context.dataPath;
+  expect(hasTypeConflict, path + ' effective schema conflict').toBe(
+    reading.hasTypeConflict === true,
   );
-  if (typeof actual === 'boolean' || typeof expected === 'boolean') return;
-  for (const [key, value] of Object.entries(expected))
-    if (!STRUCTURAL_KEYS.has(key))
-      expect(actual[key], path + ' effective schema ' + key).toEqual(value);
+  if (typeof actual === 'boolean' || typeof expected === 'boolean') {
+    expect(actual, path + ' effective schema').toEqual(expected);
+    return;
+  }
+  const types = schemaTypes(actual);
+  if (types.length > 0 && actual.type !== 'virtual')
+    expect(types, path + ' effective schema types').toEqual([
+      ...reading.types.filter((type) => type !== 'null'),
+      ...(reading.types.includes('null') ? ['null'] : []),
+    ]);
+  expect(
+    schemaTypes(field.context.jsonSchema),
+    path + ' effective schema types',
+  ).toEqual(schemaTypes(expected));
+  expect(facets(actual), path + ' effective schema facets').toEqual(
+    facets(expected),
+  );
+}
+
+/**
+ * Extract field-level facets, excluding structural and callback-only channels.
+ * @param schema - Selected field metadata
+ * @returns All comparable facet keys and values
+ */
+function facets(schema: Schema): Schema {
+  return Object.fromEntries(
+    Object.entries(schema).filter(
+      ([key, value]) => value !== undefined && !STRUCTURAL_KEYS.has(key),
+    ),
+  );
 }
 
 /**
@@ -52,8 +79,8 @@ export function compareEffectiveSchema(
  * @param schema - Reported metadata including optional type keywords
  * @returns Ordered distinct types, or the original boolean schema
  */
-function schemaTypes(schema: Schema | boolean): readonly unknown[] | boolean {
-  if (typeof schema === 'boolean') return schema;
+function schemaTypes(schema: Schema | boolean): readonly unknown[] {
+  if (typeof schema === 'boolean') return [schema];
   const types: readonly unknown[] = Array.isArray(schema.type)
     ? schema.type
     : schema.type === undefined

@@ -71,7 +71,20 @@ export function compareSettlementReading(
     compareSelectedSettings(field, reading, reference.state);
     const schema = reference.state.committedCallbacks?.schemas.get(path);
     if (schema && reference.state.committed.get(path) === reading)
-      compareEffectiveSchema(field.context.jsonSchema, schema.jsonSchema, path);
+      compareEffectiveSchema(field, schema.jsonSchema, reading);
+    const slot = referenceSlots.get(reading.instance);
+    const formula =
+      slot === undefined
+        ? undefined
+        : reference.state.memory.keys.get(slot)?.declaration;
+    if (
+      formula !== undefined &&
+      reference.state.committed.get(path) === reading
+    )
+      expect(
+        field.settings?.derived,
+        path + ' published derived settings',
+      ).toBe(declarations.get(formula));
     const source =
       field?.slot === undefined ? undefined : state.sources.get(field.slot);
     const template = source && state.blueprint.nodes[source.template];

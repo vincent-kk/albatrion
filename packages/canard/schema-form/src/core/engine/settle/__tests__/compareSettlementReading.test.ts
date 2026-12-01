@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 
 import { step } from '../../__tests__/step-reference/step';
+import type { Schema } from '../../__tests__/step-reference/types';
 import { blueprint } from '../../blueprint';
 import { operation } from '../operation';
 import { createSettlementState } from '../operation/utils/state/createSettlementState';
@@ -44,11 +45,90 @@ const mutations: readonly [
   ],
 ];
 
+/** Independent corruptions of the field handed to publication. */
+const publishedMutations: typeof mutations = [
+  [
+    'effective schema types',
+    (field) => ({
+      ...field,
+      effectiveSchema: {
+        ...field.effectiveSchema,
+        schema: { type: 'boolean' },
+      },
+    }),
+  ],
+  [
+    'effective schema facets',
+    (field) => ({
+      ...field,
+      effectiveSchema: {
+        ...field.effectiveSchema,
+        schema: { type: 'string', enum: ['word'], minLength: 1, maxLength: 9 },
+      },
+    }),
+  ],
+  [
+    'effective schema facets',
+    (field) => ({
+      ...field,
+      effectiveSchema: {
+        ...field.effectiveSchema,
+        schema: { type: 'string', enum: ['other'], minLength: 1 },
+      },
+    }),
+  ],
+  [
+    'published derived settings',
+    (field) => ({
+      ...field,
+      settings: field.settings && {
+        ...field.settings,
+        derived: '#/other/controls/derived',
+      },
+    }),
+  ],
+];
+
 it.each(mutations)('rejects changed %s', (label, mutate) => {
-  const schema = {
-    type: 'object',
-    properties: { word: { type: 'string' } },
-  };
+  assertRejected(
+    {
+      type: 'object',
+      properties: { word: { type: 'string' } },
+    },
+    label,
+    mutate,
+  );
+});
+
+it.each(publishedMutations)('rejects changed published %s', (label, mutate) => {
+  assertRejected(
+    {
+      type: 'object',
+      properties: {
+        word: {
+          type: 'string',
+          enum: ['word'],
+          minLength: 1,
+          controls: { derived: '"word"' },
+        },
+      },
+    },
+    label,
+    mutate,
+  );
+});
+
+/**
+ * Mutate only the published field after proving the original observation agrees.
+ * @param schema - Form with the word field
+ * @param label - Reading identified in the rejection
+ * @param mutate - One deliberately incorrect replacement
+ */
+function assertRejected(
+  schema: Schema,
+  label: string,
+  mutate: (field: FieldReading) => FieldReading,
+): void {
   const load = { kind: 'load', value: { word: 'word' } } as const;
   const state = createSettlementState(blueprint(schema), {
     disableAutomaticWrites: false,
@@ -71,4 +151,4 @@ it.each(mutations)('rejects changed %s', (label, mutate) => {
       reference,
     ),
   ).toThrow(label);
-});
+}
