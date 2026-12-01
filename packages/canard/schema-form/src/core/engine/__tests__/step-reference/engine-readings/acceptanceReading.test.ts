@@ -224,3 +224,33 @@ it('reads absence for a type gate while its target is inactive', () => {
     [{ path: '/open', value: false }],
   );
 });
+
+it('reads the shared gate source only for its exact type target', () => {
+  compareReadings(
+    {
+      type: 'object',
+      properties: { p: { type: ['string', 'number'] } },
+      allOf: [
+        {
+          controls: { active: './p === "bad"' },
+          properties: { p: { type: 'number' }, flag: { type: 'boolean' } },
+        },
+      ],
+    },
+    { p: 'bad', flag: true },
+  );
+});
+
+it('keeps NaN from a formula as a source and reads it as absent', () => {
+  compareReadings(
+    {
+      type: 'object',
+      properties: {
+        source: { type: 'number' },
+        twice: { type: 'number', controls: { derived: '../source * 2' } },
+      },
+    },
+    { source: 2 },
+    [{ path: '/source', value: undefined }, { path: '/source', value: 3 }],
+  );
+});
