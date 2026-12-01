@@ -140,7 +140,7 @@ export type SettlementOutcome =
       readonly clearedInteractions: readonly InstanceId[];
       /** Array verb's synchronous return, when this entry has one. */
       readonly arrayResult?: unknown;
-      /** Effects of this member before it joins the enclosing delivery. */
+      /** Effects of this member, absent when the input was skipped without a write scope or emission. */
       readonly memberEffects?: {
         /** Applied source addresses belonging to the selected checkpoint. */
         readonly writtenPaths: ReadonlySet<string>;

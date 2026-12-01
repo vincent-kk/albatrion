@@ -189,7 +189,9 @@ export function operation(
       reports: [],
       clearedInteractions: [],
       arrayResult: readArrayResult(state, prepared),
-      memberEffects: { writtenPaths, addressedWrites, emission },
+      ...(addressedWrites.size || emission
+        ? { memberEffects: { writtenPaths, addressedWrites, emission } }
+        : undefined),
     };
 
   let first:

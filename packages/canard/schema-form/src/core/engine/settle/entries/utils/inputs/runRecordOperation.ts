@@ -48,7 +48,7 @@ export function runRecordOperation<Self extends FieldNodeRecord<Self>>(
     readOperationServices(root, record),
     kind === FieldNodeWriteKind.Input,
   );
-  if (outcome.kind === 'settled')
+  if (outcome.kind === 'settled' && outcome.memberEffects)
     publishRecordOutcome(
       node,
       state,
