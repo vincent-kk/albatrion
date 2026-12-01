@@ -1,7 +1,7 @@
 import { it } from 'vitest';
 
-import { compareSelectedFieldHistory } from './fixtures/compareSelectedFieldHistory';
-import { namedAlternatives } from './fixtures/namedAlternatives';
+import { compareSelectedFieldHistory } from '../../__tests__/fixtures/compareSelectedFieldHistory';
+import { namedAlternatives } from '../../__tests__/fixtures/namedAlternatives';
 
 it('keeps the selected formula when the other alternative has no formula key', () => {
   compareSelectedFieldHistory(

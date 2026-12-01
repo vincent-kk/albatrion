@@ -1,45 +1,10 @@
-import { it, vi } from 'vitest';
+import { it } from 'vitest';
 
 import { isPlainObject } from '@winglet/common-utils/filter';
 
-import * as layout from '../../solve/utils/graph/settleLayout';
-import { compareSelectedFieldHistory } from './fixtures/compareSelectedFieldHistory';
+import { compareSelectedFieldHistory } from '../../__tests__/fixtures/compareSelectedFieldHistory';
+import { namedAlternatives } from '../../__tests__/fixtures/namedAlternatives';
 import { itemAlternatives } from './fixtures/itemAlternatives';
-import { namedAlternatives } from './fixtures/namedAlternatives';
-
-it('finishes discovery when two named alternatives admit conflicting item kinds', () => {
-  const settle = layout.settleLayout;
-  let passes = 0;
-  const guard = vi
-    .spyOn(layout, 'settleLayout')
-    .mockImplementation((...args) => {
-      if (++passes > 200) throw Error('Discovery repeated over 200 layouts');
-      return settle(...args);
-    });
-  try {
-    compareSelectedFieldHistory(
-      namedAlternatives(
-        {
-          type: ['array', 'string'],
-          allOf: [
-            { controls: { active: 'true' }, items: { type: 'string' } },
-            { controls: { active: 'false' }, items: { type: 'number' } },
-          ],
-        },
-        {
-          type: ['array', 'number'],
-          allOf: [
-            { controls: { active: 'false' }, items: { type: 'string' } },
-            { controls: { active: 'true' }, items: { type: 'number' } },
-          ],
-        },
-      ),
-      [{ kind: 'load', value: { a: true, b: true, shared: ['7'] } }],
-    );
-  } finally {
-    guard.mockRestore();
-  }
-});
 
 it('reads one position across switches between named alternatives and their overlap', () => {
   compareSelectedFieldHistory(

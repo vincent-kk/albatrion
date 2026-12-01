@@ -1,13 +1,13 @@
 import { expect, it } from 'vitest';
 
-import { step } from '../../__tests__/step-reference/step';
-import type { Schema } from '../../__tests__/step-reference/types';
-import { blueprint } from '../../blueprint';
+import { step } from '../../../__tests__/step-reference/step';
+import type { Schema } from '../../../__tests__/step-reference/types';
+import { blueprint } from '../../../blueprint';
+import { compareSettlementReading } from '../../__tests__/fixtures/compareSettlementReading';
+import { operationInput } from '../../__tests__/fixtures/operationInput';
+import type { FieldReading } from '../../types/solvedState';
 import { operation } from '../operation';
-import { createSettlementState } from '../operation/utils/state/createSettlementState';
-import type { FieldReading } from '../types/solvedState';
-import { compareSettlementReading } from './fixtures/compareSettlementReading';
-import { operationInput } from './fixtures/operationInput';
+import { createSettlementState } from '../utils/state/createSettlementState';
 
 /** Independent corruptions that preserve the value, output and kept source. */
 const mutations: readonly [

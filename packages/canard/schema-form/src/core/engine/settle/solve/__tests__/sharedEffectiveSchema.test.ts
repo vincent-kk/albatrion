@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 
-import type { Schema, Value } from '../../../__tests__/step-reference/types';
+import type { Schema } from '../../../__tests__/step-reference/types';
+import type { ModelValue } from '../../types/modelData';
 import { solve } from '../solve';
 import { makeSolveInput } from './makeSolveInput';
 
@@ -39,7 +40,7 @@ it('gives callbacks the type list of the selected contribution', () => {
  * @param value - Supplied form input including the gate readings
  * @returns The live reading of the shared address
  */
-function readSharedField(left: Schema, right: Schema, value: Value) {
+function readSharedField(left: Schema, right: Schema, value: ModelValue) {
   const result = solve(
     makeSolveInput(
       {

@@ -84,7 +84,7 @@ export interface PresentationFlags {
 export interface FieldReading {
   /** Stable lookup key within this mount, even if the path changed. */
   readonly instance: InstanceId;
-  /** Installed binding for this lifetime in the completed solution. */
+  /** Installed source binding, including unbound input still held at a diagnostic endpoint. */
   readonly slot?: string;
   /**
    * Template of the alternative this solution selects at the address. Alternatives of one field

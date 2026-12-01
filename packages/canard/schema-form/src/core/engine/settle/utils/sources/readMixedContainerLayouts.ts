@@ -10,5 +10,5 @@ export function readMixedContainerLayouts(layouts: readonly BlueprintNode[]) {
   const array = layouts.find(
     ({ item, prefixItems }) => item !== undefined || prefixItems !== undefined,
   );
-  if (object && array) return { object, array };
+  return object && array ? { object, array } : undefined;
 }

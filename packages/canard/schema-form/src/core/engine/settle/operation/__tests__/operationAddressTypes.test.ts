@@ -1,9 +1,9 @@
 import { it } from 'vitest';
 
 import type { Schema } from '../../../__tests__/step-reference/types';
-import { compareSelectedFieldHistory } from './fixtures/compareSelectedFieldHistory';
+import { compareSelectedFieldHistory } from '../../__tests__/fixtures/compareSelectedFieldHistory';
+import { namedAlternatives } from '../../__tests__/fixtures/namedAlternatives';
 import { itemAlternatives } from './fixtures/itemAlternatives';
-import { namedAlternatives } from './fixtures/namedAlternatives';
 
 /** The object route declares a named child. */
 const object: Schema = {

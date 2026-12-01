@@ -5,9 +5,9 @@ import type { BlueprintNode } from '../../../../blueprint';
 import { getItemEntries } from '../../../../blueprint';
 import type { SolveInput } from '../../../types/solve';
 import type { FieldSource } from '../../../types/sourceState';
-import { readTemplateTypes } from '../../utils/selection/readTemplateTypes';
 import { isBoundReferencePlace } from './isBoundReferencePlace';
 import { readReferenceSource } from './readReferenceSource';
+import { readTemplateTypes } from './readTemplateTypes';
 
 /** One possible template and stable slot at a shared reference address. */
 interface CandidateBinding {

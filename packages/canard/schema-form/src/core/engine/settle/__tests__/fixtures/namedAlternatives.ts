@@ -1,4 +1,4 @@
-import type { Schema } from '../../../../__tests__/step-reference/types';
+import type { Schema } from '../../../__tests__/step-reference/types';
 
 /**
  * Declare the same named child through two independently gated parent fragments.

@@ -2,11 +2,11 @@ import { expect, it } from 'vitest';
 
 import { step } from '../../../__tests__/step-reference/step';
 import { blueprint } from '../../../blueprint';
+import { compareSelectedFieldHistory } from '../../__tests__/fixtures/compareSelectedFieldHistory';
+import { namedAlternatives } from '../../__tests__/fixtures/namedAlternatives';
 import { operationInput } from '../../__tests__/fixtures/operationInput';
 import { operation } from '../operation';
 import { createSettlementState } from '../utils/state/createSettlementState';
-import { compareSelectedFieldHistory } from './fixtures/compareSelectedFieldHistory';
-import { namedAlternatives } from './fixtures/namedAlternatives';
 
 it.each([
   [{ type: ['string', 'null'] }, { type: ['number', 'null'] }],

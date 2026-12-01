@@ -47,7 +47,16 @@ export const collectSolvedView = (
   flagEvaluations: readonly DeclarationEvaluation[];
 } => {
   const { load } = input;
-  const { root, demands } = solution;
+  const {
+    root,
+    demands,
+    exhausted,
+    arrayFailure,
+    lineageFailure,
+    foldFailure,
+  } = solution;
+  const isDiagnostic =
+    exhausted.length > 0 || !!(arrayFailure || lineageFailure || foldFailure);
   const fields = new Map<InstanceId, FieldReading>();
   const expressions = new Map(
     input.blueprint.expressions.map((expression) => [
@@ -178,7 +187,9 @@ export const collectSolvedView = (
       : undefined;
     const reading: FieldReading = {
       instance,
-      slot: source.slot,
+      slot: isDiagnostic
+        ? (fold?.pendingInput?.slot ?? source.slot)
+        : source.slot,
       template: field.template.id,
       entry: field.entry,
       effectiveSchema: field.effective,

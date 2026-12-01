@@ -1,14 +1,13 @@
-import { step } from '../../../../__tests__/step-reference/step';
+import { step } from '../../../__tests__/step-reference/step';
 import type {
   Result,
   Schema,
   Settlement,
-} from '../../../../__tests__/step-reference/types';
-import { blueprint } from '../../../../blueprint';
-import { compareSettlementReading } from '../../../__tests__/fixtures/compareSettlementReading';
-import { operationInput } from '../../../__tests__/fixtures/operationInput';
-import { operation } from '../../operation';
-import { createSettlementState } from '../../utils/state/createSettlementState';
+} from '../../../__tests__/step-reference/types';
+import { blueprint } from '../../../blueprint';
+import { createSettlementState, operation } from '../../operation';
+import { compareSettlementReading } from './compareSettlementReading';
+import { operationInput } from './operationInput';
 
 /**
  * Settle and compare each prefix of an authored history with independent source stores.
