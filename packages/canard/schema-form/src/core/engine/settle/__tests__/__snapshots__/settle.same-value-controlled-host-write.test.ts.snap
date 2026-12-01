@@ -965,8 +965,8 @@ exports[`same-value admission declines and the general path settles > expression
     },
   ],
   "reference": {
-    "compared": 0,
-    "outside": "readOnly",
+    "compared": 2,
+    "outside": undefined,
   },
 }
 `;
