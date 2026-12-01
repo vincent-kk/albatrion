@@ -24,6 +24,7 @@ import type {
  * @param before - Previous commit supplied to an exit resolver.
  * @param switches - Inactive resolver registrations.
  * @param recordFailure - Operation-local callback for resolver failures.
+ * @returns Array fields whose item slots end at departure.
  */
 export function retire(
   fields: Field[],
@@ -37,7 +38,7 @@ export function retire(
   before: State | undefined,
   switches: Pick<Switches, 'inactiveResolvers'>,
   recordFailure: (failure: DeclarationFailure) => void,
-): void {
+): Field[] {
   const root = fields[0];
   if (root)
     restoreMiddleSources(root, caller, start, liveDuringSolve, snapshot);
@@ -55,17 +56,20 @@ export function retire(
     )
       slot.raw = null;
   }
-  if (automatic === 'on' && before)
-    applyDepartureSources(
-      fields,
-      live,
-      start,
-      before,
-      allocate,
-      switches.inactiveResolvers,
-      recordFailure,
-    );
+  const departedArrays =
+    automatic === 'on' && before
+      ? applyDepartureSources(
+          fields,
+          live,
+          start,
+          before,
+          allocate,
+          switches.inactiveResolvers,
+          recordFailure,
+        )
+      : [];
   for (const key of memory.keys.keys())
     if (!live.has(key)) memory.keys.delete(key);
   for (const key of memory.marks) if (!live.has(key)) memory.marks.delete(key);
+  return departedArrays;
 }

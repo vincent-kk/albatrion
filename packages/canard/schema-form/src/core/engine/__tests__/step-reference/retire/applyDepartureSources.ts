@@ -1,4 +1,5 @@
 import { append } from '../append';
+import { isArrayTemplate } from '../isArrayTemplate';
 import { readFormOutput } from '../readFormOutput';
 import type {
   DeclarationFailure,
@@ -21,6 +22,7 @@ import { retainDepartureContainers } from './applyDepartureSources/retainDepartu
  * @param allocate - IDs for positions supplied by a departure replacement.
  * @param listeners - Resolvers registered by the departing instances.
  * @param recordFailure - Receives exceptions from departure controls.
+ * @returns Array fields whose departure writes ended their item slots, in parent-first order.
  */
 export function applyDepartureSources(
   fields: Field[],
@@ -30,7 +32,7 @@ export function applyDepartureSources(
   allocate: () => number,
   listeners: ReadonlyMap<number, readonly InactiveResolver[]> | undefined,
   recordFailure: (failure: DeclarationFailure) => void,
-): void {
+): Field[] {
   const writes = new Map<Field, { value: Value }>();
   for (const field of fields) {
     const { parent, slot } = field;
@@ -64,4 +66,5 @@ export function applyDepartureSources(
     );
   }
   if (writes.size > 0) retainDepartureContainers(fields, writes, start);
+  return [...writes.keys()].filter(({ template }) => isArrayTemplate(template));
 }

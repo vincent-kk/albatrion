@@ -554,7 +554,7 @@ export function settleInput(
     if (last.error) return fallback(last.error);
   }
 
-  retire(
+  const departedArrays = retire(
     work.fields,
     last.projection,
     startByInstance,
@@ -567,6 +567,8 @@ export function settleInput(
     switches,
     recordFailure,
   );
+  for (const array of departedArrays)
+    alignArrayOrigins(arrayOrigins, loadSnapshot, array, []);
   pruneCapacity(listFields(template, sources));
   clearLineages(sources);
   const committed = last.projection.readings;
