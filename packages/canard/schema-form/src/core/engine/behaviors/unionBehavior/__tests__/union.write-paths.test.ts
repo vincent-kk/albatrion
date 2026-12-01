@@ -93,13 +93,21 @@ describe('TEST-077 union write paths', () => {
     },
   );
 
-  it('keeps an array member by reference as a terminal whole value', () => {
-    const value = [1, { a: 2 }];
+  it('copies a caller array once as a terminal whole value', () => {
+    const item = { a: 2 };
+    const value = [1, item];
     const { root } = makeFieldNodeTree({ type: ['array', 'string'] });
     root.setValue(value);
-    expect(root.source).toBe(value);
-    expect(root.outputValue).toBe(value);
+    const source = root.source;
+    expect(source).toEqual([1, { a: 2 }]);
+    expect(source).not.toBe(value);
+    expect(root.outputValue).toBe(source);
     expect(root.children).toBeNull();
+
+    item.a = 9;
+    value.push(3);
+    expect(root.source).toBe(source);
+    expect(root.outputValue).toEqual([1, { a: 2 }]);
   });
 
   it('keeps a string draft unchanged during a direct union write', () => {
