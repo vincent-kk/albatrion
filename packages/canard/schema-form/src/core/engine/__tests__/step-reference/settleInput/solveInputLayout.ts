@@ -1,11 +1,12 @@
 import { advanceDerived } from '../advanceDerived';
 import type { CompiledTemplate } from '../compileSchema/compiledTemplate';
-import { indexReadings } from '../indexReadings';
 import { listFields } from '../listFields';
 import { pruneCapacity } from '../pruneCapacity';
 import type { SolveContext, Solved } from '../solve';
 import type { Reading, Slot, State } from '../types';
 import type { SettlementWork } from './SettlementWork';
+import type { OpeningSource } from './openingSource';
+import { readWorkingBaseline } from './readWorkingBaseline';
 import { refreshSources } from './refreshSources';
 import { solveOccurrenceLayout } from './solveOccurrenceLayout';
 import type { CandidatePosition } from './solveOccurrenceLayout/candidatePosition';
@@ -34,6 +35,8 @@ interface Input {
   counts: Map<string, number>;
   /** Whether this operation materializes automatic writes. */
   automatic: 'on' | 'off';
+  /** Terminal input anchors held through every pass of the operation. */
+  openings?: Map<number, OpeningSource>;
 }
 
 /**
@@ -55,8 +58,18 @@ export function solveInputLayout(work: SettlementWork, input: Input): Solved {
     counts,
     automatic,
     positions,
+    openings,
   } = input;
   work.fields = listFields(template, sources);
+  for (const { path, slot } of work.fields) {
+    const opening = openings?.get(slot.id);
+    if (!opening || !work.replacements?.has(slot)) continue;
+    opening.terminalSource = work.replacements.get(slot);
+    if (work.current?.projection.readings.get(path)?.strategy === 'terminal') {
+      opening.source = opening.terminalSource;
+      solveContext.loadInitial?.clearDefaults(path);
+    }
+  }
   const context = {
     ...solveContext,
     previous: work.prior,
@@ -65,6 +78,7 @@ export function solveInputLayout(work: SettlementWork, input: Input): Solved {
       supplied: work.supplied,
       replacements: work.replacements,
       previous: work.current?.projection.terminalSources,
+      openings,
     },
   };
   const solved = solveOccurrenceLayout(
@@ -77,6 +91,7 @@ export function solveInputLayout(work: SettlementWork, input: Input): Solved {
     work.supplied,
     positions,
     work.callerSupplied,
+    openings,
   );
   if (solved.error) return solved;
   work.fields = listFields(template, sources);
@@ -92,10 +107,12 @@ export function solveInputLayout(work: SettlementWork, input: Input): Solved {
       refreshed.add(field.slot.id);
       reading.instance = field.slot.instance = allocate();
       field.slot.lineage = new Map(work.lineage);
+      const opening = openings?.get(field.slot.id);
+      if (opening) opening.instance = field.slot.instance;
     }
     if (reading?.isLive) work.liveDuringSolve.add(field.slot.instance);
   }
-  work.prior = indexReadings(solved.projection.readings);
+  work.prior = readWorkingBaseline(work.fields, solved.projection, work.prior);
   advanceDerived(
     work.fields,
     solved.projection,

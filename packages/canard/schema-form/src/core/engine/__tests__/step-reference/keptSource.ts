@@ -4,9 +4,10 @@ import type { Slot, Value } from './types';
 
 /**
  * Expose retained data, with own object presence and full raw array values.
+ * A surviving union reads its own stored source across selected-kind changes.
  * @param slot - Source slot from the current operation or its checkpoint.
  * @param includeChildren - Also reconstruct the raw children of an array item.
- * @param selected - Selected container kind if the schema supplies both kinds.
+ * @param selected - Selected layout when separate node types share a storage slot.
  * @returns Raw input with no visibility filter or type conversion applied.
  */
 export function keptSource(
@@ -18,6 +19,7 @@ export function keptSource(
   let raw = slot.raw;
   if (
     slot.itemChildren &&
+    slot.nodeType !== 'union' &&
     (raw === undefined || Array.isArray(raw) || isRecord(raw))
   ) {
     if (selected === 'object') raw = slot.objectSource;

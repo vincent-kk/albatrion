@@ -24,21 +24,20 @@ export function chooseNextDefault(
   marks: Set<number>,
   loadInitial: ReturnType<typeof initialSources> | undefined,
 ): ReturnType<typeof chooseDefault> {
+  const initial = loadInitial?.forReadings(solved.projection.readings);
   const pending = pendingDefaults(
     fields,
     solved,
     startByInstance,
     marks,
-    loadInitial?.covers,
+    initial?.covers,
   );
-  const initial = loadInitial?.forReadings(solved.projection.readings);
   const candidates = pending.filter(({ path, slot }) => {
     const reading = solved.projection.bySlot.get(slot.id);
     if (!reading?.isLive) return false;
     const value = solved.projection.selected.get(slot.id)?.defaultValue;
     if (value === undefined) return false;
-    if (!loadInitial?.covers(path) || !initial)
-      return !same(reading.output, value);
+    if (!initial?.covers(path)) return !same(reading.output, value);
     const supplied = initial.defaultEntries(path, value);
     if (supplied === undefined) return false;
     const proposal = initial.defaultWrite(

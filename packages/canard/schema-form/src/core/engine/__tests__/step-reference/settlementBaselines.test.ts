@@ -1,7 +1,323 @@
 import { expect, it } from 'vitest';
 
 import { step } from './step';
-import type { Operation, Result, Schema } from './types';
+import type { HandlerContext, Operation, Result, Schema } from './types';
+
+it('retains child memory and hidden sources across a provisional close and reopen', () => {
+  const schema: Schema = {
+    type: 'object',
+    properties: {
+      start: {
+        type: 'boolean',
+        controls: {
+          injectTo: (value: unknown) =>
+            value ? { '/close': true } : undefined,
+        },
+      },
+      close: {
+        type: 'boolean',
+        controls: {
+          injectTo: (value: unknown) =>
+            value ? { '/close': false, '/unrelated': 9 } : undefined,
+        },
+      },
+      unrelated: { type: 'number' },
+      show: { type: 'boolean' },
+      p: {
+        type: 'object',
+        properties: {
+          x: {
+            type: 'number',
+            default: 2,
+            controls: {
+              derived: '2',
+              injectTo: () => undefined,
+              resetInteraction: 'true',
+            },
+          },
+          h: { type: 'number', controls: { active: '/show' } },
+        },
+      },
+    },
+    allOf: [
+      {
+        controls: { active: './close' },
+        properties: { p: { options: { terminal: true } } },
+      },
+    ],
+  };
+  const loaded = step(schema, undefined, {
+    kind: 'load',
+    value: { start: false, close: false, show: true, p: { h: 7 } },
+  });
+  const hidden = step(schema, loaded.state, { path: '/show', value: false });
+  const edited = step(schema, hidden.state, { path: '/p/x', value: 11 });
+  const host = edited.readings.get('/p');
+  const x = edited.readings.get('/p/x')!;
+  const roundTrip = step(schema, edited.state, { path: '/start', value: true });
+  expect(roundTrip.error).toBeUndefined();
+  expect(roundTrip.readings.get('/p')).toEqual(host);
+  expect(roundTrip.readings.get('/p/x')).toEqual(x);
+  expect(roundTrip.readings.get('/p/h')).toMatchObject({
+    isLive: false,
+    keptSource: 7,
+  });
+  expect(roundTrip.readings.get('/unrelated')?.value).toBe(9);
+  expect(roundTrip.state.memory.keys.get(x.instance)).toEqual(
+    edited.state.memory.keys.get(x.instance),
+  );
+  expect(roundTrip.state.memory.marks).toEqual(edited.state.memory.marks);
+  expect(roundTrip.calls.filter(({ path }) => path === '/p/x')).toEqual([]);
+  expect(roundTrip.interactionResets ?? []).not.toContain(x.instance);
+});
+
+it('discards a temporary entry and keeps an independent reaction write', () => {
+  const schema: Schema = {
+    type: 'object',
+    properties: {
+      go: {
+        type: 'boolean',
+        controls: {
+          injectTo: (value: unknown) =>
+            value ? { '/close': false } : undefined,
+        },
+      },
+      close: { type: 'boolean' },
+      other: { type: 'number' },
+      p: {
+        type: 'object',
+        properties: {
+          x: { type: 'number', controls: { derived: '100' } },
+          y: {
+            type: 'number',
+            default: 3,
+            controls: {
+              injectTo: (value: unknown) => ({
+                '/close': true,
+                '/other': value,
+                '../x': 99,
+              }),
+            },
+          },
+        },
+      },
+    },
+    allOf: [
+      {
+        controls: { active: './close' },
+        properties: { p: { options: { terminal: true } } },
+      },
+    ],
+  };
+  const loaded = step(schema, undefined, {
+    kind: 'load',
+    value: { go: false, close: true, p: { x: '2' } },
+  });
+  const result = step(schema, loaded.state, { path: '/go', value: true });
+  expect(result.error).toBeUndefined();
+  expect(result.readings.get('/p')).toMatchObject({
+    instance: loaded.readings.get('/p')?.instance,
+    strategy: 'terminal',
+    keptSource: { x: '2' },
+  });
+  expect(result.readings.has('/p/x')).toBe(false);
+  expect(result.readings.has('/p/y')).toBe(false);
+  expect(result.readings.get('/other')?.value).toBe(3);
+  expect(
+    result.calls
+      .filter(({ path }) => path === '/p/y')
+      .map(({ value }) => value),
+  ).toEqual([3]);
+  expect(result.state.loadSnapshot).toEqual(loaded.state.loadSnapshot);
+});
+
+it('uses the exact new terminal payload when the same operation opens it again', () => {
+  const schema: Schema = {
+    type: 'object',
+    properties: {
+      go: {
+        type: 'boolean',
+        controls: {
+          injectTo: (value: unknown) =>
+            value ? { '/close': false } : undefined,
+        },
+      },
+      close: {
+        type: 'boolean',
+        controls: {
+          injectTo: (value: unknown, context: HandlerContext) =>
+            value &&
+            context.rootValue &&
+            typeof context.rootValue === 'object' &&
+            'ready' in context.rootValue &&
+            context.rootValue.ready === true
+              ? { '/p': { x: '4' }, '/close': false }
+              : undefined,
+        },
+      },
+      ready: { type: 'boolean' },
+      p: {
+        type: 'object',
+        properties: {
+          x: { type: 'number', controls: { derived: '100' } },
+          old: { type: 'number' },
+          trigger: {
+            type: 'boolean',
+            default: true,
+            controls: {
+              injectTo: (value: unknown) =>
+                value ? { '/close': true, '/ready': true } : undefined,
+            },
+          },
+        },
+      },
+    },
+    allOf: [
+      {
+        controls: { active: './close' },
+        properties: { p: { options: { terminal: true } } },
+      },
+    ],
+  };
+  const loaded = step(schema, undefined, {
+    kind: 'load',
+    value: { go: false, close: true, ready: false, p: { x: '2', old: 7 } },
+  });
+  const result = step(schema, loaded.state, { path: '/go', value: true });
+  expect(result.error).toBeUndefined();
+  expect(result.readings.get('/p')).toMatchObject({
+    strategy: 'branch',
+    output: { x: 4 },
+  });
+  expect(result.readings.get('/p/x')).toMatchObject({
+    keptSource: '4',
+    value: 4,
+  });
+  expect(result.readings.get('/p/old')?.value).toBeUndefined();
+  expect(result.readings.get('/p/trigger')?.value).toBeUndefined();
+});
+
+it('commits the first opening without later defaults when reactions exhaust the budget', () => {
+  const schema: Schema = {
+    type: 'object',
+    properties: {
+      close: { type: 'boolean' },
+      spin: {
+        type: 'number',
+        controls: {
+          injectTo: (value: unknown) =>
+            value === undefined ? undefined : { '.': Number(value) + 1 },
+        },
+      },
+      p: {
+        type: 'object',
+        properties: {
+          x: { type: 'number', controls: { derived: '99' } },
+          y: {
+            type: 'number',
+            default: 7,
+            controls: {
+              injectTo: (value: unknown) =>
+                value === undefined ? undefined : { '/spin': value },
+            },
+          },
+        },
+      },
+    },
+    allOf: [
+      {
+        controls: { active: './close' },
+        properties: { p: { options: { terminal: true } } },
+      },
+    ],
+  };
+  const loaded = step(schema, undefined, {
+    kind: 'load',
+    value: { close: true, p: { x: '2' } },
+  });
+  const result = step(schema, loaded.state, { path: '/close', value: false });
+  expect(result.error?.kind).toBe('inject');
+  expect(result.readings.get('/p')).toMatchObject({
+    strategy: 'branch',
+    output: { x: 2 },
+  });
+  expect(result.readings.get('/p/x')).toMatchObject({
+    keptSource: '2',
+    value: 2,
+  });
+  expect(result.readings.get('/p/y')).toMatchObject({
+    isLive: true,
+    value: undefined,
+  });
+  expect(result.state.loadSnapshot).toEqual(loaded.state.loadSnapshot);
+  expect(result.state.memory.marks).toEqual(loaded.state.memory.marks);
+});
+
+it('keeps opaque caller sources when a first Solve cannot stabilize an opening', () => {
+  const schema: Schema = {
+    type: 'object',
+    properties: {
+      force: { type: 'boolean' },
+      loop: { type: 'boolean' },
+      p: { type: 'object', properties: { x: { type: 'number' } } },
+    },
+    allOf: [
+      {
+        controls: { active: './force || (./loop && ./p/x === 2)' },
+        properties: { p: { options: { terminal: true } } },
+      },
+    ],
+  };
+  const loaded = step(schema, undefined, {
+    kind: 'load',
+    value: { force: true, loop: true, p: { x: '2' } },
+  });
+  const stable = step(schema, undefined, {
+    kind: 'load',
+    value: { force: true, loop: true, p: { x: 2 } },
+  });
+  for (const seed of [0, 1, 2, 3]) {
+    const unchangedStrategy = step(
+      schema,
+      stable.state,
+      { path: '/force', value: false },
+      {},
+      seed,
+    );
+    expect(unchangedStrategy.error).toBeUndefined();
+    expect(unchangedStrategy.readings.get('/p')).toMatchObject({
+      strategy: 'terminal',
+      value: { x: 2 },
+    });
+    const failed = step(
+      schema,
+      loaded.state,
+      { path: '/force', value: false },
+      {},
+      seed,
+    );
+    expect(failed.error?.kind).toBe('solve');
+    expect(failed.state.committed).toEqual(loaded.state.committed);
+    expect(failed.state.sources.children.get('p')).toEqual(
+      loaded.state.sources.children.get('p'),
+    );
+    expect(failed.state.sources.children.get('force')?.raw).toBe(false);
+    expect(failed.state.memory).toEqual(loaded.state.memory);
+    const recovered = step(
+      schema,
+      failed.state,
+      { path: '/loop', value: false },
+      {},
+      seed,
+    );
+    expect(recovered.error).toBeUndefined();
+    expect(recovered.readings.get('/p')).toMatchObject({
+      strategy: 'branch',
+      output: { x: 2 },
+    });
+    expect(recovered.readings.get('/p/x')?.keptSource).toBe('2');
+  }
+});
 
 it('a failed first Solve preserves the successful comparison baseline', () => {
   const schema: Schema = {

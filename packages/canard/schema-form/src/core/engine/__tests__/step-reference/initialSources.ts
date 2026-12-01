@@ -5,9 +5,11 @@ import { atOrBelow } from './atOrBelow';
 import type { CompiledTemplate } from './compileSchema/compiledTemplate';
 import { decodeToken } from './decodeToken';
 import { fillMissing } from './fillMissing';
+import { readInitialPortion } from './initialSources/readInitialPortion';
 import { isRecord } from './isRecord';
 import { loadDefaultEntries } from './loadDefaultEntries';
-import { readInitialPortion } from './initialSources/readInitialPortion';
+import { readInput } from './readInput';
+import type { OpeningSource } from './settleInput/openingSource';
 import { templateAtPath } from './templateAtPath';
 import type { Reading, Value, Write } from './types';
 import { workingOutput } from './workingOutput';
@@ -16,25 +18,48 @@ import { workingOutput } from './workingOutput';
  * Track initialization ownership separately from values written by reacting rules.
  * @param template - Structure for looking up loaded and defaulted entries.
  * @param entries - Snapshot writes whose subtrees load together.
+ * @param openings - Working terminal data, added as same-type hosts open.
  * @returns The operation-local source channels and their type-directed fill policy.
  */
 export function initialSources(
   template: CompiledTemplate,
   entries: readonly Write[],
+  openings?: ReadonlyMap<number, OpeningSource>,
 ) {
   const data = workingOutput(template, undefined);
   for (const { path, value } of entries)
     if (value !== undefined) data.write(path, value);
   const defaults = workingOutput(template, undefined);
-  const defaultPaths: string[] = [];
+  const defaultPaths = new Set<string>();
   /** Whether a path is being loaded in this operation. */
-  const covers = (path: string) =>
+  const coversLoad = (path: string) =>
     entries.some((entry) => atOrBelow(entry.path, path));
+  /** Potential protection dependencies include an opening's descendants. */
+  const covers = (path: string) =>
+    coversLoad(path) ||
+    Array.from(openings?.values() ?? []).some(
+      (entry) => entry.path !== path && atOrBelow(entry.path, path),
+    );
   /** Whether a type selector can change the protection at this path. */
   const hasValue = (path: string) =>
     covers(path) &&
-    (data.read(path) !== undefined || defaults.read(path) !== undefined);
-  return { covers, hasValue, read: data.read, forReadings };
+    (data.read(path) !== undefined ||
+      defaults.read(path) !== undefined ||
+      Array.from(openings?.values() ?? []).some(
+        (entry) => entry.source !== undefined && atOrBelow(entry.path, path),
+      ));
+  return { covers, hasValue, read: data.read, forReadings, clearDefaults };
+
+  /**
+   * Discard protection supplied by defaults before a whole terminal replacement.
+   * @param path - Opening host receiving the replacement.
+   */
+  function clearDefaults(path: string): void {
+    if (defaults.read(path) === undefined) return;
+    defaults.write(path, undefined);
+    for (const owner of defaultPaths)
+      if (atOrBelow(path, owner)) defaultPaths.delete(owner);
+  }
 
   /**
    * Judge every protected portion against the kinds in this Solve or reaction.
@@ -42,6 +67,38 @@ export function initialSources(
    * @returns A fill policy bound to those readings.
    */
   function forReadings(readings: ReadonlyMap<string, Reading>) {
+    const active = Array.from(openings?.values() ?? []).filter((entry) => {
+      const host = readings.get(entry.path);
+      return (
+        host?.strategy === 'branch' &&
+        host.instance === entry.instance &&
+        !coversLoad(entry.path)
+      );
+    });
+    const scoped = active.length
+      ? workingOutput(template, data.read(''))
+      : data;
+    for (const entry of active) {
+      const host = readings.get(entry.path);
+      const value = host && readInput(entry.source, host.types);
+      if (isRecord(value) || Array.isArray(value))
+        scoped.write(entry.path, value);
+    }
+    /** Only the children of a surviving host receive initialization effects. */
+    const covers = (path: string) =>
+      coversLoad(path) ||
+      active.some(
+        (entry) => entry.path !== path && atOrBelow(entry.path, path),
+      );
+    /** An accepted host container still determines its supplied membership. */
+    const supplies = (path: string) =>
+      coversLoad(path) || active.some((entry) => atOrBelow(entry.path, path));
+    const applicableDefaults = openings?.size
+      ? workingOutput(template, undefined)
+      : defaults;
+    if (applicableDefaults !== defaults)
+      for (const path of defaultPaths)
+        if (covers(path)) applicableDefaults.write(path, defaults.read(path));
     /** A selected terminal has a single protected place. */
     const terminal = {
       isTerminal: (path: string) => readings.get(path)?.strategy === 'terminal',
@@ -51,9 +108,9 @@ export function initialSources(
       acceptsSource(value, readings.get(path)?.types);
     /** Read loaded and defaulted portions through accepted container ancestors. */
     const readData = (path: string) =>
-      readInitialPortion(data.read, path, covers, acceptsHeld);
+      readInitialPortion(scoped.read, path, supplies, acceptsHeld);
     const readDefault = (path: string) =>
-      readInitialPortion(defaults.read, path, covers, acceptsHeld);
+      readInitialPortion(applicableDefaults.read, path, supplies, acceptsHeld);
     /** Read both initial channels, preferring compatible loaded portions. */
     const read = (path: string) =>
       fillMissing(
@@ -64,10 +121,10 @@ export function initialSources(
       );
     /** Report whether the field itself received a protected value. */
     const owns = (path: string) =>
-      covers(path) &&
+      supplies(path) &&
       (acceptsHeld(path, readData(path)) ||
         (acceptsHeld(path, readDefault(path)) &&
-          defaultPaths.some((owner) => atOrBelow(owner, path))));
+          Array.from(defaultPaths).some((owner) => atOrBelow(owner, path))));
     /** Read the accepted data container or the one established by a default. */
     const installed = (path: string) => {
       const input = readData(path);
@@ -99,6 +156,7 @@ export function initialSources(
     const combine = (path: string, proposed: Value) =>
       fillMissing(read(path), proposed, shape, path);
     return {
+      covers,
       read,
       owns,
       combine,
@@ -138,7 +196,7 @@ export function initialSources(
       /** Protect entries supplied by a schema default while their kinds accept them. */
       recordDefault(path: string, supplied: Value) {
         if (supplied === undefined) return;
-        defaultPaths.push(path);
+        defaultPaths.add(path);
         defaults.write(
           path,
           fillMissing(
@@ -152,8 +210,9 @@ export function initialSources(
       /** Prepare a replacement payload, with absence indicating a blocked write. */
       fill(path: string, proposed: Value): Value {
         if (
-          !covers(path) &&
-          !entries.some((entry) => atOrBelow(path, entry.path))
+          !supplies(path) &&
+          !entries.some((entry) => atOrBelow(path, entry.path)) &&
+          !active.some((entry) => atOrBelow(path, entry.path))
         )
           return proposed;
         for (let child = path; child !== ''; ) {

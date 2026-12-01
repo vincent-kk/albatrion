@@ -26,11 +26,12 @@ export function installTerminalSources(
     }
     surviving.push(field);
     const reading = projection.bySlot.get(slot.id);
-    if (!reading?.isLive || reading.instance !== slot.instance) continue;
+    if (reading?.instance !== slot.instance) continue;
     if (
-      reading.nodeType === 'object' ||
-      reading.nodeType === 'array' ||
-      reading.nodeType === 'union'
+      reading.isLive &&
+      (reading.nodeType === 'object' ||
+        reading.nodeType === 'array' ||
+        reading.nodeType === 'union')
     )
       slot.lastStrategy = reading.strategy;
     if (!projection.terminalSources.has(slot.id)) continue;

@@ -17,9 +17,7 @@ export function defaultDependencies(
   fields: readonly Field[],
   pending: readonly Field[],
   solved: Solved,
-  load:
-    | Pick<ReturnType<typeof initialSources>, 'covers' | 'forReadings'>
-    | undefined,
+  load: Pick<ReturnType<typeof initialSources>, 'forReadings'> | undefined,
 ): ReadonlyMap<string, ReadonlySet<string>> {
   const { rules, edges, projection } = solved;
   const scopes = arrayReadScopes(fields);
@@ -27,7 +25,7 @@ export function defaultDependencies(
   const heldLoadFormulas = rules.map(
     (rule) =>
       rule.kind === 'derived' &&
-      load?.covers(rule.field.path) === true &&
+      initial?.covers(rule.field.path) === true &&
       (projection.selected.get(rule.field.slot.id)?.defaultValue !==
         undefined ||
         (projection.selected.get(rule.field.slot.id)?.derived !== undefined &&

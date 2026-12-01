@@ -338,3 +338,258 @@ it('recomputes a descendant when a whole write repeats the source with a differe
   expect(repeated.readings.get('/obj/d')?.value).toBe(1);
   expect(repeated.readings.get('/obj/u')?.keptSource).toBe('draft');
 });
+it('protects only accepted terminal portions as children appear and react', () => {
+  const schema: Schema = {
+    type: 'object',
+    properties: {
+      open: { type: 'boolean' },
+      rate: { type: 'number' },
+      p: {
+        type: 'object',
+        properties: {
+          converted: { type: 'number', controls: { derived: '../../rate' } },
+          zero: { type: 'number', default: 1 },
+          text: { type: 'string', default: 'replacement' },
+          missing: { type: 'number', default: 8 },
+          rejected: {
+            type: 'number',
+            default: 7,
+            controls: { derived: '../../rate' },
+          },
+          untouched: { type: 'number' },
+          trigger: {
+            type: 'boolean',
+            default: true,
+            controls: {
+              injectTo: (value: unknown) =>
+                value
+                  ? {
+                      '../converted': 90,
+                      '../zero': 91,
+                      '../text': 'changed',
+                      '../missing': 92,
+                      '../rejected': 93,
+                      '../filled': 94,
+                    }
+                  : undefined,
+            },
+          },
+          filled: { type: 'number' },
+        },
+      },
+    },
+    allOf: [
+      {
+        controls: { active: '!./open' },
+        properties: { p: { options: { terminal: true } } },
+      },
+    ],
+  };
+  const payload = {
+    converted: '2',
+    zero: 0,
+    text: '',
+    rejected: 'bad',
+    untouched: 'bad',
+    filled: 'bad',
+  };
+  const initial = step(schema, undefined, {
+    kind: 'load',
+    value: { open: false, rate: 99, p: payload },
+  });
+  const changed = step(schema, initial.state, { path: '/rate', value: 100 });
+  const opened = step(schema, changed.state, { path: '/open', value: true });
+  const loaded = step(schema, undefined, {
+    kind: 'load',
+    value: { open: true, rate: 100, p: payload },
+  });
+  expect(opened.readings.get('/p')?.value).toEqual(
+    loaded.readings.get('/p')?.value,
+  );
+  expect(opened.readings.get('/p')?.output).toEqual({
+    converted: 2,
+    zero: 0,
+    missing: 8,
+    rejected: 7,
+    trigger: true,
+    filled: 94,
+  });
+  expect(opened.readings.get('/p/converted')).toMatchObject({
+    keptSource: '2',
+    value: 2,
+  });
+  expect(opened.readings.get('/p/text')).toMatchObject({
+    keptSource: '',
+    value: '',
+  });
+  expect(opened.readings.get('/p/untouched')).toMatchObject({
+    keptSource: 'bad',
+    value: undefined,
+  });
+  expect(opened.calls.filter(({ path }) => path === '/p/trigger')).toHaveLength(
+    1,
+  );
+  expect(opened.state.loadSnapshot).toEqual(initial.state.loadSnapshot);
+  const edited = step(schema, opened.state, {
+    path: '/p/converted',
+    value: 11,
+  });
+  const reset = step(schema, edited.state, {
+    kind: 'reset',
+    path: '/p/converted',
+  });
+  expect(reset.readings.get('/p/converted')).toMatchObject({
+    keptSource: '2',
+    value: 2,
+  });
+});
+
+it('distinguishes a narrowing live child from a newly appearing child with the same rejected source', () => {
+  const schema: Schema = {
+    type: 'object',
+    properties: {
+      close: { type: 'boolean' },
+      narrow: { type: 'boolean' },
+      p: {
+        type: 'object',
+        properties: { x: { type: ['string', 'number'], default: 7 } },
+      },
+    },
+    allOf: [
+      {
+        controls: { active: './close' },
+        properties: { p: { options: { terminal: true } } },
+      },
+      {
+        controls: { active: './narrow' },
+        properties: { p: { properties: { x: { type: 'number' } } } },
+      },
+    ],
+  };
+  const initial = play(schema, {
+    close: false,
+    narrow: false,
+    p: { x: 'bad' },
+  });
+  const instance = initial.readings.get('/p/x')?.instance;
+  const narrowed = step(schema, initial.state, {
+    path: '/narrow',
+    value: true,
+  });
+  expect(narrowed.readings.get('/p/x')).toMatchObject({
+    instance,
+    keptSource: 'bad',
+    value: undefined,
+    isMisfit: true,
+  });
+  const widened = step(schema, narrowed.state, {
+    path: '/narrow',
+    value: false,
+  });
+  expect(widened.readings.get('/p/x')).toMatchObject({
+    instance,
+    value: 'bad',
+  });
+  const closed = step(schema, widened.state, { path: '/close', value: true });
+  const opened = step(schema, closed.state, {
+    path: '',
+    value: { close: false, narrow: true },
+    merge: true,
+  });
+  const child = opened.readings.get('/p/x')!;
+  expect(child).toMatchObject({ keptSource: 7, value: 7 });
+  expect(child.instance).not.toBe(instance);
+  expect(child.isMisfit ?? false).toBe(false);
+  expect(opened.state.memory.marks.has(child.instance)).toBe(true);
+});
+
+it('opens sibling scopes independently and leaves disabled fills unmaterialized', () => {
+  const field = {
+    type: 'object',
+    properties: {
+      x: { type: 'number', default: 7 },
+      y: { type: 'number', default: 8 },
+    },
+  } as const;
+  const schema: Schema = {
+    type: 'object',
+    properties: {
+      left: field,
+      right: field,
+      a: { type: 'boolean' },
+      b: { type: 'boolean' },
+    },
+    allOf: [
+      {
+        controls: { active: './a' },
+        properties: { left: { options: { terminal: true } } },
+      },
+      {
+        controls: { active: './b' },
+        properties: { right: { options: { terminal: true } } },
+      },
+    ],
+  };
+  const initial = play(schema, {
+    a: true,
+    b: true,
+    left: { x: '0' },
+    right: { y: '2' },
+  });
+  for (const automatic of ['on', 'off'] as const) {
+    const opened = step(schema, initial.state, {
+      path: '',
+      value: { a: false, b: false },
+      merge: true,
+      automatic,
+    });
+    expect(opened.readings.get('/left/x')?.keptSource).toBe('0');
+    expect(opened.readings.get('/right/y')?.keptSource).toBe('2');
+    expect(opened.readings.get('/left')?.value).toEqual(
+      automatic === 'on' ? { x: 0, y: 8 } : { x: 0 },
+    );
+    expect(opened.readings.get('/right')?.value).toEqual(
+      automatic === 'on' ? { x: 7, y: 2 } : { y: 2 },
+    );
+    expect(opened.state.loadSnapshot).toEqual(initial.state.loadSnapshot);
+  }
+});
+
+it('protects zero on entry and distinguishes accepted null from a rejected null host', () => {
+  for (const [value, nullable, expected] of [
+    [{ k: 0 }, false, { k: 0, x: 8 }],
+    [null, true, null],
+    [null, false, { k: 1, x: 8 }],
+  ] as const) {
+    const schema: Schema = {
+      type: 'object',
+      properties: {
+        close: { type: 'boolean' },
+        p: {
+          type: 'object',
+          nullable,
+          properties: {
+            k: { type: 'number', default: 1 },
+            x: { type: 'number', default: 8 },
+          },
+        },
+      },
+      allOf: [
+        {
+          controls: { active: './close' },
+          properties: { p: { options: { terminal: true } } },
+        },
+      ],
+    };
+    const terminal = play(schema, { close: true, p: value });
+    const opened = step(schema, terminal.state, {
+      path: '/close',
+      value: false,
+    });
+    expect(opened.readings.get('/p')?.value).toEqual(expected);
+    expect(opened.readings.get('/p/k')?.isLive ?? false).toBe(
+      expected !== null,
+    );
+    expect(opened.state.loadSnapshot).toEqual(terminal.state.loadSnapshot);
+  }
+});

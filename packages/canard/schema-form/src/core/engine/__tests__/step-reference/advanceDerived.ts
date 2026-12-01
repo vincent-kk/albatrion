@@ -1,6 +1,7 @@
 import { isArrayTemplate } from './isArrayTemplate';
 import type { Projection } from './project';
 import { same } from './same';
+import { isProvisionallyOpaque } from './settleInput/isProvisionallyOpaque';
 import type { Field, Lineage, State } from './types';
 import { writeSource } from './writeSource';
 
@@ -26,7 +27,7 @@ export function advanceDerived(
     const reading = snapshot.bySlot.get(slot.id);
     const computed = snapshot.computed.get(slot.id);
     if (!reading?.isLive) {
-      memory.keys.delete(slot.id);
+      if (!isProvisionallyOpaque(field, snapshot)) memory.keys.delete(slot.id);
       continue;
     }
     if (!computed) {

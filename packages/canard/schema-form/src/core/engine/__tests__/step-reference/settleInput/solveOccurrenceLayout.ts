@@ -6,6 +6,8 @@ import type { SolveContext, SolveRegisters, Solved } from '../solve';
 import { solveLayout } from '../solveLayout';
 import { chargeMaterialization } from '../solveLayout/chargeMaterialization';
 import type { Lineage, Slot, Template, Value } from '../types';
+import { openingSource } from './openingSource';
+import type { OpeningSource } from './openingSource';
 import { bindCandidate } from './solveOccurrenceLayout/bindCandidate';
 import type { CandidatePosition } from './solveOccurrenceLayout/candidatePosition';
 
@@ -20,6 +22,7 @@ import type { CandidatePosition } from './solveOccurrenceLayout/candidatePositio
  * @param supplied - Portions written in the step being solved.
  * @param positions - Operation-local candidates indexed by aligned occurrence.
  * @param callerSupplied - Payload assigned by the caller before the first Solve.
+ * @param openings - Operation-local storage of distributed terminal inputs.
  * @returns Settled shape or the first exhausted expansion.
  */
 export function solveOccurrenceLayout(
@@ -32,6 +35,7 @@ export function solveOccurrenceLayout(
   supplied: WeakMap<Slot, 'whole' | 'descendant'>,
   positions: WeakMap<Slot, CandidatePosition>,
   callerSupplied = new WeakMap<Slot, Value>(),
+  openings?: Map<number, OpeningSource>,
 ): Solved {
   const replacements = new Map<number, number>();
   const expansions = new Map<number, number>();
@@ -102,6 +106,16 @@ export function solveOccurrenceLayout(
       replacements.set(position.anchor, count);
     }
     if (replaced.size > 0) continue;
+    let hasOpened = false;
+    if (openings)
+      for (const field of fields) {
+        const { slot } = field;
+        const reading = result.projection.bySlot.get(slot.id);
+        if (!slot.isOpaque || reading?.strategy !== 'branch') continue;
+        openings.set(slot.id, openingSource(field, reading, allocate));
+        hasOpened = true;
+      }
+    if (hasOpened) continue;
     let hasExpanded = false;
     for (const field of fields) {
       const { path, slot, parent } = field;

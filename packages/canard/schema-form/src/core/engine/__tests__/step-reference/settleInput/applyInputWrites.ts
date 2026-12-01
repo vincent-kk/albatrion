@@ -128,7 +128,7 @@ export function applyInputWrites(
         layer,
         defaultMode:
           origin === 'default'
-            ? loadInitial?.covers(path)
+            ? initial?.covers(path)
               ? 'initial'
               : 'fill'
             : undefined,

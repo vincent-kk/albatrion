@@ -4,6 +4,7 @@ import { append } from './append';
 import { arrayItemTemplate } from './arrayItemTemplate';
 import { canonicalValue } from './canonicalValue';
 import { hasUnionLayoutChildren } from './hasUnionLayoutChildren';
+import { isArrayLeaf } from './isArrayLeaf';
 import { isArrayTemplate } from './isArrayTemplate';
 import { isRecord } from './isRecord';
 import { keptSource } from './keptSource';
@@ -11,6 +12,7 @@ import { projectOutput } from './projectOutput';
 import { readInput } from './readInput';
 import { readNodeType } from './readNodeType';
 import { selectedContainer } from './selectedContainer';
+import type { OpeningSource } from './settleInput/openingSource';
 import { readSuppliedSource } from './settleInput/solveOccurrenceLayout/readSuppliedSource';
 import type {
   Facets,
@@ -94,6 +96,8 @@ export interface ClosingInputs {
   replacements?: WeakMap<Slot, Value>;
   /** Terminal payloads chosen by the preceding successful Solve, if any. */
   previous?: ReadonlyMap<number, Value>;
+  /** Terminal sources whose working branch has been distributed. */
+  openings?: ReadonlyMap<number, OpeningSource>;
 }
 
 /** An authored type contribution and its position in the selected stack. */
@@ -351,6 +355,12 @@ export function project(
         field.template.isTerminal === true ||
         (terminalVotes.has(id) && !branchVotes.has(id)));
     const isLive = admitted && (lives.get(id) ?? false);
+    const opening = closing?.openings?.get(id);
+    const needsChildSlots =
+      isLive &&
+      !isTerminal &&
+      field.slot.isOpaque &&
+      field.slot.nodeType === nodeType;
     const stagesTerminal =
       isLive &&
       isTerminal &&
@@ -369,7 +379,7 @@ export function project(
       !reusesPayload &&
       field.slot.nodeType === nodeType &&
       field.slot.lastStrategy === 'branch';
-    const readsBranch = !isTerminal || isClosing;
+    const readsBranch = (!isTerminal || isClosing) && !needsChildSlots;
     const composesPayload = inClosure || isClosing;
     const kind = isLive ? selectedContainer(types) : undefined;
     const emptyArray =
@@ -382,7 +392,9 @@ export function project(
           : readSuppliedSource(field.slot, closing.supplied)
         : reusesPayload
           ? closing?.previous?.get(id)
-          : keptSource(field.slot, isTerminal && !isClosing, kind);
+          : opening && (isTerminal || !isLive)
+            ? opening.terminalSource
+            : keptSource(field.slot, isTerminal && !isClosing, kind);
     const base = inherited ? inherited.value : held;
     projection.base.set(id, base);
     const derived = isLive ? projection.computed.get(id) : undefined;
@@ -392,7 +404,8 @@ export function project(
       (hasObject ||
         types.every((type) => type === 'object' || type === 'null'));
     const acceptsArray = types.includes('array') && hasArray;
-    let value = readInput(input, types);
+    const accepted = readInput(input, types);
+    let value = accepted;
     const object = isRecord(value) ? value : undefined;
     const array = Array.isArray(value) ? value : undefined;
     const fitsObject = value === undefined || object !== undefined;
@@ -546,6 +559,21 @@ export function project(
       value = output = readInput(source, types);
       payload = value;
     }
+    if (opening && !isLive)
+      projection.terminalSources.set(id, opening.terminalSource);
+    const misfitSource = stagesTerminal ? reading.keptSource : input;
+    if (
+      isLive &&
+      !field.template.virtualMembers &&
+      misfitSource !== undefined &&
+      (stagesTerminal ? value : accepted) === undefined &&
+      !(
+        misfitSource === null &&
+        field.itemIndex !== undefined &&
+        isArrayLeaf(types)
+      )
+    )
+      reading.isMisfit = true;
     if (composesPayload) localPayloads.set(id, payload);
     reading.value = canonicalValue(value);
     reading.output = isLive

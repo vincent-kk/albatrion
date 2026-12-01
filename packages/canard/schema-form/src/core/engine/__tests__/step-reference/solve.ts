@@ -61,7 +61,7 @@ export interface SolveContext {
   /** Raw loaded and defaulted entries protected for the duration of the load. */
   loadInitial?: Pick<
     ReturnType<typeof initialSources>,
-    'covers' | 'hasValue' | 'read' | 'forReadings'
+    'covers' | 'hasValue' | 'read' | 'forReadings' | 'clearDefaults'
   >;
   /** Seeded ordering of compatible declarations. */
   shuffle: <T>(elements: readonly T[]) => T[];
@@ -256,9 +256,8 @@ export function solve(
         [...context.whole].some(
           (path) => path !== field.path && atOrBelow(path, field.path),
         );
-      const load = context.loadInitial?.covers(field.path)
-        ? context.loadInitial.forReadings(projection.readings)
-        : undefined;
+      const initial = context.loadInitial?.forReadings(projection.readings);
+      const load = initial?.covers(field.path) ? initial : undefined;
       const ownsInitial = load?.owns(field.path);
       const givesDefault =
         context.automatic !== 'off' &&

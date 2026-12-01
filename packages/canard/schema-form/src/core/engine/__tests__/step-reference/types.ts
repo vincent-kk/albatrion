@@ -279,6 +279,8 @@ export interface Reading {
   strategy?: Strategy;
   /** Working type list after gate composition. */
   types: readonly Kind[];
+  /** A present source the selected kinds do not read. */
+  isMisfit?: true;
   /** Active declarations have no shared type. */
   hasTypeConflict?: true;
   /** Location of the contribution that emptied the accepted type list. */

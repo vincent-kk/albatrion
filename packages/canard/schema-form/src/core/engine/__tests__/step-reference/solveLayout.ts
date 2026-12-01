@@ -42,7 +42,7 @@ export function solveLayout(
       const items = field.template.items;
       const requested = result.projection.arraySizes.get(field.slot.id) ?? 0;
       const slots = arraySlots(field.slot);
-      if (!items || requested <= slots.size) continue;
+      if (field.slot.isOpaque || !items || requested <= slots.size) continue;
       const count = (expansions.get(field.slot.id) ?? 0) + 1;
       if (count > CHARGE_BUDGET) {
         for (let owner = field; ; owner = owner.parent) {

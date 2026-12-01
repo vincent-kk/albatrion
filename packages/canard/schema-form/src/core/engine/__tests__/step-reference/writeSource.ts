@@ -29,6 +29,8 @@ export interface WriteContext {
   defaultMode?: 'fill' | 'initial';
   /** A caller merge preserves omitted object keys. */
   isMerge?: boolean;
+  /** A whole write to a working terminal supplies its exact interior. */
+  replacesOpaqueMembership?: true;
   /** Departure handles established descendants with their own settings. */
   preserveChildSources?: true;
   /** Supplied portions available to a candidate admitted by the next Solve. */
@@ -140,6 +142,8 @@ function replace(
     slot.raw = value;
     return;
   }
+  if (context.before.get(path)?.strategy === 'terminal')
+    context = { ...context, replacesOpaqueMembership: true };
   if ('pendingChildren' in slot && (isRecord(value) || Array.isArray(value)))
     createSlot(template, context.allocate, context.lineage, slot);
   const reading = context.before.get(path);
@@ -288,7 +292,9 @@ function omit(
 ): void {
   const previous = context.before.get(path);
   const isLive =
-    !previous || (previous.isLive && previous.instance === slot.instance);
+    context.replacesOpaqueMembership ||
+    !previous ||
+    (previous.isLive && previous.instance === slot.instance);
   const clearsItems = isLive && isArrayTemplate(template);
   if (isLive) {
     slot.raw = undefined;

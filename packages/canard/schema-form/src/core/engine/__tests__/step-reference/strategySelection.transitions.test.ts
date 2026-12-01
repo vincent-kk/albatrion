@@ -8,11 +8,13 @@ import type { Schema } from './types';
  * Select a terminal contribution when the container's sibling flag is on.
  * @param container - Branch declaration receiving the terminal overlay.
  * @param siblings - Additional root properties used by the history.
+ * @param overlays - Additional selected declarations at the root.
  * @returns Form with a container at /p and a selector at /close.
  */
 function closeWithFlag(
   container: Schema,
   siblings?: Record<string, Schema>,
+  overlays: readonly Schema[] = [],
 ): Schema {
   return {
     type: 'object',
@@ -22,6 +24,7 @@ function closeWithFlag(
         controls: { active: './close' },
         properties: { p: { options: { terminal: true } } },
       },
+      ...overlays,
     ],
   };
 }
@@ -101,6 +104,45 @@ it('consumes child sources and keeps only accepted readings and opaque extras', 
   });
   expect(detached.warnings).toEqual(['detached-write']);
   expect(detached.readings.get('/p')?.keptSource).toEqual(payload);
+  const reopened = step(schema, detached.state, {
+    path: '/close',
+    value: false,
+  });
+  expect(reopened.readings.get('/p/converted')?.value).toBe(2);
+  expect(reopened.readings.get('/p/live')?.instance).not.toBe(live);
+  expect(reopened.readings.get('/p/inner')).toMatchObject({
+    strategy: 'terminal',
+    value: { raw: 'z' },
+  });
+  expect(reopened.readings.has('/p/inner/raw')).toBe(false);
+  expect(reopened.readings.get('/p')?.output).toEqual(payload);
+  const shown = step(schema, reopened.state, { path: '/show', value: true });
+  expect(shown.readings.get('/p/hidden')).toMatchObject({
+    isLive: true,
+    keptSource: undefined,
+    value: undefined,
+  });
+  expect(depart).toHaveBeenCalledTimes(1);
+  const newTerminal = step(schema, shown.state, {
+    path: '/close',
+    value: true,
+  });
+  const nestedWrite = step(schema, newTerminal.state, {
+    path: '/p',
+    value: { converted: '2', extra: 9, inner: { raw: 'n' } },
+  });
+  const newBranch = step(schema, nestedWrite.state, {
+    path: '/close',
+    value: false,
+  });
+  expect(newBranch.readings.get('/p')?.output).toEqual({
+    converted: 2,
+    extra: 9,
+    inner: { raw: 'n' },
+  });
+  expect(newBranch.readings.get('/p/converted')?.keptSource).toBe('2');
+  expect(newBranch.readings.has('/p/extra')).toBe(false);
+  expect(newBranch.readings.has('/p/inner/raw')).toBe(false);
 });
 
 it('takes the supplied whole replacement at a closing boundary and on later terminal writes', () => {
@@ -136,6 +178,14 @@ it('takes the supplied whole replacement at a closing boundary and on later term
     step(schema, replaced.state, { path: '/p/x', value: 4 }).readings,
   ).toEqual(replaced.readings);
   expect(replaced.readings.has('/p/x')).toBe(false);
+  const opened = step(schema, closed.state, { path: '/close', value: false });
+  expect(opened.readings.get('/p/x')).toMatchObject({
+    keptSource: '2',
+    value: 2,
+  });
+  expect(opened.readings.get('/p/old')?.value).toBeUndefined();
+  const reclosed = step(schema, opened.state, { path: '/close', value: true });
+  expect(reclosed.readings.get('/p')?.keptSource).toEqual({ x: 2 });
 });
 
 it.each([false, true])(
@@ -177,6 +227,12 @@ it.each([false, true])(
     });
     expect(closed.readings.get('/p')?.output).toEqual({ x: 5, doubled: 10 });
     expect(closed.readings.has('/p/x')).toBe(false);
+    const reopened = step(schema, closed.state, {
+      path: '/close',
+      value: false,
+    });
+    expect(reopened.readings.get('/p/x')?.value).toBe(5);
+    expect(reopened.readings.get('/p/doubled')?.value).toBe(10);
   },
 );
 
@@ -194,12 +250,27 @@ it('carries the defaults of a previously initialized branch into the payload', (
   );
   expect(closed.readings.get('/p')?.keptSource).toEqual({ x: 8 });
   expect(closed.readings.get('/p')?.output).toEqual({ x: 8 });
+  const initialized = step(schema, direct.state, {
+    path: '/close',
+    value: false,
+  });
+  const restored = step(schema, closed.state, { path: '/close', value: false });
+  expect(initialized.readings.get('/p/x')?.value).toBe(8);
+  expect(restored.readings.get('/p/x')?.value).toBe(8);
+  expect(
+    initialized.state.memory.marks.has(
+      initialized.readings.get('/p/x')!.instance,
+    ),
+  ).toBe(true);
+  expect(
+    restored.state.memory.marks.has(restored.readings.get('/p/x')!.instance),
+  ).toBe(false);
 });
 
 it('closes from local empty object text before omission', () => {
   const schema: Schema = {
     type: 'object',
-    properties: { text: { type: 'string' } },
+    properties: { text: { type: 'string', default: 'fallback' } },
     allOf: [{ controls: { active: '@.close' }, options: { terminal: true } }],
   };
   const open = play(schema, { text: '' });
@@ -214,6 +285,13 @@ it('closes from local empty object text before omission', () => {
     keptSource: { text: '' },
     output: { text: '' },
   });
+  const reopened = step(schema, closed.state, { kind: 'context', value: {} });
+  expect(reopened.readings.get('/text')).toMatchObject({
+    isLive: true,
+    value: '',
+    output: undefined,
+  });
+  expect(reopened.readings.get('')?.output).toEqual({});
 });
 
 it('uses the retained branch source and a fresh lifetime when reviving as terminal', () => {
@@ -321,7 +399,7 @@ it.each([
 it.each([
   {
     label: 'empty text',
-    items: { type: 'string' },
+    items: { type: 'string', default: 'fallback' },
     input: ['', 'a'],
     payload: ['', 'a'],
   },
@@ -363,7 +441,7 @@ it.each([
   },
 ])(
   'closes a dense array and preserves extent for $label',
-  ({ items, input, payload }) => {
+  ({ label, items, input, payload }) => {
     const schema = closeWithFlag({
       type: 'array',
       items,
@@ -384,13 +462,37 @@ it.each([
     expect(
       [...closed.readings.keys()].filter((path) => path.startsWith('/p/')),
     ).toEqual([]);
+    const reopened = step(schema, closed.state, {
+      path: '/close',
+      value: false,
+    });
+    const shown = step(schema, reopened.state, {
+      kind: 'context',
+      value: { show: true },
+    });
+    expect(shown.readings.get('/p')?.keptSource).toEqual(payload);
+    expect(shown.readings.get('/p/0')).toMatchObject({ isLive: true });
+    if (label === 'empty text') {
+      expect(shown.readings.get('/p/0')?.value).toBe('');
+      expect(shown.readings.get('/p')?.output).toEqual([null, 'a']);
+    }
+    if (label === 'unread middle') {
+      expect(shown.readings.get('/p/1')?.value).toBeUndefined();
+      expect(shown.readings.get('/p')?.output).toEqual([1, null, 3]);
+    }
   },
 );
 
 it('fills the unwritten fixed position of a tuple but keeps the later item', () => {
   const schema = closeWithFlag({
     type: 'array',
-    prefixItems: [{ type: 'number' }, { type: 'number' }],
+    prefixItems: [
+      {
+        type: 'number',
+        allOf: [{ controls: { active: '@.fill' }, default: 7 }],
+      },
+      { type: 'number' },
+    ],
   });
   const open = play(
     schema,
@@ -408,4 +510,343 @@ it('fills the unwritten fixed position of a tuple but keeps the later item', () 
     '0',
     '1',
   ]);
+  const reopened = step(schema, closed.state, { path: '/close', value: false });
+  expect(reopened.readings.get('/p/0')).toMatchObject({
+    isLive: true,
+    keptSource: null,
+    value: undefined,
+  });
+  expect(reopened.readings.get('/p/1')?.value).toBe(3);
+  expect(reopened.readings.get('/p')?.output).toEqual([null, 3]);
+  const enabled = step(schema, closed.state, {
+    kind: 'context',
+    value: { fill: true },
+  });
+  const filled = step(schema, enabled.state, { path: '/close', value: false });
+  expect(filled.readings.get('/p/0')).toMatchObject({
+    keptSource: 7,
+    value: 7,
+  });
+  expect(filled.readings.get('/p')?.output).toEqual([7, 3]);
 });
+
+it.each([undefined, 7])(
+  'gives only the appearing children a default opportunity at opening (%s)',
+  (childDefault) => {
+    const handler = vi.fn();
+    const schema = closeWithFlag({
+      type: 'object',
+      default: { x: 1 },
+      controls: { injectTo: handler, resetInteraction: 'true' },
+      properties: {
+        x: {
+          type: 'number',
+          default: childDefault,
+          controls: { resetInteraction: 'true' },
+        },
+      },
+    });
+    const initial = play(
+      schema,
+      { close: true },
+      { path: '/p', value: undefined },
+    );
+    const host = initial.readings.get('/p')!;
+    const opened = step(schema, initial.state, {
+      path: '/close',
+      value: false,
+    });
+    const child = opened.readings.get('/p/x')!;
+    expect(opened.readings.get('/p')).toMatchObject({
+      instance: host.instance,
+      strategy: 'branch',
+      handlers: host.handlers,
+      value: childDefault === undefined ? {} : { x: childDefault },
+    });
+    expect(child).toMatchObject({ isLive: true, value: childDefault });
+    expect(opened.interactionResets ?? []).not.toContain(host.instance);
+    expect(opened.interactionResets).toEqual([child.instance]);
+    expect(
+      opened.calls
+        .filter(({ path }) => path === '/p')
+        .map(({ value }) => value),
+    ).toEqual(childDefault === undefined ? [] : [{ x: childDefault }]);
+    expect(
+      opened.state.memory.marks.has(
+        initial.state.sources.children.get('p')!.id,
+      ),
+    ).toBe(
+      initial.state.memory.marks.has(
+        initial.state.sources.children.get('p')!.id,
+      ),
+    );
+    expect(opened.state.memory.marks.has(child.instance)).toBe(
+      childDefault !== undefined,
+    );
+  },
+);
+
+it('opens a mixed union over its accepted scalar without rewriting its source', () => {
+  const schema = closeWithFlag(
+    {
+      type: ['object', 'string', 'number'],
+      properties: { x: { type: 'number', default: 7 } },
+    },
+    { narrow: { type: 'boolean' } },
+    [
+      {
+        controls: { active: './narrow' },
+        properties: { p: { type: 'number' } },
+      },
+    ],
+  );
+  const initial = play(schema, { close: true, narrow: true, p: '1.0' });
+  const echoed = step(schema, initial.state, { path: '/p', value: 1 });
+  const opened = step(schema, echoed.state, { path: '/close', value: false });
+  expect(opened.readings.get('/p')).toMatchObject({
+    instance: initial.readings.get('/p')?.instance,
+    strategy: 'branch',
+    value: 1,
+    keptSource: '1.0',
+  });
+  expect(opened.readings.get('/p/x')?.isLive ?? false).toBe(false);
+  expect(
+    step(schema, opened.state, { path: '/narrow', value: false }).readings.get(
+      '/p',
+    )?.value,
+  ).toBe('1.0');
+});
+
+it('keeps a union host source when opening also narrows it to the other container kind', () => {
+  for (const { source, narrow, empty, child } of [
+    { source: { x: '2' }, narrow: 'array', empty: [], child: 'x' },
+    { source: ['2'], narrow: 'object', empty: {}, child: '0' },
+  ] as const) {
+    const schema = closeWithFlag(
+      {
+        type: ['object', 'array'],
+        properties: { x: { type: 'number' } },
+        items: { type: 'number' },
+      },
+      { narrow: { type: 'boolean' } },
+      [
+        {
+          controls: { active: './narrow' },
+          properties: { p: { type: narrow } },
+        },
+      ],
+    );
+    const terminal = play(schema, { close: true, narrow: false, p: source });
+    const opened = step(schema, terminal.state, {
+      path: '',
+      merge: true,
+      value: { close: false, narrow: true },
+    });
+    expect(opened.readings.get('/p')).toMatchObject({
+      instance: terminal.readings.get('/p')?.instance,
+      strategy: 'branch',
+      types: [narrow],
+      value: empty,
+      isMisfit: true,
+    });
+    expect(opened.readings.get('/p/' + child)?.isLive ?? false).toBe(false);
+    const widened = step(schema, opened.state, {
+      path: '/narrow',
+      value: false,
+    });
+    expect(widened.readings.get('/p/' + child)).toMatchObject({
+      value: 2,
+      keptSource: '2',
+    });
+    expect(widened.readings.get('/p')?.isMisfit ?? false).toBe(false);
+  }
+});
+
+it.each([null, new Date('2020-01-01T00:00:00Z')])(
+  'keeps an accepted atomic object value whole when switching strategy (%s)',
+  (value) => {
+    const handler = vi.fn();
+    const schema = closeWithFlag({
+      type: 'object',
+      nullable: true,
+      properties: {
+        x: {
+          type: 'number',
+          default: 7,
+          controls: { derived: '99', injectTo: handler },
+        },
+      },
+    });
+    const closed = play(schema, { close: true, p: value });
+    const opened = step(schema, closed.state, { path: '/close', value: false });
+    const reclosed = step(schema, opened.state, {
+      path: '/close',
+      value: true,
+    });
+    for (const [result, strategy] of [
+      [closed, 'terminal'],
+      [opened, 'branch'],
+      [reclosed, 'terminal'],
+    ] as const) {
+      const p = result.readings.get('/p');
+      expect(p?.strategy).toBe(strategy);
+      expect(
+        p?.value instanceof Date ? p.value.toISOString() : p?.value,
+      ).toEqual(value instanceof Date ? value.toISOString() : value);
+      expect(p?.isMisfit ?? false).toBe(false);
+      expect(result.readings.get('/p/x')?.isLive ?? false).toBe(false);
+    }
+    expect(handler).not.toHaveBeenCalled();
+  },
+);
+
+it.each([undefined, 3])(
+  'admits the children of a rejected terminal without rewriting the host until a fill (%s)',
+  (childDefault) => {
+    const schema = closeWithFlag({
+      type: 'object',
+      properties: { x: { type: 'number', default: childDefault } },
+    });
+    const closed = play(
+      schema,
+      { close: true, p: { x: 2 } },
+      { path: '/p', value: 9 },
+    );
+    expect(closed.readings.get('/p')).toMatchObject({
+      keptSource: 9,
+      value: undefined,
+      isMisfit: true,
+    });
+    const opened = step(schema, closed.state, { path: '/close', value: false });
+    expect(opened.readings.get('/p/x')).toMatchObject({
+      isLive: true,
+      value: childDefault,
+    });
+    expect(opened.readings.get('/p')?.keptSource).toEqual(
+      childDefault === undefined ? 9 : {},
+    );
+    expect(opened.readings.get('/p')?.value).toEqual(
+      childDefault === undefined ? {} : { x: childDefault },
+    );
+    expect(opened.readings.get('/p')?.isMisfit ?? false).toBe(
+      childDefault === undefined,
+    );
+  },
+);
+
+it.each([undefined, 7])(
+  'reads a directly written null and a closing placeholder the same way (%s)',
+  (defaultValue) => {
+    const schema = closeWithFlag({
+      type: 'array',
+      items: { type: 'number', default: defaultValue },
+    });
+    const bad = play(
+      schema,
+      { close: false, p: [1, 2, 3] },
+      { path: '/p', value: [1, 'bad', 3] },
+    );
+    expect(bad.readings.get('/p/1')?.isMisfit).toBe(true);
+    const closed = step(schema, bad.state, { path: '/close', value: true });
+    const written = play(
+      schema,
+      { close: true, p: [1, 2, 3] },
+      { path: '/p', value: [1, null, 3] },
+    );
+    for (const terminal of [closed, written]) {
+      expect(terminal.readings.get('/p')?.keptSource).toEqual([1, null, 3]);
+      const opened = step(schema, terminal.state, {
+        path: '/close',
+        value: false,
+      });
+      const item = opened.readings.get('/p/1')!;
+      expect(item).toMatchObject({
+        isLive: true,
+        keptSource: defaultValue ?? null,
+        value: defaultValue,
+      });
+      expect(item.isMisfit ?? false).toBe(false);
+      expect(opened.readings.get('/p')?.output).toEqual([
+        1,
+        defaultValue ?? null,
+        3,
+      ]);
+      expect(opened.state.memory.marks.has(item.instance)).toBe(
+        defaultValue !== undefined,
+      );
+    }
+  },
+);
+
+it('protects the null placeholder at a nullable item admitted by reopening', () => {
+  const schema = closeWithFlag(
+    {
+      type: 'array',
+      items: {
+        type: ['number', 'null'],
+        default: 7,
+        controls: { active: '/show' },
+      },
+    },
+    { show: { type: 'boolean' } },
+  );
+  const closed = play(
+    schema,
+    { close: false, show: false, p: [4] },
+    { path: '/close', value: true },
+  );
+  expect(closed.readings.get('/p')?.keptSource).toEqual([null]);
+  const opened = step(schema, closed.state, {
+    path: '',
+    value: { close: false, show: true },
+    merge: true,
+  });
+  const item = opened.readings.get('/p/0')!;
+  expect(item).toMatchObject({ isLive: true, keptSource: null, value: null });
+  expect(item.isMisfit ?? false).toBe(false);
+  expect(opened.state.memory.marks.has(item.instance)).toBe(false);
+  expect(opened.readings.get('/p')?.output).toEqual([null]);
+});
+
+it.each([9, { x: 2 }])(
+  'gives a readmitted host an ordinary default opportunity for its retained source (%s)',
+  (source) => {
+    const q = closeWithFlag({
+      type: 'object',
+      default: { x: 1 },
+      properties: { x: { type: 'number' } },
+    });
+    const schema: Schema = {
+      type: 'object',
+      properties: {
+        show: { type: 'boolean' },
+        q: { ...q, controls: { active: '../show' } },
+      },
+    };
+    const initial = play(
+      schema,
+      { show: true, q: { close: true, p: { x: 3 } } },
+      { path: '/q/p', value: source },
+    );
+    const hidden = step(schema, initial.state, { path: '/show', value: false });
+    expect(
+      hidden.state.sources.children.get('q')?.children.get('p')?.lastStrategy,
+    ).toBe('terminal');
+    const gate = step(schema, hidden.state, { path: '/q/close', value: false });
+    const revived = step(schema, structuredClone(gate.state), {
+      path: '/show',
+      value: true,
+    });
+    const value = typeof source === 'number' ? { x: 1 } : source;
+    expect(revived.readings.get('/q/p')).toMatchObject({
+      strategy: 'branch',
+      keptSource: {},
+      output: value,
+    });
+    expect(revived.readings.get('/q/p')?.instance).not.toBe(
+      initial.readings.get('/q/p')?.instance,
+    );
+    expect(revived.readings.get('/q/p/x')?.value).toBe(value.x);
+    expect(revived.readings.get('/q/p')?.isMisfit ?? false).toBe(false);
+  },
+);

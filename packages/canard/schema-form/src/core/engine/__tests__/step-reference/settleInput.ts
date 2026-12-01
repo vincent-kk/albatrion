@@ -41,8 +41,10 @@ import { createFailureTracker } from './settleInput/createFailureTracker';
 import { expandVirtualWrite } from './settleInput/expandVirtualWrite';
 import { finishInteractionCommit } from './settleInput/finishInteractionCommit';
 import { hasTerminalAncestor } from './settleInput/hasTerminalAncestor';
+import type { OpeningSource } from './settleInput/openingSource';
 import { readCommittedCallbacks } from './settleInput/readCommittedCallbacks';
 import { readDepartureSettings } from './settleInput/readDepartureSettings';
+import { readWorkingBaseline } from './settleInput/readWorkingBaseline';
 import { refreshSources } from './settleInput/refreshSources';
 import { resizeArrayOrigins } from './settleInput/resizeArrayOrigins';
 import { solveInputLayout } from './settleInput/solveInputLayout';
@@ -225,7 +227,13 @@ export function settleInput(
   }
   const loadWrites = isLoad ? [{ path: '', value: loadSnapshot }] : undefined;
   const initialWrites = loadWrites ?? resetWrites;
-  const loadInitial = initialWrites && initialSources(template, initialWrites);
+  const openings = template.hasTerminals
+    ? new Map<number, OpeningSource>()
+    : undefined;
+  const loadInitial =
+    initialWrites || openings
+      ? initialSources(template, initialWrites ?? [], openings)
+      : undefined;
   const previousArrays = new Map(
     work.fields
       .filter((field) => isArrayTemplate(field.template))
@@ -259,6 +267,7 @@ export function settleInput(
     allocate,
     counts,
     automatic,
+    openings,
     solveContext: {
       keys: memory.keys,
       recordFailure,
@@ -427,7 +436,7 @@ export function settleInput(
       failedReadings: first.projection.readings,
       context,
       loadSnapshot,
-      arrayOrigins: loadInitial
+      arrayOrigins: initialWrites
         ? arrayOrigins
         : resizeArrayOrigins(
             template,
@@ -461,7 +470,7 @@ export function settleInput(
     departureSettings: readDepartureSettings(work.fields, first.projection),
     context,
     loadSnapshot,
-    arrayOrigins: loadInitial
+    arrayOrigins: initialWrites
       ? arrayOrigins
       : resizeArrayOrigins(
           template,
@@ -470,6 +479,7 @@ export function settleInput(
           previousArrays,
           sources,
           first.projection.readings,
+          openings,
         ),
     disableAutomaticWrites,
   });
@@ -484,6 +494,9 @@ export function settleInput(
     readings: firstState.committed,
     calls,
   };
+  const firstLoadCovers = loadInitial?.forReadings(
+    first.projection.readings,
+  ).covers;
   let last = first;
   for (;;) {
     let choice = chooseNextDefault(
@@ -512,9 +525,8 @@ export function settleInput(
       const charge = reactionCharge(field, declaration, counts);
       if (charge.count > CHARGE_BUDGET)
         return fallback({ kind: 'default', members: [charge.member] });
-      const load = loadInitial?.covers(field.path)
-        ? loadInitial.forReadings(last.projection.readings)
-        : undefined;
+      const initial = loadInitial?.forReadings(last.projection.readings);
+      const load = initial?.covers(field.path) ? initial : undefined;
       const supplied = load?.defaultEntries(field.path, value);
       const input = load
         ? load.defaultWrite(
@@ -564,7 +576,7 @@ export function settleInput(
     });
     if (layer.error) return fallback(layer.error);
     const appliedAtLoad: ReactionWrite[] | undefined =
-      loadInitial && trace ? [] : undefined;
+      (initialWrites || openings?.size) && trace ? [] : undefined;
     const changed = applyInputWrites(
       work,
       writeContext,
@@ -580,7 +592,7 @@ export function settleInput(
         appliedAtLoad,
       });
     if (!changed) break;
-    seen = indexReadings(last.projection.readings);
+    seen = readWorkingBaseline(work.fields, last.projection, seen);
     last = solveInputLayout(work, layoutContext);
     if (last.error) return fallback(last.error);
   }
@@ -623,7 +635,7 @@ export function settleInput(
     departureSettings: readDepartureSettings(work.fields, last.projection),
     context,
     loadSnapshot,
-    arrayOrigins: loadInitial
+    arrayOrigins: initialWrites
       ? arrayOrigins
       : resizeArrayOrigins(
           template,
@@ -632,6 +644,7 @@ export function settleInput(
           previousArrays,
           sources,
           committed,
+          openings,
         ),
     disableAutomaticWrites,
   };
@@ -641,7 +654,7 @@ export function settleInput(
     last.projection,
     startByInstance,
     failureTracker,
-    loadInitial?.covers,
+    loadInitial?.forReadings(last.projection.readings).covers,
   );
 
   /**
@@ -661,7 +674,7 @@ export function settleInput(
       first.projection,
       startByInstance,
       failureTracker,
-      loadInitial?.covers,
+      firstLoadCovers,
     );
   }
 }
