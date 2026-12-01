@@ -1384,15 +1384,15 @@ exports[`whole and merge writes that repeat or change values of a host or the ro
 exports[`whole and merge writes that repeat or change values of a host or the root > writes an array of the same length: same reference, one item, every item, then other lengths 1`] = `
 {
   "digest": {
-    "length": 13737,
-    "sha256": "44cdace048e72b7c87a056872be91c3b0a09c6bed487d19c9c93b0526502f72f",
+    "length": 13719,
+    "sha256": "aafaf08610c8496a7b16d4ed970bbba263d717843408a6f59fdd87797d263e31",
   },
   "probes": {
     "counts": {
       "history": 5,
       "reference": 2,
     },
-    "final": "{"result":"[undefined]","delivered":[{"path":"","event":{"type":8196,"payload":{"4":{"previous":{"value":{"h":{"a":1,"b":"b","c":true,"d":null,"n":{"x":1,"y":"y… (3192 characters)",
+    "final": "{"result":"[undefined]","delivered":[{"path":"","event":{"type":8196,"payload":{"4":{"previous":{"value":{"h":{"a":1,"b":"b","c":true,"d":null,"n":{"x":1,"y":"y… (3168 characters)",
     "first": {
       "reference": "{"compared":6,"outside":"[undefined]"}",
     },
