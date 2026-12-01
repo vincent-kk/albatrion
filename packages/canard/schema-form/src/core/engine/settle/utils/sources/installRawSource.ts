@@ -153,7 +153,7 @@ export function installRawSource(
     array:
       kind === 'array' || !split.array
         ? undefined
-        : { length: split.array.length, rawExtras: [] },
+        : { ...split.array, rawExtras: [] },
   });
   if (context.isDeparture) return;
   if (kind === 'array') discardItemSubtrees(context, template, split, 0);

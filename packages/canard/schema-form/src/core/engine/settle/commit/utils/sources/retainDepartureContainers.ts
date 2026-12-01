@@ -36,7 +36,12 @@ export function retainDepartureContainers(
       view.set(owner.slot, {
         ...owner,
         rawContainer: 'array',
-        array: { length: key + 1, rawExtras: owner.array?.rawExtras ?? [] },
+        array: {
+          ...owner.array,
+          ...(!owner.array && { isExtentOnly: true }),
+          length: key + 1,
+          rawExtras: owner.array?.rawExtras ?? [],
+        },
       });
     } else if (typeof key === 'string' && owner.rawContainer === undefined)
       view.set(owner.slot, { ...owner, rawContainer: 'object', object: {} });

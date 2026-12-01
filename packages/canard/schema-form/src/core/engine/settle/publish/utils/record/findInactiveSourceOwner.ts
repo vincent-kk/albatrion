@@ -1,4 +1,3 @@
-import { getItemEntries } from '../../../../blueprint';
 import type { Blueprint } from '../../../../blueprint';
 import type { FieldSource } from '../../../types/sourceState';
 
@@ -25,11 +24,14 @@ export function findInactiveSourceOwner<Self>(
     if (!parent) return undefined;
     if (parent.rawContainer === 'array') {
       const index = child.path.at(-1);
-      if (
-        typeof index !== 'number' ||
-        getItemEntries(blueprint.nodes[parent.template], index).length < 2
-      )
+      if (parent.array?.isExtentOnly || typeof index !== 'number')
         return undefined;
+      const template = blueprint.nodes[parent.template];
+      const candidates =
+        index < (template.prefixItems?.length ?? 0)
+          ? template.prefixItemCandidates?.[index]
+          : template.itemCandidates;
+      if (!candidates || candidates.length < 2) return undefined;
     }
     child = parent;
     slot = child.parentSlot;

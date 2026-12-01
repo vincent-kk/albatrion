@@ -34,6 +34,8 @@ interface SplitFieldContent {
   readonly object?: Readonly<Record<string, ModelValue>>;
   /** Installed length and ordered untemplated entries of an array source. */
   readonly array?: {
+    /** Installed extent restored for retained children after the array's own source was cleared. */
+    readonly isExtentOnly?: true;
     /** Number of installed positions, including untemplated extras. */
     readonly length: number;
     /** Untemplated entries in ascending index order within the installed extent. */
