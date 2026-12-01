@@ -263,7 +263,7 @@ Settle(σ, w):
   commit with L
 ```
 
-An input is a write, a change of the form context, or an updater applied to the presently readable value of its field. Staleness applies whoever wrote the field: a caller that writes a derived field and one of its dependencies in one whole write gets the rule's value, under the ordinary mode and load filters. Rule kinds have no extra priority, and no iteration of the loop blocks a rule of another. The vocabulary has no `controls.unsetValue`.
+An input is a write, a change of the form context, or an updater applied to the presently readable value of its field. Staleness applies whoever wrote the field: a caller that writes a derived field and one of its dependencies in one whole write gets the rule's value, under the ordinary mode and load filters. Rule kinds have no extra priority, and no iteration of the loop blocks a rule of another. The vocabulary has no `controls.unsetValue`. An updater whose instance is retired while it runs writes nothing: its result was read from a form that is no longer current.
 
 ### Automatic writes off
 
