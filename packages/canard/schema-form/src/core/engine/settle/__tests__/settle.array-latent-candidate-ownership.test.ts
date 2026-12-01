@@ -11,7 +11,7 @@ import {
   dispatchRemove,
   dispatchSetValue,
 } from '../../write';
-import { readMountedLoadOriginal } from '../publish/utils/readings/readMountedLoadOriginal';
+import { readFieldNodeDefaultValue } from '../publish';
 import { getDispatchNode } from './fixtures/getDispatchNode';
 import { hasRetainedSlotOwnSource } from './fixtures/readRetainedSlotSource';
 import { readRetainedSlotSource } from './fixtures/readRetainedSlotSource';
@@ -93,7 +93,7 @@ describe('tuple source-slot candidate ownership', () => {
         operation === 'insert' ? [{}, { v: value }, { v: value }] : [{ v: value }];
       for (const [index, originalValue] of originals.entries())
         expect(
-          readMountedLoadOriginal(getDispatchNode(list, String(index))),
+          readFieldNodeDefaultValue(getDispatchNode(list, String(index))),
         ).toEqual(originalValue);
     },
   );
