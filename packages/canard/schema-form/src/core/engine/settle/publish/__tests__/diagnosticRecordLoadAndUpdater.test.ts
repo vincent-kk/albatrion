@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest';
 
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
-import { FieldNodeState } from '@/schema-form/core/engine';
+import { FieldNodeState } from '@/schema-form/core/engine/types/state';
 import {
   isFieldNodeDetached,
   reloadFieldNodeForm,

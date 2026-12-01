@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest';
 
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
-import type { ArrayNode, UnionNode } from '@/schema-form/core';
+import type { ArrayNode, UnionNode } from '@/schema-form/core/surface';
 import { FormErrorCode, FormWarningCode } from '@/schema-form/errors';
 
 import { step } from '../../../__tests__/step-reference/step';
