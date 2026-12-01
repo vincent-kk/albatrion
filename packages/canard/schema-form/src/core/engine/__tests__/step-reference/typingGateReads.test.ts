@@ -79,6 +79,34 @@ it('types a container from its own source before composing children', () => {
   expect(result.readings.get('')?.output).toEqual({ box: { child: 3 } });
 });
 
+it.each(['p', 'flag'] as const)(
+  'narrows its own target while another target stays inactive with %s declared first',
+  (first) => {
+    const p: Schema = { type: 'number' };
+    const flag: Schema = { type: 'boolean' };
+    const schema: Schema = {
+      properties: { p: { type: ['string', 'number'] } },
+      allOf: [
+        {
+          controls: { active: './p === "bad"' },
+          properties: first === 'p' ? { p, flag } : { flag, p },
+        },
+      ],
+    };
+    const result = play(schema, { p: 'bad' });
+
+    expect(result.error).toBeUndefined();
+    expect(result.readings.get('/p')).toMatchObject({
+      isLive: true,
+      types: ['number'],
+      value: undefined,
+      keptSource: 'bad',
+    });
+    expect(result.readings.get('/flag')?.isLive).toBe(false);
+    expect(result.readings.get('')?.output).toEqual({});
+  },
+);
+
 it('types from absence while its target is inactive', () => {
   const schema: Schema = {
     properties: {

@@ -136,7 +136,7 @@ the array candidate authored first, load { kind: 'array', v: [[7]] }; write kind
 
 ### The read rule
 
-A condition occurrence selecting the type of `p` and reading exactly `p` reads `p`'s own admitted source while `p` is live, before acceptance and output masking. The exact type-selecting read is `⊥` while `p` is inactive. All other condition, `derived`, `watch` and handler reads use `out(p)` at their read address in the form's published output. An omitted path and a virtual group's address read `⊥`. `typingGateReads.test.ts` checks this reading:
+A condition occurrence selecting the type of `p` and reading exactly `p` reads `p`'s own admitted source while `p` is live, before acceptance and output masking. The exact type-selecting read is `⊥` while `p` is inactive. All other condition, `derived`, `watch` and handler reads use `out(p)` at their read address in the form's published output. The exact read belongs to the occurrence evaluated for `p`'s own type; the same condition evaluated for another target reads `out(p)`, so one fragment can narrow `p` while its other targets stay inactive. An omitted path and a virtual group's address read `⊥`. `typingGateReads.test.ts` checks this reading:
 
 ```
 properties: { p: { type: ['string', 'number'] }, toggle: { type: 'boolean' },
