@@ -5,7 +5,7 @@ import { FieldNodeWriteKind, WriteOption } from '../../../types/value';
 import { captureChainError } from '../chain/captureChainError';
 import { enterFieldNodeChain } from '../chain/enterFieldNodeChain';
 import { exitFieldNodeChain } from '../chain/exitFieldNodeChain';
-import { resolveHeldWriteNode } from '../report/resolveHeldWriteNode';
+import { refuseDetachedWrite } from '../report/refuseDetachedWrite';
 
 /**
  * Settle a public value write at the call site.
@@ -24,23 +24,22 @@ export const dispatchSetValue = <Self extends FieldNodeRecord<Self>>(
   lifetime?: FieldNodeInputLifetime,
 ): void => {
   if (node.rootNode.runtime.refuseSettlementCallbackWrite?.(node.path)) return;
-  const current = resolveHeldWriteNode(node);
-  if (!current) return;
+  if (refuseDetachedWrite(node)) return;
   if (
     source === FieldNodeWriteKind.Input &&
-    (current.isDisposed || current.rootNode.isDisposed)
+    (node.isDisposed || node.rootNode.isDisposed)
   )
     return;
-  if (!enterFieldNodeChain(current)) return;
+  if (!enterFieldNodeChain(node)) return;
   try {
     if (option & WriteOption.Overwrite && option & WriteOption.Merge)
       throw new SchemaFormError(
         FormErrorCode.InvalidWriteOption,
         'Overwrite and Merge cannot be combined',
-        { path: current.path, option },
+        { path: node.path, option },
       );
     settleFieldNodeValue(
-      current,
+      node,
       input,
       option,
       source ??
@@ -50,9 +49,9 @@ export const dispatchSetValue = <Self extends FieldNodeRecord<Self>>(
       lifetime,
     );
   } catch (error) {
-    if (current.rootNode.runtime.batchDepth) throw error;
-    captureChainError(current.rootNode.runtime, error);
+    if (node.rootNode.runtime.batchDepth) throw error;
+    captureChainError(node.rootNode.runtime, error);
   } finally {
-    exitFieldNodeChain(current);
+    exitFieldNodeChain(node);
   }
 };

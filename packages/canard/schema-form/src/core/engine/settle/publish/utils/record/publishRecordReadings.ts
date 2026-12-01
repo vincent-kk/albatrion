@@ -25,9 +25,9 @@ import { retirePublishedChild } from './retirePublishedChild';
 import { reusePublishedValue } from './reusePublishedValue';
 
 /**
- * Publish a committed reading without recomputing conditions or applying a write.
+ * Publish a solved or diagnostic reading and retire records against the committed baseline.
  * @param state - Committed source and lifetime records
- * @param previous - Previous live lifetimes used to retain public references
+ * @param previous - Previous public reading, which may omit committed lifetimes
  * @param published - Readings of the checkpoint selected at this boundary
  * @param context - Synchronous edge workspace holding the previous public readings
  * @param isWholeLoad - Bind the reused public shape by place after the load creates fresh lifetimes
@@ -46,6 +46,8 @@ export function publishRecordReadings<Self extends FieldNodeRecord<Self>>(
   screen?: InputScreenMember,
 ): ReadonlyMap<InstanceId, Self> {
   const { root } = context;
+  const { runtime } = root;
+  const committedFields = state.baseline.fields;
   const prior = indexLiveRecords(root);
   const survivors = new Map<InstanceId, Self>();
   const children = new Map<Self, Self[]>();
@@ -70,26 +72,35 @@ export function publishRecordReadings<Self extends FieldNodeRecord<Self>>(
         ? undefined
         : published.fields.get(next)
       : after;
-    if (selected) {
-      if (node !== root)
-        bindSelectedTemplate(
-          node,
-          state.blueprint.nodes[selected.template],
-          typeof selected.path.at(-1) === 'number',
-        );
-      survivors.set(selected.instance, node);
-    } else if (node !== root) {
-      retirePublishedChild(node, context, previousSnapshot);
-      context.exitedNodes.add(node);
+    if (selected) survivors.set(selected.instance, node);
+    else if (node !== root) {
+      if (!isWholeLoad && committedFields.has(instance)) {
+        node.isActive = captureFieldNodeChange(node, 'isActive', false);
+        context.changedNodes.add(node);
+        (runtime.suspendedRecords ??= new Map()).set(instance, node);
+      } else retired.push(node);
+    }
+  }
+  const { suspendedRecords } = runtime;
+  if (suspendedRecords && (isWholeLoad || state.diagnostic === undefined))
+    for (const [instance, node] of suspendedRecords) {
+      if (!isWholeLoad && committedFields.has(instance)) continue;
+      suspendedRecords.delete(instance);
       retired.push(node);
     }
+  for (const node of retired) {
+    retirePublishedChild(node, context, previousSnapshot);
+    context.exitedNodes.add(node);
   }
   for (const [instance, field] of published.fields) {
     const parent =
       field.parent === undefined ? undefined : survivors.get(field.parent);
-    const retained = survivors.get(instance);
-    if (screen && !retained && !previous.fields.has(instance))
+    const current = survivors.get(instance);
+    if (screen && !current && !previous.fields.has(instance))
       screen.previousFields.set(instance, undefined);
+    const suspended = suspendedRecords?.get(instance);
+    if (suspended) suspendedRecords?.delete(instance);
+    const retained = current ?? suspended;
     const binding = !retained && parent && recordBinding(field);
     const node = !field.path.length
       ? root
@@ -104,6 +115,12 @@ export function publishRecordReadings<Self extends FieldNodeRecord<Self>>(
     if (!node)
       throw new Error(
         `Live field ${joinPointer(field.path.map(String))} has no public node binding (template ${field.template})`,
+      );
+    if (retained && retained !== root)
+      bindSelectedTemplate(
+        retained,
+        state.blueprint.nodes[field.template],
+        typeof field.path.at(-1) === 'number',
       );
     if (!retained || (isWholeLoad && !previous.fields.has(instance)))
       context.enteredNodes.add(node);
@@ -130,6 +147,7 @@ export function publishRecordReadings<Self extends FieldNodeRecord<Self>>(
     if (field.hasChildLayout) branches.add(node);
     publishRecordField(node, field, state, context);
   }
+  if (suspendedRecords?.size === 0) runtime.suspendedRecords = undefined;
   if (retired.length && !isWholeLoad) relocateRetiredRecords(retired);
   for (const node of survivors.values())
     if (node.behavior.type !== 'virtual')

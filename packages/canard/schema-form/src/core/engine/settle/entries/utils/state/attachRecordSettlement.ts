@@ -1,4 +1,3 @@
-import { find } from '../../../../navigation';
 import type { FieldNodeRecord } from '../../../../record';
 import { SettlementRecord } from '../../../utils/modelState/SettlementRecord';
 import { copyCallerInput } from '../../../utils/writes/copyCallerInput';
@@ -22,16 +21,6 @@ export function attachRecordSettlement<Self extends FieldNodeRecord<Self>>(
     : copyCallerInput(runtime.loadSnapshot, runtime.blueprint.root);
   const record = createRecordSettlement(root, snapshot);
   runtime.settlementState = record;
-  runtime.resolveSettlementWriteNode = (node) => {
-    const instance = record.instances.get(node);
-    if (instance === undefined) return undefined;
-    const field = record.state.baseline.fields.get(instance);
-    if (!field) return undefined;
-    const current = find(root, field.context.dataPath);
-    return current && record.instances.get(current) === instance
-      ? current
-      : undefined;
-  };
   runtime.refuseSettlementCallbackWrite = (path) => {
     const refuse = record.state.refuseCallbackWrite;
     if (!refuse) return false;

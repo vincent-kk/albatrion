@@ -141,11 +141,25 @@ export function operation(
   let previousSources:
     | ReturnType<typeof readPreviousSourceBindings>
     | undefined;
+  const target =
+    input.kind === 'write'
+      ? input.write.target
+      : 'target' in input
+        ? input.target
+        : undefined;
+  const previousDiagnostic = state.diagnostic;
   const caller: WriteStep = {
     blueprint: state.blueprint,
     sources,
-    baseline: state.diagnostic
-      ? { ...baseline, ...state.diagnostic }
+    baseline: previousDiagnostic
+      ? {
+          ...baseline,
+          ...previousDiagnostic,
+          fields:
+            target && 'instance' in target
+              ? baseline.fields
+              : previousDiagnostic.fields,
+        }
       : baseline,
     applied: writes,
     addressedWrites,

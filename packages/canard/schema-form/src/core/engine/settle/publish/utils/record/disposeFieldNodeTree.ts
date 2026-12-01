@@ -18,6 +18,7 @@ export const disposeFieldNodeTree = <Self extends FieldNodeRecord<Self>>(
   root: Self,
 ): void => {
   const runtime = root.runtime;
+  runtime.suspendedRecords = undefined;
   runtime.formExternalErrorGroups = undefined;
   runtime.validationCadence?.cancel();
   runtime.validationCadence = undefined;

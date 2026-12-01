@@ -83,7 +83,7 @@ export function publishRecordOutcome<Self extends FieldNodeRecord<Self>>(
     previous,
     outcome.published,
     delivery,
-    input.kind === 'load',
+    input.kind === 'load' && state.diagnostic === undefined,
     previousSnapshot,
     screen,
   );

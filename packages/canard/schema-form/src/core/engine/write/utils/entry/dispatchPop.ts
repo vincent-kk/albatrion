@@ -3,7 +3,7 @@ import { settleFieldNodeItems } from '../../../settle';
 import { captureChainError } from '../chain/captureChainError';
 import { enterFieldNodeChain } from '../chain/enterFieldNodeChain';
 import { exitFieldNodeChain } from '../chain/exitFieldNodeChain';
-import { resolveHeldWriteNode } from '../report/resolveHeldWriteNode';
+import { refuseDetachedWrite } from '../report/refuseDetachedWrite';
 
 /** Array operation that removes the last item of the array. */
 const POP_OPERATION: ArrayOperation = { kind: 'pop' };
@@ -17,16 +17,15 @@ const POP_OPERATION: ArrayOperation = { kind: 'pop' };
 export const dispatchPop = <Self extends FieldNodeRecord<Self>>(
   node: Self,
 ): unknown => {
-  const current = resolveHeldWriteNode(node);
-  if (!current) return;
-  if (!enterFieldNodeChain(current)) return;
+  if (refuseDetachedWrite(node)) return;
+  if (!enterFieldNodeChain(node)) return;
   try {
-    return settleFieldNodeItems(current, POP_OPERATION);
+    return settleFieldNodeItems(node, POP_OPERATION);
   } catch (error) {
-    if (current.rootNode.runtime.batchDepth) throw error;
-    captureChainError(current.rootNode.runtime, error);
+    if (node.rootNode.runtime.batchDepth) throw error;
+    captureChainError(node.rootNode.runtime, error);
   } finally {
-    exitFieldNodeChain(current);
+    exitFieldNodeChain(node);
   }
   return undefined;
 };

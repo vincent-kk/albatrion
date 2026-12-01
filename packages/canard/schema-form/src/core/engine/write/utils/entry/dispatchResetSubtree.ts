@@ -4,7 +4,7 @@ import { WriteOption } from '../../../types/value';
 import { captureChainError } from '../chain/captureChainError';
 import { enterFieldNodeChain } from '../chain/enterFieldNodeChain';
 import { exitFieldNodeChain } from '../chain/exitFieldNodeChain';
-import { resolveHeldWriteNode } from '../report/resolveHeldWriteNode';
+import { refuseDetachedWrite } from '../report/refuseDetachedWrite';
 
 /**
  * Reload the current subtree at this call in the surrounding delivery chain.
@@ -17,16 +17,15 @@ export const dispatchResetSubtree = <Self extends FieldNodeRecord<Self>>(
   option: WriteOption = WriteOption.Overwrite,
 ): void => {
   if (node.rootNode.runtime.refuseSettlementCallbackWrite?.(node.path)) return;
-  const current = resolveHeldWriteNode(node);
-  if (!current) return;
-  if (!enterFieldNodeChain(current)) return;
-  const runtime = current.rootNode.runtime;
-  (runtime.validationTargets ??= new Set()).add(current);
+  if (refuseDetachedWrite(node)) return;
+  if (!enterFieldNodeChain(node)) return;
+  const runtime = node.rootNode.runtime;
+  (runtime.validationTargets ??= new Set()).add(node);
   try {
-    settleFieldNodeSubtreeReset(current, option);
+    settleFieldNodeSubtreeReset(node, option);
   } catch (error) {
     captureChainError(runtime, error);
   } finally {
-    exitFieldNodeChain(current);
+    exitFieldNodeChain(node);
   }
 };

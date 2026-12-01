@@ -66,7 +66,7 @@ export type FieldNodeRuntimeSeed = PartialBy<
     FieldNodeRuntime<unknown>,
     | 'blueprint'
     | 'nodeFactory'
-    | 'resolveSettlementWriteNode'
+    | 'suspendedRecords'
     | 'chainRoot'
     | 'inputEmissions'
     | 'heldInputEmissions'
