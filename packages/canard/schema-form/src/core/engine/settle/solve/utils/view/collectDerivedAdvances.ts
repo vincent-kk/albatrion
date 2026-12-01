@@ -4,7 +4,6 @@ import type { InstanceId } from '../../../types/address';
 import type { DerivedAdvance, SolveInput } from '../../../types/solve';
 import type { DerivedResult } from '../../types/derivedResult';
 import type { ProjectedField } from '../../types/projectedField';
-import { readSelectedControl } from '../selection/readSelectedControl';
 
 /**
  * Return only the changes to held keys and sources made by the complete solution, ancestors first.
@@ -37,8 +36,7 @@ export const collectDerivedAdvances = (
     const previous = input.memory.get(instance)?.derivedKey;
     const result = computed.get(field.source.slot);
     if (
-      result?.key.declaration !==
-        readSelectedControl(field.selected, 'derived')?.schemaPath ||
+      result?.key.declaration !== field.derivedChoice?.schemaPath ||
       result === undefined
     ) {
       if (previous !== undefined) advances.push({ instance, key: undefined });

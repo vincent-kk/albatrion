@@ -1,4 +1,7 @@
-import { mergeEffectiveSchema } from '../../../../blueprint';
+import {
+  mergeEffectiveSchema,
+  selectFacetDeclarations,
+} from '../../../../blueprint';
 import { foldAllowedTypes } from '../../../../utils/nodeIdentity/foldAllowedTypes';
 import type { FoldProjection } from '../../types/foldProjection';
 import type { ProjectionState } from '../../types/projectionState';
@@ -40,12 +43,13 @@ export function solveFieldProjection(
             .map((projection) => projection.selected),
         );
   const templates = projections.map(({ template }) => template);
+  const facets = selectFacetDeclarations(selected);
   const merged = mergeEffectiveSchema(
     anchor.template,
-    selected.map(({ id }) => id),
+    [],
     { mode: 'runtime', isAtomic: state.input.blueprint.isAtomic },
     state.schemaMemo,
-    selected.filter(({ controlHost }) => controlHost === undefined),
+    facets.filter(({ controlHost }) => controlHost === undefined),
   );
   const types = readSelectedTypes(templates, declarations, merged, selected);
   const { hasTypeConflict } = merged;
@@ -73,6 +77,7 @@ export function solveFieldProjection(
     bound: stored?.bound ?? chosen.bound,
     declarations,
     selected,
+    facets,
     effective: readSolvedTypeSchema(merged, types, selected),
     isLive: live.length > 0,
     types,

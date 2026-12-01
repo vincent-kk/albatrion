@@ -36,6 +36,7 @@ export const childControlContribution = (
     binding.edge,
   ),
   role: 'overlay',
+  context: 'conjunction',
   scope: 'node',
   controlHost,
   gateFrame: binding.frame,

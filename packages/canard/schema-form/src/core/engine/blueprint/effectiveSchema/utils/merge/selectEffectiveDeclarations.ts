@@ -1,22 +1,19 @@
 import { minLite } from '@winglet/common-utils/math';
 
-import type { Optional } from '@aileron/declare';
-
 import type { BlueprintNode, PropertyDeclaration } from '../../../types/node';
+import { selectFacetDeclarations } from './selectFacetDeclarations';
 
 /**
  * Select effective contributions without executing their gate descriptions.
  * @param node - Owner of declarations and overlays.
  * @param activeIds - Gated IDs selected by the settlement caller.
  * @param staticConjunctions - Optional one-shot conjunctive sequence from static construction.
- * @param candidates - Alternative runtime contributions selected across several layouts.
  * @returns Contributions in authored total order, omitting shared disjunctive hints.
  */
 export const selectEffectiveDeclarations = (
   node: BlueprintNode,
   activeIds: readonly number[],
   staticConjunctions?: readonly PropertyDeclaration[],
-  candidates = node.declarations,
 ): PropertyDeclaration[] => {
   if (staticConjunctions !== undefined) {
     const selected: PropertyDeclaration[] = [];
@@ -27,25 +24,13 @@ export const selectEffectiveDeclarations = (
     }
     return selected.sort(compareDeclarations);
   }
-  const selected: PropertyDeclaration[] = [];
-  let declaration: Optional<PropertyDeclaration>;
-  let declarationCount = 0;
   const active = new Set(activeIds);
-  for (const entry of candidates) {
-    if (
-      entry.isValidationOnly ||
-      (entry.gates.length > 0 && !active.has(entry.id))
-    )
-      continue;
-    if (entry.role === 'declaration') {
-      declaration = entry;
-      declarationCount++;
-    }
-    if (entry.context === 'conjunction') selected.push(entry);
-  }
-  if (declarationCount === 1 && declaration?.context === 'declaration')
-    selected.push(declaration);
-  return selected.sort(compareDeclarations);
+  const eligible = node.declarations.filter(
+    (entry) =>
+      !entry.isValidationOnly &&
+      (entry.gates.length === 0 || active.has(entry.id)),
+  );
+  return [...selectFacetDeclarations(eligible)].sort(compareDeclarations);
 };
 
 /**

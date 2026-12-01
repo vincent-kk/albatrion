@@ -11,13 +11,11 @@ import type { StaticChoices } from '../../../../types/staticChoices';
 export const readSelectedOptions = (
   selected: readonly PropertyDeclaration[],
 ): StaticChoices => {
-  const structural = selected.filter(({ role }) => role === 'declaration');
   const options: Partial<{
     -readonly [Key in keyof StaticChoices]: StaticChoices[Key];
   }> = {};
   for (const declaration of selected) {
     if (
-      (declaration.context === 'conjunction' || structural.length === 1) &&
       typeof declaration.schema === 'object' &&
       isPlainObject<Partial<StaticChoices>>(declaration.schema.options)
     )

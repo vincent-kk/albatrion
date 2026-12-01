@@ -11,6 +11,7 @@ import type { ArrayProjection, FormulaOrigin } from './arrayProjection';
 import type { BoundDeclaration } from './boundDeclaration';
 import type { FoldProjection } from './foldProjection';
 import type { RecursiveDemand } from './recursiveDemand';
+import type { SelectedControl } from './selectedControl';
 
 /** An admitted field and the results of reading its subtree. */
 export interface ProjectedField {
@@ -54,6 +55,15 @@ export interface ProjectedField {
   readonly declarations: readonly BoundDeclaration[];
   /** Eligible contributions in authored order. */
   readonly selected: readonly BoundDeclaration[];
+  /** Eligible declarations supplying settings and schema facets. */
+  readonly facets: readonly BoundDeclaration[];
+  /** Selected formula control, including a declaration explicitly clearing the formula. */
+  readonly derivedChoice?: SelectedControl<BoundDeclaration>;
+  /** Selected default and the receiving field's authored priority. */
+  readonly defaultChoice?: {
+    readonly rule: SelectedControl<BoundDeclaration>;
+    readonly target: BoundDeclaration;
+  };
   /** Existing or provisional store slot, including its raw source. */
   readonly source: FieldSource;
   /** Authored location of the template for this occurrence. */

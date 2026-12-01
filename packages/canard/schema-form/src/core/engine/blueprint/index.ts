@@ -2,7 +2,10 @@ export { blueprint } from './blueprint';
 export { createReferenceResolver } from './buildNodes';
 export { getFeatureNodeIndex } from './utils/features/getFeatureNodeIndex';
 export { collectBlueprintWarnings } from './collectBlueprintWarnings';
-export { mergeEffectiveSchema } from './effectiveSchema';
+export {
+  mergeEffectiveSchema,
+  selectFacetDeclarations,
+} from './effectiveSchema';
 export { getDeclaredChildNames } from './utils/children/getDeclaredChildNames';
 export { descendGateHosts } from './utils/children/descendGateHosts';
 export { getItemEntries } from './utils/itemEntry/getItemEntries';

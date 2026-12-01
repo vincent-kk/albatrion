@@ -22,7 +22,7 @@ const DEFAULT_MERGE_OPTIONS: EffectiveSchemaOptions = {};
  * @param activeDeclarationIds - IDs of active gated contributions; ungated ones always apply.
  * @param options - Static error policy and renderer atomic-value predicate.
  * @param memo - Optional caller-owned memo; omission uses the module's weak node cache.
- * @param selectedDeclarations - Already selected contributions when the field spans several layouts.
+ * @param selectedDeclarations - Ordered facet suppliers from the solved field, if available.
  * @returns Shared result record for this active set; runtime const/enum conflicts remain schema
  * data and a type conflict is exposed as `hasTypeConflict`.
  * @throws Static intersection failures with their contributing authored location.
@@ -47,12 +47,9 @@ export const mergeEffectiveSchema = (
     ).defaultEffectiveSchema;
     if (cached !== undefined) return cached;
   }
-  const declarations = selectEffectiveDeclarations(
-    node,
-    activeDeclarationIds,
-    undefined,
-    selectedDeclarations,
-  );
+  const declarations =
+    selectedDeclarations ??
+    selectEffectiveDeclarations(node, activeDeclarationIds);
   const schemas = ensureEffectiveSchemaCache(memo, node, options);
   const ids = mapArray(declarations, (declaration) => declaration.id).join(',');
   const key = selectedDeclarations === undefined ? ids : 'selected:' + ids;

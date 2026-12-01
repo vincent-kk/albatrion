@@ -1,8 +1,6 @@
 import type { FieldReading } from '../../../types/solvedState';
 import { isModelValue } from '../../../utils/readings/isModelValue';
 import type { ProjectedField } from '../../types/projectedField';
-import { readSelectedControl } from '../selection/readSelectedControl';
-import { readSelectedDefault } from '../selection/readSelectedDefault';
 import { readSelectedOptions } from '../selection/readSelectedOptions';
 
 /**
@@ -13,8 +11,8 @@ import { readSelectedOptions } from '../selection/readSelectedOptions';
 export const readFieldSettings = (
   field: ProjectedField,
 ): NonNullable<FieldReading['settings']> => {
-  const defaultChoice = readSelectedDefault(field.selected);
-  const derivedChoice = readSelectedControl(field.selected, 'derived');
+  const defaultChoice = field.defaultChoice?.rule;
+  const derivedChoice = field.derivedChoice;
   return {
     default:
       defaultChoice && isModelValue(defaultChoice.value)
@@ -24,6 +22,6 @@ export const readFieldSettings = (
       typeof derivedChoice?.value === 'string'
         ? derivedChoice.schemaPath
         : undefined,
-    projection: readSelectedOptions(field.selected),
+    projection: readSelectedOptions(field.facets),
   };
 };

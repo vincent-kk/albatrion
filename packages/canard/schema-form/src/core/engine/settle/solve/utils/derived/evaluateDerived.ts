@@ -18,8 +18,6 @@ import type { ProjectedField } from '../../types/projectedField';
 import type { ProjectionState } from '../../types/projectionState';
 import { findProjectedField } from '../projection/findProjectedField';
 import { isAtOrBelow } from '../selection/isAtOrBelow';
-import { readSelectedControl } from '../selection/readSelectedControl';
-import { readSelectedDefault } from '../selection/readSelectedDefault';
 import { evaluateTupleElement } from './evaluateTupleElement';
 
 /**
@@ -37,8 +35,7 @@ export const evaluateDerived = (
   const field = findProjectedField(root, rule.pointer);
   if (
     field?.source.slot !== rule.source.slot ||
-    readSelectedControl(field.selected, 'derived')?.schemaPath !==
-      rule.expression.schemaPath
+    field.derivedChoice?.schemaPath !== rule.expression.schemaPath
   )
     return undefined;
   const { input } = state;
@@ -68,7 +65,7 @@ export const evaluateDerived = (
     !input.disableAutomaticWrites &&
     load !== undefined &&
     protectedValue === undefined &&
-    readSelectedDefault(field.selected)?.value !== undefined;
+    field.defaultChoice?.rule.value !== undefined;
   if (defersToDefault) return { ...held, value: protectedValue };
   if (!stale || input.disableAutomaticWrites) return held;
   try {

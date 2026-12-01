@@ -18,8 +18,8 @@ export const readDepartureSettings = (
   field: ProjectedField,
   expressions: ReadonlyMap<string, BlueprintExpression>,
 ): DepartureSettings => {
-  const unset = readSelectedControl(field.selected, 'unsetOnInactive');
-  const replace = readSelectedControl(field.selected, 'inactiveValue');
+  const unset = readSelectedControl(field.facets, 'unsetOnInactive');
+  const replace = readSelectedControl(field.facets, 'inactiveValue');
   const replacement = replace?.value;
   return {
     hasOwnSetting: unset !== undefined || replace !== undefined,

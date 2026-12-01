@@ -9,7 +9,6 @@ import type { ProjectedField } from '../../types/projectedField';
 import type { ProjectionState } from '../../types/projectionState';
 import { findProjectedField } from '../projection/findProjectedField';
 import { readConditionInput } from '../selection/readConditionInput';
-import { readSelectedControl } from '../selection/readSelectedControl';
 
 /**
  * Snapshot the inputs that consume one changed-evaluation allowance.
@@ -35,7 +34,6 @@ export const readEquationInputs = (
   const field = findProjectedField(root, rule.pointer);
   const selected =
     field?.source.slot === rule.source.slot &&
-    readSelectedControl(field.selected, 'derived')?.schemaPath ===
-      rule.expression.schemaPath;
+    field.derivedChoice?.schemaPath === rule.expression.schemaPath;
   return [selected, field?.held, inputs];
 };

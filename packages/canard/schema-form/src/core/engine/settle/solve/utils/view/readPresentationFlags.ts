@@ -24,12 +24,7 @@ export const readPresentationFlags = (
     readOnly: typeof schema === 'object' && schema.readOnly === true,
     disabled: RESERVED_SCHEMA_KEYS.controls.disabled.stateInitial,
   };
-  const structuralCount = field.selected.filter(
-    ({ role }) => role === 'declaration',
-  ).length;
-  for (const declaration of field.selected) {
-    if (declaration.context === 'declaration' && structuralCount !== 1)
-      continue;
+  for (const declaration of field.facets) {
     for (const key of STATE_CONTROL_KEYS) {
       const control = readSelectedControl([declaration], key);
       const value =

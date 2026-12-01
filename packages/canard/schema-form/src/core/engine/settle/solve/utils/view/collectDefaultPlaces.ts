@@ -8,9 +8,9 @@ import type {
 import type { LoadProtection } from '../../../types/sourceState';
 import { fillProtectedValue } from '../../../utils/loadProtection/fillProtectedValue';
 import { isLoadScope } from '../../../utils/loadProtection/isLoadScope';
+import { readProtectedValue } from '../../../utils/loadProtection/readProtectedValue';
 import { isModelValue } from '../../../utils/readings/isModelValue';
 import { readOutput } from '../../../utils/readings/readOutput';
-import { readProtectedValue } from '../../../utils/loadProtection/readProtectedValue';
 import { itemPositionKey } from '../../../utils/sources/itemPositionKey';
 import type { ProjectedField } from '../../types/projectedField';
 import { readSelectedDefault } from '../selection/readSelectedDefault';
@@ -52,17 +52,9 @@ export const collectDefaultPlaces = (
       potential.set(slot, { path, slot, itemPosition, instance, isEmpty });
     if (!field.isLive || !isEmpty || instance === undefined || seen.has(slot))
       continue;
-    const choice = readSelectedDefault(field.selected);
-    const candidate = field.declarations.find(
-      ({ role }) => role === 'declaration',
-    );
-    if (
-      !choice ||
-      choice.value === undefined ||
-      !isModelValue(choice.value) ||
-      !candidate
-    )
-      continue;
+    if (!field.defaultChoice) continue;
+    const { rule: choice, target: candidate } = field.defaultChoice;
+    if (choice.value === undefined || !isModelValue(choice.value)) continue;
     const schemaPath = choice.schemaPath;
     const isLoading = load !== undefined && isLoadScope(load, path);
     const filled = isLoading

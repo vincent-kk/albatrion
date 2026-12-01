@@ -3,28 +3,21 @@ import { hasOwnProperty } from '@winglet/common-utils/lib';
 import { appendSegment } from '@/schema-form/helpers/jsonPointer';
 
 import type { PropertyDeclaration } from '../../../../blueprint';
+import type { SelectedControl } from '../../types/selectedControl';
 import { readSelectedControl } from './readSelectedControl';
-import type { SelectedControl } from './readSelectedControl';
 
 /**
  * Select the default facet, including authored undefined.
  * @param selected - Eligible authored declarations in increasing rank
  * @returns Deciding controls.default or standard default contribution
  */
-export const readSelectedDefault = (
-  selected: readonly PropertyDeclaration[],
-): SelectedControl | undefined => {
-  const structuralCount = selected.filter(
-    ({ role }) => role === 'declaration',
-  ).length;
+export const readSelectedDefault = <Declaration extends PropertyDeclaration>(
+  selected: readonly Declaration[],
+): SelectedControl<Declaration> | undefined => {
   for (let index = selected.length - 1; index >= 0; index--) {
     const declaration = selected[index];
-    const { schema, context } = declaration;
-    if (
-      typeof schema !== 'object' ||
-      (context === 'declaration' && structuralCount !== 1)
-    )
-      continue;
+    const { schema } = declaration;
+    if (typeof schema !== 'object') continue;
     const control = readSelectedControl([declaration], 'default');
     if (control) return control;
     if (hasOwnProperty(schema, 'default'))

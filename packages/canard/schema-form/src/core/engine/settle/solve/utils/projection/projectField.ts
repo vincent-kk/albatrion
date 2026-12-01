@@ -12,6 +12,7 @@ import type { ProjectedField } from '../../types/projectedField';
 import type { ProjectionParent } from '../../types/projectionParent';
 import type { ProjectionState } from '../../types/projectionState';
 import { readSelectedControl } from '../selection/readSelectedControl';
+import { readSelectedDefault } from '../selection/readSelectedDefault';
 import { readSelectedOptions } from '../selection/readSelectedOptions';
 import { readFoldLayoutValue } from '../source/readFoldLayoutValue';
 import { readFoldProjection } from '../source/readFoldProjection';
@@ -58,6 +59,7 @@ export const projectField = (
     gateFrame,
     declarations,
     selected,
+    facets,
     effective,
     isLive,
     types,
@@ -75,12 +77,14 @@ export const projectField = (
     typeof effective.schema === 'object' && isArray(effective.schema.required)
       ? effective.schema.required
       : undefined;
-  const choices = readSelectedOptions(selected);
+  const choices = readSelectedOptions(facets);
+  const derivedChoice = readSelectedControl(facets, 'derived');
+  const defaultRule = readSelectedDefault(facets);
+  const defaultTarget =
+    defaultRule && declarations.find(({ role }) => role === 'declaration');
   const computed = state.computed.get(source.slot);
   const applied =
-    isLive &&
-    computed?.key.declaration ===
-      readSelectedControl(selected, 'derived')?.schemaPath
+    isLive && computed?.key.declaration === derivedChoice?.schemaPath
       ? computed
       : undefined;
   const origin = applied
@@ -341,6 +345,12 @@ export const projectField = (
       parent?.requiredNames?.includes(name) === true,
     declarations,
     selected,
+    facets,
+    derivedChoice,
+    defaultChoice:
+      defaultRule && defaultTarget
+        ? { rule: defaultRule, target: defaultTarget }
+        : undefined,
     source,
     types,
     hasTypeConflict: prepared.hasTypeConflict,

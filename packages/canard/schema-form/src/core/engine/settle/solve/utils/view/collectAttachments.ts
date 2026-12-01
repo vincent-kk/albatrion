@@ -22,15 +22,10 @@ export const collectAttachments = (
 ): { injects: InjectAttachment[]; resets: SolvedView['resetInteraction'] } => {
   const injects: InjectAttachment[] = [];
   const resets: SolvedView['resetInteraction'][number][] = [];
-  const structural = field.selected.filter(
-    ({ role }) => role === 'declaration',
-  );
   const arrayPositions = field.source.path.filter(
     (name) => typeof name === 'number',
   );
-  for (const declaration of field.selected) {
-    if (declaration.context === 'declaration' && structural.length !== 1)
-      continue;
+  for (const declaration of field.facets) {
     const injection = readSelectedControl([declaration], 'injectTo');
     if (injection) {
       const { schemaPath, value } = injection;
