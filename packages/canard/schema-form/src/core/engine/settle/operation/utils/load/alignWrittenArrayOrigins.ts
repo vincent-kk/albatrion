@@ -37,7 +37,9 @@ export function alignWrittenArrayOrigins(
     if (length === undefined && previousLength === undefined) continue;
     if (length !== undefined && !isLive(source, readings)) continue;
     const replaced =
-      previous?.instance !== undefined && previous.instance !== source.instance;
+      previous?.nodeType !== undefined &&
+      source.nodeType !== undefined &&
+      previous.nodeType !== source.nodeType;
     if (length === previousLength && !replaced) continue;
     changed.push({
       source,

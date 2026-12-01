@@ -48,6 +48,7 @@ import { readDetachedOutcome } from './utils/inputs/readDetachedOutcome';
 import { readInputAddress } from './utils/inputs/readInputAddress';
 import { alignWrittenArrayOrigins } from './utils/load/alignWrittenArrayOrigins';
 import { recordDefaultProtection } from './utils/load/recordDefaultProtection';
+import { remapArrayOrigins } from './utils/load/remapArrayOrigins';
 import { recordLastAutomaticWrite } from './utils/publication/recordLastAutomaticWrite';
 import { applyFiringWrites } from './utils/writes/applyFiringWrites';
 import { applyStepWrite } from './utils/writes/applyStepWrite';
@@ -419,7 +420,7 @@ export function operation(
   const chosen = budget
     ? first
     : current && { sources, memory, completed, view: current, nextInstance };
-  const originalLayout =
+  let originalLayout =
     input.kind === 'write' ||
     input.kind === 'update' ||
     input.kind === 'context' ||
@@ -454,6 +455,15 @@ export function operation(
           unsetOnInactive: services.unsetOnInactive,
         },
         (changes) => {
+          if (changes.kind === 'solved')
+            for (const { source, endsArraySlots } of changes.sources)
+              if (endsArraySlots)
+                originalLayout = remapArrayOrigins(
+                  loadSnapshot,
+                  originalLayout,
+                  source.path,
+                  [],
+                );
           previousSources = readPreviousSourceBindings(
             state.sources,
             chosen.sources,

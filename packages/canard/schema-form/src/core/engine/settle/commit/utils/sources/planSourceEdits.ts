@@ -127,7 +127,15 @@ export function planSourceEdits(
     input.baseline,
   );
   view.flush((slot, source) => {
-    if (source) edits.set(slot, { source, reason: 'departure' });
+    if (!source) return;
+    const endsArraySlots =
+      written.has(slot) &&
+      (restored.get(slot)?.array !== undefined || source.array !== undefined);
+    edits.set(slot, {
+      source,
+      reason: 'departure',
+      ...(endsArraySlots && { endsArraySlots: true }),
+    });
   });
   return [...edits.values()];
 }

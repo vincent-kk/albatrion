@@ -30,6 +30,8 @@ export interface CommitSourceEdit {
    * the latest complete liveness, caller checkpoint, and installed extent.
    */
   readonly reason: 'restoreCallerSource' | 'departure' | 'emptyItem';
+  /** A departure write cleared or replaced this array's installed membership. */
+  readonly endsArraySlots?: true;
 }
 
 /** Exactly one commit outcome. The operation has already selected its checkpoint. */
