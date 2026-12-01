@@ -110,7 +110,7 @@ describe('state-vocabulary output divergence', () => {
       { type: 'array', items: { type: 'string' } },
       ['a', '', 'c'],
     );
-    expect(root.find('/1')?.outputValue).toBeUndefined();
+    expect(root.find('/1')?.outputValue).toBeNull();
     expect(root.find('/1')?.isDivergent).toBe(false);
     root.find('/1')?.setValue('filled hole');
     expect(root.find('/1')?.isDivergent).toBe(true);

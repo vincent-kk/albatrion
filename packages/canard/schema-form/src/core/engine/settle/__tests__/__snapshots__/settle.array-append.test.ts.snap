@@ -409,8 +409,8 @@ exports[`static push through the append path matches the general path > appends 
 exports[`static push through the append path matches the general path > appends numbers, undefined and an absent value, then a leaf edit, -0 and NaN 1`] = `
 {
   "digest": {
-    "length": 21841,
-    "sha256": "0667ba48b52deb70b20bd3270ca5e14c9d3fce26ab12982695d66de83c1d2277",
+    "length": 21760,
+    "sha256": "25af93fa369d2a17439f80e83eba7331b3eabddfb9a19185cc22fa106dcd06d1",
   },
   "probes": {
     "counts": {

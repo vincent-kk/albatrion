@@ -22,8 +22,8 @@ exports[`static middle remove and insert through the splice path match the gener
 exports[`static middle remove and insert through the splice path match the general path > inserts number items, undefined and -0 at 0, 1, N/2 and N-2, leaves N to push, and declines after a misfit NaN 1`] = `
 {
   "digest": {
-    "length": 38064,
-    "sha256": "7ea9772a26f083db054daf161618cc669cab69d4c65634eae7494984c6bdf0c2",
+    "length": 38010,
+    "sha256": "81429b18b224d45240c80d370247a3c6f8ef0b693cea39c6005f83e17f8ff126",
   },
   "probes": {
     "counts": {

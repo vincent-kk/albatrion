@@ -5,10 +5,54 @@ import { step } from '../../__tests__/step-reference/step';
 import {
   dispatchInsert,
   dispatchMount,
+  dispatchPush,
   dispatchRemove,
   dispatchSetValue,
   dispatchUpdate,
 } from '../../write';
+
+it.each([false, true])(
+  'reads the parent projection at an empty string position (trim=%s)',
+  (omitTrailingEmpty) => {
+    const schema = {
+      type: 'object',
+      properties: {
+        arr: {
+          type: 'array',
+          items: { type: 'string' },
+          options: { omitTrailingEmpty },
+        },
+      },
+    } as const;
+    const { root } = createDispatchTree(schema);
+    const value = { arr: [''] };
+    dispatchMount(root, value);
+    const loaded = step(schema, undefined, { kind: 'load', value });
+    const list = root.__childrenByName__!.arr;
+    const item = list.children![0];
+    expect(root.__outputValue__).toEqual(loaded.readings.get('')?.output);
+    expect
+      .soft(item.__outputValue__)
+      .toBe(loaded.readings.get('/arr/0')?.output);
+
+    expect(dispatchRemove(list, 3)).toBeUndefined();
+    const removed = step(schema, loaded.state, {
+      kind: 'remove',
+      path: '/arr',
+      index: 3,
+    });
+    expect(root.__outputValue__).toEqual(removed.readings.get('')?.output);
+    expect(item.__outputValue__).toBe(removed.readings.get('/arr/0')?.output);
+    expect(dispatchPush(list, 'next')).toBe(2);
+    const pushed = step(schema, removed.state, {
+      kind: 'push',
+      path: '/arr',
+      value: 'next',
+    });
+    expect(root.__outputValue__).toEqual(pushed.readings.get('')?.output);
+    expect(item.__outputValue__).toBe(pushed.readings.get('/arr/0')?.output);
+  },
+);
 
 it('array entry moves held lifetimes with their sources and memory', () => {
   const schema = {

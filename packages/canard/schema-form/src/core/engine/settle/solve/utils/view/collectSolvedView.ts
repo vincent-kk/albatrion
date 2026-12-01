@@ -1,3 +1,5 @@
+import { isArray } from '@winglet/common-utils/filter';
+
 import type { InstanceId, RuleInstance } from '../../../types/address';
 import type { DeclarationEvaluation } from '../../../types/settlementFailure';
 import type { SolveInput, SolveResult } from '../../../types/solve';
@@ -185,6 +187,8 @@ export const collectSolvedView = (
     const activeGatedBranches = field.isLive
       ? readActiveGatedBranches(field.selected)
       : undefined;
+    const itemIndex = source.path.at(-1);
+    const parentOutput = parent?.localOutput;
     const reading: FieldReading = {
       instance,
       slot: isDiagnostic
@@ -217,7 +221,12 @@ export const collectSolvedView = (
         input.memory.get(instance)?.derivedKey,
       ),
       value: field.value,
-      localOutput: field.output,
+      localOutput:
+        field.output === undefined &&
+        typeof itemIndex === 'number' &&
+        isArray(parentOutput)
+          ? parentOutput[itemIndex]
+          : field.output,
       flags: field.isLive
         ? readPresentationFlags(field, flagEvaluator.evaluate)
         : UNPUBLISHED_FLAGS,
