@@ -88,7 +88,7 @@ object의 virtual 그룹은 `options.virtual: { groupName: { fields: ['first', '
 | `visible` | 표시 게이트이며 false이면 입력을 숨기고 값과 오류는 유지합니다. |
 | `readOnly` | 읽기 전용 잠금입니다. |
 | `disabled` | 표시 여부와 별개의 disabled 잠금입니다. |
-| `default` | [필드가 나타날 때의 기본값 규칙](#appearance-defaults)에 따라 적용하는 리터럴입니다. |
+| `default` | [필드가 나타날 때의 기본값 규칙](#appearance-defaults)에 따라 적용하는 리터럴입니다. 표현식으로 컴파일하지 않습니다. |
 | `derived` | 의존 값이 바뀌면 덮어쓰는 표현식이며 undefined는 쓰지 않습니다. |
 | `unsetValue` | false→true 및 load·새 진입에서 true이면 비우며 계속 살아 있는 노드에서 true 유지만으로 반복해서 비우지는 않습니다. |
 | `resetInteraction` | false→true 및 참인 load·진입에 Edited·Touched를 지웁니다. |

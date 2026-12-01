@@ -88,7 +88,7 @@ A node has the following 14 control keys. `controls.fields[].controls` and fragm
 | `visible` | Visibility gate; false hides the input while retaining values and errors. |
 | `readOnly` | Read-only lock. |
 | `disabled` | Disabled lock, independent of presence. |
-| `default` | Literal applied by the [appearance default rules](#appearance-defaults). |
+| `default` | Literal applied by the [appearance default rules](#appearance-defaults). It is never compiled as an expression. |
 | `derived` | Expression that overwrites on dependency change; undefined writes nothing. |
 | `unsetValue` | Clears on false-to-true, and when true at load/new entry; staying true on a continuously live node does not clear repeatedly. |
 | `resetInteraction` | Clears Edited and Touched on false-to-true, and on load/entry while true. |
