@@ -27,8 +27,17 @@ const ArrayInput = ({ children }: FieldInputProps) => (
   <div data-testid="shared-array-input">{children}</div>
 );
 
+/**
+ * Mark the selected object input and render its child slots.
+ * @param props - The rendered children of the object branch
+ * @returns The object input's identifiable DOM
+ */
+const ObjectInput = ({ children }: FieldInputProps) => (
+  <div data-testid="shared-object-input">{children}</div>
+);
+
 it.each(['object', 'array'] as const)(
-  'C1 renders the array input with the %s declaration first',
+  'renders the %s input when its declaration is selected first',
   async (first) => {
     const schema = {
       type: 'object',
@@ -45,11 +54,12 @@ it.each(['object', 'array'] as const)(
       validationMode: ValidationMode.None,
       fieldInputDefinitions: [
         { test: { type: 'array', path: '/shared' }, Component: ArrayInput },
+        { test: { type: 'object', path: '/shared' }, Component: ObjectInput },
       ],
     });
     try {
       expect(
-        within(form.container).getByTestId('shared-array-input'),
+        within(form.container).getByTestId(`shared-${first}-input`),
       ).toBeTruthy();
     } finally {
       form.unmount();
