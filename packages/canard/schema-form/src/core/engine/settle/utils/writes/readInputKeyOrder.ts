@@ -1,3 +1,5 @@
+import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
+
 import { getItemEntries } from '../../../blueprint';
 import type { BlueprintNode } from '../../../blueprint';
 import { readObjectInputKeys } from './readObjectInputKeys';
@@ -7,8 +9,9 @@ import { readObjectInputKeys } from './readObjectInputKeys';
  * @param value - Plain object or array supplied by the caller
  * @param list - Whether the value is an array
  * @param templates - All templates this value can be written to, when known
- * @returns Each key once with all its candidate templates. An object branch uses the recognized
- * input keys, an array carries all item candidates at each index, and untemplated data uses own-key order.
+ * @returns Each recognized key once with all its candidate templates. Objects recognize
+ * declared own keys and enumerable extras, including when no template declares any keys.
+ * Arrays carry all item candidates at each own index.
  */
 export function readInputKeyOrder(
   value: object,
@@ -16,16 +19,15 @@ export function readInputKeyOrder(
   templates?: readonly BlueprintNode[],
 ): readonly (readonly [string, readonly BlueprintNode[] | undefined])[] {
   const branches = templates?.filter(({ strategy }) => strategy === 'branch');
-  if (!list && branches?.length)
-    return [...readObjectInputKeys(value, branches)];
+  if (!list) return [...readObjectInputKeys(value, branches ?? EMPTY_ARRAY)];
   const own = Object.getOwnPropertyNames(value).filter(
-    (key) => !list || key !== 'length',
+    (key) => key !== 'length',
   );
   return own.map(
     (key) =>
       [
         key,
-        list && branches?.length
+        branches?.length
           ? branches.flatMap((branch) =>
               getItemEntries(branch, Number(key)).map(({ node }) => node),
             )
