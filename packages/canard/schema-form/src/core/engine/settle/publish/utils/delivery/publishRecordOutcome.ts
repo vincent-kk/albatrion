@@ -50,8 +50,15 @@ export function publishRecordOutcome<Self extends FieldNodeRecord<Self>>(
     runtime.recordRelayWrite &&
     input.kind !== 'context' &&
     effects?.writtenPaths.size
-  )
-    runtime.recordRelayWrite();
+  ) {
+    const writtenPaths = effects.writtenPaths;
+    // A virtual target applies its write through its members' storage addresses.
+    runtime.recordRelayWrite(
+      node.blueprintNode.kind === 'virtual'
+        ? [node.path, ...writtenPaths]
+        : writtenPaths,
+    );
+  }
   if (kind === FieldNodeWriteKind.Input && effects?.emission)
     recordInputEmission(node, effects.emission.value);
   if (outcome.published === previous && !outcome.reports.length) {

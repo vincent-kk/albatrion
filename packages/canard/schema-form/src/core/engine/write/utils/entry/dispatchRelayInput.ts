@@ -1,5 +1,7 @@
 import type { Fn } from '@aileron/declare';
 
+import { isDescendantPath } from '@/schema-form/helpers/jsonPointer';
+
 import { recordInputEmission } from '../../../record';
 import type { FieldNodeRecord } from '../../../record';
 import { copyCallerInput } from '../../../settle';
@@ -14,7 +16,7 @@ const EDITED_STATE_PATCH = { [FieldNodeState.Edited]: true };
 
 /**
  * Relay one evaluated input through an overridden callback and its synchronous batch.
- * Capture the relay before the callback can mutate it and record it on an applied write.
+ * Capture the relay before the callback can mutate it and record it on an overlapping source write.
  * Clear external errors and mark the surviving input edited in the same batch.
  * @param node - Input occurrence whose written emission belongs to this delivery
  * @param input - Value or updater evaluated against the current settled value
@@ -39,12 +41,20 @@ export const dispatchRelayInput = <
       const capturedValue = copyCallerInput(value, node.blueprintNode);
       const recordEnclosingRelay = runtime.recordRelayWrite;
       let hasRecorded = false;
-      runtime.recordRelayWrite = () => {
-        if (hasRecorded) return;
-        hasRecorded = true;
-        recordEnclosingRelay?.();
-        if (!node.isDisposed && !node.rootNode.isDisposed)
-          recordInputEmission(node, capturedValue);
+      runtime.recordRelayWrite = (writtenPaths) => {
+        recordEnclosingRelay?.(writtenPaths);
+        if (hasRecorded || node.isDisposed || node.rootNode.isDisposed) return;
+        const path = node.path;
+        for (const written of writtenPaths)
+          if (
+            written === path ||
+            isDescendantPath(path, written) ||
+            isDescendantPath(written, path)
+          ) {
+            hasRecorded = true;
+            recordInputEmission(node, capturedValue);
+            break;
+          }
       };
       try {
         relay(value, option);

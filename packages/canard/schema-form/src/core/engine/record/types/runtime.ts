@@ -176,8 +176,8 @@ export interface FieldNodeRuntime<Self> extends FieldNodeRootRuntimeState {
   isFeedbackLimitReported?: boolean;
   /** Number of active nested batch callbacks. */
   batchDepth?: number;
-  /** Register open relay callbacks with the delivery once a source write applies. */
-  recordRelayWrite?: Fn;
+  /** Signal the applied write addresses to open relay callbacks. */
+  recordRelayWrite?: Fn<[writtenPaths: Iterable<string>]>;
   /** Ordered input emissions, cleared when the outer delivery closes. */
   inputEmissions?: FieldNodeInputEmission<Self>[];
   /** First captured public readings and accumulated changes in an open batch. */
