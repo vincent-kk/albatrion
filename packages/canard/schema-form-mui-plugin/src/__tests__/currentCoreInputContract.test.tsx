@@ -60,7 +60,7 @@ it('passes the bound input address, presentation and renderer locks to the text 
   expect(control?.style.marginTop).toBe('7px');
 });
 
-it('reports an invalid array shape on the bound widget group', () => {
+it('omits an unread array property and marks its empty widget group invalid', () => {
   const ref = createRef<FormHandle>();
   const { container } = render(
     <Form
@@ -76,10 +76,16 @@ it('reports an invalid array shape on the bound widget group', () => {
   );
   const group = () =>
     container.querySelector('[data-path="/Items"] [role="group"][id]');
+  const items = () => ref.current!.findNode('/Items')!;
   expect(group()?.hasAttribute('aria-invalid')).toBe(false);
+  expect(screen.getByDisplayValue('kept')).toBeTruthy();
   act(() => ref.current!.setValue({ Items: 'not an array' }));
-  expect(ref.current!.getValue()).toEqual({ Items: 'not an array' });
+  expect(ref.current!.getValue()).toEqual({});
+  expect(items().value).toEqual([]);
+  expect(items().isMisfit).toBe(true);
+  expect(screen.queryByDisplayValue('kept')).toBeNull();
   expect(group()?.getAttribute('aria-invalid')).toBe('true');
   act(() => ref.current!.setValue({ Items: ['restored'] }));
   expect(group()?.hasAttribute('aria-invalid')).toBe(false);
+  expect(screen.getByDisplayValue('restored')).toBeTruthy();
 });
