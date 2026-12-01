@@ -23,7 +23,7 @@ import { sourceAt } from './fixtures/sourceAt';
 
 // filid:contract settle-write-value-model
 describe('per-node branch sources', () => {
-  it('39C-01 preserves null and scalar object hosts without admitting children', () => {
+  it('39C-01 admits declared children at rejected null and scalar object hosts', () => {
     const schema = {
       type: 'object' as const,
       properties: {
@@ -38,20 +38,20 @@ describe('per-node branch sources', () => {
     };
     const nullTree = createTestTree(schema).root;
     loadFieldNodeAtMount(nullTree, null, WriteOption.Overwrite);
-    expect(nullTree.__outputValue__).toBeNull();
-    expect(nullTree.__childrenByName__?.kind).toBeUndefined();
+    expect(nullTree.__outputValue__).toEqual({});
+    expect(nullTree.__childrenByName__?.kind?.path).toBe('/kind');
     expect(nullTree.__childrenByName__?.meow).toBeUndefined();
     const scalarTree = createTestTree(schema).root;
     loadFieldNodeAtMount(scalarTree, 17, WriteOption.Overwrite);
-    expect(scalarTree.__outputValue__).toBe(17);
-    expect(scalarTree.__childrenByName__?.kind).toBeUndefined();
+    expect(scalarTree.__outputValue__).toEqual({});
+    expect(scalarTree.__childrenByName__?.kind?.path).toBe('/kind');
     expect(scalarTree.__childrenByName__?.meow).toBeUndefined();
     const catTree = createTestTree(schema).root;
     loadFieldNodeAtMount(catTree, { kind: 'cat' }, WriteOption.Overwrite);
     expect(catTree.__outputValue__).toEqual({ kind: 'cat', meow: true });
   });
 
-  it('39C-01 keeps a nullable object null and a replaced child null', () => {
+  it('39C-01 keeps a nullable object null and omits a rejected child null', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -94,7 +94,7 @@ describe('per-node branch sources', () => {
       FieldNodeWriteKind.CallerReplace,
       WriteOption.Overwrite,
     );
-    expect(root.__outputValue__).toEqual({ user: null, target: null });
+    expect(root.__outputValue__).toEqual({ user: null });
     expect(
       root.__childrenByName__?.target?.__childrenByName__?.note?.source,
     ).toBeUndefined();

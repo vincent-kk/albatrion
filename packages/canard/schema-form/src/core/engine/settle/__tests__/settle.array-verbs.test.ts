@@ -170,7 +170,7 @@ describe('array structural verbs', () => {
       arrangeFieldNodeItems(record, { kind: 'remove', index: 0 }),
     ).toBeUndefined();
     expect(arrangeFieldNodeItems(record, { kind: 'clear' })).toBeUndefined();
-    expect(root.outputValue).toBeNull();
+    expect(root.outputValue).toEqual([]);
     expect(Reflect.get(runtime, 'commitNumber')).toBe(nullCommit);
     expect(arrangeFieldNodeItems(record, { kind: 'push', value: 'x' })).toBe(1);
     expect(root.value).toEqual(['x']);

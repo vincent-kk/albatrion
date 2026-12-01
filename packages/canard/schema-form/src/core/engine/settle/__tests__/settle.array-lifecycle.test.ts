@@ -141,7 +141,6 @@ describe('array settlement lifecycle', () => {
       {
         show: false,
         visible: 'v',
-        nested: null,
         nestedArray: ['first', 'tail'],
         extra: 9,
       },

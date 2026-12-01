@@ -22,15 +22,15 @@ exports[`static middle remove and insert through the splice path match the gener
 exports[`static middle remove and insert through the splice path match the general path > inserts number items, undefined and -0 at 0, 1, N/2 and N-2, leaves N to push, and declines after a misfit NaN 1`] = `
 {
   "digest": {
-    "length": 37861,
-    "sha256": "ab75072500b5a78f5ea7a47ebec54515cdf35ea65c9904586e582362b02647d7",
+    "length": 37839,
+    "sha256": "e10687b7bf1a414cf3c0ce12878d57fe5116d0d5376dc26b800f6a0d06861f0d",
   },
   "probes": {
     "counts": {
       "history": 7,
       "reference": 2,
     },
-    "final": "[0,1,null,"NaN",1,"[-0]",2,5,3,4,9]",
+    "final": "[0,1,null,null,1,"[-0]",2,5,3,4,9]",
     "first": {
       "reference": "{"compared":8,"outside":"[undefined]"}",
     },

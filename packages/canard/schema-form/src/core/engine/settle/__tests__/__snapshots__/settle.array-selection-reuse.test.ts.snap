@@ -22,15 +22,15 @@ exports[`static array selection matches the full route > appends nested items an
 exports[`static array selection matches the full route > keeps wrong-kind child warning records while adding another item 1`] = `
 {
   "digest": {
-    "length": 4220,
-    "sha256": "ea116510a10f4f48ce400943764dcab1bad9cb109c3aa7f1a58a9aa31d2b6c28",
+    "length": 4128,
+    "sha256": "03e3dccb3deb7e02e84b2cb95b4d16104473ed5d275b487f4d3f5333692446b1",
   },
   "probes": {
     "counts": {
       "history": 2,
       "reference": 2,
     },
-    "final": "{"result":"also wrong","delivered":[{"path":"","event":{"type":8324,"payload":{"4":{"previous":{"value":["wrong","also wrong"],"outputValue":["wrong","also wron… (1710 characters)",
+    "final": "{"result":null,"delivered":[{"path":"","event":{"type":8324,"payload":{"4":{"previous":{"value":[null,null],"outputValue":[null,null]},"current":{"value":[null]… (1671 characters)",
     "first": {
       "reference": "{"compared":3,"outside":"[undefined]"}",
     },
@@ -1202,8 +1202,8 @@ exports[`static array selection matches the full route > retains full selection 
                   ],
                 },
                 "previous": {
-                  "outputValue": null,
-                  "value": null,
+                  "outputValue": [],
+                  "value": [],
                 },
               },
             },

@@ -30,9 +30,9 @@ export function expectWrongKindArrayEdits(
     expect(readFieldNodeIsMisfit(first)).toBe(true);
 
     dispatchSetValue(root, null);
-    expect(root.__outputValue__).toBeNull();
+    expect(root.__outputValue__).toEqual([]);
     expect(first.isDetached).toBe(true);
-    expect(first.__value__).toBe('text');
+    expect(first.__value__).toBe(undefined);
     expect(readFieldNodeIsMisfit(first)).toBe(true);
     expect(root.runtime.misfitPaths.has('/0')).toBe(false);
     editScalar(root);

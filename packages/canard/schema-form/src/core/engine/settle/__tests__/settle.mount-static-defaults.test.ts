@@ -363,7 +363,7 @@ describe('first mount with static defaults', () => {
     expect(report).not.toHaveBeenCalled();
     expect(warning).not.toHaveBeenCalled();
     expect(observed).toEqual([]);
-    expect(root.__value__).toEqual({ group: { mismatch: 'bad' }, tail: 2 });
+    expect(root.__value__).toEqual({ tail: 2 });
     expect(
       [...(root.runtime.pendingWarningRecords?.values() ?? [])].map(
         (record) => record.path,

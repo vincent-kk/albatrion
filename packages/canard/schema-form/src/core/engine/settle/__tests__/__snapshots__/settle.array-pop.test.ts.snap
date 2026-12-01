@@ -60,8 +60,8 @@ exports[`static pop through the truncation path matches the general path > keeps
 exports[`static pop through the truncation path matches the general path > pops a misfit NaN on the general path, then -0, undefined and numbers down to empty, then pops the empty array as a no-op 1`] = `
 {
   "digest": {
-    "length": 21046,
-    "sha256": "f47441bd76139cbf6021f37e2433f77ac16d9050696b99ca178f93a4f12cfce5",
+    "length": 21032,
+    "sha256": "7e0e39dbb510e3ed3c3b81e15d597dda066a5a42ee1014b9dcd455020e4f7ee4",
   },
   "probes": {
     "counts": {

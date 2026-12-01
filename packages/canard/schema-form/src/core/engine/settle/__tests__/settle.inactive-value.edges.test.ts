@@ -66,7 +66,7 @@ it('retains a wrong-kind result and reports its misfit on re-entry', () => {
     { path: '/value', value: { invalid: true } },
   ]);
   root.find('/open')!.setValue(true);
-  expect(root.find('/value')!.value).toEqual({ invalid: true });
+  expect(root.find('/value')!.value).toEqual(undefined);
   expect(root.find('/value')!.isMisfit).toBe(true);
 });
 

@@ -221,11 +221,11 @@ describe('pop admission declines and the general path settles', () => {
       [1, 2, 3],
       (root) => {
         expect(dispatchPop(root)).toBe(3);
-        expect(root.__outputValue__).toEqual(['text', 2]);
+        expect(root.__outputValue__).toEqual([null, 2]);
       },
       (root) => {
         expect(dispatchPop(root)).toBeUndefined();
-        expect(root.__outputValue__).toBeNull();
+        expect(root.__outputValue__).toEqual([]);
       },
     );
   });

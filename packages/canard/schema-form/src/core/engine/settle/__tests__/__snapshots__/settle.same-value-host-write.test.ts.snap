@@ -1047,7 +1047,6 @@ exports[`whole and merge writes that repeat or change values of a host or the ro
           "defaultValue": "{"zero":0,"nan":1,"d":null}",
           "keys": [
             "zero",
-            "nan",
             "d",
           ],
           "misfits": [],
@@ -1154,7 +1153,6 @@ exports[`whole and merge writes that repeat or change values of a host or the ro
           "defaultValue": "{"zero":0,"nan":1,"d":null}",
           "keys": [
             "zero",
-            "nan",
             "d",
           ],
           "misfits": [],
@@ -1200,12 +1198,10 @@ exports[`whole and merge writes that repeat or change values of a host or the ro
                 "current": {
                   "outputValue": {
                     "d": "x",
-                    "nan": NaN,
                     "zero": 0,
                   },
                   "value": {
                     "d": "x",
-                    "nan": NaN,
                     "zero": 0,
                   },
                 },
@@ -1236,7 +1232,7 @@ exports[`whole and merge writes that repeat or change values of a host or the ro
             },
             "payload": {
               "4": {
-                "current": NaN,
+                "current": undefined,
                 "previous": 1,
               },
             },
@@ -1252,7 +1248,6 @@ exports[`whole and merge writes that repeat or change values of a host or the ro
           "defaultValue": "{"zero":0,"nan":1,"d":null}",
           "keys": [
             "zero",
-            "nan",
             "d",
           ],
           "misfits": [
@@ -1284,7 +1279,7 @@ exports[`whole and merge writes that repeat or change values of a host or the ro
           "path": "/d",
         },
       ],
-      "order": "[{"zero":0,"nan":null,"d":"x"},{"zero":0,"nan":null,"d":"x"}]",
+      "order": "[{"zero":0,"d":"x"},{"zero":0,"d":"x"}]",
       "records": [
         [
           {
@@ -1318,7 +1313,6 @@ exports[`whole and merge writes that repeat or change values of a host or the ro
           "defaultValue": "{"zero":0,"nan":1,"d":null}",
           "keys": [
             "zero",
-            "nan",
             "d",
           ],
           "misfits": [
@@ -1334,7 +1328,7 @@ exports[`whole and merge writes that repeat or change values of a host or the ro
           "path": "/zero",
         },
         {
-          "copied": true,
+          "copied": false,
           "defaultValue": "1",
           "keys": null,
           "misfits": [
@@ -1350,7 +1344,7 @@ exports[`whole and merge writes that repeat or change values of a host or the ro
           "path": "/d",
         },
       ],
-      "order": "[{"zero":0,"nan":null,"d":"x"},{"zero":0,"nan":null,"d":"x"}]",
+      "order": "[{"zero":0,"d":"x"},{"zero":0,"d":"x"}]",
       "records": [],
       "result": undefined,
     },

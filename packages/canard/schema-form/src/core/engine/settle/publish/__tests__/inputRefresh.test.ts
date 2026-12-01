@@ -122,17 +122,16 @@ describe('a published value that changes while its source stays', () => {
     expect(form.refreshed.has('/value')).toBe(true);
   });
 
-  it('asks no refresh when the narrowed reading keeps held text it cannot interpret', () => {
+  it('asks the input to refresh when a gate makes its stored text unread', () => {
     const form = mountForm(narrowedValueSchema, {
       enabled: false,
       value: 'abc',
     });
     form.watch('/value');
-    const before = form.find('/value').__value__;
     dispatchSetValue(form.find('/enabled'), true);
     expect(form.find('/value').source).toBe('abc');
-    expect(form.find('/value').__value__).toBe(before);
-    expect(form.refreshed.has('/value')).toBe(false);
+    expect(form.find('/value').__value__).toBe(undefined);
+    expect(form.refreshed.has('/value')).toBe(true);
   });
 });
 

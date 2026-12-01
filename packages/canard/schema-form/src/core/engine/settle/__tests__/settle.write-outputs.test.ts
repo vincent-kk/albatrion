@@ -449,7 +449,7 @@ describe('published values after public writes, checked against the reference', 
       dispatchMount(root, undefined);
       dispatchSetValue(root, { n0: { n0: 'changed' }, n1: null });
       expect(Object(root.__outputValue__).n0.n0).toBe('changed');
-      expect(Object(root.__outputValue__).n1).toBeNull();
+      expect(Object(root.__outputValue__).n1).toEqual(undefined);
     });
   });
 });

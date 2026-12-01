@@ -35,6 +35,13 @@ function compareReadings(
       }
       if (!node) throw new Error('Missing live node at ' + path);
       expect(node.type, path).toBe(reading.nodeType);
+      const selected = node.jsonSchema;
+      if (typeof selected === 'object' && selected.type !== undefined) {
+        const types = [selected.type].flat();
+        if (selected.nullable === true && !types.includes('null'))
+          types.push('null');
+        expect(types, path).toEqual(reading.types);
+      }
       expect(node.value, path).toEqual(reading.value);
       expect(node.source, path).toEqual(reading.keptSource);
       const previous = previousNodes.get(path);

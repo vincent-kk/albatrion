@@ -100,7 +100,7 @@ describe('append admission declines and the general path settles', () => {
       [1],
       (root) => {
         expect(dispatchPush(root, 2)).toBe(2);
-        expect(root.__outputValue__).toEqual(['text', 2]);
+        expect(root.__outputValue__).toEqual([null, 2]);
       },
       (root) => {
         expect(dispatchPush(root, 3)).toBe(1);

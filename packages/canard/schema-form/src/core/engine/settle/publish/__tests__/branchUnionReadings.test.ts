@@ -290,7 +290,10 @@ it('publishes a required property for the object shape and a misfit for another 
   const misfit = step(schema, reference.state, { path: '', value: [1] });
   expect(root.outputValue).toEqual(misfit.readings.get('')?.output);
   expect(root.isMisfit).toBe(true);
-  expect(root.children).toEqual([]);
+  expect(root.children).toEqual([
+    expect.objectContaining({ path: '/a' }),
+    expect.objectContaining({ path: '/b' }),
+  ]);
 });
 
 it.each([

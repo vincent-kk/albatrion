@@ -136,15 +136,15 @@ exports[`append admission declines and the general path settles > batch and visi
 exports[`append admission declines and the general path settles > derive 1`] = `
 {
   "digest": {
-    "length": 9844,
-    "sha256": "4ae1f707458bde732cc3d065e54f6a79b44a0bb54b3e9a2334ef9a5d4a5c3f68",
+    "length": 11979,
+    "sha256": "fd28ce4a5f6aec592f13b66eee79d5dc51419cdf40610ccec943ddbcd561be73",
   },
   "probes": {
     "counts": {
       "history": 2,
       "reference": 2,
     },
-    "final": "[{"key":1,"field":2},2,{"field":"[NaN]"}]",
+    "final": "[{"key":1,"field":2},{},{}]",
     "first": {
       "reference": "{"compared":3,"outside":"[undefined]"}",
     },
@@ -155,15 +155,15 @@ exports[`append admission declines and the general path settles > derive 1`] = `
 exports[`append admission declines and the general path settles > expression 1`] = `
 {
   "digest": {
-    "length": 9307,
-    "sha256": "237cc9186a135e96a3dbb556bf4426c03ecc7df0b89d5840580214eecdd72e98",
+    "length": 11201,
+    "sha256": "274b7df6a9666346ce32aa8954c3bb92d91828eded5ec25c19e6118223a6a266",
   },
   "probes": {
     "counts": {
       "history": 2,
       "reference": 2,
     },
-    "final": "[{"flag":true},2,{}]",
+    "final": "[{"flag":true},{},{}]",
     "first": {
       "reference": "{"compared":3,"outside":"[undefined]"}",
     },
@@ -174,15 +174,15 @@ exports[`append admission declines and the general path settles > expression 1`]
 exports[`append admission declines and the general path settles > gate 1`] = `
 {
   "digest": {
-    "length": 9225,
-    "sha256": "10689bec00f96b6876c97c24fe6b1cc4c6a29cbcc11a75a23c70e502cb0dcb40",
+    "length": 10489,
+    "sha256": "4563ba092a9ddf52784b1da638d00429bf65bc87e2e7d0aeb7ee5d86b971cb5d",
   },
   "probes": {
     "counts": {
       "history": 2,
       "reference": 2,
     },
-    "final": "[{"flag":true,"field":1},2,{}]",
+    "final": "[{"flag":true,"field":1},{},{}]",
     "first": {
       "reference": "{"compared":3,"outside":"[undefined]"}",
     },
@@ -1303,15 +1303,15 @@ exports[`append admission declines and the general path settles > untemplated po
 exports[`append admission declines and the general path settles > watch 1`] = `
 {
   "digest": {
-    "length": 9263,
-    "sha256": "822dce5b1fa346ebe42397cc6d797555ee33ffb6b5b2888728d2ef8d7aea7b61",
+    "length": 11221,
+    "sha256": "fc4721deafd66552929357b9cdc1ffe0db8f6a4143ebaab998173fe2ee819690",
   },
   "probes": {
     "counts": {
       "history": 2,
       "reference": 2,
     },
-    "final": "[{"key":1},2,{}]",
+    "final": "[{"key":1},{},{}]",
     "first": {
       "reference": "{"compared":3,"outside":"[undefined]"}",
     },

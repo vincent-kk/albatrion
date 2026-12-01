@@ -36,10 +36,10 @@ it.each([
       tree.at('/list').setValue([undefined, 13]),
   ],
 ] as const)(
-  'clears an item that becomes an object when writing to %s',
+  'clears an unread source held by an object item when writing to %s',
   (_target, clear) => {
     const tree = mountPublicTree(schema, { list: [12, 13] });
-    expect(tree.at('/list/0').type).toBe('number');
+    expect(tree.at('/list/0').type).toBe('object');
 
     clear(tree);
 

@@ -51,7 +51,7 @@ describe('node creation and dispatch regressions', () => {
     }
   });
 
-  it('selfcheck-v5.mjs:399 exposes no live children of a wrong-kind host', () => {
+  it('selfcheck-v5.mjs:399 admits children of a wrong-kind host', () => {
     const { root } = makeFieldNodeTree({
       type: 'object',
       properties: {
@@ -67,7 +67,7 @@ describe('node creation and dispatch regressions', () => {
     root.setValue({ host: { a: 'A', b: 'B', x: 'EXTRA' } });
     root.find('/host')?.setValue(17);
     root.find('/host/a')?.setValue('A2');
-    expect(root.outputValue).toEqual({ host: 17 });
+    expect(root.outputValue).toEqual({ host: { a: 'A2' } });
     expect(root.find('/host/b')?.source).toBeUndefined();
   });
 

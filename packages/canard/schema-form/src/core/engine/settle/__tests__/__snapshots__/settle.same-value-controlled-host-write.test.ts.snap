@@ -317,7 +317,6 @@ exports[`same-value admission declines and the general path settles > a misfit u
           "defaultValue": "{"a":{"v":1,"rows":[[1],[2]]},"b":{"w":"text"}}",
           "keys": [
             "a",
-            "b",
           ],
           "misfits": [
             "/b/w",
@@ -386,9 +385,7 @@ exports[`same-value admission declines and the general path settles > a misfit u
         {
           "copied": false,
           "defaultValue": "{"w":"text"}",
-          "keys": [
-            "w",
-          ],
+          "keys": [],
           "misfits": [
             "/b/w",
           ],
@@ -404,7 +401,7 @@ exports[`same-value admission declines and the general path settles > a misfit u
           "path": "/b/w",
         },
       ],
-      "order": "[{"a":{"v":1,"rows":[[1],[2]]},"b":{"w":"text"}},{"a":{"v":1,"rows":[[1],[2]]},"b":{"w":"text"}}]",
+      "order": "[{"a":{"v":1,"rows":[[1],[2]]}},{"a":{"v":1,"rows":[[1],[2]]}}]",
       "records": [],
       "result": undefined,
     },
@@ -417,7 +414,6 @@ exports[`same-value admission declines and the general path settles > a misfit u
           "defaultValue": "{"a":{"v":1,"rows":[[1],[2]]},"b":{"w":"text"}}",
           "keys": [
             "a",
-            "b",
           ],
           "misfits": [
             "/b/w",
@@ -486,9 +482,7 @@ exports[`same-value admission declines and the general path settles > a misfit u
         {
           "copied": false,
           "defaultValue": "{"w":"text"}",
-          "keys": [
-            "w",
-          ],
+          "keys": [],
           "misfits": [
             "/b/w",
           ],
@@ -504,7 +498,7 @@ exports[`same-value admission declines and the general path settles > a misfit u
           "path": "/b/w",
         },
       ],
-      "order": "[{"a":{"v":1,"rows":[[1],[2]]},"b":{"w":"text"}},{"a":{"v":1,"rows":[[1],[2]]},"b":{"w":"text"}}]",
+      "order": "[{"a":{"v":1,"rows":[[1],[2]]}},{"a":{"v":1,"rows":[[1],[2]]}}]",
       "records": [],
       "result": undefined,
     },
@@ -517,7 +511,6 @@ exports[`same-value admission declines and the general path settles > a misfit u
           "defaultValue": "{"a":{"v":1,"rows":[[1],[2]]},"b":{"w":"text"}}",
           "keys": [
             "a",
-            "b",
           ],
           "misfits": [
             "/b/w",
@@ -586,9 +579,7 @@ exports[`same-value admission declines and the general path settles > a misfit u
         {
           "copied": false,
           "defaultValue": "{"w":"text"}",
-          "keys": [
-            "w",
-          ],
+          "keys": [],
           "misfits": [
             "/b/w",
           ],
@@ -604,7 +595,7 @@ exports[`same-value admission declines and the general path settles > a misfit u
           "path": "/b/w",
         },
       ],
-      "order": "[{"a":{"v":1,"rows":[[1],[2]]},"b":{"w":"text"}},{"a":{"v":1,"rows":[[1],[2]]},"b":{"w":"text"}}]",
+      "order": "[{"a":{"v":1,"rows":[[1],[2]]}},{"a":{"v":1,"rows":[[1],[2]]}}]",
       "records": [],
       "result": undefined,
     },

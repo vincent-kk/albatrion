@@ -60,12 +60,12 @@ describe('a null that stays a real value or a misfit', () => {
   });
 
   it.each([
-    ['object', { type: 'object', properties: { n: { type: 'string' } } }],
-    ['array', { type: 'array', items: { type: 'string' } }],
-  ])('keeps a null %s item a misfit', (_kind, items) => {
+    ['object', { type: 'object', properties: { n: { type: 'string' } } }, {}],
+    ['array', { type: 'array', items: { type: 'string' } }, []],
+  ])('keeps a null %s item a misfit', (_kind, items, value) => {
     const tree = mountPublicTree(listOf(items), { list: [null] });
     expect([tree.at('/list/0').value, tree.at('/list/0').isMisfit]).toEqual([
-      null,
+      value,
       true,
     ]);
     expect(
