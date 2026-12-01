@@ -31,7 +31,7 @@ const Text = ({ defaultValue, onChange }: FieldInputProps<string>) => (
 );
 
 it.each(['alone', 'before an unrelated write', 'in a batch'])(
-  'keeps a swallowed child draft %s',
+  'restores a child after a parent declines to write %s',
   (timing) => {
     const Parent = ({ ChildFields }: FieldInputProps) => (
       <>
@@ -52,17 +52,17 @@ it.each(['alone', 'before an unrelated write', 'in a batch'])(
     );
     const input = view.getByRole('textbox', { name: 'Child' });
     input.focus();
-    const typeDraft = () => fireEvent.change(input, { target: { value: 'y' } });
+    const type = () => fireEvent.change(input, { target: { value: 'y' } });
     const writeOther = () => ref.current!.findNode('/other')!.setValue('new');
     if (timing === 'in a batch') {
       act(() =>
         ref.current!.node!.batch(() => {
-          typeDraft();
+          type();
           writeOther();
         }),
       );
     } else {
-      typeDraft();
+      type();
       if (timing === 'before an unrelated write') act(writeOther);
     }
     expect(ref.current!.findNode('/parent/child')!.value).toBe('a');
@@ -70,9 +70,9 @@ it.each(['alone', 'before an unrelated write', 'in a batch'])(
       timing === 'alone' ? 'old' : 'new',
     );
     const shown = view.getByRole('textbox', { name: 'Child' });
-    expect(shown).toHaveProperty('value', 'y');
-    expect(shown).toBe(input);
-    expect(document.activeElement).toBe(input);
+    expect(shown).toHaveProperty('value', 'a');
+    expect(shown).not.toBe(input);
+    expect(document.activeElement).not.toBe(input);
   },
 );
 
@@ -107,23 +107,23 @@ it.each([
 });
 
 it.each([
-  { name: 'results only', target: 'results', stored: 'a', shown: 'y' },
+  { name: 'results only', target: 'results', stored: 'a', refresh: true },
   {
     name: 'results only in a batch',
     target: 'results',
     batch: true,
     stored: 'a',
-    shown: 'y',
+    refresh: true,
   },
-  { name: 'the parent object', target: 'parent', stored: 'Y', shown: 'Y' },
+  { name: 'the parent object', target: 'parent', stored: 'Y', refresh: true },
   {
     name: 'results and the matching query',
     target: 'query',
     stored: 'y',
-    shown: 'y',
+    refresh: false,
   },
 ])(
-  'compares the search draft by address when the parent writes $name',
+  'aligns the search input with its field when the parent writes $name',
   (scenario) => {
     const ref = createRef<FormHandle>();
     const Parent = ({ ChildFields, onChange }: FieldInputProps) => (
@@ -132,14 +132,14 @@ it.each([
           Child.field === 'query' ? (
             <Child
               key={Child.key}
-              onChange={(draft) => {
+              onChange={(emission) => {
                 if (scenario.target === 'parent') {
-                  onChange({ query: 'Y', results: draft });
+                  onChange({ query: 'Y', results: emission });
                   return;
                 }
-                ref.current!.findNode('/results')!.setValue(draft);
+                ref.current!.findNode('/results')!.setValue(emission);
                 if (scenario.target === 'query')
-                  ref.current!.findNode('/query')!.setValue(draft);
+                  ref.current!.findNode('/query')!.setValue(emission);
               }}
             />
           ) : null,
@@ -163,22 +163,19 @@ it.each([
     );
     const input = view.getByRole('textbox', { name: 'Child' });
     input.focus();
-    const typeDraft = () => fireEvent.change(input, { target: { value: 'y' } });
-    if (scenario.batch) act(() => ref.current!.node!.batch(typeDraft));
-    else typeDraft();
+    const type = () => fireEvent.change(input, { target: { value: 'y' } });
+    if (scenario.batch) act(() => ref.current!.node!.batch(type));
+    else type();
     expect(ref.current!.findNode('/query')!.value).toBe(scenario.stored);
     expect(ref.current!.findNode('/results')!.value).toBe('y');
     const shown = view.getByRole('textbox', { name: 'Child' });
-    expect(shown).toHaveProperty('value', scenario.shown);
-    if (scenario.target === 'parent') expect(shown).not.toBe(input);
-    else {
-      expect(shown).toBe(input);
-      expect(document.activeElement).toBe(input);
-    }
+    expect(shown).toHaveProperty('value', scenario.stored);
+    expect(shown === input).toBe(!scenario.refresh);
+    expect(document.activeElement === input).toBe(!scenario.refresh);
   },
 );
 
-it('keeps a relaying object input mounted when a descendant write matches its draft', () => {
+it('keeps a relaying object input mounted when a descendant write matches its emission', () => {
   const ref = createRef<FormHandle>();
   const Editor = ({ defaultValue, onChange }: FieldInputProps) => (
     <input
