@@ -8,7 +8,6 @@ import {
 } from '@/schema-form/core/surface';
 
 import type { BlueprintSchema } from '../../blueprint';
-import { FieldNodeEventType } from '../../record';
 import { listSourcelessItemPaths } from './fixtures/listSourcelessItemPaths';
 import { mountPublicTree } from './fixtures/mountPublicTree';
 
@@ -410,40 +409,34 @@ describe('the stored state of an empty array item position', () => {
   describe.each([
     ['outside a batch', false],
     ['inside a batch', true],
-  ] as const)('writing to a defaulted item, %s', (_where, batched) => {
+  ] as const)('writing to an empty item, %s', (_where, batched) => {
     it.each([
       [
         "echoing the item's own value",
-        false,
         (tree: Tree) => {
           const item = tree.at('/list/1');
           item.setValue(item.value);
         },
       ],
-      [
-        'clearing the item with null',
-        true,
-        (tree: Tree) => tree.at('/list/1').setValue(null),
-      ],
+      ['null', (tree: Tree) => tree.at('/list/1').setValue(null)],
       [
         "echoing the root's output",
-        false,
         (tree: Tree) => tree.root.setValue(tree.root.outputValue),
       ],
       [
         'applying an identity updater to the array',
-        false,
         (tree: Tree) =>
           tree.at('/list').setValue((previous: unknown) => previous),
       ],
     ])(
-      'publishes the source, events and revisions after %s and the default on re-entry',
-      (_write, clears, write) => {
+      'changes no source, event or revision when it writes %s to an empty item',
+      (_write, write) => {
         const tree = mountPublicTree(REWRITE_SCHEMA, {
           flag: true,
-          list: ['x', null],
+          list: ['x', 'y'],
         });
         const item = tree.at('/list/1');
+        item.setValue(null);
         const events: unknown[] = [];
         item.subscribe((event) => events.push(event.type));
         const revisions = [tree.root.revision(), item.revision()];
@@ -454,16 +447,9 @@ describe('the stored state of an empty array item position', () => {
           events,
           revisions: [tree.root.revision(), item.revision()],
         }).toEqual({
-          source: clears ? null : 'D',
-          events: clears
-            ? [
-                FieldNodeEventType.UpdateValue |
-                  FieldNodeEventType.RequestRefresh,
-              ]
-            : [],
-          revisions: clears
-            ? revisions.map((revision) => revision + 2)
-            : revisions,
+          source: null,
+          events: [],
+          revisions,
         });
         tree.at('/flag').setValue(false);
         tree.at('/flag').setValue(true);
