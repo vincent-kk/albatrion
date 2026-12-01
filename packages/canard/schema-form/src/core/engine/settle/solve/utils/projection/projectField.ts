@@ -121,7 +121,7 @@ export const projectField = (
         source,
         template,
         hasSplitLayout ? types : [],
-        false,
+        isLive && template.strategy === 'terminal',
         templates,
       );
   const raw =
