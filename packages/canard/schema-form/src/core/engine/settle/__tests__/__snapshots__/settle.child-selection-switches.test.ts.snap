@@ -235,9 +235,8 @@ exports[`child selection through public writes > settles if-then branches under 
 exports[`child selection through public writes > writes {}, null and undefined over every owned inline head form as the reference does, and rejects the invalid ones 1`] = `
 {
   "outside": [
-    "pydantic-2.9 discriminated Literal: title",
-    "pydantic-2.9 Optional[Union[Cat,Dog]]: title",
-    "pydantic-2.9 Optional[discriminated]: title",
+    "pydantic-2.9 discriminated Literal: discriminator",
+    "pydantic-2.9 Optional[discriminated]: discriminator",
     "pydantic-2.x const+enum (추론): discriminator",
     "OpenAPI-3.0 petstore mapping-only: discriminator",
     "OpenAPI-3.1 two-level allOf inheritance (TypeSpec style, 추론): components",
