@@ -49,8 +49,6 @@ export function installRawSource(
     target.template === template.id
       ? target
       : { ...target, template: template.id };
-  // A supplied null is present data even where an item reads it as empty; a fill writes only absence.
-  if (mode === 'fill' && source.value === null) return;
   context.recordSourceWrite?.(source.path);
   if (branches.length === 0) {
     const {
