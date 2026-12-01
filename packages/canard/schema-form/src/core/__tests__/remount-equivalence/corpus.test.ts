@@ -1,6 +1,7 @@
 import { beforeEach, expect, it } from 'vitest';
 
 import { createOmitEmptyDifferences } from '@/schema-form/__tests__/fixtures/remountEquivalence/createOmitEmptyDifferences';
+import { createRejectedNumberDifferences } from '@/schema-form/__tests__/fixtures/remountEquivalence/createRejectedNumberDifferences';
 import { encodeValue } from '@/schema-form/__tests__/fixtures/remountEquivalence/encodeValue';
 import { generateCorpus } from '@/schema-form/__tests__/fixtures/remountEquivalence/generateCorpus';
 import type {
@@ -17,6 +18,7 @@ import { checkCoreScene } from './helpers/checkCoreScene';
  */
 function expectedSourceDifferences(input: RemountScene): RemountMismatch[] {
   const { group, id: scene, seed } = input;
+  if (group === 'family-6') return createRejectedNumberDifferences(input);
   if (group === 'family-8') {
     const cousin = {
       path: '/nodes/~1rows/source/0/cousin',

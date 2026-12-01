@@ -1,6 +1,8 @@
 import { beforeEach, expect, it } from 'vitest';
 
 import { createOmitEmptyDifferences } from '@/schema-form/__tests__/fixtures/remountEquivalence/createOmitEmptyDifferences';
+import { compareObservations } from '@/schema-form/__tests__/fixtures/remountEquivalence/compareObservations';
+import { createRejectedNumberDifferences } from '@/schema-form/__tests__/fixtures/remountEquivalence/createRejectedNumberDifferences';
 import { encodeValue } from '@/schema-form/__tests__/fixtures/remountEquivalence/encodeValue';
 import { generateCorpus } from '@/schema-form/__tests__/fixtures/remountEquivalence/generateCorpus';
 import { selectRenderScenes } from '@/schema-form/__tests__/fixtures/remountEquivalence/selectRenderScenes';
@@ -18,6 +20,28 @@ import { checkRenderScene } from './remount-equivalence/helpers/checkRenderScene
  */
 function expectedSourceDifferences(input: RemountScene): RemountMismatch[] {
   const { group, id: scene, seed } = input;
+  if (group === 'family-6') {
+    const attributes = compareObservations(
+      [
+        ['aria-invalid', 'true'],
+        ['id', 'react-id-0:/n~input'],
+        ['name', 'n'],
+        ['type', 'number'],
+      ],
+      [
+        ['id', 'react-id-0:/n~input'],
+        ['name', 'n'],
+        ['type', 'number'],
+      ],
+    ).map((difference) => ({
+      ...difference,
+      path: `/dom/3/0/3/0/3/0/3/1/3/0/3/1/3/0/1${difference.path}`,
+    }));
+    return createRejectedNumberDifferences(input).map((row) => ({
+      ...row,
+      differences: [...row.differences, ...attributes],
+    }));
+  }
   if (group === 'family-8') {
     const cousin = {
       path: '/nodes/~1rows/source/0/cousin',

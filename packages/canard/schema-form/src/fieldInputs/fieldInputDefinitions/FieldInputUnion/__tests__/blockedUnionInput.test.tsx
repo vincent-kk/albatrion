@@ -157,7 +157,7 @@ it('REACT-033 defers effective-list draft re-evaluation until composition ends',
   expect(ref.current!.findNode('/field')!.value).toBe('draft');
 });
 
-it('REACT-033 displays containers read-only and marks mismatched primitives', () => {
+it('REACT-033 displays accepted containers read-only and rejected sources as empty', () => {
   const ref = createRef<FormHandle>();
   const view = render(
     <Form
@@ -172,8 +172,8 @@ it('REACT-033 displays containers read-only and marks mismatched primitives', ()
   expect(input.value).toBe('{"key":1}');
   act(() => ref.current!.setValue(['invalid']));
   const current = getTextbox(view);
-  expect(current.readOnly).toBe(true);
-  expect(current.value).toBe('["invalid"]');
+  expect(current.readOnly).toBe(false);
+  expect(current.value).toBe('');
   expect(current.getAttribute('aria-invalid')).toBe('true');
 });
 

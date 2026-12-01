@@ -69,6 +69,6 @@ it('ERROR-028 propagates a core observer exception at the caller boundary', () =
   expect(() => act(() => ref.current!.setValue('invalid'))).toThrow(
     observerError,
   );
-  expect(ref.current!.getValue()).toBe('invalid');
+  expect(ref.current!.getValue()).toBe(undefined);
   expect(sink).not.toHaveBeenCalled();
 });

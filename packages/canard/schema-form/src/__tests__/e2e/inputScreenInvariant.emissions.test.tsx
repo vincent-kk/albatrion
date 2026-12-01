@@ -129,7 +129,7 @@ it('keeps a relayed object input focused when its parent omits an undefined memb
 
 it.each([
   { name: 'negative zero', writes: [-0], expected: -0 },
-  { name: 'NaN', writes: [Number.NaN], expected: Number.NaN },
+  { name: 'NaN', writes: [Number.NaN], expected: undefined },
   { name: 'decimal text', writes: ['1.', '1.0'], expected: 1 },
   { name: 'integer text', writes: ['7'], expected: 7 },
 ])('keeps the number input focused for $name', ({ writes, expected }) => {

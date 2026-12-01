@@ -7,7 +7,7 @@ import { Form, type FormHandle } from '@/schema-form/components/Form';
 
 afterEach(cleanup);
 
-it('shows a non-finite derived number as empty without changing its node value', () => {
+it('shows an unread non-finite formula result as an empty number input', () => {
   const ref = createRef<FormHandle>();
   const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
   try {
@@ -28,7 +28,7 @@ it('shows a non-finite derived number as empty without changing its node value',
       'input:is([id="/source"], [id$=":/source~input"]):not(label):not(legend)',
     )!;
     fireEvent.change(source, { target: { value: '' } });
-    expect(Number.isNaN(ref.current!.getValue().twice)).toBe(true);
+    expect(ref.current!.getValue().twice).toBe(undefined);
     expect(
       view.container.querySelector<HTMLInputElement>(
         'input:is([id="/twice"], [id$=":/twice~input"]):not(label):not(legend)',

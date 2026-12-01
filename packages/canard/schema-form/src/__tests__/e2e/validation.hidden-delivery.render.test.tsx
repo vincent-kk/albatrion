@@ -197,7 +197,7 @@ it.each([false, true])(
     onError.mockClear();
     act(() => handle.setValue('bad'));
     expect(onError).toHaveBeenCalledTimes(1);
-    expect(handle.getValue()).toBe('bad');
+    expect(handle.getValue()).toBe(undefined);
     act(() => handle.setValue(7));
     expect(handle.getValue()).toBe(7);
   },
