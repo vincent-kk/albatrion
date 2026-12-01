@@ -36,9 +36,8 @@ export function chooseNextDefault(
     if (!reading?.isLive) return false;
     const value = solved.projection.selected.get(slot.id)?.defaultValue;
     if (value === undefined) return false;
-    const raw = keptSource(slot, true);
     if (!loadInitial?.covers(path) || !initial)
-      return !same(reading.output, value) && !same(raw, value);
+      return !same(reading.output, value);
     const supplied = initial.defaultEntries(path, value);
     if (supplied === undefined) return false;
     const proposal = initial.defaultWrite(
@@ -46,7 +45,7 @@ export function chooseNextDefault(
       supplied,
       keptSource(slot, true, selectedContainer(reading.types)),
     );
-    return !same(reading.output, proposal) && !same(raw, proposal);
+    return !same(reading.output, proposal);
   });
   return chooseDefault(fields, candidates, pending);
 }

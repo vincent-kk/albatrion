@@ -2,7 +2,6 @@ import { expect, it } from 'vitest';
 
 import { play } from './play';
 import { step } from './step';
-import type { TraceEvent } from './traceTypes';
 import type { Schema } from './types';
 
 it('replaces a rejected initial number source only where a default fills', () => {
@@ -262,22 +261,44 @@ it('uses the selected kinds for a formula load under compatible schedules', () =
   }
 });
 
-it('drops a write equal to the stored rejected source before Solve', () => {
+it('keeps a rejected source unread when written again', () => {
   const schema: Schema = { properties: { n: { type: 'number' } } };
   const loaded = play(schema, { n: 'bad' });
-  const trace: TraceEvent[] = [];
-  const repeated = step(
-    schema,
-    loaded.state,
-    { path: '/n', value: 'bad' },
-    {},
-    0,
-    (event) => trace.push(event),
-  );
-
-  expect(trace).toEqual([]);
+  const repeated = step(schema, loaded.state, { path: '/n', value: 'bad' });
   expect(repeated.readings.get('/n')).toMatchObject({
     output: undefined,
     keptSource: 'bad',
   });
+});
+
+it('recomputes a descendant when a whole write repeats the source with a different output', () => {
+  const schema: Schema = {
+    properties: {
+      mode: { type: 'string' },
+      obj: {
+        properties: {
+          a: { default: 1 },
+          u: { type: ['string', 'number'] },
+          d: { controls: { derived: '../a' } },
+        },
+        allOf: [
+          {
+            controls: { active: '../mode === "num"' },
+            properties: { u: { type: 'number' } },
+          },
+        ],
+      },
+    },
+  };
+  const initial = { mode: 'num', obj: { a: 1, u: 'draft' } };
+  const overridden = play(schema, initial, { path: '/obj/d', value: 9 });
+  expect(overridden.readings.get('/obj')?.output).toEqual({ a: 1, d: 9 });
+  const repeated = step(schema, overridden.state, {
+    path: '/obj',
+    value: { ...initial.obj, d: 9 },
+  });
+
+  expect(repeated.error).toBeUndefined();
+  expect(repeated.readings.get('/obj/d')?.value).toBe(1);
+  expect(repeated.readings.get('/obj/u')?.keptSource).toBe('draft');
 });
