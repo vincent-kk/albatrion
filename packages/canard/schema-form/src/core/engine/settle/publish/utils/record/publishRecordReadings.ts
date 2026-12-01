@@ -6,15 +6,18 @@ import {
 } from '../../../../record';
 import type { FieldNodeRecord } from '../../../../record';
 import type { Publication } from '../../../../record';
+import { sameValue } from '../../../../utils/compute/sameValue';
 import type { InstanceId } from '../../../types/address';
 import type { SettlementState } from '../../../types/settlementState';
 import type { PublishedReadings } from '../../../types/solvedState';
 import { indexLiveRecords } from '../../../utils/readings/indexLiveRecords';
+import { readSourceAt } from '../../../utils/sources/readSourceAt';
 import type { InputScreenMember } from '../../types/inputScreen';
 import { bindSelectedTemplate } from './bindSelectedTemplate';
 import { createPublishedChild } from './createPublishedChild';
 import { publishRecordChildren } from './publishRecordChildren';
 import { publishRecordField } from './publishRecordField';
+import { readRecordSource } from './readRecordSource';
 import { recordBinding } from './recordBinding';
 import { recordInputScreenField } from './recordInputScreenField';
 import { relocateRetiredRecords } from './relocateRetiredRecords';
@@ -148,6 +151,16 @@ export function publishRecordReadings<Self extends FieldNodeRecord<Self>>(
       publishRecordChildren(node, members, context);
     }
   if (published.fields.size === 0) {
+    const source = readRecordSource(
+      state,
+      readSourceAt(state.sources, state.blueprint.root, []),
+    );
+    if (!sameValue(root.source, source)) {
+      root.source = source;
+      context.changedSource.add(root.path);
+      if (root === context.target)
+        context.sourceKinds.set(root.path, context.kind);
+    }
     root.isActive = captureFieldNodeChange(root, 'isActive', false);
     root.__value__ = captureFieldNodeChange(
       root,

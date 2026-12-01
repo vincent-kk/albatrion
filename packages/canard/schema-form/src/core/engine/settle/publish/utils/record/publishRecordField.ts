@@ -11,8 +11,7 @@ import { FieldNodeWriteKind } from '../../../../types/value';
 import { sameValue } from '../../../../utils/compute/sameValue';
 import type { SettlementState } from '../../../types/settlementState';
 import type { FieldReading } from '../../../types/solvedState';
-import { readInstalledSource } from '../../../utils/sources/readInstalledSource';
-import { readStorageTemplates } from '../../../utils/sources/readStorageTemplates';
+import { readRecordSource } from './readRecordSource';
 import { reusePublishedValue } from './reusePublishedValue';
 
 /**
@@ -55,18 +54,7 @@ export function publishRecordField<Self extends FieldNodeRecord<Self>>(
   );
   const source =
     field.slot === undefined ? undefined : state.sources.get(field.slot);
-  const template = source && state.blueprint.nodes[source.template];
-  const value =
-    source?.rawContainer === 'object'
-      ? source.object
-      : source?.rawContainer === 'array' && template
-        ? readInstalledSource(
-            state.sources,
-            template,
-            source,
-            readStorageTemplates(state.blueprint.root, source.path),
-          )
-        : source?.value;
+  const value = readRecordSource(state, source);
   const arrayEntries = source?.array?.rawExtras;
   const objectEntries = source?.object;
   const publishesArray = field.canEditArray === true;

@@ -8,18 +8,19 @@ import {
 
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
 import { writeSettlementFixture as writeFieldNode } from '../../__tests__/fixtures/writeSettlementFixture';
+import { step } from '../../__tests__/step-reference/step';
 import { settleFieldNodeMount as loadFieldNodeAtMount } from '../entries';
-import { attachRecordSettlement } from '../entries/utils/state/attachRecordSettlement';
 
 // filid:contract settle-gates
 describe('settle gate calculation', () => {
   it('TEST-069 expression compiler commits input then records expression cause', () => {
-    const { root } = createTestTree({
+    const schema = {
       type: 'object',
       controls: {
         active: '(() => { throw new Error("expression failed") })()',
       },
-    });
+    };
+    const { root } = createTestTree(schema);
     expect(() =>
       writeFieldNode(
         root,
@@ -28,13 +29,10 @@ describe('settle gate calculation', () => {
         WriteOption.Overwrite,
       ),
     ).toThrow('Gate evaluation failed');
-    const { state } = attachRecordSettlement(root);
-    const storedRoot = [...state.sources.values()].find(
-      ({ path }) => path.length === 0,
-    );
-    expect(storedRoot?.rawContainer).toBe('object');
-    expect(storedRoot?.object).toEqual({});
-    expect(root.__outputValue__).toBeUndefined();
+    const reference = step(schema, undefined, { path: '', value: {} });
+    expect(reference.readings.get('')?.keptSource).toEqual({});
+    expect(root.source).toEqual(reference.readings.get('')?.keptSource);
+    expect(root.__outputValue__).toBe(reference.readings.get('')?.output);
     expect(root.runtime.diagnostics).toMatchObject({
       status: 'degraded',
       cause: 'expression',
