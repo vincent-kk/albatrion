@@ -49,7 +49,7 @@ it('uses the last supplied resolver result from the departing instance', () => {
   expect(loaded.readings.get('/old')?.keptSource).toBe('initial');
 });
 
-it('stores an empty non-nullable leaf position and preserves it on a fresh load', () => {
+it('stores a null placeholder until a fresh load fills the rejected position', () => {
   const schema = { items: { type: 'string', default: 'default' } };
   const before = play(schema, ['kept'], {
     kind: 'push',
@@ -64,15 +64,15 @@ it('stores an empty non-nullable leaf position and preserves it on a fresh load'
     output: null,
   });
   const reload = play(schema, cleared.readings.get('')?.output);
-  expect(reload.readings.get('')?.output).toEqual([null, 'default']);
+  expect(reload.readings.get('')?.output).toEqual(['default', 'default']);
   expect(reload.readings.get('/0')).toMatchObject({
-    keptSource: null,
-    value: undefined,
-    output: null,
+    keptSource: 'default',
+    value: 'default',
+    output: 'default',
   });
 });
 
-it('preserves an existing empty array position without a birth default on re-entry', () => {
+it('keeps the array slot and fills its new lifetime on re-entry', () => {
   const loaded = play(gatedList, { flag: true, list: ['x', 'y'] });
   const cleared = step(gatedList, loaded.state, {
     path: '/list/1',
@@ -98,21 +98,21 @@ it('preserves an existing empty array position without a birth default on re-ent
   );
   expect(reopened.readings.get('/list/1')).toMatchObject({
     isLive: true,
-    keptSource: null,
-    value: undefined,
-    output: null,
+    keptSource: 'D',
+    value: 'D',
+    output: 'D',
   });
-  expect(reopened.readings.get('/list')?.output).toEqual(['x', null]);
+  expect(reopened.readings.get('/list')?.output).toEqual(['x', 'D']);
 });
 
-it('reads null as an empty local value at a retained non-nullable array position', () => {
+it('keeps a live null empty and fills a rejected null on readmission', () => {
   const written = play(
     gatedList,
     { flag: true, list: ['x', 'y'] },
     { path: '/list/1', value: null },
-    { path: '/flag', value: false },
-    { path: '/flag', value: true },
   );
+  const hidden = step(gatedList, written.state, { path: '/flag', value: false });
+  const reopened = step(gatedList, hidden.state, { path: '/flag', value: true });
   const loaded = play(
     gatedList,
     { flag: false, list: ['x', null] },
@@ -125,7 +125,7 @@ it('reads null as an empty local value at a retained non-nullable array position
     { path: '/list/1', value: undefined },
   );
 
-  for (const result of [written, loaded, cleared]) {
+  for (const result of [written, cleared]) {
     expect(result.readings.get('/list/1')).toMatchObject({
       isLive: true,
       types: ['string'],
@@ -134,6 +134,16 @@ it('reads null as an empty local value at a retained non-nullable array position
       output: null,
     });
     expect(result.readings.get('/list')?.output).toEqual(['x', null]);
+  }
+  for (const result of [reopened, loaded]) {
+    expect(result.readings.get('/list/1')).toMatchObject({
+      isLive: true,
+      types: ['string'],
+      keptSource: 'D',
+      value: 'D',
+      output: 'D',
+    });
+    expect(result.readings.get('/list')?.output).toEqual(['x', 'D']);
   }
 });
 
