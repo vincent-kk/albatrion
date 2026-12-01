@@ -126,13 +126,17 @@ it('types from absence while its target is inactive', () => {
   const live = play(schema, { open: true, p: 'word' });
   const hidden = step(schema, live.state, { path: '/open', value: false });
 
-  expect(live.readings.get('/p')?.types).toEqual(['number']);
+  expect(live.readings.get('/p')).toMatchObject({
+    types: ['number'],
+    value: undefined,
+  });
   expect(hidden.error).toBeUndefined();
   expect(hidden.readings.get('/p')).toMatchObject({
     isLive: false,
-    types: ['object', 'array', 'string', 'number', 'integer', 'boolean', 'null'],
+    output: undefined,
     keptSource: 'word',
   });
+  expect(hidden.readings.get('')?.output).toEqual({ open: false });
 });
 
 it('keeps the typed read of the target through its ancestor object', () => {
