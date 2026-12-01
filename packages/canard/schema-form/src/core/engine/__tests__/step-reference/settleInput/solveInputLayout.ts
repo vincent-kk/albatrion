@@ -62,23 +62,23 @@ export function solveInputLayout(
   const beforeFolds = template.hasItemFolds
     ? new Map(work.fields.map(({ slot }) => [slot.id, slot.instance]))
     : undefined;
-  const settleLayout =
+  const context = {
+    ...solveContext,
+    previous: work.prior,
+    whole: work.whole,
+  };
+  const solved =
     template.isRecursive || template.hasItemFolds
-      ? solveOccurrenceLayout
-      : solveLayout;
-  const solved = settleLayout(
-    template,
-    sources,
-
-    {
-      ...solveContext,
-      previous: work.prior,
-      whole: work.whole,
-    },
-    allocate,
-    work.lineage,
-    counts,
-  );
+      ? solveOccurrenceLayout(
+          template,
+          sources,
+          context,
+          allocate,
+          work.lineage,
+          counts,
+          work.suppliedFolds,
+        )
+      : solveLayout(template, sources, context, allocate, work.lineage, counts);
   if (solved.error) return solved;
   work.fields = listFields(template, sources);
   for (const field of work.fields) {
@@ -115,6 +115,7 @@ export function solveInputLayout(
   work.fields = listFields(template, sources);
   refreshSources(template, sources, solved.projection.readings);
   work.whole = new Set();
+  work.suppliedFolds = new WeakSet();
   work.current = solved;
   return solved;
 }

@@ -43,7 +43,7 @@ export const readFoldProjection = (
   const pendingInput =
     binding &&
     (!binding.source.isCurrentItemFold ||
-      input.writtenItemFolds?.has(binding.source.slot))
+      input.suppliedItemSlots?.has(binding.source.slot))
       ? binding.source
       : undefined;
   if (switched !== undefined && binding && !pendingInput) {

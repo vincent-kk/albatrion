@@ -121,7 +121,7 @@ export interface SolveInput {
    */
   readonly sources: ReadonlyMap<string, FieldSource>;
   /** Current folds written this step, whose supplied input the selected fold takes. */
-  readonly writtenItemFolds?: ReadonlyMap<string, readonly FieldSource[]>;
+  readonly suppliedItemSlots?: ReadonlySet<string>;
   /**
    * Resolve the stable slot for a binding at its current address without
    * enumerating the store. Multiple property templates at an address share a

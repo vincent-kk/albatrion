@@ -5,6 +5,7 @@ import {
   SetValueOption,
   finishFieldNodeInput,
   isUnionNode,
+  mountFieldNode,
   writeFieldNodeInput,
 } from '@/schema-form/core/surface';
 
@@ -58,6 +59,39 @@ describe('TEST-077 union write paths', () => {
     expect(root.outputValue).toEqual({ old: 1, next: 2 });
     expect(root.children).toBeNull();
   });
+
+  it('Merge preserves nested extra keys in a union with declared properties', () => {
+    const schema = {
+      type: ['object', 'string'],
+      properties: { a: { type: 'string' } },
+    } as const;
+    const { root } = makeFieldNodeTree(schema, {
+      snapshot: { a: '1', x: { p: 1 } },
+    });
+    mountFieldNode(root);
+    root.setValue({ x: { q: 2 } }, SetValueOption.Merge);
+    const twin = makeFieldNodeTree(schema, {
+      snapshot: { a: '1', x: { p: 1, q: 2 } },
+    });
+    mountFieldNode(twin.root);
+    expect(root.outputValue).toStrictEqual(twin.root.outputValue);
+  });
+
+  it.each([
+    { layout: {}, label: 'whole' },
+    { layout: { properties: { old: { type: 'number' } } }, label: 'split' },
+  ] as const)(
+    'Merge removes an undefined own key from a $label union object',
+    ({ layout }) => {
+      const { root } = makeFieldNodeTree(
+        { type: ['object', 'string'], ...layout },
+        { snapshot: { old: 1, k: 'v' } },
+      );
+      mountFieldNode(root);
+      root.setValue({ k: undefined }, SetValueOption.Merge);
+      expect(Object.keys(root.outputValue ?? {})).toEqual(['old']);
+    },
+  );
 
   it('keeps an array member by reference as a terminal whole value', () => {
     const value = [1, { a: 2 }];

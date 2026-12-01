@@ -4,6 +4,7 @@ import type { BlueprintNode } from '../../../blueprint';
 import type { ModelValue } from '../../types/modelData';
 import type { SourceInstall } from '../../types/sourceInstall';
 import type { FieldSource } from '../../types/sourceState';
+import { mergeObjectValue } from '../writes/mergeObjectValue';
 import { readObjectInputKeys } from '../writes/readObjectInputKeys';
 import { discardItemSubtrees } from './discardItemSubtrees';
 import { findTemplate } from './findTemplate';
@@ -51,7 +52,7 @@ export function installRawSource(
   // A supplied null is present data even where an item reads it as empty; a fill writes only absence.
   if (mode === 'fill' && source.value === null) return;
   context.recordSourceWrite?.(source.path);
-  context.recordItemWrite?.(source, selected);
+  context.markSuppliedFold?.(source);
   if (branches.length === 0) {
     const {
       object: _object,
@@ -62,29 +63,50 @@ export function installRawSource(
     sources.set(source.slot, {
       ...binding,
       storage: 'whole',
-      value,
+      value:
+        mode === 'merge' && isObject
+          ? mergeObjectValue(source.value, value, layouts)
+          : value,
     });
     return;
   }
   const split = splitSource(source);
   const clearOmissions = mode === 'replace';
+  const previous =
+    source.instance === undefined
+      ? undefined
+      : baseline.fields.get(source.instance);
   if (isObject) {
+    const clearsArray =
+      mode !== 'fill' &&
+      ((clearOmissions && !context.isDeparture) || isArray(previous?.value));
     for (const branch of branches) branch.materializeChildren?.();
     const inputKeys = readObjectInputKeys(value, branches);
     const extras = Object.fromEntries(
-      [...inputKeys].flatMap(([key, candidates]) =>
-        candidates === undefined ? [[key, value[key]] as const] : [],
-      ),
+      [...inputKeys].flatMap(([key, candidates]) => {
+        if (candidates !== undefined) return [];
+        const entry = value[key];
+        return entry !== undefined || mode === 'merge'
+          ? [[key, entry] as const]
+          : [];
+      }),
     );
+    const object =
+      mode === 'merge'
+        ? mergeObjectValue(split.object, extras)
+        : clearOmissions
+          ? extras
+          : { ...split.object, ...extras };
     sources.set(source.slot, {
       ...split,
       rawContainer: 'object',
       value: undefined,
-      object: clearOmissions ? extras : { ...split.object, ...extras },
-      array: layout ? split.array : undefined,
+      object,
+      array: layout && !clearsArray ? split.array : undefined,
     });
     if (context.isDeparture) return;
-    if (!layout) discardItemSubtrees(context, branches, split, 0);
+    if (!layout || clearsArray)
+      discardItemSubtrees(context, branches, split, 0);
     for (const [name, entries] of groupNamedStorageEntries(branches)) {
       const path = [...source.path, name];
       const node = findTemplate(
@@ -131,20 +153,47 @@ export function installRawSource(
     const whole: SourceInstall =
       mode === 'merge' ? { ...context, mode: 'replace' } : context;
     const rawExtras: { value: ModelValue; index: number }[] = [];
+    const clearsObject = isPlainObject(previous?.value) && mode !== 'fill';
     sources.set(source.slot, {
       ...split,
       value: undefined,
       rawContainer: 'array',
-      object: layout ? split.object : undefined,
+      object: layout && !clearsObject ? split.object : undefined,
       array: { length: value.length, rawExtras },
     });
+    if (clearsObject && !context.isDeparture)
+      for (const [name, entries] of groupNamedStorageEntries(branches)) {
+        const path = [...source.path, name];
+        const node = findTemplate(
+          template,
+          path,
+          source.slot,
+          sources,
+          baseline,
+          entries,
+        );
+        if (!node) continue;
+        const child = readSourceAt(sources, node, path, source);
+        if (
+          child.instance !== undefined &&
+          baseline.fields.has(child.instance)
+        )
+          installRawSource(
+            whole,
+            node,
+            child,
+            undefined,
+            template,
+            entries.map(({ node }) => node),
+          );
+      }
     const fixed = branches.reduce(
       (length, { prefixItems }) => Math.max(length, prefixItems?.length ?? 0),
       0,
     );
     const installedLength = Math.max(fixed, value.length);
     if (!context.isDeparture)
-      discardItemSubtrees(context, branches, split, installedLength);
+      discardItemSubtrees(context, branches, split, value.length);
     for (let index = 0; index < installedLength; index++) {
       const path = [...source.path, index];
       const entries = readStorageEntries(branches, index);
@@ -193,18 +242,19 @@ export function installRawSource(
     return;
   }
   const kind = readContainerKind(template, source, baseline, undefined);
+  const clearsArray = mode !== 'fill' && !context.isDeparture;
   sources.set(source.slot, {
     ...split,
     value,
     rawContainer: undefined,
     object: kind === 'object' ? undefined : split.object,
     array:
-      kind === 'array' || !split.array
+      clearsArray || kind === 'array' || !split.array
         ? undefined
         : { ...split.array, rawExtras: [] },
   });
   if (context.isDeparture) return;
-  if (kind === 'array') discardItemSubtrees(context, branches, split, 0);
+  if (clearsArray) discardItemSubtrees(context, branches, split, 0);
   if (kind !== 'object' || mode === 'fill') return;
   for (const [name, entries] of groupNamedStorageEntries(branches)) {
     const { node } = entries[0];

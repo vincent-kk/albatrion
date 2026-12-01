@@ -5,14 +5,14 @@ import { append } from './append';
 import { arrayItemTemplate } from './arrayItemTemplate';
 import { arraySlots } from './arraySlots';
 import { createSlot } from './createSlot';
+import { decodeToken } from './decodeToken';
 import { fillMissing } from './fillMissing';
 import { isArrayTemplate } from './isArrayTemplate';
 import { isRecord } from './isRecord';
 import { mergeValue } from './mergeValue';
 import { selectedContainer } from './selectedContainer';
 import type { Lineage, Reading, Slot, Template, Value, Write } from './types';
-import { recordItemFoldWrite } from './writeSource/recordItemFoldWrite';
-import { decodeToken } from './decodeToken';
+import { clearArrayMembership } from './writeSource/clearArrayMembership';
 
 /** Snapshot and allocation context for a source write. */
 export interface WriteContext {
@@ -30,6 +30,8 @@ export interface WriteContext {
   isMerge?: boolean;
   /** Departure handles established descendants with their own settings. */
   preserveChildSources?: true;
+  /** Write provenance consumed by the next Solve's fold selection. */
+  suppliedFolds?: WeakSet<Slot>;
 }
 
 /**
@@ -58,7 +60,7 @@ export function writeSource(
       throw new OutsideReferenceError(
         'write below virtual group: ' + write.path,
       );
-    recordItemFoldWrite(slot);
+    context.suppliedFolds?.add(slot);
     if ('pendingChildren' in slot)
       createSlot(template, context.allocate, context.lineage, slot);
     const name = decodeToken(token);
@@ -131,7 +133,7 @@ function replace(
     (!isRecord(slot.raw) || !isRecord(value))
   )
     return;
-  recordItemFoldWrite(slot);
+  context.suppliedFolds?.add(slot);
   if (template.isTerminal) {
     slot.raw = value;
     return;
@@ -139,6 +141,26 @@ function replace(
   if ('pendingChildren' in slot && (isRecord(value) || Array.isArray(value)))
     createSlot(template, context.allocate, context.lineage, slot);
   const kind = selectedContainer(context.before.get(path)?.types);
+  if (
+    slot.itemChildren &&
+    !context.defaultMode &&
+    !context.preserveChildSources
+  ) {
+    const reading = context.before.get(path);
+    const previous = reading?.isLive ? reading.value : undefined;
+    if (Array.isArray(value) && isRecord(previous)) {
+      delete slot.objectSource;
+      for (const [name, child] of slot.children) {
+        const schema = template.properties.get(name);
+        if (schema) omit(child, schema, append(path, name), context);
+      }
+    } else if (
+      !Array.isArray(value) &&
+      (!isRecord(value) || !context.isMerge || Array.isArray(previous))
+    ) {
+      clearArrayMembership(slot, template, context.allocate, context.lineage);
+    }
+  }
   if (
     isArrayTemplate(template) &&
     (!slot.itemChildren ||
@@ -149,6 +171,7 @@ function replace(
     const fixed = template.prefixItems?.length ?? 0;
     const items = arraySlots(slot);
     if (Array.isArray(value)) {
+      const previousExtent = slot.itemCount ?? 0;
       const raw: Value[] = [];
       slot.raw = raw;
       slot.itemCount = value.length;
@@ -166,7 +189,13 @@ function replace(
         }
         const name = String(index);
         const target = append(path, name);
-        const existing = items.get(name);
+        const existing =
+          index < value.length ||
+          index >= previousExtent ||
+          context.defaultMode ||
+          context.preserveChildSources
+            ? items.get(name)
+            : undefined;
         const child =
           existing ?? createSlot(item, context.allocate, context.lineage);
         if (context.preserveChildSources && existing) continue;
@@ -175,22 +204,19 @@ function replace(
           : itemContext;
         if (index < value.length)
           replace(child, item, target, value[index], childContext);
-        else if (!context.defaultMode) omit(child, item, target, childContext);
         next.set(name, child);
       }
       if (slot.itemChildren) slot.itemChildren = next;
       else slot.children = next;
     } else {
       slot.raw = context.isMerge ? mergeValue(slot.raw, value) : value;
-      slot.itemCount = undefined;
-      if (context.preserveChildSources) return;
-      for (const [name, child] of items) {
-        const index = Number(name);
-        const item = template.prefixItems?.[index];
-        if (!item) items.delete(name);
-        else if (!context.defaultMode)
-          omit(child, item, append(path, name), context);
-      }
+      if (
+        !slot.itemChildren &&
+        !context.preserveChildSources &&
+        !context.defaultMode
+      )
+        clearArrayMembership(slot, template, context.allocate, context.lineage);
+      else slot.itemCount = undefined;
     }
     return;
   }
@@ -241,19 +267,14 @@ function omit(
   const previous = context.before.get(path);
   const isLive =
     !previous || (previous.isLive && previous.instance === slot.instance);
+  const clearsItems = isLive && isArrayTemplate(template);
   if (isLive) {
     slot.raw = undefined;
-    if (
-      isArrayTemplate(template) &&
-      (!slot.itemChildren ||
-        selectedContainer(context.before.get(path)?.types) !== 'object')
-    ) {
-      slot.itemCount = undefined;
-      const items = arraySlots(slot);
-      for (const name of items.keys())
-        if (Number(name) >= (template.prefixItems?.length ?? 0))
-          items.delete(name);
-    } else {
+    if (clearsItems) {
+      clearArrayMembership(slot, template, context.allocate, context.lineage);
+      if (!slot.itemChildren) return;
+    }
+    if (!clearsItems || selectedContainer(previous?.types) === 'object') {
       delete slot.objectSource;
     }
   } else {

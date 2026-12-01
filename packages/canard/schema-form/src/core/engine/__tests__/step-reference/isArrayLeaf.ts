@@ -8,6 +8,7 @@ import type { Kind } from './types';
 export function isArrayLeaf(types: readonly Kind[]): boolean {
   return (
     !types.includes('null') &&
-    (types.length > 1 || (types[0] !== 'object' && types[0] !== 'array'))
+    !types.includes('object') &&
+    !types.includes('array')
   );
 }

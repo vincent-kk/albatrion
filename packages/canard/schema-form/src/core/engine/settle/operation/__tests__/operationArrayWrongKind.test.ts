@@ -75,5 +75,7 @@ it('installs named input alongside the separate positions of a container alterna
     );
     referenceState = reference.state;
   }
-  expect(referenceState?.committed.get('/value')?.output).toEqual([4]);
+  const returned = referenceState?.committed.get('/value');
+  expect(returned?.output).toBeUndefined();
+  expect(returned?.value).toEqual([]);
 });

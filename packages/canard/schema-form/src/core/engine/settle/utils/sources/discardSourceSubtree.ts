@@ -29,7 +29,11 @@ export function discardSourceSubtree(
       entries.map((entry) => entry.node),
     );
   }
-  for (let index = 0; index < (source.array?.length ?? 0); index++) {
+  const length = layouts.reduce(
+    (extent, { prefixItems }) => Math.max(extent, prefixItems?.length ?? 0),
+    source.array?.length ?? 0,
+  );
+  for (let index = 0; index < length; index++) {
     const entries = readStorageEntries(layouts, index);
     const children = entries.map(({ node }) => node);
     for (const node of children)

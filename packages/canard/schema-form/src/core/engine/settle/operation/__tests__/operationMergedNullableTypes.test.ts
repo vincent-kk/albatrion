@@ -7,6 +7,7 @@ import { namedAlternatives } from '../../__tests__/fixtures/namedAlternatives';
 import { operationInput } from '../../__tests__/fixtures/operationInput';
 import { operation } from '../operation';
 import { createSettlementState } from '../utils/state/createSettlementState';
+import { compareBranchUnionSequence } from './fixtures/compareBranchUnionSequence';
 
 it.each([
   [{ type: ['string', 'null'] }, { type: ['number', 'null'] }],
@@ -58,3 +59,22 @@ it('takes no null type from nullable on a declaration without its own type', () 
     [{ kind: 'load', value: { x: { y: 7 } } }],
   );
 });
+
+it.each(['object', 'array'] as const)(
+  'retains a null item value when its union includes %s',
+  (container) => {
+    compareBranchUnionSequence(
+      {
+        type: 'object',
+        properties: {
+          list: { type: 'array', items: { type: ['string', container] } },
+        },
+      },
+      [
+        { kind: 'load', value: { list: ['seed'] } },
+        { path: '/list/0', value: null },
+      ],
+      { value: { list: [null] } },
+    );
+  },
+);

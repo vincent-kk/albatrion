@@ -58,7 +58,7 @@ const forms = [
 ] as const;
 
 it.each([{ kind: 'remove', index: 0 }, { kind: 'pop' }] as const)(
-  'keeps the object reading while $kind edits the retained array extent',
+  'keeps the object reading when $kind follows a whole object replacement',
   (edit) => {
     compareBranchUnionSequence(mixedField, [
       { kind: 'load', value: ['retained', 'second'] },
@@ -99,7 +99,6 @@ it.each(forms)(
           ...(initial !== undefined && { u: initial }),
         },
       } as const;
-      const empty = { path: '/u', value: form.empty };
       const switchKind = { path: '/u', value: alternate };
       const supply = { path: '/u', value: supplied };
       const sibling = { path: '/sibling', value: label };
@@ -111,9 +110,6 @@ it.each(forms)(
       const sequence: Settlement[] = [
         load,
         ...(hasArray ? [nextVerb()] : []),
-        // Write the current container empty before switching to another kind.
-        // The independent mixed-container witness exercises nonempty retention.
-        empty,
         switchKind,
         ...(hasArray ? [nextVerb()] : []),
         { path: '/u', value: draw() < 0.5 ? form.empty : supplied },
@@ -127,7 +123,6 @@ it.each(forms)(
       try {
         compareBranchUnionSequence(schema, sequence);
         compareBranchUnionBatch(schema, load, [
-          empty,
           switchKind,
           supply,
           sibling,

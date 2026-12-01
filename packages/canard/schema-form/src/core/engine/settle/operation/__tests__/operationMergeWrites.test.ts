@@ -1,14 +1,76 @@
 import { it } from 'vitest';
 
 import { step } from '../../../__tests__/step-reference/step';
-import type { Settlement, State } from '../../../__tests__/step-reference/types';
+import type {
+  Settlement,
+  State,
+} from '../../../__tests__/step-reference/types';
 import { blueprint } from '../../../blueprint';
-import { operation as settle } from '../operation';
-import { createSettlementState } from '../utils/state/createSettlementState';
 import { compareSettlementReading } from '../../__tests__/fixtures/compareSettlementReading';
 import { operationInput } from '../../__tests__/fixtures/operationInput';
+import { operation as settle } from '../operation';
+import { createSettlementState } from '../utils/state/createSettlementState';
+import { compareBranchUnionSequence } from './fixtures/compareBranchUnionSequence';
 
 it.each([
+  { type: 'object', label: 'object' },
+  { type: ['object', 'string'], label: 'object-valued union' },
+] as const)('merges nested extras in a split-stored $label', ({ type }) => {
+  compareBranchUnionSequence(
+    {
+      type: 'object',
+      properties: {
+        o: { type, properties: { a: { type: 'string' } } },
+      },
+    },
+    [
+      { kind: 'load', value: { o: { a: '1', x: { p: 1 } } } },
+      { path: '/o', value: { x: { q: 2 } }, merge: true },
+    ],
+    { value: { o: { a: '1', x: { p: 1, q: 2 } } } },
+  );
+});
+
+it.each([
+  { layout: {}, label: 'whole' },
+  { layout: { properties: { old: { type: 'number' } } }, label: 'split' },
+] as const)(
+  'removes an undefined own key from a $label object merge',
+  ({ layout }) => {
+    compareBranchUnionSequence(
+      { type: ['object', 'string'], ...layout },
+      [
+        { kind: 'load', value: { old: 1, k: 'v' } },
+        { path: '', value: { k: undefined }, merge: true },
+      ],
+      { value: { old: 1 } },
+    );
+  },
+);
+
+it.each([
+  {
+    title: 'keeps omitted keys in a root object-valued union',
+    schema: { type: ['object', 'string'] },
+    operations: [
+      { kind: 'load', value: {} },
+      { path: '', value: { old: 1 } },
+      { path: '', value: { next: 2 }, merge: true },
+    ],
+  },
+  {
+    title:
+      'keeps omitted keys in an object-valued union named by a parent merge',
+    schema: {
+      type: 'object',
+      properties: { union: { type: ['object', 'string'] } },
+    },
+    operations: [
+      { kind: 'load', value: { union: {} } },
+      { path: '/union', value: { old: 1 } },
+      { path: '', value: { union: { next: 2 } }, merge: true },
+    ],
+  },
   {
     title: 'replaces an array named by a merge, its items included',
     schema: {

@@ -1,4 +1,3 @@
-import type { BlueprintNode } from '../../blueprint';
 import type { FieldPath } from './address';
 import type { SolvedBaseline } from './solvedState';
 import type { FieldSource } from './sourceState';
@@ -25,8 +24,8 @@ export interface SourceInstall {
   readonly resetsScope?: boolean;
   /** Commit edits descendant policy separately for each departing field. */
   readonly isDeparture?: boolean;
-  /** Capture a binding before an effective write that the next Solve can assign to another fold. */
-  readonly recordItemWrite?: (source: FieldSource, template: BlueprintNode) => void;
+  /** Mark input that the next Solve may assign to another fold. */
+  readonly markSuppliedFold?: (source: FieldSource) => void;
   /** Observe each source installation, including the recursive constituents of a whole write. */
   readonly recordSourceWrite?: (path: FieldPath) => void;
   /** Earlier same-step writes supply provisional sources that an overlapping replacement supersedes. */

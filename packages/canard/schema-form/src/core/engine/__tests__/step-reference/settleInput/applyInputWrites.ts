@@ -124,6 +124,7 @@ export function applyInputWrites(
             : undefined,
         isMerge,
         lineage: inherited,
+        suppliedFolds: work.suppliedFolds,
       },
     );
     if (appliedAtLoad && 'lineage' in write)

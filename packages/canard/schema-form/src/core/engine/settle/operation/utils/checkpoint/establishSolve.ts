@@ -3,7 +3,7 @@ import type { FieldMemory } from '../../../types/fieldMemory';
 import type { SettlementState } from '../../../types/settlementState';
 import type { LineageCounts, SolveResult } from '../../../types/solve';
 import type { FieldSource } from '../../../types/sourceState';
-import type { AppliedWrite, WriteStep } from '../../../types/writeStep';
+import type { AppliedWrite } from '../../../types/writeStep';
 import { EMPTY_FIELD_MEMORY } from '../../../utils/modelState/emptyFieldMemory';
 import type { StoreOverlay } from '../../../utils/sources/StoreOverlay';
 import { installRawSource } from '../../../utils/sources/installRawSource';
@@ -20,7 +20,6 @@ import { readCausalLineage } from '../budget/readCausalLineage';
  * @param lineage - Counts of the operation's occurrences
  * @param inheritedLineage - Counts inherited when each lifetime was created
  * @param writes - Causes that supplied the previous step
- * @param itemWrites - Pre-write sources of the current folds written by that step
  * @param recordSourceWrite - Collect addresses where the Solve installs derived values
  * @returns Slot bindings indexed only for the advances handed back by Solve
  */
@@ -32,7 +31,6 @@ export function establishSolve(
   lineage: Map<InstanceId, LineageCounts>,
   inheritedLineage: Map<InstanceId, LineageCounts>,
   writes: readonly AppliedWrite[],
-  itemWrites: Readonly<WriteStep['itemWrites']>,
   recordSourceWrite?: (path: FieldPath) => void,
 ): void {
   for (const advance of result.lineageAdvances) {
@@ -68,7 +66,6 @@ export function establishSolve(
           instance: advance.instance,
           parent: field.parent,
         },
-        itemWrites.get(advance.fromSlot),
       );
       continue;
     }

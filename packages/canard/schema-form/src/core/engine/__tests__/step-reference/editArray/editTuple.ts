@@ -5,7 +5,6 @@ import { keptSource } from '../keptSource';
 import type { ArrayEdit, Field, Slot, Value } from '../types';
 import { writeSource } from '../writeSource';
 import type { WriteContext } from '../writeSource';
-import { recordItemFoldWrite } from '../writeSource/recordItemFoldWrite';
 
 /**
  * Shift tuple contents and rebind values whose destination uses another template.
@@ -89,7 +88,7 @@ export function editTuple(
     writeSource(child, destination, { path: '', value }, childContext);
     items.set(name, child);
   }
-  recordItemFoldWrite(slot);
+  context.suppliedFolds?.add(slot);
   slot.raw = raw;
   slot.itemCount = origins.length;
   if (slot.itemChildren) slot.itemChildren = items;

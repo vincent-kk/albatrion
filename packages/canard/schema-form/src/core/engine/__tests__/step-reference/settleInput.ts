@@ -169,6 +169,7 @@ export function settleInput(
     prior: startByInstance,
     liveDuringSolve: new Set(),
     whole: new Set(),
+    suppliedFolds: new WeakSet(),
     lineage: new Map(),
   };
   const shadowed = new Set(
@@ -327,7 +328,12 @@ export function settleInput(
         root,
         array,
         edit,
-        { before: start, allocate, lineage: new Map() },
+        {
+          before: start,
+          allocate,
+          lineage: new Map(),
+          suppliedFolds: work.suppliedFolds,
+        },
         (id) => {
           memory.keys.delete(id);
           memory.marks.delete(id);

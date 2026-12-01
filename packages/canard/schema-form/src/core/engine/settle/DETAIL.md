@@ -35,6 +35,8 @@
 
 ## API Contracts
 
+병합 판정과 원본 설치는 [계산 모델의 쓰기 판정](../assets/MODEL.md#how-a-write-is-judged)에 따라 같은 객체 병합을 사용합니다. 설치는 전체 저장 객체뿐 아니라 분할 저장소의 추가 키에도 같은 병합을 적용합니다. 추가 키를 얕게 덮으면 판정에서 보존되는 중첩 키가 설치 결과에서 사라집니다. 병합에서 `undefined`로 지정한 키는 제거합니다. 키를 남겨 두면 누락과 다른 자체 키가 생겨 JSON 값 판정에서도 경고가 납니다.
+
 주입 반환값, 선택된 기본값 쓰기, 이탈 대체값은 대상 주소의 작성 후보를 사용해 정착의 입력 복사 규칙으로 사본을 만듭니다. 주입 주소나 대상이 없으면 선언 후보가 없는 입력으로 복사합니다.
 
 정착의 바깥 경계는 `index.ts`가 이름으로 내보내는 entries의 진입 함수와 publish의 읽기 함수, 그리고 호출자 입력의 복사(`copyCallerInput`)입니다. 복사는 쓰기의 입력 중계가 콜백 전에 내보낸 값을 떠 두는 데 쓰며, 호출자 입력을 복사하는 규칙을 한 곳에 두기 위해 내보냅니다. 진입 함수는 공개 호출 서명의 값과 옵션을 받고 결과를 게시한 뒤 반환합니다. 공개 배달 사슬 없이 진입 함수를 직접 부르면 확정한 읽기를 먼저 게시한 뒤 남은 실패를 발생 순서로 던집니다.
@@ -167,7 +169,7 @@ null 아이템 자리는 빈 아이템의 자리 표시와 검증 오류를 내�
 
 ### settle-array-empty-item-null-writes — 쓰기가 준 null 아이템
 
-전체 배열 쓰기의 null 항목은 빈 자리가 되고 undefined 항목만 채워지며, 같은 배치에서 null로 비운 아이템의 updater는 undefined를 받습니다.
+전체 배열 쓰기에서 null을 허용하지 않는 잎 항목에 null을 넣으면 빈 자리로 읽히고, undefined 항목만 채워집니다. 같은 배치에서 null로 비운 잎 항목의 updater는 undefined를 받습니다.
 
 ### settle-array-empty-item-null-defaults — 빈 자리와 채움
 
@@ -187,7 +189,7 @@ null 아이템 자리는 빈 아이템의 자리 표시와 검증 오류를 내�
 
 ### settle-array-empty-item-null-negatives — 값이나 misfit으로 남는 null
 
-정적으로 nullable인 아이템의 null과 단말 배열 값은 실제 값으로 남습니다.
+정적으로 nullable인 아이템의 null과 단말 배열 값은 실제 값으로 남습니다. 객체나 배열을 포함하는 비nullable 유니언 항목의 null은 빈 자리가 아닌 불일치 값으로 남습니다.
 
 ### settle-static-first-load-empty-item-null — 리터럴 기본값의 빈 자리
 

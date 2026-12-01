@@ -6,7 +6,7 @@ import { readStorageEntries } from './readStorageEntries';
 import { sourceSlot } from './sourceSlot';
 
 /**
- * Discard the item subtrees beyond a kept extent and the fixed positions, up to the previous extent.
+ * Discard item sources beyond the replacement's extent, including fixed positions.
  * @param context - Working store receiving the removals
  * @param layouts - Array templates whose item entries own the subtrees
  * @param previous - Source as installed before this write
@@ -18,11 +18,11 @@ export function discardItemSubtrees(
   previous: FieldSource,
   kept: number,
 ): void {
-  const from = layouts.reduce(
+  const length = layouts.reduce(
     (length, { prefixItems }) => Math.max(length, prefixItems?.length ?? 0),
-    kept,
+    previous.array?.length ?? 0,
   );
-  for (let index = from; index < (previous.array?.length ?? 0); index++) {
+  for (let index = kept; index < length; index++) {
     const children = readStorageEntries(layouts, index).map(({ node }) => node);
     for (const node of children)
       discardSourceSubtree(

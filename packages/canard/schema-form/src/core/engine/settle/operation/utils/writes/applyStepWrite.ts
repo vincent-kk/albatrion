@@ -17,13 +17,12 @@ import { readPathValue } from '../../../utils/readings/readPathValue';
 import { sameModelValue as equalWorkingValue } from '../../../utils/readings/sameModelValue';
 import { installRawSource } from '../../../utils/sources/installRawSource';
 import { markItemInput } from '../../../utils/sources/markItemInput';
+import { mergeObjectValue } from '../../../utils/writes/mergeObjectValue';
 import { boundSuppliedInput } from '../budget/boundSuppliedInput';
 import { collectSuppliedPaths } from '../budget/collectSuppliedPaths';
 import { ensureWriteAncestors } from './ensureWriteAncestors';
-import { mergeWorkingValue } from './mergeWorkingValue';
 import { readWorkingValue } from './readWorkingValue';
 import { recordAddressedWrite } from './recordAddressedWrite';
-import { recordItemFoldWrite } from './recordItemFoldWrite';
 import { resolveWritePath } from './resolveWritePath';
 
 /**
@@ -90,7 +89,9 @@ export function applyStepWrite(
       ? fillProtectedValue(step.load, path, proposedInput, template)
       : proposedInput;
   const working =
-    write.mode === 'merge' ? mergeWorkingValue(previous, proposed) : proposed;
+    write.mode === 'merge'
+      ? mergeObjectValue(previous, proposed, target.layouts)
+      : proposed;
   if (
     step.load &&
     !forceLoad &&
@@ -107,8 +108,11 @@ export function applyStepWrite(
     equalWorkingValue(previous, working)
   )
     return true;
-  for (const ancestor of chain.slice(0, -1))
-    recordItemFoldWrite(step, ancestor.source, ancestor.template);
+  /** Record effective input for a current fold without saving its previous payload. */
+  const markSuppliedFold = (source: typeof target.source): void => {
+    if (source.isCurrentItemFold) step.suppliedItemSlots.add(source.slot);
+  };
+  for (const ancestor of chain.slice(0, -1)) markSuppliedFold(ancestor.source);
   const writtenPaths: string[] = [];
   /** Register the canonical pointer only when the installer writes its source. */
   const recordSourceWrite = (address: FieldPath): void => {
@@ -121,8 +125,7 @@ export function applyStepWrite(
       baseline: step.baseline,
       mode: write.mode,
       resetsScope: forceLoad,
-      recordItemWrite: (source, node) =>
-        recordItemFoldWrite(step, source, node),
+      markSuppliedFold,
       recordSourceWrite,
       wasSuppliedInStep: ({ path }) =>
         step.applied.some(({ suppliedPaths }) =>

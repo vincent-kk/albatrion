@@ -15,6 +15,7 @@ import { switchItemFold } from './solveOccurrenceLayout/switchItemFold';
  * @param allocate - Stable allocator for newly demanded slots.
  * @param lineage - Reaction counts inherited by shape created during this Solve.
  * @param counts - Charges carried for the whole settlement.
+ * @param suppliedFolds - Slot identities receiving input in the step being solved.
  * @returns Settled shape or the first exhausted expansion.
  */
 export function solveOccurrenceLayout(
@@ -24,6 +25,7 @@ export function solveOccurrenceLayout(
   allocate: () => number,
   lineage: Lineage,
   counts: Map<string, number>,
+  suppliedFolds = new WeakSet<Slot>(),
 ): Solved {
   const expansions = new Map<number, number>();
   const registers: SolveRegisters = {
@@ -49,6 +51,7 @@ export function solveOccurrenceLayout(
         result.projection.bySlot.get(field.slot.id),
         allocate,
         lineage,
+        suppliedFolds,
       ),
     );
     if (switched.length > 0) continue;

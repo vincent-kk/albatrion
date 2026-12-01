@@ -427,3 +427,64 @@ it.each(['push', 'insert', 'update'] as const)(
     });
   },
 );
+
+it.each(['push', 'insert'] as const)(
+  'copies the keys of a new position with multiple item declarations on %s',
+  (verb) => {
+    const schema = {
+      type: 'object',
+      properties: {
+        mode: { type: 'string' },
+        list: {
+          type: 'array',
+          allOf: [
+            {
+              controls: { active: '#/mode === "number"' },
+              items: { type: 'number' },
+            },
+            {
+              controls: { active: '#/mode === "object"' },
+              items: {
+                type: 'object',
+                properties: { name: { type: 'string' } },
+              },
+            },
+          ],
+        },
+      },
+    } as const;
+    const initial = { mode: 'object', list: [{ name: 'first' }] };
+    const { root } = makeFieldNodeTree(schema);
+    mountFieldNode(root, initial);
+    const list = root.find('/list');
+    if (list?.type !== 'array') throw Error('Expected an array node');
+    const declared = vi.fn(() => 'inserted');
+    const unknown = vi.fn(() => 'hidden');
+    const value = Object.defineProperties(
+      {},
+      {
+        name: { get: declared },
+        unknown: { get: unknown },
+      },
+    );
+    const loaded = step(schema, undefined, { kind: 'load', value: initial });
+    expect(root.outputValue).toEqual(loaded.readings.get('')?.output);
+    const written = step(
+      schema,
+      loaded.state,
+      verb === 'push'
+        ? { kind: 'push', path: '/list', value }
+        : { kind: 'insert', path: '/list', index: 0, value },
+    );
+    expect(declared).toHaveBeenCalledTimes(1);
+    expect(unknown).not.toHaveBeenCalled();
+    declared.mockClear();
+
+    if (verb === 'push') list.push(value);
+    else list.insert(0, value);
+
+    expect(declared).toHaveBeenCalledTimes(1);
+    expect(unknown).not.toHaveBeenCalled();
+    expect(root.outputValue).toEqual(written.readings.get('')?.output);
+  },
+);

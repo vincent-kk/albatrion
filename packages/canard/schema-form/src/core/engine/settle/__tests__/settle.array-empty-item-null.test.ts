@@ -13,13 +13,8 @@ const stringList = {
 
 // filid:contract settle-array-empty-item-null
 describe('a null item position in a caller load', () => {
-  it.each([
-    ['string-or-number union', { type: ['string', 'number'], default: 3 }],
-    [
-      'union that includes object',
-      { type: ['string', 'object'], default: 'D' },
-    ],
-  ])('reads a null %s item as an empty item', (_kind, items) => {
+  it('reads a null string-or-number union item as an empty item', () => {
+    const items = { type: ['string', 'number'], default: 3 };
     const tree = mountPublicTree(
       { type: 'object', properties: { list: { type: 'array', items } } },
       { list: [null] },
@@ -27,6 +22,20 @@ describe('a null item position in a caller load', () => {
     expect(tree.root.outputValue).toEqual({ list: [null] });
     expectEmptyItem(tree.at('/list/0'));
     expect(tree.root.runtime.misfitRecords).toEqual([]);
+  });
+
+  it('reads a null union item that includes object as a null misfit', () => {
+    const items = { type: ['string', 'object'], default: 'D' };
+    const tree = mountPublicTree(
+      { type: 'object', properties: { list: { type: 'array', items } } },
+      { list: [null] },
+    );
+    const item = tree.at('/list/0');
+    expect(tree.root.outputValue).toEqual({ list: [null] });
+    expect([item.source, item.value, item.isMisfit]).toEqual([null, null, true]);
+    expect(tree.root.runtime.misfitRecords?.map(({ path }) => path)).toEqual([
+      '/list/0',
+    ]);
   });
 
   it('keeps the emitted placeholder and the validator error of the empty item', async () => {

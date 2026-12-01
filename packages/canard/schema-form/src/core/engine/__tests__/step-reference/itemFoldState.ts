@@ -12,8 +12,6 @@ interface ItemFoldState {
   key: string;
   /** Inactive candidate values, keyed by the kind fold. */
   retained: Map<string, ItemFoldSource>;
-  /** Snapshot preceding the first source write since the last Solve. */
-  beforeWrite?: ItemFoldSource;
 }
 
 /** A source slot with selected fold state when several candidate templates exist. */

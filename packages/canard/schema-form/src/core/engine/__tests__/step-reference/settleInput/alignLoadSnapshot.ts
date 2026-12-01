@@ -1,7 +1,6 @@
 import { isArray } from '@winglet/common-utils/filter';
 
 import { isArrayTemplate } from '../isArrayTemplate';
-import { selectedContainer } from '../selectedContainer';
 import type { Field, Reading, Template, Value } from '../types';
 import { workingOutput } from '../workingOutput';
 
@@ -27,8 +26,7 @@ export function alignLoadSnapshot(
     if (
       !isArrayTemplate(fieldTemplate) ||
       !reading?.isLive ||
-      reading.instance !== slot.instance ||
-      (slot.itemChildren && selectedContainer(reading.types) === 'object')
+      reading.instance !== slot.instance
     )
       continue;
     const count = slot.itemCount ?? 0;
