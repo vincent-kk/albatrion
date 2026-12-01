@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 
+import { play } from './play';
 import { step } from './step';
 import type { Schema } from './types';
 
@@ -28,6 +29,82 @@ it('types its directly read source while using typed readings at other paths', (
     types: ['number'],
   });
   expect(result.readings.get('/receipt')?.output).toBe('visible');
+});
+
+it.each([undefined, false])(
+  'types its own empty string with omitEmpty %s',
+  (omitEmpty) => {
+    const schema: Schema = {
+      properties: { p: { type: ['string', 'number'], options: { omitEmpty } } },
+      allOf: [
+        {
+          controls: { active: 'typeof ./p === "string"' },
+          properties: { p: { type: 'number' } },
+        },
+      ],
+    };
+    const result = play(schema, { p: '' });
+
+    expect(result.error).toBeUndefined();
+    expect(result.readings.get('/p')).toMatchObject({
+      types: ['number'],
+      keptSource: '',
+      value: undefined,
+    });
+    expect(result.readings.get('')?.output).toEqual({});
+  },
+);
+
+it('types a container from its own source before composing children', () => {
+  const schema: Schema = {
+    properties: {
+      box: {
+        type: ['object', 'string'],
+        properties: { child: { type: 'number' } },
+      },
+    },
+    allOf: [
+      {
+        controls: {
+          active: './box !== undefined && (./box).child === undefined',
+        },
+        properties: { box: { type: 'object' } },
+      },
+    ],
+  };
+  const result = play(schema, { box: { child: 3 } });
+
+  expect(result.error).toBeUndefined();
+  expect(result.readings.get('/box')?.types).toEqual(['object']);
+  expect(result.readings.get('')?.output).toEqual({ box: { child: 3 } });
+});
+
+it('types from absence while its target is inactive', () => {
+  const schema: Schema = {
+    properties: {
+      open: { type: 'boolean' },
+      p: {
+        type: ['string', 'number'],
+        controls: { active: '../open === true' },
+      },
+    },
+    allOf: [
+      {
+        controls: { active: 'typeof ./p === "string"' },
+        properties: { p: { type: 'number' } },
+      },
+    ],
+  };
+  const live = play(schema, { open: true, p: 'word' });
+  const hidden = step(schema, live.state, { path: '/open', value: false });
+
+  expect(live.readings.get('/p')?.types).toEqual(['number']);
+  expect(hidden.error).toBeUndefined();
+  expect(hidden.readings.get('/p')).toMatchObject({
+    isLive: false,
+    types: ['object', 'array', 'string', 'number', 'integer', 'boolean', 'null'],
+    keptSource: 'word',
+  });
 });
 
 it('keeps the typed read of the target through its ancestor object', () => {
