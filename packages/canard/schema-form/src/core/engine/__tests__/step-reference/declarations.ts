@@ -146,6 +146,7 @@ function targetDeclarations(
     hasOwnProperty(facets, 'omitEmpty') ||
     hasOwnProperty(facets, 'omitTrailingEmpty') ||
     hasOwnProperty(facets, 'derived') ||
+    facets.strategyStatement !== undefined ||
     (patch.admitsField && !field.template.isBase)
       ? [field]
       : [];

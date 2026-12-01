@@ -106,6 +106,8 @@ const allKinds: readonly Kind[] = [
  */
 export function project(fields: Field[], effects: Effects): Projection {
   const selected = new Map<number, Facets>();
+  const terminalVotes = new Set<number>();
+  const branchVotes = new Set<number>();
   const templates = new Map(
     fields.map(({ slot, template }) => [slot.id, template]),
   );
@@ -120,6 +122,8 @@ export function project(fields: Field[], effects: Effects): Projection {
       ...(field.template.isBase && { schema: field.template.schema }),
     });
     const { base, baseOrder, schemaPath } = field.template;
+    if (base.strategyStatement === 'terminal') terminalVotes.add(field.slot.id);
+    if (base.strategyStatement === 'branch') branchVotes.add(field.slot.id);
     if (base.types && baseOrder !== undefined)
       typeContributions.set(field.slot.id, [
         {
@@ -152,8 +156,11 @@ export function project(fields: Field[], effects: Effects): Projection {
           types,
           schema,
           typeSchemaPath,
+          strategyStatement,
           ...settings
         } = facets;
+        if (strategyStatement === 'terminal') terminalVotes.add(instance);
+        if (strategyStatement === 'branch') branchVotes.add(instance);
         if (types && typeSchemaPath) {
           const contribution = {
             types,
@@ -300,17 +307,20 @@ export function project(fields: Field[], effects: Effects): Projection {
               ? field.template.staticNodeTypes
               : types),
         );
+    const canBranch =
+      nodeType === 'object' ||
+      nodeType === 'array' ||
+      (nodeType === 'union' &&
+        hasUnionLayoutChildren(
+          field.template,
+          layout?.types ?? types,
+          layout?.schemaPath,
+        ));
     const isTerminal =
-      field.template.isTerminal === true ||
-      (layout !== undefined &&
-        nodeType !== 'array' &&
-        nodeType !== 'object' &&
-        (nodeType !== 'union' ||
-          !hasUnionLayoutChildren(
-            field.template,
-            layout.types,
-            layout.schemaPath,
-          )));
+      nodeType !== 'virtual' &&
+      (!canBranch ||
+        field.template.isTerminal === true ||
+        (terminalVotes.has(id) && !branchVotes.has(id)));
     const isLive = admitted && (lives.get(id) ?? false);
     const kind = isLive ? selectedContainer(types) : undefined;
     const emptyArray =
@@ -347,13 +357,15 @@ export function project(fields: Field[], effects: Effects): Projection {
         (acceptsArray && array !== undefined))
         ? (formulaDemand ?? admissions.get(id))
         : admissions.get(id);
-    if (isLive && demand) projection.shapeDemands.set(id, demand);
+    if (isLive && !isTerminal && demand)
+      projection.shapeDemands.set(id, demand);
     const count = acceptsArray ? (array?.length ?? 0) : 0;
     if (isLive && readsItems) projection.arraySizes.set(id, count);
     const reading: Reading = {
       instance: field.slot.instance,
       isLive,
       nodeType,
+      ...(isLive && { strategy: isTerminal ? 'terminal' : 'branch' }),
       types,
       ...(hasTypeConflict
         ? { hasTypeConflict, typeConflictSchemaPath: typeConflicts.get(id) }
@@ -371,23 +383,25 @@ export function project(fields: Field[], effects: Effects): Projection {
     const addressed = projection.readings.get(field.path);
     if (!addressed || isLive || (admitted && !addressed.isLive))
       projection.readings.set(field.path, reading);
-    const children = field.children.map((child) => {
-      const childAdmitted =
-        child.itemIndex === undefined
-          ? readsObject
-          : readsItems && child.itemIndex < Math.max(fixed, count);
-      const childValue =
-        child.itemIndex === undefined
-          ? object?.[child.name]
-          : array?.[child.itemIndex];
-      return visit(
-        child,
-        isLive && childAdmitted,
-        isDerivedBase
-          ? { value: childValue, demand: formulaDemand }
-          : undefined,
-      );
-    });
+    const children = isTerminal
+      ? []
+      : field.children.map((child) => {
+          const childAdmitted =
+            child.itemIndex === undefined
+              ? readsObject
+              : readsItems && child.itemIndex < Math.max(fixed, count);
+          const childValue =
+            child.itemIndex === undefined
+              ? object?.[child.name]
+              : array?.[child.itemIndex];
+          return visit(
+            child,
+            isLive && childAdmitted,
+            isDerivedBase
+              ? { value: childValue, demand: formulaDemand }
+              : undefined,
+          );
+        });
     if (field.template.virtualMembers) return reading;
     let output = value;
     if (readsObject) {

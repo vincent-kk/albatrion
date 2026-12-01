@@ -47,6 +47,12 @@ export type Kind =
   | 'array'
   | 'null';
 
+/** Whole-value or child-composing behavior of an admitted field. */
+export type Strategy = 'terminal' | 'branch';
+
+/** Pure mount input for detecting terminal intent from one authored declaration. */
+export type TerminalVerdict = (schema: Schema, schemaPath: string) => boolean;
+
 /** A function compiled against paths relative to its owning field or host. */
 export interface Expression {
   /** Authored location of a declaration evaluated by the expression. */
@@ -101,6 +107,8 @@ export interface Handler {
 
 /** The facets a base schema or an active allOf branch contributes. */
 export interface Facets {
+  /** Terminal intent stated by this declaration, absent when it abstains. */
+  strategyStatement?: Strategy;
   /** Authored metadata contributed by this overlay. */
   schema?: Schema;
   /** Ordered union interpretation. */
@@ -178,7 +186,7 @@ export interface Template {
   order: number;
   /** Whether the original properties table admits this field. */
   isBase: boolean;
-  /** Explicitly stores the full container value without addressed children. */
+  /** Proven to own a whole source on every selection, so no child storage is needed. */
   isTerminal?: true;
   /** Controls authored directly on the field. */
   base: Facets;
@@ -263,6 +271,8 @@ export interface Reading {
   isLive: boolean;
   /** Public node kind of the first selected typed declaration. */
   nodeType: Exclude<Kind, 'integer'> | 'union' | 'virtual';
+  /** Selected behavior of a live field, absent for an inactive address. */
+  strategy?: Strategy;
   /** Working type list after gate composition. */
   types: readonly Kind[];
   /** Active declarations have no shared type. */
@@ -285,6 +295,13 @@ export interface Reading {
 
 /** All persistent operation inputs, suitable for independent replay. */
 export interface State {
+  /** Mount input and its captured declaration-local verdicts, available for replay. */
+  terminalMount?: {
+    /** Pure provider used if a deferred route discovers another authored declaration. */
+    verdict: TerminalVerdict;
+    /** Verdicts already obtained at authored pointers in this mount. */
+    byPath: ReadonlyMap<string, boolean>;
+  };
   /** Raw field sources and identities. */
   sources: Slot;
   /** Next identity to allocate for this form. */
@@ -381,6 +398,8 @@ export type Operation =
 
 /** Optional interpretation settings for one step. */
 export interface Switches {
+  /** Supply the pure declaration-local verdict for a fresh reference mount. */
+  terminalVerdict?: TerminalVerdict;
   /** Convert authored condition schemas into predicates for this form. */
   conditionProvider?: ConditionProvider;
   /** Start undecided direct admission predicates live during Solve. */

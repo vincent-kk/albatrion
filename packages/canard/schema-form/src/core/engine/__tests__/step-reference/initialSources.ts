@@ -27,13 +27,6 @@ export function initialSources(
     if (value !== undefined) data.write(path, value);
   const defaults = workingOutput(template, undefined);
   const defaultPaths: string[] = [];
-  /** Terminal fields have a single protected place, regardless of their contents. */
-  const terminal = template.hasTerminals
-    ? {
-        isTerminal: (path: string) =>
-          templateAtPath(template, path)?.isTerminal === true,
-      }
-    : undefined;
   /** Whether a path is being loaded in this operation. */
   const covers = (path: string) =>
     entries.some((entry) => atOrBelow(entry.path, path));
@@ -49,6 +42,10 @@ export function initialSources(
    * @returns A fill policy bound to those readings.
    */
   function forReadings(readings: ReadonlyMap<string, Reading>) {
+    /** A selected terminal has a single protected place. */
+    const terminal = {
+      isTerminal: (path: string) => readings.get(path)?.strategy === 'terminal',
+    };
     /** Check the source before omission or container composition. */
     const acceptsHeld = (path: string, value: Value) =>
       acceptsSource(value, readings.get(path)?.types);

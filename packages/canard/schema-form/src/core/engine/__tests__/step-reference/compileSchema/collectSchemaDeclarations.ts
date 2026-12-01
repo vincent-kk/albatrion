@@ -31,6 +31,7 @@ const fieldKeywords = [
   'anyOf',
   'nullable',
   'options',
+  'presentation',
   'required',
   'additionalProperties',
   'const',

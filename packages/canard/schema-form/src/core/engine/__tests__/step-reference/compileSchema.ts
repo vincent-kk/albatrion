@@ -28,7 +28,7 @@ import {
   REPEATED_ITEM,
   type TargetOverlay,
 } from './compileSchema/targetOverlay';
-import type { Gate, Schema, Value } from './types';
+import type { Gate, Schema, Strategy, TerminalVerdict, Value } from './types';
 
 /** Deferred allocation of a numeric identity after rank comparison. */
 interface NumberedDeclaration {
@@ -48,11 +48,13 @@ type ChildName = string | typeof REPEATED_ITEM;
  * Compile authored declarations and their condition conjunctions independently.
  * @param schema - Authored schema at the root of the form.
  * @param conditionProvider - Pure predicate compiler for JSON Schema conditions.
+ * @param terminalVerdict - Fixed mount verdict by authored declaration.
  * @returns Template graph containing structure, declarations and scoped reads.
  */
 export function compileSchema(
   schema: Schema,
   conditionProvider: ConditionProvider = compileCondition,
+  terminalVerdict?: TerminalVerdict,
 ): CompiledTemplate {
   const numbered: NumberedDeclaration[] = [];
   const deferred = new WeakSet<CompiledTemplate>();
@@ -155,7 +157,6 @@ export function compileSchema(
       order: -1,
       base: {},
       isBase: false,
-      isTerminal: compileTerminal(declarations),
       properties: new Map(),
       gates: [],
       declarations,
@@ -214,20 +215,36 @@ export function compileSchema(
         new Set(kinds.filter((kind) => kind !== undefined)).size > 1 &&
         shapes.every(({ conditions }) => conditions.length > 0);
     }
-    const runtime = declarations.map((entry) => ({
-      ...entry,
-      schema: entry.declarationOnly
-        ? !entry.fragment && shapes.length === 1
-          ? { ...branchTypeHint(entry.schema), ...entry.schema }
-          : shapes.every(({ declarationOnly }) => declarationOnly) &&
-              !entry.fragment
-            ? branchTypeHint(entry.schema)
-            : {}
-        : entry.schema,
-      conditions: entry.conditions.filter(
-        (condition) => !known.includes(condition),
-      ),
-    }));
+    const runtime = declarations.map((entry) => {
+      const hasSelectedFacets =
+        !entry.declarationOnly || (!entry.fragment && shapes.length === 1);
+      const types = readDeclarationTypes(entry.schema);
+      const isContainer = (types ?? template.staticNodeTypes)?.some(
+        (type) => type === 'object' || type === 'array',
+      );
+      const strategyStatement = entry.controlGroup
+        ? undefined
+        : compileTerminal(
+            entry.schema,
+            entry.schemaPath,
+            isContainer ? terminalVerdict : undefined,
+          );
+      return {
+        ...entry,
+        strategyStatement: hasSelectedFacets ? strategyStatement : undefined,
+        schema: entry.declarationOnly
+          ? !entry.fragment && shapes.length === 1
+            ? { ...branchTypeHint(entry.schema), ...entry.schema }
+            : shapes.every(({ declarationOnly }) => declarationOnly) &&
+                !entry.fragment
+              ? branchTypeHint(entry.schema)
+              : {}
+          : entry.schema,
+        conditions: entry.conditions.filter(
+          (condition) => !known.includes(condition),
+        ),
+      };
+    });
     const firstShape = runtime.find(
       ({ fragment, controlGroup, reference }) =>
         !fragment && !controlGroup && !reference,
@@ -260,6 +277,8 @@ export function compileSchema(
               numberEntry('facets'),
               append(entry.schemaPath, 'controls'),
             );
+            if (entry.strategyStatement)
+              template.base.strategyStatement = entry.strategyStatement;
             if (template.base.types)
               template.base.typeSchemaPath = entry.schemaPath;
             if (entry.conditions.length)
@@ -272,7 +291,14 @@ export function compileSchema(
       } else bind(entry, template, parent, depth, numberEntry);
     }
 
-    if (template.isTerminal) {
+    if (
+      runtime.some(
+        ({ strategyStatement, conditions }) =>
+          strategyStatement === 'terminal' && conditions.length === 0,
+      ) &&
+      !runtime.some(({ strategyStatement }) => strategyStatement === 'branch')
+    ) {
+      template.isTerminal = true;
       hasTerminals = true;
       return template;
     }
@@ -497,7 +523,7 @@ export function compileSchema(
    * @param numberEntry - Stable sequence of authored rule identities for this entry.
    */
   function bind(
-    entry: SchemaDeclaration,
+    entry: SchemaDeclaration & { strategyStatement?: Strategy },
     target: CompiledTemplate,
     parent: CompiledTemplate | undefined,
     depth: number,
@@ -514,6 +540,8 @@ export function compileSchema(
             ? entry.schemaPath
             : append(entry.schemaPath, 'controls'),
         );
+        if (entry.strategyStatement)
+          facets.strategyStatement = entry.strategyStatement;
         if (facets.types) facets.typeSchemaPath = entry.schemaPath;
         if (entry.controlGroup && facets.derived) {
           const { expression } = facets.derived;

@@ -200,6 +200,10 @@ export function solve(
   function evaluate(index: number, isLoop: boolean): boolean | 'exhausted' {
     const rule = rules[index];
     const { field } = rule;
+    const target = rule.kind === 'gate' ? rule.branches[0][0]?.field : field;
+    for (let owner = target?.parent; owner; owner = owner.parent)
+      if (projection.bySlot.get(owner.slot.id)?.strategy === 'terminal')
+        return false;
     const instance = field.slot.id;
     const inputs = rule.reads.map((path, index) => {
       const rawField =

@@ -11,14 +11,14 @@ import type { Kind, Template } from './types';
 export function hasUnionLayoutChildren(
   template: Template,
   types: readonly Kind[],
-  schemaPath: string,
+  schemaPath?: string,
 ): boolean {
   const key = itemFoldKey(types);
   return (
     template.layoutChildren?.some(
       ({ kind, path, types: routeTypes }) =>
         types.includes(kind) &&
-        (template.isBase ||
+        (schemaPath === undefined ||
           path === schemaPath ||
           path.startsWith(schemaPath + '/') ||
           (routeTypes !== undefined && itemFoldKey(routeTypes) === key)),

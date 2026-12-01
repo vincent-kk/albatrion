@@ -24,7 +24,7 @@ export function refreshSources(
     if (slot)
       reading.keptSource = keptSource(
         slot,
-        false,
+        reading.strategy === 'terminal',
         reading.isLive ? selectedContainer(reading.types) : undefined,
       );
     else if (prune) readings.delete(path);

@@ -4,6 +4,7 @@ import type { ArrayReadScope } from './arrayReadScopes';
 import { atOrBelow } from './atOrBelow';
 import { canChangeTypes } from './canChangeTypes';
 import type { Declaration } from './declarations';
+import { readNodeType } from './readNodeType';
 import type { Field } from './types';
 
 /** A strongly connected declaration group. */
@@ -84,6 +85,7 @@ function reads(
   deferToDefaults: ((path: string) => boolean) | undefined,
   checksInitialType: ((path: string) => boolean) | undefined,
 ): boolean {
+  if (readsAncestorStrategy(reader, writer)) return true;
   if (
     writer.changes.some((field) =>
       reader.reads.some((path, index) => {
@@ -129,6 +131,32 @@ function reads(
             patch.facets.defaultOrder !== undefined) ||
             (checksInitialType?.(reader.field.path) &&
               canChangeTypes(patch.field, patch.facets)))),
+    ),
+  );
+}
+
+/**
+ * Order a child rule after selections that can make its ancestor opaque.
+ * @param reader - Rule attached to a field inside the potential boundary.
+ * @param writer - Rule that selects the strategy or deciding row.
+ * @returns Whether the reader's existence depends on the writer.
+ */
+function readsAncestorStrategy(
+  reader: Declaration,
+  writer: Declaration,
+): boolean {
+  const target =
+    reader.kind === 'gate' ? reader.branches[0][0]?.field : reader.field;
+  if (!target || writer.kind !== 'gate') return false;
+  return writer.branches.some((branch) =>
+    branch.some(
+      ({ field, facets }) =>
+        field !== target &&
+        atOrBelow(field.path, target.path) &&
+        (facets.strategyStatement !== undefined ||
+          (!field.template.base.types &&
+            facets.types !== undefined &&
+            readNodeType(field.template.staticNodeTypes ?? []) === 'union')),
     ),
   );
 }

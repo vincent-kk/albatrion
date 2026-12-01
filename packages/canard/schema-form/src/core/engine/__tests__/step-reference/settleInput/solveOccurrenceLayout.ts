@@ -105,7 +105,7 @@ export function solveOccurrenceLayout(
       const { path, slot, parent } = field;
       if (
         !('pendingChildren' in slot) ||
-        !result.projection.bySlot.get(slot.id)?.isLive
+        result.projection.bySlot.get(slot.id)?.strategy !== 'branch'
       )
         continue;
       const demand = result.projection.shapeDemands.get(slot.id);

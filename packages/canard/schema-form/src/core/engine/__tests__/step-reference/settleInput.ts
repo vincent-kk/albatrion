@@ -106,7 +106,24 @@ export function settleInput(
       return unchangedResult(previous);
   }
 
-  const template = compileSchema(schema, switches.conditionProvider);
+  const verdict = previous
+    ? previous.terminalMount?.verdict
+    : switches.terminalVerdict;
+  const verdicts = new Map(previous?.terminalMount?.byPath);
+  const terminalMount = verdict && { verdict, byPath: verdicts };
+  const template = compileSchema(
+    schema,
+    switches.conditionProvider,
+    verdict &&
+      ((declaration, path) => {
+        let detected = verdicts.get(path);
+        if (detected === undefined) {
+          detected = verdict(declaration, path);
+          verdicts.set(path, detected);
+        }
+        return detected;
+      }),
+  );
   if (
     template.hasTerminals &&
     previous &&
@@ -393,6 +410,7 @@ export function settleInput(
   if (first.error) {
     refreshSources(template, callerSources, first.projection.readings, false);
     const state = {
+      ...(terminalMount && { terminalMount }),
       sources: callerSources,
       nextInstance: callerNext,
       memory: baseline ? copyMemory(baseline.memory) : memory,
@@ -423,6 +441,7 @@ export function settleInput(
     };
   }
   const firstState = copyState({
+    ...(terminalMount && { terminalMount }),
     sources,
     nextInstance,
     memory,
@@ -579,6 +598,7 @@ export function settleInput(
     if (!committed.has(path)) committed.set(path, reading);
   refreshSources(template, sources, committed);
   const state = {
+    ...(terminalMount && { terminalMount }),
     sources,
     nextInstance,
     memory,
@@ -621,7 +641,11 @@ export function settleInput(
     clearLineages(firstState.sources);
     return finishInteractionCommit(
       template,
-      { ...checkpoint, error },
+      {
+        ...checkpoint,
+        state: { ...firstState, ...(terminalMount && { terminalMount }) },
+        error,
+      },
       first.projection,
       startByInstance,
       failureTracker,

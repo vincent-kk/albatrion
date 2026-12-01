@@ -1,53 +1,20 @@
-import { FormErrorCode, JSONSchemaError } from '@/schema-form/errors';
-
-import { comparePosition } from '../comparePosition';
 import { isRecord } from '../isRecord';
-import type { SchemaDeclaration } from './compiledTemplate';
+import type { Schema, Strategy, TerminalVerdict } from '../types';
 
 /**
- * Resolve a fixed terminal strategy before allocating the field's children.
- * @param declarations - Field contributions and their static admission scopes.
- * @returns Whether every admitting scope fixes this field as terminal.
+ * Read a strategy statement from one declaration's authored options and mount input.
+ * @param schema - The declaration's own schema, before any merge or inference.
+ * @param schemaPath - Authored pointer identifying the declaration within its mount.
+ * @param verdict - Mount-scoped detection for a possible container declaration.
+ * @returns The declaration's vote, or absence when it abstains.
  */
 export function compileTerminal(
-  declarations: readonly SchemaDeclaration[],
-): true | undefined {
-  const relevant = declarations.filter(
-    ({ controlGroup, declarationOnly }) => !controlGroup && !declarationOnly,
-  );
-  const options = relevant
-    .flatMap(({ schema, conditions, rank }) =>
-      isRecord(schema.options) && typeof schema.options.terminal === 'boolean'
-        ? [{ terminal: schema.options.terminal, conditions, rank }]
-        : [],
-    )
-    .sort((left, right) => comparePosition(left.rank, right.rank))
-    .reverse();
-  if (!options.some(({ terminal }) => terminal)) return undefined;
-  const shapes = relevant.filter(
-    ({ fragment, reference }) => !fragment && !reference,
-  );
-  let strategy: boolean | undefined;
-  for (const { conditions, schemaPath, schema } of relevant) {
-    if (
-      !shapes.some((shape) =>
-        shape.conditions.every((condition) => conditions.includes(condition)),
-      )
-    )
-      continue;
-    const last = options.find((option) =>
-      option.conditions.every((condition) => conditions.includes(condition)),
-    );
-    const terminal = last?.terminal ?? false;
-    if (strategy !== undefined && strategy !== terminal)
-      throw new JSONSchemaError(
-        FormErrorCode.TerminalStrategyMismatch,
-        'TERMINAL_STRATEGY_MISMATCH at ' +
-          schemaPath +
-          '; check the authored schema',
-        { schemaPath, type: schema.type },
-      );
-    strategy = terminal;
-  }
-  return strategy || undefined;
+  schema: Schema,
+  schemaPath: string,
+  verdict?: TerminalVerdict,
+): Strategy | undefined {
+  const detected = verdict?.(schema, schemaPath);
+  const option = isRecord(schema.options) ? schema.options.terminal : undefined;
+  if (typeof option === 'boolean') return option ? 'terminal' : 'branch';
+  return detected === true ? 'terminal' : undefined;
 }
