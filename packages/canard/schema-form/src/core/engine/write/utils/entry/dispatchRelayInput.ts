@@ -14,9 +14,9 @@ const EDITED_STATE_PATCH = { [FieldNodeState.Edited]: true };
 
 /**
  * Relay one evaluated input through an overridden callback and its synchronous batch.
- * Capture the emission before the callback can mutate it, then clear external errors
- * and mark the surviving input edited in the same batch.
- * @param node - Input occurrence whose emission belongs to this delivery
+ * Capture the relay before the callback can mutate it and record it on an applied write.
+ * Clear external errors and mark the surviving input edited in the same batch.
+ * @param node - Input occurrence whose written emission belongs to this delivery
  * @param input - Value or updater evaluated against the current settled value
  * @param option - Caller write flags passed to the callback
  * @param relay - Callback that writes the value through its owning parent
@@ -35,12 +35,22 @@ export const dispatchRelayInput = <
   const runtime = node.rootNode.runtime;
   try {
     dispatchBatch(node, () => {
-      const value =
-        typeof input === 'function'
-          ? input(node.__value__)
-          : input;
-      recordInputEmission(node, copyCallerInput(value, node.blueprintNode));
-      relay(value, option);
+      const value = typeof input === 'function' ? input(node.__value__) : input;
+      const capturedValue = copyCallerInput(value, node.blueprintNode);
+      const recordEnclosingRelay = runtime.recordRelayWrite;
+      let hasRecorded = false;
+      runtime.recordRelayWrite = () => {
+        if (hasRecorded) return;
+        hasRecorded = true;
+        recordEnclosingRelay?.();
+        if (!node.isDisposed && !node.rootNode.isDisposed)
+          recordInputEmission(node, capturedValue);
+      };
+      try {
+        relay(value, option);
+      } finally {
+        runtime.recordRelayWrite = recordEnclosingRelay;
+      }
       if (node.isDisposed || node.rootNode.isDisposed) return;
       dispatchClearExternalErrors(node);
       dispatchSetState(node, EDITED_STATE_PATCH);

@@ -46,6 +46,12 @@ export function publishRecordOutcome<Self extends FieldNodeRecord<Self>>(
 ): void {
   const runtime = node.rootNode.runtime;
   const effects = outcome.memberEffects;
+  if (
+    runtime.recordRelayWrite &&
+    input.kind !== 'context' &&
+    effects?.writtenPaths.size
+  )
+    runtime.recordRelayWrite();
   if (kind === FieldNodeWriteKind.Input && effects?.emission)
     recordInputEmission(node, effects.emission.value);
   if (outcome.published === previous && !outcome.reports.length) {

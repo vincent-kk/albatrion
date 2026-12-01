@@ -151,7 +151,7 @@ describe('relay cleanup across immediate commits and failed flushes', () => {
         previous.root,
         'x',
         WriteOption.Overwrite,
-        () => undefined,
+        (value) => dispatchSetValue(previous.root, value),
       );
       expect(previous.runtime.inputEmissions).toHaveLength(1);
       adoptFieldNodeChain(previous.root, next.root);
@@ -162,7 +162,7 @@ describe('relay cleanup across immediate commits and failed flushes', () => {
   });
 
   it.each([false, true])(
-    'clears a record created after updater adoption with outer batch=%s',
+    'keeps both ledgers clear after updater adoption with outer batch=%s',
     (batched) => {
       const previous = createDispatchTree({ type: 'string' });
       const next = createDispatchTree({ type: 'string' });
@@ -178,7 +178,6 @@ describe('relay cleanup across immediate commits and failed flushes', () => {
           },
           WriteOption.Overwrite,
           (value) => {
-            expect(previous.runtime.inputEmissions).toHaveLength(1);
             expect(next.runtime.inputEmissions).toBeUndefined();
             dispatchSetValue(next.root, value);
           },

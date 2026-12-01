@@ -102,10 +102,11 @@ describe('binding input relay', () => {
     const before = readFieldNodeRevision(root, REFRESH);
     dispatchBatch(root, () => {
       dispatchRelayInput(root, 'x', OPTION, () => dispatchSetValue(root, 'x'));
-      dispatchRelayInput(root, 'y', OPTION, () => undefined);
+      dispatchRelayInput(root, 'y', OPTION, () => dispatchSetValue(root, 'Y'));
       expect(runtime.inputEmissions).toHaveLength(1);
       expect(runtime.inputEmissions?.[0]?.node).toBe(root);
       expect(runtime.inputEmissions?.[0]?.value).toBe('y');
+      dispatchSetValue(root, 'x');
     });
     expect(root.__value__).toBe('x');
     expect(readFieldNodeRevision(root, REFRESH)).toBe(before + 1);
@@ -184,12 +185,11 @@ describe('binding input relay', () => {
     expect(readFieldNodeRevision(root, REFRESH)).toBe(before + 1);
   });
 
-  it('clears nested relay records when the outer batch flushes without value writes', () => {
+  it('keeps a nested draft from affecting the next write', () => {
     const { root, runtime } = createDispatchTree({ type: 'string' });
     dispatchMount(root, 'old');
     dispatchBatch(root, () => {
       dispatchRelayInput(root, 'x', OPTION, () => undefined);
-      expect(runtime.inputEmissions).toHaveLength(1);
     });
     expect(runtime.inputEmissions).toBeUndefined();
     const before = readFieldNodeRevision(root, REFRESH);
