@@ -7,12 +7,16 @@ import { attachRecordSettlement } from '../state/attachRecordSettlement';
 import { readHeldWriteTarget } from './readHeldWriteTarget';
 import { runRecordOperation } from './runRecordOperation';
 
+/** Unwind an updater before its retired form can normalize or publish the result. */
+const RETIRED_UPDATER = Symbol('retired updater');
+
 /**
  * Apply one value or updater from the public record boundary.
  * @param node - Record the caller holds; the operation refuses it when its lifetime is not live
  * @param input - Caller value or updater supplied at the entry
  * @param option - Write mode and automatic-write options
  * @param kind - Original transport used by delivery
+ * @returns Nothing. A result from a root retired during the updater is silently discarded.
  */
 export function settleFieldNodeValue<Self extends FieldNodeRecord<Self>>(
   node: Self,
@@ -20,15 +24,26 @@ export function settleFieldNodeValue<Self extends FieldNodeRecord<Self>>(
   option: WriteOption,
   kind: FieldNodeWriteKind,
 ): void {
+  const root = node.rootNode;
   const target = readHeldWriteTarget(node);
-  const { state } = attachRecordSettlement(node.rootNode);
+  const { state } = attachRecordSettlement(root);
   const path =
     'instance' in target
       ? state.baseline.fields.get(target.instance)?.path
       : undefined;
   const normalized: SettlementInput =
     typeof input === 'function'
-      ? { kind: 'update', target, update: (value) => input(value), option }
+      ? {
+          kind: 'update',
+          target,
+          update: (value) => {
+            const wasDisposed = root.isDisposed;
+            const result: unknown = input(value);
+            if (!wasDisposed && root.isDisposed) throw RETIRED_UPDATER;
+            return result;
+          },
+          option,
+        }
       : {
           kind: 'write',
           write: callerWrite(
@@ -41,5 +56,9 @@ export function settleFieldNodeValue<Self extends FieldNodeRecord<Self>>(
             option,
           ),
         };
-  runRecordOperation(node, normalized, kind);
+  try {
+    runRecordOperation(node, normalized, kind);
+  } catch (error) {
+    if (error !== RETIRED_UPDATER) throw error;
+  }
 }

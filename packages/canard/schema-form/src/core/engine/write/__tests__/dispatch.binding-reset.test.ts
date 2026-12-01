@@ -2,7 +2,10 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { createDispatchTree } from '@/schema-form/core/engine/__tests__/fixtures/createDispatchTree';
 import { FieldNodeEventType } from '@/schema-form/core/engine/record';
-import { FieldNodeState } from '@/schema-form/core/engine/types/state';
+import {
+  FieldNodeState,
+  ValidationMode,
+} from '@/schema-form/core/engine/types/state';
 
 import { adoptFieldNodeChain } from '../utils/chain/adoptFieldNodeChain';
 import { dispatchBatch } from '../utils/entry/dispatchBatch';
@@ -108,6 +111,8 @@ describe('binding load lifetime', () => {
       { hasConsumer: () => true, report },
     );
     const next = createDispatchTree(virtualSchema, { child: 'new' });
+    previous.runtime.validationMode = ValidationMode.None;
+    next.runtime.validationMode = ValidationMode.None;
     dispatchMount(previous.root);
     const alias = getDispatchChild(previous.root, 'alias');
 
