@@ -1,5 +1,6 @@
 import { hasOwnProperty } from '@winglet/common-utils/lib';
 
+import { canChangeTypes } from './canChangeTypes';
 import { comparePosition } from './comparePosition';
 import { isTargetOverlay } from './compileSchema/targetOverlay';
 import { bindDerived } from './declarations/bindDerived';
@@ -135,11 +136,12 @@ function targetDeclarations(
     owner = owner.parent;
   const reads = condition.paths.map((path) => readAddress(field.path, path));
   const rawConditionInputs = new Map<number, Field>();
-  if (facets.types)
+  const changesType = canChangeTypes(field, facets);
+  if (changesType)
     for (const [index, path] of reads.entries())
       if (path === field.path) rawConditionInputs.set(index, field);
   const changes =
-    facets.types ||
+    changesType ||
     facets.nullable !== undefined ||
     hasOwnProperty(facets, 'omitEmpty') ||
     hasOwnProperty(facets, 'omitTrailingEmpty') ||

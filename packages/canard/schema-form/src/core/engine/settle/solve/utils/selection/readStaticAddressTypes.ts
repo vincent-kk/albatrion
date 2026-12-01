@@ -1,4 +1,3 @@
-import { readAllowedTypes } from '../../../../blueprint';
 import type { BlueprintNode, SchemaTypeName } from '../../../../blueprint';
 import type { BoundDeclaration } from '../../types/boundDeclaration';
 import { readStructuralTypes } from './readStructuralTypes';
@@ -23,8 +22,5 @@ export function readStaticAddressTypes(
         ({ kind, hostEdges }) => kind === 'active' && hostEdges.length === 0,
       ),
   );
-  return (
-    (base && readAllowedTypes(base.schema, base.schemaPath)) ??
-    readStructuralTypes(templates)
-  );
+  return base?.ownTypes ?? readStructuralTypes(templates);
 }

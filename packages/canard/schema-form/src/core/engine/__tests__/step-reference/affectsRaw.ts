@@ -1,4 +1,5 @@
 import { atOrBelow } from './atOrBelow';
+import { canChangeTypes } from './canChangeTypes';
 import type { Patch } from './declarations';
 
 /**
@@ -17,6 +18,6 @@ export function affectsRaw(patch: Patch, path: string): boolean {
       facets.derived !== undefined ||
       facets.omitEmpty !== undefined ||
       facets.omitTrailingEmpty !== undefined ||
-      (field.path !== path && facets.types !== undefined))
+      (field.path !== path && canChangeTypes(field, facets)))
   );
 }

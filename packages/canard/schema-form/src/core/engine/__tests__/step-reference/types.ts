@@ -105,6 +105,8 @@ export interface Facets {
   schema?: Schema;
   /** Ordered union interpretation. */
   types?: Kind[];
+  /** Authored location of a contribution that gives types. */
+  typeSchemaPath?: string;
   /** Whether the current type accepts null in addition to the declared types. */
   nullable?: boolean;
   /** Omit an explicitly configured empty output. */
@@ -153,6 +155,15 @@ export interface Gate {
 
 /** Schema identity shared by every runtime occurrence of the same declaration. */
 export interface Template {
+  /** Authored container keywords by layout route, retained even when unselected. */
+  layoutChildren?: readonly {
+    /** Container kind served by this route. */
+    kind: 'object' | 'array';
+    /** Authored location of the container route. */
+    path: string;
+    /** Type list of the route, if it also chooses a layout. */
+    types?: readonly Kind[];
+  }[];
   /** Authored structural repetition detected independently of its relative guards. */
   recursionKey?: string;
   /** Authored schema whose metadata is carried into solved readings. */
@@ -246,10 +257,14 @@ export interface Reading {
   instance: number;
   /** Whether the field participates in its parent's result. */
   isLive: boolean;
+  /** Public node kind of the first selected typed declaration. */
+  nodeType: Exclude<Kind, 'integer'> | 'union' | 'virtual';
   /** Working type list after gate composition. */
   types: readonly Kind[];
   /** Active declarations have no shared type. */
   hasTypeConflict?: true;
+  /** Location of the contribution that emptied the accepted type list. */
+  typeConflictSchemaPath?: string;
   /** Selected empty-output suppression used between writes. */
   omitEmpty?: boolean;
   /** Selected trailing-output trimming used between writes. */

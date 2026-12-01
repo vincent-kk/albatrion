@@ -42,6 +42,10 @@ export function prepareFieldProjection(
     name === undefined ? '' : appendSegment(parent?.pointer ?? '', name);
   const gateFrame = { pointer, parent: parent?.gateFrame };
   const own = entry?.declarations ?? template.declarations;
+  const typeAnchor = own.find(
+    ({ role, context, gates }) =>
+      role === 'declaration' && context === 'conjunction' && gates.length === 0,
+  )?.ownTypes;
   const controls =
     parent && name !== undefined
       ? readChildControlDeclarations(
@@ -54,7 +58,12 @@ export function prepareFieldProjection(
         )
       : EMPTY_ARRAY;
   const declarations = [
-    ...own.map((declaration) => ({ ...declaration, gateFrame })),
+    ...own.map((declaration) => ({
+      ...declaration,
+      ownTypes: declaration.ownTypes,
+      ...(typeAnchor !== undefined && { typeAnchor }),
+      gateFrame,
+    })),
     ...controls,
     ...(parent?.groups?.length && typeof name === 'string'
       ? readVirtualMemberDeclarations(

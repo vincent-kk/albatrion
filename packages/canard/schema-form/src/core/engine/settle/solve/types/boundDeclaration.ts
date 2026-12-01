@@ -1,4 +1,4 @@
-import type { PropertyDeclaration } from '../../../blueprint';
+import type { PropertyDeclaration, SchemaTypeName } from '../../../blueprint';
 
 /** One projected frame, linked to its parent by the incoming schema edge. */
 export interface GateFrame {
@@ -20,6 +20,8 @@ export interface TupleElement {
 
 /** Authored contribution with a concrete host for child-addressed controls. */
 export interface BoundDeclaration extends PropertyDeclaration {
+  /** Unconditional type restriction of this route, when one is supplied. */
+  readonly typeAnchor?: readonly SchemaTypeName[];
   /** Bound pointer of the owner or virtual group that declares these controls for this field. */
   readonly controlHost?: string;
   /** Concrete frame from which this declaration's relative gate hosts are reached. */

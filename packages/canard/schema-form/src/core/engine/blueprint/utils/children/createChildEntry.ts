@@ -35,6 +35,10 @@ export const createChildEntry = (
           : declaration.schemaPath,
       gates: [...declaration.gates],
     };
+    if (declaration.ownTypes !== undefined)
+      Object.defineProperty(binding, 'ownTypes', {
+        value: declaration.ownTypes,
+      });
     if (process.env.NODE_ENV !== 'production') {
       Object.freeze(binding.order);
       Object.freeze(binding.gates);

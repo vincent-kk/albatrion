@@ -5,7 +5,8 @@ import { append } from '../append';
 import { compileExpression } from '../compileExpression';
 import { compileOptions } from '../compileOptions';
 import { isRecord } from '../isRecord';
-import type { Facets, Kind, Schema, Value } from '../types';
+import type { Facets, Schema } from '../types';
+import { readDeclarationTypes } from './readDeclarationTypes';
 
 /**
  * Decode controls and selectable field metadata.
@@ -20,7 +21,8 @@ export function compileFacets(
   controlsPath: string,
 ): Facets {
   const result: Facets = {};
-  if (hasOwnProperty(schema, 'type')) result.types = types(schema.type);
+  const types = readDeclarationTypes(schema);
+  if (types) result.types = types;
   if (hasOwnProperty(schema, 'default')) {
     result.defaultValue = schema.default;
     result.defaultOrder = next();
@@ -29,8 +31,6 @@ export function compileFacets(
     if (typeof schema.nullable !== 'boolean')
       throw new OutsideReferenceError('nullable');
     result.nullable = schema.nullable;
-    if (schema.nullable && result.types && !result.types.includes('null'))
-      result.types = [...result.types, 'null'];
   }
   if (hasOwnProperty(schema, 'options'))
     Object.assign(result, compileOptions(schema.options));
@@ -119,27 +119,4 @@ export function compileFacets(
     }
   }
   return result;
-}
-
-/**
- * Validate a kind list without normalizing its document order.
- * @param value - Authored type or nonempty type array.
- * @returns Kind list accepted by the reference.
- */
-function types(value: Value): Kind[] {
-  const kinds: unknown[] = Array.isArray(value) ? value : [value];
-  return kinds.map((kind) => {
-    switch (kind) {
-      case 'string':
-      case 'number':
-      case 'integer':
-      case 'boolean':
-      case 'object':
-      case 'array':
-      case 'null':
-        return kind;
-      default:
-        throw new OutsideReferenceError('type');
-    }
-  });
 }

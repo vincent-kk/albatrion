@@ -189,18 +189,30 @@ export const collectSolvedView = (
       : undefined;
     const itemIndex = source.path.at(-1);
     const parentOutput = parent?.localOutput;
+    const conflictDeclaration = field.effective.typeConflictDeclaration;
+    const typeConflictSchemaPath =
+      conflictDeclaration === undefined
+        ? undefined
+        : field.selected.find(
+            ({ id, controlHost }) =>
+              id === conflictDeclaration && controlHost === undefined,
+          )?.schemaPath;
     const reading: FieldReading = {
       instance,
       slot: isDiagnostic
         ? (fold?.pendingInput?.slot ?? source.slot)
         : source.slot,
       template: field.template.id,
+      ...(field.template !== input.blueprint.nodes[field.template.id] && {
+        selectedTemplate: field.template,
+      }),
       entry: field.entry,
       effectiveSchema: field.effective,
       parent: parent?.instance,
       path: source.path,
       types: field.types,
       ...(field.hasTypeConflict && { hasTypeConflict: true }),
+      ...(typeConflictSchemaPath !== undefined && { typeConflictSchemaPath }),
       ...(field.array && { isArrayBranch: true }),
       ...(field.hasChildLayout && { hasChildLayout: true }),
       ...(field.canEditArray && { canEditArray: true }),

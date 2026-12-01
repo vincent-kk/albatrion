@@ -5,6 +5,7 @@ import type {
   BlueprintNodeKind,
   BlueprintSchema,
   BlueprintSchemaType,
+  SchemaTypeName,
 } from './schema';
 
 /** Kind of frame edge traversed from a target toward its gate host. */
@@ -76,6 +77,8 @@ export interface PropertyDeclaration {
   readonly schemaPath: string;
   /** Original immutable-by-contract authored object. */
   readonly schema: BlueprintSchema;
+  /** Types supplied by this declaration alone, absent for settings-only contributions. */
+  readonly ownTypes?: readonly SchemaTypeName[];
   /** Owning fragment identity; every declaration belongs to an explicit fragment. */
   readonly fragmentId: number;
   /** Separate shape declarations from constraint-only overlays. */
@@ -134,12 +137,14 @@ export interface BlueprintNode {
   readonly schemaPath: string;
   /** Stable dispatch kind independent of gate state. */
   readonly kind: BlueprintNodeKind;
-  /** Static accepted JSON type restriction, with null represented by `isNullable`; undefined on virtual nodes, which have no JSON type. */
+  /** JSON types of this row, with null represented by `isNullable`; absent on virtual nodes. */
   readonly schemaType: Optional<BlueprintSchemaType>;
   /** Whether the static accepted set contains null. */
   readonly isNullable: boolean;
   /** Fixed branch or terminal strategy. */
   readonly strategy: NodeStrategy;
+  /** Behavior rows that differ from the canonical storage and shape template. */
+  readonly declarationRows?: ReadonlyMap<number, BlueprintNode>;
   /** All authored contributions in total order. */
   readonly declarations: readonly PropertyDeclaration[];
   /** Canonical named edges; host bindings stay separate from reusable templates. */

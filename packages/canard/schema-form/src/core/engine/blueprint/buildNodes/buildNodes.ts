@@ -9,14 +9,12 @@ import type {
   SchemaInput,
 } from '../types/analysis';
 import type { PropertyDeclaration } from '../types/node';
-import type {
-  BlueprintNodeKind,
-  BlueprintSchemaType,
-  SchemaTypeName,
-} from '../types/schema';
 import { deferNodeChildren } from './utils/children/deferNodeChildren';
 import { populateNodeChildren } from './utils/children/populateNodeChildren';
 import { collectDeclarations } from './utils/declarations/collectDeclarations';
+import { hasUnionChildren } from './utils/nodeTypes/hasUnionChildren';
+import { installDeclarationRows } from './utils/nodeTypes/installDeclarationRows';
+import { readNodeType } from './utils/nodeTypes/readNodeType';
 import { resolveNodeStrategy } from './utils/nodeTypes/resolveNodeStrategy';
 import { resolveNodeTypes } from './utils/nodeTypes/resolveNodeTypes';
 import { getTemplateKey } from './utils/references/getTemplateKey';
@@ -60,30 +58,9 @@ export const buildNodes = (
   const nodes: MutableNode[] = [];
   for (let index = 0; index < groups.length; index++) {
     const group = groups[index];
-    const nonNull: SchemaTypeName[] = [];
-    let isNullable = false;
-    for (let type = 0; type < group.allowed.length; type++) {
-      const allowed = group.allowed[type];
-      if (allowed === 'null') isNullable = true;
-      else nonNull.push(allowed);
-    }
-    const schemaType: BlueprintSchemaType =
-      nonNull.length > 1 ? Object.freeze(nonNull) : (nonNull[0] ?? 'null');
-    const kind: BlueprintNodeKind = isArray(schemaType)
-      ? 'union'
-      : schemaType === 'integer'
-        ? 'number'
-        : schemaType;
+    const { kind, schemaType, isNullable } = readNodeType(group.allowed);
     const bindUnionChildren =
-      kind === 'union' &&
-      group.declarations.some(({ schema }) => {
-        if (typeof schema === 'boolean') return false;
-        return (
-          (nonNull.includes('object') && schema.properties !== undefined) ||
-          (nonNull.includes('array') &&
-            (schema.items !== undefined || schema.prefixItems !== undefined))
-        );
-      });
+      kind === 'union' && hasUnionChildren(group.allowed, group.declarations);
     const ownedDeclarations = [];
     const conjunctions = [];
     for (let item = 0; item < group.declarations.length; item++) {
@@ -128,6 +105,7 @@ export const buildNodes = (
           : ownedDeclarations,
       childEntries: [],
     };
+    installDeclarationRows(context, node, bindUnionChildren);
     context.nodes.push(node);
     const effective = mergeSchemaContributions(
       node,

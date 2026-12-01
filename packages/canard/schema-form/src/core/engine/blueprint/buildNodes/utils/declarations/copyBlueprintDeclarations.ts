@@ -16,6 +16,8 @@ export const copyBlueprintDeclarations = (
       order: [...declaration.order],
       gates: [...declaration.gates],
     };
+    if (declaration.ownTypes !== undefined)
+      Object.defineProperty(copy, 'ownTypes', { value: declaration.ownTypes });
     if (process.env.NODE_ENV !== 'production') {
       Object.freeze(copy.order);
       Object.freeze(copy.gates);

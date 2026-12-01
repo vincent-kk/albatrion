@@ -1,11 +1,11 @@
 import { SCHEMA_GROUP } from '../../../../constants/schemaGroup';
 import type { EffectiveSchemaOptions } from '../../../types/effectiveSchema';
 import type { PropertyDeclaration } from '../../../types/node';
+import { intersectAllowedTypes } from '../../../utils/allowedTypes/intersectAllowedTypes';
 import type { EffectiveSchemaState } from '../../types/state';
 import { mergeHintGroup } from '../merge/mergeHintGroup';
 import { applyControlHints } from './applyControlHints';
 import { applyEnum } from './applyEnum';
-import { applyTypeContribution } from './applyTypeContribution';
 
 /**
  * Fold one selected declaration into the published schema by authored key presence.
@@ -20,7 +20,14 @@ export const applySolvedSchemaContribution = (
 ): void => {
   const { schema, schemaPath } = declaration;
   if (typeof schema === 'boolean') return;
-  applyTypeContribution(state, schema, schemaPath, options);
+  state.allowedTypes = intersectAllowedTypes(
+    state.allowedTypes,
+    declaration.ownTypes,
+  );
+  if (state.allowedTypes?.length === 0) {
+    state.hasConflictingType = true;
+    state.typeConflictDeclaration ??= declaration.id;
+  }
   for (const key of Object.keys(schema)) {
     const value = schema[key];
     if (key === 'type' || key === 'nullable') continue;

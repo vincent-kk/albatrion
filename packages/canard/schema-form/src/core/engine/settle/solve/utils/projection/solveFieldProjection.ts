@@ -2,12 +2,14 @@ import {
   mergeEffectiveSchema,
   selectFacetDeclarations,
 } from '../../../../blueprint';
-import { foldAllowedTypes } from '../../../../utils/nodeIdentity/foldAllowedTypes';
+import type { BoundDeclaration } from '../../types/boundDeclaration';
 import type { FoldProjection } from '../../types/foldProjection';
 import type { ProjectionState } from '../../types/projectionState';
+import { isTypeless } from '../selection/isTypeless';
 import { readSelectedTypes } from '../selection/readSelectedTypes';
 import { readSolvedTypeSchema } from '../selection/readSolvedTypeSchema';
 import type { prepareFieldProjection } from './prepareFieldProjection';
+import { bindProjectionSource } from './utils/bindProjectionSource';
 import { mergeBoundDeclarations } from './utils/mergeBoundDeclarations';
 
 /** Selection and source binding contributed by one blueprint edge. */
@@ -44,48 +46,62 @@ export function solveFieldProjection(
         );
   const templates = projections.map(({ template }) => template);
   const facets = selectFacetDeclarations(selected);
+  const hasConjunctionShape = declarations.some(
+    ({ role, scope, context }) =>
+      role === 'declaration' && scope === 'node' && context === 'conjunction',
+  );
+  const givesType = (declaration: BoundDeclaration) =>
+    declaration.controlHost === undefined &&
+    declaration.ownTypes !== undefined &&
+    !isTypeless(declaration, hasConjunctionShape);
+  const schemaFacets = facets
+    .filter(({ controlHost }) => controlHost === undefined)
+    .map((declaration) =>
+      declaration.ownTypes !== undefined && !givesType(declaration)
+        ? { ...declaration, ownTypes: undefined }
+        : declaration,
+    );
+  const firstTyped = schemaFacets.find(
+    ({ ownTypes }) => ownTypes !== undefined,
+  );
+  const chosen =
+    (firstTyped &&
+      live.find(({ selected }) =>
+        selected.some(
+          ({ id, schemaPath }) =>
+            id === firstTyped.id && schemaPath === firstTyped.schemaPath,
+        ),
+      )) ??
+    anchor;
+  const template =
+    (firstTyped && chosen.template.declarationRows?.get(firstTyped.id)) ??
+    chosen.template;
   const merged = mergeEffectiveSchema(
     anchor.template,
     [],
     { mode: 'runtime', isAtomic: state.input.blueprint.isAtomic },
     state.schemaMemo,
-    facets.filter(({ controlHost }) => controlHost === undefined),
+    schemaFacets,
   );
-  const types = readSelectedTypes(templates, declarations, merged, selected);
+  const types = readSelectedTypes(
+    templates,
+    declarations,
+    merged,
+    selected.some(givesType),
+  );
   const { hasTypeConflict } = merged;
-  const kind = live.length > 0 ? foldAllowedTypes(types) : undefined;
-  const held =
-    fold && projections.find(({ bound }) => bound.slot === fold.initialSlot);
-  const matches =
-    kind !== undefined && (fold || live.length > 1)
-      ? (fold ? projections : live).filter(
-          ({ template }) => foldAllowedTypes(template.schemaType) === kind,
-        )
-      : [];
-  const matching =
-    matches.find(({ bound }) => bound === held?.bound) ??
-    matches.find(({ bound }) => state.input.sources.has(bound.slot)) ??
-    matches[0];
-  const stored =
-    !fold && typeof first.name === 'number'
-      ? (projections.find(({ bound }) => state.input.sources.has(bound.slot)) ??
-        first)
-      : undefined;
-  const chosen = matching ?? held ?? anchor;
+  const isLive = live.length > 0;
   return {
     ...chosen,
-    bound: stored?.bound ?? chosen.bound,
+    ...bindProjectionSource(state, projections, chosen, types, isLive, fold),
+    template,
     declarations,
     selected,
     facets,
     effective: readSolvedTypeSchema(merged, types, selected),
-    isLive: live.length > 0,
+    isLive,
     types,
     hasTypeConflict,
-    bindsFold:
-      fold === undefined ||
-      matching !== undefined ||
-      fold.current !== undefined,
     layouts: projections,
   };
 }

@@ -16,6 +16,8 @@ import { readAllowedTypes } from '../../../utils/allowedTypes/readAllowedTypes';
 import { readSchemaObject } from '../../../utils/analyze/readSchemaObject';
 import { collectFieldActiveGates } from '../gates/collectFieldActiveGates';
 import { createBlueprintGate } from '../gates/createBlueprintGate';
+import { inferLiteralTypes } from '../nodeTypes/inferLiteralTypes';
+import { inferStructureTypes } from '../nodeTypes/inferStructureTypes';
 import { resolveReference } from '../references/resolveReference';
 import { getResourceIndex } from '../references/resources/getResourceIndex';
 import { collectSchemaCapabilities } from './collectSchemaCapabilities';
@@ -69,7 +71,13 @@ export const collectDeclarations = (
   );
   validateSchemaOptions(context, schema.options, input.schemaPath);
   validatePresentation(context, schema.presentation, input.schemaPath);
-  readAllowedTypes(input.schema, input.schemaPath, context.options);
+  const { schemaPath } = input;
+  const ownTypes =
+    readAllowedTypes(input.schema, schemaPath, context.options) ??
+    inferStructureTypes(input.schema) ??
+    (schema.const !== undefined || schema.enum !== undefined
+      ? inferLiteralTypes(context, [input], schemaPath, true)
+      : undefined);
   if (!context.isPublished) {
     collectSchemaCapabilities(context, input.schema);
     if (input.gates.length || input.context === 'declaration')
@@ -158,6 +166,10 @@ export const collectDeclarations = (
     isInherited: input.isInherited,
     hostPath: input.hostPath,
   };
+  if (ownTypes !== undefined)
+    Object.defineProperty(declaration, 'ownTypes', {
+      value: Object.freeze(ownTypes),
+    });
   if (schema.controls?.fields !== undefined) context.hasChildTargets = true;
   if (process.env.NODE_ENV !== 'production') {
     Object.freeze(fragment.order);

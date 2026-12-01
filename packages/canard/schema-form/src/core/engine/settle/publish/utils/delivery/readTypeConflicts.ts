@@ -1,7 +1,10 @@
 import { FormErrorCode, SchemaFormError } from '@/schema-form/errors';
 
 import type { FieldNodeRecord, Publication } from '../../../../record';
-import type { FieldReading, PublishedReadings } from '../../../types/solvedState';
+import type {
+  FieldReading,
+  PublishedReadings,
+} from '../../../types/solvedState';
 import { comparePosition } from '../../../utils/order/comparePosition';
 
 /** A type conflict of one record, with its authored position for ordering among the member's reports. */
@@ -37,9 +40,16 @@ export function readTypeConflicts<Self extends FieldNodeRecord<Self>>(
       error: new SchemaFormError(
         FormErrorCode.SharedNodeConflict,
         `Active declarations conflict at ${node.path}`,
-        { path: node.path },
+        {
+          path: node.path,
+          ...(reading.typeConflictSchemaPath !== undefined && {
+            schemaPath: reading.typeConflictSchemaPath,
+          }),
+        },
       ),
     });
   }
-  return conflicts.sort((left, right) => comparePosition(left.rank, right.rank));
+  return conflicts.sort((left, right) =>
+    comparePosition(left.rank, right.rank),
+  );
 }

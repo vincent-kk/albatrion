@@ -44,6 +44,7 @@ export const collectGates = (
     pending.push(...field.children);
     for (const declaration of field.declarations) {
       if (declaration.gates.length === 0) continue;
+      const changesValue = hasValueFacet(declaration);
       const visited = new Map<BoundGate, boolean>();
       for (const gate of bindDeclarationGates(
         state,
@@ -71,13 +72,13 @@ export const collectGates = (
           if (previous === undefined) entry.enclosingScopes.push(occurrence);
           if (
             field.template.kind !== 'virtual' &&
-            (declaration.role === 'declaration' || hasValueFacet(declaration))
+            (declaration.role === 'declaration' || changesValue)
           ) {
             entry.targets.add(field.pointer);
             if (
               (field.pointer !== occurrence.host ||
                 declaration.scope === 'node' ||
-                hasValueFacet(declaration)) &&
+                changesValue) &&
               (!entry.reportingDeclaration ||
                 compareDeclarations(declaration, entry.reportingDeclaration) <
                   0)

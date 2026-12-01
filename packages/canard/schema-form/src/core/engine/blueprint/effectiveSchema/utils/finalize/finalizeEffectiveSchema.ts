@@ -86,5 +86,8 @@ export const finalizeEffectiveSchema = (
   return freezeEffectiveSchema({
     schema,
     hasTypeConflict: state.hasConflictingType,
+    ...(state.typeConflictDeclaration !== undefined && {
+      typeConflictDeclaration: state.typeConflictDeclaration,
+    }),
   });
 };

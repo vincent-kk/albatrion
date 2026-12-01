@@ -95,6 +95,8 @@ export interface FieldReading {
    * share the lifetime and slot, so the slot's installed template does not name the selected one.
    */
   readonly template: BlueprintNode['id'];
+  /** Declaration-specific behavior row when it differs from the template's default. */
+  readonly selectedTemplate?: BlueprintNode;
   /** Solved child binding used to construct a record, absent at the root. */
   readonly entry?: BlueprintChildEntry;
   /** Renderer metadata computed from this solution's complete field selection. */
@@ -113,6 +115,8 @@ export interface FieldReading {
   readonly types: readonly SchemaTypeName[];
   /** True when the selected intersection is empty and static types supply the reading. */
   readonly hasTypeConflict?: true;
+  /** Bound authored location of the declaration that first emptied the intersection. */
+  readonly typeConflictSchemaPath?: string;
   /** True when the solution composes this branch as an array. */
   readonly isArrayBranch?: true;
   /** Whether this reading has a branch layout, including an empty child collection. */

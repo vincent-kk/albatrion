@@ -24,4 +24,6 @@ export interface EffectiveSchemaState {
   hasConflictingConst: boolean;
   /** Empty type intersections belong to settlement and surface as `hasTypeConflict`. */
   hasConflictingType: boolean;
+  /** Identity of the first runtime contribution that empties the accepted type set. */
+  typeConflictDeclaration?: number;
 }

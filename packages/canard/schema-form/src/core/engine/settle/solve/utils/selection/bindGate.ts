@@ -8,6 +8,7 @@ import { collectIfGateReadNames } from '../../../utils/collectIfGateReadNames';
 import type { BoundDeclaration } from '../../types/boundDeclaration';
 import type { BoundGate } from '../../types/boundGate';
 import type { ProjectionState } from '../../types/projectionState';
+import { hasTypeEffect } from './hasTypeEffect';
 import { isUnconditionalGate } from './isUnconditionalGate';
 import { readGateHost } from './readGateHost';
 
@@ -44,11 +45,7 @@ export const bindGate = (
         ? [appendSegment(host, gate.condition.propertyName)]
         : (ifNames?.map((name) => appendSegment(host, name)) ?? [host]);
   const rawTarget =
-    typeof declaration.schema === 'object' &&
-    declaration.schema.type !== undefined &&
-    reads.includes(target)
-      ? target
-      : undefined;
+    hasTypeEffect(declaration) && reads.includes(target) ? target : undefined;
   let previousIndex = declaration.gates.indexOf(gate) - 1;
   while (
     previousIndex >= 0 &&

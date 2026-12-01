@@ -1,0 +1,47 @@
+import { stableEquals } from '@winglet/common-utils/object';
+
+import type { AnalysisContext, MutableNode } from '../../../types/analysis';
+import type { BlueprintNode } from '../../../types/node';
+import { hasUnionChildren } from './hasUnionChildren';
+import { readNodeType } from './readNodeType';
+import { resolveNodeStrategy } from './resolveNodeStrategy';
+
+/**
+ * Bind behavior variants to their storage template during blueprint construction.
+ * @param context - Construction policy for the existing strategy decision.
+ * @param node - Shared template, whose lazy child topology all variants read.
+ * @param bindsUnionChildren - Whether the canonical row supports container routes.
+ */
+export function installDeclarationRows(
+  context: AnalysisContext,
+  node: MutableNode,
+  bindsUnionChildren: boolean,
+): void {
+  let rows: Map<number, BlueprintNode> | undefined;
+  for (const { id, ownTypes, isValidationOnly } of node.declarations) {
+    if (isValidationOnly || ownTypes === undefined) continue;
+    const row = readNodeType(ownTypes);
+    if (
+      row.kind === node.kind &&
+      row.isNullable === node.isNullable &&
+      stableEquals(row.schemaType, node.schemaType)
+    )
+      continue;
+    const bindsChildren =
+      row.kind === 'union' && hasUnionChildren(ownTypes, node.declarations);
+    const strategy =
+      row.kind === node.kind && bindsChildren === bindsUnionChildren
+        ? node.strategy
+        : resolveNodeStrategy(
+            context,
+            row.kind,
+            node.declarations,
+            bindsChildren,
+          );
+    const variant: BlueprintNode = Object.assign(Object.create(node), row, {
+      strategy,
+    });
+    (rows ??= new Map()).set(id, Object.freeze(variant));
+  }
+  if (rows) Object.defineProperty(node, 'declarationRows', { value: rows });
+}

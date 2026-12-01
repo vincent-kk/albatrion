@@ -14,12 +14,14 @@ import { throwBlueprintError } from '../../../utils/diagnostics/throwBlueprintEr
  * @param context - Diagnostic collector for unsupported literal kinds
  * @param parts - The slot's static conjunction, in authored order
  * @param schemaPath - Slot location for a mixed or non-primitive literal error
+ * @param allowUnknown - Whether an ambiguous literal contributes no type hint
  * @returns Ordered literal kinds, or undefined when no literal is present
  */
 export const inferLiteralTypes = (
   context: AnalysisContext,
   parts: readonly { schema: BlueprintSchema; schemaPath: string }[],
   schemaPath: string,
+  allowUnknown = false,
 ): Optional<readonly SchemaTypeName[]> => {
   const values: unknown[] = [];
   let hasLiteral = false;
@@ -32,12 +34,17 @@ export const inferLiteralTypes = (
     if (hasOwnProperty(part.schema, 'enum')) {
       hasLiteral = true;
       if (!isArray(part.schema.enum))
-        return throwBlueprintError(
-          FormErrorCode.UnknownJsonSchema,
-          part.schemaPath,
-          { guidance: 'Specify type explicitly for an invalid enum literal.' },
-          context.options,
-        );
+        return allowUnknown
+          ? undefined
+          : throwBlueprintError(
+              FormErrorCode.UnknownJsonSchema,
+              part.schemaPath,
+              {
+                guidance:
+                  'Specify type explicitly for an invalid enum literal.',
+              },
+              context.options,
+            );
       values.push(...part.schema.enum);
     }
   }
@@ -51,12 +58,17 @@ export const inferLiteralTypes = (
       type !== 'boolean' &&
       type !== 'null'
     )
-      return throwBlueprintError(
-        FormErrorCode.UnknownJsonSchema,
-        schemaPath,
-        { guidance: 'Specify type explicitly for an object or array literal.' },
-        context.options,
-      );
+      return allowUnknown
+        ? undefined
+        : throwBlueprintError(
+            FormErrorCode.UnknownJsonSchema,
+            schemaPath,
+            {
+              guidance:
+                'Specify type explicitly for an object or array literal.',
+            },
+            context.options,
+          );
     if (!types.includes(type)) types.push(type);
   }
   if (
@@ -65,10 +77,12 @@ export const inferLiteralTypes = (
   )
     return types;
   if (types.length === 1 && types[0] === 'null') return types;
-  return throwBlueprintError(
-    FormErrorCode.UnknownJsonSchema,
-    schemaPath,
-    { guidance: 'Specify type explicitly for mixed or empty literals.' },
-    context.options,
-  );
+  return allowUnknown
+    ? undefined
+    : throwBlueprintError(
+        FormErrorCode.UnknownJsonSchema,
+        schemaPath,
+        { guidance: 'Specify type explicitly for mixed or empty literals.' },
+        context.options,
+      );
 };

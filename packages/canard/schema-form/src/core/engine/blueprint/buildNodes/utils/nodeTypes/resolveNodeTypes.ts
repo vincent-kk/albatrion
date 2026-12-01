@@ -65,12 +65,25 @@ export const resolveNodeTypes = (
           context.options,
         );
     }
-    if (!allowed)
+    if (!allowed) {
+      const first = fixed[0];
       allowed = inferAllowedTypes(
         context,
-        fixed[0].schema,
-        fixed[0].schemaPath,
+        first.schema,
+        first.schemaPath,
+        true,
       );
+      if (allowed === undefined) {
+        const typed = declarations.flatMap(({ ownTypes, role, gates }) =>
+          ownTypes !== undefined && role === 'declaration' && gates.length > 0
+            ? [ownTypes]
+            : [],
+        );
+        allowed = typed.length
+          ? unionAllowedTypes(typed)
+          : inferAllowedTypes(context, first.schema, first.schemaPath);
+      }
+    }
     if (context.capabilities.isBranchless)
       return [{ allowed: allowed!, declarations }];
     const mask = foldAllowedTypes(allowed!);

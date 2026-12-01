@@ -3,12 +3,14 @@ import { hasOwnProperty } from '@winglet/common-utils/lib';
 import { append } from './append';
 import { arrayItemTemplate } from './arrayItemTemplate';
 import { canonicalValue } from './canonicalValue';
+import { hasUnionLayoutChildren } from './hasUnionLayoutChildren';
 import { isArrayLeaf } from './isArrayLeaf';
 import { isArrayTemplate } from './isArrayTemplate';
 import { isRecord } from './isRecord';
 import { keptSource } from './keptSource';
 import { projectOutput } from './projectOutput';
 import { readInput } from './readInput';
+import { readNodeType } from './readNodeType';
 import { selectedContainer } from './selectedContainer';
 import type {
   Facets,
@@ -77,6 +79,13 @@ export interface Projection {
   shapeDemands: Map<number, MaterializationDemand>;
 }
 
+/** An authored type contribution and its position in the selected stack. */
+interface TypedLayout {
+  order: number;
+  types: Kind[];
+  schemaPath: string;
+}
+
 /** Unconstrained schema admits each JSON kind. */
 const allKinds: readonly Kind[] = [
   'object',
@@ -99,6 +108,8 @@ export function project(fields: Field[], effects: Effects): Projection {
   const templates = new Map(
     fields.map(({ slot, template }) => [slot.id, template]),
   );
+  const layouts = new Map<number, TypedLayout>();
+  const typeConflicts = new Map<number, string>();
   const lives = new Map<number, boolean>();
   const admissions = new Map<number, MaterializationDemand>();
   for (const field of fields) {
@@ -106,6 +117,13 @@ export function project(fields: Field[], effects: Effects): Projection {
       ...field.template.base,
       ...(field.template.isBase && { schema: field.template.schema }),
     });
+    const { base, baseOrder, schemaPath } = field.template;
+    if (base.types && baseOrder !== undefined)
+      layouts.set(field.slot.id, {
+        types: base.types,
+        order: baseOrder,
+        schemaPath,
+      });
     lives.set(
       field.slot.id,
       field.template.isBase &&
@@ -123,12 +141,23 @@ export function project(fields: Field[], effects: Effects): Projection {
     } of contributions) {
       const target = selected.get(instance);
       if (target) {
-        const { handlers, interactionRules, types, schema, ...settings } =
-          facets;
-        if (types)
-          target.types = target.types
-            ? intersectTypes(target.types, types)
-            : types;
+        const {
+          handlers,
+          interactionRules,
+          types,
+          schema,
+          typeSchemaPath,
+          ...settings
+        } = facets;
+        if (types) {
+          const first = layouts.get(instance);
+          if (typeSchemaPath && (!first || order < first.order))
+            layouts.set(instance, { types, order, schemaPath: typeSchemaPath });
+          const previous = target.types;
+          target.types = previous ? intersectTypes(previous, types) : types;
+          if (previous?.length && target.types.length === 0 && typeSchemaPath)
+            typeConflicts.set(instance, typeSchemaPath);
+        }
         const template = templates.get(instance);
         Object.assign(
           target,
@@ -224,11 +253,11 @@ export function project(fields: Field[], effects: Effects): Projection {
   ): Reading {
     const { id } = field.slot;
     const facets = selected.get(id) ?? {};
-    const isTerminal = field.template.isTerminal === true;
+    const layout = layouts.get(id);
     const hasArray = isArrayTemplate(field.template);
     const infersArray =
       hasArray ||
-      (isTerminal &&
+      (field.template.isTerminal === true &&
         (field.template.schema.items !== undefined ||
           field.template.schema.prefixItems !== undefined));
     const hasObject =
@@ -239,6 +268,20 @@ export function project(fields: Field[], effects: Effects): Projection {
     const types: readonly Kind[] =
       (hasTypeConflict ? field.template.base.types : facets.types) ??
       (infersArray ? ['array'] : hasObject ? ['object'] : allKinds);
+    const nodeType = field.template.virtualMembers
+      ? 'virtual'
+      : readNodeType(layout?.types ?? types);
+    const isTerminal =
+      field.template.isTerminal === true ||
+      (layout !== undefined &&
+        nodeType !== 'array' &&
+        nodeType !== 'object' &&
+        (nodeType !== 'union' ||
+          !hasUnionLayoutChildren(
+            field.template,
+            layout.types,
+            layout.schemaPath,
+          )));
     const isLive = admitted && (lives.get(id) ?? false);
     const kind = isLive ? selectedContainer(types) : undefined;
     const emptyArray =
@@ -257,7 +300,7 @@ export function project(fields: Field[], effects: Effects): Projection {
     const fitsObject = input === undefined || isRecord(input);
     const fitsArray = input === undefined || Array.isArray(input);
     const readsObject = !isTerminal && acceptsObject && fitsObject;
-    const readsItems = acceptsArray && fitsArray && !readsObject;
+    const readsItems = !isTerminal && acceptsArray && fitsArray && !readsObject;
     const isDerivedBase =
       derived?.isFormula === true || inherited !== undefined;
     const formulaDemand = derived?.isFormula
@@ -278,8 +321,11 @@ export function project(fields: Field[], effects: Effects): Projection {
     const reading: Reading = {
       instance: field.slot.instance,
       isLive,
+      nodeType,
       types,
-      ...(hasTypeConflict ? { hasTypeConflict } : {}),
+      ...(hasTypeConflict
+        ? { hasTypeConflict, typeConflictSchemaPath: typeConflicts.get(id) }
+        : {}),
       omitEmpty: facets.omitEmpty,
       omitTrailingEmpty: facets.omitTrailingEmpty,
       value: undefined,

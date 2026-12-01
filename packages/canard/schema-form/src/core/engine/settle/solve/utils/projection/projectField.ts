@@ -33,7 +33,7 @@ import { hasInstalledChildren } from './utils/hasInstalledChildren';
 /**
  * Read a field and assemble its children without modifying any store slot.
  * @param state - Store and the current occurrence decisions
- * @param template - Blueprint occurrence to read
+ * @param initialTemplate - Blueprint occurrence to prepare when there is no solved selection
  * @param path - Current token address of the occurrence
  * @param parent - Owning source, current pointer and shape admission when present
  * @param supplied - Unsplit source carried by the parent
@@ -43,16 +43,24 @@ import { hasInstalledChildren } from './utils/hasInstalledChildren';
  */
 export const projectField = (
   state: ProjectionState,
-  template: BlueprintNode,
+  initialTemplate: BlueprintNode,
   path: FieldPath,
   parent?: ProjectionParent,
   supplied?: ModelValue,
   entry?: BlueprintChildEntry,
   prepared = solveFieldProjection(state, [
-    prepareFieldProjection(state, template, path, parent, supplied, entry),
+    prepareFieldProjection(
+      state,
+      initialTemplate,
+      path,
+      parent,
+      supplied,
+      entry,
+    ),
   ]),
 ): ProjectedField => {
   const {
+    template,
     bound,
     name,
     pointer,
@@ -137,10 +145,9 @@ export const projectField = (
     state.arrayPositions.get(source.slot) ?? 0,
   );
   const requestedLength = array?.length ?? 0;
-  const hasBranch = layouts.some(
-    (layout) =>
-      (!isLive || layout.isLive) && layout.template.strategy === 'branch',
-  );
+  const hasBranch = isLive
+    ? template.strategy === 'branch'
+    : layouts.some(({ template }) => template.strategy === 'branch');
   const isObjectBranch =
     hasBranch &&
     types.includes('object') &&
@@ -205,7 +212,7 @@ export const projectField = (
             rank,
           },
           {
-            template: template.id,
+            template: !isLive && parent?.fold ? source.template : template.id,
             isObjectBranch,
             isArrayBranch,
             boundLength,

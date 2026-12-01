@@ -49,7 +49,7 @@ it('selects a nested child from the declarations of both item alternatives', () 
   );
 });
 
-it('takes a nested type only from the route that supplies a type keyword', () => {
+it('intersects inferred and explicit types at the same nested field', () => {
   compareSelectedFieldHistory(
     namedAlternatives(
       { type: ['object', 'string'], properties: { x: { enum: ['kept'] } } },

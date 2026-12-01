@@ -20,6 +20,7 @@ import { unionAllowedTypes } from '../../../utils/allowedTypes/unionAllowedTypes
 import { throwBlueprintError } from '../../../utils/diagnostics/throwBlueprintError';
 import { collectStaticSchemas } from '../references/collectStaticSchemas';
 import { inferLiteralTypes } from './inferLiteralTypes';
+import { inferStructureTypes } from './inferStructureTypes';
 
 /** Authored disjunctions examined in S3 order without per-call allocation. */
 const BRANCH_KEYWORDS = ['oneOf', 'anyOf'] as const;
@@ -158,6 +159,11 @@ export const inferAllowedTypes = (
     return inferred;
   }
   if (!hasUngatedBranch && !isBranch) {
+    if (schemaPath !== '#')
+      for (const part of parts) {
+        const structural = inferStructureTypes(part.schema);
+        if (structural) return structural;
+      }
     const literals = inferLiteralTypes(context, parts, schemaPath);
     if (literals) return literals;
   }

@@ -19,6 +19,7 @@ import type {
 import { conjoinConditions } from './compileSchema/conjoinConditions';
 import { fragmentControls } from './compileSchema/fragmentControls';
 import { localReferences } from './compileSchema/localReferences';
+import { readDeclarationTypes } from './compileSchema/readDeclarationTypes';
 import { readItemCandidateKind } from './compileSchema/readItemCandidateKind';
 import { readVirtualGroups } from './compileSchema/readVirtualGroups';
 import { rebaseRead } from './compileSchema/rebaseRead';
@@ -161,6 +162,16 @@ export function compileSchema(
       gates: [],
       declarations,
     };
+    template.layoutChildren = declarations.flatMap(({ schema, schemaPath }) => {
+      const types = readDeclarationTypes(schema);
+      const routes: NonNullable<CompiledTemplate['layoutChildren']>[number][] =
+        [];
+      if (schema.properties !== undefined)
+        routes.push({ kind: 'object', path: schemaPath, types });
+      if (schema.items !== undefined || schema.prefixItems !== undefined)
+        routes.push({ kind: 'array', path: schemaPath, types });
+      return routes;
+    });
     const origin = ancestors.shapes.get(shape);
     const recurring = origin !== undefined;
     const orderAddress = origin ?? address;
@@ -246,6 +257,8 @@ export function compileSchema(
               numberEntry('facets'),
               append(entry.schemaPath, 'controls'),
             );
+            if (template.base.types)
+              template.base.typeSchemaPath = entry.schemaPath;
             if (entry.conditions.length)
               template.active = {
                 expression: conjoinConditions(entry.conditions, depth),
@@ -498,6 +511,7 @@ export function compileSchema(
             ? entry.schemaPath
             : append(entry.schemaPath, 'controls'),
         );
+        if (facets.types) facets.typeSchemaPath = entry.schemaPath;
         if (entry.controlGroup && facets.derived) {
           const { expression } = facets.derived;
           if (entry.element)
@@ -554,7 +568,8 @@ export function compileSchema(
         if (
           parent &&
           parent !== target &&
-          (facets.types || hasOwnProperty(facets, 'omitTrailingEmpty'))
+          (hasOwnProperty(schema, 'type') ||
+            hasOwnProperty(facets, 'omitTrailingEmpty'))
         )
           parent.gates.push(gate);
       },

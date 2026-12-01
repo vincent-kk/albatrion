@@ -1,0 +1,21 @@
+import type { BlueprintSchema, SchemaTypeName } from '../../../types/schema';
+
+/** Structural declarations with addressed positions imply an array. */
+const arrayTypes: readonly SchemaTypeName[] = Object.freeze(['array']);
+/** Structural declarations with addressed properties imply an object. */
+const objectTypes: readonly SchemaTypeName[] = Object.freeze(['object']);
+
+/**
+ * Extract a declaration's structural type without traversing descendants.
+ * @param schema - Boolean schema or one authored declaration.
+ * @returns Container types implied by its own keywords, if any.
+ */
+export function inferStructureTypes(
+  schema: BlueprintSchema,
+): readonly SchemaTypeName[] | undefined {
+  if (typeof schema === 'boolean') return undefined;
+  if (schema.items !== undefined || schema.prefixItems !== undefined)
+    return arrayTypes;
+  if (schema.properties !== undefined) return objectTypes;
+  return undefined;
+}
