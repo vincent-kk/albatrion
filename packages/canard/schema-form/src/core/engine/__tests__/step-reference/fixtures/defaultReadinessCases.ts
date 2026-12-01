@@ -1,4 +1,4 @@
-import type { Schema, Write } from '../types';
+import type { Schema, Settlement, Write } from '../types';
 
 /** A complete history with literal published observations in authored order. */
 interface ReadinessCase {
@@ -8,8 +8,8 @@ interface ReadinessCase {
   schema: Schema;
   /** Initial data. */
   load?: Record<string, unknown>;
-  /** Caller write that starts a non-load appearance. */
-  write?: Write;
+  /** Operation after load when the witness needs a fresh entry or reset scope. */
+  write?: Write | Extract<Settlement, { kind: 'reset' }>;
   /** Published result after the history. */
   output: Record<string, unknown>;
 }
@@ -87,6 +87,49 @@ const cyclicType = {
   controls: { active: './t === true' },
   properties: { p: { type: 'number' } },
 };
+
+/**
+ * Run a readiness witness with both authored property orders.
+ * @param title - Dependency whose ready default must win
+ * @param schema - Object form with ordered declarations to permute
+ * @param output - Result required under both orders
+ * @param load - Original data shared by the two replays
+ * @param write - Optional operation following initialization
+ * @returns One case per authored order
+ */
+function inEitherOrder(
+  title: string,
+  schema: Schema & { properties: NonNullable<Schema['properties']> },
+  output: ReadinessCase['output'],
+  load?: ReadinessCase['load'],
+  write?: ReadinessCase['write'],
+): readonly ReadinessCase[] {
+  return [
+    { title, schema, output, load, write },
+    {
+      title: title + ' in reverse property order',
+      schema: {
+        ...schema,
+        properties: Object.fromEntries(
+          Object.entries(schema.properties).reverse(),
+        ),
+      },
+      output,
+      load,
+      write,
+    },
+  ];
+}
+
+/** Container shape narrowed while its child remains eligible to fill. */
+const boxWithUnion = {
+  type: ['object', 'string'],
+  properties: { p },
+};
+/** The virtual tuple supplies the same member whose own default is selected. */
+const pair = { fields: ['a', 'b'], controls: { default: [7, 8] } };
+/** Controls that can change the proposal's read without attaching a new formula. */
+const flagDefault = { type: 'boolean', default: true };
 
 /** Default readiness histories, grouped by the source of a wait or order effect. */
 export const defaultReadinessCases: readonly (readonly ReadinessCase[])[] = [
@@ -341,4 +384,239 @@ export const defaultReadinessCases: readonly (readonly ReadinessCase[])[] = [
       output: { p: 42 },
     },
   ],
+  inEitherOrder(
+    'waits for the kinds selected at a child of a loaded object',
+    {
+      type: 'object',
+      properties: { box: boxWithUnion, t },
+      allOf: [
+        {
+          controls: { active: './t !== true' },
+          properties: {
+            box: { type: 'object', properties: { p: { type: 'number' } } },
+          },
+        },
+      ],
+    },
+    { box: { p: 'hello' }, t: true },
+    { box: { p: 'hello' } },
+  ),
+  inEitherOrder(
+    'retains a loaded child when its ancestor kind admits it again',
+    {
+      type: 'object',
+      properties: { box: boxWithUnion, t },
+      allOf: [
+        {
+          controls: { active: './t !== true' },
+          properties: { box: { type: 'string' } },
+        },
+      ],
+    },
+    { box: { p: 'hello' }, t: true },
+    { box: { p: 'hello' } },
+  ),
+  inEitherOrder(
+    'resolves ancestor liveness before filling its child',
+    {
+      type: 'object',
+      properties: {
+        box: {
+          type: 'object',
+          controls: { active: '../t !== true' },
+          properties: { p: { type: 'number', default: 7 } },
+        },
+        t,
+      },
+    },
+    { t: true },
+  ),
+  inEitherOrder(
+    'uses the selected virtual contribution against the member default',
+    {
+      type: 'object',
+      properties: { a: { type: 'number', default: 1 }, b: { type: 'number' } },
+      options: { virtual: { pair } },
+    },
+    { a: 7, b: 8 },
+  ),
+  inEitherOrder(
+    'waits for a virtual member to be hidden by another default',
+    {
+      type: 'object',
+      properties: {
+        a: { type: 'number', controls: { active: '../t !== true' } },
+        b: { type: 'number' },
+        t,
+      },
+      options: { virtual: { pair } },
+    },
+    { b: 8, t: true },
+  ),
+  inEitherOrder(
+    'takes a container default before its array item default',
+    {
+      type: 'object',
+      properties: {
+        rows: {
+          type: 'array',
+          default: [7],
+          prefixItems: [{ type: 'number', default: 3 }],
+        },
+        t,
+      },
+    },
+    { rows: [7], t: true },
+  ),
+  inEitherOrder(
+    'settles item liveness from a default outside the array',
+    {
+      type: 'object',
+      properties: {
+        rows: {
+          type: 'array',
+          prefixItems: [
+            {
+              type: 'number',
+              default: 3,
+              controls: { active: '../../t !== true' },
+            },
+          ],
+        },
+        t,
+      },
+    },
+    { t: true },
+    { rows: [] },
+  ),
+  inEitherOrder(
+    'follows the formula supplying a loaded union type selector',
+    {
+      type: 'object',
+      properties: {
+        p,
+        t,
+        flag: { type: 'boolean', controls: { derived: '../t' } },
+      },
+      allOf: [{ ...narrowing, controls: { active: './flag !== true' } }],
+    },
+    { p: 'hello', t: true, flag: true },
+    { p: 'hello' },
+  ),
+  inEitherOrder(
+    'judges appearance against the empty subtree reset scope',
+    {
+      type: 'object',
+      properties: {
+        box: { type: 'object', properties: { p, t }, allOf: [narrowing] },
+        outside: { type: 'number', default: 5 },
+      },
+    },
+    { box: { p: 'hello', t: true }, outside: 5 },
+    { box: { p: 'hello' } },
+    { kind: 'reset', path: '/box' },
+  ),
+  inEitherOrder(
+    'uses a protected formula value while selecting another default',
+    {
+      type: 'object',
+      properties: {
+        seed: flagDefault,
+        n: {
+          type: 'number',
+          default: 8,
+          controls: { derived: '../seed ? 9 : 0' },
+        },
+        other: { type: 'number', default: 1 },
+      },
+      allOf: [
+        {
+          controls: { active: './n === 3' },
+          properties: { other: { default: 7 } },
+        },
+      ],
+    },
+    { seed: true, n: 3, other: 7 },
+    { n: 3 },
+  ),
+  inEitherOrder(
+    'retains a loaded number when another default selects the union kinds',
+    {
+      type: 'object',
+      properties: { n: { type: ['number', 'boolean'], default: true }, t },
+      allOf: [
+        {
+          controls: { active: './t !== true' },
+          properties: { n: { type: 'boolean' } },
+        },
+      ],
+    },
+    { n: 7, t: true },
+    { n: 7 },
+  ),
+  inEitherOrder(
+    'selects omitEmpty while preserving the accepted empty source',
+    {
+      type: 'object',
+      properties: { text: { type: 'string', default: 'fill' }, t },
+      allOf: [
+        {
+          controls: { active: './t === true' },
+          properties: { text: { options: { omitEmpty: false } } },
+        },
+      ],
+    },
+    { text: '', t: true },
+    { text: '' },
+  ),
+  inEitherOrder(
+    'waits for the nullable kinds that keep a loaded null',
+    {
+      type: 'object',
+      properties: { n: { type: ['number', 'null'], default: 7 }, t },
+      allOf: [
+        {
+          controls: { active: './t !== true' },
+          properties: { n: { type: 'number' } },
+        },
+      ],
+    },
+    { n: null, t: true },
+    { n: null },
+  ),
+  inEitherOrder(
+    'selects trailing omission from another default',
+    {
+      type: 'object',
+      properties: {
+        rows: {
+          type: 'array',
+          prefixItems: [{ type: 'number', default: 3 }, { type: 'number' }],
+        },
+        t,
+      },
+      allOf: [
+        {
+          controls: { active: './t === true' },
+          properties: { rows: { options: { omitTrailingEmpty: true } } },
+        },
+      ],
+    },
+    { rows: [3], t: true },
+    { rows: [undefined, undefined] },
+  ),
+  inEitherOrder(
+    'selects readOnly without imposing a value dependency',
+    {
+      type: 'object',
+      properties: { a: { type: 'number', default: 1 }, t },
+      allOf: [
+        {
+          controls: { active: './t === true' },
+          properties: { a: { controls: { readOnly: true } } },
+        },
+      ],
+    },
+    { a: 1, t: true },
+  ),
 ];

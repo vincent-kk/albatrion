@@ -95,18 +95,27 @@ export function runForm(
         ),
       );
       if ('kind' in operation && operation.kind === 'reload-output') {
-        if (!same(saved, engine.root.outputValue))
+        const expectedOutput = form.compareReloadToReference
+          ? result.readings.get('')?.output
+          : saved;
+        if (!same(expectedOutput, engine.root.outputValue))
           differences.push({
             operation: count,
             channel: 'saved output',
             path: '',
             engine: clone(engine.root.outputValue),
-            reference: saved,
+            reference: expectedOutput,
           });
         for (const [path, { node }] of after) {
           if (node.strategy !== 'terminal') continue;
-          const value = path === '' ? saved : getValue(saved, path);
-          if (value !== undefined && !same(node.source, value))
+          const projected = path === '' ? saved : getValue(saved, path);
+          const value = form.compareReloadToReference
+            ? result.readings.get(path)?.keptSource
+            : projected;
+          if (
+            (form.compareReloadToReference || projected !== undefined) &&
+            !same(node.source, value)
+          )
             differences.push({
               operation: count,
               channel: 'saved source',

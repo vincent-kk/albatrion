@@ -1,5 +1,6 @@
 import { vi } from 'vitest';
 
+import type { initialSources } from '../../../../__tests__/step-reference/initialSources';
 import { listFields } from '../../../../__tests__/step-reference/listFields';
 import type { solveInputLayout } from '../../../../__tests__/step-reference/settleInput/solveInputLayout';
 import type {
@@ -7,8 +8,9 @@ import type {
   State,
 } from '../../../../__tests__/step-reference/types';
 import type { writeSource } from '../../../../__tests__/step-reference/writeSource';
-import type { FirstSolveFacts } from './firstSolveFacts';
+import type { FirstSolveFacts, InitialDefaultFact } from './firstSolveFacts';
 
+type InitialSources = typeof initialSources;
 type SolveLayout = typeof solveInputLayout;
 type ReferenceWrite = typeof writeSource;
 
@@ -19,11 +21,40 @@ let observe: ObserveFirst | undefined;
 let observeInherited: ObserveFirst | undefined;
 let observeLater: ObserveFirst | undefined;
 let applyingDerived = false;
+const initialDefaults = new WeakMap<object, InitialDefaultFact[]>();
 let captured: WeakSet<object>;
 let pending: WeakMap<
   Parameters<ReferenceWrite>[0],
   FirstSolveFacts['writes'][number][]
 >;
+
+vi.mock(
+  '../../../../__tests__/step-reference/initialSources',
+  async (original) => {
+    const actual = await original<{ initialSources: InitialSources }>();
+    const record: InitialSources = (...args) => {
+      const load = actual.initialSources(...args);
+      if (!observeLater) return load;
+      const defaults: InitialDefaultFact[] = [];
+      const tracked: ReturnType<InitialSources> = {
+        ...load,
+        forReadings(readings) {
+          const policy = load.forReadings(readings);
+          return {
+            ...policy,
+            recordDefault(path, value) {
+              policy.recordDefault(path, value);
+              if (value !== undefined) defaults.push({ path, value, readings });
+            },
+          };
+        },
+      };
+      initialDefaults.set(tracked, defaults);
+      return tracked;
+    };
+    return { ...actual, initialSources: record };
+  },
+);
 
 vi.mock(
   '../../../../__tests__/step-reference/writeSource',
@@ -49,7 +80,7 @@ vi.mock(
       const first = !captured.has(input);
       const listener = first
         ? observe
-        : observeLater ?? (work.lineage.size ? observeInherited : undefined);
+        : (observeLater ?? (work.lineage.size ? observeInherited : undefined));
       captured.add(input);
       if (listener) {
         const fields = listFields(input.template, input.sources);
@@ -78,6 +109,7 @@ vi.mock(
             supplied: work.supplied,
             callerSupplied: work.callerSupplied,
             loadInitial,
+            initialDefaults: loadInitial && initialDefaults.get(loadInitial),
             lineage: work.lineage,
             counts: input.counts,
           },

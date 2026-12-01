@@ -15,7 +15,10 @@ it.each(rejectedSourceSeeds.filter((seed) => seed % 8 === 0))(
       const form = generateRejectedSourceForm(seed);
       const spies = spySettlement();
       try {
-        const result = runForm(form, spies);
+        const result = runForm(
+          { ...form, compareReloadToReference: true },
+          spies,
+        );
         const first = result.differences[0];
         expect
           .soft(result.outside, 'seed ' + seed + ' reference support')

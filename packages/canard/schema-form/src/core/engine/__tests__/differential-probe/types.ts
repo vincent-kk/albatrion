@@ -35,6 +35,8 @@ export interface ProbeForm {
   identityPaths?: readonly string[];
   /** Whether to compare live stored sources and, where they agree, the misfit lamp. */
   compareMisfit?: boolean;
+  /** Judge reload against the model when its projection allows a new fill. */
+  compareReloadToReference?: boolean;
   /** Resolver registered on the addressed live occurrence after mounting. */
   inactiveResolver?: { path: string; resolve: InactiveResolver };
   /** Supplies the imperative callback witness with an engine-only entry. */

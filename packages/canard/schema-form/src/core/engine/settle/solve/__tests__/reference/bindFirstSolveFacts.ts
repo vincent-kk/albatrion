@@ -6,11 +6,12 @@ import type {
 } from '../../../../__tests__/step-reference/types';
 import { indexReferenceDeclarations } from '../../../__tests__/fixtures/indexReferenceDeclarations';
 import type { LineageCounts, SolveInput } from '../../../types/solve';
-import type { FieldSource } from '../../../types/sourceState';
+import type { FieldSource, LoadProtection } from '../../../types/sourceState';
 import { isModelValue } from '../../../utils/readings/isModelValue';
 import { collectSuppliedPaths } from './collectSuppliedPaths';
 import type { FirstSolveFacts } from './firstSolveFacts';
 import { readInstalledPath } from './readInstalledPath';
+import { readReferenceDefaultAnchors } from './readReferenceDefaultAnchors';
 
 /**
  * Transfer operation metadata captured independently from the reference's selected result.
@@ -42,6 +43,13 @@ export const bindFirstSolveFacts = (
       )
     : [];
   const path = (pointer: string) => readInstalledPath(bound, pointer);
+  const defaults = facts.initialDefaults?.length
+    ? readReferenceDefaultAnchors(
+        facts,
+        scopes.map(({ path }) => path),
+        path,
+      )
+    : undefined;
   const bindLineage = (lineage: Lineage): LineageCounts =>
     new Map(
       [...lineage].map(([order, count]) => [
@@ -69,22 +77,28 @@ export const bindFirstSolveFacts = (
     load: scope
       ? {
           scopes: scopes.map(({ path: pointer }) => path(pointer)),
-          anchors: scopes.flatMap(({ path: pointer }) => {
-            const source = bound.get(pointer);
-            const value = scope.read(pointer);
-            if (!source || !isModelValue(value)) return [];
-            return [
-              {
-                source: {
-                  slot: source.slot,
-                  path: source.path,
-                  template: source.template,
-                  value,
-                },
-                origin: { kind: 'input' },
+          defaults: defaults?.defaults,
+          anchors: [
+            ...scopes.flatMap<LoadProtection['anchors'][number]>(
+              ({ path: pointer }) => {
+                const source = bound.get(pointer);
+                const value = scope.read(pointer);
+                if (!source || !isModelValue(value)) return [];
+                return [
+                  {
+                    source: {
+                      slot: source.slot,
+                      path: source.path,
+                      template: source.template,
+                      value,
+                    },
+                    origin: { kind: 'input' },
+                  },
+                ];
               },
-            ];
-          }),
+            ),
+            ...(defaults?.anchors ?? []),
+          ],
         }
       : undefined,
   };
