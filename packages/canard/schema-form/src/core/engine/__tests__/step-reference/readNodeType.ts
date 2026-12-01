@@ -2,7 +2,7 @@ import type { Kind, Reading } from './types';
 
 /**
  * Classify a layout independently of the accepted type intersection.
- * @param types - Types supplied by the deciding declaration or inferred layout.
+ * @param types - Types of the deciding declaration or authored kinds for the fallback row.
  * @returns Public node type, folding integer into number and separating nullability.
  */
 export function readNodeType(types: readonly Kind[]): Reading['nodeType'] {

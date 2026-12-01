@@ -2,7 +2,7 @@ import type { BlueprintNode, SchemaTypeName } from '../../../../../blueprint';
 import { foldAllowedTypes } from '../../../../../utils/nodeIdentity/foldAllowedTypes';
 
 /**
- * Combine authored candidate rows when selection supplies no row of its own.
+ * Combine the address's authored kinds when selection supplies no kind.
  * @param anchor - Canonical template retaining the occurrence's storage address.
  * @param templates - Authored layouts that can reach this address.
  * @returns The original row for one kind, or a union across distinct kinds.
