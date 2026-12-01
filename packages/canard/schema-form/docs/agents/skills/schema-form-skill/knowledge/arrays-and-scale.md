@@ -28,7 +28,7 @@ Where the filters apply — and where they never do:
 
 Rules of thumb:
 
-- Leading/middle empty items are never removed — indices must stay aligned with error `dataPath`s and validation params. A branch array emits an item with no output as `null` (object items `{}`, array items `[]`), whether or not `omitTrailingEmpty` is on, because JSON has no `undefined` array slot; a terminal array emits its items as given.
+- Leading/middle empty items are never removed — indices must stay aligned with error `dataPath`s and validation params. A branch array emits an item with no output as `null` (object items `{}`, array items `[]`), whether or not `omitTrailingEmpty` is on, because JSON has no `undefined` array slot.
 - In a branch array, an empty non-nullable scalar item reads `undefined`. If it holds `null`, it has no misfit. The output keeps a `null` placeholder and validation can report a type error at that position if it survives trimming.
 - When a non-nullable scalar item has an applicable default, `push(null)`, `insert(index, null)`, a new `null` position in a whole-array write, and a loaded or reset `null` all take the default. An item cleared while active remains empty while it stays active. It can take the default again on re-entry after a gate closes or when the saved output is loaded. See [appearance defaults](value-acceptance.md#fill-on-appearance) for the corresponding object-property rule.
 - If an inactive array position publishes `null`, writing back the same array output leaves that position's retained value available for re-entry.
@@ -41,19 +41,14 @@ Rules of thumb:
 
 ## Terminal vs Branch Strategy
 
-An array is a branch by default, whatever its item type. `options.terminal` (not in standard JSON Schema) overrides that; without it, a `presentation.FieldInput` component on the array schema makes it a terminal.
+An array uses the branch strategy by default, whatever its item type. An inline `presentation.FieldInput` component selects terminal strategy. An explicit `options.terminal` overrides either choice.
 
-| Strategy | Applies when                                                       | Trade-off                                                 |
-| -------- | ------------------------------------------------------------------ | --------------------------------------------------------- |
-| Branch   | Default, or `options.terminal: false`                              | Per-item node tree — per-item state, validation, controls |
-| Terminal | `options.terminal: true`, or a `presentation.FieldInput` component | One input owns the whole array value; no per-item nodes   |
+A terminal array reads the whole value according to the array field's selected types. It has no item fields, so item schemas can affect validation but do not govern per-item acceptance. A branch array reads each item separately and passes the composed `value` to its input. A multi-select or checkbox group selected through an input definition can render that branch as one widget. An unread scalar item is an empty position in the composed value and publishes `null` when the position survives output trimming.
 
 ```typescript
 { type: 'array', items: { type: 'string' }, options: { terminal: true } }
 // one input owns the whole array — no per-item node tree or per-item state
 ```
-
-A terminal object or array is a contract: the FieldInput owns the whole subtree value — see Terminal vs Branch Strategy above.
 
 ## Tuples
 
