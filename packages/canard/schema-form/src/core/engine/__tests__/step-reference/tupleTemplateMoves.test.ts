@@ -68,7 +68,7 @@ it.each(tupleTemplateMoves)(
     const snapshot = origins.map((from) =>
       from === undefined ? '80' : tupleMoveData.initial[from],
     );
-    expect(edited.state.loadSnapshot).toEqual(snapshot);
+    expect(edited.state.loadSnapshot).toEqual(tupleMoveData.initial);
     let current = edited;
     for (const [index, instance] of oldInstances.slice(0, 2).entries()) {
       if (instance === undefined)

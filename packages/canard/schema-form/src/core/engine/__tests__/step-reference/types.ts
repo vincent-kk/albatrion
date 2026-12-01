@@ -310,8 +310,10 @@ export interface State {
   failedReadings?: Map<string, Reading>;
   /** Context used by this commit's gates and rules. */
   context: FormContext;
-  /** Raw load input with data entries aligned to the current array slots. */
+  /** Original input of the latest whole-form load. */
   loadSnapshot: Value;
+  /** Original entries of edited array positions, indexed by typed storage address. */
+  arrayOrigins?: ReadonlyMap<string, readonly Value[]>;
   /** Form-wide automatic write default, inherited by later operations. */
   disableAutomaticWrites?: boolean;
 }

@@ -1,23 +1,27 @@
 import { hasOwnProperty } from '@winglet/common-utils/lib';
 
 import { isRecord } from './isRecord';
-import type { Field, Value } from './types';
+import { readOriginAddress } from './readOriginAddress';
+import type { Field, State, Value } from './types';
 
 /**
- * Read the data for a reset in the snapshot's current layout.
+ * Read a field's original data, following edited positions at each array boundary.
  * @param target - The existing field occurrence selected by the caller.
  * @param snapshot - Raw input of the latest load.
- * @returns Snapshot value at the target, including missing input.
+ * @param origins - Original entries in changed array layouts.
+ * @returns Original value of the target, including absence.
  */
-export function readResetValue(target: Field, snapshot: Value): Value {
-  let value = snapshot;
-  for (const name of target.address) {
-    if (
-      (!isRecord(value) && !Array.isArray(value)) ||
-      !hasOwnProperty(value, name)
-    )
-      return undefined;
-    value = Reflect.get(value, name);
+export function readResetValue(
+  target: Field,
+  snapshot: Value,
+  origins: State['arrayOrigins'],
+): Value {
+  const { parent, name, itemIndex } = target;
+  if (!parent) return snapshot;
+  const value = readResetValue(parent, snapshot, origins);
+  if (itemIndex !== undefined) {
+    const items = origins?.get(readOriginAddress(parent)) ?? value;
+    return Array.isArray(items) ? items[itemIndex] : undefined;
   }
-  return value;
+  return isRecord(value) && hasOwnProperty(value, name) ? value[name] : undefined;
 }

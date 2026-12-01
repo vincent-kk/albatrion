@@ -34,7 +34,7 @@ it.each([false, true])(
     });
     expect(root.outputValue).toEqual(['x']);
     expect(reference.readings.get('')?.output).toEqual(['x']);
-    expect(reference.state.loadSnapshot).toEqual(['x']);
+    expect(reference.state.loadSnapshot).toEqual([]);
 
     expect(root.insert(1, '6')).toBe(2);
     reference = step(schema, reference.state, {
@@ -45,6 +45,6 @@ it.each([false, true])(
     });
     expect(root.outputValue).toEqual(['x', 6]);
     expect(reference.readings.get('')?.output).toEqual(['x', 6]);
-    expect(reference.state.loadSnapshot).toEqual(['x', '6']);
+    expect(reference.state.loadSnapshot).toEqual([]);
   },
 );

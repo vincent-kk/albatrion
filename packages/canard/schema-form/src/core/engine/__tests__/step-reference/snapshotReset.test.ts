@@ -42,7 +42,7 @@ it('resets only the addressed subtree as a load and lets outside reactions write
   });
 });
 
-it('keeps snapshot entries with moved items and leaves whole-write growth empty', () => {
+it('keeps moved item originals and restores the loaded membership of containers', () => {
   const schema = {
     properties: { list: { items: { type: 'string' } }, other: {} },
   };
@@ -55,19 +55,19 @@ it('keeps snapshot entries with moved items and leaves whole-write growth empty'
     { path: '/other', value: 'edited' },
   );
   expect(changed.state.loadSnapshot).toEqual({
-    list: ['b', 'c', undefined],
+    list: ['a', 'b'],
     other: 'initial',
   });
   const item = step(schema, changed.state, { kind: 'reset', path: '/list/1' });
   expect(item.readings.get('/list')?.output).toEqual(['x', 'c', 'z']);
   const subtree = step(schema, item.state, { kind: 'reset', path: '/list' });
   expect(subtree.readings.get('')?.output).toEqual({
-    list: ['b', 'c', null],
+    list: ['a', 'b'],
     other: 'edited',
   });
   const form = step(schema, subtree.state, { kind: 'reset', path: '' });
   expect(form.readings.get('')?.output).toEqual({
-    list: ['b', 'c', null],
+    list: ['a', 'b'],
     other: 'initial',
   });
 });

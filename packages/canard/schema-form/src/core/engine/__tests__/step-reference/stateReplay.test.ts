@@ -21,6 +21,7 @@ function wholeState(schema: Schema, switches: Switches, state: State) {
       ? { requested: state.context, committed: state.committedCallbacks?.context }
       : state.context,
     load: state.loadSnapshot,
+    arrayOrigins: state.arrayOrigins,
     sources: state.sources,
     memory: { ...state.memory, failedReadings: state.failedReadings },
     commit: state.committed,

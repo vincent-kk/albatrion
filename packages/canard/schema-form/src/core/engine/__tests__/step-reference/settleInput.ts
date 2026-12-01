@@ -23,24 +23,25 @@ import { pointer } from './pointer';
 import { project } from './project';
 import { pruneCapacity } from './pruneCapacity';
 import { reactionCharge } from './reactionCharge';
+import { readOriginAddress } from './readOriginAddress';
 import { readResetValue } from './readResetValue';
 import { retire } from './retire';
 import { same } from './same';
 import { selectedContainer } from './selectedContainer';
 import type { SettlementWork } from './settleInput/SettlementWork';
+import { alignArrayOrigins } from './settleInput/alignArrayOrigins';
 import { applyInputWrites } from './settleInput/applyInputWrites';
 import { chooseNextDefault } from './settleInput/chooseNextDefault';
 import { clearLineages } from './settleInput/clearLineages';
 import { copyWriteInput } from './settleInput/copyWriteInput';
 import { createFailureTracker } from './settleInput/createFailureTracker';
-import { editLoadSnapshot } from './settleInput/editLoadSnapshot';
 import { expandVirtualWrite } from './settleInput/expandVirtualWrite';
 import { finishInteractionCommit } from './settleInput/finishInteractionCommit';
 import { hasTerminalAncestor } from './settleInput/hasTerminalAncestor';
-import { readAlignedSnapshot } from './settleInput/readAlignedSnapshot';
 import { readCommittedCallbacks } from './settleInput/readCommittedCallbacks';
 import { readDepartureSettings } from './settleInput/readDepartureSettings';
 import { refreshSources } from './settleInput/refreshSources';
+import { resizeArrayOrigins } from './settleInput/resizeArrayOrigins';
 import { solveInputLayout } from './settleInput/solveInputLayout';
 import { terminalArrayValue } from './settleInput/terminalArrayValue';
 import type { TraceListener } from './traceTypes';
@@ -126,9 +127,10 @@ export function settleInput(
         ? formContext(operation.context)
         : (previous?.context ?? {});
   const baseline = isLoad ? undefined : previous;
-  let loadSnapshot = isLoad
+  const loadSnapshot = isLoad
     ? copyWriteInput(operation.value, template)
     : baseline?.loadSnapshot;
+  const arrayOrigins = new Map(baseline?.arrayOrigins);
   const resetTargets =
     resetPath === undefined
       ? undefined
@@ -186,8 +188,17 @@ export function settleInput(
       path,
       baseline?.committed.get(path),
     );
-    return { path, value: target && readResetValue(target, loadSnapshot) };
+    return {
+      path,
+      value: target && readResetValue(target, loadSnapshot, arrayOrigins),
+      originAddress: target && readOriginAddress(target),
+    };
   });
+  for (const { originAddress } of resetWrites ?? []) {
+    if (originAddress === undefined) continue;
+    for (const address of arrayOrigins.keys())
+      if (atOrBelow(originAddress, address)) arrayOrigins.delete(address);
+  }
   const loadWrites = isLoad ? [{ path: '', value: loadSnapshot }] : undefined;
   const initialWrites = loadWrites ?? resetWrites;
   const loadInitial = initialWrites && initialSources(template, initialWrites);
@@ -341,8 +352,15 @@ export function settleInput(
       );
       isEffective = previousCount !== undefined;
       if (previousCount !== undefined) {
-        loadSnapshot = editLoadSnapshot(
-          template, loadSnapshot, array, edit, previousCount,
+        const positions: (number | undefined)[] = Array.from(
+          { length: previousCount },
+          (_, index) => index,
+        );
+        if (edit.kind === 'remove') positions.splice(edit.index, 1);
+        else positions.splice(edit.kind === 'push' ? previousCount : edit.index, 0, undefined);
+        alignArrayOrigins(
+          arrayOrigins, loadSnapshot, array, positions,
+          edit.kind === 'remove' ? undefined : edit.value,
         );
         snapshotCounts.set(array.slot.id, array.slot.itemCount ?? 0);
       }
@@ -373,13 +391,9 @@ export function settleInput(
       departureSettings: baseline?.departureSettings,
       failedReadings: first.projection.readings,
       context,
-      loadSnapshot: readAlignedSnapshot(
-        template,
-        loadSnapshot,
-        snapshotCounts,
-        callerSources,
-        first.projection.readings,
-        loadInitial !== undefined,
+      loadSnapshot,
+      arrayOrigins: loadInitial ? arrayOrigins : resizeArrayOrigins(
+        template, loadSnapshot, arrayOrigins, snapshotCounts, callerSources, first.projection.readings,
       ),
       disableAutomaticWrites,
     };
@@ -403,13 +417,9 @@ export function settleInput(
     ),
     departureSettings: readDepartureSettings(work.fields, first.projection),
     context,
-    loadSnapshot: readAlignedSnapshot(
-      template,
-      loadSnapshot,
-      snapshotCounts,
-      sources,
-      first.projection.readings,
-      loadInitial !== undefined,
+    loadSnapshot,
+    arrayOrigins: loadInitial ? arrayOrigins : resizeArrayOrigins(
+      template, loadSnapshot, arrayOrigins, snapshotCounts, sources, first.projection.readings,
     ),
     disableAutomaticWrites,
   });
@@ -555,13 +565,9 @@ export function settleInput(
     ),
     departureSettings: readDepartureSettings(work.fields, last.projection),
     context,
-    loadSnapshot: readAlignedSnapshot(
-      template,
-      loadSnapshot,
-      snapshotCounts,
-      sources,
-      committed,
-      loadInitial !== undefined,
+    loadSnapshot,
+    arrayOrigins: loadInitial ? arrayOrigins : resizeArrayOrigins(
+      template, loadSnapshot, arrayOrigins, snapshotCounts, sources, committed,
     ),
     disableAutomaticWrites,
   };
