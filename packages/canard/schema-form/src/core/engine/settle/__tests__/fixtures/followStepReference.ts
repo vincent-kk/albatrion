@@ -62,9 +62,10 @@ export function followStepReference(
   let outside: string | undefined;
   const spy = vi
     .spyOn(entry, 'operation')
-    .mockImplementation((state, input, services) => {
+    .mockImplementation((...args) => {
+      const [state, input] = args;
       const operation = referenceOperationOf(input, state);
-      const outcome = run(state, input, services);
+      const outcome = run(...args);
       if (
         outside !== undefined ||
         operation === undefined ||
