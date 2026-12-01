@@ -1365,15 +1365,15 @@ exports[`whole and merge writes that repeat or change values of a host or the ro
 exports[`whole and merge writes that repeat or change values of a host or the root > writes an array of objects of the same length with one nested change and a hole 1`] = `
 {
   "digest": {
-    "length": 6442,
-    "sha256": "1a641164aed368ed0070f9f75c8cfabf5b0249516afaf7cb4aae15f32a6fab4c",
+    "length": 6431,
+    "sha256": "c4280bd8ca6d9a4fa8404bb162a7b082db0d3bf4e5a9c1f2ab03ff324fba27d1",
   },
   "probes": {
     "counts": {
       "history": 3,
       "reference": 2,
     },
-    "final": "{"result":"[undefined]","delivered":[{"path":"","event":{"type":8196,"payload":{"4":{"previous":{"value":[{"v":0,"w":"0"},{"v":10,"w":"1"},{"v":2,"w":"2"},{"v":… (2644 characters)",
+    "final": "{"result":"[undefined]","delivered":[{"path":"","event":{"type":8196,"payload":{"4":{"previous":{"value":[{"v":0,"w":"0"},{"v":10,"w":"1"},{"v":2,"w":"2"},{"v":… (2633 characters)",
     "first": {
       "reference": "{"compared":4,"outside":"[undefined]"}",
     },
