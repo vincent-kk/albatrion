@@ -11,6 +11,7 @@ import {
   dispatchRemove,
   dispatchSetValue,
 } from '../../write';
+import { readMountedLoadOriginal } from '../publish/utils/readings/readMountedLoadOriginal';
 import { getDispatchNode } from './fixtures/getDispatchNode';
 import { hasRetainedSlotOwnSource } from './fixtures/readRetainedSlotSource';
 import { readRetainedSlotSource } from './fixtures/readRetainedSlotSource';
@@ -88,12 +89,12 @@ describe('tuple source-slot candidate ownership', () => {
           : [{}],
       );
       expect(list.__outputValue__).toEqual(list.__value__);
-      expect(root.runtime.loadSnapshot).toMatchObject({
-        list:
-          operation === 'insert'
-            ? [{}, { v: value }, { v: value }]
-            : [{ v: value }],
-      });
+      const originals =
+        operation === 'insert' ? [{}, { v: value }, { v: value }] : [{ v: value }];
+      for (const [index, originalValue] of originals.entries())
+        expect(
+          readMountedLoadOriginal(getDispatchNode(list, String(index))),
+        ).toEqual(originalValue);
     },
   );
 

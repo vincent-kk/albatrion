@@ -8,6 +8,7 @@ import {
   dispatchRemove,
   dispatchSetValue,
 } from '../../write';
+import { readMountedLoadOriginal } from '../publish/utils/readings/readMountedLoadOriginal';
 import { getDispatchNode } from './fixtures/getDispatchNode';
 import { readRetainedSlotSource } from './fixtures/readRetainedSlotSource';
 
@@ -65,11 +66,11 @@ it.each(['insert', 'remove'] as const)(
     dispatchSetValue(getDispatchNode(root, 'kind'), 'string');
     expect(getDispatchNode(list, '' + destination, '0', 'v').source).toBeUndefined();
     expect(readRetainedSlotSource(root, path, 'string')).toBeUndefined();
-    expect(runtime.loadSnapshot).toEqual(
-      operation === 'insert'
-        ? { kind: 'string', list: [[], [{ v: 'live' }]] }
-        : { kind: 'string', list: [[{ v: 'live' }]] },
-    );
+    expect(
+      readMountedLoadOriginal(getDispatchNode(list, String(destination))),
+    ).toEqual([{ v: 'live' }]);
+    if (operation === 'insert')
+      expect(readMountedLoadOriginal(getDispatchNode(list, '0'))).toEqual([]);
   },
 );
 
