@@ -1,10 +1,6 @@
 import { FieldNodeEventType } from '../constants/FieldNodeEventType';
-import {
-  DISABLED_BIT_SHIFT,
-  READ_ONLY_BIT_SHIFT,
-  VISIBLE_BIT_SHIFT,
-} from '../constants/controlledPropertyShift';
 import type { FieldNodeRecord } from '../types/record';
+import { readControlledPropertyBits } from './readControlledPropertyBits';
 import { recordFieldNodeRevealBaseline } from './recordFieldNodeRevealBaseline';
 
 /** Field decisions that contribute to one committed event kind. */
@@ -60,10 +56,7 @@ export const captureFieldNodeChange = <
         break;
       case FieldNodeEventType.UpdateControlledProperties:
         node.__deliveryPreviousComputedBits__ =
-          +node.isActive |
-          (+node.isVisible << VISIBLE_BIT_SHIFT) |
-          (+node.isReadOnly << READ_ONLY_BIT_SHIFT) |
-          (+node.isDisabled << DISABLED_BIT_SHIFT);
+          readControlledPropertyBits(node);
         break;
       case FieldNodeEventType.UpdateJsonSchema:
         node.__deliveryPreviousSchema__ = node.__schema__;

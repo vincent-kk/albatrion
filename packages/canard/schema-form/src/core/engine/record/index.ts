@@ -18,11 +18,7 @@ export { advanceFieldNodeRevision } from './utils/advanceFieldNodeRevision';
 export { canOmitFieldNodePayload } from './utils/canOmitFieldNodePayload';
 export { FieldNodeEventType } from './constants/FieldNodeEventType';
 export { FieldNodeRequestType } from './constants/FieldNodeRequestType';
-export {
-  DISABLED_BIT_SHIFT,
-  READ_ONLY_BIT_SHIFT,
-  VISIBLE_BIT_SHIFT,
-} from './constants/controlledPropertyShift';
+export { readControlledPropertyBits } from './utils/readControlledPropertyBits';
 export { markFieldNodeEvent } from './utils/markFieldNodeEvent';
 export { indexFieldNodeWarning } from './utils/indexFieldNodeWarning';
 export { updateFieldNodeNameAndPath } from './utils/updateFieldNodeNameAndPath';
@@ -33,6 +29,7 @@ export { publishGlobalStateDeltas } from './utils/publishGlobalStateDeltas';
 export { queueNonSettleEvent } from './utils/queueNonSettleEvent';
 
 export { captureFieldNodeChange } from './utils/captureFieldNodeChange';
+export { captureControlledPropertyBaseline } from './utils/captureControlledPropertyBaseline';
 export { clearFieldNodeChanges } from './utils/clearFieldNodeChanges';
 
 export { recordFieldNodeRevealBaseline } from './utils/recordFieldNodeRevealBaseline';

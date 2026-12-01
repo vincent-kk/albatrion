@@ -1,14 +1,12 @@
 import {
-  DISABLED_BIT_SHIFT,
   FieldNodeEventType,
-  READ_ONLY_BIT_SHIFT,
-  VISIBLE_BIT_SHIFT,
+  readControlledPropertyBits,
 } from '../../../../record';
 import type { FieldNodeRecord } from '../../../../record';
 
 /**
- * Decide the controlled properties event of one record: its liveness or one of the three presentation
- * flags differs between the edge's endpoints, or a value it watches changed.
+ * Queue the controlled properties event if the computed flags (including misfit)
+ * or watched values differ between the edge's endpoints.
  * @param node - Live record already delivered once
  * @param mark - Records the event without a payload
  * @param isWatchChanged - Whether the record's watched values differ from the ones last delivered
@@ -24,10 +22,7 @@ export function queueControlledPropertiesEvent<
     isWatchChanged ||
     (node.__deliveryChanges__ & FieldNodeEventType.UpdateControlledProperties &&
       node.__deliveryPreviousComputedBits__ !==
-        (+node.isActive |
-          (+node.isVisible << VISIBLE_BIT_SHIFT) |
-          (+node.isReadOnly << READ_ONLY_BIT_SHIFT) |
-          (+node.isDisabled << DISABLED_BIT_SHIFT)))
+        readControlledPropertyBits(node))
   )
     mark(node, FieldNodeEventType.UpdateControlledProperties);
 }

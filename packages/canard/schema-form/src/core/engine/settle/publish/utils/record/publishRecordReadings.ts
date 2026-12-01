@@ -1,6 +1,7 @@
 import { joinPointer } from '@/schema-form/helpers/jsonPointer';
 
 import {
+  captureControlledPropertyBaseline,
   captureFieldNodeChange,
   updateFieldNodeNameAndPath,
 } from '../../../../record';
@@ -136,6 +137,10 @@ export function publishRecordReadings<Self extends FieldNodeRecord<Self>>(
       const previous = node.path;
       updateFieldNodeNameAndPath(node, name, parent);
       if (node.path !== previous) {
+        captureControlledPropertyBaseline(
+          node,
+          node.runtime.misfitPaths.has(previous),
+        );
         node.runtime.misfitPaths.delete(previous);
         context.pathChanges.push({ node, previous, current: node.path });
       }

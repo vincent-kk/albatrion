@@ -9,7 +9,10 @@ import {
 
 import { FormWarningCode } from '../../../../../../errors';
 import type { FieldNodeRecord, MisfitRecord } from '../../../../record';
-import { indexFieldNodeWarning } from '../../../../record';
+import {
+  captureControlledPropertyBaseline,
+  indexFieldNodeWarning,
+} from '../../../../record';
 import { PathKeyedMap } from '../../../../utils/pathIndex/PathKeyedMap';
 import type { Publication } from '../../../../record';
 import { collectMisfitCandidates } from '../warnings/collectMisfitCandidates';
@@ -53,7 +56,12 @@ export function publishMisfitReadings<Self extends FieldNodeRecord<Self>>(
     const wasWritten = writtenPaths?.has(node.path) === true;
     const misfit = reading.isMisfit === true;
     const isReloaded = isInPublishedLoad(context, node.path);
-    const wasOn = !isReloaded && runtime.misfitPaths.has(node.path);
+    const wasMisfit = runtime.misfitPaths.has(node.path);
+    const wasOn = !isReloaded && wasMisfit;
+    if (node.__isDeliveryInitialized__ && misfit !== wasMisfit) {
+      captureControlledPropertyBaseline(node, wasMisfit);
+      context.changedNodes.add(node);
+    }
     if (misfit) runtime.misfitPaths.add(node.path);
     else runtime.misfitPaths.delete(node.path);
     if (
