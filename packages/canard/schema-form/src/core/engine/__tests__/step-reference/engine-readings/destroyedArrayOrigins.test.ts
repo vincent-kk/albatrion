@@ -62,6 +62,7 @@ it('resets the same recreated items independently of prior array edits', () => {
         const path = '/box/list/' + index;
         field(root, path).resetSubtree();
         expectResetScope(root, freshItems, path);
+        expect(field(root, path).value).toBeUndefined();
         return field(root, path).outputValue;
       });
       field(root, '/box/list').resetSubtree();
@@ -152,6 +153,7 @@ it('keeps only the inserted originals inside an item replacing a removed item', 
     field(root, innerPath + '/0').resetSubtree();
     expectResetScope(root, fresh, innerPath + '/0');
     field(root, innerPath + '/1').resetSubtree();
+    expect(field(root, innerPath + '/1').value).toBeUndefined();
     expect(field(root, innerPath + '/1').outputValue).toBeNull();
     field(root, innerPath).resetSubtree();
     expectResetScope(root, fresh, innerPath);

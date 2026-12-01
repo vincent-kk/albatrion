@@ -271,64 +271,75 @@ it('treats implied properties as an object declaration', () => {
   });
 });
 
-it('retains a terminal row and its value when a later object supplies a child', () => {
-  const value = { x: 3 };
-  const { schema, path } = formAt('property', {
-    declarations: [objectOrString, object],
-    value,
-    kinds: [],
-  });
-  for (const startsInBoth of [false, true]) {
-    const input = { a: true, b: startsInBoth, v: value };
-    const root = buildFieldNodeTree({ jsonSchema: schema });
-    mountFieldNode(root, input);
-    let reference = play(schema, input);
-    const field = root.find(path);
-    if (!field) throw new Error('Expected the shared property');
-    const operations = startsInBoth
-      ? []
-      : [
-          { path: '/b', value: true },
-          { path: '/a', value: false },
-          { path: '/a', value: true },
-        ];
-    for (let index = 0; index <= operations.length; index++) {
-      const operation = operations[index - 1];
-      if (operation) {
-        root.find(operation.path)?.setValue(operation.value);
-        reference = step(schema, reference.state, operation);
+it.each(positions)(
+  'preserves the whole terminal value until its node type changes at the %s position',
+  (position) => {
+    const value = { x: 3 };
+    const { schema, path } = formAt(position, {
+      declarations: [objectOrString, object],
+      value,
+      kinds: [],
+    });
+    for (const startsInBoth of [false, true]) {
+      const isProperty = position === 'property';
+      const input = { a: true, b: startsInBoth, v: isProperty ? value : [value] };
+      const root = buildFieldNodeTree({ jsonSchema: schema });
+      mountFieldNode(root, input);
+      let reference = play(schema, input);
+      let held = root.find(path);
+      let instance = reference.readings.get(path)?.instance;
+      const operations = startsInBoth
+        ? []
+        : [
+            { path: '/b', value: true },
+            { path: '/a', value: false },
+            { path: '/a', value: true },
+          ];
+      for (let index = 0; index <= operations.length; index++) {
+        const operation = operations[index - 1];
+        if (operation) {
+          root.find(operation.path)?.setValue(operation.value);
+          reference = step(schema, reference.state, operation);
+        }
+        const a = index !== 2;
+        const b = startsInBoth || index !== 0;
+        const types = b ? ['object'] : ['object', 'string'];
+        const expectedValue = index < 2 ? value : a ? undefined : {};
+        const expectedOutput = index < 2 ? value : isProperty ? undefined : {};
+        const reading = reference.readings.get(path);
+        expect(reading).toMatchObject({
+          nodeType: a ? 'union' : 'object',
+          types,
+          value: expectedValue,
+          output: expectedOutput,
+        });
+        expect(reading?.hasTypeConflict).toBeUndefined();
+        const field = root.find(path);
+        if (!field) throw new Error('Expected the field at ' + path);
+        expect(field === held).toBe(index < 2);
+        expect(reading?.instance === instance).toBe(index < 2);
+        held = field;
+        instance = reading?.instance;
+        expect(field.type).toBe(reading?.nodeType);
+        expect(field.strategy).toBe(a ? 'terminal' : 'branch');
+        const hint = field.jsonSchema;
+        if (typeof hint !== 'object') throw new Error('Expected a schema hint');
+        expect(typeof hint.type === 'string' ? [hint.type] : hint.type).toEqual(
+          reading?.types,
+        );
+        expect(field.children?.map(({ name }) => name) ?? []).toEqual(
+          a ? [] : ['x'],
+        );
+        if (a) expect(root.find(path + '/x')).toBeNull();
+        else expect(root.find(path + '/x')?.value).toBeUndefined();
+        expect(reference.readings.get(path + '/x')?.isLive ?? false).toBe(!a);
+        expect(field.value).toEqual(reading?.value);
+        expect(field.outputValue).toEqual(expectedOutput);
+        expect(root.outputValue).toEqual(reference.readings.get('')?.output);
       }
-      const a = index !== 2;
-      const b = startsInBoth || index !== 0;
-      const types = b ? ['object'] : ['object', 'string'];
-      const reading = reference.readings.get(path);
-      expect(reading).toMatchObject({
-        nodeType: a ? 'union' : 'object',
-        types,
-        value,
-        output: value,
-      });
-      expect(reading?.hasTypeConflict).toBeUndefined();
-      expect(root.find(path)).toBe(field);
-      expect(field.type).toBe(reading?.nodeType);
-      expect(field.strategy).toBe(a ? 'terminal' : 'branch');
-      const hint = field.jsonSchema;
-      if (typeof hint !== 'object') throw new Error('Expected a schema hint');
-      expect(typeof hint.type === 'string' ? [hint.type] : hint.type).toEqual(
-        reading?.types,
-      );
-      expect(field.children?.map(({ name }) => name) ?? []).toEqual(
-        a ? [] : ['x'],
-      );
-      if (a) expect(root.find(path + '/x')).toBeNull();
-      else expect(root.find(path + '/x')?.value).toBe(3);
-      expect(reference.readings.get(path + '/x')?.isLive ?? false).toBe(!a);
-      expect(field.value).toEqual(reading?.value);
-      expect(root.outputValue).toEqual({ a, b, v: value });
-      expect(root.outputValue).toEqual(reference.readings.get('')?.output);
     }
-  }
-});
+  },
+);
 
 it('uses the first typed declaration when the base supplies only a title', () => {
   compareHistory({
