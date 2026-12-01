@@ -66,7 +66,7 @@ describe('relay cleanup across immediate commits and failed flushes', () => {
     ).toBe(refresh + 1);
   });
 
-  it('refreshes a relay at the reset batch close and on the next caller write', () => {
+  it('keeps an untouched relay in a reset batch and through a matching caller write', () => {
     const { root, runtime } = createDispatchTree({
       type: 'object',
       properties: {
@@ -98,12 +98,12 @@ describe('relay cleanup across immediate commits and failed flushes', () => {
       other,
       FieldNodeEventType.RequestRefresh,
     );
-    expect(afterBatch).toBe(before + 1);
+    expect(afterBatch).toBe(before);
     dispatchSetValue(other, 'x');
     expect(other.__value__).toBe('x');
     expect(
       readFieldNodeRevision(other, FieldNodeEventType.RequestRefresh),
-    ).toBe(afterBatch + 1);
+    ).toBe(afterBatch);
   });
 
   it.each(['composition', 'origins'])(

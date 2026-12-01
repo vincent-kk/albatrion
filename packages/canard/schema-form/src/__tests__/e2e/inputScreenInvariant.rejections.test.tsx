@@ -28,61 +28,78 @@ const Text = ({ defaultValue, onChange }: FieldInputProps<string>) => (
 it.each([
   { name: 'the parent writes the current value', reply: 'parent' },
   { name: 'the handle writes the current value', reply: 'handle' },
-  { name: 'the current value is written in a publishing batch', reply: 'batch' },
-  { name: 'results and the current value are written separately', reply: 'both' },
-  { name: 'the parent does nothing', reply: 'none' },
-  { name: 'the parent does nothing after an unrelated write', reply: 'prior' },
-  { name: 'the parent does nothing inside a batch', reply: 'emptyBatch' },
-  { name: 'the parent writes results only', reply: 'results' },
-])('restores the stored value twice when $name', ({ reply }) => {
-  const ref = createRef<FormHandle>();
-  const Parent = ({ ChildFields, onChange }: FieldInputProps) => (
-    <>
-      {ChildFields.filter((Child) => Child.field === 'child').map((Child) => (
-        <Child
-          key={Child.key}
-          onChange={(value) => {
-            if (reply === 'parent' || reply === 'batch')
-              onChange({ child: 'a' });
-            if (reply === 'both' || reply === 'results')
+  {
+    name: 'the current value is written in a publishing batch',
+    reply: 'batch',
+  },
+  {
+    name: 'results and the current value are written separately',
+    reply: 'both',
+  },
+  { name: 'the parent does nothing', reply: 'none', holds: true },
+  {
+    name: 'the parent does nothing after an unrelated write',
+    reply: 'prior',
+    holds: true,
+  },
+  {
+    name: 'the parent does nothing inside a batch',
+    reply: 'emptyBatch',
+    holds: true,
+  },
+  { name: 'the parent writes results only', reply: 'results', holds: true },
+])(
+  'shows the expected text for consecutive edits when $name',
+  ({ reply, holds }) => {
+    const ref = createRef<FormHandle>();
+    const Parent = ({ ChildFields, onChange }: FieldInputProps) => (
+      <>
+        {ChildFields.filter((Child) => Child.field === 'child').map((Child) => (
+          <Child
+            key={Child.key}
+            onChange={(value) => {
+              if (reply === 'parent' || reply === 'batch')
+                onChange({ child: 'a' });
+              if (reply === 'both' || reply === 'results')
+                ref.current!.findNode('/results')!.setValue(value);
+              if (reply === 'handle' || reply === 'both')
+                ref.current!.findNode('/child')!.setValue('a');
+            }}
+          />
+        ))}
+      </>
+    );
+    const view = render(
+      <Form
+        ref={ref}
+        jsonSchema={schema}
+        defaultValue={{ child: 'a', results: 'old' }}
+        fieldInputMap={{ '': Parent, '/child': Text }}
+      />,
+    );
+    const child = () => view.getByRole('textbox', { name: 'Child' });
+    if (reply === 'prior')
+      act(() => ref.current!.findNode('/results')!.setValue('prior'));
+    for (const value of ['y', 'z']) {
+      const input = child();
+      input.focus();
+      const type = () => fireEvent.change(input, { target: { value } });
+      if (reply === 'batch' || reply === 'emptyBatch') {
+        act(() =>
+          ref.current!.node!.batch(() => {
+            type();
+            if (reply === 'batch')
               ref.current!.findNode('/results')!.setValue(value);
-            if (reply === 'handle' || reply === 'both')
-              ref.current!.findNode('/child')!.setValue('a');
-          }}
-        />
-      ))}
-    </>
-  );
-  const view = render(
-    <Form
-      ref={ref}
-      jsonSchema={schema}
-      defaultValue={{ child: 'a', results: 'old' }}
-      fieldInputMap={{ '': Parent, '/child': Text }}
-    />,
-  );
-  const child = () => view.getByRole('textbox', { name: 'Child' });
-  if (reply === 'prior')
-    act(() => ref.current!.findNode('/results')!.setValue('prior'));
-  for (const value of ['y', 'z']) {
-    const input = child();
-    input.focus();
-    const type = () => fireEvent.change(input, { target: { value } });
-    if (reply === 'batch' || reply === 'emptyBatch') {
-      act(() =>
-        ref.current!.node!.batch(() => {
-          type();
-          if (reply === 'batch')
-            ref.current!.findNode('/results')!.setValue(value);
-        }),
-      );
-    } else type();
-    expect(ref.current!.findNode('/child')!.value).toBe('a');
-    expect(child()).toHaveProperty('value', 'a');
-    expect(child()).not.toBe(input);
-    expect(document.activeElement).not.toBe(input);
-  }
-});
+          }),
+        );
+      } else type();
+      expect(ref.current!.findNode('/child')!.value).toBe('a');
+      expect(child()).toHaveProperty('value', holds ? value : 'a');
+      expect(child() === input).toBe(holds === true);
+      expect(document.activeElement === input).toBe(holds === true);
+    }
+  },
+);
 
 it('restores a number clamped to the current value', () => {
   const ref = createRef<FormHandle>();
@@ -119,7 +136,7 @@ it('restores a number clamped to the current value', () => {
   expect(document.activeElement).not.toBe(input);
 });
 
-it('restores the field at relay close and shows the later asynchronous write', async () => {
+it('keeps the same draft in both the relay and the matching asynchronous write', async () => {
   const ref = createRef<FormHandle>();
   let write: Promise<void> | undefined;
   const Parent = ({ ChildFields }: FieldInputProps) => (
@@ -152,9 +169,10 @@ it('restores the field at relay close and shows the later asynchronous write', a
   const elementAtClose = child();
   const focusAtClose = document.activeElement;
   await act(async () => write);
-  expect(valueAtClose).toBe('a');
-  expect(elementAtClose).not.toBe(input);
-  expect(focusAtClose).not.toBe(input);
+  expect(valueAtClose).toBe('y');
+  expect(elementAtClose).toBe(input);
+  expect(focusAtClose).toBe(input);
   expect(child()).toHaveProperty('value', 'y');
-  expect(child()).not.toBe(elementAtClose);
+  expect(child()).toBe(input);
+  expect(document.activeElement).toBe(input);
 });

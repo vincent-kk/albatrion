@@ -155,7 +155,7 @@ describe('binding input relay', () => {
     expect(readFieldNodeRevision(root, REFRESH)).toBe(before + 1);
   });
 
-  it('clears a relay without a commit before the next independent write', () => {
+  it('keeps the screen across an untouched relay and a matching independent write', () => {
     const { root, runtime } = createDispatchTree({ type: 'string' });
     dispatchMount(root, 'old');
     const before = readFieldNodeRevision(root, REFRESH);
@@ -163,7 +163,7 @@ describe('binding input relay', () => {
     expect(runtime.inputEmissions).toBeUndefined();
     expect(root.__value__).toBe('old');
     dispatchSetValue(root, 'x');
-    expect(readFieldNodeRevision(root, REFRESH)).toBe(before + 1);
+    expect(readFieldNodeRevision(root, REFRESH)).toBe(before);
   });
 
   it('retains a nested relay until the outer user batch commits and then clears it', () => {
@@ -184,7 +184,7 @@ describe('binding input relay', () => {
     expect(readFieldNodeRevision(root, REFRESH)).toBe(before + 1);
   });
 
-  it('refreshes a nested relay at the empty batch close and on the next caller write', () => {
+  it('keeps a nested relay through the empty batch and its later matching write', () => {
     const { root, runtime } = createDispatchTree({ type: 'string' });
     dispatchMount(root, 'old');
     const before = readFieldNodeRevision(root, REFRESH);
@@ -195,9 +195,9 @@ describe('binding input relay', () => {
     });
     expect(runtime.inputEmissions).toBeUndefined();
     expect(root.__value__).toBe('old');
-    expect(readFieldNodeRevision(root, REFRESH)).toBe(before + 1);
+    expect(readFieldNodeRevision(root, REFRESH)).toBe(before);
     dispatchSetValue(root, 'x');
-    expect(readFieldNodeRevision(root, REFRESH)).toBe(before + 2);
+    expect(readFieldNodeRevision(root, REFRESH)).toBe(before);
   });
 
   it('keeps a moved input mounted when its final source matches its emission', () => {

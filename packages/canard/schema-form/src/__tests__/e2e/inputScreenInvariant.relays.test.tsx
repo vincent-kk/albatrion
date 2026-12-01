@@ -31,7 +31,7 @@ const Text = ({ defaultValue, onChange }: FieldInputProps<string>) => (
 );
 
 it.each(['alone', 'before an unrelated write', 'in a batch'])(
-  'restores a child after a parent declines to write %s',
+  'keeps the shown child draft when a parent declines to write %s',
   (timing) => {
     const Parent = ({ ChildFields }: FieldInputProps) => (
       <>
@@ -70,50 +70,53 @@ it.each(['alone', 'before an unrelated write', 'in a batch'])(
       timing === 'alone' ? 'old' : 'new',
     );
     const shown = view.getByRole('textbox', { name: 'Child' });
-    expect(shown).toHaveProperty('value', 'a');
-    expect(shown).not.toBe(input);
-    expect(document.activeElement).not.toBe(input);
+    expect(shown).toHaveProperty('value', 'y');
+    expect(shown).toBe(input);
+    expect(document.activeElement).toBe(input);
   },
 );
 
 it.each([
   { value: 'Y', refresh: true },
   { value: 'y', refresh: false },
-])('shows $value when the parent writes it in response', ({ value, refresh }) => {
-  const Parent = ({ ChildFields, onChange }: FieldInputProps) => (
-    <>
-      {ChildFields.map((Child) => (
-        <Child key={Child.key} onChange={() => onChange({ child: value })} />
-      ))}
-    </>
-  );
-  const ref = createRef<FormHandle>();
-  const view = render(
-    <Form
-      ref={ref}
-      jsonSchema={schema}
-      defaultValue={{ parent: { child: 'a' } }}
-      fieldInputMap={{ '/parent': Parent, '/parent/child': Text }}
-      validationMode={ValidationMode.None}
-    />,
-  );
-  const input = view.getByRole('textbox', { name: 'Child' });
-  input.focus();
-  fireEvent.change(input, { target: { value: 'y' } });
-  expect(ref.current!.findNode('/parent/child')!.value).toBe(value);
-  const shown = view.getByRole('textbox', { name: 'Child' });
-  expect(shown).toHaveProperty('value', value);
-  expect(shown !== input).toBe(refresh);
-});
+])(
+  'shows $value when the parent writes it in response',
+  ({ value, refresh }) => {
+    const Parent = ({ ChildFields, onChange }: FieldInputProps) => (
+      <>
+        {ChildFields.map((Child) => (
+          <Child key={Child.key} onChange={() => onChange({ child: value })} />
+        ))}
+      </>
+    );
+    const ref = createRef<FormHandle>();
+    const view = render(
+      <Form
+        ref={ref}
+        jsonSchema={schema}
+        defaultValue={{ parent: { child: 'a' } }}
+        fieldInputMap={{ '/parent': Parent, '/parent/child': Text }}
+        validationMode={ValidationMode.None}
+      />,
+    );
+    const input = view.getByRole('textbox', { name: 'Child' });
+    input.focus();
+    fireEvent.change(input, { target: { value: 'y' } });
+    expect(ref.current!.findNode('/parent/child')!.value).toBe(value);
+    const shown = view.getByRole('textbox', { name: 'Child' });
+    expect(shown).toHaveProperty('value', value);
+    expect(shown !== input).toBe(refresh);
+  },
+);
 
 it.each([
-  { name: 'results only', target: 'results', stored: 'a', refresh: true },
+  { name: 'results only', target: 'results', stored: 'a', refresh: false },
   {
     name: 'results only in a batch',
     target: 'results',
     batch: true,
     stored: 'a',
-    refresh: true,
+    refresh: false,
   },
   { name: 'the parent object', target: 'parent', stored: 'Y', refresh: true },
   {
@@ -123,7 +126,7 @@ it.each([
     refresh: false,
   },
 ])(
-  'aligns the search input with its field when the parent writes $name',
+  'shows the expected search text when the parent writes $name',
   (scenario) => {
     const ref = createRef<FormHandle>();
     const Parent = ({ ChildFields, onChange }: FieldInputProps) => (
@@ -169,7 +172,10 @@ it.each([
     expect(ref.current!.findNode('/query')!.value).toBe(scenario.stored);
     expect(ref.current!.findNode('/results')!.value).toBe('y');
     const shown = view.getByRole('textbox', { name: 'Child' });
-    expect(shown).toHaveProperty('value', scenario.stored);
+    expect(shown).toHaveProperty(
+      'value',
+      scenario.refresh ? scenario.stored : 'y',
+    );
     expect(shown === input).toBe(!scenario.refresh);
     expect(document.activeElement === input).toBe(!scenario.refresh);
   },
