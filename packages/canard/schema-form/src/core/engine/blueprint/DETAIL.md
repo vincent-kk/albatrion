@@ -90,7 +90,7 @@ buildNodes의 BLUEPRINT-051·BLUEPRINT-048·BLUEPRINT-050이 형 없는 칸의 �
 
 ### type-static-intersection — 종류와 힌트의 정적 교차
 
-buildNodes의 BLUEPRINT-041과 effectiveSchema의 BLUEPRINT-016을 함께 따릅니다. 순서를 바꾸어도 허용 집합의 의미는 같고 표시 순서만 앵커를 따릅니다.
+buildNodes의 BLUEPRINT-041과 effectiveSchema의 BLUEPRINT-016을 함께 따릅니다. 저장 슬롯과 자식 연결은 템플릿의 소유이며, 동작 행을 공급하는 선언은 [계산 모델](../assets/MODEL.md)의 Selection and facets에서 정합니다.
 
 ### type-schema-type-invariant — 정적 형 정체성
 
