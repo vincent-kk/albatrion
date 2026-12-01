@@ -55,7 +55,7 @@ it.each(positions)(
             type: 'boolean',
             controls: {
               injectTo: (value: unknown) =>
-                value === true ? { [path]: { x: 5 } } : undefined,
+              value === true ? { [path]: { y: 5 } } : undefined,
             },
           },
           ...(!isProperty && { v: { type: 'array', ...placementSchema } }),
@@ -72,18 +72,15 @@ it.each(positions)(
       mountFieldNode(root, initial);
       let reference = play(schema, initial);
       for (const [operation, value] of [
-        ['load', 3],
-        ['setValue', 4],
-        ['path', 5],
+        ['load', { x: 3 }],
+        ['setValue', { x: 4 }],
+        ['path', { y: 5 }],
       ] as const) {
         const target = root.find(path);
         if (!target) throw new Error('Expected the union field');
         if (operation === 'setValue') {
-          target.setValue({ x: value });
-          reference = step(schema, reference.state, {
-            path,
-            value: { x: value },
-          });
+          target.setValue(value);
+          reference = step(schema, reference.state, { path, value });
         } else if (operation === 'path') {
           root.find('/send')?.setValue(true);
           reference = step(schema, reference.state, {
@@ -93,13 +90,13 @@ it.each(positions)(
         }
         const label = placement + ' ' + operation;
         const reading = reference.readings.get(path);
-        expect.soft(reading?.value, label).toEqual({ x: value });
+        expect.soft(reading?.value, label).toEqual(value);
         expect.soft(target.type, label).toBe('union');
         expect.soft(target.strategy, label).toBe('terminal');
         expect.soft(target.children, label).toBeNull();
         expect.soft(root.find(path + '/x'), label).toBeNull();
         expect.soft(target.value, label).toEqual(reading?.value);
-        expect.soft(target.outputValue, label).toEqual({ x: value });
+        expect.soft(target.outputValue, label).toEqual(value);
         expect
           .soft(root.outputValue, label)
           .toEqual(reference.readings.get('')?.output);
