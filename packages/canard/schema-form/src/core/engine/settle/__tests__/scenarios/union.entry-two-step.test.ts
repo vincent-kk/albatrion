@@ -10,8 +10,9 @@ import {
 } from '@/schema-form/core/engine/types/value';
 
 import { createTestTree } from '../../../__tests__/fixtures/createTestTree';
-import { settleFieldNodeMount as loadFieldNodeAtMount } from '../../entries';
 import { writeSettlementFixture as writeFieldNode } from '../../../__tests__/fixtures/writeSettlementFixture';
+import { step } from '../../../__tests__/step-reference/step';
+import { settleFieldNodeMount as loadFieldNodeAtMount } from '../../entries';
 
 // filid:contract scenario-runner-union-entry
 describe('union.entry-two-step', () => {
@@ -136,7 +137,7 @@ describe('union.entry-two-step', () => {
   });
 
   it('WRITE-099 interprets 0 as text when the type selectors read the caller source', async () => {
-    const schema: BlueprintSchema = {
+    const schema = {
       type: 'object',
       properties: {
         a: { type: ['string', 'boolean'] },
@@ -151,7 +152,7 @@ describe('union.entry-two-step', () => {
           properties: { a: { type: 'string' } },
         },
       ],
-    };
+    } as const;
     const scenario: FormScenario = {
       name: 'WRITE-099 numeric source selects text',
       schema,
@@ -178,9 +179,11 @@ describe('union.entry-two-step', () => {
           ).not.toThrow();
       },
       assert: (expected) => {
+        const reference = step(schema, undefined, { path: '', value: { a: 0 } });
         expect(root.__outputValue__).toEqual(expected.outputValue);
+        expect(root.__outputValue__).toEqual(reference.readings.get('')?.output);
         expect(root.__childrenByName__?.a?.source).toBe(0);
-        expect(root.runtime.misfitPaths.has('/a')).toBe(true);
+        expect(root.runtime.misfitPaths.has('/a')).toBe(false);
         expect(root.runtime.diagnostics).toMatchObject({ status: 'stable' });
       },
     });

@@ -7,6 +7,7 @@ import {
 } from '@/schema-form/core/engine/types/value';
 
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
+import { step } from '../../__tests__/step-reference/step';
 import {
   settleFieldNodeMount as loadFieldNodeAtMount,
   settleFieldNodeFormReset as resetFieldNodeForm,
@@ -286,7 +287,7 @@ describe('settle exits and budgets', () => {
   });
 
   it('SETTLE-011 and ERROR-204 settle the type selectors reading the caller’s union source', () => {
-    const { root } = createTestTree({
+    const schema = {
       type: 'object',
       properties: {
         a: { type: ['string', 'boolean'] },
@@ -301,7 +302,8 @@ describe('settle exits and budgets', () => {
           properties: { a: { type: 'string' } },
         },
       ],
-    });
+    } as const;
+    const { root } = createTestTree(schema);
     expect(() =>
       writeFieldNode(
         root,
@@ -310,8 +312,10 @@ describe('settle exits and budgets', () => {
         WriteOption.Overwrite,
       ),
     ).not.toThrow();
+    const first = step(schema, undefined, { path: '', value: { a: 0 } });
+    expect(root.__outputValue__).toEqual(first.readings.get('')?.output);
     expect(root.__childrenByName__?.a?.source).toBe(0);
-    expect(root.runtime.misfitPaths.has('/a')).toBe(true);
+    expect(root.runtime.misfitPaths.has('/a')).toBe(false);
     expect(root.runtime.diagnostics).toMatchObject({ status: 'stable' });
     writeFieldNode(
       root.__childrenByName__!.a,
@@ -319,8 +323,12 @@ describe('settle exits and budgets', () => {
       FieldNodeWriteKind.Input,
       WriteOption.Overwrite,
     );
+    const second = step(schema, first.state, { path: '/a', value: 1 });
+    expect(root.__outputValue__).toEqual(second.readings.get('')?.output);
     expect(root.runtime.diagnostics.status).toBe('stable');
     resetFieldNodeForm(root, { a: 'x' }, WriteOption.Overwrite);
+    const reset = step(schema, second.state, { kind: 'load', value: { a: 'x' } });
+    expect(root.__outputValue__).toEqual(reset.readings.get('')?.output);
     expect(root.runtime.diagnostics.status).toBe('stable');
   });
 

@@ -1,10 +1,11 @@
 import { expect, it } from 'vitest';
 
+import { createDispatchTree } from '../../../__tests__/fixtures/createDispatchTree';
 import { createTestTree } from '../../../__tests__/fixtures/createTestTree';
 import { writeSettlementFixture } from '../../../__tests__/fixtures/writeSettlementFixture';
+import { step } from '../../../__tests__/step-reference/step';
 import { FieldNodeWriteKind, WriteOption } from '../../../types/value';
 import { dispatchMount, dispatchSetValue } from '../../../write';
-import { createDispatchTree } from '../../../__tests__/fixtures/createDispatchTree';
 
 /** Scalar alternatives of the held field, alone and beside container alternatives that give the address a split layout. */
 const HELD_FIELDS = {
@@ -15,6 +16,37 @@ const HELD_FIELDS = {
     items: { type: 'number' },
   },
 } as const;
+
+it('marks a held number when a later member narrows its union to text', () => {
+  const schema = {
+    type: 'object',
+    properties: {
+      enabled: { type: 'boolean' },
+      a: { type: ['string', 'number'] },
+    },
+    allOf: [
+      {
+        controls: { active: './enabled' },
+        properties: { a: { type: 'string' } },
+      },
+    ],
+  } as const;
+  const initial = { enabled: false, a: 0 };
+  const { root } = createDispatchTree(schema);
+  dispatchMount(root, initial);
+  const loaded = step(schema, undefined, { kind: 'load', value: initial });
+  expect(root.__outputValue__).toEqual(loaded.readings.get('')?.output);
+  expect(root.runtime.misfitPaths.has('/a')).toBe(false);
+
+  dispatchSetValue(root.__childrenByName__!.enabled, true);
+  const narrowed = step(schema, loaded.state, { path: '/enabled', value: true });
+  expect(root.__outputValue__).toEqual(narrowed.readings.get('')?.output);
+  expect(root.__childrenByName__!.a.source).toBe(0);
+  expect(root.runtime.misfitPaths.has('/a')).toBe(true);
+  expect(root.runtime.misfitRecords).toContainEqual(
+    expect.objectContaining({ path: '/a', source: 'gate' }),
+  );
+});
 
 it('judges a recursively written source as interpreted even when the raw text is unchanged', () => {
   const { root } = createDispatchTree({
