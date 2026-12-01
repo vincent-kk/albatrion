@@ -5,18 +5,18 @@ import type { ModelValue } from '../../types/modelData';
 import { solve } from '../solve';
 import { makeSolveInput } from './makeSolveInput';
 
-it('gives callbacks the intersection of selected constraints', () => {
+it('gives callbacks the last bound and the selected enum intersection', () => {
   const field = readSharedField(
     { type: 'string', minLength: 3, enum: ['aaa', 'bbb'] },
     { type: 'string', minLength: 1, enum: ['bbb', 'ccc'] },
     { a: true, b: true, shared: 'bbb' },
   );
   expect(field.effectiveSchema?.schema).toMatchObject({
-    minLength: 3,
+    minLength: 1,
     enum: ['bbb'],
   });
   expect(field.context.jsonSchema).toMatchObject({
-    minLength: 3,
+    minLength: 1,
     enum: ['bbb'],
   });
 });

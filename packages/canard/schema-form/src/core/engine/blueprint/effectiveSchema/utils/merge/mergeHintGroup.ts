@@ -15,6 +15,7 @@ import { freezeCreatedHintObjects } from '../finalize/freezeCreatedHintObjects';
  * @param later - Later group whose undefined children must not erase values.
  * @param omitVirtual - Whether options.virtual declarations must be excluded.
  * @param isAtomic - Optional renderer-supplied opaque-value predicate.
+ * @param replacesChildren - Whether each present child key replaces the earlier value.
  * @returns A shared singleton/replacement or a newly merged group; inputs stay intact.
  */
 export const mergeHintGroup = (
@@ -22,6 +23,7 @@ export const mergeHintGroup = (
   later: unknown,
   omitVirtual: boolean,
   isAtomic?: Fn<[value: unknown], boolean>,
+  replacesChildren = false,
 ): unknown => {
   let source = later;
   if (omitVirtual && isPlainObject(later))
@@ -53,12 +55,15 @@ export const mergeHintGroup = (
     typeof source !== 'object'
   )
     return source;
-  const result = merge(earlier, source, {
-    immutable: true,
-    preserveReferences: true,
-    arrayStrategy: 'replace',
-    isAtomic,
-  });
+  const result =
+    replacesChildren && isPlainObject(earlier) && isPlainObject(source)
+      ? { ...earlier, ...source }
+      : merge(earlier, source, {
+          immutable: true,
+          preserveReferences: true,
+          arrayStrategy: 'replace',
+          isAtomic,
+        });
   if (result !== earlier && result !== source) {
     freezeCreatedHintObjects(result, earlier, source);
     ownedSchemaValues.add(result);

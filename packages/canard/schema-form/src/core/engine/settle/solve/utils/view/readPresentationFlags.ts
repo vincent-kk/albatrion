@@ -18,10 +18,11 @@ export const readPresentationFlags = (
   field: ProjectedField,
   evaluate: FlagEvaluator['evaluate'],
 ): PresentationFlags => {
-  const { schema } = field;
   const flags: Record<(typeof STATE_CONTROL_KEYS)[number], boolean> = {
     visible: RESERVED_SCHEMA_KEYS.controls.visible.stateInitial,
-    readOnly: typeof schema === 'object' && schema.readOnly === true,
+    readOnly: field.facets.some(
+      ({ schema }) => typeof schema === 'object' && schema.readOnly === true,
+    ),
     disabled: RESERVED_SCHEMA_KEYS.controls.disabled.stateInitial,
   };
   for (const declaration of field.facets) {
