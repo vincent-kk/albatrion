@@ -1,4 +1,4 @@
-import { isArray } from '@winglet/common-utils/filter';
+import { isArray, isPlainObject } from '@winglet/common-utils/filter';
 
 import { FormErrorCode, SchemaFormError } from '@/schema-form/errors';
 import { joinPointer } from '@/schema-form/helpers/jsonPointer';
@@ -43,7 +43,7 @@ export function applyStepWrite(
   member?: { readonly target: WriteTarget; readonly value: ModelValue },
 ): boolean {
   const incoming = member ? member.value : write.value;
-  if (!isModelValue(incoming, write.origin.kind === 'caller')) return false;
+  if (!isModelValue(incoming, write.origin.kind !== 'inject')) return false;
   const readWorking = (path: FieldPath) => readWorkingValue(step, path);
   const chain = resolveWritePath(
     step.blueprint,
@@ -77,28 +77,54 @@ export function applyStepWrite(
     );
   }
   const previous = readWorking(path);
-  const loaded = step.load && isLoadScope(step.load, path);
+  const coversLoad = step.load?.scopes.some((scope) =>
+    isWithinPath(path, scope),
+  );
   const bounded =
     write.origin.kind === 'caller' && !step.load
       ? boundSuppliedInput(template, incoming, path)
       : undefined;
   const proposedInput = bounded ? bounded.value : incoming;
-  const proposed =
-    step.load && loaded && !forceLoad
-      ? fillProtectedValue(step.load, path, proposedInput, template)
-      : proposedInput;
+  let proposed = proposedInput;
+  if (
+    step.load &&
+    (coversLoad || isLoadScope(step.load, path)) &&
+    step.readProtectionTypes &&
+    write.origin.kind === 'inject'
+  ) {
+    const { load, readProtectionTypes } = step;
+    for (let index = 1; index < chain.length; index++) {
+      const parent = chain[index - 1];
+      const held = readProtectedValue(
+        load,
+        parent.source.path,
+        readProtectionTypes,
+      );
+      if (held === undefined) continue;
+      const token = chain[index].source.path.at(-1);
+      if (
+        isArray(held) &&
+        typeof token === 'number' &&
+        token < Math.max(held.length, parent.template.prefixItems?.length ?? 0)
+      )
+        continue;
+      if (isPlainObject(held) && typeof token === 'string') continue;
+      return true;
+    }
+    const fill = fillProtectedValue(
+      load,
+      path,
+      proposedInput,
+      template,
+      readProtectionTypes,
+    );
+    if (fill.isBlocked) return true;
+    proposed = fill.value;
+  }
   const working =
     write.mode === 'merge'
       ? mergeObjectValue(previous, proposed, target.layouts)
       : proposed;
-  if (
-    step.load &&
-    !forceLoad &&
-    chain
-      .slice(0, -1)
-      .some(({ source }) => readProtectedValue(step.load, source.path) === null)
-  )
-    return true;
   if (step.addressedWrites)
     recordAddressedWrite(step.addressedWrites, path, proposed, write.mode);
   if (

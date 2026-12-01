@@ -4,7 +4,7 @@ import type { ModelValue } from './modelData';
 import type { LineageCounts } from './solve';
 import type { SolvedBaseline } from './solvedState';
 import type { SourceEditor } from './sourceInstall';
-import type { LoadProtection } from './sourceState';
+import type { LoadProtection, ReadProtectionTypes } from './sourceState';
 import type { Write } from './write';
 
 /** One effective write, as observed by the next Solve and the remaining writes in this step. */
@@ -39,6 +39,8 @@ export interface WriteStep {
   readonly baseline: SolvedBaseline;
   /** Additional filtering of a load operation. */
   readonly load?: LoadProtection;
+  /** Selected field kinds in the complete solution preceding this layer. */
+  readonly readProtectionTypes?: ReadProtectionTypes;
   /** Edits staged before the current entry, in application order. */
   readonly applied: AppliedWrite[];
   /** Address scopes explicitly reached by writes, including equal writes. */

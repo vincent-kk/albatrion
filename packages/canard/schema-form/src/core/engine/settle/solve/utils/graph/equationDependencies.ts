@@ -5,6 +5,7 @@ import {
 
 import type { LoadProtection } from '../../../types/sourceState';
 import { isLoadScope } from '../../../utils/loadProtection/isLoadScope';
+import { readInitialPortion } from '../../../utils/loadProtection/readInitialPortion';
 import type { Equation } from '../../types/equation';
 import type { ProjectedField } from '../../types/projectedField';
 import { isAtOrBelow } from '../selection/isAtOrBelow';
@@ -33,13 +34,26 @@ export const equationDependencies = (
     ),
   );
   const replacements = collectReplacementPointers(root, rawReads);
-  return equations.map((reader) =>
-    equations.flatMap((writer, index) => {
+  return equations.map((reader) => {
+    const path =
+      reader.kind === 'derived' ? reader.rule.source.path : undefined;
+    const isLoading = path !== undefined && isLoadScope(load, path);
+    const hasInitial =
+      load &&
+      isLoading &&
+      (readInitialPortion(load, path, () => undefined, 'input') !== undefined ||
+        readInitialPortion(load, path, () => undefined, 'default') !==
+          undefined);
+    return equations.flatMap((writer, index) => {
       if (
         reader.kind === 'derived' &&
         writer.kind === 'gate' &&
-        writer.defaultTargets.has(reader.rule.pointer) &&
-        isLoadScope(load, reader.rule.source.path)
+        isLoading &&
+        (writer.defaultTargets.has(reader.rule.pointer) ||
+          (hasInitial &&
+            [...writer.typeTargets].some((target) =>
+              isAtOrBelow(target, reader.rule.pointer),
+            )))
       )
         return [index];
       const outputTargets =
@@ -73,6 +87,6 @@ export const equationDependencies = (
           reader.rule.prerequisites.some(({ key }) => key === writer.rule.key))
         ? [index]
         : [];
-    }),
-  );
+    });
+  });
 };

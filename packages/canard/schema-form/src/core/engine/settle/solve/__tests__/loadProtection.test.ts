@@ -96,3 +96,21 @@ it('marks an uncovered declared property as an effective fill within a protected
   ]);
   expect(reference.readings.get('/box')?.output).toEqual({ keep: 4, empty: 2 });
 });
+
+it('holds a rejected formula result raw and advances its key during a load', () => {
+  const schema = {
+    type: 'object',
+    properties: { n: { type: 'number', controls: { derived: '"x"' } } },
+  } as const;
+  const value = { n: 'rejected' };
+  const result = solve(protect(makeSolveInput(schema, value)));
+  const reference = step(schema, undefined, { kind: 'load', value });
+  expect(result.kind).toBe('solved');
+  if (result.kind !== 'solved') throw new Error('Expected a complete solution');
+  expect(result.view.output).toEqual(reference.readings.get('')?.output);
+  expect(result.view.output).toEqual({});
+  expect(result.derivedAdvance).toMatchObject([
+    { key: { inputs: [] }, value: reference.readings.get('/n')?.keptSource },
+  ]);
+  expect(result.derivedAdvance[0]?.value).toBe('x');
+});

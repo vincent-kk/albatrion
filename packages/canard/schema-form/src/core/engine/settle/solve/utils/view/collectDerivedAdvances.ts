@@ -43,18 +43,17 @@ export const collectDerivedAdvances = (
       continue;
     }
     if (result.evaluation?.error !== undefined) continue;
-    const value =
-      overwritten.has(field) ||
-      (result.isFormula && !equals(field.held, result.value))
-        ? result.value
-        : undefined;
-    if (value !== undefined)
+    const writesSource =
+      (result.value !== undefined && overwritten.has(field)) ||
+      ((result.isFormula || result.isInitialHold) &&
+        !equals(field.held, result.value));
+    if (writesSource)
       for (const child of field.children) overwritten.add(child);
-    if (!equals(previous, result.key) || value !== undefined)
+    if (!equals(previous, result.key) || writesSource)
       advances.push({
         instance,
         key: result.key,
-        ...(value === undefined ? {} : { value }),
+        ...(writesSource && { value: result.value }),
       });
   }
   for (const instance of input.previouslyLiveInstances)

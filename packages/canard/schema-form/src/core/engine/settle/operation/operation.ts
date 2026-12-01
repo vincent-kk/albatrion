@@ -21,7 +21,11 @@ import type {
 import type { LineageCounts, SolveInput } from '../types/solve';
 import type { SolvedView } from '../types/solvedState';
 import type { SourceCandidate } from '../types/sourceCandidate';
-import type { FieldSource, LoadProtection } from '../types/sourceState';
+import type {
+  FieldSource,
+  LoadProtection,
+  ReadProtectionTypes,
+} from '../types/sourceState';
 import type { AppliedWrite, WriteStep } from '../types/writeStep';
 import { isLoadScope } from '../utils/loadProtection/isLoadScope';
 import { SUPPLIED_RECURSIVE_DEPTH } from '../utils/loadProtection/suppliedRecursiveDepth';
@@ -43,6 +47,7 @@ import { prepareOperation } from './utils/inputs/prepareOperation';
 import { readDetachedOutcome } from './utils/inputs/readDetachedOutcome';
 import { readInputAddress } from './utils/inputs/readInputAddress';
 import { alignWrittenArrayOrigins } from './utils/load/alignWrittenArrayOrigins';
+import { recordDefaultProtection } from './utils/load/recordDefaultProtection';
 import { recordLastAutomaticWrite } from './utils/publication/recordLastAutomaticWrite';
 import { applyFiringWrites } from './utils/writes/applyFiringWrites';
 import { applyStepWrite } from './utils/writes/applyStepWrite';
@@ -302,6 +307,9 @@ export function operation(
       break;
     }
     writes = [];
+    const loadTypes = current.loadTypes;
+    const readProtectionTypes: ReadProtectionTypes | undefined =
+      loadTypes && ((path) => loadTypes.get(joinPointer(path.map(String))));
     const step: WriteStep = {
       blueprint: state.blueprint,
       sources,
@@ -309,6 +317,7 @@ export function operation(
       applied: writes,
       addressedWrites: reactionAddresses,
       load,
+      readProtectionTypes,
     };
     const pending = selectDefault(
       current,
@@ -347,22 +356,19 @@ export function operation(
             'default',
           );
         }
-        if (load) {
-          const anchors = writes
-            .filter(({ value }) => value !== undefined)
-            .map(({ path, value }) => ({
-              source: {
-                slot: origin.slot,
-                path,
-                template: state.blueprint.root.id,
-                value,
-              },
-              origin: {
-                kind: 'default' as const,
-                declaration: origin.rule.declaration,
-              },
-            }));
-          load = { ...load, anchors: [...load.anchors, ...anchors] };
+        if (load && readProtectionTypes) {
+          const field = current.fields.get(origin.rule.instance);
+          const template =
+            field?.selectedTemplate ??
+            (field && state.blueprint.nodes[field.template]);
+          for (const { path } of writes)
+            load = recordDefaultProtection(
+              load,
+              path,
+              origin,
+              template,
+              readProtectionTypes,
+            );
         }
         continue;
       }

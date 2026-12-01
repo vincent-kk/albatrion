@@ -351,6 +351,18 @@ export const projectField = (
     isMisfit: raw !== undefined && accepted === undefined && !isEmptyItem,
     held,
     schemaPath: template.schemaPath,
+    ...(input.load &&
+      input.blueprint.capabilities.hasDerive &&
+      children.length && {
+        loadChildren: new Map(
+          children.flatMap((child) => {
+            const token = child.source.path.at(-1);
+            return token === undefined || child.template.kind === 'virtual'
+              ? []
+              : [[token, child] as const];
+          }),
+        ),
+      }),
     children: isObjectBranch ? readVirtualTuples(children) : children,
     value,
     output,

@@ -5,7 +5,10 @@ import type {
   DefaultPlace,
   LatentDefaultPlace,
 } from '../../../types/solvedState';
-import type { LoadProtection } from '../../../types/sourceState';
+import type {
+  LoadProtection,
+  ReadProtectionTypes,
+} from '../../../types/sourceState';
 import { fillProtectedValue } from '../../../utils/loadProtection/fillProtectedValue';
 import { isLoadScope } from '../../../utils/loadProtection/isLoadScope';
 import { readProtectedValue } from '../../../utils/loadProtection/readProtectedValue';
@@ -14,17 +17,20 @@ import { readOutput } from '../../../utils/readings/readOutput';
 import type { ProjectedField } from '../../types/projectedField';
 import { readSelectedDefault } from '../selection/readSelectedDefault';
 import { isEmptyDefaultPlace } from './isEmptyDefaultPlace';
+import { readProjectedRawSource } from './readProjectedRawSource';
 
 /**
  * Identify selected and potential default-capable slots for the reaction chooser.
  * @param root - Complete field layout, including latent alternatives
  * @param instances - Canonical lifetime bindings by stable slot
+ * @param readTypes - Selected kinds at concrete field addresses
  * @param load - Optional protected scope for compound default fills
  * @returns Selected and latent places, and formulas held by load defaults or protection
  */
 export const collectDefaultPlaces = (
   root: ProjectedField,
   instances: ReadonlyMap<string, InstanceId>,
+  readTypes: ReadProtectionTypes,
   load?: LoadProtection,
 ): {
   selected: DefaultPlace[];
@@ -44,7 +50,7 @@ export const collectDefaultPlaces = (
       isLoadScope(load, path) &&
       (field.defaultChoice?.rule.value !== undefined ||
         (field.derivedChoice?.value !== undefined &&
-          readProtectedValue(load, path) !== undefined))
+          readProtectedValue(load, path, readTypes) !== undefined))
     )
       heldLoadFormulaSlots.add(slot);
     const instance = instances.get(slot);
@@ -64,19 +70,28 @@ export const collectDefaultPlaces = (
     if (choice.value === undefined || !isModelValue(choice.value)) continue;
     const schemaPath = choice.schemaPath;
     const isLoading = load !== undefined && isLoadScope(load, path);
-    const filled = isLoading
-      ? fillProtectedValue(load, path, choice.value, field.template)
-      : choice.value;
+    const fill = isLoading
+      ? fillProtectedValue(
+          load,
+          path,
+          choice.value,
+          field.template,
+          readTypes,
+          {
+            readCurrent: () => readProjectedRawSource(field),
+          },
+        )
+      : { value: choice.value };
     const published = readOutput(root.output, field.pointer);
     const isEffective =
-      !equals(filled, published) &&
-      (!isLoading || !equals(filled, readProtectedValue(load, path)));
+      fill.value !== undefined && !equals(fill.value, published);
     seen.add(slot);
     selected.push({
       rule: { instance, declaration: schemaPath, schemaPath },
       path,
       slot,
-      value: choice.value,
+      value: fill.value === undefined ? choice.value : fill.value,
+      initial: fill.supplied,
       order: candidate.order,
       preorder: candidate.id,
       arrayPositions: path.filter((token) => typeof token === 'number'),

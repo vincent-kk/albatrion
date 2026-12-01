@@ -1,5 +1,7 @@
 import { isArray } from '@winglet/common-utils/filter';
 
+import { appendSegment } from '@/schema-form/helpers/jsonPointer';
+
 import type { InstanceId, RuleInstance } from '../../../types/address';
 import type { DeclarationEvaluation } from '../../../types/settlementFailure';
 import type { SolveInput, SolveResult } from '../../../types/solve';
@@ -51,6 +53,7 @@ export const collectSolvedView = (
   const { load } = input;
   const { root, demands } = solution;
   const fields = new Map<InstanceId, FieldReading>();
+  const loadTypes = load && new Map<string, FieldReading['types']>();
   const expressions = new Map(
     input.blueprint.expressions.map((expression) => [
       expression.schemaPath,
@@ -81,6 +84,12 @@ export const collectSolvedView = (
     if (!current) break;
     const { field, parent } = current;
     const { source } = field;
+    if (
+      loadTypes &&
+      field.template.kind !== 'virtual' &&
+      (field.isLive || !loadTypes.has(field.pointer))
+    )
+      loadTypes.set(field.pointer, field.types);
     const existing = source.instance ?? instancesBySlot.get(source.slot);
     if (
       existing === undefined &&
@@ -273,12 +282,18 @@ export const collectSolvedView = (
   }
   let defaults: ReturnType<typeof collectDefaultPlaces> | undefined;
   const getDefaults = () =>
-    (defaults ??= collectDefaultPlaces(root, instancesBySlot, load));
+    (defaults ??= collectDefaultPlaces(
+      root,
+      instancesBySlot,
+      (path) => loadTypes?.get(path.reduce<string>(appendSegment, '')),
+      load,
+    ));
   return {
     view: {
       context: input.context,
       output: root.output,
       fields,
+      ...(loadTypes && { loadTypes }),
       get defaultPlaces() {
         return getDefaults().selected;
       },
@@ -287,7 +302,11 @@ export const collectSolvedView = (
       },
       get defaultDependencies() {
         const { latent, heldLoadFormulaSlots } = getDefaults();
-        return collectDefaultDependencies(solution, latent, heldLoadFormulaSlots);
+        return collectDefaultDependencies(
+          solution,
+          latent,
+          heldLoadFormulaSlots,
+        );
       },
       get injects() {
         return readAttachments.flatMap((read) => read().injects);

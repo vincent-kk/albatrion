@@ -1,4 +1,4 @@
-import type { BlueprintNode } from '../../blueprint';
+import type { BlueprintNode, SchemaTypeName } from '../../blueprint';
 import type { DeclarationKey, FieldPath, InstanceId } from './address';
 import type { ModelValue, OpaqueValue } from './modelData';
 
@@ -72,10 +72,17 @@ export type FieldSource = FieldSourceBinding &
       }
   );
 
+/** Selected kinds for the field at a typed data address, absent at opaque places. */
+export type ReadProtectionTypes = (
+  path: FieldPath,
+) => readonly SchemaTypeName[] | undefined;
+
 /** Initial data and schema default anchors for the current load, scoped by token ancestry. */
 export interface LoadProtection {
   /** Root, subtree or the constituent subtrees of one virtual group reset. */
   readonly scopes: readonly FieldPath[];
+  /** Raw default entries overlaid within each corresponding load scope. */
+  readonly defaults?: readonly ModelValue[];
   /** Protected source portions with their presence and data-declared places intact. */
   readonly anchors: readonly {
     /** Original protected data, including source presence and installed places. */

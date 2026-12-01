@@ -66,6 +66,7 @@ function sameComputation(
   return (
     previous !== undefined &&
     previous.isFormula === result.isFormula &&
+    previous.isInitialHold === result.isInitialHold &&
     Boolean(previous.evaluation?.error) === Boolean(result.evaluation?.error) &&
     equals(previous.key, result.key) &&
     equals(previous.value, result.value)

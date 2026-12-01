@@ -203,6 +203,8 @@ export interface DefaultPlace {
   readonly slot: string;
   /** Defined winning value. Presence without a value does not create a candidate. */
   readonly value: Exclude<ModelValue, undefined>;
+  /** Raw entries supplied by this default alone when taking a load fill. */
+  readonly initial?: ModelValue;
   /** Rank of the candidate field's own template. The supplier is identified by rule.declaration. */
   readonly order: PropertyDeclaration['order'];
   /** Candidate template's collection preorder for equal ranks. */
@@ -257,6 +259,8 @@ export interface DefaultDependency {
  * records for writes, including when an authored handler throws.
  */
 export interface SolvedView extends SolvedBaseline {
+  /** Selected kinds by canonical pointer, available only during scoped initialization. */
+  readonly loadTypes?: ReadonlyMap<string, FieldReading['types']>;
   /** Defaults with fillable places under this solution's load protection. */
   readonly defaultPlaces: readonly DefaultPlace[];
   /** Places whose base or any selector can supply a default, including inactive places. */

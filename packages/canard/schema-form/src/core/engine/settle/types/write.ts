@@ -54,6 +54,8 @@ export type Write = {
         readonly kind: 'default';
         /** Authored supplier and lifetime whose lineage is charged. */
         readonly rule: RuleInstance;
+        /** Raw initial portions supplied by this default, before merging. */
+        readonly initial?: ModelValue;
         /** Store slot whose working default mark the operation consumes. */
         readonly slot: string;
       };

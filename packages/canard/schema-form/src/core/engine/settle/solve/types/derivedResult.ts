@@ -11,6 +11,8 @@ export interface DerivedResult {
   readonly value: ModelValue;
   /** Whether the formula supplies a new base for its descendants. */
   readonly isFormula: boolean;
+  /** A selected load default holds the initial source until its reaction can run. */
+  readonly isInitialHold?: true;
   /** Present when the call attempted this declaration. */
   readonly evaluation?: { readonly error?: SchemaFormError };
 }

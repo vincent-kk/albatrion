@@ -96,11 +96,12 @@ export function establishSolve(
       inheritedLineage.set(source.instance, inherited);
     }
   }
-  for (const { instance, key, value } of result.derivedAdvance) {
+  for (const advance of result.derivedAdvance) {
+    const { instance, key, value } = advance;
     const previous = memory.get(instance) ?? EMPTY_FIELD_MEMORY;
     if (key !== undefined || previous.derivedKey !== undefined)
       memory.set(instance, { ...previous, derivedKey: key });
-    if (value === undefined) continue;
+    if (!('value' in advance)) continue;
     const field = result.view.fields.get(instance);
     if (!field) continue;
     const source =

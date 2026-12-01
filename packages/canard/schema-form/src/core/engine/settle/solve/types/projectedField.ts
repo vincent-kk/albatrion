@@ -4,6 +4,7 @@ import type {
   EffectiveSchema,
   SchemaTypeName,
 } from '../../../blueprint';
+import type { FieldPath } from '../../types/address';
 import type { ModelValue } from '../../types/modelData';
 import type { HandlerContext } from '../../types/solvedState';
 import type { SourceTransition } from '../../types/sourceCandidate';
@@ -87,6 +88,8 @@ export interface ProjectedField {
   readonly value: ModelValue;
   /** Value supplied to the parent, including absence. */
   readonly output: ModelValue;
+  /** Child lookup for selected kinds during initialization. */
+  readonly loadChildren?: ReadonlyMap<FieldPath[number], ProjectedField>;
   /** Admitted direct children in authored order. */
   readonly children: readonly ProjectedField[];
 }

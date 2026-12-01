@@ -17,6 +17,7 @@ import type { DerivedResult } from '../../types/derivedResult';
 import type { ProjectedField } from '../../types/projectedField';
 import type { ProjectionState } from '../../types/projectionState';
 import { findProjectedField } from '../projection/findProjectedField';
+import { readProjectedProtectionTypes } from '../projection/readProjectedProtectionTypes';
 import { isAtOrBelow } from '../selection/isAtOrBelow';
 import { evaluateTupleElement } from './evaluateTupleElement';
 
@@ -60,13 +61,25 @@ export const evaluateDerived = (
   const load = isLoadScope(input.load, field.source.path)
     ? input.load
     : undefined;
-  const protectedValue = readProtectedValue(load, field.source.path);
+  const readTypes = readProjectedProtectionTypes(root);
+  const protectedValue = readProtectedValue(load, field.source.path, readTypes);
   const defersToDefault =
     !input.disableAutomaticWrites &&
     load !== undefined &&
     protectedValue === undefined &&
     field.defaultChoice?.rule.value !== undefined;
-  if (defersToDefault) return { ...held, value: protectedValue };
+  if (defersToDefault)
+    return {
+      ...held,
+      isInitialHold: true,
+      value: fillProtectedValue(
+        load,
+        field.source.path,
+        undefined,
+        field.template,
+        readTypes,
+      ).value,
+    };
   if (!stale || input.disableAutomaticWrites) return held;
   try {
     const inputs = rule.arguments.map(read);
@@ -81,7 +94,8 @@ export const evaluateDerived = (
               field.source.path,
               proposal,
               field.template,
-            )
+              readTypes,
+            ).value
           : proposal
         : undefined;
     return value !== undefined

@@ -58,12 +58,20 @@ export const selectDefault: SelectDefault = (
         );
   if (!place) return undefined;
   const value = copyCallerInput(place.value, inputTemplate, place.path);
-  if (value === undefined || !isModelValue(value, false, true))
+  if (
+    value === undefined ||
+    !isModelValue(value, place.initial !== undefined, true)
+  )
     throw new TypeError('Expected a reaction write value');
   return {
     target: { path: place.path },
     value,
     mode: 'fill',
-    origin: { kind: 'default', slot: place.slot, rule: place.rule },
+    origin: {
+      kind: 'default',
+      slot: place.slot,
+      rule: place.rule,
+      ...(place.initial !== undefined && { initial: place.initial }),
+    },
   };
 };

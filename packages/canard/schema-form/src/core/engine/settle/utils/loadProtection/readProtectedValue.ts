@@ -1,48 +1,35 @@
 import type { FieldPath } from '../../types/address';
 import type { ModelValue } from '../../types/modelData';
-import type { FieldSource, LoadProtection } from '../../types/sourceState';
-import { isLoadScope } from './isLoadScope';
+import type {
+  LoadProtection,
+  ReadProtectionTypes,
+} from '../../types/sourceState';
 import { isWithinPath } from '../readings/isWithinPath';
-import { readPathValue } from '../readings/readPathValue';
+import { acceptsInitialValue } from './acceptsInitialValue';
+import { isLoadScope } from './isLoadScope';
+import { readInitialPortion } from './readInitialPortion';
 
 /**
- * Read protected initial data at one model address.
+ * Read an accepted initial value owned at this address.
  * @param load - Scopes and initial-source anchors of the operation
  * @param path - Address whose exact portion is requested
- * @returns Supplied input, then a protected default, or absence
+ * @param readTypes - Selected field kinds in this reading
+ * @returns Original input or an owned default portion, with the raw spelling intact
  */
 export const readProtectedValue = (
   load: LoadProtection | undefined,
   path: FieldPath,
+  readTypes: ReadProtectionTypes,
 ): ModelValue => {
   if (!load || !isLoadScope(load, path)) return undefined;
-  for (const kind of ['input', 'default'] as const) {
-    for (const { source, origin } of load.anchors) {
-      if (origin.kind !== kind || !isWithinPath(source.path, path)) continue;
-      const value = readPathValue(
-        anchorValue(source),
-        path.slice(source.path.length),
-      );
-      if (value !== undefined) return value;
-    }
-  }
-  return undefined;
+  const input = readInitialPortion(load, path, readTypes, 'input');
+  if (acceptsInitialValue(readTypes, path, input)) return input;
+  const fallback = readInitialPortion(load, path, readTypes, 'default');
+  return acceptsInitialValue(readTypes, path, fallback) &&
+    load.anchors.some(
+      ({ source, origin }) =>
+        origin.kind === 'default' && isWithinPath(source.path, path),
+    )
+    ? fallback
+    : undefined;
 };
-
-/**
- * Restore a split protected source's container envelope.
- * @param source - An anchor known to own its source
- * @returns Raw value or the protected compound positions carried separately
- */
-function anchorValue(source: FieldSource): ModelValue {
-  if (source.storage !== 'split' || source.value !== undefined)
-    return source.value;
-  if (source.rawContainer === 'object') return source.object;
-  if (source.rawContainer !== 'array' || !source.array) return undefined;
-  const extras = new Map(
-    source.array.rawExtras.map(({ index, value }) => [index, value]),
-  );
-  return Array.from({ length: source.array.length }, (_, index) =>
-    extras.get(index),
-  );
-}

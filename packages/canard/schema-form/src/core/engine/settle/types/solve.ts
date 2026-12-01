@@ -33,8 +33,8 @@ export interface DerivedAdvance {
   readonly instance: InstanceId;
   /** Undefined clears the key. A throwing evaluation emits no advance for its held key. */
   readonly key: DerivedKey | undefined;
-  /** Present only for a defined effective source proposal; null is a valid value. */
-  readonly value?: Exclude<ModelValue, undefined>;
+  /** Present for an effective source replacement, including a restored empty load place. */
+  readonly value?: ModelValue;
 }
 
 /**
