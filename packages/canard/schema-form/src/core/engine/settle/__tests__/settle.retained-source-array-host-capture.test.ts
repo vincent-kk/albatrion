@@ -13,7 +13,7 @@ it.each([
   ['off', false],
   ['verify', false],
 ] as const)(
-  '%s preserves candidate arrays through host exits and retains the empty candidate as null, absent=%s',
+  '%s retains the array extent and discards the source of replaced items, absent=%s',
   (_mode, absent) => {
     const { root } = createDispatchTree({
       type: 'object',
@@ -37,7 +37,6 @@ it.each([
     const first = readFieldNodeInactiveValues(root);
     expect(first).toEqual([
       { path: '/list', value: ['A'] },
-      { path: '/list/0', value: 'A' },
     ]);
     if (!absent) dispatchSetValue(getDispatchNode(root, 'a'), false);
     dispatchSetValue(getDispatchNode(root, 'b'), true);
@@ -47,12 +46,11 @@ it.each([
     const second = readFieldNodeInactiveValues(root);
     expect(second).toEqual([
       { path: '/list', value: [null] },
-      { path: '/list/0', value: 'A' },
     ]);
-    expect(second[1]).not.toBe(first[1]);
+    expect(second[0]).not.toBe(first[0]);
     dispatchSetValue(getDispatchNode(root, 'b'), false);
     dispatchSetValue(getDispatchNode(root, 'a'), true);
     dispatchSetValue(getDispatchNode(root, 'open'), true);
-    expect(getDispatchNode(root, 'list').__value__).toEqual(['A']);
+    expect(getDispatchNode(root, 'list').__value__).toEqual([null]);
   },
 );

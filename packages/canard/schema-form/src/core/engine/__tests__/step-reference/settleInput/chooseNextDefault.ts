@@ -12,7 +12,6 @@ import { pendingDefaults } from './pendingDefaults';
  * @param fields - Current form layout.
  * @param solved - Snapshot supplying current liveness and selections.
  * @param startByInstance - Committed liveness at entry to this operation.
- * @param existingPositions - Stored array positions present at the operation boundary.
  * @param marks - Slot IDs whose defaults were already consumed.
  * @param loadInitial - Protection of authored data in the load scope.
  * @returns The next default and its text-order peers.
@@ -21,7 +20,6 @@ export function chooseNextDefault(
   fields: Field[],
   solved: Solved,
   startByInstance: Map<number, Reading>,
-  existingPositions: ReadonlySet<number>,
   marks: Set<number>,
   loadInitial: ReturnType<typeof initialSources> | undefined,
 ): ReturnType<typeof chooseDefault> {
@@ -29,7 +27,6 @@ export function chooseNextDefault(
     fields,
     solved,
     startByInstance,
-    existingPositions,
     marks,
     loadInitial?.covers,
   );

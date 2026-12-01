@@ -39,7 +39,7 @@ it('does not retain an entry whose effective exit policy clears its source', () 
   expect(getDispatchNode(root, 'value').source).toBeUndefined();
 });
 
-it('retains the shared source across same-name declarations and their defaults', () => {
+it('applies each entering declaration after an intervening inactive selection', () => {
   const { root } = createDispatchTree({
     type: 'object',
     properties: { kind: { type: 'string' } },
@@ -60,9 +60,9 @@ it('retains the shared source across same-name declarations and their defaults',
   getDispatchNode(root, 'value');
   dispatchSetValue(getDispatchNode(root, 'kind'), 'none');
   dispatchSetValue(getDispatchNode(root, 'kind'), 'string');
-  expect(getDispatchNode(root, 'value').source).toBe('first');
+  expect(getDispatchNode(root, 'value').source).toBeUndefined();
   dispatchSetValue(getDispatchNode(root, 'kind'), 'number');
-  expect(getDispatchNode(root, 'value').source).toBe('first');
+  expect(getDispatchNode(root, 'value').source).toBe(7);
 });
 
 afterEach(() => vi.restoreAllMocks());

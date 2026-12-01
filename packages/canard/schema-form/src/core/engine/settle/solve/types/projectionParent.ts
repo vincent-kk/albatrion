@@ -3,10 +3,10 @@ import type {
   BlueprintGateEdge,
   BlueprintNode,
 } from '../../../blueprint';
+import type { SolveInput } from '../../types/solve';
 import type { FieldSource } from '../../types/sourceState';
 import type { FormulaOrigin } from './arrayProjection';
 import type { BoundDeclaration, GateFrame } from './boundDeclaration';
-import type { FoldProjection } from './foldProjection';
 
 /** The owning field's source, occurrence and admission when projecting a child. */
 export interface ProjectionParent {
@@ -20,10 +20,8 @@ export interface ProjectionParent {
   isDormantLayout?: boolean;
   /** Ancestor formula supplying the child's unsplit input. */
   origin?: FormulaOrigin;
-  /** Shared source of the position's competing array folds. */
-  fold?: FoldProjection;
-  /** Whether a parent fold supplies the input independently of installed child slots. */
-  usesFoldInput?: boolean;
+  /** Working source tree of the selected owner. */
+  sources: SolveInput['sources'];
   /** Authored shape keys already visited along this branch. */
   ancestors: ReadonlySet<string>;
   /** Declarations through which the parent can contribute child controls. */

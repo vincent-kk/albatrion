@@ -48,7 +48,7 @@ it.each([
           list:
             kind === 'number'
               ? {
-                  type: ['array', 'string'],
+                  type: 'array',
                   items: { type: ['number', 'null'] },
                 }
               : {

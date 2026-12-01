@@ -7,7 +7,7 @@ import { operation as settle } from '../operation';
 import { callerWrite } from '../../utils/writes/callerWrite';
 import { createSettlementState } from '../utils/state/createSettlementState';
 
-it('restores the caller source of an item fold live only in an intervening completed solution', () => {
+it('discards an intervening item source and keeps a previously ended lifetime empty', () => {
   const numericInputs: unknown[] = [];
   const schema = {
     ...itemFolds,
@@ -48,13 +48,13 @@ it('restores the caller source of an item fold live only in an intervening compl
   expect(numericInputs).toContainEqual({ numeric: true, list: [7], phase: 3 });
   expect(transient).toMatchObject({
     checkpoint: 'final',
-    published: { output: { numeric: false } },
+    published: { output: { numeric: false, list: [null] } },
   });
   const restored = settle(state, {
     kind: 'write',
     write: callerWrite({ path: ['numeric'] }, true, WriteOption.None),
   });
   expect(restored).toMatchObject({
-    published: { output: { numeric: true, list: [4] } },
+    published: { output: { numeric: true, list: [null] } },
   });
 });

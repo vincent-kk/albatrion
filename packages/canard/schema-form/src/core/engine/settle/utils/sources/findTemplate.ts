@@ -3,12 +3,11 @@ import type { BlueprintChildEntry, BlueprintNode } from '../../../blueprint';
 import type { FieldPath } from '../../types/address';
 import type { SolvedBaseline } from '../../types/solvedState';
 import type { FieldSource } from '../../types/sourceState';
-import { findItemBinding } from './findItemBinding';
 import { sourceSlot } from './sourceSlot';
 
 /**
  * Resolve the template a write or a move addresses: for a named child the alternative the preceding
- * solution selected, else the one of the slot's last raw write; for a position the fold owning it.
+ * solution selected, else the one of the slot's last raw write; for a position the template describing its source.
  * @param template - Parent template with the admitted candidate list
  * @param path - Complete child address of a named or positioned binding
  * @param parentSlot - Owned array/object slot
@@ -33,12 +32,6 @@ export function findTemplate(
     (typeof token === 'number'
       ? getItemEntries(template, token)
       : template.childEntries.filter(({ name }) => name === token));
-  if (typeof token === 'number')
-    return (
-      findItemBinding(entries, ({ node }) =>
-        sources.get(sourceSlot(path, node.id, parentSlot)),
-      )?.entry.node ?? entries[0]?.node
-    );
   const first = entries[0]?.node;
   const source = first && sources.get(sourceSlot(path, first.id, parentSlot));
   const selected =

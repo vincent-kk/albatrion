@@ -18,17 +18,16 @@ import type {
   OperationServices,
   SettlementState,
 } from '../types/settlementState';
-import type { LineageCounts } from '../types/solve';
+import type { LineageCounts, SolveInput } from '../types/solve';
 import type { SolvedView } from '../types/solvedState';
+import type { SourceCandidate } from '../types/sourceCandidate';
 import type { FieldSource, LoadProtection } from '../types/sourceState';
 import type { AppliedWrite, WriteStep } from '../types/writeStep';
 import { isLoadScope } from '../utils/loadProtection/isLoadScope';
 import { SUPPLIED_RECURSIVE_DEPTH } from '../utils/loadProtection/suppliedRecursiveDepth';
 import { sameModelValue } from '../utils/readings/sameModelValue';
 import { StoreOverlay } from '../utils/sources/StoreOverlay';
-import { itemPositionKey } from '../utils/sources/itemPositionKey';
 import { sourceSlot } from '../utils/sources/sourceSlot';
-import { readAnchoredPositions } from './utils/arrays/readAnchoredPositions';
 import { readArrayResult } from './utils/arrays/readArrayResult';
 import { MapKeys } from './utils/budget/MapKeys';
 import { chargeLineage } from './utils/budget/chargeLineage';
@@ -106,24 +105,10 @@ export function operation(
     SettlementOutcome,
     { kind: 'settled' }
   >['reports'][number][] = [];
-  const installedPositions = new Set<string>();
-  const marks = new Set<string>();
-  for (const { slot, instance, path, parentSlot } of callerSources.values()) {
+  const marks = new Set<InstanceId>();
+  for (const { instance } of callerSources.values())
     if (instance !== undefined && callerMemory.get(instance)?.hasTakenDefault)
-      marks.add(slot);
-    const last = path.at(-1);
-    const parent =
-      parentSlot === undefined ? undefined : callerSources.get(parentSlot);
-    if (
-      typeof last === 'number' &&
-      parent &&
-      last < (parent.array?.length ?? 0)
-    )
-      installedPositions.add(itemPositionKey(parent.slot, last));
-  }
-  if (input.kind === 'array')
-    for (const slot of readAnchoredPositions(state.blueprint, state.sources))
-      installedPositions.add(slot);
+      marks.add(instance);
 
   let previous = baseline;
   let seen = baseline;
@@ -133,7 +118,10 @@ export function operation(
   let memory = new StoreOverlay(callerMemory);
   let completed = new Set<InstanceId>();
   let writes: AppliedWrite[] = [];
-  let suppliedItemSlots = new Set<string>();
+  const candidates = new Map<
+    string,
+    Map<NonNullable<FieldSource['nodeType']>, SourceCandidate>
+  >();
   const addressedWrites = new Map<string, boolean>();
   for (const path of prepared.writtenPaths ?? [])
     addressedWrites.set(path, false);
@@ -163,7 +151,6 @@ export function operation(
       : baseline,
     applied: writes,
     addressedWrites,
-    suppliedItemSlots,
     load,
   };
   for (const write of prepared.writes)
@@ -223,13 +210,34 @@ export function operation(
     | Extract<CommitInput, { kind: 'firstSolveFailed' }>['diagnostic']
     | undefined;
   let current: SolvedView | undefined;
+  let callerProvenance: SolveInput['provenance'] | undefined;
   sources = new StoreOverlay(callerSources);
   for (;;) {
+    const provenance = writes.map(
+      (
+        {
+          path,
+          suppliedPaths,
+          suppliedValue,
+          write: { mode },
+          inheritedCounts,
+        },
+        writeOrdinal,
+      ) => ({
+        path,
+        suppliedPaths,
+        suppliedValue,
+        mode,
+        inheritedCounts,
+        writeOrdinal,
+      }),
+    );
     const result = solve({
       blueprint: state.blueprint,
       context,
       sources,
-      suppliedItemSlots,
+      callerSources,
+      candidates,
       memory,
       resolveSourceSlot: sourceSlot,
       previouslyLiveInstances: new MapKeys(previous.fields),
@@ -239,14 +247,8 @@ export function operation(
       invalidatedAncestors: writes
         .filter(({ invalidatesDescendants }) => invalidatesDescendants)
         .map(({ path }) => path),
-      provenance: writes.map(
-        ({ path, suppliedPaths, inheritedCounts }, writeOrdinal) => ({
-          path,
-          suppliedPaths,
-          inheritedCounts,
-          writeOrdinal,
-        }),
-      ),
+      provenance,
+      ...(callerProvenance && { callerProvenance }),
       disableAutomaticWrites: automaticOff,
       suppliedDepthLimit: recursiveInputRefusal && SUPPLIED_RECURSIVE_DEPTH,
       predicate: state.predicate,
@@ -266,6 +268,7 @@ export function operation(
       memory,
       lineage,
       inheritedLineage,
+      candidates,
       writes,
       (path) => checkpointPaths.add(joinPointer(path.map(String))),
     );
@@ -274,6 +277,7 @@ export function operation(
     previous = current;
     for (const instance of current.fields.keys()) completed.add(instance);
     if (!first) {
+      callerProvenance = provenance;
       first = { sources, memory, completed, view: current, nextInstance };
       sources = new StoreOverlay(sources);
       memory = new StoreOverlay(memory);
@@ -288,32 +292,28 @@ export function operation(
           current,
           baseline,
           marks,
-          installedPositions,
           load,
           state.blueprint.root,
         );
         if (!pending) break;
-        marks.add(pending.origin.slot);
+        marks.add(pending.origin.rule.instance);
         keepDefaultMark(memory, pending.origin.rule.instance);
       }
       break;
     }
     writes = [];
-    suppliedItemSlots = new Set();
     const step: WriteStep = {
       blueprint: state.blueprint,
       sources,
       baseline: current,
       applied: writes,
       addressedWrites: reactionAddresses,
-      suppliedItemSlots,
       load,
     };
     const pending = selectDefault(
       current,
       baseline,
       marks,
-      installedPositions,
       load,
       state.blueprint.root,
     );
@@ -337,7 +337,7 @@ export function operation(
           ...write,
           inheritedCounts: charged,
         }));
-        marks.add(origin.slot);
+        marks.add(origin.rule.instance);
         keepDefaultMark(memory, origin.rule.instance);
         for (const { path, writtenPaths: applied } of writes) {
           for (const address of applied) reactionPaths.add(address);

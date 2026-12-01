@@ -24,25 +24,25 @@ import { readRetainedSlotSource } from './fixtures/readRetainedSlotSource';
 describe('moving tuple slot-root candidate sources', () => {
   it.each([
     [
-      'depth 0 insert moves an empty string slot to the number position',
+      'depth 0 insert supplies the entering string default to the number position',
       'retained',
       'insert',
       'string',
     ],
     [
-      'depth 0 insert moves an empty number slot to the string position',
+      'depth 0 insert supplies the entering number default to the string position',
       'retained',
       'insert',
       'number',
     ],
     [
-      'depth 0 remove moves an empty string slot to the number position',
+      'depth 0 remove supplies the entering string default to the number position',
       'retained',
       'remove',
       'string',
     ],
     [
-      'depth 0 remove moves an empty number slot to the string position',
+      'depth 0 remove supplies the entering number default to the string position',
       'retained',
       'remove',
       'number',
@@ -132,17 +132,10 @@ describe('moving tuple slot-root candidate sources', () => {
     }
     const list = getDispatchNode(root, 'list');
     const original = getDispatchNode(list, '' + sourceIndex);
-    const expectedSource = mode === 'retained' ? null : liveValue;
-    expect(original.source).toBe(expectedSource);
-
-    if (mode === 'retained') {
-      expect(readRetainedSlotSource(root, `/list/${sourceIndex}`, other)).toBe(
-        stored,
-      );
-    } else
-      expect(
-        hasRetainedSlotOwnSource(root, `/list/${sourceIndex}`, other),
-      ).toBe(false);
+    expect(original.source).toBe(liveValue);
+    expect(hasRetainedSlotOwnSource(root, `/list/${sourceIndex}`, other)).toBe(
+      false,
+    );
     if (mode === 'single')
       expect(list.blueprintNode.hasCandidateDescendants).toBeUndefined();
     const events: FieldNodeDelivery[] = [];
@@ -152,20 +145,19 @@ describe('moving tuple slot-root candidate sources', () => {
     if (operation === 'insert') dispatchInsert(list, 0, inserted);
     else dispatchRemove(list, 0);
     const moved = getDispatchNode(list, '' + destination);
-    const expectedValue =
-      expectedSource !== null && other === 'string'
-        ? String(expectedSource)
-        : expectedSource;
+    const expectedValue = other === 'string' ? String(liveValue) : liveValue;
     const expected = {
       a: true,
       b: false,
       list:
-        operation === 'insert' ? [inserted, expectedValue] : [expectedValue],
+        operation === 'insert'
+          ? [inserted, expectedValue]
+          : [expectedValue, liveValue],
     };
     expect(original.isDetached).toBe(true);
     expect(moved).not.toBe(original);
     expect(moved.blueprintNode.kind).toBe(other);
-    expect(moved.source).toBe(expectedSource);
+    expect(moved.source).toBe(liveValue);
     expect(root.__value__).toEqual(expected);
     expect(root.__outputValue__).toEqual(expected);
     expect(
@@ -182,30 +174,31 @@ describe('moving tuple slot-root candidate sources', () => {
 
     expect(hasRetainedSlotOwnSource(root, movedPath, other)).toBe(false);
 
-    expect(readRetainedSlotSource(root, movedPath, live)).toBe(liveValue);
+    expect(readRetainedSlotSource(root, movedPath, live)).toBeUndefined();
 
     if (operation === 'insert') dispatchRemove(list, 0);
     else dispatchInsert(list, 0, stored);
     const restored = getDispatchNode(list, '' + sourceIndex);
-    expect(restored.source).toBeNull();
-    expect(readRetainedSlotSource(root, `/list/${sourceIndex}`, other)).toBe(
-      stored,
-    );
+    expect(restored.source).toBe(liveValue);
+    expect(
+      readRetainedSlotSource(root, `/list/${sourceIndex}`, other),
+    ).toBeUndefined();
 
     dispatchSetValue(getDispatchNode(root, 'a'), false);
     dispatchSetValue(getDispatchNode(root, 'b'), true);
     expect(getDispatchNode(list, '' + sourceIndex).source).toBeNull();
-    expect(readRetainedSlotSource(root, `/list/${sourceIndex}`, live)).toBe(
-      liveValue,
-    );
+    expect(
+      readRetainedSlotSource(root, `/list/${sourceIndex}`, live),
+    ).toBeUndefined();
 
     dispatchSetValue(getDispatchNode(root, 'b'), false);
     dispatchSetValue(getDispatchNode(root, 'a'), true);
-    expect(getDispatchNode(list, '' + sourceIndex).source).toBeNull();
+    expect(getDispatchNode(list, '' + sourceIndex).source).toBe(liveValue);
     const returned = {
       a: true,
       b: false,
-      list: operation === 'insert' ? [null] : [stored, null],
+      list:
+        operation === 'insert' ? [liveValue] : [stored, liveValue, liveValue],
     };
     expect(root.__value__).toEqual(returned);
     expect(root.__outputValue__).toEqual(returned);
@@ -216,9 +209,9 @@ describe('moving tuple slot-root candidate sources', () => {
     });
     await dispatchValidate(root);
     expect(validationInputs.at(-1)).toEqual(returned);
-    expect(readRetainedSlotSource(root, `/list/${sourceIndex}`, other)).toBe(
-      stored,
-    );
+    expect(
+      readRetainedSlotSource(root, `/list/${sourceIndex}`, other),
+    ).toBeUndefined();
   });
 });
 

@@ -178,7 +178,7 @@ describe('array item fold selection', () => {
     keyword: 'items' | 'prefixItems';
     absentBeforeClose: boolean;
   }[])(
-    '$keyword preserves candidate sources across host capture and stores the entered empty candidate as null, absentBeforeClose=$absentBeforeClose',
+    '$keyword stores an empty item after each replacement across host deactivation, absentBeforeClose=$absentBeforeClose',
     async ({ keyword, absentBeforeClose }) => {
       const validationInputs: unknown[] = [];
       const validator: Validator = {
@@ -259,8 +259,8 @@ describe('array item fold selection', () => {
       ).toBe('string');
       expect(
         root.__childrenByName__!.list.__childrenByName__!['0'].source,
-      ).toBe('A');
-      const earlier = { open: true, a: true, b: false, list: ['A'] };
+      ).toBeNull();
+      const earlier = { open: true, a: true, b: false, list: [null] };
       expect(root.__value__).toEqual(earlier);
       expect(root.__outputValue__).toEqual(earlier);
       expect(
@@ -354,7 +354,7 @@ describe('array item fold selection', () => {
     | 'items'
     | 'prefixItems'
   )[])(
-    '%s restores the retained A source after B reads an empty slot',
+    '%s keeps the returning A field empty after an intervening B lifetime',
     (keyword) => {
       const { root } = createItemFoldTree(keyword);
       settleFieldNodeMount(
@@ -389,7 +389,7 @@ describe('array item fold selection', () => {
         FieldNodeWriteKind.CallerReplace,
         WriteOption.Overwrite,
       );
-      expect(list.__childrenByName__!['0'].source).toBe('retained');
+      expect(list.__childrenByName__!['0'].source).toBeNull();
     },
   );
 });

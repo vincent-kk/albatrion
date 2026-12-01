@@ -6,7 +6,7 @@ import { FieldNodeWriteKind, WriteOption } from '../../../types/value';
 import { createTestTree } from '../../fixtures/createTestTree';
 import { itemFolds } from '../itemFolds';
 
-it('uses distinct wildcard item folds and rebinds the item when its kind changes', () => {
+it('uses authored wildcard candidates and discards the value on a type switch', () => {
   const { root, blueprint } = createTestTree(itemFolds);
   const list = blueprint.nodes.find(({ path }) => path === '/list');
   expect(list?.itemCandidates?.map(({ path, kind }) => [path, kind])).toEqual([
@@ -37,7 +37,7 @@ it('uses distinct wildcard item folds and rebinds the item when its kind changes
     FieldNodeWriteKind.Input,
     WriteOption.Overwrite,
   );
-  expect(root.__outputValue__).toEqual({ numeric: true, list: [7] });
+  expect(root.__outputValue__).toEqual({ numeric: true, list: [null] });
 });
 
 it('assigns an items tuple fixed positions and gives additionalItems the list tail', () => {

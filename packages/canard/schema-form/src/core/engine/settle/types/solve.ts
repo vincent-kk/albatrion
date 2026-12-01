@@ -9,6 +9,7 @@ import type { DerivedKey, MemoryByInstance } from './fieldMemory';
 import type { FormContext, ModelData, ModelValue } from './modelData';
 import type { BudgetFailure, DeclarationEvaluation } from './settlementFailure';
 import type { PublishedReadings, SolvedView } from './solvedState';
+import type { SourceCandidates, SourceTransition } from './sourceCandidate';
 import type { FieldSource, LoadProtection } from './sourceState';
 
 /** One lifetime's inherited and spent counts by authored declaration key. */
@@ -18,6 +19,8 @@ export type LineageCounts = ReadonlyMap<DeclarationKey, number>;
 export interface CreatedInstance {
   /** Installed slot with a canonically allocated identity. */
   readonly source: FieldSource & { readonly instance: InstanceId };
+  /** Previous working lifetime at this position, when replaced by type. */
+  readonly replaces?: InstanceId;
   /** Causative effective writes, identified by the operation's write ordinals. */
   readonly writeOrdinals: readonly number[];
   /** Materializations or formula proposals that contributed inherited lineage. */
@@ -59,30 +62,15 @@ export type SolveResult = Readonly<{
               readonly instance: CreatedInstance;
             }
           | {
-              /** The selected item fold adopts the position's supplied input. */
-              readonly kind: 'bound';
-              /** Slot holding the input before selection, even if it already is the selected slot. */
-              readonly fromSlot: string;
-              /** Selected binding which will own this position's source. */
-              readonly toSlot: string;
-              /** Identity retained from the provisional source or allocated by this solve. */
-              readonly instance: InstanceId;
+              /** Change the working source at an aligned occurrence. */
+              readonly kind: 'transition';
+              readonly change: SourceTransition;
+              readonly source: FieldSource;
             }
           | {
-              /** A completed solution binds this position to its selected fold. */
-              readonly kind: 'itemFold';
-              /** Current binding in the installed tree, if an earlier solution bound it. */
-              readonly previous?: string;
-              /** Selected binding to record in the tree. */
-              readonly slot: string;
-            }
-          | {
-              /** A raw write was read by another alternative than the one its shared slot names. */
+              /** Attach node type and selected row to the installed source. */
               readonly kind: 'selected';
-              /** Slot shared by the alternatives of one named field. */
-              readonly slot: string;
-              /** Template of the alternative this solution selected to read the write. */
-              readonly template: FieldSource['template'];
+              readonly source: FieldSource;
             }
           | {
               /** Allowance consumed by declaration-demanded recursive materialization. */
@@ -120,12 +108,13 @@ export interface SolveInput {
    * can read frozen sources lazily over records. Solve uses keyed reads.
    */
   readonly sources: ReadonlyMap<string, FieldSource>;
-  /** Current folds written this step, whose supplied input the selected fold takes. */
-  readonly suppliedItemSlots?: ReadonlySet<string>;
+  /** Caller checkpoint, used to restore an occurrence that finishes inactive. */
+  readonly callerSources?: ReadonlyMap<string, FieldSource>;
+  /** Displaced working sources, scoped to the operation. */
+  readonly candidates?: SourceCandidates;
   /**
    * Resolve the stable slot for a binding at its current address without
-   * enumerating the store. Multiple property templates at an address share a
-   * slot, while different item folds at one array position have distinct slots.
+   * enumerating the store. Each property or position has one slot under its current owner.
    * The lookup must be deterministic and free of side effects. All answers
    * are fixed for the duration of this Solve, including provisional bindings.
    * @param path - Current token address, empty for the root
@@ -150,6 +139,10 @@ export interface SolveInput {
   readonly provenance: readonly {
     /** Working scope stamped by this effective write. */
     readonly path: FieldPath;
+    /** Effective payload before retained keys are merged into it. */
+    readonly suppliedValue?: ModelValue;
+    /** Replacement, merge or default rule used to apply the payload. */
+    readonly mode?: 'replace' | 'merge' | 'fill';
     /** Write ordinal used when returning a newly installed lifetime. */
     readonly writeOrdinal: number;
     /** Actual supplied positions that do not incur a recursive declaration charge. */
@@ -157,6 +150,8 @@ export interface SolveInput {
     /** Counts inherited from this write, allowing discovery within this Solve to charge correctly. */
     readonly inheritedCounts: LineageCounts;
   }[];
+  /** Effective caller payloads remain available if a later reaction changes selection. */
+  readonly callerProvenance?: SolveInput['provenance'];
   /** Counts by mount-local lifetime, including temporarily departed lifetimes. */
   readonly lineage: ReadonlyMap<InstanceId, LineageCounts>;
   /** Scoped load anchors, when this operation is a load. */

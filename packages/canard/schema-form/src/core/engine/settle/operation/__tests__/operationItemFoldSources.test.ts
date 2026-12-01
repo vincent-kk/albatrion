@@ -123,7 +123,7 @@ const compareHistory = (
   }
 };
 
-it('enters a fold without a retained source empty and resumes the other fold on switch-back', () =>
+it('starts each replacement with an empty source in both directions', () =>
   compareHistory({ open: true, numeric: false, list: ['A'] }, [
     ['open', false],
     ['numeric', true],
@@ -131,7 +131,7 @@ it('enters a fold without a retained source empty and resumes the other fold on 
     ['numeric', false],
   ]));
 
-it('gives the fold that enters a hidden position the value inserted there', () =>
+it('gives the first admitted item the value inserted while hidden', () =>
   compareHistory({ open: true, numeric: true, list: [5, 7] }, [
     ['open', false],
     ['open', true],
@@ -166,7 +166,7 @@ it.each(['string', 'number'])(
   },
 );
 
-it('binds a simultaneous whole write to the entering fold and preserves the departing source', () =>
+it('supplies a whole write to the entering item and discards the ended source', () =>
   compareHistory(
     { a: false, b: true, list: [7] },
     [
@@ -238,7 +238,7 @@ it.each([false, true])(
   },
 );
 
-it('keeps a rejected handler return from supplying an entering fold', () =>
+it('keeps a rejected handler return from supplying an entering item', () =>
   compareHistory(
     { open: true, numeric: false, trigger: false, list: ['A'] },
     [['trigger', true]],
@@ -269,185 +269,21 @@ it('keeps a rejected handler return from supplying an entering fold', () =>
     },
   ));
 
-it('compares a retained fold even when its current position publishes the same output', () => {
+it('detects a duplicate source at an aligned position', () => {
   const state = createSettlementState(blueprint(hiddenFolds), {
     disableAutomaticWrites: false,
     unsetOnInactive: false,
   });
   const value = { open: true, numeric: false, list: ['A'] };
-  const loaded = step(hiddenFolds, undefined, { kind: 'load', value });
-  compareSettlementReading(
-    state,
-    settle(state, {
-      kind: 'load',
-      scope: 'mount',
-      value,
-      option: WriteOption.None,
-    }),
-    loaded,
-  );
-  const reference = step(hiddenFolds, loaded.state, {
-    path: '/numeric',
-    value: true,
-  });
-  const actual = settle(state, {
-    kind: 'write',
-    write: callerWrite({ path: ['numeric'] }, true, WriteOption.None),
-  });
+  const actual = settle(state, { kind: 'load', scope: 'mount', value, option: WriteOption.None });
+  const reference = step(hiddenFolds, undefined, { kind: 'load', value });
   compareSettlementReading(state, actual, reference);
-  const retained = [...state.sources.values()].find(
-    (source) =>
-      source.path[0] === 'list' && source.path[1] === 0 && source.value === 'A',
-  );
-  if (!retained) throw Error('Expected the retained string fold');
-  state.sources.set(retained.slot, { ...retained, value: 'changed' });
-  expect(() => compareSettlementReading(state, actual, reference)).toThrow(
-    '/list/0 source for item fold string',
-  );
-});
-
-it.each([true, false])(
-  'keeps the selected fold of a position visited only by a middle solution (previously bound=%s)',
-  (open) =>
-    compareHistory(
-      { open, numeric: false, phase: 0, list: ['A'] },
-      [
-        ['open', false],
-        ['root', { open: false, numeric: false, phase: 1 }],
-      ],
-      {
-        ...hiddenFolds,
-        properties: {
-          ...hiddenFolds.properties,
-          phase: {
-            type: 'number',
-            controls: {
-              injectTo: (value: unknown) => {
-                if (value === 1)
-                  return { '/open': true, '/numeric': true, '/phase': 2 };
-                if (value === 2) return { '/open': false };
-                return undefined;
-              },
-            },
-          },
-        },
-      },
-    ),
-);
-
-/** An always-active list whose positions hold strings unless `numeric` selects numbers. */
-const listedFolds = {
-  type: 'object',
-  properties: {
-    numeric: { type: 'boolean' },
-    list: {
-      type: 'array',
-      allOf: [
-        { controls: { active: '!../numeric' }, items: { type: 'string' } },
-        { controls: { active: '../numeric' }, items: { type: 'number' } },
-      ],
-    },
-  },
-};
-
-it.each([
-  ['current', []],
-  ['current', ['list']],
-  ['current', ['list', 0]],
-  ['retained', []],
-  ['retained', ['list']],
-  ['retained', ['list', 0]],
-] as const)(
-  'initializes the %s string fold of a position covered by a reset at %j',
-  (fold, scope) => {
-    const list = listedFolds.properties.list;
-    for (const allOf of [list.allOf, [...list.allOf].reverse()])
-      compareHistory(
-        { numeric: true, list: [5] },
-        [
-          ['numeric', false],
-          ['item', 0, 'x'],
-          ...(fold === 'retained' ? [['numeric', true] as const] : []),
-          ['reset', scope],
-          ['numeric', true],
-          ['numeric', false],
-        ],
-        {
-          ...listedFolds,
-          properties: { ...listedFolds.properties, list: { ...list, allOf } },
-        },
-      );
-  },
-);
-
-/**
- * Load `hiddenFolds`, switch the position to the number fold, and return both readings.
- * @returns The engine state, its last result and the reference result of the same step
- */
-const switchToNumberFold = () => {
-  const state = createSettlementState(blueprint(hiddenFolds), {
-    disableAutomaticWrites: false,
-    unsetOnInactive: false,
-  });
-  const value = { open: true, numeric: false, list: ['A'] };
-  settle(state, { kind: 'load', scope: 'mount', value, option: WriteOption.None });
-  const reference = step(
-    hiddenFolds,
-    step(hiddenFolds, undefined, { kind: 'load', value }).state,
-    { path: '/numeric', value: true },
-  );
-  const actual = settle(state, {
-    kind: 'write',
-    write: callerWrite({ path: ['numeric'] }, true, WriteOption.None),
-  });
-  compareSettlementReading(state, actual, reference);
-  const retained = [...state.sources.values()].find(
-    (source) => source.path[0] === 'list' && source.path[1] === 0 && source.value === 'A',
-  );
-  if (!retained) throw Error('Expected the retained string fold');
-  return { state, actual, reference, retained };
-};
-
-it('refuses a position whose instance tree binds two current folds', () => {
-  const { state, retained } = switchToNumberFold();
-  state.sources.set(retained.slot, { ...retained, isCurrentItemFold: true });
-  expect(() =>
-    settle(state, {
-      kind: 'write',
-      write: callerWrite({ path: ['list', 0] }, 3, WriteOption.None),
-    }),
-  ).toThrow('An array position must bind at most one item fold');
-});
-
-it('compares the current flag where the reference keeps no fold and each fold key once', () => {
-  const { state, actual, reference, retained } = switchToNumberFold();
-  const copy = { ...retained, slot: retained.slot + '#copy' };
+  const item = [...state.sources.values()].find(({ path }) => path[1] === 0);
+  if (!item) throw Error('Expected the list item source');
+  const copy = { ...item, slot: item.slot + '#copy' };
   state.sources.set(copy.slot, copy);
   expect(() => compareSettlementReading(state, actual, reference)).toThrow(
-    '/list/0 second source for item fold string',
-  );
-  state.sources.delete(copy.slot);
-  const single = {
-    type: 'object',
-    properties: { list: { type: 'array', items: { type: 'string' } } },
-  };
-  const plain = createSettlementState(blueprint(single), {
-    disableAutomaticWrites: false,
-    unsetOnInactive: false,
-  });
-  const loaded = settle(plain, {
-    kind: 'load',
-    scope: 'mount',
-    value: { list: ['A'] },
-    option: WriteOption.None,
-  });
-  const expected = step(single, undefined, { kind: 'load', value: { list: ['A'] } });
-  compareSettlementReading(plain, loaded, expected);
-  const item = [...plain.sources.values()].find(({ path }) => path[1] === 0);
-  if (!item) throw Error('Expected the list item source');
-  plain.sources.set(item.slot, { ...item, isCurrentItemFold: true });
-  expect(() => compareSettlementReading(plain, loaded, expected)).toThrow(
-    '/list/0 current item fold without a reference fold',
+    '/list/0 has multiple sources',
   );
 });
 

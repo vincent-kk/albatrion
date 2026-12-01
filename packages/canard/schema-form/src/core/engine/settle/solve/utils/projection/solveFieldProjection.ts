@@ -3,13 +3,11 @@ import {
   selectFacetDeclarations,
 } from '../../../../blueprint';
 import type { BoundDeclaration } from '../../types/boundDeclaration';
-import type { FoldProjection } from '../../types/foldProjection';
 import type { ProjectionState } from '../../types/projectionState';
 import { isTypeless } from '../selection/isTypeless';
 import { readSelectedTypes } from '../selection/readSelectedTypes';
 import { readSolvedTypeSchema } from '../selection/readSolvedTypeSchema';
 import type { prepareFieldProjection } from './prepareFieldProjection';
-import { bindProjectionSource } from './utils/bindProjectionSource';
 import { mergeBoundDeclarations } from './utils/mergeBoundDeclarations';
 
 /** Selection and source binding contributed by one blueprint edge. */
@@ -19,13 +17,11 @@ type FieldProjection = ReturnType<typeof prepareFieldProjection>;
  * Solve the selections that reach one address before projecting any of its descendants.
  * @param state - Effective schema policy and memo local to the solve
  * @param projections - At least one bound edge, in authored layout order
- * @param fold - Source held by an installed or provisional array position
  * @returns Merged field reading and all the routes that can contribute child layout
  */
 export function solveFieldProjection(
   state: ProjectionState,
   projections: readonly FieldProjection[],
-  fold?: FoldProjection,
 ) {
   const first = projections[0];
   const live = projections.filter(({ isLive }) => isLive);
@@ -93,7 +89,6 @@ export function solveFieldProjection(
   const isLive = live.length > 0;
   return {
     ...chosen,
-    ...bindProjectionSource(state, projections, chosen, types, isLive, fold),
     template,
     declarations,
     selected,

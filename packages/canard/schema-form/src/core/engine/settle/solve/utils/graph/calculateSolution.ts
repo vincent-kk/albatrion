@@ -17,15 +17,8 @@ export const calculateSolution = (
   reverseIndependent: boolean,
 ): SolveResult => {
   const solution = settleEquations(input, reverseIndependent);
-  const {
-    root,
-    outcomes,
-    computed,
-    exhausted,
-    arrayFailure,
-    lineageFailure,
-    foldFailure,
-  } = solution;
+  const { root, outcomes, computed, exhausted, arrayFailure, lineageFailure } =
+    solution;
   const {
     view,
     lineageAdvances,
@@ -77,16 +70,8 @@ export const calculateSolution = (
       },
     };
   }
-  if (exhausted.length > 0 || foldFailure) {
-    const members = [...collectExhaustedMembers(exhausted, instancesByPath)];
-    if (members.length === 0 && foldFailure)
-      members.push({
-        instance:
-          instancesByPath.get(foldFailure.pointer) ?? input.nextInstance,
-        declaration: foldFailure.schemaPath,
-        schemaPath: foldFailure.schemaPath,
-        dataPath: foldFailure.pointer,
-      });
+  if (exhausted.length > 0) {
+    const members = collectExhaustedMembers(exhausted, instancesByPath);
     return {
       kind: 'budget',
       diagnostic: view,

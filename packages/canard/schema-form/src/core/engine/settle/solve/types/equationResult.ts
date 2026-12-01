@@ -18,8 +18,6 @@ export interface EquationResult {
   readonly edges: readonly (readonly number[])[];
   /** Array whose next expansion exceeded the budget. */
   readonly arrayFailure?: ProjectedField;
-  /** Position that exhausted the allowance for changing its source binding. */
-  readonly foldFailure?: ProjectedField;
   /** Additional charges spent to admit deferred recursive positions. */
   readonly demands?: ReadonlyMap<string, RecursiveAdmission>;
   /** Attempted recursive shape expansion that exceeded its lineage cap. */

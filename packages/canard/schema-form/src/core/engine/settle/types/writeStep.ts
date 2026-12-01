@@ -13,6 +13,8 @@ export interface AppliedWrite {
   readonly path: FieldPath;
   /** Working value over the prior solved output, including retained keys for a merge. */
   readonly value: ModelValue;
+  /** Effective payload as supplied, without retained keys from the working value. */
+  readonly suppliedValue: ModelValue;
   /** Provenance within this step, including a clear or compound replacement. */
   readonly write: Write;
   /** Declared and raw places actually supplied by the payload. */
@@ -41,6 +43,4 @@ export interface WriteStep {
   readonly applied: AppliedWrite[];
   /** Address scopes explicitly reached by writes, including equal writes. */
   readonly addressedWrites?: Map<string, boolean>;
-  /** Current fold slots that received effective input during this step. */
-  readonly suppliedItemSlots: Set<string>;
 }

@@ -123,7 +123,7 @@ it('keeps clearing arrays without keep descendants empty on re-entry', () => {
   expect(root.__outputValue__).toEqual({ open: true });
 });
 
-it('retains one source when a kept item property changes kind', () => {
+it('keeps the new default through ordinary inactivity and clears it on another type switch', () => {
   const { root } = createDispatchTree({
     type: 'object',
     properties: {
@@ -160,12 +160,12 @@ it('retains one source when a kept item property changes kind', () => {
   dispatchSetValue(getDispatchNode(root, 'number'), false);
   dispatchSetValue(getDispatchNode(root, 'open'), false);
   dispatchSetValue(getDispatchNode(root, 'open'), true);
-  expect(getDispatchNode(root, 'list', '0', 'keep').source).toBe(12);
+  expect(getDispatchNode(root, 'list', '0', 'keep').source).toBe('held');
   dispatchSetValue(getDispatchNode(root, 'number'), true);
-  expect(getDispatchNode(root, 'list', '0', 'keep').source).toBe(12);
+  expect(getDispatchNode(root, 'list', '0', 'keep').source).toBeUndefined();
 });
 
-it('retains the number item fold while its installed string position is empty', () => {
+it('fills the replacement in an installed item position and clears it on switch-back', () => {
   const { root } = createDispatchTree({
     type: 'object',
     properties: {
@@ -195,9 +195,9 @@ it('retains the number item fold while its installed string position is empty', 
   dispatchSetValue(getDispatchNode(root, 'number'), false);
   dispatchSetValue(getDispatchNode(root, 'open'), false);
   dispatchSetValue(getDispatchNode(root, 'open'), true);
-  expect(getDispatchNode(root, 'list', '0').source).toBeNull();
+  expect(getDispatchNode(root, 'list', '0').source).toBe('held');
   dispatchSetValue(getDispatchNode(root, 'number'), true);
-  expect(getDispatchNode(root, 'list', '0').source).toBe(12);
+  expect(getDispatchNode(root, 'list', '0').source).toBeNull();
 });
 
 it('leaves the first property source empty when a later row survives', () => {

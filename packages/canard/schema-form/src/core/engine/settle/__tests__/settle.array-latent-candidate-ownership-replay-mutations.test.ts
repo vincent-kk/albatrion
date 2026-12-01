@@ -194,8 +194,8 @@ it.each([
     if (operation === 'insert') dispatchInsert(list, 0, {});
     else dispatchRemove(list, 0);
     expect(readRetainedSlotSource(root, '/list/' + to, 'object')).toEqual(held);
-    expect(hasRetainedSlotOwnSource(root, '/list/' + from, 'object')).toBe(
-      false,
+    expect(readRetainedSlotSource(root, '/list/' + from)).toEqual(
+      operation === 'insert' ? {} : undefined,
     );
     expect(held).toEqual({ extra: 9 });
     dispatchSetValue(getDispatchNode(root, 'destinationOn'), true);

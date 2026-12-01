@@ -9,7 +9,6 @@ import { StoreOverlay } from '../../../utils/sources/StoreOverlay';
 import { installRawSource } from '../../../utils/sources/installRawSource';
 import { readStorageTemplates } from '../../../utils/sources/readStorageTemplates';
 import { readDeparture } from '../controls/readDeparture';
-import { readRestorationSource } from './readRestorationSource';
 import { retainDepartureContainers } from './retainDepartureContainers';
 import { shouldInstallEmptyArrayItem } from './shouldInstallEmptyArrayItem';
 import { shouldRestoreCallerSource } from './shouldRestoreCallerSource';
@@ -31,7 +30,11 @@ export function planSourceEdits(
     const { instance, slot } = source;
     if (instance !== undefined) sources.set(instance, source);
     if (shouldRestoreCallerSource(input, source)) {
-      const before = readRestorationSource(input, source);
+      const caller = input.callerSources.get(slot);
+      const before =
+        caller?.nodeType === source.nodeType || caller?.nodeType === undefined
+          ? caller
+          : undefined;
       if (before !== source) {
         const retained: FieldSource = before ?? {
           slot,
@@ -40,26 +43,13 @@ export function planSourceEdits(
           parentSlot: source.parentSlot,
           value: undefined,
         };
-        const {
-          isCurrentItemFold: _entryFold,
-          unboundItem: _entryUnbound,
-          ...restored
-        } = retained;
         edits.set(slot, {
-          source: {
-            ...restored,
-            ...(source.isCurrentItemFold && { isCurrentItemFold: true }),
-            ...(source.unboundItem && { unboundItem: true }),
-          },
+          source: retained,
           reason: 'restoreCallerSource',
         });
       }
     } else if (
-      shouldInstallEmptyArrayItem(
-        source,
-        input.sources,
-        input.solved.fields,
-      )
+      shouldInstallEmptyArrayItem(source, input.sources, input.solved.fields)
     ) {
       edits.set(slot, {
         source: { ...source, value: null },
@@ -130,7 +120,12 @@ export function planSourceEdits(
       view.set(source.slot, rest);
     }
   }
-  retainDepartureContainers(view, input.sources.values(), written, input.baseline);
+  retainDepartureContainers(
+    view,
+    input.sources.values(),
+    written,
+    input.baseline,
+  );
   view.flush((slot, source) => {
     if (source) edits.set(slot, { source, reason: 'departure' });
   });

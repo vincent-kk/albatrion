@@ -18,7 +18,7 @@ it('installs a null source immediately when an empty string item is added withou
   expect(root.outputValue).toEqual(['x', null]);
 });
 
-it('installs a null source when a number item first appears after a hidden fold switch', () => {
+it('installs a null source whenever a differently typed kept item is replaced', () => {
   const { root } = startSceneRun(
     {
       schema: {
@@ -52,5 +52,6 @@ it('installs a null source when a number item first appears after a hidden fold 
   root.find('/open')?.setValue(false);
   root.find('/numeric')?.setValue(false);
   root.find('/open')?.setValue(true);
-  expect(root.find('/list/0')?.value).toBe('A');
+  expect(root.find('/list/0')?.source).toBeNull();
+  expect(root.find('/list/0')?.value).toBeUndefined();
 });

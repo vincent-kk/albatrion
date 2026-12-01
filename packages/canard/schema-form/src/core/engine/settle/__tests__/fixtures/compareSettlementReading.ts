@@ -12,8 +12,8 @@ import type { SettlementState } from '../../types/settlementState';
 import { readInstalledSource } from '../../utils/sources/readInstalledSource';
 import { readStorageTemplates } from '../../utils/sources/readStorageTemplates';
 import { compareEffectiveSchema } from './compareEffectiveSchema';
-import { compareItemFoldSources } from './compareItemFoldSources';
 import { compareOperationReports } from './compareOperationReports';
+import { compareOwnedSources } from './compareOwnedSources';
 import { compareSelectedSettings } from './compareSelectedSettings';
 import { indexReferenceDeclarations } from './indexReferenceDeclarations';
 import { readComparedSource } from './readComparedSource';
@@ -60,7 +60,7 @@ export function compareSettlementReading(
     referenceFields.map(({ slot }) => [slot.instance, slot.id]),
   );
   const declarations = indexReferenceDeclarations(referenceFields);
-  const itemFolds = compareItemFoldSources(state, referenceFields);
+  compareOwnedSources(state);
   for (const [path, reading] of live) {
     const field = fields.get(path);
     if (!field) throw Error('No live engine field at ' + path);
@@ -89,6 +89,12 @@ export function compareSettlementReading(
         field.settings?.derived,
         path + ' published derived settings',
       ).toBe(formula === undefined ? undefined : declarations.get(formula));
+    const installed =
+      field.slot === undefined ? undefined : state.sources.get(field.slot);
+    if (state.baseline.fields.has(field.instance) && installed)
+      expect(installed.nodeType, path + ' source owner type').toBe(
+        reading.nodeType,
+      );
     expect(readComparedSource(state, field), path + ' live source').toEqual(
       reading.keptSource,
     );
@@ -142,7 +148,7 @@ export function compareSettlementReading(
       .map((source) => [joinPointer(source.path.map(String)), source]),
   );
   for (const [path, reading] of reference.readings) {
-    if (reading.isLive || itemFolds.has(path)) continue;
+    if (reading.isLive) continue;
     const source = inactive.get(path);
     const template = source && state.blueprint.nodes[source.template];
     expect(

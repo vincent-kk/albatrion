@@ -2,21 +2,21 @@ import { expect, it } from 'vitest';
 
 import { step } from './step';
 
-it('bounds repeated item fold selection within one Solve', () => {
+it('bounds an item type selector that reads its own source', () => {
   const schema = {
     type: 'array',
     allOf: [
       {
         controls: {
           active:
-            '@.mode === "number" || (@.mode === "flip" && typeof ./0 !== "number")',
+            '@.mode === "number" || (@.mode === "flip" && typeof ./0 === "string")',
         },
         items: { type: 'number' },
       },
       {
         controls: {
           active:
-            '@.mode === "string" || (@.mode === "flip" && typeof ./0 === "number")',
+            '@.mode === "string" || (@.mode === "flip" && typeof ./0 !== "string")',
         },
         items: { type: 'string' },
       },
@@ -43,7 +43,7 @@ it('bounds repeated item fold selection within one Solve', () => {
     0,
     (event) => {
       if (event.kind === 'solve' && ++sweeps > 110)
-        throw new Error('Fold selection exceeded the probe guard');
+        throw new Error('Candidate selection exceeded the probe guard');
     },
   );
   expect(result.error).toEqual({

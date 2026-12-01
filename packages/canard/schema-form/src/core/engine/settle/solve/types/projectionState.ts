@@ -30,8 +30,6 @@ export interface ProjectionState {
   readonly tupleEvaluations: Map<string, TupleEvaluation>;
   /** Capacities discovered from previous complete layouts of this calculation. */
   readonly arrayPositions: ReadonlyMap<string, number>;
-  /** Selected store slot at each array position switched during this calculation. */
-  readonly folds: ReadonlyMap<string, string>;
   /** Recursive positions approved by this calculation's lineage checks. */
   readonly recursivePositions: ReadonlyMap<string, RecursiveDemand>;
 }

@@ -5,11 +5,12 @@ import type {
   SchemaTypeName,
 } from '../../../blueprint';
 import type { ModelValue } from '../../types/modelData';
+import type { SolveInput } from '../../types/solve';
 import type { HandlerContext } from '../../types/solvedState';
+import type { SourceTransition } from '../../types/sourceCandidate';
 import type { FieldSource } from '../../types/sourceState';
 import type { ArrayProjection, FormulaOrigin } from './arrayProjection';
 import type { BoundDeclaration } from './boundDeclaration';
-import type { FoldProjection } from './foldProjection';
 import type { RecursiveDemand } from './recursiveDemand';
 import type { SelectedControl } from './selectedControl';
 
@@ -31,11 +32,8 @@ export interface ProjectedField {
   readonly canEditArray: boolean;
   /** Template supplying array positions when the selected branch has declared items. */
   readonly arrayTemplate?: BlueprintNode['id'];
-  /**
-   * Held source and fold binding of a multi-kind array position, present when the solution binds
-   * the projected fold there: the fold of the solved kind, or the position's current fold.
-   */
-  readonly fold?: FoldProjection;
+  /** Working source replacement staged only for a completed Solve. */
+  readonly transition?: SourceTransition;
   /** Formula proposal supplying this field or an enclosing shape. */
   readonly origin?: FormulaOrigin;
   /** Deferred recursive expansion requested by an admitted declaration. */
@@ -80,6 +78,8 @@ export interface ProjectedField {
   readonly held: ModelValue;
   /** Admitted input before interpretation and composition. */
   readonly raw: ModelValue;
+  /** Store owned by a working candidate when it differs from the installed store. */
+  readonly sourceStore?: SolveInput['sources'];
   /** Whether an exact type read assembles the installed object's own declared properties. */
   readonly readsInstalledObject: boolean;
   /** Whether the address declares named and positioned children, so its source is read through the selected layout. */

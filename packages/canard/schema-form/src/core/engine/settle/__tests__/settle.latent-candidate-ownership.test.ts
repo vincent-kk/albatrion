@@ -30,7 +30,7 @@ describe('candidate-owned latent descendant cleanup', () => {
     slot: 'items' | 'prefixItems' | 'property';
     route: 'active-at-close' | 'absent-at-close' | 'direct';
   }[])(
-    '$slot preserves object descendants through $route',
+    '$slot discards object descendants after type replacement through $route',
     async ({ slot, route }) => {
       const validationInputs: unknown[] = [];
       const validator: Validator = {
@@ -66,7 +66,7 @@ describe('candidate-owned latent descendant cleanup', () => {
       if (route !== 'direct')
         dispatchSetValue(getDispatchNode(root, 'open'), true);
       dispatchSetValue(getDispatchNode(root, 'b'), false);
-      expect(readRetainedSlotSource(root, path, 'number')).toBe(5);
+      expect(readRetainedSlotSource(root, path, 'number')).toBeUndefined();
       const absent = {
         open: true,
         a: false,
@@ -88,16 +88,17 @@ describe('candidate-owned latent descendant cleanup', () => {
         slot === 'property'
           ? getDispatchNode(root, 'box', 'v')
           : getDispatchNode(root, 'list', '0');
-      expect(getDispatchNode(candidate, 'x').source).toBe(5);
-      expect(root.__value__).toEqual(initial);
-      expect(root.__outputValue__).toEqual(initial);
+      const returned = { ...absent, a: true };
+      expect(getDispatchNode(candidate, 'x').source).toBeUndefined();
+      expect(root.__value__).toEqual(returned);
+      expect(root.__outputValue__).toEqual(returned);
       expect(
         events.at(-1)?.payload?.[FieldNodeEventType.UpdateValue],
       ).toMatchObject({
-        current: { value: initial, outputValue: initial },
+        current: { value: returned, outputValue: returned },
       });
       await dispatchValidate(root);
-      expect(validationInputs.at(-1)).toEqual(initial);
+      expect(validationInputs.at(-1)).toEqual(returned);
       expect(readFieldNodeDefaultValue(root)).toEqual(initial);
     },
   );

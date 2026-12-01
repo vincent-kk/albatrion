@@ -80,7 +80,7 @@ describe.each(['item', 'array', 'branch'] as const)(
         (tree: Tree, path: string) => tree.at(path).setValue(['x', undefined]),
       ],
     ])(
-      'stays empty after %s, whether the emptying and the exit come in two calls, one call or one batch',
+      'uses the retained source or the entering default after %s in two calls, one call and one batch',
       (_emptying, emptied, empty) => {
         const { schema, path, form } = gatedForm(level);
         const fresh = mountPublicTree(schema, form(true, ['x', null]));
@@ -97,15 +97,16 @@ describe.each(['item', 'array', 'branch'] as const)(
               tree.at('/flag').setValue(false);
             });
           tree.at('/flag').setValue(true);
+          const refills = grouping === 'one call' && emptied === undefined;
           expect({ grouping, output: tree.root.outputValue }).toEqual({
             grouping,
-            output: form(true, ['x', null]),
+            output: form(true, ['x', refills ? 'D' : null]),
           });
           expect({ grouping, sources: readSources(tree, path) }).toEqual({
             grouping,
-            sources: readSources(fresh, path),
+            sources: refills ? ['x', 'D'] : readSources(fresh, path),
           });
-          expectEmptyItem(tree.at(`${path}/1`));
+          if (!refills) expectEmptyItem(tree.at(`${path}/1`));
         }
       },
     );

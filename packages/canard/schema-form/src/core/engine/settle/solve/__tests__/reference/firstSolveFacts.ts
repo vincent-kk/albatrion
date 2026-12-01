@@ -2,6 +2,8 @@ import type { CompiledTemplate } from '../../../../__tests__/step-reference/comp
 import type { SolveContext } from '../../../../__tests__/step-reference/solve';
 import type {
   Lineage,
+  Slot,
+  Value,
   Write,
 } from '../../../../__tests__/step-reference/types';
 
@@ -13,6 +15,10 @@ export interface FirstSolveFacts {
   readonly whole: ReadonlySet<string>;
   /** Effective payloads handed to the reference source writer. */
   readonly writes: readonly (Write & { readonly lineage: Lineage })[];
+  /** Input ownership of occurrences at the Solve checkpoint. */
+  readonly supplied: WeakMap<Slot, 'whole' | 'descendant'>;
+  /** Caller input still available to an entering lifetime. */
+  readonly callerSupplied: WeakMap<Slot, Value>;
   /** Scope and protected values available before any schema reactions. */
   readonly loadInitial: SolveContext['loadInitial'];
   /** Lineage inherited by this caller operation. */

@@ -1,0 +1,65 @@
+import { createSlot } from '../../createSlot';
+import type { Field, Reading, Slot, Value } from '../../types';
+import { writeSource } from '../../writeSource';
+import type { CandidatePosition } from './candidatePosition';
+import { readSuppliedSource } from './readSuppliedSource';
+
+/**
+ * Attach the working candidate for the selected node type at this occurrence.
+ * @param field - Slot and owner from the current projection.
+ * @param reading - Selection computed in the latest pass.
+ * @param position - Operation-local ownership of displaced candidate sources.
+ * @param supplied - Portions written before this Solve.
+ * @param callerSupplied - Payload assigned by the caller before the first Solve.
+ * @param allocate - Allocates source and lifetime identities.
+ * @returns Whether source or lifetime changed and selection must be evaluated again.
+ */
+export function bindCandidate(
+  field: Field,
+  reading: Reading | undefined,
+  position: CandidatePosition,
+  supplied: WeakMap<Slot, 'whole' | 'descendant'>,
+  callerSupplied: WeakMap<Slot, Value>,
+  allocate: () => number,
+): boolean {
+  const { slot, template } = field;
+  const type = reading?.isLive
+    ? reading.nodeType
+    : (position.original ?? slot.nodeType);
+  if (slot.nodeType === type) return false;
+  if (slot.nodeType === undefined && position.displaced.size === 0) {
+    slot.nodeType = type;
+    return false;
+  }
+
+  const next = position.displaced.get(type);
+  position.displaced.set(slot.nodeType, { ...slot });
+  position.displaced.delete(type);
+  const input = supplied.has(slot)
+    ? readSuppliedSource(slot, supplied)
+    : callerSupplied.get(slot);
+  const entering = next ?? createSlot(template, allocate, slot.lineage);
+  if (!next && (supplied.has(slot) || callerSupplied.has(slot)))
+    writeSource(
+      entering,
+      template,
+      { path: '', value: input },
+      {
+        before: new Map(),
+        allocate,
+        lineage: slot.lineage,
+      },
+    );
+  supplied.delete(slot);
+  Object.assign(slot, {
+    itemCount: undefined,
+    itemChildren: undefined,
+    objectSource: undefined,
+    pendingChildren: undefined,
+    ...entering,
+    nodeType: type,
+  });
+  if ('pendingChildren' in slot && slot.pendingChildren === undefined)
+    delete slot.pendingChildren;
+  return true;
+}

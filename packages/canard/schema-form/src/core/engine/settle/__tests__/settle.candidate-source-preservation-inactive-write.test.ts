@@ -156,12 +156,7 @@ it.each([
         : layout === 'object'
           ? '/list/0/v'
           : '/list/0/0';
-    const kind = reversed ? 'string' : 'number';
-    const value = reversed ? '7' : 7;
-    expect(readRetainedSlotSource(root, path, kind)).toBe(value);
-    expect(
-      hasRetainedSlotOwnSource(root, path, reversed ? 'number' : 'string'),
-    ).toBe(false);
+    expect(readRetainedSlotSource(root, path)).toBe(7);
     expect(root.__outputValue__).toEqual({ open: false, a: false, b: false });
     for (const b of [bFirst, !bFirst]) {
       dispatchSetValue(getDispatchNode(root, b ? 'a' : 'b'), false);
@@ -173,11 +168,10 @@ it.each([
         layout === 'direct'
           ? [item]
           : layout === 'object'
-            ? [{ v: shown }]
+            ? [b === bFirst ? { v: shown } : {}]
             : [[item]];
       expect(getDispatchNode(root, 'list').__outputValue__).toEqual(expected);
-      if (b !== reversed)
-        expect(readRetainedSlotSource(root, path, kind)).toBe(value);
+      expect(hasRetainedSlotOwnSource(root, path)).toBe(false);
     }
   },
 );
@@ -211,10 +205,7 @@ it.each([false, true])(
       b: false,
       list: [7, ...tail],
     });
-    const kind = reversed ? 'string' : 'number';
-    expect(readRetainedSlotSource(root, '/list/0', kind)).toBe(
-      reversed ? '7' : 7,
-    );
+    expect(readRetainedSlotSource(root, '/list/0')).toBe(7);
     dispatchSetValue(getDispatchNode(root, reversed ? 'a' : 'b'), true);
     dispatchSetValue(getDispatchNode(root, 'open'), true);
     expect(getDispatchNode(root, 'list').__outputValue__).toEqual([

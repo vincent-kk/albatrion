@@ -11,7 +11,6 @@ import { isLoadScope } from '../../../utils/loadProtection/isLoadScope';
 import { readProtectedValue } from '../../../utils/loadProtection/readProtectedValue';
 import { isModelValue } from '../../../utils/readings/isModelValue';
 import { readOutput } from '../../../utils/readings/readOutput';
-import { itemPositionKey } from '../../../utils/sources/itemPositionKey';
 import type { ProjectedField } from '../../types/projectedField';
 import { readSelectedDefault } from '../selection/readSelectedDefault';
 import { isEmptyDefaultPlace } from './isEmptyDefaultPlace';
@@ -35,12 +34,7 @@ export const collectDefaultPlaces = (
   for (const field of pending) {
     pending.push(...field.children);
     if (field.template.kind === 'virtual') continue;
-    const { slot, path, parentSlot } = field.source;
-    const index = path.at(-1);
-    const itemPosition =
-      typeof index === 'number' && parentSlot !== undefined
-        ? itemPositionKey(parentSlot, index)
-        : undefined;
+    const { slot, path } = field.source;
     const instance = instances.get(slot);
     const isEmpty = isEmptyDefaultPlace(field, load);
     if (
@@ -50,7 +44,7 @@ export const collectDefaultPlaces = (
       ) &&
       (field.isLive || !potential.has(slot))
     )
-      potential.set(slot, { path, slot, itemPosition, instance, isEmpty });
+      potential.set(slot, { path, slot, instance, isEmpty });
     if (!field.isLive || !isEmpty || instance === undefined || seen.has(slot))
       continue;
     if (!field.defaultChoice) continue;
@@ -70,7 +64,6 @@ export const collectDefaultPlaces = (
       rule: { instance, declaration: schemaPath, schemaPath },
       path,
       slot,
-      itemPosition,
       value: choice.value,
       order: candidate.order,
       preorder: candidate.id,

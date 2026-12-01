@@ -1,6 +1,5 @@
 import { arraySlots } from '../../arraySlots';
 import { isArrayTemplate } from '../../isArrayTemplate';
-import type { ItemFoldSource } from '../../itemFoldState';
 import type { Slot, Template } from '../../types';
 
 /**
@@ -11,10 +10,11 @@ import type { Slot, Template } from '../../types';
  */
 export function restoreSource(
   template: Template,
-  source: ItemFoldSource,
-  original: ItemFoldSource | undefined,
+  source: Slot,
+  original: Slot | undefined,
 ): void {
   source.raw = original?.raw;
+  source.nodeType = original?.nodeType;
   if (!isArrayTemplate(template)) return;
   source.itemCount = original?.itemCount;
   const items = arraySlots(source);

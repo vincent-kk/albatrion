@@ -489,7 +489,7 @@ describe('settle commit', () => {
     ).toBe(1);
   });
 
-  it('26C-13 enumerates latent leaves under a path live as another kind', () => {
+  it('26C-13 discards the owned subtree when a different node type enters', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -525,9 +525,7 @@ describe('settle commit', () => {
     );
     expect(root.__childrenByName__?.group?.blueprintNode.kind).toBe('string');
     expect(hasRetainedSlotOwnSource(root, '/group', 'object')).toBe(false);
-    expect(readInactiveValuesAt(root, '')).toEqual([
-      { path: '/group/leaf', value: 'kept' },
-    ]);
+    expect(readInactiveValuesAt(root, '')).toEqual([]);
     writeSettlementFixture(
       root.__childrenByName__!.kind,
       'a',
@@ -536,7 +534,7 @@ describe('settle commit', () => {
     );
     expect(
       root.__childrenByName__?.group?.__childrenByName__?.leaf?.source,
-    ).toBe('kept');
+    ).toBeUndefined();
   });
 
   it('26C-13 enumerates one entry for a same-name field under an inactive host', () => {

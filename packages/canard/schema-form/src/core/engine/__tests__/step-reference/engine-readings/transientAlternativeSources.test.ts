@@ -5,7 +5,7 @@ import { startSceneRun } from '@/schema-form/core/__tests__/boundary-scenes/fixt
 import { transientAlternatives } from '../fixtures/transientAlternatives';
 
 it.each(transientAlternatives)(
-  'retains the reaction write after $name',
+  'drops the reaction write to a replaced lifetime after $name',
   ({ schema, container, initial, intermediate }) => {
     const { root, reports, thrownErrors } = startSceneRun({ schema }, initial);
     const numeric = root.find('/numeric');
@@ -19,7 +19,7 @@ it.each(transientAlternatives)(
 
     expect(thrownErrors).toEqual([]);
     expect(reports).toEqual([]);
-    expect(root.find(container)?.outputValue).toEqual([7]);
-    expect(root.find(container + '/0')?.source).toBe(7);
+    expect(root.outputValue).toEqual(container === '/list' ? { numeric: true, phase: 3, list: [null] } : { numeric: true, phase: 3 });
+    expect(root.find(container + '/0')?.value).toBeUndefined();
   },
 );

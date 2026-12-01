@@ -207,6 +207,8 @@ export interface Slot {
   id: number;
   /** Logical lifetime, renewed when a committed inactive field appears. */
   instance: number;
+  /** Type of the last field to hold this source, absent before admission. */
+  nodeType?: Reading['nodeType'];
   /** Own raw value or a container's presence and opaque extras. */
   raw: Value;
   /** Source array length, separate from trial slots created by Solve. */

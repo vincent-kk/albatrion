@@ -30,7 +30,6 @@ export function applyFiringWrites(
     ...step,
     sources,
     applied: step.applied.slice(),
-    suppliedItemSlots: new Set(step.suppliedItemSlots),
     addressedWrites: step.addressedWrites && new Map(step.addressedWrites),
   };
   const inherited = lineage ?? new Map();
@@ -61,7 +60,6 @@ export function applyFiringWrites(
   if (laterRefusal) return laterRefusal;
   sources.flush((slot, source) => step.sources.set(slot, source));
   step.applied.push(...staged.applied.slice(step.applied.length));
-  for (const slot of staged.suppliedItemSlots) step.suppliedItemSlots.add(slot);
   if (step.addressedWrites && staged.addressedWrites)
     for (const [path, coversChildren] of staged.addressedWrites)
       step.addressedWrites.set(path, coversChildren);

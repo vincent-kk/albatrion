@@ -114,6 +114,10 @@ export function compileFacets(
                 schemaPath: append(controlsPath, key),
               };
         break;
+      case 'visible':
+      case 'readOnly':
+      case 'disabled':
+        break;
       default:
         throw new OutsideReferenceError(key);
     }

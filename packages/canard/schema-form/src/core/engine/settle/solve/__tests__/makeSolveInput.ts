@@ -29,11 +29,11 @@ export const makeSolveInput = (
         },
       ],
     ]),
-    resolveSourceSlot: (path, template, parentSlot) => {
+    resolveSourceSlot: (path, _template, parentSlot) => {
       const name = path.at(-1);
       return name === undefined
         ? rootSlot
-        : `${parentSlot}/${JSON.stringify([name, typeof name === 'number' ? template : null])}`;
+        : `${parentSlot}/${JSON.stringify(name)}`;
     },
     memory: new Map(),
     previouslyLiveInstances: new Set(),

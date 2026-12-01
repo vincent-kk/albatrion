@@ -36,6 +36,7 @@ export function prepareFieldProjection(
     path,
     parent?.source,
     supplied,
+    parent?.sources,
   );
   const name = path.at(-1);
   const pointer =

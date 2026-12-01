@@ -8,7 +8,6 @@ import { compareDeclarations } from '../selection/compareDeclarations';
 import { growArrayLayout } from './growArrayLayout';
 import { growRecursiveLayout } from './growRecursiveLayout';
 import { settleLayout } from './settleLayout';
-import { switchFoldSources } from './switchFoldSources';
 
 /**
  * Solve each discovered layout from the same held sources and memory.
@@ -30,7 +29,6 @@ export const settleEquations = (
   const recursivePositions = new Map<string, RecursiveAdmission>();
   const expansions = new Map<string, number>();
   const budget = new Map<string, LoopCharge>();
-  const folds = new Map<string, string>();
   const schemaMemo = new WeakMap();
   const tupleEvaluations = new Map<string, TupleEvaluation>();
   const outcomes = new Map<string, EquationFact>();
@@ -42,7 +40,6 @@ export const settleEquations = (
         schemaMemo,
         arrayPositions,
         recursivePositions,
-        folds,
         decisions: new Map(),
         computed: new Map(),
         tupleEvaluations,
@@ -69,17 +66,6 @@ export const settleEquations = (
     const growth = growArrayLayout(result.root, arrayPositions, expansions);
     if (growth.exhausted) return { ...result, arrayFailure: growth.exhausted };
     if (growth.changed) continue;
-    const switched = switchFoldSources(result.root, folds, budget);
-    const foldFailure = switched.exhausted;
-    if (foldFailure)
-      return {
-        ...result,
-        foldFailure,
-        exhausted: result.equations.filter(({ targets }) =>
-          targets.has(foldFailure.pointer),
-        ),
-      };
-    if (switched.changed) continue;
     const recursion = growRecursiveLayout(
       input,
       result.root,

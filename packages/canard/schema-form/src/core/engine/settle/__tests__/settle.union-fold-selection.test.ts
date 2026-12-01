@@ -78,7 +78,7 @@ describe('same-name union fold selection', () => {
   );
 
   it('FRAGMENT-049 keeps the field when its active type lists intersect', () => {
-    const { root, blueprint } = createUnionFoldTree();
+    const { root } = createUnionFoldTree();
     settleFieldNodeMount(
       root,
       { left: false, right: true, shared: true },
@@ -97,18 +97,12 @@ describe('same-name union fold selection', () => {
       conflict = error;
     }
     expect(conflict).toBeUndefined();
-    expect(root.__childrenByName__?.shared?.blueprintNode).toBe(
-      blueprint.root.childEntries.find((entry) => entry.name === 'shared')
-        ?.node,
-    );
+    expect(root.__childrenByName__?.shared?.blueprintNode.kind).toBe('union');
     expect(root.__childrenByName__?.shared).toBe(later);
     expect(
       root.children?.filter((child) => child.name === 'shared'),
     ).toHaveLength(1);
-    expect(root.runtime.diagnostics).toMatchObject({
-      status: 'degraded',
-      cause: 'sharedConflict',
-    });
+    expect(later.source).toBe(true);
   });
 
   it('shares string and nullable string but separates the string/number fold', () => {

@@ -5,7 +5,7 @@ import { play } from './play';
 import { step } from './step';
 
 it.each(transientAlternatives)(
-  'restores the caller source for $name',
+  'discards the ended lifetime for $name',
   ({ schema, container, initial, intermediate }) => {
     const closed = play(schema, initial, { path: '/numeric', value: false });
     const cycled = step(schema, closed.state, { path: '/phase', value: 1 });
@@ -19,15 +19,12 @@ it.each(transientAlternatives)(
       value: true,
     });
     expect(reopened.calls).toEqual([]);
-    expect(reopened.readings.get(container)?.output).toEqual([4]);
-    expect(reopened.readings.get(container + '/0')).toMatchObject({
-      isLive: true,
-      keptSource: 4,
-    });
+    expect(reopened.readings.get(container)?.output).toEqual(container === '/list' ? [null] : undefined);
+    expect(reopened.readings.get(container + '/0')?.value).toBeUndefined();
   },
 );
 
-it('restores the caller write assigned to the intermediate item kind', () => {
+it('does not carry a caller write from an intermediate item kind into a later committed replacement', () => {
   const { schema } = transientAlternatives[0];
   const closed = play(
     schema,
@@ -43,5 +40,5 @@ it('restores the caller write assigned to the intermediate item kind', () => {
   expect(cycled.calls.map(({ value }) => value)).toEqual([1, 2, 3]);
 
   const reopened = step(schema, cycled.state, { path: '/numeric', value: true });
-  expect(reopened.readings.get('/list')?.output).toEqual([5]);
+  expect(reopened.readings.get('/list')?.output).toEqual([null]);
 });

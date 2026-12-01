@@ -31,10 +31,9 @@ it('reactions cannot mutate the solved view', () => {
     defaultPlaces: [defaultPlace],
   });
   const baseline = freezeObservation(makeReactionView());
-  const marks = freezeObservation(new Set<string>());
-  const installed = freezeObservation(new Set<string>());
+  const marks = freezeObservation(new Set<number>());
   const load = freezeObservation({ scopes: [[]], anchors: [] });
-  expect(selectDefault(view, baseline, marks, installed, load)?.value).toEqual({
+  expect(selectDefault(view, baseline, marks, load)?.value).toEqual({
     child: true,
   });
   const layer = collectInjects(baseline, view);
@@ -44,7 +43,7 @@ it('reactions cannot mutate the solved view', () => {
   expect(view.fields.get(1)?.output).toEqual({ nested: { kept: 1 } });
   expect(view.defaultPlaces).toEqual([defaultPlace]);
   expect(baseline.fields.size).toBe(0);
-  expect(marks.size + installed.size).toBe(0);
+  expect(marks.size).toBe(0);
 });
 
 it('handler mutations cannot change form readings', () => {
@@ -138,12 +137,10 @@ it('keeps declaration order when the adapter reverses independent places', () =>
     makeReactionView({ defaultPlaces: defaults }),
     baseline,
     new Set(),
-    new Set(),
   );
   const after = selectDefault(
     makeReactionView({ defaultPlaces: [...defaults].reverse() }),
     baseline,
-    new Set(),
     new Set(),
   );
   expect(before?.value).toBe('authored-first');
@@ -166,7 +163,7 @@ it('gives the default writer its own copy of the selected value', () => {
       },
     ],
   });
-  const write = selectDefault(view, makeReactionView(), new Set(), new Set());
+  const write = selectDefault(view, makeReactionView(), new Set());
 
   expect(write?.value).toEqual(value);
   expect(write?.value).not.toBe(value);
@@ -198,15 +195,15 @@ it('waits through an ineffective default without consuming its mark', () => {
     makeReactionView({ defaultPlaces, defaultDependencies }),
   );
   const baseline = makeReactionView();
-  const marks = new Set<string>();
-  expect(selectDefault(view, baseline, marks, new Set())?.origin.slot).toBe(
+  const marks = new Set<number>();
+  expect(selectDefault(view, baseline, marks)?.origin.slot).toBe(
     'prerequisite',
   );
   expect(marks.size).toBe(0);
-  marks.add('prerequisite');
-  marks.add('waiting');
-  expect(selectDefault(view, baseline, marks, new Set())).toBeUndefined();
-  expect(marks.has('ineffective')).toBe(false);
+  marks.add(3);
+  marks.add(1);
+  expect(selectDefault(view, baseline, marks)).toBeUndefined();
+  expect(marks.has(2)).toBe(false);
 });
 
 it('exposes the firing set before invoking a layer refused at its 65th charge', () => {

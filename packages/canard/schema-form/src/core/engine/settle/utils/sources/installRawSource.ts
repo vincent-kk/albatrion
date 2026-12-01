@@ -10,7 +10,6 @@ import { readObjectInputKeys } from '../writes/readObjectInputKeys';
 import { discardItemSubtrees } from './discardItemSubtrees';
 import { findTemplate } from './findTemplate';
 import { groupNamedStorageEntries } from './groupNamedStorageEntries';
-import { markItemInput } from './markItemInput';
 import { readContainerKind } from './readContainerKind';
 import { readSourceAt } from './readSourceAt';
 import { readSplitContainerLayout } from './readSplitContainerLayout';
@@ -53,7 +52,6 @@ export function installRawSource(
   // A supplied null is present data even where an item reads it as empty; a fill writes only absence.
   if (mode === 'fill' && source.value === null) return;
   context.recordSourceWrite?.(source.path);
-  context.markSuppliedFold?.(source);
   if (branches.length === 0) {
     const {
       object: _object,
@@ -242,7 +240,7 @@ export function installRawSource(
       installRawSource(
         whole,
         item,
-        markItemInput(branches, child),
+        child,
         value[index],
         template,
         childLayouts,

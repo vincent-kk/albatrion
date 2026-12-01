@@ -123,7 +123,7 @@ describe('latent descendant exit policies', () => {
     expect(hasRetainedSlotOwnSource(root, '/secret', 'string')).toBe(false);
   });
 
-  it('WRITE-034 shares one source across alternative kinds and clears it with the selected alternative unset rule', () => {
+  it('WRITE-034 discards the original source on replacement and applies the entering type exit rule', () => {
     const schema: BlueprintSchema = {
       type: 'object',
       properties: {
@@ -165,10 +165,10 @@ describe('latent descendant exit policies', () => {
       FieldNodeWriteKind.Input,
       WriteOption.Overwrite,
     );
-    expect(readRetainedSlotSource(root, '/outer/value', 'string')).toBe('held');
+    expect(readRetainedSlotSource(root, '/outer/value', 'string')).toBeUndefined();
     expect(
       root.__childrenByName__!.outer.__childrenByName__!.value.__value__,
-    ).toBe('held');
+    ).toBeUndefined();
     writeFieldNode(
       root.__childrenByName__!.show,
       false,

@@ -548,7 +548,7 @@ describe('per-node branch sources', () => {
     expect(root.__childrenByName__?.visible).toBeUndefined();
   });
 
-  it('Q2/Q4 enumerates latent leaves beneath a path live as another kind', () => {
+  it('Q2/Q4 releases the entire former container when its address receives another type', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -583,9 +583,7 @@ describe('per-node branch sources', () => {
       WriteOption.Overwrite,
     );
     expect(hasRetainedSlotOwnSource(root, '/group', 'object')).toBe(false);
-    expect(readInactiveValuesAt(root, '')).toEqual([
-      { path: '/group/leaf', value: 'kept' },
-    ]);
+    expect(readInactiveValuesAt(root, '')).toEqual([]);
   });
 
   it('Q3/WRITE-098 keeps the raw source of a number leaf through reentry', () => {
@@ -739,7 +737,7 @@ describe('per-node branch sources', () => {
     expect(sourceAt(root, '/secret', 'string')).toBe('new');
   });
 
-  it('26C-14 OPEN-1 ignores an absent old reference without replacing other-kind sources', () => {
+  it('26C-14 OPEN-1 keeps a path write to an inactive field when its old handle attempts a write', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -785,7 +783,7 @@ describe('per-node branch sources', () => {
       WriteOption.Merge,
     );
     expect(sourceAt(root, '/item/leaf', 'string')).toBe('new');
-    expect(hasRetainedSlotOwnSource(root, '/item', 'string')).toBe(false);
+    expect(readRetainedSlotSource(root, '/item')).toEqual({});
     expect(detachedString.isDetached).toBe(true);
     writeFieldNode(
       detachedString,
@@ -793,7 +791,7 @@ describe('per-node branch sources', () => {
       FieldNodeWriteKind.CallerReplace,
       WriteOption.Overwrite,
     );
-    expect(readRetainedSlotSource(root, '/item', 'string')).toBeUndefined();
+    expect(readRetainedSlotSource(root, '/item')).toEqual({});
     expect(sourceAt(root, '/item/leaf', 'string')).toBe('new');
     expect(detachedString.source).toBe('old');
   });
@@ -819,7 +817,8 @@ describe('per-node branch sources', () => {
       FieldNodeWriteKind.CallerPartial,
       WriteOption.Merge,
     );
-    expect(readRetainedSlotSource(root, '/g', 'object')).toEqual({});
+    expect(readRetainedSlotSource(root, '/g', 'object')).toEqual({ leaf: '' });
+    expect(sourceAt(root, '/g/leaf', 'string')).toBe('');
     writeFieldNode(
       root,
       { g: { leaf: 'shown' } },
@@ -836,7 +835,7 @@ describe('per-node branch sources', () => {
     expect(sourceAt(root, '/g/leaf', 'string')).toBe('shown');
   });
 
-  it('26C-14 OPEN-4 preserves the stored source across a change of kind', () => {
+  it('26C-14 OPEN-4 discards a kept source when its owner reopens and another type is admitted', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -892,10 +891,8 @@ describe('per-node branch sources', () => {
       FieldNodeWriteKind.Input,
       WriteOption.Overwrite,
     );
-    expect(root.__childrenByName__?.g?.__childrenByName__?.value?.source).toBe(
-      'old',
-    );
-    expect(readRetainedSlotSource(root, '/g/value', 'string')).toBe('old');
+    expect(root.__childrenByName__?.g?.__childrenByName__?.value?.source).toBe(7);
+    expect(readRetainedSlotSource(root, '/g/value', 'string')).toBeUndefined();
   });
 
   it('SETTLE-005 withdraws a host fill from a child that exits mid-round', () => {

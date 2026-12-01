@@ -11,6 +11,7 @@ import type { FieldSource } from '../../../types/sourceState';
  * @param path - Address with distinct property and array position tokens
  * @param parent - Owning slot when the field is a child
  * @param supplied - Child portion of a container source when no separate source is installed
+ * @param sources - Store of the selected owner when it differs from the current installation
  * @returns Source snapshot for the binding
  */
 export const readFieldSource = (
@@ -19,11 +20,12 @@ export const readFieldSource = (
   path: FieldPath,
   parent?: FieldSource,
   supplied?: ModelValue,
+  sources = input.sources,
 ): FieldSource => {
   const slot = input.resolveSourceSlot(path, template.id, parent?.slot);
   if (template.kind === 'virtual') supplied = undefined;
   return (
-    input.sources.get(slot) ?? {
+    sources.get(slot) ?? {
       slot,
       parentSlot: parent?.slot,
       path,

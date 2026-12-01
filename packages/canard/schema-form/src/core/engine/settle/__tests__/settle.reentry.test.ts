@@ -128,7 +128,7 @@ describe('final-shape exits', () => {
       expect(root.runtime.diagnostics.status).toBe('stable');
     });
 
-  it('26C-13 keeps the last input source through kind changes', () => {
+  it('26C-13 discards the last input after the node type changes', () => {
     const { root } = createTestTree(alternateKinds[0].schema);
     loadFieldNodeAtMount(
       root,
@@ -159,7 +159,7 @@ describe('final-shape exits', () => {
       WriteOption.Overwrite,
     );
     expect(root.__childrenByName__?.value?.blueprintNode.kind).toBe('string');
-    expect(root.__childrenByName__?.value?.source).toBe(3);
+    expect(root.__childrenByName__?.value?.source).toBeUndefined();
     expect(
       readInactiveValuesAt(root, '')?.some((entry) => entry.path === '/value'),
     ).toBe(false);
@@ -171,10 +171,10 @@ describe('final-shape exits', () => {
     );
     expect(
       readInactiveValuesAt(root, '')?.some((entry) => entry.path === '/value'),
-    ).toBe(true);
+    ).toBe(false);
   });
 
-  it('WRITE-094 makes a whole write the only source of every kind in its scope', () => {
+  it('WRITE-094 installs a whole write in its current lifetime', () => {
     const { root } = createTestTree(alternateKinds[0].schema);
     loadFieldNodeAtMount(
       root,
@@ -207,10 +207,10 @@ describe('final-shape exits', () => {
       WriteOption.Overwrite,
     );
     expect(root.__childrenByName__?.value?.blueprintNode.kind).toBe('string');
-    expect(root.__childrenByName__?.value?.source).toBe(4);
+    expect(root.__childrenByName__?.value?.source).toBeUndefined();
   });
 
-  it('26C-13 keeps the whole write source through a subsequent kind change', () => {
+  it('26C-13 supplies the whole write to the entering lifetime', () => {
     const { root } = createTestTree(alternateKinds[0].schema);
     loadFieldNodeAtMount(
       root,
@@ -249,11 +249,10 @@ describe('final-shape exits', () => {
       WriteOption.Overwrite,
     );
     expect(root.__childrenByName__?.value?.blueprintNode.kind).toBe('number');
-    expect(root.__childrenByName__?.value?.source).not.toBe(3);
-    expect(root.__childrenByName__?.value?.source).toBe('again');
+    expect(root.__childrenByName__?.value?.source).toBeUndefined();
   });
 
-  it('VALUE-025 keeps the source when a field enters another kind', () => {
+  it('VALUE-025 discards the source when a field enters another kind', () => {
     const { root } = createTestTree(alternateKinds[0].schema);
     loadFieldNodeAtMount(
       root,
@@ -267,12 +266,12 @@ describe('final-shape exits', () => {
       WriteOption.Overwrite,
     );
     expect(root.__childrenByName__?.value?.blueprintNode.kind).toBe('number');
-    expect(root.__childrenByName__?.value?.source).toBe('hello');
+    expect(root.__childrenByName__?.value?.source).toBeUndefined();
     expect(root.runtime.misfitPaths.has('/value')).toBe(false);
     expect(
       readInactiveValuesAt(root, '')?.some((entry) => entry.path === '/value'),
     ).toBe(false);
-    expect(readRetainedSlotSource(root, '/value', 'string')).toBe('hello');
+    expect(readRetainedSlotSource(root, '/value', 'string')).toBeUndefined();
     expect(hasRetainedSlotOwnSource(root, '/value', 'number')).toBe(false);
     writeFieldNode(
       root.__childrenByName__!.kind,
@@ -281,11 +280,11 @@ describe('final-shape exits', () => {
       WriteOption.Overwrite,
     );
     expect(root.__childrenByName__?.value?.blueprintNode.kind).toBe('string');
-    expect(root.__childrenByName__?.value?.source).toBe('hello');
+    expect(root.__childrenByName__?.value?.source).toBeUndefined();
     expect(hasRetainedSlotOwnSource(root, '/value', 'number')).toBe(false);
   });
 
-  it('VALUE-025 keeps the source when a nested field enters another kind', () => {
+  it('VALUE-025 discards the source when a nested field enters another kind', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: { outer: alternateKinds[0].schema },
@@ -303,16 +302,14 @@ describe('final-shape exits', () => {
       WriteOption.Overwrite,
     );
     expect(outer.__childrenByName__?.value?.blueprintNode.kind).toBe('number');
-    expect(outer.__childrenByName__?.value?.source).toBe('hello');
+    expect(outer.__childrenByName__?.value?.source).toBeUndefined();
     expect(root.runtime.misfitPaths.has('/outer/value')).toBe(false);
     expect(
       readInactiveValuesAt(root, '')?.some(
         (entry) => entry.path === '/outer/value',
       ),
     ).toBe(false);
-    expect(readRetainedSlotSource(root, '/outer/value', 'string')).toBe(
-      'hello',
-    );
+    expect(readRetainedSlotSource(root, '/outer/value', 'string')).toBeUndefined();
     expect(hasRetainedSlotOwnSource(root, '/outer/value', 'number')).toBe(
       false,
     );
@@ -323,13 +320,13 @@ describe('final-shape exits', () => {
       WriteOption.Overwrite,
     );
     expect(outer.__childrenByName__?.value?.blueprintNode.kind).toBe('string');
-    expect(outer.__childrenByName__?.value?.source).toBe('hello');
+    expect(outer.__childrenByName__?.value?.source).toBeUndefined();
     expect(hasRetainedSlotOwnSource(root, '/outer/value', 'number')).toBe(
       false,
     );
   });
 
-  it('WRITE-085 confines a subtree whole write to latents inside that subtree', () => {
+  it('WRITE-085 supplies only the targeted subtree across prior type switches', () => {
     const host = {
       type: 'object',
       properties: { kind: { type: 'string' } },
@@ -379,9 +376,7 @@ describe('final-shape exits', () => {
     expect(hasRetainedSlotOwnSource(root, '/inside/value', 'string')).toBe(
       false,
     );
-    expect(readRetainedSlotSource(root, '/outside/value', 'string')).toBe(
-      'out',
-    );
+    expect(readRetainedSlotSource(root, '/outside/value', 'string')).toBeUndefined();
     writeFieldNode(
       root.__childrenByName__!.outside.__childrenByName__!.kind,
       'a',
@@ -390,7 +385,7 @@ describe('final-shape exits', () => {
     );
     expect(
       root.__childrenByName__?.outside?.__childrenByName__?.value?.source,
-    ).toBe('out');
+    ).toBeUndefined();
   });
 
   it('26C-13 loads one latent kind when every declaration is gated off', () => {
@@ -438,10 +433,10 @@ describe('final-shape exits', () => {
     );
     expect(root.__childrenByName__?.value?.blueprintNode.kind).toBe('number');
     expect(root.runtime.diagnostics.status).toBe('stable');
-    expect(readRetainedSlotSource(root, '/value', 'string')).toBe('hello');
+    expect(readRetainedSlotSource(root, '/value', 'string')).toBeUndefined();
   });
 
-  it('26C-13 form reset replaces previous kind latents with its loaded value', () => {
+  it('26C-13 form reset supplies its loaded value to the current type', () => {
     const { root } = createTestTree(alternateKinds[1].schema);
     loadFieldNodeAtMount(
       root,
@@ -454,7 +449,7 @@ describe('final-shape exits', () => {
       FieldNodeWriteKind.Input,
       WriteOption.Overwrite,
     );
-    expect(hasRetainedSlotOwnSource(root, '/value', 'string')).toBe(true);
+    expect(hasRetainedSlotOwnSource(root, '/value', 'string')).toBe(false);
     resetFieldNodeForm(root, { kind: 'b', value: 2 }, WriteOption.Overwrite);
     expect(hasRetainedSlotOwnSource(root, '/value', 'string')).toBe(false);
     expect(readInactiveValuesAt(root, '')).toEqual([]);

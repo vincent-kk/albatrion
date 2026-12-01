@@ -49,16 +49,7 @@ export const collectSolvedView = (
   flagEvaluations: readonly DeclarationEvaluation[];
 } => {
   const { load } = input;
-  const {
-    root,
-    demands,
-    exhausted,
-    arrayFailure,
-    lineageFailure,
-    foldFailure,
-  } = solution;
-  const isDiagnostic =
-    exhausted.length > 0 || !!(arrayFailure || lineageFailure || foldFailure);
+  const { root, demands } = solution;
   const fields = new Map<InstanceId, FieldReading>();
   const expressions = new Map(
     input.blueprint.expressions.map((expression) => [
@@ -95,8 +86,15 @@ export const collectSolvedView = (
       existing === undefined &&
       !field.isLive &&
       (!current.canAllocate || field.isDormantLayout)
-    )
+    ) {
+      if (field.transition)
+        lineageAdvances.push({
+          kind: 'transition',
+          change: field.transition,
+          source,
+        });
       continue;
+    }
     const instance = existing ?? nextInstance++;
     instancesBySlot.set(source.slot, instance);
     if (field.isLive || !instancesByPath.has(field.pointer))
@@ -139,11 +137,27 @@ export const collectSolvedView = (
         declaration: origin.declaration,
         schemaPath: origin.declaration,
       });
+    const selectedSource = {
+      ...source,
+      instance,
+      parent: parent?.instance,
+      ...(field.isLive && {
+        nodeType: field.template.kind,
+        template: field.template.id,
+      }),
+    } satisfies typeof source;
+    if (field.transition)
+      lineageAdvances.push({
+        kind: 'transition',
+        change: field.transition,
+        source: selectedSource,
+      });
     if (existing === undefined) {
       lineageAdvances.push({
         kind: 'created',
         instance: {
-          source: { ...source, instance, parent: parent?.instance },
+          source: selectedSource,
+          replaces: field.transition?.previous.instance,
           demands: causes,
           writeOrdinals: input.provenance.flatMap((write) =>
             followsMaterialization || isWithinPath(write.path, source.path)
@@ -153,34 +167,14 @@ export const collectSolvedView = (
         },
       });
     }
-    const fold = field.fold;
-    if (field.isLive && fold) {
-      if (fold.pendingInput)
-        lineageAdvances.push({
-          kind: 'bound',
-          fromSlot: fold.pendingInput.slot,
-          toSlot: source.slot,
-          instance,
-        });
-      if (fold.current !== source.slot)
-        lineageAdvances.push({
-          kind: 'itemFold',
-          previous: fold.current,
-          slot: source.slot,
-        });
-    }
     if (
       field.isLive &&
-      typeof source.path.at(-1) === 'string' &&
-      source.template !== field.template.id &&
-      input.sources.has(source.slot) &&
-      input.provenance.some(({ path }) => isWithinPath(path, source.path))
+      !field.transition &&
+      existing !== undefined &&
+      (source.template !== selectedSource.template ||
+        source.nodeType !== selectedSource.nodeType)
     )
-      lineageAdvances.push({
-        kind: 'selected',
-        slot: source.slot,
-        template: field.template.id,
-      });
+      lineageAdvances.push({ kind: 'selected', source: selectedSource });
     let attachments: ReturnType<typeof collectAttachments> | undefined;
     const getAttachments = () =>
       (attachments ??= collectAttachments(field, reading, expressions));
@@ -199,9 +193,7 @@ export const collectSolvedView = (
           )?.schemaPath;
     const reading: FieldReading = {
       instance,
-      slot: isDiagnostic
-        ? (fold?.pendingInput?.slot ?? source.slot)
-        : source.slot,
+      slot: source.slot,
       template: field.template.id,
       ...(field.template !== input.blueprint.nodes[field.template.id] && {
         selectedTemplate: field.template,

@@ -175,7 +175,7 @@ it.each(orders)(
 );
 
 it.each(orders)(
-  'keeps the handle through a conditional kind switch (%s order)',
+  'keeps a handle only while the first selected node type stays the same (%s order)',
   (order) => {
     const broadFirst = order === 'original';
     const schema = broadFirst
@@ -190,12 +190,17 @@ it.each(orders)(
     expect(kindOf(shared)).toEqual(broadKind);
 
     dispatchSetValue(narrowFlag, true);
-    expect(root.__childrenByName__!.shared).toBe(shared);
-    expect.soft(kindOf(shared)).toEqual(broadFirst ? broadKind : narrowKind);
+    const overlap = root.__childrenByName__!.shared;
+    expect(overlap === shared).toBe(broadFirst);
+    expect(kindOf(overlap)).toEqual(broadFirst ? broadKind : narrowKind);
+    expect(overlap.source).toBe(broadFirst ? 3 : undefined);
 
     dispatchSetValue(narrowFlag, false);
-    expect(root.__childrenByName__!.shared).toBe(shared);
-    expect(kindOf(shared)).toEqual(broadKind);
+    const returned = root.__childrenByName__!.shared;
+    expect(returned === shared).toBe(broadFirst);
+    expect(returned === overlap).toBe(broadFirst);
+    expect(kindOf(returned)).toEqual(broadKind);
+    expect(returned.source).toBe(broadFirst ? 3 : undefined);
   },
 );
 

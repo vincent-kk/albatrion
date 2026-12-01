@@ -26,7 +26,7 @@ it('waits for a live default through a latent place without a lifetime', () => {
   });
 
   expect(
-    selectDefault(view, makeReactionView(), new Set(), new Set())?.origin.slot,
+    selectDefault(view, makeReactionView(), new Set())?.origin.slot,
   ).toBe('b');
 });
 
@@ -39,23 +39,16 @@ it('chooses a parent before a child with an earlier rank', () => {
   });
 
   expect(
-    selectDefault(view, makeReactionView(), new Set(), new Set())?.origin.slot,
+    selectDefault(view, makeReactionView(), new Set())?.origin.slot,
   ).toBe('p');
 });
 
-it('fills an installed array position only within the scope of a load', () => {
+it('fills a fresh array position outside load scope', () => {
   const view = makeReactionView({
     defaultPlaces: [makePlace('i', ['items', 0], 0, 1)],
   });
   const baseline = makeReactionView();
-  const installed = new Set(['i']);
-
-  expect(selectDefault(view, baseline, new Set(), installed)).toBeUndefined();
-  const write = selectDefault(view, baseline, new Set(), installed, {
-    scopes: [['items']],
-    anchors: [],
-  });
-  expect(write?.origin.slot).toBe('i');
+  expect(selectDefault(view, baseline, new Set())?.origin.slot).toBe('i');
 });
 
 /**

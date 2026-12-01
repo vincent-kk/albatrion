@@ -12,7 +12,7 @@ import { getDispatchNode } from './fixtures/getDispatchNode';
 import { readRetainedSlotSource } from './fixtures/readRetainedSlotSource';
 
 it.each(['insert', 'remove'] as const)(
-  'W1 %s preserves candidates beneath an array with one immediate item template',
+  'W1 %s moves an empty descendant beneath an array with one immediate item template',
   (operation) => {
     const normal = nestedArray(false);
     const reversed = nestedArray(true);
@@ -41,36 +41,30 @@ it.each(['insert', 'remove'] as const)(
     const list = getDispatchNode(root, 'list');
     const old = getDispatchNode(list, '' + source);
     dispatchSetValue(getDispatchNode(root, 'kind'), 'number');
-    expect(getDispatchNode(old, '0', 'v').source).toBe('live');
+    expect(getDispatchNode(old, '0', 'v').source).toBe(37);
     dispatchSetValue(getDispatchNode(root, 'kind'), 'string');
 
-    expect(readRetainedSlotSource(root, sourcePath, 'number')).toBe(37);
+    expect(readRetainedSlotSource(root, sourcePath, 'number')).toBeUndefined();
 
     runtime.disableAutomaticWrites = true;
     if (operation === 'insert') dispatchInsert(list, 0, []);
     else dispatchRemove(list, 0);
     expect(old.isDetached).toBe(true);
-    expect(getDispatchNode(list, '' + destination, '0', 'v').source).toBe(
-      'live',
-    );
+    expect(getDispatchNode(list, '' + destination, '0', 'v').source).toBeUndefined();
 
     expect(list.__value__).toEqual(
-      operation === 'insert' ? [[], [{ v: 'live' }]] : [[{ v: 'live' }]],
+      operation === 'insert' ? [[], [{}]] : [[{}]],
     );
     expect(root.__outputValue__).toEqual(root.__value__);
-    expect(readRetainedSlotSource(root, path, 'string')).toBe('live');
+    expect(readRetainedSlotSource(root, path, 'string')).toBeUndefined();
 
     dispatchSetValue(getDispatchNode(root, 'kind'), 'number');
-    expect(getDispatchNode(list, '' + destination, '0', 'v').source).toBe(
-      'live',
-    );
-    expect(readRetainedSlotSource(root, path, 'number')).toBe(37);
+    expect(getDispatchNode(list, '' + destination, '0', 'v').source).toBeUndefined();
+    expect(readRetainedSlotSource(root, path, 'number')).toBeUndefined();
 
     dispatchSetValue(getDispatchNode(root, 'kind'), 'string');
-    expect(getDispatchNode(list, '' + destination, '0', 'v').source).toBe(
-      'live',
-    );
-    expect(readRetainedSlotSource(root, path, 'string')).toBe('live');
+    expect(getDispatchNode(list, '' + destination, '0', 'v').source).toBeUndefined();
+    expect(readRetainedSlotSource(root, path, 'string')).toBeUndefined();
     expect(runtime.loadSnapshot).toEqual(
       operation === 'insert'
         ? { kind: 'string', list: [[], [{ v: 'live' }]] }

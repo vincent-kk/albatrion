@@ -37,7 +37,7 @@ it('retires the installed extent when an array-only field receives a wrong-kind 
   }
 });
 
-it('installs named input alongside the separate positions of a container alternative', () => {
+it('starts an empty array when switching back from an object field', () => {
   const schema = {
     type: 'object',
     properties: { numeric: { type: 'boolean' } },

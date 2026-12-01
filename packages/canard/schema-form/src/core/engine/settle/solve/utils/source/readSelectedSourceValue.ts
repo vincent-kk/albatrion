@@ -2,7 +2,6 @@ import type { BlueprintNode, SchemaTypeName } from '../../../../blueprint';
 import type { ModelValue } from '../../../types/modelData';
 import type { SolveInput } from '../../../types/solve';
 import type { FieldSource } from '../../../types/sourceState';
-import { findItemBinding } from '../../../utils/sources/findItemBinding';
 import { groupNamedStorageEntries } from '../../../utils/sources/groupNamedStorageEntries';
 import { readStorageEntries } from '../../../utils/sources/readStorageEntries';
 
@@ -11,8 +10,8 @@ import { readStorageEntries } from '../../../utils/sources/readStorageEntries';
  * @param input - Installed sources and stable slot lookup
  * @param source - Bound field with unsplit input or separately held contents
  * @param template - Authored names and positions that own their own sources
- * @param types - A selected container kind can read its envelope independently of the last write
- * @param includeProperties - Include raw named children for a container read or item transfer
+ * @param types - Accepted types of the current field's reading
+ * @param includeProperties - Include raw named children for a container read
  * @param layouts - All layouts that may store children at this address
  * @returns The field's own source, reconstructing installed array positions and requested properties
  */
@@ -31,7 +30,8 @@ export const readSelectedSourceValue = (
     (kind === 'object' || kind === 'array') &&
     types.every((type) => type === kind || type === 'null')
       ? kind
-      : source.rawContainer;
+      : (source.rawContainer ??
+        (source.array?.isExtentOnly ? 'array' : undefined));
   if (container === 'object') {
     if (!includeProperties || !source.object) return source.object;
     const entries = Object.entries(source.object);
@@ -63,18 +63,23 @@ export const readSelectedSourceValue = (
   return Array.from({ length: source.array.length }, (_, index) => {
     const path = [...source.path, index];
     const positionLayouts = readStorageEntries(layouts, index);
-    const binding = findItemBinding(positionLayouts, ({ node }) =>
-      input.sources.get(input.resolveSourceSlot(path, node.id, source.slot)),
+    const first = positionLayouts[0];
+    const item =
+      first &&
+      input.sources.get(
+        input.resolveSourceSlot(path, first.node.id, source.slot),
+      );
+    if (!item) return extras.get(index);
+    const template =
+      positionLayouts.find(({ node }) => node.id === item.template)?.node ??
+      first.node;
+    return readSelectedSourceValue(
+      input,
+      item,
+      template,
+      [],
+      true,
+      positionLayouts.map(({ node }) => node),
     );
-    return binding
-      ? readSelectedSourceValue(
-          input,
-          binding.source,
-          binding.entry.node,
-          [],
-          true,
-          positionLayouts.map(({ node }) => node),
-        )
-      : extras.get(index);
   });
 };

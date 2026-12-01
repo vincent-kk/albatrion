@@ -1,7 +1,6 @@
 import { expect, it } from 'vitest';
 
 import { itemFolds } from '../../../__tests__/step-reference/itemFolds';
-import { getItemEntries } from '../../../blueprint';
 import { solve } from '../solve';
 import { expectReferenceState } from './reference/expectReferenceState';
 import { recordFirstReferenceSolves } from './reference/recordFirstReferenceSolves';
@@ -9,7 +8,7 @@ import { recordFirstReferenceSolves } from './reference/recordFirstReferenceSolv
 const { step } = await import('../../../__tests__/step-reference/step');
 
 it.each([true, false])(
-  'reports the slot adopting a supplied item when numeric is %s',
+  'binds one supplied position to the selected type when numeric is %s',
   (numeric) => {
     let compared = false;
     recordFirstReferenceSolves(
@@ -27,26 +26,14 @@ it.each([true, false])(
         );
         if (actual.kind !== 'solved') throw new Error('Expected solution');
         const old = [...input.sources.values()].find(
-          (source) => source.unboundItem,
+          ({ path }) => path[0] === 'list' && path[1] === 0,
         );
-        const list = input.blueprint.root.childEntries.find(
-          ({ name }) => name === 'list',
-        )?.node;
-        if (!old || !list || old.instance === undefined)
-          throw new Error('Expected a preallocated unbound position');
-        const listSlot = input.resolveSourceSlot(['list'], list.id, 'root');
-        const candidates = getItemEntries(list, 0).map(({ node }) =>
-          input.resolveSourceSlot(['list', 0], node.id, listSlot),
-        );
-        const toSlot = numeric
-          ? candidates.find((slot) => slot !== old.slot)
-          : old.slot;
-        expect(toSlot).toBeDefined();
-        expect(
-          actual.lineageAdvances.filter(({ kind }) => kind === 'bound'),
-        ).toEqual([
-          { kind: 'bound', fromSlot: old.slot, toSlot, instance: old.instance },
-        ]);
+        if (!old || old.instance === undefined)
+          throw new Error('Expected a supplied position');
+        const toSlot = old.slot;
+        const item = actual.view.fields.get(old.instance);
+        expect(item?.slot).toBe(toSlot);
+        expect(item?.value).toBe(numeric ? 7 : '7');
 
         const sources = new Map(input.sources);
         sources.set(old.slot, { ...old, instance: undefined });
@@ -59,12 +46,7 @@ it.each([true, false])(
         );
         if (creation?.kind !== 'created')
           throw new Error('Expected a newly allocated position');
-        expect(allocated.lineageAdvances).toContainEqual({
-          kind: 'bound',
-          fromSlot: old.slot,
-          toSlot,
-          instance: creation.instance.source.instance,
-        });
+        expect(creation.instance.source.nodeType).toBe(numeric ? 'number' : 'string');
         compared = true;
       },
     );

@@ -5,7 +5,7 @@ import { FormWarningCode } from '@/schema-form/errors';
 
 import { step } from '../../../__tests__/step-reference/step';
 
-it('keeps a held write addressed to the same lifetime until that lifetime retires', () => {
+it('refuses writes to a field held across a committed node type change', () => {
   const schema = {
     type: 'object',
     properties: { open: { type: 'boolean' }, numeric: { type: 'boolean' } },
@@ -30,6 +30,8 @@ it('keeps a held write addressed to the same lifetime until that lifetime retire
 
   root.find('/numeric')!.setValue(true);
   reference = step(schema, reference.state, { path: '/numeric', value: true });
+  expect(root.find('/shared')).not.toBe(held);
+  expect(held.value).toBe('7');
   expect(root.outputValue).toEqual(reference.readings.get('')?.output);
 
   const warning = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
@@ -41,12 +43,13 @@ it('keeps a held write addressed to the same lifetime until that lifetime retire
       value: '8',
     });
     expect(root.outputValue).toEqual(reference.readings.get('')?.output);
-    expect(warning).not.toHaveBeenCalledWith(
+    expect(warning).toHaveBeenCalledExactlyOnceWith(
       FormWarningCode.DetachedNodeWrite,
       expect.any(String),
       { path: '/shared' },
     );
 
+    warning.mockClear();
     root.find('/open')!.setValue(false);
     reference = step(schema, reference.state, { path: '/open', value: false });
     expect(root.outputValue).toEqual(reference.readings.get('')?.output);

@@ -34,10 +34,10 @@ it('renews the live child when another container occupied its address', () => {
   const item = root.find('/v/0');
   expect(item?.value).toBe(7);
   root.find('/array')?.setValue(false);
-  expect(root.find('/v/0')?.value).toBe('kept');
+  expect(root.find('/v/0')?.value).toBeUndefined();
   expect(root.find('/v/0')).not.toBe(property);
   root.find('/array')?.setValue(true);
-  expect(root.find('/v/0')?.value).toBe(7);
+  expect(root.find('/v/0')).toBeNull();
   expect(root.find('/v/0')).not.toBe(item);
 });
 
@@ -45,7 +45,7 @@ it.each([
   { initial: { array: false, v: { x: 5 } }, path: '/v/x', value: 5, other: [] },
   { initial: { array: true, v: [7] }, path: '/v/0', value: 7, other: {} },
 ])(
-  'restores the selected child at $path after passing through the other container',
+  'starts the child at $path empty after replacing its container',
   ({ initial, path, value, other }) => {
     const { root } = startSceneRun(
       {
@@ -73,11 +73,11 @@ it.each([
     expect(root.find(path)).toBeNull();
     expect(root.find('/v')?.value).toEqual(other);
     root.find('/array')?.setValue(initial.array);
-    expect(root.find(path)?.value).toBe(value);
+    expect(root.find(path)?.value).toBeUndefined();
   },
 );
 
-it('admits a nested array at the same address as a retained object candidate', () => {
+it('admits a nested array at the address of a replaced object', () => {
   const { root } = startSceneRun(
     {
       schema: {
@@ -113,7 +113,7 @@ it('admits a nested array at the same address as a retained object candidate', (
   expect(root.find('/v/0/0/x')).toBeNull();
   root.find('/array')?.setValue(false);
   expect(root.find('/v/0/0/0')).toBeNull();
-  expect(root.find('/v/0/0/x')?.value).toBe(5);
+  expect(root.find('/v/0/0/x')?.value).toBeUndefined();
 });
 
 it('keeps a numeric object key distinct from an enclosing array position during selection', () => {
@@ -167,5 +167,5 @@ it('keeps a numeric object key distinct from an enclosing array position during 
   root.find('/inner')?.setValue(false);
   root.find('/object')?.setValue(false);
   root.find('/array')?.setValue(true);
-  expect(root.find('/v/0/0')?.value).toBe(5);
+  expect(root.find('/v/0/0')).toBeNull();
 });

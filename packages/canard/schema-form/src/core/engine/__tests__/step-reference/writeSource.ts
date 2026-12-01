@@ -30,8 +30,8 @@ export interface WriteContext {
   isMerge?: boolean;
   /** Departure handles established descendants with their own settings. */
   preserveChildSources?: true;
-  /** Write provenance consumed by the next Solve's fold selection. */
-  suppliedFolds?: WeakSet<Slot>;
+  /** Supplied portions available to a candidate admitted by the next Solve. */
+  supplied?: WeakMap<Slot, 'whole' | 'descendant'>;
 }
 
 /**
@@ -60,7 +60,8 @@ export function writeSource(
       throw new OutsideReferenceError(
         'write below virtual group: ' + write.path,
       );
-    context.suppliedFolds?.add(slot);
+    if (context.supplied && !context.supplied.has(slot))
+      context.supplied.set(slot, 'descendant');
     if ('pendingChildren' in slot)
       createSlot(template, context.allocate, context.lineage, slot);
     const name = decodeToken(token);
@@ -133,7 +134,7 @@ function replace(
     (!isRecord(slot.raw) || !isRecord(value))
   )
     return;
-  context.suppliedFolds?.add(slot);
+  context.supplied?.set(slot, 'whole');
   if (template.isTerminal) {
     slot.raw = value;
     return;

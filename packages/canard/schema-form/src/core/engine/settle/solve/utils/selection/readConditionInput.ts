@@ -26,7 +26,7 @@ export const readConditionInput = (
   const field = findProjectedField(root, pointer);
   return field?.readsInstalledObject
     ? readSelectedSourceValue(
-        input,
+        field.sourceStore ? { ...input, sources: field.sourceStore } : input,
         field.source,
         field.template,
         field.types,

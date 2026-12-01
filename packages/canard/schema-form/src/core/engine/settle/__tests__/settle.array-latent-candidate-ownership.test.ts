@@ -19,7 +19,7 @@ afterEach(() => vi.restoreAllMocks());
 
 describe('tuple source-slot candidate ownership', () => {
   it.each([1, 2] as const)(
-    'depth %s keeps the same child source through kind selection and tuple movement',
+    'depth %s moves a field after its type switch discards the source',
     (depth) => {
       const { root } = createDispatchTree(replayTupleSchema(depth));
       dispatchMount(root, {
@@ -30,21 +30,19 @@ describe('tuple source-slot candidate ownership', () => {
       const names = depth === 1 ? ['v'] : ['box', 'v'];
       const instance = getDispatchNode(list, '0');
       dispatchSetValue(getDispatchNode(root, 'kind'), 'number');
-      expect(getDispatchNode(instance, ...names).source).toBe('live');
+      expect(getDispatchNode(instance, ...names).source).toBe(37);
       dispatchSetValue(getDispatchNode(root, 'kind'), 'string');
       expect(
         readRetainedSlotSource(root, '/list/0/' + names.join('/'), 'number'),
-      ).toBe(37);
+      ).toBeUndefined();
       root.runtime.disableAutomaticWrites = true;
       dispatchInsert(list, 0, {});
       const moved = getDispatchNode(list, '1');
       expect(instance.isDetached).toBe(true);
       expect(moved).not.toBe(instance);
-      expect(getDispatchNode(moved, ...names).source).toBe('live');
-      expect(moved.__value__).toEqual(
-        depth === 1 ? { v: 'live' } : { box: { v: 'live' } },
-      );
-      expect(moved.__outputValue__).toEqual(moved.__value__);
+      expect(getDispatchNode(moved, ...names).source).toBeUndefined();
+      expect(moved.__value__).toEqual({});
+      expect(moved.__outputValue__).toBeUndefined();
     },
   );
 
@@ -57,7 +55,7 @@ describe('tuple source-slot candidate ownership', () => {
     kind: 'string' | 'number';
     operation: 'insert' | 'remove';
   }[])(
-    '$operation before a latent $kind moves every candidate source',
+    '$operation aligns a switched $kind position without its ended source',
     ({ kind, operation }) => {
       const { root } = createDispatchTree(tupleSchema());
       const value = kind === 'string' ? 'held' : 37;
@@ -70,28 +68,24 @@ describe('tuple source-slot candidate ownership', () => {
         getDispatchNode(root, 'kind'),
         kind === 'string' ? 'number' : 'string',
       );
-      expect(readRetainedSlotSource(root, `/list/${sourceIndex}/v`, kind)).toBe(
-        value,
-      );
+      expect(readRetainedSlotSource(root, `/list/${destination}/v`, kind)).toBeUndefined();
 
       if (operation === 'insert') dispatchInsert(list, 0, {});
       else dispatchRemove(list, 0);
       expect(original.isDetached).toBe(true);
       expect(getDispatchNode(list, '' + destination)).not.toBe(original);
-      expect(readRetainedSlotSource(root, `/list/${destination}/v`, kind)).toBe(
-        value,
-      );
+      expect(readRetainedSlotSource(root, `/list/${destination}/v`, kind)).toBeUndefined();
 
       if (operation === 'remove')
         expect(
           hasRetainedSlotOwnSource(root, `/list/${sourceIndex}/v`, kind),
         ).toBe(false);
       dispatchSetValue(getDispatchNode(root, 'kind'), kind);
-      expect(getDispatchNode(list, '' + destination, 'v').source).toBe(value);
+      expect(getDispatchNode(list, '' + destination, 'v').source).toBeUndefined();
       expect(list.__value__).toEqual(
         operation === 'insert'
-          ? [{}, { v: value }, { v: value }]
-          : [{ v: value }],
+          ? [{}, {}, {}]
+          : [{}],
       );
       expect(list.__outputValue__).toEqual(list.__value__);
       expect(root.runtime.loadSnapshot).toMatchObject({
@@ -104,7 +98,7 @@ describe('tuple source-slot candidate ownership', () => {
   );
 
   it.each(['insert', 'remove'] as const)(
-    '%s carries a stored child through record recreation and kind selection',
+    '%s supplies the retained number across fixed tuple templates',
     (operation) => {
       const { root } = createDispatchTree(tupleSchema(true));
       dispatchMount(root, {
@@ -117,54 +111,50 @@ describe('tuple source-slot candidate ownership', () => {
       const source = operation === 'insert' ? 0 : 1;
       const destination = operation === 'insert' ? 1 : 0;
       expect(readRetainedSlotSource(root, `/list/${source}/v`, 'string')).toBe(
-        source === 0 ? 'first' : 'second',
+        undefined,
       );
       expect(readRetainedSlotSource(root, `/list/${source}/v`, 'number')).toBe(
         37,
       );
       if (operation === 'insert') dispatchInsert(list, 0, {});
       else dispatchRemove(list, 0);
-      expect(
-        readRetainedSlotSource(root, `/list/${destination}/v`, 'string'),
-      ).toBe(source === 0 ? 'first' : 'second');
-      expect(
-        readRetainedSlotSource(root, `/list/${destination}/v`, 'number'),
-      ).toBe(37);
+      expect(readRetainedSlotSource(root, `/list/${destination}/v`)).toBe(37);
 
       dispatchSetValue(getDispatchNode(root, 'kind'), 'string');
-      expect(getDispatchNode(list, '' + destination, 'v').source).toBe(
-        source === 0 ? 'first' : 'second',
-      );
+      const stringField = getDispatchNode(list, '' + destination, 'v');
+      expect(stringField.source).toBe(37);
+      expect(stringField.__value__).toBe('37');
       dispatchSetValue(getDispatchNode(root, 'kind'), 'number');
-      expect(getDispatchNode(list, '' + destination, 'v').source).toBe(
-        source === 0 ? 'first' : 'second',
-      );
+      const numberField = getDispatchNode(list, '' + destination, 'v');
+      expect(numberField).not.toBe(stringField);
+      expect(numberField.source).toBe(37);
     },
   );
 
   it.each(['remove', 'pop', 'clear'] as const)(
-    '[control] true %s destroys all latent candidates in a slot',
+    '%s removes membership and keeps its surviving sources',
     (operation) => {
       const { root } = createDispatchTree(tupleSchema(true));
       dispatchMount(root, { kind: 'string', list: [{ v: 'held' }] });
       const list = getDispatchNode(root, 'list');
       dispatchSetValue(getDispatchNode(root, 'kind'), 'number');
       dispatchSetValue(getDispatchNode(root, 'kind'), 'none');
-      expect(readRetainedSlotSource(root, '/list/0/v', 'string')).toBe('held');
+      expect(readRetainedSlotSource(root, '/list/0/v', 'string')).toBeUndefined();
       expect(readRetainedSlotSource(root, '/list/0/v', 'number')).toBe(37);
       if (operation === 'remove') dispatchRemove(list, 0);
       else if (operation === 'pop') dispatchPop(list);
       else dispatchClear(list);
-      expect(hasRetainedSlotOwnSource(root, '/list/0/v', 'string')).toBe(false);
-      expect(hasRetainedSlotOwnSource(root, '/list/0/v', 'number')).toBe(false);
+      expect(list.__itemCount__).toBe(operation === 'clear' ? 0 : 2);
+      expect(readRetainedSlotSource(root, '/list/2/v')).toBeUndefined();
 
       root.runtime.disableAutomaticWrites = true;
       dispatchPush(list, {});
-      const expected = [{}];
       dispatchSetValue(getDispatchNode(root, 'kind'), 'string');
-      expect(list.__value__).toEqual(expected);
+      expect(list.__value__).toEqual(
+        operation === 'clear' ? [{}] : operation === 'pop' ? [{}, {}, {}] : [{ v: '37' }, { v: '37' }, {}],
+      );
       dispatchSetValue(getDispatchNode(root, 'kind'), 'number');
-      expect(list.__value__).toEqual(expected);
+      expect(list.__value__).toEqual(operation === 'clear' ? [{}] : [{}, {}, {}]);
     },
   );
 });

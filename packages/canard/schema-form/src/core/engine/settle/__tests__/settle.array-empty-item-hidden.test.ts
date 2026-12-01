@@ -82,7 +82,7 @@ const readSources = (tree: Tree, path = '/list') =>
   tree.at(path).children?.map((item: FieldNode) => item.source);
 
 // filid:contract settle-array-empty-item-hidden
-describe('hidden array item positions and settlements without the fill', () => {
+describe('hidden array item positions and default eligibility', () => {
   it.each([
     [
       'null written to an existing hidden position',
@@ -171,44 +171,43 @@ describe('hidden array item positions and settlements without the fill', () => {
       }
       tree.at('/flag').setValue(true);
       const fresh = mountPublicTree(schema, { flag: true, list: held });
-      const reopened = held.map((value) => value ?? null);
-      expect(tree.root.outputValue).toEqual({ flag: true, list: reopened });
+      expect(tree.root.outputValue).toEqual({ flag: true, list: output });
       expect(fresh.root.outputValue).toEqual({ flag: true, list: output });
-      expect(readSources(tree)).toEqual(reopened);
+      expect(readSources(tree)).toEqual(output);
       expect(readSources(fresh)).toEqual(output);
     },
   );
 
-  it('keeps the previously emptied position empty when a caller writes through its hidden parent', () => {
+  it('fills explicitly emptied positions when a caller writes through a hidden parent', () => {
     const { Merge, Overwrite } = SetValueOption;
     const writes = [
       [
         'array',
         Overwrite,
         { flag: false, list: [undefined] },
-        { list: [null] },
-        [null],
+        { list: ['D'] },
+        ['D'],
       ],
       [
         'array',
         Merge,
         { flag: false, list: [undefined] },
-        { list: [null] },
-        [null],
+        { list: ['D'] },
+        ['D'],
       ],
       [
         'branch',
         Overwrite,
         { flag: false, branch: { list: [undefined] } },
-        { branch: { list: [null] } },
-        [null],
+        { branch: { list: ['D'] } },
+        ['D'],
       ],
       [
         'branch',
         Merge,
         { flag: false, branch: { list: [undefined] } },
-        { branch: { list: [null] } },
-        [null],
+        { branch: { list: ['D'] } },
+        ['D'],
       ],
       [
         'branch',
@@ -255,15 +254,16 @@ describe('hidden array item positions and settlements without the fill', () => {
     );
   });
 
-  it('clears the positions on departure and leaves them empty on reentry', () => {
+  it('clears sources on departure and fills the entering items again', () => {
     const tree = mountPublicTree(gatedList('item', { unsetOnInactive: true }), {
       flag: true,
       list: ['x', 'y'],
     });
     tree.at('/list/1').setValue(undefined);
     tree.at('/flag').setValue(false);
+    expect(tree.root.outputValue).toEqual({ flag: false, list: [null, null] });
     tree.at('/flag').setValue(true);
-    expect(tree.root.outputValue).toEqual({ flag: true, list: [null, null] });
+    expect(tree.root.outputValue).toEqual({ flag: true, list: ['D', 'D'] });
   });
 
   it('keeps a position created by a write without automatic writes empty, before and after re-entry', () => {

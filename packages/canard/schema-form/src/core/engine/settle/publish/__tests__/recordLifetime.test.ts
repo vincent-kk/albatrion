@@ -114,7 +114,7 @@ it('keeps the number item record and its held write across nullability changes',
         controls: { active: '!./on' },
         properties: {
           list: {
-            type: ['array', 'string'],
+            type: 'array',
             items: { type: ['number', 'null'] },
           },
         },

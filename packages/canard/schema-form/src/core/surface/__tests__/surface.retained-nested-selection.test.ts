@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 
 import { makeFieldNodeTree } from '@/schema-form/core/__tests__/makeFieldNodeTree';
 
-it('reselects a cloned nested host from its fixed baseline using current gate inputs', () => {
+it('creates a fresh nested field when the reopened host selects a different type', () => {
   const { root } = makeFieldNodeTree({
     type: 'object',
     properties: {
@@ -33,10 +33,10 @@ it('reselects a cloned nested host from its fixed baseline using current gate in
   const number = root.find('/group/value')!;
   expect(root.find('/group')).not.toBe(oldGroup);
   expect(number.type).toBe('number');
-  expect(number.value).toBe('saved');
+  expect(number.value).toBe(37);
   expect(oldString.value).toBe('saved');
   root.find('/kind')!.setValue('string');
-  expect(root.find('/group/value')!.value).toBe('saved');
+  expect(root.find('/group/value')!.value).toBeUndefined();
   expect(root.find('/group/value')).not.toBe(oldString);
 });
 

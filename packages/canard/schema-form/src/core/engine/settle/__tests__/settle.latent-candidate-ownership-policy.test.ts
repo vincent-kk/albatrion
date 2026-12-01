@@ -5,14 +5,13 @@ import type { BlueprintSchema } from '../../blueprint';
 import { dispatchMount, dispatchPush, dispatchSetValue } from '../../write';
 import { getDispatchNode } from './fixtures/getDispatchNode';
 import {
-  hasRetainedSlotOwnSource,
   readRetainedSlotSource,
 } from './fixtures/readRetainedSlotSource';
 
 afterEach(() => vi.restoreAllMocks());
 
 describe('candidate exit policy ownership', () => {
-  it('a terminal sibling clear cannot apply its policy to an object candidate', () => {
+  it('admitting a string discards the inactive object before either departure policy can run', () => {
     const { root } = createDispatchTree(
       propertySchema(
         { type: 'object', properties: { x: { type: 'number' } } },
@@ -23,12 +22,12 @@ describe('candidate exit policy ownership', () => {
     dispatchSetValue(getDispatchNode(root, 'a'), false);
     dispatchSetValue(getDispatchNode(root, 'b'), true);
     dispatchSetValue(getDispatchNode(root, 'b'), false);
-    expect(readRetainedSlotSource(root, '/v/x', 'number')).toBe(5);
+    expect(readRetainedSlotSource(root, '/v/x', 'number')).toBeUndefined();
     dispatchSetValue(getDispatchNode(root, 'a'), true);
-    expect(getDispatchNode(root, 'v').__value__).toEqual({ x: 5 });
+    expect(getDispatchNode(root, 'v').__value__).toEqual({});
   });
 
-  it('array clearing isolates siblings and honors owned latent retain overrides', () => {
+  it('array departure preserves descendants already inactive under its own lifetime', () => {
     const { root } = createDispatchTree(
       propertySchema(
         { type: 'object', properties: { x: { type: 'number' } } },
@@ -58,13 +57,13 @@ describe('candidate exit policy ownership', () => {
     expect(readRetainedSlotSource(root, '/v/0/drop', 'number')).toBe(11);
     expect(readRetainedSlotSource(root, '/v/0/keep', 'number')).toBe(12);
     dispatchSetValue(getDispatchNode(root, 'b'), false);
-    expect(readRetainedSlotSource(root, '/v/x', 'number')).toBe(5);
-    expect(hasRetainedSlotOwnSource(root, '/v/0/drop', 'number')).toBe(false);
+    expect(readRetainedSlotSource(root, '/v/x', 'number')).toBeUndefined();
+    expect(readRetainedSlotSource(root, '/v/0/drop', 'number')).toBe(11);
     expect(readRetainedSlotSource(root, '/v/0/keep', 'number')).toBe(12);
   });
 
   it.each([false, true])(
-    'shared path/token survives an array candidate exit, clear=%s',
+    'discarded object numeric key stays empty after array departure, clear=%s',
     (clear) => {
       const { root } = createDispatchTree(
         propertySchema(
@@ -80,10 +79,10 @@ describe('candidate exit policy ownership', () => {
       dispatchSetValue(getDispatchNode(root, 'a'), false);
       dispatchSetValue(getDispatchNode(root, 'b'), true);
       dispatchSetValue(getDispatchNode(root, 'b'), false);
-      expect(readRetainedSlotSource(root, '/v/0', 'number')).toBe(5);
+      expect(readRetainedSlotSource(root, '/v/0', 'number')).toBeUndefined();
       dispatchSetValue(getDispatchNode(root, 'a'), true);
-      expect(getDispatchNode(root, 'v', '0').source).toBe(5);
-      expect(getDispatchNode(root, 'v').__value__).toEqual({ '0': 5 });
+      expect(getDispatchNode(root, 'v', '0').source).toBeUndefined();
+      expect(getDispatchNode(root, 'v').__value__).toEqual({});
     },
   );
 });

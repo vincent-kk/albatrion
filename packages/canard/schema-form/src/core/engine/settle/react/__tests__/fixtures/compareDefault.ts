@@ -20,7 +20,7 @@ export function compareDefault(
   input: Parameters<typeof chooseNextDefault>,
   expected: ReturnType<typeof chooseNextDefault>,
 ): void {
-  const [fields, solved, start, installedPositions, marks, load] = input;
+  const [fields, solved, start, marks, load] = input;
   const baseline = readBaseline(fields, start);
   const current = readBaseline(
     fields,
@@ -35,7 +35,6 @@ export function compareDefault(
     fields,
     solved,
     new Map(),
-    new Set(),
     new Set(),
     load?.covers,
   );
@@ -60,14 +59,12 @@ export function compareDefault(
     injects: [],
     resetInteraction: [],
   };
-  const defaultMarks = new Set([...marks].map(String));
-  const installed = new Set([...installedPositions].map(String));
+  const defaultMarks = new Set(fields.filter(({ slot }) => marks.has(slot.id)).map(({ slot }) => slot.instance));
   const loadScope = readLoadScope(fields, load);
   const actual = selectDefault(
     view,
     baseline,
     defaultMarks,
-    installed,
     loadScope,
   );
   const place = expected && readDefaultPlace(expected.field, solved, load);
@@ -89,7 +86,6 @@ export function compareDefault(
       },
       baseline,
       defaultMarks,
-      installed,
       loadScope,
     ),
   ).toEqual(actual);

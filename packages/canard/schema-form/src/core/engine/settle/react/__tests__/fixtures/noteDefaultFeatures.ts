@@ -8,19 +8,17 @@ import { formCoverage } from './formCoverage';
  * @param choice - Reference default chosen in this solution, if one exists.
  */
 export function noteDefaultFeatures(
-  [fields, solved, , , marks, load]: Parameters<typeof chooseNextDefault>,
+  [fields, solved, , marks, load]: Parameters<typeof chooseNextDefault>,
   choice: ReturnType<typeof chooseNextDefault>,
 ): void {
   const { features, pending } = formCoverage;
   if (fields.some(({ position }) => position.length > 0))
     features.add('array positions');
   if (
-    fields.some(
-      ({ template, itemIndex }) =>
-        itemIndex !== undefined &&
-        'itemFolds' in template &&
-        Array.isArray(template.itemFolds) &&
-        template.itemFolds.length > 1,
+    fields.some(({ itemIndex, slot }) => itemIndex !== undefined &&
+      [...solved.effects.gates.values()].some((patches) =>
+        patches.some((patch) => patch.instance === slot.id && patch.facets.types !== undefined),
+      ),
     )
   )
     features.add('item kinds');

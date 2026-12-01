@@ -76,6 +76,8 @@ vi.mock(
             template: input.template,
             whole: work.whole,
             writes: pending.get(input.sources) ?? [],
+            supplied: work.supplied,
+            callerSupplied: work.callerSupplied,
             loadInitial,
             lineage: work.lineage,
             counts: input.counts,

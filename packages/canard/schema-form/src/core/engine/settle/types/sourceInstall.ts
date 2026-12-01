@@ -24,8 +24,6 @@ export interface SourceInstall {
   readonly resetsScope?: boolean;
   /** Commit edits descendant policy separately for each departing field. */
   readonly isDeparture?: boolean;
-  /** Mark input that the next Solve may assign to another fold. */
-  readonly markSuppliedFold?: (source: FieldSource) => void;
   /** Observe each source installation, including the recursive constituents of a whole write. */
   readonly recordSourceWrite?: (path: FieldPath) => void;
   /** Earlier same-step writes supply provisional sources that an overlapping replacement supersedes. */

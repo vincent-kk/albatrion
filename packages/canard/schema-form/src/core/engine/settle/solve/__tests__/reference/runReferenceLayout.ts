@@ -6,7 +6,9 @@ import { solveOccurrenceLayout } from '../../../../__tests__/step-reference/sett
 import type {
   DeclarationFailure,
   Reading,
+  Slot,
   State,
+  Value,
 } from '../../../../__tests__/step-reference/types';
 import type { FirstSolveFacts } from './firstSolveFacts';
 
@@ -25,6 +27,22 @@ export const runReferenceLayout = (
   reversed: boolean,
 ) => {
   const raw = clone(state.sources);
+  const originalSlots = new Map(
+    listFields(facts.template, state.sources).map(({ slot }) => [
+      slot.id,
+      slot,
+    ]),
+  );
+  const supplied = new WeakMap<Slot, 'whole' | 'descendant'>();
+  const callerSupplied = new WeakMap<Slot, Value>();
+  for (const { slot } of listFields(facts.template, raw)) {
+    const original = originalSlots.get(slot.id);
+    if (original === undefined) continue;
+    const mode = facts.supplied.get(original);
+    if (mode !== undefined) supplied.set(slot, mode);
+    if (facts.callerSupplied.has(original))
+      callerSupplied.set(slot, clone(facts.callerSupplied.get(original)));
+  }
   let nextInstance = state.nextInstance;
   const tracker = createFailureTracker();
   const failures = new Map<string, DeclarationFailure>();
@@ -58,6 +76,9 @@ export const runReferenceLayout = (
     () => nextInstance++,
     new Map(facts.lineage),
     new Map(facts.counts),
+    supplied,
+    new WeakMap(),
+    callerSupplied,
   );
   return {
     solution,

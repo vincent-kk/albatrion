@@ -16,7 +16,6 @@ import { isModelValue } from '../../../utils/readings/isModelValue';
  * @param path - Field address distinguishing a property from an array index
  * @param slot - Stable engine slot identifier created by the adapter
  * @param parent - Previously bound owner, when this is a child slot
- * @param unsplit - Retained item fold whose children have no separate binding yet
  * @returns Store source admissible to the pure engine input
  */
 export const readReferenceSource = (
@@ -25,7 +24,6 @@ export const readReferenceSource = (
   path: FieldPath,
   slot: string,
   parent?: FieldSource,
-  unsplit = false,
 ): FieldSource => {
   const address = {
     slot,
@@ -34,11 +32,12 @@ export const readReferenceSource = (
     instance: field.slot.instance,
     parent: parent?.instance,
     template: template.id,
+    nodeType: field.slot.nodeType,
   };
   const raw = field.slot.raw;
   if (!isModelValue(raw))
     throw new Error('Reference source is outside the model value domain');
-  if (unsplit || template.strategy !== 'branch') {
+  if (template.strategy !== 'branch') {
     const value = keptSource(field.slot, true);
     if (!isModelValue(value))
       throw new Error('Reference source is outside the model value domain');

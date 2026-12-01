@@ -11,8 +11,7 @@ import { isDefaultPending } from './isDefaultPending';
  * Return the next effective fill and its mark and charge identity.
  * @param view - Complete solved observation supplying fillable places.
  * @param baseline - Last commit at operation entry.
- * @param defaultMarks - Slots already filled in the operation.
- * @param installedPositions - Physical array positions existing at operation entry.
+ * @param defaultMarks - Lifetimes already filled in the operation.
  * @param load - Scope where even established lifetimes are initialized.
  * @param inputTemplate - Authored root supplying destination candidates.
  * @returns One fill, or undefined if no default would change the solution.
@@ -21,7 +20,6 @@ export const selectDefault: SelectDefault = (
   view,
   baseline,
   defaultMarks,
-  installedPositions,
   load,
   inputTemplate,
 ) => {
@@ -30,7 +28,6 @@ export const selectDefault: SelectDefault = (
       { ...place, instance: place.rule.instance },
       baseline,
       defaultMarks,
-      installedPositions,
       load,
     ),
   );
@@ -51,13 +48,7 @@ export const selectDefault: SelectDefault = (
                 .filter(
                   (place) =>
                     place.isEmpty &&
-                    isDefaultPending(
-                      place,
-                      baseline,
-                      defaultMarks,
-                      installedPositions,
-                      load,
-                    ),
+                    isDefaultPending(place, baseline, defaultMarks, load),
                 )
                 .map(({ slot, path }) => [slot, path] as const),
               ...proposals.map(({ slot, path }) => [slot, path] as const),

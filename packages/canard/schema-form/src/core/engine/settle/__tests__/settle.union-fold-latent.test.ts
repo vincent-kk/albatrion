@@ -40,7 +40,7 @@ describe('union fold pending exits and retained source', () => {
         WriteOption.Merge,
       );
       expect(root.__childrenByName__?.shared?.source).toBe(first);
-      expect(readRetainedSlotSource(root, '/shared', own)).toBe(first);
+      expect(readRetainedSlotSource(root, '/shared', own)).toBeUndefined();
       writeFieldNode(
         root.__childrenByName__!.shared,
         second,
@@ -54,7 +54,7 @@ describe('union fold pending exits and retained source', () => {
         WriteOption.Merge,
       );
       expect(root.__childrenByName__?.shared?.source).toBe(second);
-      expect(readRetainedSlotSource(root, '/shared', other)).toBe(second);
+      expect(readRetainedSlotSource(root, '/shared', other)).toBeUndefined();
       writeFieldNode(
         root,
         { [from]: false, [to]: true },
@@ -111,7 +111,7 @@ describe('union fold pending exits and retained source', () => {
     },
   );
 
-  it('accepts a write to a held field after its union type changes', () => {
+  it('accepts a held write after the accepted types of its union change', () => {
     const { root } = createUnionFoldTree();
     loadFieldNodeAtMount(
       root,
@@ -133,7 +133,7 @@ describe('union fold pending exits and retained source', () => {
       WriteOption.Overwrite,
     );
     expect(root.__childrenByName__?.shared?.source).toBe(31);
-    expect(readRetainedSlotSource(root, '/shared', 'union:3')).toBe(17);
+    expect(readRetainedSlotSource(root, '/shared', 'union:3')).toBeUndefined();
     writeFieldNode(
       root,
       { left: true, right: false },

@@ -15,7 +15,6 @@ import { initialSources } from './initialSources';
 import { inject } from './inject';
 import type { ReactionWrite } from './inject';
 import { isArrayTemplate } from './isArrayTemplate';
-import type { FoldedSlot } from './itemFoldState';
 import { keptSource } from './keptSource';
 import { listFields } from './listFields';
 import { permutation } from './permutation';
@@ -41,7 +40,9 @@ import { hasTerminalAncestor } from './settleInput/hasTerminalAncestor';
 import { readCommittedCallbacks } from './settleInput/readCommittedCallbacks';
 import { readDepartureSettings } from './settleInput/readDepartureSettings';
 import { refreshSources } from './settleInput/refreshSources';
+import { readSuppliedSource } from './settleInput/solveOccurrenceLayout/readSuppliedSource';
 import { resizeArrayOrigins } from './settleInput/resizeArrayOrigins';
+import type { CandidatePosition } from './settleInput/solveOccurrenceLayout/candidatePosition';
 import { solveInputLayout } from './settleInput/solveInputLayout';
 import { terminalArrayValue } from './settleInput/terminalArrayValue';
 import type { TraceListener } from './traceTypes';
@@ -53,6 +54,7 @@ import type {
   Schema,
   Settlement,
   State,
+  Slot,
   Switches,
 } from './types';
 
@@ -171,7 +173,8 @@ export function settleInput(
     prior: startByInstance,
     liveDuringSolve: new Set(),
     whole: new Set(),
-    suppliedFolds: new WeakSet(),
+    supplied: new WeakMap(),
+    callerSupplied: new WeakMap(),
     lineage: new Map(),
   };
   const shadowed = new Set(
@@ -202,14 +205,6 @@ export function settleInput(
   const loadWrites = isLoad ? [{ path: '', value: loadSnapshot }] : undefined;
   const initialWrites = loadWrites ?? resetWrites;
   const loadInitial = initialWrites && initialSources(template, initialWrites);
-  const existingPositions = new Set<number>();
-  for (const { slot, parent, itemIndex } of work.fields)
-    if (
-      parent?.slot.itemCount !== undefined &&
-      itemIndex !== undefined &&
-      itemIndex < parent.slot.itemCount
-    )
-      existingPositions.add(slot.id);
   const previousArrays = new Map(
     work.fields
       .filter((field) => isArrayTemplate(field.template))
@@ -238,6 +233,7 @@ export function settleInput(
     startByInstance,
     shadowed,
     refreshed,
+    positions: new WeakMap<Slot, CandidatePosition>(),
     memory,
     allocate,
     counts,
@@ -284,8 +280,6 @@ export function settleInput(
   } else if (resetWrites) {
     for (const { path, slot } of work.fields) {
       if (!loadInitial?.covers(path)) continue;
-      const folded: FoldedSlot = slot;
-      delete folded.itemFold;
       slot.raw = undefined;
       delete slot.itemCount;
       delete slot.objectSource;
@@ -351,7 +345,7 @@ export function settleInput(
           before: start,
           allocate,
           lineage: new Map(),
-          suppliedFolds: work.suppliedFolds,
+          supplied: work.supplied,
         },
         (id) => {
           memory.keys.delete(id);
@@ -387,18 +381,12 @@ export function settleInput(
     }
   } else throw new OutsideReferenceError(String(kind));
   if (!isEffective && baseline) return unchangedResult(baseline);
+  for (const { slot } of work.fields)
+    if (work.supplied.has(slot))
+      work.callerSupplied.set(slot, readSuppliedSource(slot, work.supplied));
   const callerSources = structuredClone(sources);
   const callerNext = nextInstance;
-  let commitSources = callerSources;
-  const first = solveInputLayout(
-    work,
-    layoutContext,
-    template.hasItemFolds
-      ? (layout) => {
-          commitSources = structuredClone(layout);
-        }
-      : undefined,
-  );
+  const first = solveInputLayout(work, layoutContext);
   if (first.error) {
     refreshSources(template, callerSources, first.projection.readings, false);
     const state = {
@@ -468,7 +456,6 @@ export function settleInput(
       work.fields,
       last,
       startByInstance,
-      existingPositions,
       memory.marks,
       loadInitial,
     );
@@ -480,7 +467,6 @@ export function settleInput(
           work.fields,
           last,
           startByInstance,
-          existingPositions,
           memory.marks,
           loadInitial,
         );
@@ -524,7 +510,6 @@ export function settleInput(
         work.fields,
         last,
         startByInstance,
-        existingPositions,
         memory.marks,
         loadInitial,
       );
@@ -569,7 +554,7 @@ export function settleInput(
     last.projection,
     startByInstance,
     work.liveDuringSolve,
-    commitSources,
+    callerSources,
     memory,
     allocate,
     automatic,

@@ -1,7 +1,7 @@
 import type { SchemaFormError } from '@/schema-form/errors';
 
 import type { BlueprintNode } from '../../blueprint';
-import type { RuleInstance } from './address';
+import type { InstanceId, RuleInstance } from './address';
 import type { DeclarationEvaluation } from './settlementFailure';
 import type {
   InjectAttachment,
@@ -87,8 +87,7 @@ export interface InjectLayer {
  * Select one effective default, returning its mark and budget key through its origin.
  * @param view - Complete current solution, with default places and dependencies
  * @param baseline - Last successful commit of the mount
- * @param defaultMarks - Slots whose eligibility has already been consumed in this operation
- * @param installedPositions - Physical array positions inside the installed extent at entry
+ * @param defaultMarks - Lifetimes whose eligibility has already been consumed in this operation
  * @param load - Current load scopes and protected places, if any
  * @param inputTemplate - Root template of the authored destination candidates
  * @returns The next effective fill write, or undefined when no candidate is ready
@@ -99,8 +98,7 @@ export interface InjectLayer {
 export type SelectDefault = (
   view: SolvedView,
   baseline: SolvedBaseline,
-  defaultMarks: ReadonlySet<string>,
-  installedPositions: ReadonlySet<string>,
+  defaultMarks: ReadonlySet<InstanceId>,
   load?: LoadProtection,
   inputTemplate?: BlueprintNode,
 ) => (Write & { readonly origin: { readonly kind: 'default' } }) | undefined;

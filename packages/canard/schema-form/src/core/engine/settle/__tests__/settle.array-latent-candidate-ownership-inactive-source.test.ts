@@ -31,7 +31,7 @@ it.each<MoveCase>([
   { operation: 'insert', depth: 'array' },
   { operation: 'remove', depth: 'array' },
 ])(
-  'C1 inactive source $operation preserves its source through $depth',
+  'C1 inactive source $operation moves an empty occurrence through $depth',
   async ({ operation, depth }) => {
     const validationInputs: unknown[] = [];
     const validator: Validator = {
@@ -82,27 +82,28 @@ it.each<MoveCase>([
     const list = getDispatchNode(root, 'list');
     dispatchSetValue(getDispatchNode(root, 'kind'), 'number');
     expect(getDispatchNode(list, '' + from, ...names).source).toBe(
-      depth === 'property' ? 'live' : null,
+      37,
     );
     dispatchSetValue(getDispatchNode(root, 'kind'), 'string');
-    expect(getDispatchNode(list, '' + from, ...names).source).toBe('live');
+    expect(getDispatchNode(list, '' + from, ...names).source).toBe(depth === 'array' ? null : undefined);
     dispatchSetValue(getDispatchNode(root, 'show'), false);
     expect(list.__childrenByName__?.['' + from]).toBeUndefined();
-    expect(readRetainedSlotSource(root, sourcePath, 'number')).toBe(37);
-    expect(readRetainedSlotSource(root, sourcePath, 'string')).toBe('live');
+    expect(readRetainedSlotSource(root, sourcePath, 'number')).toBeUndefined();
+    expect(readRetainedSlotSource(root, sourcePath, 'string')).toBe(depth === 'array' ? null : undefined);
 
     const events: FieldNodeDelivery[] = [];
     subscribeFieldNode(root, (event) => events.push(event));
     if (operation === 'insert') dispatchInsert(list, 0, {});
     else dispatchRemove(list, 0);
+    const empty = depth === 'property' ? {} : { values: [null] };
     const expected = {
       show: false,
       kind: 'string',
-      list: operation === 'insert' ? [{}, liveValue] : [liveValue],
+      list: operation === 'insert' ? [{}, empty] : [empty],
     };
     const moved = getDispatchNode(list, '' + to, ...names);
     expect(moved.blueprintNode.kind).toBe('number');
-    expect(moved.source).toBe('live');
+    expect(moved.source).toBe(depth === 'array' ? null : undefined);
     expect(root.__value__).toEqual(expected);
     expect(root.__outputValue__).toEqual(expected);
     expect(
@@ -111,7 +112,7 @@ it.each<MoveCase>([
     await dispatchValidate(root);
     expect(validationInputs.at(-1)).toEqual(expected);
     expect([...runtime.misfitPaths]).toEqual([]);
-    expect(readRetainedSlotSource(root, path, 'string')).toBe('live');
+    expect(readRetainedSlotSource(root, path, 'string')).toBeUndefined();
 
     expect(hasRetainedSlotOwnSource(root, sourcePath, 'number')).toBe(false);
     expect(hasRetainedSlotOwnSource(root, sourcePath, 'string')).toBe(false);

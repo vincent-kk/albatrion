@@ -1,21 +1,25 @@
+import { CHARGE_BUDGET } from '../chargeBudget';
 import { createSlot } from '../createSlot';
 import { isRecord } from '../isRecord';
 import { listFields } from '../listFields';
 import type { SolveContext, SolveRegisters, Solved } from '../solve';
 import { solveLayout } from '../solveLayout';
 import { chargeMaterialization } from '../solveLayout/chargeMaterialization';
-import type { Lineage, Slot, Template } from '../types';
-import { switchItemFold } from './solveOccurrenceLayout/switchItemFold';
+import type { Lineage, Slot, Template, Value } from '../types';
+import { bindCandidate } from './solveOccurrenceLayout/bindCandidate';
+import type { CandidatePosition } from './solveOccurrenceLayout/candidatePosition';
 
 /**
- * Admit recursive descendants or restore an item's newly selected candidate source.
- * @param template - Compiled form containing a back edge or several item folds.
+ * Discover admitted lifetimes and materialize their recursive descendants.
+ * @param template - Compiled form defining layouts and their selection.
  * @param root - Operation-owned slot tree.
  * @param context - Inputs shared by the entire Solve.
  * @param allocate - Stable allocator for newly demanded slots.
  * @param lineage - Reaction counts inherited by shape created during this Solve.
  * @param counts - Charges carried for the whole settlement.
- * @param suppliedFolds - Slot identities receiving input in the step being solved.
+ * @param supplied - Portions written in the step being solved.
+ * @param positions - Operation-local candidates indexed by aligned occurrence.
+ * @param callerSupplied - Payload assigned by the caller before the first Solve.
  * @returns Settled shape or the first exhausted expansion.
  */
 export function solveOccurrenceLayout(
@@ -25,8 +29,11 @@ export function solveOccurrenceLayout(
   allocate: () => number,
   lineage: Lineage,
   counts: Map<string, number>,
-  suppliedFolds = new WeakSet<Slot>(),
+  supplied: WeakMap<Slot, 'whole' | 'descendant'>,
+  positions: WeakMap<Slot, CandidatePosition>,
+  callerSupplied = new WeakMap<Slot, Value>(),
 ): Solved {
+  const replacements = new Map<number, number>();
   const expansions = new Map<number, number>();
   const registers: SolveRegisters = {
     loopBudget: new Map(),
@@ -45,16 +52,54 @@ export function solveOccurrenceLayout(
     );
     if (result.error) return result;
     const fields = listFields(template, root);
-    const switched = fields.filter((field) =>
-      switchItemFold(
-        field,
-        result.projection.bySlot.get(field.slot.id),
-        allocate,
-        lineage,
-        suppliedFolds,
-      ),
-    );
-    if (switched.length > 0) continue;
+    const replaced = new Set<number>();
+    for (const field of fields) {
+      const { slot, parent } = field;
+      if (parent && replaced.has(parent.slot.id)) {
+        replaced.add(slot.id);
+        continue;
+      }
+      const reading = result.projection.bySlot.get(slot.id);
+      if (!reading?.isLive && !positions.has(slot)) continue;
+      let position = positions.get(slot);
+      if (!position) {
+        position = {
+          original: slot.nodeType,
+          anchor: slot.id,
+          displaced: new Map(),
+        };
+        positions.set(slot, position);
+      }
+      if (
+        !bindCandidate(
+          field,
+          reading,
+          position,
+          supplied,
+          callerSupplied,
+          allocate,
+        )
+      )
+        continue;
+      replaced.add(slot.id);
+      const count = (replacements.get(position.anchor) ?? 0) + 1;
+      if (count > CHARGE_BUDGET)
+        return {
+          ...result,
+          error: {
+            kind: 'solve',
+            members: [
+              {
+                path: field.path,
+                instance: reading?.instance ?? slot.instance,
+                declaration: field.template.order,
+              },
+            ],
+          },
+        };
+      replacements.set(position.anchor, count);
+    }
+    if (replaced.size > 0) continue;
     let hasExpanded = false;
     for (const field of fields) {
       const { path, slot, parent } = field;

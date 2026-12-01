@@ -283,7 +283,6 @@ it.each([
     initial: ['kept', 'old'],
     hidden: '/values/0/0',
     live: '/values/0/1',
-    reopened: undefined,
   },
   {
     kind: 'object',
@@ -297,11 +296,10 @@ it.each([
     initial: { hidden: 'kept', live: 'old' },
     hidden: '/values/0/hidden',
     live: '/values/0/live',
-    reopened: 'kept',
   },
 ] as const)(
-  'reopens an overwritten $kind fold with its remaining sources',
-  ({ item, initial, hidden, live, reopened }) => {
+  'reopens a replaced $kind item with fresh descendants',
+  ({ item, initial, hidden, live }) => {
     const schema = {
       type: 'object',
       properties: {
@@ -330,7 +328,7 @@ it.each([
     expect(result.readings.get(hidden)?.value).toBe('kept');
     for (const operation of operations.slice(1))
       result = step(schema, result.state, operation);
-    expect(result.readings.get(hidden)?.value).toBe(reopened);
+    expect(result.readings.get(hidden)?.value).toBeUndefined();
     expect(result.readings.get(live)?.value).toBeUndefined();
     compareBranchUnionSequence(schema, operations);
   },

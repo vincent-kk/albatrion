@@ -199,8 +199,6 @@ export interface DefaultPlace {
   readonly path: FieldPath;
   /** Stable store slot used for the working default mark. */
   readonly slot: string;
-  /** Physical position for array default eligibility, shared across item folds. */
-  readonly itemPosition?: string;
   /** Defined winning value. Presence without a value does not create a candidate. */
   readonly value: Exclude<ModelValue, undefined>;
   /** Rank of the candidate field's own template. The supplier is identified by rule.declaration. */
@@ -220,10 +218,8 @@ export interface DefaultPlace {
 export interface LatentDefaultPlace {
   /** Current bound path, including a not-yet-admitted address. */
   readonly path: FieldPath;
-  /** Stable slot, including a distinct binding for an inactive item fold. */
+  /** Stable occurrence slot under the current owning source. */
   readonly slot: string;
-  /** Physical position for array default eligibility, shared across item folds. */
-  readonly itemPosition?: string;
   /** Current lifetime if already allocated. */
   readonly instance?: InstanceId;
   /**

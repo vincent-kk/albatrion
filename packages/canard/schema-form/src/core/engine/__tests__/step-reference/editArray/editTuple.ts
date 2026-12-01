@@ -88,7 +88,8 @@ export function editTuple(
     writeSource(child, destination, { path: '', value }, childContext);
     items.set(name, child);
   }
-  context.suppliedFolds?.add(slot);
+  if (context.supplied && !context.supplied.has(slot))
+    context.supplied.set(slot, 'descendant');
   slot.raw = raw;
   slot.itemCount = origins.length;
   if (slot.itemChildren) slot.itemChildren = items;

@@ -13,9 +13,9 @@ interface SplitContainerLayout {
 /**
  * Resolve the split layout declared at this address across all its shared alternatives.
  * @param template - A template of the bound address.
- * @param path - Address whose named alternatives share a source.
+ * @param path - Address whose alternative layouts share a source.
  * @param host - Template containing the authored declaration edges for the address.
- * @param layouts - Additional placements of the same named address, when bound together.
+ * @param layouts - Additional placements of the same address, when bound together.
  * @returns Both layouts when the address declares names and positions together.
  */
 export function readSplitContainerLayout(
@@ -25,7 +25,7 @@ export function readSplitContainerLayout(
   layouts: readonly BlueprintNode[] = [template],
 ): SplitContainerLayout | undefined {
   const name = path.at(-1);
-  if (typeof name === 'string' && layouts.length > 1) {
+  if (layouts.length > 1) {
     const split = readMixedContainerLayouts(layouts);
     if (split) return split;
   }

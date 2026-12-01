@@ -4,12 +4,12 @@ import type {
   Field,
   Lineage,
 } from '../../../../__tests__/step-reference/types';
+import { indexReferenceDeclarations } from '../../../__tests__/fixtures/indexReferenceDeclarations';
 import type { LineageCounts, SolveInput } from '../../../types/solve';
 import type { FieldSource } from '../../../types/sourceState';
 import { isModelValue } from '../../../utils/readings/isModelValue';
 import { collectSuppliedPaths } from './collectSuppliedPaths';
 import type { FirstSolveFacts } from './firstSolveFacts';
-import { indexReferenceDeclarations } from '../../../__tests__/fixtures/indexReferenceDeclarations';
 import { readInstalledPath } from './readInstalledPath';
 
 /**
@@ -52,9 +52,11 @@ export const bindFirstSolveFacts = (
   return {
     invalidatedAncestors: [...facts.whole].map(path),
     provenance: facts.writes.map(
-      ({ path: pointer, value, lineage }, writeOrdinal) => ({
+      ({ path: pointer, value, merge, lineage }, writeOrdinal) => ({
         path: path(pointer),
         writeOrdinal,
+        suppliedValue: isModelValue(value) ? value : undefined,
+        mode: merge ? 'merge' : 'replace',
         suppliedPaths: collectSuppliedPaths(path(pointer), value),
         inheritedCounts: bindLineage(lineage),
       }),

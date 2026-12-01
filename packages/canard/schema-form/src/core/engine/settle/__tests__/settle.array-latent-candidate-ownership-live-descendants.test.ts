@@ -22,7 +22,7 @@ it.each([
   { operation: 'remove', depth: 1 },
   { operation: 'remove', depth: 2 },
 ] satisfies readonly { operation: 'insert' | 'remove'; depth: 1 | 2 }[])(
-  'V3 $operation at depth $depth retains the previously live candidate on switch-back',
+  'V3 $operation at depth $depth keeps a moved occurrence empty after its previous node type is replaced',
   async ({ operation, depth }) => {
     const inputs: unknown[] = [];
     const validator: Validator = {
@@ -49,27 +49,23 @@ it.each([
     const destination = operation === 'insert' ? 1 : 0;
     const names = depth === 1 ? ['v'] : ['box', 'v'];
     dispatchSetValue(getDispatchNode(root, 'kind'), 'number');
-    expect(getDispatchNode(list, '' + source, ...names).source).toBe('live');
+    expect(getDispatchNode(list, '' + source, ...names).source).toBe(37);
     dispatchSetValue(getDispatchNode(root, 'kind'), 'string');
     const original = getDispatchNode(list, '' + source, ...names);
-    expect(original.source).toBe('live');
+    expect(original.source).toBeUndefined();
     root.runtime.disableAutomaticWrites = true;
     const path = `/list/${destination}/` + names.join('/');
     if (operation === 'insert') dispatchInsert(list, 0, {});
     else dispatchRemove(list, 0);
-    expect(getDispatchNode(list, '' + destination, ...names).source).toBe(
-      'live',
-    );
-    expect(readRetainedSlotSource(root, path, 'string')).toBe('live');
+    expect(getDispatchNode(list, '' + destination, ...names).source).toBeUndefined();
+    expect(readRetainedSlotSource(root, path, 'string')).toBeUndefined();
 
     dispatchSetValue(getDispatchNode(root, 'kind'), 'number');
-    expect(getDispatchNode(list, '' + destination, ...names).source).toBe(
-      'live',
-    );
+    expect(getDispatchNode(list, '' + destination, ...names).source).toBeUndefined();
     const defaulted = depth === 1 ? { v: 37 } : { box: { v: 37 } };
     const expected = {
       kind: 'number',
-      list: operation === 'insert' ? [{}, value, defaulted] : [value],
+      list: operation === 'insert' ? [{}, {}, defaulted] : [{}],
     };
     expect(root.__value__).toEqual(expected);
     expect(root.__outputValue__).toEqual(expected);
@@ -81,9 +77,7 @@ it.each([
     await dispatchValidate(root);
     expect(inputs.at(-1)).toEqual(expected);
     dispatchSetValue(getDispatchNode(root, 'kind'), 'string');
-    expect(getDispatchNode(list, '' + destination, ...names).source).toBe(
-      'live',
-    );
+    expect(getDispatchNode(list, '' + destination, ...names).source).toBeUndefined();
   },
 );
 

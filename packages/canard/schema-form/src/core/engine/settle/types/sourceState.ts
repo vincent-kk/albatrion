@@ -4,11 +4,11 @@ import type { ModelValue, OpaqueValue } from './modelData';
 
 /** Stable address and identity shared by the source's storage shapes. */
 interface FieldSourceBinding {
-  /** Mount-local binding key, distinguishing inactive alternatives and item folds. */
+  /** Mount-local binding of the property or aligned array position. */
   readonly slot: string;
   /** Parent binding, including when the retained parent has no live lifetime. */
   readonly parentSlot?: string;
-  /** Current path. Different retained folds can share it. */
+  /** Current typed path of the binding. */
   readonly path: FieldPath;
   /** Parent lifetime when installed, absent for the root or an unmaterialized parent. */
   readonly parent?: InstanceId;
@@ -16,10 +16,8 @@ interface FieldSourceBinding {
   readonly instance?: InstanceId;
   /** Template identity within this form's analysis. */
   readonly template: BlueprintNode['id'];
-  /** This fold's slot is the current binding of its array position, also while inactive. */
-  readonly isCurrentItemFold?: true;
-  /** Supplied position whose initial item kind has yet to be selected. */
-  readonly unboundItem?: true;
+  /** Node type of the most recent lifetime to hold the source. */
+  readonly nodeType?: BlueprintNode['kind'];
   /** The departure retains this slot for inactive publication by its own setting or as an already inactive array item. */
   readonly isRetainedOnDeparture?: true;
 }
@@ -55,7 +53,7 @@ interface SplitFieldContent {
  * envelopes or separately installed children carrying its entries. A split slot
  * holds declared entries only at their child slots, opaque keys in `object`,
  * untemplated positions in `array.rawExtras` and a scalar only in `value`.
- * Re-selecting the slot's kind leaves all of these members unchanged.
+ * The source belongs to the lifetime identified by its selected node type.
  */
 export type FieldSource = FieldSourceBinding &
   (

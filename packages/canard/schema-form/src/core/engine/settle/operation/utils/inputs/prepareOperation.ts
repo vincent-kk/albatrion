@@ -9,8 +9,6 @@ import { isModelValue } from '../../../utils/readings/isModelValue';
 import { isWithinPath } from '../../../utils/readings/isWithinPath';
 import { readPathValue } from '../../../utils/readings/readPathValue';
 import { StoreOverlay } from '../../../utils/sources/StoreOverlay';
-import { markItemInput } from '../../../utils/sources/markItemInput';
-import { readStorageTemplates } from '../../../utils/sources/readStorageTemplates';
 import { callerWrite } from '../../../utils/writes/callerWrite';
 import { copyCallerInput } from '../../../utils/writes/copyCallerInput';
 import { planArrayWrites } from '../arrays/planArrayWrites';
@@ -127,21 +125,13 @@ export function prepareOperation(
       sources.set(source.slot, undefined);
       continue;
     }
-    const { isCurrentItemFold: _current, ...unbound } = source;
-    const parent =
-      source.parentSlot === undefined
-        ? undefined
-        : state.sources.get(source.parentSlot);
-    sources.set(
-      source.slot,
-      markItemInput(parent && readStorageTemplates(root, parent.path), {
-        ...unbound,
-        value: undefined,
-        rawContainer: undefined,
-        object: undefined,
-        array: undefined,
-      }),
-    );
+    sources.set(source.slot, {
+      ...source,
+      value: undefined,
+      rawContainer: undefined,
+      object: undefined,
+      array: undefined,
+    });
   }
   const load: LoadProtection = {
     scopes,

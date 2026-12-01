@@ -5,7 +5,6 @@ import { hasOwnProperty } from '@winglet/common-utils/lib';
 import type { BlueprintChildEntry, BlueprintNode } from '../../../../blueprint';
 import type { FieldPath } from '../../../types/address';
 import type { ModelValue } from '../../../types/modelData';
-import { readMixedContainerLayouts } from '../../../utils/sources/readMixedContainerLayouts';
 import { readSplitContainerLayout } from '../../../utils/sources/readSplitContainerLayout';
 import type { ModelObject } from '../../types/modelObject';
 import type { ProjectedField } from '../../types/projectedField';
@@ -14,8 +13,7 @@ import type { ProjectionState } from '../../types/projectionState';
 import { readSelectedControl } from '../selection/readSelectedControl';
 import { readSelectedDefault } from '../selection/readSelectedDefault';
 import { readSelectedOptions } from '../selection/readSelectedOptions';
-import { readFoldLayoutValue } from '../source/readFoldLayoutValue';
-import { readFoldProjection } from '../source/readFoldProjection';
+import { bindSelectedSource } from '../source/bindSelectedSource';
 import { readSelectedSourceValue } from '../source/readSelectedSourceValue';
 import { wasSupplied } from '../source/wasSupplied';
 import { assembleArray } from './assembleArray';
@@ -73,14 +71,15 @@ export const projectField = (
     types,
     layouts,
   } = prepared;
-  const pendingInput = parent?.fold?.pendingInput;
-  const source =
-    isLive &&
-    !pendingInput?.isCurrentItemFold &&
-    pendingInput?.instance !== undefined &&
-    bound.instance === undefined
-      ? { ...bound, instance: pendingInput.instance }
-      : bound;
+  const { input } = state;
+  const { source, sources, transition } = bindSelectedSource(
+    input,
+    bound,
+    template,
+    isLive,
+    parent?.sources ?? input.sources,
+  );
+  const sourceInput = sources === input.sources ? input : { ...input, sources };
   const requiredNames =
     typeof effective.schema === 'object' && isArray(effective.schema.required)
       ? effective.schema.required
@@ -105,37 +104,25 @@ export const projectField = (
       : undefined
     : parent?.origin;
   const templates = layouts.map((layout) => layout.template);
-  const hasMixedFoldLayout =
-    parent?.fold !== undefined &&
-    readMixedContainerLayouts(templates) !== undefined;
   const hasSplitLayout =
-    hasMixedFoldLayout ||
     readSplitContainerLayout(template, path, parent?.host, templates) !==
-      undefined;
-  const held = parent?.fold
-    ? hasMixedFoldLayout
-      ? readFoldLayoutValue(parent.fold.value, types)
-      : parent.fold.value
-    : readSelectedSourceValue(
-        state.input,
-        source,
-        template,
-        hasSplitLayout ? types : [],
-        isLive && template.strategy === 'terminal',
-        templates,
-      );
+    undefined;
+  const held = readSelectedSourceValue(
+    sourceInput,
+    source,
+    template,
+    hasSplitLayout ? types : [],
+    isLive && template.strategy === 'terminal',
+    templates,
+  );
   const raw =
     template.kind === 'virtual'
       ? undefined
       : applied
         ? applied.value
-        : parent?.origin || parent?.usesFoldInput
+        : parent?.origin
           ? supplied
           : held;
-  const usesFoldInput =
-    parent?.usesFoldInput === true ||
-    (parent?.fold?.slot !== undefined && parent.fold.slot !== source.slot) ||
-    (pendingInput !== undefined && pendingInput.slot !== source.slot);
   const object = isPlainObject<ModelObject>(raw) ? raw : undefined;
   const array = isArray(raw) ? raw : undefined;
   const installedLength =
@@ -158,7 +145,7 @@ export const projectField = (
     !isObjectBranch &&
     (raw === undefined || array !== undefined);
   const suppliedValue = parent?.origin
-    ? state.input.sources.get(source.slot)
+    ? sources.get(source.slot)
       ? held
       : undefined
     : held;
@@ -182,7 +169,7 @@ export const projectField = (
   const canReuseChildren =
     demand !== undefined &&
     hasInstalledChildren(
-      state.input,
+      sourceInput,
       template,
       source,
       isObjectBranch ? 'object' : 'array',
@@ -207,12 +194,12 @@ export const projectField = (
             origin,
             ancestors,
             gateFrame,
-            usesFoldInput,
+            sources,
             requiredNames: isObjectBranch ? requiredNames : undefined,
             rank,
           },
           {
-            template: !isLive && parent?.fold ? source.template : template.id,
+            template: isLive ? template.id : source.template,
             isObjectBranch,
             isArrayBranch,
             boundLength,
@@ -258,20 +245,7 @@ export const projectField = (
   }
   for (const [position, routes] of items) {
     const value = array?.[position];
-    const distinct = new Map<number, BlueprintChildEntry>();
-    for (const { entry } of routes)
-      if (!distinct.has(entry.node.id)) distinct.set(entry.node.id, entry);
-    const fold = origin
-      ? undefined
-      : readFoldProjection(
-          state,
-          source,
-          position,
-          [...distinct.values()],
-          value,
-        );
     const itemPath = [...path, position];
-    const input = fold ? fold.value : value;
     const solved = solveFieldProjection(
       state,
       routes.map(({ entry, parent }) =>
@@ -280,15 +254,13 @@ export const projectField = (
           entry.node,
           itemPath,
           parent,
-          input,
+          value,
           entry,
         ),
       ),
-      fold,
     );
     const itemParent = {
       ...routes[0].parent,
-      fold,
       rank: [...rank, named.size + position],
     };
     children.push(
@@ -297,7 +269,7 @@ export const projectField = (
         solved.template,
         itemPath,
         itemParent,
-        input,
+        value,
         solved.entry,
         solved,
       ),
@@ -330,7 +302,7 @@ export const projectField = (
       types.includes('array') && (hasBranch || !types.includes('object')),
     arrayTemplate,
     origin,
-    fold: prepared.bindsFold === false ? undefined : parent?.fold,
+    transition,
     recursion: canReuseChildren ? undefined : demand,
     array:
       isLive && isArrayBranch
@@ -364,7 +336,9 @@ export const projectField = (
     effective,
     ...(prepared.entry && { entry: prepared.entry }),
     raw,
-    readsInstalledObject: raw === held && !parent?.fold && isPlainObject(raw),
+    ...(sources !== input.sources && { sourceStore: sources }),
+    readsInstalledObject:
+      raw === held && source.storage === 'split' && isPlainObject(raw),
     hasSplitLayout,
     held,
     schemaPath: template.schemaPath,

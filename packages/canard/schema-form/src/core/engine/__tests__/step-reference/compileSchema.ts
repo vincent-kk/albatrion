@@ -58,7 +58,6 @@ export function compileSchema(
   const deferred = new WeakSet<CompiledTemplate>();
   const authoredOrders = new Map<string, number[]>();
   let isRecursive = false;
-  let hasItemFolds = false;
   let hasTerminals = false;
   let references: ReturnType<typeof localReferences> | undefined;
   const resolveReference = (reference: string, path: string) =>
@@ -78,7 +77,6 @@ export function compileSchema(
   );
   assignDeclarations();
   if (isRecursive) root.isRecursive = true;
-  if (hasItemFolds) root.hasItemFolds = true;
   if (hasTerminals) root.hasTerminals = true;
   bindWatches(root, deferred);
   return root;
@@ -193,6 +191,7 @@ export function compileSchema(
       ({ fragment, controlGroup, reference }) =>
         !fragment && !controlGroup && !reference,
     );
+    let hasSeveralItemKinds = false;
     if (isItem) {
       const kinds = [...shapes]
         .sort((left, right) => comparePosition(left.rank, right.rank))
@@ -202,14 +201,9 @@ export function compileSchema(
       const first = kinds[0];
       template.inactiveItemKind =
         first === 'object' || first === 'array' ? first : 'leaf';
-      const folds = [...new Set(kinds.filter((kind) => kind !== undefined))];
-      if (
-        folds.length > 1 &&
-        shapes.every(({ conditions }) => conditions.length > 0)
-      ) {
-        template.itemFolds = folds;
-        hasItemFolds = true;
-      }
+      hasSeveralItemKinds =
+        new Set(kinds.filter((kind) => kind !== undefined)).size > 1 &&
+        shapes.every(({ conditions }) => conditions.length > 0);
     }
     const runtime = declarations.map((entry) => ({
       ...entry,
@@ -231,7 +225,7 @@ export function compileSchema(
     );
     const base =
       firstShape &&
-      !template.itemFolds &&
+      !hasSeveralItemKinds &&
       (firstShape.conditions.length === 0 ||
         (shapes.length === 1 &&
           firstShape.conditions.every(

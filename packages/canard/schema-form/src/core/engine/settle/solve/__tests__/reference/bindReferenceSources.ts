@@ -1,5 +1,3 @@
-import { itemFoldKey } from '../../../../__tests__/step-reference/compileSchema/itemFoldKey';
-import type { FoldedSlot } from '../../../../__tests__/step-reference/itemFoldState';
 import type { Field, State } from '../../../../__tests__/step-reference/types';
 import type { BlueprintNode } from '../../../../blueprint';
 import { getItemEntries } from '../../../../blueprint';
@@ -11,7 +9,7 @@ import { readTemplateTypes } from './readTemplateTypes';
 
 /** One possible template and stable slot at a shared reference address. */
 interface CandidateBinding {
-  /** Engine template for this object, array or item-fold shape. */
+  /** Engine template for the reference occurrence's selected shape. */
   readonly template: BlueprintNode;
   /** Stable binding within that alternative. */
   readonly slot: string;
@@ -63,7 +61,6 @@ export const bindReferenceSources = (
             slot: input.resolveSourceSlot(path, input.blueprint.root.id),
           },
         ];
-    const fold = (field.slot as FoldedSlot).itemFold;
     const raw = field.slot.raw;
     const kind = Array.isArray(raw)
       ? 'array'
@@ -71,10 +68,7 @@ export const bindReferenceSources = (
         ? 'null'
         : typeof raw;
     const selected =
-      candidates.find(
-        ({ template }) =>
-          fold && itemFoldKey(readTemplateTypes(template)) === fold.key,
-      ) ??
+      candidates.find(({ template }) => template.kind === field.slot.nodeType) ??
       candidates.find(({ template }) =>
         reading?.types.every((type) =>
           readTemplateTypes(template).some(
@@ -107,28 +101,9 @@ export const bindReferenceSources = (
       slot,
       occurrenceParent,
     );
-    const owned: FieldSource = fold
-      ? { ...source, isCurrentItemFold: true }
-      : field.itemIndex !== undefined && candidates.length > 1
-        ? { ...source, unboundItem: true }
-        : source;
     bindings.set(field.slot.id, candidates);
-    byReferenceSlot.set(field.slot.id, owned);
-    sources.set(slot, owned);
-    for (const candidate of candidates) {
-      const key = itemFoldKey(readTemplateTypes(candidate.template));
-      const retained = fold?.retained.get(key);
-      if (!retained || candidate.slot === slot) continue;
-      const retainedSource = readReferenceSource(
-        { ...field, slot: { ...field.slot, ...retained } },
-        candidate.template,
-        path,
-        candidate.slot,
-        occurrenceParent,
-        true,
-      );
-      sources.set(candidate.slot, { ...retainedSource, instance: undefined });
-    }
+    byReferenceSlot.set(field.slot.id, source);
+    sources.set(slot, source);
   }
   return { sources, byReferenceSlot };
 };

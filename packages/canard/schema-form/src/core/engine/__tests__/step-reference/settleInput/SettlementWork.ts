@@ -1,5 +1,5 @@
 import type { Solved } from '../solve';
-import type { Field, Lineage, Reading, Slot } from '../types';
+import type { Field, Lineage, Reading, Slot, Value } from '../types';
 
 /** Layout and invariants shared between writes and solves in one settlement. */
 export interface SettlementWork {
@@ -12,7 +12,9 @@ export interface SettlementWork {
   /** Effective whole-ancestor writes since the prior Solve. */
   whole: Set<string>;
   /** Slots with supplied input since the prior Solve. */
-  suppliedFolds: WeakSet<Slot>;
+  supplied: WeakMap<Slot, 'whole' | 'descendant'>;
+  /** Caller input usable by a later candidate at the same occurrence. */
+  callerSupplied: WeakMap<Slot, Value>;
   /** Current layer's carried budget charges. */
   lineage: Lineage;
   /** Most recent solved layout if the settlement has computed one. */

@@ -33,12 +33,12 @@ it.each([
     'insert',
   ],
   [
-    'R-C inactive destination stores its missing kind on insert',
+    'R-C inactive destination keeps the supplied raw input on insert',
     'inactive-number',
     'insert',
   ],
   [
-    'R-C inactive destination stores its missing kind on remove',
+    'R-C inactive destination keeps the supplied raw input on remove',
     'inactive-number',
     'remove',
   ],
@@ -89,7 +89,7 @@ it.each([
   expect(validationInputs.at(-1)).toEqual(fixture.expected);
   if (scene.mode === 'inactive-number') {
     const path = `/${fixture.destinationIndex}/v`;
-    expect(readRetainedSlotSource(root, path, 'number')).toBe(123);
+    expect(readRetainedSlotSource(root, path)).toBe('123');
 
     dispatchSetValue(getDispatchNode(moved, 'enabled'), true);
     const expectedMoved = { enabled: true, v: 123, extra: 9 };

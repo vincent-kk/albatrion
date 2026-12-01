@@ -35,7 +35,7 @@ describe('union fold committed rule identities', () => {
     expect(root.runtime.diagnostics.status).toBe('stable');
   });
 
-  it('keeps declaration, policy and latent metadata keys separate for keep and clear folds', () => {
+  it('clears the single union source under the last selected departure policy', () => {
     const { root } = createUnionFoldTree({
       left: {
         type: ['string', 'number'],
@@ -74,14 +74,14 @@ describe('union fold committed rule identities', () => {
       WriteOption.Merge,
     );
     expect(hasRetainedSlotOwnSource(root, '/shared', 'union:5')).toBe(false);
-    expect(readRetainedSlotSource(root, '/shared', 'union:3')).toBe(17);
+    expect(readRetainedSlotSource(root, '/shared', 'union:3')).toBeUndefined();
     writeFieldNode(
       root,
       { left: true },
       FieldNodeWriteKind.CallerPartial,
       WriteOption.Merge,
     );
-    expect(root.__childrenByName__?.shared?.source).toBe(17);
+    expect(root.__childrenByName__?.shared?.source).toBeUndefined();
   });
 
   it('fills each union fold once when a sibling default changes the selected fold', () => {

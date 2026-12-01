@@ -16,7 +16,6 @@ import { isWithinPath } from '../../../utils/readings/isWithinPath';
 import { readPathValue } from '../../../utils/readings/readPathValue';
 import { sameModelValue as equalWorkingValue } from '../../../utils/readings/sameModelValue';
 import { installRawSource } from '../../../utils/sources/installRawSource';
-import { markItemInput } from '../../../utils/sources/markItemInput';
 import { mergeObjectValue } from '../../../utils/writes/mergeObjectValue';
 import { boundSuppliedInput } from '../budget/boundSuppliedInput';
 import { collectSuppliedPaths } from '../budget/collectSuppliedPaths';
@@ -108,11 +107,6 @@ export function applyStepWrite(
     equalWorkingValue(previous, working)
   )
     return true;
-  /** Record effective input for a current fold without saving its previous payload. */
-  const markSuppliedFold = (source: typeof target.source): void => {
-    if (source.isCurrentItemFold) step.suppliedItemSlots.add(source.slot);
-  };
-  for (const ancestor of chain.slice(0, -1)) markSuppliedFold(ancestor.source);
   const writtenPaths: string[] = [];
   /** Register the canonical pointer only when the installer writes its source. */
   const recordSourceWrite = (address: FieldPath): void => {
@@ -125,7 +119,6 @@ export function applyStepWrite(
       baseline: step.baseline,
       mode: write.mode,
       resetsScope: forceLoad,
-      markSuppliedFold,
       recordSourceWrite,
       wasSuppliedInStep: ({ path }) =>
         step.applied.some(({ suppliedPaths }) =>
@@ -136,7 +129,7 @@ export function applyStepWrite(
         ),
     },
     template,
-    markItemInput(chain.at(-2)?.layouts, source),
+    source,
     proposed,
     chain.at(-2)?.template,
     target.layouts,
@@ -145,6 +138,7 @@ export function applyStepWrite(
     write,
     path,
     value: working,
+    suppliedValue: proposed,
     suppliedPaths: collectSuppliedPaths(path, proposed),
     writtenPaths,
     recursiveInputRefusal: bounded?.refusedPath,

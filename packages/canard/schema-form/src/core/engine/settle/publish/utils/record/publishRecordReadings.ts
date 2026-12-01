@@ -68,7 +68,7 @@ export function publishRecordReadings<Self extends FieldNodeRecord<Self>>(
     const node = prior.get(joinPointer(field.path.map(String)));
     if (!node) continue;
     const next = replacements
-      ? takeLoadedInstance(replacements, field.slot)
+      ? takeLoadedRecord(node, field.slot)
       : after?.instance;
     if (next !== undefined) survivors.set(next, node);
     else if (node !== root) {
@@ -86,9 +86,7 @@ export function publishRecordReadings<Self extends FieldNodeRecord<Self>>(
       suspendedRecords.delete(instance);
       const place = previousLoadBaseline?.fields.get(instance);
       const next =
-        replacements && place
-          ? takeLoadedInstance(replacements, place.slot)
-          : undefined;
+        replacements && place ? takeLoadedRecord(node, place.slot) : undefined;
       if (next !== undefined) survivors.set(next, node);
       else retired.push(node);
     }
@@ -199,6 +197,27 @@ export function publishRecordReadings<Self extends FieldNodeRecord<Self>>(
     context.changedNodes.add(root);
   }
   return survivors;
+
+  /** Claim a compatible loaded lifetime under the same retained owner. */
+  function takeLoadedRecord(
+    node: Self,
+    slot: string | undefined,
+  ): InstanceId | undefined {
+    if (!replacements) return undefined;
+    const instance = takeLoadedInstance(replacements, slot);
+    const field =
+      instance === undefined ? undefined : published.fields.get(instance);
+    if (!field) return undefined;
+    const template =
+      field.selectedTemplate ?? state.blueprint.nodes[field.template];
+    if (node.blueprintNode.kind !== template.kind) return undefined;
+    if (
+      field.parent !== undefined &&
+      survivors.get(field.parent) !== node.__parent__
+    )
+      return undefined;
+    return instance;
+  }
 }
 
 /**

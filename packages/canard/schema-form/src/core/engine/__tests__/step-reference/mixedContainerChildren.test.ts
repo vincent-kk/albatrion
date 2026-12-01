@@ -3,7 +3,7 @@ import { expect, it } from 'vitest';
 import { play } from './play';
 import { step } from './step';
 
-it('renews the live child when its address was occupied by a different kind of child', () => {
+it('recreates both ownership trees when their container type changes', () => {
   const schema = {
     type: 'object',
     properties: { array: { type: 'boolean' } },
@@ -35,24 +35,21 @@ it('renews the live child when its address was occupied by a different kind of c
     value: false,
   });
   const revived = objectAgain.readings.get('/v/0');
-  expect(revived).toMatchObject({ isLive: true, value: 'kept' });
+  expect(revived).toMatchObject({ isLive: true, value: undefined });
   expect(revived?.instance).not.toBe(property?.instance);
   const arrayAgain = step(schema, objectAgain.state, {
     path: '/array',
     value: true,
   });
-  expect(arrayAgain.readings.get('/v/0')).toMatchObject({
-    isLive: true,
-    value: 7,
-  });
-  expect(arrayAgain.readings.get('/v/0')?.instance).not.toBe(item?.instance);
+  expect(arrayAgain.readings.get('/v/0')?.isLive ?? false).toBe(false);
+  expect(arrayAgain.readings.get('/v')?.value).toEqual([]);
   const detachedWrite = step(schema, arrayAgain.state, {
     kind: 'setHeld',
     instance: item?.instance ?? -1,
     value: 99,
   });
   expect(detachedWrite.warnings).toEqual(['detached-write']);
-  expect(detachedWrite.readings.get('/v/0')?.value).toBe(7);
+  expect(detachedWrite.readings.get('/v')?.value).toEqual([]);
 });
 
 it('loads the selected container from its snapshot and clears retained sources in the same reset scope', () => {
@@ -93,7 +90,7 @@ it.each([
   { initial: { array: false, v: { x: 5 } }, path: '/v/x', value: 5, other: [] },
   { initial: { array: true, v: [7] }, path: '/v/0', value: 7, other: {} },
 ])(
-  'restores the selected child at $path after passing through the other container',
+  'discards the source at $path when its owner type changes',
   ({ initial, path, value, other }) => {
     const schema = {
       type: 'object',
@@ -119,18 +116,19 @@ it.each([
     });
     expect(switched.readings.get(path)?.isLive ?? false).toBe(false);
     expect(switched.readings.get('/v')?.value).toEqual(other);
-    expect(switched.readings.get('/v')?.instance).toBe(
+    expect(switched.readings.get('/v')?.instance).not.toBe(
       before.readings.get('/v')?.instance,
     );
     const returned = step(schema, switched.state, {
       path: '/array',
       value: initial.array,
     });
-    expect(returned.readings.get(path)).toMatchObject({ isLive: true, value });
+    expect(returned.readings.get(path)?.value).toBeUndefined();
+    expect(returned.readings.get(path)?.isLive ?? false).toBe(!initial.array);
   },
 );
 
-it('admits a nested array at the same address as a retained object candidate', () => {
+it('admits a nested array at the address of a replaced object', () => {
   const schema = {
     type: 'object',
     properties: {
@@ -169,7 +167,7 @@ it('admits a nested array at the same address as a retained object candidate', (
   });
   expect(returned.readings.get('/v/0/0/x')).toMatchObject({
     isLive: true,
-    value: 5,
+    value: undefined,
   });
 });
 
@@ -230,8 +228,6 @@ it('keeps a numeric object key distinct from an enclosing array position during 
       { path: '/array', value: true },
     ],
   });
-  expect(returned.readings.get('/v/0/0')).toMatchObject({
-    isLive: true,
-    value: 5,
-  });
+  expect(returned.readings.get('/v/0/0')?.isLive ?? false).toBe(false);
+  expect(returned.readings.get('/v')?.value).toEqual([]);
 });
