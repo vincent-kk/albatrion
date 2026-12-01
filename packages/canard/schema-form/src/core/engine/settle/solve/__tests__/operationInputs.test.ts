@@ -92,7 +92,8 @@ it('inherits source and write lineage when charging one more recursive occurrenc
   const declaration = '#/$defs/link/properties/next/controls/active';
   const input = makeSolveInput(schema, { again: true, next: { again: true } });
   const root = input.sources.get('root');
-  if (!root) throw new Error('Expected an installed root source');
+  if (!root || root.storage === 'split')
+    throw new Error('Expected an unsplit installed root source');
   const working = {
     ...input,
     sources: new Map([['root', { ...root, instance: 0 }]]),
