@@ -33,7 +33,7 @@ export interface ProbeForm {
   operations?: readonly ProbeOperation[];
   /** Addresses whose lifetime is observable across consecutive live boundaries. */
   identityPaths?: readonly string[];
-  /** Whether to compare the misfit lamp with reference source acceptance. */
+  /** Whether to compare live stored sources and, where they agree, the misfit lamp. */
   compareMisfit?: boolean;
   /** Resolver registered on the addressed live occurrence after mounting. */
   inactiveResolver?: { path: string; resolve: InactiveResolver };

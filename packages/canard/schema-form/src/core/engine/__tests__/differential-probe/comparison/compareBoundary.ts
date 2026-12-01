@@ -90,13 +90,17 @@ export function compareBoundary(
       );
       if (actual.node.type !== 'virtual')
         compare('types', path, actual.types, expected.types);
-      if (form.compareMisfit)
-        compare(
-          'misfit',
-          path,
-          actual.node.isMisfit,
-          readExpectedMisfit(result, path, expected),
-        );
+      if (form.compareMisfit) {
+        const source = actual.node.source;
+        if (same(source, expected.keptSource))
+          compare(
+            'misfit',
+            path,
+            actual.node.isMisfit,
+            readExpectedMisfit(result, path, expected),
+          );
+        else compare('source', path, clone(source), expected.keptSource);
+      }
       if (compareIdentity && form.identityPaths?.includes(path)) {
         const priorEngine = before.get(path);
         const priorModel = (
