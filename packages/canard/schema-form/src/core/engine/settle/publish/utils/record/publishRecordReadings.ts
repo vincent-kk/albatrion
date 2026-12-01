@@ -28,6 +28,7 @@ import { reusePublishedValue } from './reusePublishedValue';
  * @param isWholeLoad - Bind the reused public shape by place after the load creates fresh lifetimes
  * @param previousSnapshot - Aligned load snapshot of the preceding commit, kept by retired records
  * @returns Surviving public records for interaction delivery
+ * @throws Error when a live field cannot be bound to a public record
  */
 export function publishRecordReadings<Self extends FieldNodeRecord<Self>>(
   state: SettlementState,
@@ -90,7 +91,10 @@ export function publishRecordReadings<Self extends FieldNodeRecord<Self>>(
               typeof field.path.at(-1) === 'number',
             )
           : undefined));
-    if (!node) continue;
+    if (!node)
+      throw new Error(
+        `Live field ${joinPointer(field.path.map(String))} has no public node binding (template ${field.template})`,
+      );
     if (!retained) context.enteredNodes.add(node);
     const name = String(field.path.at(-1) ?? '');
     if (
