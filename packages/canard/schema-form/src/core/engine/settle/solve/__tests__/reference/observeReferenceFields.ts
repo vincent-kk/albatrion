@@ -1,15 +1,21 @@
 import type { Projection } from '../../../../__tests__/step-reference/project';
-import type { Facets, Field } from '../../../../__tests__/step-reference/types';
+import type {
+  Facets,
+  Field,
+  State,
+} from '../../../../__tests__/step-reference/types';
 
 /**
  * Read live observations from the oracle, including selected settings.
  * @param layout - Final occurrence layout, including latent alternatives
  * @param projection - Oracle's completed or diagnostic projection
+ * @param memory - Incoming keys that identify formulas already applied to each field
  * @returns Per-address observations in the common reading domain
  */
 export const observeReferenceFields = (
   layout: readonly Field[],
   projection: Projection,
+  memory: State['memory'],
 ) => {
   const live = new Map<string, { field: Field; facets?: Facets }>();
   for (const field of layout) {
@@ -27,6 +33,9 @@ export const observeReferenceFields = (
         const current = live.get(path);
         const facets = current?.facets;
         const unset = facets?.unsetOnInactive;
+        const slot = current?.field.slot;
+        const computed = slot && projection.computed.get(slot.id);
+        const held = slot && memory.keys.get(slot.id);
         return [
           path,
           {
@@ -37,7 +46,11 @@ export const observeReferenceFields = (
             omitEmpty: reading.omitEmpty ?? true,
             omitTrailingEmpty: reading.omitTrailingEmpty ?? false,
             defaultValue: facets?.defaultValue,
-            derived: facets?.derived?.expression.schemaPath,
+            derived:
+              computed?.didThrow &&
+              held?.declaration !== computed.key.declaration
+                ? undefined
+                : facets?.derived?.expression.schemaPath,
             inactiveValue: facets?.inactiveValue,
             unsetOnInactive:
               typeof unset === 'object' ? unset.schemaPath : unset,
