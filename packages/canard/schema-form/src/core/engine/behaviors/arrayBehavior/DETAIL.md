@@ -6,7 +6,7 @@
 
 ## API Contracts
 
-공통 행 경계는 [behaviors 계약](../DETAIL.md)을 따릅니다. arrange는 순수 계획을 돌려주며, 아이템의 생성·이동·수명과 스냅숏 정렬은 [settle](../../settle/DETAIL.md)의 배열 구조 연산 계약이 소유합니다. 빈 루트의 공개 출력과 저장·로드 왕복의 비교 정책은 [settle 계약](../../settle/DETAIL.md)에 둡니다.
+공통 행 경계는 [behaviors 계약](../DETAIL.md)을 따릅니다. arrange는 순수 계획을 돌려주며, 아이템의 생성·이동·수명과 로드 원본 대응은 [settle](../../settle/DETAIL.md)의 배열 구조 연산 계약이 소유합니다. 빈 루트의 공개 출력과 저장·로드 왕복의 비교 정책은 [settle 계약](../../settle/DETAIL.md)에 둡니다.
 
 ## Acceptance Criteria
 
