@@ -1,0 +1,214 @@
+import { createRef } from 'react';
+
+import { act, cleanup, fireEvent, render } from '@testing-library/react';
+import { afterEach, expect, it, vi } from 'vitest';
+
+import {
+  type FieldInputProps,
+  Form,
+  type FormHandle,
+  type JSONSchema,
+  ValidationMode,
+} from '../../index';
+
+afterEach(cleanup);
+
+/** A branch whose empty composition reads as an empty list. */
+const listSchema = { type: 'array', items: { type: 'string' } } as const;
+
+/** A branch whose empty composition reads as an empty object. */
+const objectSchema = {
+  type: 'object',
+  properties: { item: { type: 'string' } },
+} as const;
+
+/**
+ * Mount one probe at the given field and check each delivered pair against the node.
+ * @param schema - Schema of the form hosting the probe
+ * @param defaultValue - Initial source of the form
+ * @param path - Probe's field path, empty at the root
+ * @param controlled - Whether the probe opts into retaining its element across reading changes
+ * @returns The field, its input, and an assertion for the last delivered props
+ */
+function mountProbe(
+  schema: JSONSchema,
+  defaultValue: unknown,
+  path: string,
+  controlled = false,
+) {
+  const ref = createRef<FormHandle>();
+  const report = vi.fn();
+  const Input = ({ value, misfit }: FieldInputProps) => {
+    report(value, misfit);
+    return <input aria-label="Reading" aria-invalid={misfit} />;
+  };
+  const view = render(
+    <Form
+      ref={ref}
+      jsonSchema={schema}
+      defaultValue={defaultValue}
+      fieldInputMap={controlled ? undefined : { [path]: Input }}
+      fieldInputDefinitions={
+        controlled
+          ? [
+              {
+                Component: Input,
+                controlled: true,
+                test: (node) => node.path === path,
+              },
+            ]
+          : undefined
+      }
+      validationMode={ValidationMode.None}
+      onError={() => {}}
+    />,
+  );
+  const node = ref.current!.findNode(path)!;
+  const input = view.getByRole<HTMLInputElement>('textbox', {
+    name: 'Reading',
+  });
+  input.focus();
+  fireEvent.change(input, { target: { value: 'local text' } });
+  const expectDelivery = () => {
+    expect(view.getByRole('textbox', { name: 'Reading' })).toBe(input);
+    expect(document.activeElement).toBe(input);
+    expect(input.value).toBe('local text');
+    expect(report).toHaveBeenLastCalledWith(node.value, node.isMisfit);
+  };
+  expectDelivery();
+  return { node, root: ref.current!.node!, expectDelivery };
+}
+
+it.each([
+  ['root branch array', listSchema, '', [], []],
+  [
+    'nested branch array',
+    { type: 'object', properties: { field: listSchema } },
+    '/field',
+    { field: [] },
+    [],
+  ],
+  ['branch object', objectSchema, '', {}, {}],
+  ['absent number', { type: 'number' }, '', undefined, undefined],
+] as const)(
+  'delivers a misfit to a mounted %s whose reading stays the same',
+  (_name, schema, path, initial, reading) => {
+    const { node, expectDelivery } = mountProbe(schema, initial, path);
+    const previous = node.value;
+    expect(previous).toEqual(reading);
+    expect(node.isMisfit).toBe(false);
+
+    act(() => node.setValue('ab'));
+    expect(node.value).toBe(previous);
+    expect(node.isMisfit).toBe(true);
+    expectDelivery();
+  },
+);
+
+it('clears a nested branch misfit while the branch still reads an empty list', () => {
+  const { root, node, expectDelivery } = mountProbe(
+    {
+      type: 'object',
+      properties: { field: listSchema, other: { type: 'number' } },
+    },
+    { field: 'ab', other: 1 },
+    '/field',
+  );
+  const previous = node.value;
+  expect(previous).toEqual([]);
+  expect(node.isMisfit).toBe(true);
+
+  act(() => root.setValue({ field: [], other: 2 }));
+  expect(node.source).toEqual([]);
+  expect(node.value).toBe(previous);
+  expect(node.isMisfit).toBe(false);
+  expectDelivery();
+});
+
+it.each([
+  [
+    'terminal array',
+    { type: 'array', options: { terminal: true } },
+    ['x'],
+    'ab',
+  ],
+  [
+    'terminal object',
+    { type: 'object', options: { terminal: true } },
+    {},
+    'ab',
+  ],
+  ['string', { type: 'string' }, '', {}],
+  ['nonempty string', { type: 'string' }, 'x', {}],
+  ['number', { type: 'number' }, 1, 'x'],
+] as const)(
+  'delivers rejection along with the changed reading of a %s',
+  (_name, schema, initial, rejected) => {
+    const { node, expectDelivery } = mountProbe(schema, initial, '', true);
+    act(() => node.setValue(rejected));
+    expect(node.value).toBeUndefined();
+    expect(node.isMisfit).toBe(true);
+    expectDelivery();
+  },
+);
+
+it('delivers a valid number when it replaces a rejected number source', () => {
+  const { node, expectDelivery } = mountProbe(
+    { type: 'number' },
+    'x',
+    '',
+    true,
+  );
+  expect(node.value).toBeUndefined();
+  expect(node.isMisfit).toBe(true);
+
+  act(() => node.setValue(3));
+  expect(node.value).toBe(3);
+  expect(node.isMisfit).toBe(false);
+  expectDelivery();
+});
+
+/** The gate selects number-only reading while keeping the same field mounted. */
+const gatedSchema = {
+  type: 'object',
+  properties: {
+    narrow: { type: 'boolean' },
+    field: {
+      type: ['number', 'string'],
+      allOf: [{ controls: { active: '#/narrow' }, type: 'number' }],
+    },
+  },
+} satisfies JSONSchema;
+
+it.each([
+  ['x', 'x', false],
+  [{ wrong: true }, undefined, true],
+] as const)(
+  'delivers the endpoint props when a gate widens and narrows around source %j',
+  (source, wideReading, isWideMisfit) => {
+    const { root, node, expectDelivery } = mountProbe(
+      gatedSchema,
+      { narrow: true, field: source },
+      '/field',
+      true,
+    );
+    const gate = root.find('/narrow')!;
+    expect([node.jsonSchema.type].flat()).toEqual(['number']);
+    expect(node.value).toBeUndefined();
+    expect(node.isMisfit).toBe(true);
+
+    act(() => gate.setValue(false));
+    expect([node.jsonSchema.type].flat()).toEqual(['number', 'string']);
+    expect(node.source).toEqual(source);
+    expect(node.value).toBe(wideReading);
+    expect(node.isMisfit).toBe(isWideMisfit);
+    expectDelivery();
+
+    act(() => gate.setValue(true));
+    expect([node.jsonSchema.type].flat()).toEqual(['number']);
+    expect(node.source).toEqual(source);
+    expect(node.value).toBeUndefined();
+    expect(node.isMisfit).toBe(true);
+    expectDelivery();
+  },
+);
