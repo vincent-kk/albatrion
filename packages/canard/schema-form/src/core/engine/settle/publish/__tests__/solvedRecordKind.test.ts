@@ -76,6 +76,39 @@ it.each(orders)(
 );
 
 it.each(orders)(
+  'publishes the typed nested field through load and write (%s order)',
+  (order) => {
+    const enumRoute = {
+      type: ['object', 'string'],
+      properties: { x: { enum: ['kept'] } },
+    };
+    const numberRoute = {
+      type: ['object', 'number'],
+      properties: { x: number },
+    };
+    const schema =
+      order === 'original'
+        ? namedAlternatives(enumRoute, numberRoute)
+        : namedAlternatives(numberRoute, enumRoute);
+    const { root } = createDispatchTree(schema);
+    const expected = {
+      type: 'number',
+      strategy: 'terminal',
+      schemaType: 'number',
+    };
+
+    dispatchMount(root, { a: true, b: true, shared: { x: 7 } });
+    const shared = root.__childrenByName__!.shared;
+    const x = shared.__childrenByName__!.x;
+    expect.soft(kindOf(x)).toEqual(expected);
+
+    dispatchSetValue(x, 8);
+    expect(kindOf(shared.__childrenByName__!.x)).toEqual(expected);
+    expect(shared.__childrenByName__!.x.__value__).toBe(8);
+  },
+);
+
+it.each(orders)(
   'C1 publishes the array kind through a conflicting load and push (%s order)',
   (order) => {
     const schema =
