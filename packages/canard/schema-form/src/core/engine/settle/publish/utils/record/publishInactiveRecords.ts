@@ -34,7 +34,7 @@ export function publishInactiveRecords<Self extends FieldNodeRecord<Self>>(
   const occupied = new Set([...live.values()].map((node) => node.path));
   for (const source of state.sources.values()) {
     if (source.parentSlot === undefined || live.has(source.slot)) continue;
-    const host = findInactiveSourceOwner(state.sources, live, source.parentSlot);
+    const host = findInactiveSourceOwner(state.blueprint, state.sources, live, source);
     if (!host) continue;
     const template = state.blueprint.nodes[source.template];
     const value = readInactiveSourceValue(state, template, source);
