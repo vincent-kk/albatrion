@@ -92,6 +92,7 @@ export function publishRecordField<Self extends FieldNodeRecord<Self>>(
   }
   if (
     requiredChanged ||
+    (field.isMisfit === true) !== node.runtime.misfitPaths.has(node.path) ||
     node.__deliveryChanges__ ||
     context.changedSource.has(node.path)
   )

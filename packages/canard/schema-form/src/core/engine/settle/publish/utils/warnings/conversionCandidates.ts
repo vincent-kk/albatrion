@@ -1,8 +1,8 @@
 import { BIT_MASK_NONE } from '@/schema-form/constants/bitmask';
 
+import { isMember } from '../../../../behaviors';
 import type { BlueprintSchemaType, SchemaTypeName } from '../../../../blueprint';
 import type { FieldNodeRecord } from '../../../../record';
-import { isMisfit } from './isMisfit';
 
 /**
  * Find scalar conversions that could admit a currently mismatched source value.
@@ -23,10 +23,7 @@ export const conversionCandidates = <Self extends FieldNodeRecord<Self>>(
       mask: BIT_MASK_NONE,
       isNullable: node.isNullable,
     });
-    if (
-      !Object.is(converted, node.source) &&
-      !isMisfit(converted, kind, node.isNullable)
-    )
+    if (!Object.is(converted, node.source) && isMember(converted, kind))
       candidates.push(kind);
   }
   return candidates;

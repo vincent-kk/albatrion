@@ -18,7 +18,7 @@ import { readSelectedSourceValue } from '../source/readSelectedSourceValue';
 import { wasSupplied } from '../source/wasSupplied';
 import { assembleArray } from './assembleArray';
 import { assembleObject } from './assembleObject';
-import { interpretFieldSource } from './interpretFieldSource';
+import { interpretValue } from './interpretValue';
 import { prepareFieldProjection } from './prepareFieldProjection';
 import { projectValue } from './projectValue';
 import { readRecursiveDemand } from './readRecursiveDemand';
@@ -125,7 +125,13 @@ export const projectField = (
         : parent?.origin
           ? supplied
           : held;
-  const accepted = interpretFieldSource(raw, types, path);
+  const accepted = interpretValue(raw, types);
+  const isEmptyItem =
+    raw === null &&
+    typeof path.at(-1) === 'number' &&
+    !types.includes('null') &&
+    !types.includes('object') &&
+    !types.includes('array');
   const object = isPlainObject<ModelObject>(accepted) ? accepted : undefined;
   const array = isArray(accepted) ? accepted : undefined;
   const installedLength =
@@ -342,6 +348,7 @@ export const projectField = (
     raw,
     isSuppliedByFormula: applied !== undefined || parent?.origin !== undefined,
     hasSplitLayout,
+    isMisfit: raw !== undefined && accepted === undefined && !isEmptyItem,
     held,
     schemaPath: template.schemaPath,
     children: isObjectBranch ? readVirtualTuples(children) : children,

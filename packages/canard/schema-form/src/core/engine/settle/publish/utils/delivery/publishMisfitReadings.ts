@@ -15,7 +15,6 @@ import type { Publication } from '../../../../record';
 import { collectMisfitCandidates } from '../warnings/collectMisfitCandidates';
 import { collectNonJsonPaths } from '../warnings/collectNonJsonPaths';
 import { conversionCandidates } from '../warnings/conversionCandidates';
-import { isMisfit } from '../warnings/isMisfit';
 import { isInPublishedLoad } from './isInPublishedLoad';
 import { readEffectiveType } from '../warnings/readEffectiveType';
 import { receivedType } from '../warnings/receivedType';
@@ -51,17 +50,8 @@ export function publishMisfitReadings<Self extends FieldNodeRecord<Self>>(
     // Only a virtual node lacks a JSON type, and it never misfits.
     if (schemaType === undefined || effective === undefined || !reading)
       continue;
-    // A value this member wrote is judged as interpreted and an empty item as empty; a held value is judged as stored,
-    // through the selected layout's stored part at a split address, since a narrowing reinterprets only the reading.
     const wasWritten = writtenPaths?.has(node.path) === true;
-    const judged =
-      wasWritten ||
-      (node.behavior.strategy === 'terminal' && node.source === null)
-        ? node.__value__
-        : reading.hasSplitLayout === true
-          ? reading.layoutSource
-          : node.source;
-    const misfit = isMisfit(judged, effective, node.isNullable);
+    const misfit = reading.isMisfit === true;
     const isReloaded = isInPublishedLoad(context, node.path);
     const wasOn = !isReloaded && runtime.misfitPaths.has(node.path);
     if (misfit) runtime.misfitPaths.add(node.path);

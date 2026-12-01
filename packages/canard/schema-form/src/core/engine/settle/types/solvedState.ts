@@ -117,6 +117,8 @@ export interface FieldReading {
   readonly hasTypeConflict?: true;
   /** Bound authored location of the declaration that first emptied the intersection. */
   readonly typeConflictSchemaPath?: string;
+  /** True for a present source rejected by the field, except an empty item. */
+  readonly isMisfit?: true;
   /** True when the solution composes this branch as an array. */
   readonly isArrayBranch?: true;
   /** Whether this reading has a branch layout, including an empty child collection. */
@@ -134,7 +136,7 @@ export interface FieldReading {
   readonly hasSplitLayout?: true;
   /**
    * Stored part of the selected layout before interpretation, present only beside `hasSplitLayout`; undefined when
-   * the selected layout stores nothing. A held value at a split address is judged as this stored part.
+   * the selected layout stores nothing.
    */
   readonly layoutSource?: ModelValue;
   /** Selected declaration identities, including distinct entries with the same schema path. */

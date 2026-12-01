@@ -203,6 +203,7 @@ export const collectSolvedView = (
       parent: parent?.instance,
       path: source.path,
       types: field.types,
+      ...(field.isLive && field.isMisfit && { isMisfit: true }),
       ...(field.hasTypeConflict && { hasTypeConflict: true }),
       ...(typeConflictSchemaPath !== undefined && { typeConflictSchemaPath }),
       ...(field.array && { isArrayBranch: true }),
