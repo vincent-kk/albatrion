@@ -29,10 +29,8 @@ it('keeps sources at their original array positions when the list reopens', () =
   });
   dispatchSetValue(getDispatchNode(root, 'open'), false);
   expect(readFieldNodeInactiveValues(root)).toEqual([
-    {
-      path: '/list',
-      value: [undefined, { keep: 12 }, undefined, { keep: 24 }],
-    },
+    { path: '/list/1/keep', value: 12 },
+    { path: '/list/3/keep', value: 24 },
   ]);
   dispatchSetValue(getDispatchNode(root, 'open'), true);
   expect(root.__outputValue__).toEqual({
@@ -57,7 +55,9 @@ it('restores scalar items that explicitly keep their own source, an empty item a
   dispatchMount(root, { open: true, list: ['first', undefined, 'last'] });
   dispatchSetValue(getDispatchNode(root, 'open'), false);
   expect(readFieldNodeInactiveValues(root)).toEqual([
-    { path: '/list', value: ['first', null, 'last'] },
+    { path: '/list/0', value: 'first' },
+    { path: '/list/1', value: null },
+    { path: '/list/2', value: 'last' },
   ]);
   dispatchSetValue(getDispatchNode(root, 'open'), true);
   expect(root.__outputValue__).toEqual({
@@ -93,10 +93,8 @@ it('retains the positions containing sources in nested clearing arrays', () => {
   });
   dispatchSetValue(getDispatchNode(root, 'open'), false);
   expect(readFieldNodeInactiveValues(root)).toEqual([
-    {
-      path: '/list',
-      value: [undefined, [undefined, { keep: 12 }], [{ keep: 24 }]],
-    },
+    { path: '/list/1/1/keep', value: 12 },
+    { path: '/list/2/0/keep', value: 24 },
   ]);
   dispatchSetValue(getDispatchNode(root, 'open'), true);
   expect(root.__outputValue__).toEqual({

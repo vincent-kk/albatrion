@@ -174,7 +174,7 @@ describe('array settlement lifecycle', () => {
     expect(root.find('/items')?.value).toEqual(items);
     root.find('/showHost')?.setValue(false);
     expect(root.inactiveValues).toEqual([
-      { path: '/items', value: [[undefined, undefined], [{ a: 'y' }]] },
+      { path: '/items', value: items },
     ]);
     root.find('/showHost')?.setValue(true);
     expect(root.find('/items')?.value).toEqual(items);

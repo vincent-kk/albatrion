@@ -3,6 +3,7 @@ import { expect, it, vi } from 'vitest';
 import { makeFieldNodeTree } from '@/schema-form/core/__tests__/makeFieldNodeTree';
 
 import { createDispatchTree } from '../../__tests__/fixtures/createDispatchTree';
+import { step } from '../../__tests__/step-reference/step';
 import { WriteOption } from '../../types/value';
 import { dispatchMount, onInactiveFieldNode } from '../../write';
 import { disposeFieldNodeTree } from '../publish';
@@ -237,8 +238,8 @@ it('retains an empty keep source when its resolver supplies the value at exit', 
   ]);
 });
 
-it('writes keep descendant results to their compacted array position', () => {
-  const { root } = makeFieldNodeTree({
+it('keeps departure replacements at their original array positions', () => {
+  const schema = {
     type: 'object',
     properties: {
       open: { type: 'boolean' },
@@ -261,16 +262,31 @@ it('writes keep descendant results to their compacted array position', () => {
         },
       },
     },
-  });
-  root.setValue({
+  } as const;
+  const input = {
     open: true,
     list: [{ retain: false }, { retain: true, keep: 'before' }],
-  });
-  root.find('/open')!.setValue(false);
+  };
+  const { root } = makeFieldNodeTree(schema);
+  root.setValue(input);
+  let reference = step(schema, undefined, { path: '', value: input });
+  expect(root.outputValue).toEqual(reference.readings.get('')?.output);
+
+  const write = (path: string, value: boolean) => {
+    root.find(path)!.setValue(value);
+    reference = step(schema, reference.state, { path, value });
+    expect(root.outputValue).toEqual(reference.readings.get('')?.output);
+  };
+  write('/open', false);
   expect(root.inactiveValues).toContainEqual({
-    path: '/list/0/keep',
+    path: '/list/1/keep',
     value: 'retained',
   });
-  root.find('/open')!.setValue(true);
-  expect(root.find('/list')!.value).toEqual([{}]);
+  write('/open', true);
+  expect(root.find('/list')!.value).toEqual([{}, {}]);
+  expect(root.find('/list')!.value).toEqual(
+    reference.readings.get('/list')?.value,
+  );
+  write('/list/1/retain', true);
+  expect(root.find('/list/1/keep')!.value).toBe('retained');
 });
