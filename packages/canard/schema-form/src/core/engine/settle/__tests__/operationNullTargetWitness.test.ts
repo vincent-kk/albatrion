@@ -1,5 +1,7 @@
 import { expect, it } from 'vitest';
 
+import { SetValueOption } from '@/schema-form/core/surface';
+
 import { startSceneRun } from '../../../__tests__/boundary-scenes/fixtures/utils/startSceneRun';
 import { step } from '../../__tests__/step-reference/step';
 import type { BlueprintSchema } from '../../blueprint';
@@ -65,3 +67,41 @@ it.each(['', '/rows/1'])(
     expect(thrownErrors).toEqual([]);
   },
 );
+
+it('gives no handle to a string or union child of a null host and creates the host for a write naming the child', () => {
+  const schema = {
+    type: 'object',
+    properties: {
+      o: {
+        type: 'object',
+        nullable: true,
+        properties: {
+          a: { type: 'string' },
+          u: { type: ['string', 'number'] },
+        },
+      },
+      z: { type: 'string' },
+    },
+  } satisfies BlueprintSchema;
+  const initial = { o: null };
+  const loaded = step(schema, undefined, { kind: 'load', value: initial });
+  const merged = step(schema, loaded.state, {
+    path: '',
+    value: { o: { u: 5 } },
+    merge: true,
+  });
+  const last = step(schema, merged.state, { path: '/z', value: 'z1' });
+  const { root, thrownErrors } = startSceneRun({ schema }, initial);
+  expect({
+    a: root.find('/o/a'),
+    u: root.find('/o/u'),
+    live: [loaded.readings.get('/o/a')?.isLive, loaded.readings.get('/o/u')?.isLive],
+  }).toEqual({ a: null, u: null, live: [false, false] });
+  expect(root.outputValue).toEqual(loaded.readings.get('')?.output);
+  root.setValue({ o: { u: 5 } }, SetValueOption.Merge);
+  expect(root.outputValue).toEqual(merged.readings.get('')?.output);
+  root.find('/z')?.setValue('z1');
+  expect(root.outputValue).toEqual(last.readings.get('')?.output);
+  expect(last.readings.get('')?.output).toEqual({ o: { u: 5 }, z: 'z1' });
+  expect(thrownErrors).toEqual([]);
+});
