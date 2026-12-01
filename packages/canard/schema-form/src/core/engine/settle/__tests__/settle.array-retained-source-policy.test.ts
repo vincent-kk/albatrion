@@ -54,7 +54,8 @@ it.each([[false], [true]] as const)(
     dispatchInsert(list, 0, {});
     dispatchSetValue(getDispatchNode(root, 'open'), false);
     expect(readFieldNodeInactiveValues(root)).toEqual([
-      { path: '/list', value: [{}, { keep: 'held', drop: 'gone' }] },
+      { path: '/list/1/keep', value: 'held' },
+      { path: '/list/1/drop', value: 'gone' },
     ]);
     dispatchSetValue(getDispatchNode(root, 'open'), true);
     expect(getDispatchNode(root, 'list').__itemCount__).toBe(2);

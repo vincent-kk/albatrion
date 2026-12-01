@@ -20,8 +20,8 @@ interface FieldSourceBinding {
   readonly isCurrentItemFold?: true;
   /** Supplied position whose initial item kind has yet to be selected. */
   readonly unboundItem?: true;
-  /** The slot's own departure decision retained a value for inactive publication. */
-  readonly isRetainedByOwnDeparture?: true;
+  /** The departure retains this slot for inactive publication by its own setting or as an already inactive array item. */
+  readonly isRetainedOnDeparture?: true;
 }
 
 /** Data held by a branch independently of the currently selected kind. */

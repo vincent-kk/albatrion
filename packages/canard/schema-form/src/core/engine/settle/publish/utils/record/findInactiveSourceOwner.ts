@@ -21,12 +21,14 @@ export function findInactiveSourceOwner<Self>(
   let isPacked = false;
   let isWithinLiveExtent = false;
   let isWithinInactiveExtent = false;
+  let isRetained = source.isRetainedOnDeparture === true;
   while (slot !== undefined) {
     const host = live.get(slot);
     const parent = sources.get(slot);
     if (!parent) break;
     owner ??= host;
     if (parent.array?.isExtentOnly) {
+      isRetained ||= child.isRetainedOnDeparture === true;
       if (host === undefined) isWithinInactiveExtent = true;
       else isWithinLiveExtent = true;
     } else if (owner === undefined && parent.rawContainer === 'array') {
@@ -49,11 +51,11 @@ export function findInactiveSourceOwner<Self>(
     slot = child.parentSlot;
   }
   if (isWithinInactiveExtent)
-    return source.isRetainedByOwnDeparture ? owner : undefined;
+    return isRetained ? owner : undefined;
   if (
     isPacked ||
     (isWithinLiveExtent &&
-      !source.isRetainedByOwnDeparture &&
+      !isRetained &&
       source.rawContainer !== 'array')
   )
     return undefined;

@@ -135,13 +135,13 @@ export function planSourceEdits(
     if (!current) continue;
     const isRetained = own === null || own?.value !== undefined;
     if (isRetained)
-      view.set(source.slot, { ...current, isRetainedByOwnDeparture: true });
-    else if (current.isRetainedByOwnDeparture) {
-      const { isRetainedByOwnDeparture: _retention, ...rest } = current;
+      view.set(source.slot, { ...current, isRetainedOnDeparture: true });
+    else if (current.isRetainedOnDeparture) {
+      const { isRetainedOnDeparture: _retention, ...rest } = current;
       view.set(source.slot, rest);
     }
   }
-  retainDepartureContainers(view, input.sources.values(), written);
+  retainDepartureContainers(view, input.sources.values(), written, input.baseline);
   view.flush((slot, source) => {
     if (source) edits.set(slot, { source, reason: 'departure' });
   });
