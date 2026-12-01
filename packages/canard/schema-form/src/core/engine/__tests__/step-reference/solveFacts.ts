@@ -16,7 +16,7 @@ import type { Value } from './types';
  */
 export function solveFacts(
   rules: Declaration[],
-  graph: ReturnType<typeof components>,
+  graph: ReturnType<typeof components>['graph'],
   swept: readonly number[],
   solved: Solved,
 ): Extract<TraceEvent, { kind: 'solve' }> {

@@ -93,19 +93,21 @@ export const defaultReadinessCases: readonly (readonly ReadinessCase[])[] = [
   [
     {
       title: 'waits for a liveness input',
-      schema: { properties: { contender, stopper, receipt } },
+      schema: { type: 'object', properties: { contender, stopper, receipt } },
       output: { stopper: true },
     },
     {
       title: 'waits for a liveness input declared first',
-      schema: { properties: { stopper, contender, receipt } },
+      schema: { type: 'object', properties: { stopper, contender, receipt } },
       output: { stopper: true },
     },
   ],
   [
     {
-      title: 'waits on a later tuple position before a formula can see a transient default',
+      title:
+        'waits on a later tuple position before a formula can see a transient default',
       schema: {
+        type: 'object',
         properties: {
           arr: {
             type: 'array',
@@ -130,13 +132,14 @@ export const defaultReadinessCases: readonly (readonly ReadinessCase[])[] = [
   [
     {
       title: 'waits for the selected kinds before replacing a rejected source',
-      schema: { properties: { p, t }, allOf: [narrowing] },
+      schema: { type: 'object', properties: { p, t }, allOf: [narrowing] },
       load: { p: 'hello' },
       output: { p: 'hello', t: true },
     },
     {
-      title: 'keeps the supplied source when the type selector input is declared first',
-      schema: { properties: { t, p }, allOf: [narrowing] },
+      title:
+        'keeps the supplied source when the type selector input is declared first',
+      schema: { type: 'object', properties: { t, p }, allOf: [narrowing] },
       load: { p: 'hello' },
       output: { p: 'hello', t: true },
     },
@@ -145,7 +148,12 @@ export const defaultReadinessCases: readonly (readonly ReadinessCase[])[] = [
     {
       title: 'does not add a return edge for visibility',
       schema: {
-        properties: { a, b, r: { type: 'number', controls: { derived: '../a' } } },
+        type: 'object',
+        properties: {
+          a,
+          b,
+          r: { type: 'number', controls: { derived: '../a' } },
+        },
         allOf: [visibility],
       },
       output: { b: 2 },
@@ -153,19 +161,53 @@ export const defaultReadinessCases: readonly (readonly ReadinessCase[])[] = [
     {
       title: 'ignores visibility with its target declared first',
       schema: {
-        properties: { b, a, r: { type: 'number', controls: { derived: '../a' } } },
+        type: 'object',
+        properties: {
+          b,
+          a,
+          r: { type: 'number', controls: { derived: '../a' } },
+        },
         allOf: [visibility],
       },
       output: { b: 2 },
+    },
+    {
+      title:
+        'ignores a visibility target when its gate also selects an unrelated default',
+      schema: {
+        type: 'object',
+        properties: {
+          a,
+          b,
+          q: { type: 'number', controls: { derived: '../b' } },
+          c: { type: 'number' },
+          r: { type: 'number', controls: { derived: '../a' } },
+        },
+        allOf: [
+          {
+            ...visibility,
+            properties: { ...visibility.properties, c: { default: 4 } },
+          },
+          {
+            controls: { active: './q === 3' },
+            properties: { b: { default: 8 } },
+          },
+        ],
+      },
+      output: { b: 2, q: 2 },
     },
   ],
   [
     {
       title: 'keeps the base default through a selector chained to liveness',
       schema: {
+        type: 'object',
         properties: { contender, x, stopper },
         allOf: [
-          { controls: { active: './contender === 5' }, properties: { x: { default: 2 } } },
+          {
+            controls: { active: './contender === 5' },
+            properties: { x: { default: 2 } },
+          },
         ],
       },
       output: { x: 1, stopper: true },
@@ -173,15 +215,41 @@ export const defaultReadinessCases: readonly (readonly ReadinessCase[])[] = [
   ],
   [
     {
+      title:
+        'stops following formula inputs while its load default controls the reading',
+      schema: {
+        type: 'object',
+        properties: {
+          a,
+          b: { ...b, default: 3 },
+          f: { type: 'number', default: 8, controls: { derived: '../a' } },
+          r: { type: 'number', controls: { derived: '../a' } },
+        },
+        allOf: [
+          {
+            controls: { active: './f === 8' },
+            properties: { b: { default: 2 } },
+          },
+        ],
+      },
+      output: { f: 8, b: 2 },
+    },
+    {
       title: 'waits for its own formula outside a load',
-      schema: { properties: { open, p: calculated, x: opening, r: leak } },
+      schema: {
+        type: 'object',
+        properties: { open, p: calculated, x: opening, r: leak },
+      },
       load: { open: false },
       write: orderWrite,
       output: { open: true, p: 20, x: 10 },
     },
     {
       title: 'waits for its own formula input declared first',
-      schema: { properties: { open, x: opening, p: calculated, r: leak } },
+      schema: {
+        type: 'object',
+        properties: { open, x: opening, p: calculated, r: leak },
+      },
       load: { open: false },
       write: orderWrite,
       output: { open: true, p: 20, x: 10 },
@@ -191,6 +259,7 @@ export const defaultReadinessCases: readonly (readonly ReadinessCase[])[] = [
     {
       title: 'follows a selector through a formula and formula-fed liveness',
       schema: {
+        type: 'object',
         properties: { mid, stopper, flag, cache, target },
         allOf: [cacheSelection],
       },
@@ -199,6 +268,7 @@ export const defaultReadinessCases: readonly (readonly ReadinessCase[])[] = [
     {
       title: 'follows the same selector when the stopper is declared first',
       schema: {
+        type: 'object',
         properties: { stopper, mid, flag, cache, target },
         allOf: [cacheSelection],
       },
@@ -208,39 +278,43 @@ export const defaultReadinessCases: readonly (readonly ReadinessCase[])[] = [
   [
     {
       title: 'uses declaration order inside mutual liveness waits with a first',
-      schema: { properties: { a, b: mutualB } },
+      schema: { type: 'object', properties: { a, b: mutualB } },
       output: { a: 1 },
     },
     {
       title: 'uses declaration order inside mutual liveness waits with b first',
-      schema: { properties: { b: mutualB, a } },
+      schema: { type: 'object', properties: { b: mutualB, a } },
       output: { b: 2 },
     },
   ],
   [
     {
       title: 'holds a formula reading the intermediate solution with x first',
-      schema: { properties: { x, y, r: observer } },
+      schema: { type: 'object', properties: { x, y, r: observer } },
       output: { x: 1, y: 2, r: 9 },
     },
     {
       title: 'holds absence with y first in incomparable defaults',
-      schema: { properties: { y, x, r: observer } },
+      schema: { type: 'object', properties: { y, x, r: observer } },
       output: { x: 1, y: 2 },
     },
   ],
   [
     {
-      title: 'settles a cycle of liveness and default selection with other first',
+      title:
+        'settles a cycle of liveness and default selection with other first',
       schema: {
+        type: 'object',
         properties: { other, target: cyclicTarget },
         allOf: [cyclicSelection],
       },
       output: { other: 99 },
     },
     {
-      title: 'settles a cycle of liveness and default selection with target first',
+      title:
+        'settles a cycle of liveness and default selection with target first',
       schema: {
+        type: 'object',
         properties: { target: cyclicTarget, other },
         allOf: [cyclicSelection],
       },
@@ -251,6 +325,7 @@ export const defaultReadinessCases: readonly (readonly ReadinessCase[])[] = [
     {
       title: 'settles a cycle of type selection and liveness with t first',
       schema: {
+        type: 'object',
         properties: { t: cyclicT, p, r: cyclicReceipt },
         allOf: [cyclicType],
       },
@@ -259,6 +334,7 @@ export const defaultReadinessCases: readonly (readonly ReadinessCase[])[] = [
     {
       title: 'settles a cycle of type selection and liveness with p first',
       schema: {
+        type: 'object',
         properties: { p, t: cyclicT, r: cyclicReceipt },
         allOf: [cyclicType],
       },

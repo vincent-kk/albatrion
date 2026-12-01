@@ -286,7 +286,8 @@ export const collectSolvedView = (
         return getDefaults().latent;
       },
       get defaultDependencies() {
-        return collectDefaultDependencies(solution, getDefaults().latent);
+        const { latent, heldLoadFormulaSlots } = getDefaults();
+        return collectDefaultDependencies(solution, latent, heldLoadFormulaSlots);
       },
       get injects() {
         return readAttachments.flatMap((read) => read().injects);

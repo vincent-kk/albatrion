@@ -16,6 +16,8 @@ export interface EquationResult {
   readonly equations: readonly Equation[];
   /** Direct read predecessors indexed by equation ordinal. */
   readonly edges: readonly (readonly number[])[];
+  /** Array outputs that can mask positions, shared by Solve and default reads. */
+  readonly trimmed: readonly string[];
   /** Array whose next expansion exceeded the budget. */
   readonly arrayFailure?: ProjectedField;
   /** Additional charges spent to admit deferred recursive positions. */

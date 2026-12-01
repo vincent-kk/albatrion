@@ -4,6 +4,7 @@ import type { LoopCharge } from '../../types/loopCharge';
 import type { ProjectionState } from '../../types/projectionState';
 import { projectField } from '../projection/projectField';
 import { collectEquations } from './collectEquations';
+import { collectTrimmedArrays } from './collectTrimmedArrays';
 import { equationDependencies } from './equationDependencies';
 import { settleComponent } from './settleComponent';
 import { stronglyConnected } from './stronglyConnected';
@@ -22,7 +23,8 @@ export const settleLayout = (
 ): EquationResult => {
   let root = projectField(state, state.input.blueprint.root, []);
   const equations = collectEquations(state, root);
-  const edges = equationDependencies(equations, root);
+  const trimmed = collectTrimmedArrays(root);
+  const edges = equationDependencies(equations, root, trimmed, state.input.load);
   const facts = new Map<string, EquationFact>();
   const blocked = new Set<number>();
   const exhausted = new Set<number>();
@@ -73,6 +75,7 @@ export const settleLayout = (
     computed: state.computed,
     equations,
     edges,
+    trimmed,
     outcomes: equations.flatMap(({ rule }) => {
       const fact = facts.get(rule.key);
       return fact ? [fact] : [];

@@ -3,24 +3,28 @@ import {
   readPointerSegment,
 } from '@/schema-form/helpers/jsonPointer';
 
+import type { LoadProtection } from '../../../types/sourceState';
+import { isLoadScope } from '../../../utils/loadProtection/isLoadScope';
 import type { Equation } from '../../types/equation';
 import type { ProjectedField } from '../../types/projectedField';
 import { isAtOrBelow } from '../selection/isAtOrBelow';
 import { collectReplacementPointers } from './collectReplacementPointers';
-import { collectTrimmedArrays } from './collectTrimmedArrays';
 import { hasTrailingReadInfluence } from './hasTrailingReadInfluence';
 
 /**
  * Find each predecessor that could change a read, declaration or inherited base.
  * @param equations - Bound writers and readers in declaration order
  * @param root - Current layout, including arrays that may trim their suffix
+ * @param trimmed - Array outputs that can mask positions at this layout
+ * @param load - Scope in which a default can defer a formula
  * @returns Reader-to-writer relation indexed by the same equation ordinals
  */
 export const equationDependencies = (
   equations: readonly Equation[],
   root: ProjectedField,
+  trimmed: readonly string[],
+  load: LoadProtection | undefined,
 ): number[][] => {
-  const trimmed = collectTrimmedArrays(root);
   const rawReads = new Set(
     equations.flatMap((equation) =>
       equation.kind === 'gate' && equation.rule.rawTarget !== undefined
@@ -31,7 +35,16 @@ export const equationDependencies = (
   const replacements = collectReplacementPointers(root, rawReads);
   return equations.map((reader) =>
     equations.flatMap((writer, index) => {
-      for (const target of writer.targets) {
+      if (
+        reader.kind === 'derived' &&
+        writer.kind === 'gate' &&
+        writer.defaultTargets.has(reader.rule.pointer) &&
+        isLoadScope(load, reader.rule.source.path)
+      )
+        return [index];
+      const outputTargets =
+        writer.kind === 'gate' ? writer.readingTargets : writer.targets;
+      for (const target of outputTargets) {
         if (
           reader.kind === 'derived' &&
           isAtOrBelow(target, reader.rule.pointer) &&

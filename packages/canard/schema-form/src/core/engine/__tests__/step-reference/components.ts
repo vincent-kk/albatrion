@@ -24,14 +24,14 @@ interface Component {
  * @param fields - Layout used to locate reads hidden by array trimming.
  * @param deferToDefaults - Whether selected defaults can suspend a derived rule.
  * @param checksInitialType - Whether selected kinds can protect an initial source.
- * @returns Authored members and predecessor indices for each component.
+ * @returns Declaration predecessors and their components with authored sweep order.
  */
 export function components(
   declarations: Declaration[],
   fields: readonly Field[],
   deferToDefaults?: (path: string) => boolean,
   checksInitialType?: (path: string) => boolean,
-): Component[] {
+): { edges: number[][]; graph: Component[] } {
   const scopes = arrayReadScopes(fields);
   const edges = declarations.map((reader) =>
     declarations.flatMap((writer, index) =>
@@ -44,7 +44,7 @@ export function components(
   const componentOf = new Map<number, number>();
   for (const [index, members] of groups.entries())
     for (const member of members) componentOf.set(member, index);
-  return groups.map((members, index) => ({
+  const graph = groups.map((members, index) => ({
     members,
     isLoop:
       members.length > 1 ||
@@ -65,6 +65,7 @@ export function components(
       ),
     ],
   }));
+  return { edges, graph };
 }
 
 /**

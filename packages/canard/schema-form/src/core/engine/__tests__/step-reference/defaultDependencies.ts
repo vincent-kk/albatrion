@@ -1,5 +1,6 @@
 import { arrayReadScopes } from './arrayReadScopes';
 import { affectsDefaultReading } from './defaultDependencies/affectsDefaultReading';
+import { selectsDefaultAt } from './defaultDependencies/selectsDefaultAt';
 import type { initialSources } from './initialSources';
 import type { Solved } from './solve';
 import type { Field } from './types';
@@ -16,10 +17,22 @@ export function defaultDependencies(
   fields: readonly Field[],
   pending: readonly Field[],
   solved: Solved,
-  load: ReturnType<typeof initialSources> | undefined,
+  load:
+    | Pick<ReturnType<typeof initialSources>, 'covers' | 'forReadings'>
+    | undefined,
 ): ReadonlyMap<string, ReadonlySet<string>> {
-  const { rules, graph, projection } = solved;
+  const { rules, edges, projection } = solved;
   const scopes = arrayReadScopes(fields);
+  const initial = load?.forReadings(projection.readings);
+  const heldLoadFormulas = rules.map(
+    (rule) =>
+      rule.kind === 'derived' &&
+      load?.covers(rule.field.path) === true &&
+      (projection.selected.get(rule.field.slot.id)?.defaultValue !==
+        undefined ||
+        (projection.selected.get(rule.field.slot.id)?.derived !== undefined &&
+          initial?.owns(rule.field.path) === true)),
+  );
   const defaultTargets = new Set<string>();
   for (const rule of rules)
     if (rule.kind === 'gate')
@@ -35,24 +48,24 @@ export function defaultDependencies(
     )
       continue;
     const upstream = new Set(
-      graph.flatMap(({ members }, index) =>
-        members.some((member) =>
-          affectsDefaultReading(rules[member], path, scopes.get(path), (target) =>
-            load?.covers(target.path) === true &&
-            projection.selected.get(target.slot.id)?.defaultValue !== undefined,
-          ),
-        )
+      rules.flatMap((rule, index) =>
+        !heldLoadFormulas[index] &&
+        affectsDefaultReading(rule, path, scopes.get(path))
           ? [index]
           : [],
       ),
     );
     const inputs = new Set<string>();
     for (const predecessor of upstream) {
-      const source = graph[predecessor];
-      for (const parent of source.predecessors) upstream.add(parent);
-      for (const member of source.members)
-        for (const read of rules[member].reads)
-          if (read !== '@') inputs.add(read);
+      const rule = rules[predecessor];
+      if (!heldLoadFormulas[predecessor])
+        for (const read of rule.reads) if (read !== '@') inputs.add(read);
+      for (const parent of edges[predecessor])
+        if (
+          !heldLoadFormulas[predecessor] ||
+          selectsDefaultAt(rules[parent], rule.field.path)
+        )
+          upstream.add(parent);
     }
     inputsByTarget.set(path, inputs);
   }

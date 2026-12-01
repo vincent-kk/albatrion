@@ -7,6 +7,7 @@ import { canChangeRaw } from '../selection/canChangeRaw';
 import { compareDeclarations } from '../selection/compareDeclarations';
 import { hasTypeEffect } from '../selection/hasTypeEffect';
 import { hasValueFacet } from '../selection/hasValueFacet';
+import { readSelectedDefault } from '../selection/readSelectedDefault';
 
 /** Unique condition invocation and the output addresses its decision influences. */
 export interface GateTargets {
@@ -20,6 +21,10 @@ export interface GateTargets {
   readonly rawTargets: ReadonlySet<string>;
   /** Fields whose type can change access to a descendant. */
   readonly typeTargets: ReadonlySet<string>;
+  /** Targets whose liveness, source interpretation or output can change. */
+  readonly readingTargets: ReadonlySet<string>;
+  /** Targets where this gate can change the selected default by key presence. */
+  readonly defaultTargets: ReadonlySet<string>;
 }
 
 /**
@@ -40,6 +45,8 @@ export const collectGates = (
       targets: Set<string>;
       rawTargets: Set<string>;
       typeTargets: Set<string>;
+      readingTargets: Set<string>;
+      defaultTargets: Set<string>;
       reportingDeclaration?: PropertyDeclaration;
     }
   >();
@@ -50,6 +57,7 @@ export const collectGates = (
       if (declaration.gates.length === 0) continue;
       const changesValue = hasValueFacet(declaration);
       const changesType = hasTypeEffect(declaration);
+      const changesDefault = readSelectedDefault([declaration]) !== undefined;
       const visited = new Map<BoundGate, boolean>();
       for (const gate of bindDeclarationGates(
         state,
@@ -72,19 +80,24 @@ export const collectGates = (
               targets: new Set(),
               rawTargets: new Set(),
               typeTargets: new Set(),
+              readingTargets: new Set(),
+              defaultTargets: new Set(),
             };
             gates.set(occurrence.key, entry);
           }
           if (previous === undefined) entry.enclosingScopes.push(occurrence);
           if (
             field.template.kind !== 'virtual' &&
-            (declaration.role === 'declaration' || changesValue)
+            (declaration.role === 'declaration' ||
+              changesValue ||
+              changesDefault)
           ) {
             entry.targets.add(field.pointer);
             if (
               (field.pointer !== occurrence.host ||
                 declaration.scope === 'node' ||
-                changesValue) &&
+                changesValue ||
+                changesDefault) &&
               (!entry.reportingDeclaration ||
                 compareDeclarations(declaration, entry.reportingDeclaration) <
                   0)
@@ -92,6 +105,9 @@ export const collectGates = (
               entry.reportingDeclaration = declaration;
             if (changesRaw) entry.rawTargets.add(field.pointer);
             if (changesType) entry.typeTargets.add(field.pointer);
+            if (changesRaw || changesValue)
+              entry.readingTargets.add(field.pointer);
+            if (changesDefault) entry.defaultTargets.add(field.pointer);
           }
         }
       }

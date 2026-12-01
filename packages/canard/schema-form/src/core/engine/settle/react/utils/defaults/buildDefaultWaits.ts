@@ -4,7 +4,7 @@ import type {
 } from '../../../types/solvedState';
 
 /**
- * Build the pending-place wait graph, including ancestor selectors and fills.
+ * Build the pending-place wait graph, including enclosing pending places.
  * @param pending - Fillable live or latent slots still eligible in the operation.
  * @param dependencies - Direct default-choice dependencies from the solution.
  * @returns Prerequisite slots indexed by the pending slot that waits for them.
@@ -14,25 +14,24 @@ export function buildDefaultWaits(
   dependencies: readonly DefaultDependency[],
 ): ReadonlyMap<string, ReadonlySet<string>> {
   const placesAt = new Map<string, string[]>();
-  const selectorsAt = new Map<string, DefaultDependency[]>();
+  const readsBySlot = new Map<string, string[]>();
   for (const [slot, path] of pending)
     appendAt(placesAt, JSON.stringify(path), slot);
   for (const dependency of dependencies)
     if (pending.has(dependency.prerequisiteSlot))
-      appendAt(selectorsAt, JSON.stringify(dependency.waiting), dependency);
+      appendAt(
+        readsBySlot,
+        dependency.waitingSlot,
+        dependency.prerequisiteSlot,
+      );
 
   const waits = new Map<string, Set<string>>();
   for (const [slot, path] of pending) {
-    const prerequisites = new Set<string>();
+    const prerequisites = new Set(readsBySlot.get(slot));
     for (let depth = 0; depth <= path.length; depth++) {
       const address = JSON.stringify(path.slice(0, depth));
-      const isAncestor = depth < path.length;
-      if (isAncestor)
-        for (const parent of placesAt.get(address) ?? [])
-          prerequisites.add(parent);
-      for (const dependency of selectorsAt.get(address) ?? [])
-        if (isAncestor || slot === dependency.waitingSlot)
-          prerequisites.add(dependency.prerequisiteSlot);
+      for (const parent of placesAt.get(address) ?? [])
+        prerequisites.add(parent);
     }
     prerequisites.delete(slot);
     waits.set(slot, prerequisites);

@@ -7,7 +7,7 @@ import { hasTypeEffect } from './hasTypeEffect';
 /**
  * Determine whether an overlay can change its own field's equation.
  * @param declaration - One potential contribution to the field
- * @returns Whether it has a type, formula, default or projection setting
+ * @returns Whether it has a type, formula or projection setting
  */
 export const hasValueFacet = (declaration: BoundDeclaration): boolean => {
   const { schema } = declaration;
@@ -15,12 +15,11 @@ export const hasValueFacet = (declaration: BoundDeclaration): boolean => {
   const { options, controls } = schema;
   return (
     hasTypeEffect(declaration) ||
-    hasOwnProperty(schema, 'default') ||
+    schema.nullable !== undefined ||
     (isPlainObject(options) &&
       ['omitEmpty', 'omitTrailingEmpty'].some((name) =>
         hasOwnProperty(options, name),
       )) ||
-    (isPlainObject(controls) &&
-      ['derived', 'default'].some((name) => hasOwnProperty(controls, name)))
+    (isPlainObject(controls) && hasOwnProperty(controls, 'derived'))
   );
 };

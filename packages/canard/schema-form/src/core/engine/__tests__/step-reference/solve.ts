@@ -79,10 +79,10 @@ export interface Solved {
   effects: Effects;
   /** Reading and selection projection at the stopping point. */
   projection: Projection;
-  /** Bound declaration equations and their dependency components. */
+  /** Bound declaration equations in authored order. */
   rules: ReturnType<typeof declarations>;
-  /** Condensation graph of the bound equations. */
-  graph: ReturnType<typeof components>;
+  /** Direct Solve predecessors indexed by equation ordinal. */
+  edges: ReturnType<typeof components>['edges'];
   /** Members of the exhausted Solve loop, when applicable. */
   error?: Result['error'];
 }
@@ -107,7 +107,7 @@ export function solve(
   };
   let projection = project(fields, effects);
 
-  const graph = components(
+  const { graph, edges } = components(
     rules,
     fields,
     context.automatic === 'off' ? undefined : context.loadInitial?.covers,
@@ -156,13 +156,13 @@ export function solve(
       effects,
       projection,
       rules,
-      graph,
+      edges,
       error: { kind: 'solve', members },
     };
     context.trace?.(solveFacts(rules, graph, swept, result));
     return result;
   }
-  const result = { effects, projection, rules, graph };
+  const result = { effects, projection, rules, edges };
   context.trace?.(solveFacts(rules, graph, swept, result));
   return result;
 

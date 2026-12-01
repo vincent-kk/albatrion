@@ -20,21 +20,33 @@ import { isEmptyDefaultPlace } from './isEmptyDefaultPlace';
  * @param root - Complete field layout, including latent alternatives
  * @param instances - Canonical lifetime bindings by stable slot
  * @param load - Optional protected scope for compound default fills
- * @returns Selected fillable places and latent alternatives
+ * @returns Selected and latent places, and formulas held by load defaults or protection
  */
 export const collectDefaultPlaces = (
   root: ProjectedField,
   instances: ReadonlyMap<string, InstanceId>,
   load?: LoadProtection,
-): { selected: DefaultPlace[]; latent: LatentDefaultPlace[] } => {
+): {
+  selected: DefaultPlace[];
+  latent: LatentDefaultPlace[];
+  heldLoadFormulaSlots: Set<string>;
+} => {
   const selected: DefaultPlace[] = [];
   const potential = new Map<string, LatentDefaultPlace>();
+  const heldLoadFormulaSlots = new Set<string>();
   const seen = new Set<string>();
   const pending = [root];
   for (const field of pending) {
     pending.push(...field.children);
     if (field.template.kind === 'virtual') continue;
     const { slot, path } = field.source;
+    if (
+      isLoadScope(load, path) &&
+      (field.defaultChoice?.rule.value !== undefined ||
+        (field.derivedChoice?.value !== undefined &&
+          readProtectedValue(load, path) !== undefined))
+    )
+      heldLoadFormulaSlots.add(slot);
     const instance = instances.get(slot);
     const isEmpty = isEmptyDefaultPlace(field, load);
     if (
@@ -71,5 +83,5 @@ export const collectDefaultPlaces = (
       isEffective,
     });
   }
-  return { selected, latent: [...potential.values()] };
+  return { selected, latent: [...potential.values()], heldLoadFormulaSlots };
 };

@@ -17,6 +17,10 @@ export type Equation =
       readonly rawTargets: ReadonlySet<string>;
       /** Fields whose selected type can change admission of their descendants. */
       readonly typeTargets: ReadonlySet<string>;
+      /** Addresses with liveness, interpreted-source or output effects. */
+      readonly readingTargets: ReadonlySet<string>;
+      /** Addresses where a default key can be selected or suppressed. */
+      readonly defaultTargets: ReadonlySet<string>;
     }
   | {
       /** Formula register. */
