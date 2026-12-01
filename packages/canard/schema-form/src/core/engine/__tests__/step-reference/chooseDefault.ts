@@ -1,6 +1,6 @@
 import { atOrBelow } from './atOrBelow';
 import { comparePosition } from './comparePosition';
-import { defaultDependencies } from './defaultDependencies';
+import type { defaultDependencies } from './defaultDependencies';
 import type { Field } from './types';
 
 /** One ready choice and the targets whose priority was decided by text order. */
@@ -13,30 +13,24 @@ interface Choice {
 
 /**
  * Choose a candidate from a ready component of the default order.
- * @param fields - All fields supplying selectable defaults and Solve inputs.
+ * @param selections - Solve inputs of default-capable pending fields.
  * @param candidates - Fields meeting the eligibility rules in the current Solve.
  * @param pending - Still-empty fields that could receive a default in this operation.
  * @returns The candidate and any contenders ordered by document and array position.
  */
 export function chooseDefault(
-  fields: Field[],
+  selections: ReturnType<typeof defaultDependencies>,
   candidates: Field[],
   pending: Field[],
 ): Choice | undefined {
   if (candidates.length <= 1)
     return candidates.map((field) => ({ field, orderPeers: [] }))[0];
-  const selections = defaultDependencies(fields);
   const eligible = new Set(candidates);
   const possible = pending.filter(
-    (field) =>
-      eligible.has(field) ||
-      field.template.base.defaultValue !== undefined ||
-      selections.has(field.path),
+    (field) => eligible.has(field) || selections.has(field.path),
   );
   const dependencies = possible.map((target) => {
-    const inputs = [...selections]
-      .filter(([selection]) => atOrBelow(selection, target.path))
-      .flatMap(([, paths]) => [...paths]);
+    const inputs = [...(selections.get(target.path) ?? [])];
     return possible.flatMap((source, index) =>
       source !== target &&
       (atOrBelow(source.path, target.path) ||

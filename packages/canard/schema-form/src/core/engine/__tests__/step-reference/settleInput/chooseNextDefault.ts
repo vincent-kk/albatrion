@@ -1,4 +1,5 @@
 import { chooseDefault } from '../chooseDefault';
+import { defaultDependencies } from '../defaultDependencies';
 import type { initialSources } from '../initialSources';
 import { keptSource } from '../keptSource';
 import { same } from '../same';
@@ -47,5 +48,9 @@ export function chooseNextDefault(
     );
     return !same(reading.output, proposal);
   });
-  return chooseDefault(fields, candidates, pending);
+  const selections =
+    candidates.length > 1
+      ? defaultDependencies(fields, pending, solved, loadInitial)
+      : new Map();
+  return chooseDefault(selections, candidates, pending);
 }

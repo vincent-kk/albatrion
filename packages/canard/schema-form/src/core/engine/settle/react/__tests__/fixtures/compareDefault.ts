@@ -38,7 +38,7 @@ export function compareDefault(
     new Set(),
     load?.covers,
   );
-  const selections = defaultDependencies(fields);
+  const selections = defaultDependencies(fields, fillable, solved, load);
   const view: SolvedView = {
     ...current,
     defaultPlaces: fillable.flatMap(

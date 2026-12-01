@@ -79,6 +79,10 @@ export interface Solved {
   effects: Effects;
   /** Reading and selection projection at the stopping point. */
   projection: Projection;
+  /** Bound declaration equations and their dependency components. */
+  rules: ReturnType<typeof declarations>;
+  /** Condensation graph of the bound equations. */
+  graph: ReturnType<typeof components>;
   /** Members of the exhausted Solve loop, when applicable. */
   error?: Result['error'];
 }
@@ -151,12 +155,14 @@ export function solve(
     const result: Solved = {
       effects,
       projection,
+      rules,
+      graph,
       error: { kind: 'solve', members },
     };
     context.trace?.(solveFacts(rules, graph, swept, result));
     return result;
   }
-  const result = { effects, projection };
+  const result = { effects, projection, rules, graph };
   context.trace?.(solveFacts(rules, graph, swept, result));
   return result;
 

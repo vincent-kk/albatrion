@@ -3,7 +3,7 @@ import { expect, it } from 'vitest';
 import { step } from './step';
 import type { Schema } from './types';
 
-it('document order can hide a later default before its derived reader sees it', () => {
+it('waits for a liveness input in either declaration order', () => {
   const a = { type: 'boolean', default: true };
   const b = {
     type: 'number',
@@ -11,15 +11,7 @@ it('document order can hide a later default before its derived reader sees it', 
     controls: { active: '../a !== true' },
   };
   const c = { type: 'number', controls: { derived: '../b' } };
-  const orders = [
-    { properties: { a, b, c }, defaults: ['/a'], output: { a: true } },
-    {
-      properties: { b, a, c },
-      defaults: ['/b', '/a'],
-      output: { a: true, c: 1 },
-    },
-  ];
-  for (const { properties, defaults, output } of orders) {
+  for (const properties of [{ a, b, c }, { b, a, c }]) {
     const chosen: string[] = [];
     const result = step(
       { properties },
@@ -30,14 +22,14 @@ it('document order can hide a later default before its derived reader sees it', 
       (event) => {
         if (event.kind === 'default') {
           if (chosen.length === 0)
-            expect(new Set(event.orderPeers)).toEqual(new Set(['/a', '/b']));
+            expect(new Set(event.orderPeers)).toEqual(new Set());
           chosen.push(event.path);
         }
       },
     );
     expect(result.error).toBeUndefined();
-    expect(chosen).toEqual(defaults);
-    expect(result.readings.get('')?.output).toEqual(output);
+    expect(chosen).toEqual(['/a']);
+    expect(result.readings.get('')?.output).toEqual({ a: true });
   }
 });
 
