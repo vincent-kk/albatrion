@@ -73,17 +73,6 @@ exports[`extras-only static array appends > keeps dense append snapshots equival
                 ,
                 ,
                 1,
-                ,
-                ,
-                ,
-                ,
-                ,
-                ,
-                ,
-                ,
-                ,
-                ,
-                1,
               ],
             },
             "schema": {
@@ -238,7 +227,7 @@ exports[`extras-only static array appends > keeps dense append snapshots equival
                 ,
                 ,
                 ,
-                2,
+                1,
               ],
             },
             "schema": {
@@ -411,7 +400,7 @@ exports[`extras-only static array appends > matches all general-path deliveries 
                 ,
                 ,
                 ,
-                2,
+                1,
               ],
             },
             "schema": {
@@ -599,7 +588,7 @@ exports[`extras-only static array appends > matches all general-path deliveries 
                 ,
                 ,
                 ,
-                3,
+                2,
               ],
             },
             "schema": {
@@ -798,7 +787,7 @@ exports[`extras-only static array appends > matches all general-path deliveries 
                 ,
                 ,
                 ,
-                4,
+                3,
               ],
             },
             "schema": {
@@ -854,7 +843,7 @@ exports[`extras-only static array appends > matches all general-path deliveries 
 {
   "digest": {
     "length": 4779,
-    "sha256": "edf7f71acde26d84cf8d04072a46963d939d91d55c99b32f7f17cc2340194f56",
+    "sha256": "caf8e88e759b34f5da837abe1ae5ddc23f02ac140f34cf96603db7605df01e27",
   },
   "probes": {
     "counts": {
@@ -873,7 +862,7 @@ exports[`extras-only static array appends > matches all general-path deliveries 
 {
   "digest": {
     "length": 4779,
-    "sha256": "edf7f71acde26d84cf8d04072a46963d939d91d55c99b32f7f17cc2340194f56",
+    "sha256": "caf8e88e759b34f5da837abe1ae5ddc23f02ac140f34cf96603db7605df01e27",
   },
   "probes": {
     "counts": {
@@ -1062,7 +1051,7 @@ exports[`extras-only static array appends > matches host and ancestor deliveries
                 ,
                 ,
                 ,
-                2,
+                1,
               ],
             },
             "schema": {
@@ -1121,7 +1110,7 @@ exports[`extras-only static array appends > matches host and ancestor deliveries
                 ,
                 ,
                 ,
-                2,
+                1,
               ],
             },
             "schema": {
@@ -1333,7 +1322,7 @@ exports[`extras-only static array appends > matches host and ancestor deliveries
                 ,
                 ,
                 ,
-                3,
+                2,
               ],
             },
             "schema": {
@@ -1395,7 +1384,7 @@ exports[`extras-only static array appends > matches host and ancestor deliveries
                 ,
                 ,
                 ,
-                3,
+                2,
               ],
             },
             "schema": {
@@ -1607,7 +1596,7 @@ exports[`extras-only static array appends > retains gates and does not widen pop
                 ,
                 ,
                 ,
-                2,
+                1,
               ],
             },
             "schema": {
@@ -1651,17 +1640,6 @@ exports[`extras-only static array appends > retains gates and does not widen pop
             "path": "/flag",
             "revisions": {
               "counts": [
-                ,
-                ,
-                1,
-                ,
-                ,
-                ,
-                ,
-                ,
-                ,
-                ,
-                ,
                 ,
                 ,
                 1,
@@ -1710,7 +1688,7 @@ exports[`extras-only static array appends > retains gates and does not widen pop
                 ,
                 ,
                 ,
-                2,
+                1,
               ],
             },
             "schema": {
@@ -1839,7 +1817,7 @@ exports[`extras-only static array appends > retains gates and does not widen pop
                 ,
                 ,
                 ,
-                2,
+                1,
               ],
             },
             "schema": {
@@ -1977,7 +1955,7 @@ exports[`extras-only static array appends > retains the batch exclusion 1`] = `
                 ,
                 ,
                 ,
-                2,
+                1,
               ],
             },
             "schema": {
@@ -2274,7 +2252,7 @@ exports[`extras-only static array appends > retains the omitTrailingEmpty exclus
                 ,
                 ,
                 ,
-                2,
+                1,
               ],
             },
             "schema": {
@@ -2429,7 +2407,7 @@ exports[`extras-only static array appends > retains the tuple tail exclusion 1`]
                 ,
                 ,
                 ,
-                2,
+                1,
               ],
             },
             "schema": {
@@ -2467,17 +2445,6 @@ exports[`extras-only static array appends > retains the tuple tail exclusion 1`]
             "path": "/0",
             "revisions": {
               "counts": [
-                ,
-                ,
-                1,
-                ,
-                ,
-                ,
-                ,
-                ,
-                ,
-                ,
-                ,
                 ,
                 ,
                 1,
@@ -2611,7 +2578,7 @@ exports[`extras-only static array appends > retains the whole source exclusion 1
                 ,
                 ,
                 ,
-                2,
+                1,
               ],
             },
             "schema": {

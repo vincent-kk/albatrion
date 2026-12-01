@@ -3,8 +3,8 @@
 exports[`array insert > insert at the length is push > G8 takes the append path at N and matches the declined general path 1`] = `
 {
   "digest": {
-    "length": 10544,
-    "sha256": "6af8b196cf6e806ebe31ca4ba1f656a3b8ce947e38b513ebc0a57176cdda61da",
+    "length": 8831,
+    "sha256": "37241d09f58e0f7c2e2d3a1a16c216ea877618e96955ec7ee087f5f266db0ab6",
   },
   "probes": {
     "counts": {
@@ -99,7 +99,7 @@ exports[`array insert > insert at the length is push > G8 takes the append path 
                 "previous": undefined,
               },
             },
-            "type": 8196,
+            "type": 4,
           },
           "path": "/0",
         },
@@ -116,7 +116,7 @@ exports[`array insert > insert at the length is push > G8 takes the append path 
                 "previous": undefined,
               },
             },
-            "type": 8196,
+            "type": 4,
           },
           "path": "/0/n",
         },
@@ -185,7 +185,7 @@ exports[`array insert > insert at the length is push > G8 takes the append path 
                 ,
                 ,
                 ,
-                2,
+                1,
               ],
             },
             "schema": {
@@ -239,17 +239,6 @@ exports[`array insert > insert at the length is push > G8 takes the append path 
                 ,
                 ,
                 1,
-                ,
-                ,
-                ,
-                ,
-                ,
-                ,
-                ,
-                ,
-                ,
-                ,
-                1,
               ],
             },
             "schema": {
@@ -289,17 +278,6 @@ exports[`array insert > insert at the length is push > G8 takes the append path 
             "path": "/0/n",
             "revisions": {
               "counts": [
-                ,
-                ,
-                1,
-                ,
-                ,
-                ,
-                ,
-                ,
-                ,
-                ,
-                ,
                 ,
                 ,
                 1,

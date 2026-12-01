@@ -1038,8 +1038,8 @@ exports[`whole and merge writes that repeat or change values of a host or the ro
 exports[`whole and merge writes that repeat or change values of a host or the root > overwrites an object host through the input binding 1`] = `
 {
   "digest": {
-    "length": 4564,
-    "sha256": "fbad214d465a056b8851824289f6b64fdc8c96252fc8ef0fad892cf40dae3e0c",
+    "length": 4567,
+    "sha256": "a5b0944129d8ed69aa76628790824834a044eac949699da1669e80c74919a0e1",
   },
   "probes": {
     "counts": {
@@ -1403,15 +1403,15 @@ exports[`whole and merge writes that repeat or change values of a host or the ro
 exports[`whole and merge writes that repeat or change values of a host or the root > writes an array of the same length: same reference, one item, every item, then other lengths 1`] = `
 {
   "digest": {
-    "length": 13743,
-    "sha256": "e7a2575d099457c01a9222c48d2a730b599d9773304f220dea5d43d6b8749067",
+    "length": 13737,
+    "sha256": "44cdace048e72b7c87a056872be91c3b0a09c6bed487d19c9c93b0526502f72f",
   },
   "probes": {
     "counts": {
       "history": 5,
       "reference": 2,
     },
-    "final": "{"result":"[undefined]","delivered":[{"path":"","event":{"type":8196,"payload":{"4":{"previous":{"value":{"h":{"a":1,"b":"b","c":true,"d":null,"n":{"x":1,"y":"y… (3198 characters)",
+    "final": "{"result":"[undefined]","delivered":[{"path":"","event":{"type":8196,"payload":{"4":{"previous":{"value":{"h":{"a":1,"b":"b","c":true,"d":null,"n":{"x":1,"y":"y… (3192 characters)",
     "first": {
       "reference": "{"compared":6,"outside":"[undefined]"}",
     },

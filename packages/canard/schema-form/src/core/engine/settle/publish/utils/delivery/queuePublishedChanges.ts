@@ -157,8 +157,9 @@ export const queuePublishedChanges = <Self extends FieldNodeRecord<Self>>(
       silentMask = BIT_MASK_NONE;
       const refreshInput =
         emittingInputs?.get(node) ??
-        (enteredNodes.has(node) ||
-          (changedNodes.has(node) && hasChangedEndpointValue(node)));
+        (initialized &&
+          changedNodes.has(node) &&
+          hasChangedEndpointValue(node));
       queueValueEvent(node, context, mark, silent, refreshInput);
       if (initialized) {
         queuePathEvent(node, mark, silent);

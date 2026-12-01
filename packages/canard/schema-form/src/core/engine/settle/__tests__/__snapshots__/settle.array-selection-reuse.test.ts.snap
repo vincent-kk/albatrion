@@ -3,15 +3,15 @@
 exports[`static array selection matches the full route > appends nested items and fills new descendants without reselecting the prefix 1`] = `
 {
   "digest": {
-    "length": 18307,
-    "sha256": "00d30318a24ff3a34189ad03ba6fe8daefc7314e7a16e5c1363e293fac67a070",
+    "length": 14878,
+    "sha256": "3ae0457230cc2583e7de7a59abfcbc259aec1ad8c891dae90775a0c9094191f4",
   },
   "probes": {
     "counts": {
       "history": 2,
       "reference": 2,
     },
-    "final": "{"result":3,"delivered":[{"path":"","event":{"type":8324,"payload":{"4":{"previous":{"value":[{"value":"old","fill":7,"nested":[1,2]},{"value":"new","fill":7,"n… (9867 characters)",
+    "final": "{"result":3,"delivered":[{"path":"","event":{"type":8324,"payload":{"4":{"previous":{"value":[{"value":"old","fill":7,"nested":[1,2]},{"value":"new","fill":7,"n… (8015 characters)",
     "first": {
       "reference": "{"compared":3,"outside":"[undefined]"}",
     },
@@ -22,15 +22,15 @@ exports[`static array selection matches the full route > appends nested items an
 exports[`static array selection matches the full route > keeps wrong-kind child warning records while adding another item 1`] = `
 {
   "digest": {
-    "length": 4649,
-    "sha256": "ba395d1f163f9e43e38a1eb8f73d0d904daccdb6b84e829c66a51431bf32ae83",
+    "length": 4220,
+    "sha256": "ea116510a10f4f48ce400943764dcab1bad9cb109c3aa7f1a58a9aa31d2b6c28",
   },
   "probes": {
     "counts": {
       "history": 2,
       "reference": 2,
     },
-    "final": "{"result":"also wrong","delivered":[{"path":"","event":{"type":8324,"payload":{"4":{"previous":{"value":["wrong","also wrong"],"outputValue":["wrong","also wron… (1852 characters)",
+    "final": "{"result":"also wrong","delivered":[{"path":"","event":{"type":8324,"payload":{"4":{"previous":{"value":["wrong","also wrong"],"outputValue":["wrong","also wron… (1710 characters)",
     "first": {
       "reference": "{"compared":3,"outside":"[undefined]"}",
     },
@@ -173,7 +173,7 @@ exports[`static array selection matches the full route > preserves tuple extras,
                 ,
                 ,
                 ,
-                2,
+                1,
               ],
             },
             "schema": {
@@ -219,17 +219,6 @@ exports[`static array selection matches the full route > preserves tuple extras,
             "path": "/0",
             "revisions": {
               "counts": [
-                ,
-                ,
-                1,
-                ,
-                ,
-                ,
-                ,
-                ,
-                ,
-                ,
-                ,
                 ,
                 ,
                 1,
@@ -360,7 +349,7 @@ exports[`static array selection matches the full route > preserves tuple extras,
                 ,
                 ,
                 ,
-                3,
+                2,
               ],
             },
             "schema": {
@@ -407,17 +396,6 @@ exports[`static array selection matches the full route > preserves tuple extras,
                 ,
                 ,
                 1,
-                ,
-                ,
-                ,
-                ,
-                ,
-                ,
-                ,
-                ,
-                ,
-                ,
-                1,
               ],
             },
             "schema": {
@@ -444,15 +422,15 @@ exports[`static array selection matches the full route > preserves tuple extras,
 exports[`static array selection matches the full route > recomputes a derived child when its existing source changes 1`] = `
 {
   "digest": {
-    "length": 10586,
-    "sha256": "595fc2a32684982627e5c4706e3cd683455aa4a74641691ca2647bcc880885f5",
+    "length": 9299,
+    "sha256": "4feb64e44b8ce89e4d2a5e994f2529ea4801a26767627cfbae6c565af6633c69",
   },
   "probes": {
     "counts": {
       "history": 2,
       "reference": 2,
     },
-    "final": "{"result":"[undefined]","delivered":[{"path":"","event":{"type":8196,"payload":{"4":{"previous":{"value":[{"source":2,"doubled":4},{"source":3,"doubled":6}],"ou… (5327 characters)",
+    "final": "{"result":"[undefined]","delivered":[{"path":"","event":{"type":8196,"payload":{"4":{"previous":{"value":[{"source":2,"doubled":4},{"source":3,"doubled":6}],"ou… (4901 characters)",
     "first": {
       "reference": "{"compared":3,"outside":"[undefined]"}",
     },
@@ -595,7 +573,7 @@ exports[`static array selection matches the full route > removes the last item a
                 ,
                 ,
                 ,
-                2,
+                1,
               ],
             },
             "schema": {
@@ -643,17 +621,6 @@ exports[`static array selection matches the full route > removes the last item a
                 ,
                 ,
                 1,
-                ,
-                ,
-                ,
-                ,
-                ,
-                ,
-                ,
-                ,
-                ,
-                ,
-                1,
               ],
             },
             "schema": {
@@ -687,17 +654,6 @@ exports[`static array selection matches the full route > removes the last item a
             "path": "/0/value",
             "revisions": {
               "counts": [
-                ,
-                ,
-                1,
-                ,
-                ,
-                ,
-                ,
-                ,
-                ,
-                ,
-                ,
                 ,
                 ,
                 1,
@@ -825,7 +781,7 @@ exports[`static array selection matches the full route > removes the last item a
                 ,
                 ,
                 ,
-                3,
+                2,
               ],
             },
             "schema": {
@@ -860,15 +816,15 @@ exports[`static array selection matches the full route > removes the last item a
 exports[`static array selection matches the full route > retains full selection for a branchless form with a visibility expression 1`] = `
 {
   "digest": {
-    "length": 5280,
-    "sha256": "0f184492e0276c288528c35245c3bb10638bd1a39bd1ca780e8b1984c3634d95",
+    "length": 4419,
+    "sha256": "92254eca8d0ef95fcf9f925be04d842d58ea41a2f12e944b6a9fc6d4718fd3eb",
   },
   "probes": {
     "counts": {
       "history": 1,
       "reference": 2,
     },
-    "final": "{"result":2,"delivered":[{"path":"","event":{"type":8324,"payload":{"4":{"previous":{"value":[{"flag":true,"value":"a"}],"outputValue":[{"flag":true,"value":"a"… (5219 characters)",
+    "final": "{"result":2,"delivered":[{"path":"","event":{"type":8324,"payload":{"4":{"previous":{"value":[{"flag":true,"value":"a"}],"outputValue":[{"flag":true,"value":"a"… (4358 characters)",
     "first": {
       "reference": "{"compared":0,"outside":"visible"}",
     },
@@ -879,15 +835,15 @@ exports[`static array selection matches the full route > retains full selection 
 exports[`static array selection matches the full route > retains full selection for a function injection without expression strings 1`] = `
 {
   "digest": {
-    "length": 5226,
-    "sha256": "2b6a4674bb12ddf18b25f606c7ea69977d2df8bd053a5e18f6d9c2adab07bae7",
+    "length": 4365,
+    "sha256": "b4d89d31f82e14c0aa8f19ab4cf624782e0991765702d3f884d280516f1961bb",
   },
   "probes": {
     "counts": {
       "history": 1,
       "reference": 2,
     },
-    "final": "{"result":2,"delivered":[{"path":"","event":{"type":8324,"payload":{"4":{"previous":{"value":[{"source":2,"target":2}],"outputValue":[{"source":2,"target":2}]},… (5161 characters)",
+    "final": "{"result":2,"delivered":[{"path":"","event":{"type":8324,"payload":{"4":{"previous":{"value":[{"source":2,"target":2}],"outputValue":[{"source":2,"target":2}]},… (4300 characters)",
     "first": {
       "reference": "{"compared":2,"outside":"[undefined]"}",
     },
@@ -898,15 +854,15 @@ exports[`static array selection matches the full route > retains full selection 
 exports[`static array selection matches the full route > retains full selection for a removal that moves paths under a gate or an expression 1`] = `
 {
   "digest": {
-    "length": 5165,
-    "sha256": "3ac9c36e15a813b23654b78eac10494a8af5a30a287573732dc0fd73c642a9d2",
+    "length": 4455,
+    "sha256": "eeb24bce1893d2db975e3d6690020f3af3e684b75adc03f4bb518edbdb5467a8",
   },
   "probes": {
     "counts": {
       "history": 1,
       "reference": 2,
     },
-    "final": "{"result":{"flag":true,"value":"a"},"delivered":[{"path":"","event":{"type":8324,"payload":{"4":{"previous":{"value":[{"flag":true,"value":"a"},{"flag":false},{… (5100 characters)",
+    "final": "{"result":{"flag":true,"value":"a"},"delivered":[{"path":"","event":{"type":8324,"payload":{"4":{"previous":{"value":[{"flag":true,"value":"a"},{"flag":false},{… (4390 characters)",
     "first": {
       "reference": "{"compared":2,"outside":"[undefined]"}",
     },
@@ -917,15 +873,15 @@ exports[`static array selection matches the full route > retains full selection 
 exports[`static array selection matches the full route > retains full selection for a removal that moves paths under a gate or an expression 2`] = `
 {
   "digest": {
-    "length": 5761,
-    "sha256": "e24826a22342130e6ce72f1a3decb973937bf9fd2734c4800018f0a37395360a",
+    "length": 4909,
+    "sha256": "a686a757a909ab4d48e8cc10e2d9dc1c9547e396d4149a5c8cef52f75018c36c",
   },
   "probes": {
     "counts": {
       "history": 1,
       "reference": 2,
     },
-    "final": "{"result":{"flag":true,"value":"a"},"delivered":[{"path":"","event":{"type":8324,"payload":{"4":{"previous":{"value":[{"flag":true,"value":"a"},{"flag":false,"v… (5700 characters)",
+    "final": "{"result":{"flag":true,"value":"a"},"delivered":[{"path":"","event":{"type":8324,"payload":{"4":{"previous":{"value":[{"flag":true,"value":"a"},{"flag":false,"v… (4848 characters)",
     "first": {
       "reference": "{"compared":0,"outside":"visible"}",
     },
@@ -1022,7 +978,7 @@ exports[`static array selection matches the full route > retains full selection 
                 "previous": undefined,
               },
             },
-            "type": 8196,
+            "type": 4,
           },
           "path": "/2",
         },
@@ -1098,7 +1054,7 @@ exports[`static array selection matches the full route > retains full selection 
                 ,
                 ,
                 ,
-                2,
+                1,
               ],
             },
             "schema": {
@@ -1149,7 +1105,7 @@ exports[`static array selection matches the full route > retains full selection 
                 ,
                 ,
                 ,
-                2,
+                1,
               ],
             },
             "schema": {
@@ -1189,7 +1145,7 @@ exports[`static array selection matches the full route > retains full selection 
                 ,
                 ,
                 ,
-                2,
+                1,
               ],
             },
             "schema": {
@@ -1216,17 +1172,6 @@ exports[`static array selection matches the full route > retains full selection 
             "path": "/2",
             "revisions": {
               "counts": [
-                ,
-                ,
-                1,
-                ,
-                ,
-                ,
-                ,
-                ,
-                ,
-                ,
-                ,
                 ,
                 ,
                 1,
@@ -1298,7 +1243,7 @@ exports[`static array selection matches the full route > retains full selection 
                 "previous": undefined,
               },
             },
-            "type": 8196,
+            "type": 4,
           },
           "path": "/0",
         },
@@ -1361,7 +1306,7 @@ exports[`static array selection matches the full route > retains full selection 
                 ,
                 ,
                 ,
-                2,
+                1,
               ],
             },
             "schema": {
@@ -1398,17 +1343,6 @@ exports[`static array selection matches the full route > retains full selection 
                 ,
                 ,
                 1,
-                ,
-                ,
-                ,
-                ,
-                ,
-                ,
-                ,
-                ,
-                ,
-                ,
-                1,
               ],
             },
             "schema": {
@@ -1435,15 +1369,15 @@ exports[`static array selection matches the full route > retains full selection 
 exports[`static array selection matches the full route > reuses a non-root array without changing ancestor deliveries 1`] = `
 {
   "digest": {
-    "length": 7773,
-    "sha256": "4b2342fcab1fb9c88b40d10a3116153c1edc7e9a0d8c7fa10b5bee27da148c8c",
+    "length": 6776,
+    "sha256": "e6c9bfc134c2145ab997e96b38d49e8beeb9d594d315a860f770822b83190fcf",
   },
   "probes": {
     "counts": {
       "history": 2,
       "reference": 2,
     },
-    "final": "{"result":3,"delivered":[{"path":"","event":{"type":8196,"payload":{"4":{"previous":{"value":{"rows":[1,2,3],"sibling":"same"},"outputValue":{"rows":[1,2,3],"si… (3537 characters)",
+    "final": "{"result":3,"delivered":[{"path":"","event":{"type":8196,"payload":{"4":{"previous":{"value":{"rows":[1,2,3],"sibling":"same"},"outputValue":{"rows":[1,2,3],"si… (3111 characters)",
     "first": {
       "reference": "{"compared":3,"outside":"[undefined]"}",
     },
@@ -1454,15 +1388,15 @@ exports[`static array selection matches the full route > reuses a non-root array
 exports[`static array selection matches the full route > reuses selection for a static middle insertion that moves paths and republishes only the tail entries at 0, 1, N/2 and N-2 1`] = `
 {
   "digest": {
-    "length": 10882,
-    "sha256": "9158b3e24be431a4404ceb30c2a2413b29263e34f0ab8ee34ef2463a4e3689b4",
+    "length": 8888,
+    "sha256": "c749401b51e24e4cf4e5d8bb28bba278d8ad32ab85ef69f2b68a84ca3a0b9b3e",
   },
   "probes": {
     "counts": {
       "history": 1,
       "reference": 2,
     },
-    "final": "{"result":7,"delivered":[{"path":"","event":{"type":8324,"payload":{"4":{"previous":{"value":[{"value":"0"},{"value":"1"},{"value":"2"},{"value":"3"},{"value":"… (10817 characters)",
+    "final": "{"result":7,"delivered":[{"path":"","event":{"type":8324,"payload":{"4":{"previous":{"value":[{"value":"0"},{"value":"1"},{"value":"2"},{"value":"3"},{"value":"… (8823 characters)",
     "first": {
       "reference": "{"compared":2,"outside":"[undefined]"}",
     },
@@ -1473,15 +1407,15 @@ exports[`static array selection matches the full route > reuses selection for a 
 exports[`static array selection matches the full route > reuses selection for a static middle insertion that moves paths and republishes only the tail entries at 0, 1, N/2 and N-2 2`] = `
 {
   "digest": {
-    "length": 10676,
-    "sha256": "fecfd9e8b915bcf8b483c47bc9c40ef3d4d87714f04b4e7d94006f48d97a3d91",
+    "length": 8682,
+    "sha256": "21f0fc3f2658d8b2e1b96feeb45a67efa18d974eed0ca4e82f6cd1330d679aee",
   },
   "probes": {
     "counts": {
       "history": 1,
       "reference": 2,
     },
-    "final": "{"result":7,"delivered":[{"path":"","event":{"type":8324,"payload":{"4":{"previous":{"value":[{"value":"0"},{"value":"1"},{"value":"2"},{"value":"3"},{"value":"… (10611 characters)",
+    "final": "{"result":7,"delivered":[{"path":"","event":{"type":8324,"payload":{"4":{"previous":{"value":[{"value":"0"},{"value":"1"},{"value":"2"},{"value":"3"},{"value":"… (8617 characters)",
     "first": {
       "reference": "{"compared":2,"outside":"[undefined]"}",
     },
@@ -1492,15 +1426,15 @@ exports[`static array selection matches the full route > reuses selection for a 
 exports[`static array selection matches the full route > reuses selection for a static middle insertion that moves paths and republishes only the tail entries at 0, 1, N/2 and N-2 3`] = `
 {
   "digest": {
-    "length": 10264,
-    "sha256": "c0a8e1173b2dc4265d1d1ac4c8cb7093d50e801c9d403dfa2fadc01e51bf0df1",
+    "length": 8270,
+    "sha256": "ee49025ea682a49ca0f88f44601e065e532279528a82f96024ef60e5501b4707",
   },
   "probes": {
     "counts": {
       "history": 1,
       "reference": 2,
     },
-    "final": "{"result":7,"delivered":[{"path":"","event":{"type":8324,"payload":{"4":{"previous":{"value":[{"value":"0"},{"value":"1"},{"value":"2"},{"value":"3"},{"value":"… (10199 characters)",
+    "final": "{"result":7,"delivered":[{"path":"","event":{"type":8324,"payload":{"4":{"previous":{"value":[{"value":"0"},{"value":"1"},{"value":"2"},{"value":"3"},{"value":"… (8205 characters)",
     "first": {
       "reference": "{"compared":2,"outside":"[undefined]"}",
     },
@@ -1511,15 +1445,15 @@ exports[`static array selection matches the full route > reuses selection for a 
 exports[`static array selection matches the full route > reuses selection for a static middle insertion that moves paths and republishes only the tail entries at 0, 1, N/2 and N-2 4`] = `
 {
   "digest": {
-    "length": 10058,
-    "sha256": "25afdf89b85e7b034d6e2271cfcea713130f0c847fc762edf0fd1bfb849ef46a",
+    "length": 8064,
+    "sha256": "8ae3ed0663c7e7ca96112f5f53e3bc9bdc76d512b7e87c3eb3569481eb72db6b",
   },
   "probes": {
     "counts": {
       "history": 1,
       "reference": 2,
     },
-    "final": "{"result":7,"delivered":[{"path":"","event":{"type":8324,"payload":{"4":{"previous":{"value":[{"value":"0"},{"value":"1"},{"value":"2"},{"value":"3"},{"value":"… (9993 characters)",
+    "final": "{"result":7,"delivered":[{"path":"","event":{"type":8324,"payload":{"4":{"previous":{"value":[{"value":"0"},{"value":"1"},{"value":"2"},{"value":"3"},{"value":"… (7999 characters)",
     "first": {
       "reference": "{"compared":2,"outside":"[undefined]"}",
     },
@@ -1530,15 +1464,15 @@ exports[`static array selection matches the full route > reuses selection for a 
 exports[`static array selection matches the full route > reuses selection for a static middle removal that moves paths and republishes only the tail entries at 0, 1, N/2 and N-2 1`] = `
 {
   "digest": {
-    "length": 8242,
-    "sha256": "775e0fffbfced1634d341fb259906293ba5a430f29c25b0f036fca3882f55e00",
+    "length": 6822,
+    "sha256": "2fe12254fe59c673483ba46a6cb759829fa4fdd14aa2737cb0ac7f6d142c89a8",
   },
   "probes": {
     "counts": {
       "history": 1,
       "reference": 2,
     },
-    "final": "{"result":{"value":"0"},"delivered":[{"path":"","event":{"type":8324,"payload":{"4":{"previous":{"value":[{"value":"0"},{"value":"1"},{"value":"2"},{"value":"3"… (8177 characters)",
+    "final": "{"result":{"value":"0"},"delivered":[{"path":"","event":{"type":8324,"payload":{"4":{"previous":{"value":[{"value":"0"},{"value":"1"},{"value":"2"},{"value":"3"… (6757 characters)",
     "first": {
       "reference": "{"compared":2,"outside":"[undefined]"}",
     },
@@ -1549,15 +1483,15 @@ exports[`static array selection matches the full route > reuses selection for a 
 exports[`static array selection matches the full route > reuses selection for a static middle removal that moves paths and republishes only the tail entries at 0, 1, N/2 and N-2 2`] = `
 {
   "digest": {
-    "length": 8036,
-    "sha256": "21c0584d61acdc093abe223e8b9732416e03274c89793a277f9458bbf185e8c2",
+    "length": 6616,
+    "sha256": "4922c03e2a2b36b110d297478855f63d52b8b71ea6a534f931855c1932f411b2",
   },
   "probes": {
     "counts": {
       "history": 1,
       "reference": 2,
     },
-    "final": "{"result":{"value":"1"},"delivered":[{"path":"","event":{"type":8324,"payload":{"4":{"previous":{"value":[{"value":"0"},{"value":"1"},{"value":"2"},{"value":"3"… (7971 characters)",
+    "final": "{"result":{"value":"1"},"delivered":[{"path":"","event":{"type":8324,"payload":{"4":{"previous":{"value":[{"value":"0"},{"value":"1"},{"value":"2"},{"value":"3"… (6551 characters)",
     "first": {
       "reference": "{"compared":2,"outside":"[undefined]"}",
     },
@@ -1568,15 +1502,15 @@ exports[`static array selection matches the full route > reuses selection for a 
 exports[`static array selection matches the full route > reuses selection for a static middle removal that moves paths and republishes only the tail entries at 0, 1, N/2 and N-2 3`] = `
 {
   "digest": {
-    "length": 7624,
-    "sha256": "e5df46713266da00b224b08a12e38bc3226cea0ad9ad15fa41f6e70eb8f87765",
+    "length": 6204,
+    "sha256": "7981453457a26f7e049d7fbb0832afa668731d240f8a3a56c684d9b4670f42fb",
   },
   "probes": {
     "counts": {
       "history": 1,
       "reference": 2,
     },
-    "final": "{"result":{"value":"3"},"delivered":[{"path":"","event":{"type":8324,"payload":{"4":{"previous":{"value":[{"value":"0"},{"value":"1"},{"value":"2"},{"value":"3"… (7559 characters)",
+    "final": "{"result":{"value":"3"},"delivered":[{"path":"","event":{"type":8324,"payload":{"4":{"previous":{"value":[{"value":"0"},{"value":"1"},{"value":"2"},{"value":"3"… (6139 characters)",
     "first": {
       "reference": "{"compared":2,"outside":"[undefined]"}",
     },
@@ -1587,15 +1521,15 @@ exports[`static array selection matches the full route > reuses selection for a 
 exports[`static array selection matches the full route > reuses selection for a static middle removal that moves paths and republishes only the tail entries at 0, 1, N/2 and N-2 4`] = `
 {
   "digest": {
-    "length": 7418,
-    "sha256": "87500684aa7f4de61b126654da1dfd0498a3800a552e1f2d5500bfdccfc09cf2",
+    "length": 5998,
+    "sha256": "2be922bf68dcf0947eeb735c6a3d0074b71e9ff61e94adc37329c278d511f7fe",
   },
   "probes": {
     "counts": {
       "history": 1,
       "reference": 2,
     },
-    "final": "{"result":{"value":"4"},"delivered":[{"path":"","event":{"type":8324,"payload":{"4":{"previous":{"value":[{"value":"0"},{"value":"1"},{"value":"2"},{"value":"3"… (7353 characters)",
+    "final": "{"result":{"value":"4"},"delivered":[{"path":"","event":{"type":8324,"payload":{"4":{"previous":{"value":[{"value":"0"},{"value":"1"},{"value":"2"},{"value":"3"… (5933 characters)",
     "first": {
       "reference": "{"compared":2,"outside":"[undefined]"}",
     },

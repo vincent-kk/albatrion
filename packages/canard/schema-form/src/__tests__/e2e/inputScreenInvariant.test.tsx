@@ -277,6 +277,69 @@ it('keeps the emitting item focused when another member inserts before it', () =
   expect(document.activeElement).toBe(input);
 });
 
+it('keeps the input of an appended object mounted while typing', () => {
+  const ref = createRef<FormHandle>();
+  const view = render(
+    <Form
+      ref={ref}
+      jsonSchema={{
+        type: 'array',
+        items: {
+          type: 'object',
+          properties: { name: { type: 'string', default: 'new' } },
+        },
+      }}
+      defaultValue={[{ name: 'first' }]}
+      validationMode={ValidationMode.None}
+      fieldInputDefinitions={[{ test: { type: 'string' }, Component: Text }]}
+    />,
+  );
+  const list = ref.current!.node;
+  if (!isArrayNode(list)) throw new Error('Expected an array');
+  act(() => list.push({}));
+  const input = view.getByLabelText('/1/name');
+  expect(shownValue(input)).toBe('new');
+  input.focus();
+  fireEvent.change(input, { target: { value: 'new text' } });
+  expect(ref.current!.findNode('/1/name')!.value).toBe('new text');
+  expect(view.getByLabelText('/1/name')).toBe(input);
+  expect(document.activeElement).toBe(input);
+});
+
+it.each([
+  { operation: 'pop', before: '/0', after: '/0', value: 'alpha' },
+  { operation: 'splice', before: '/2', after: '/1', value: 'gamma' },
+] as const)(
+  'preserves a surviving input and its caret after $operation',
+  ({ operation, before, after, value }) => {
+    const ref = createRef<FormHandle>();
+    const view = render(
+      <Form
+        ref={ref}
+        jsonSchema={{ type: 'array', items: { type: 'string' } }}
+        defaultValue={['alpha', 'beta', 'gamma']}
+        validationMode={ValidationMode.None}
+        fieldInputDefinitions={[{ test: { type: 'string' }, Component: Text }]}
+      />,
+    );
+    const list = ref.current!.node;
+    if (!isArrayNode(list)) throw new Error('Expected an array');
+    const input = view.getByLabelText(before);
+    if (!(input instanceof HTMLInputElement))
+      throw new Error('Expected an input');
+    input.focus();
+    input.setSelectionRange(2, 2);
+    act(() => {
+      if (operation === 'pop') list.pop();
+      else list.remove(1);
+    });
+    expect(view.getByLabelText(after)).toBe(input);
+    expect(shownValue(input)).toBe(value);
+    expect(document.activeElement).toBe(input);
+    expect(input.selectionStart).toBe(2);
+  },
+);
+
 it('keeps the nonemitting formula field mounted when both endpoints publish the same value', () => {
   const ref = createRef<FormHandle>();
   const view = render(
