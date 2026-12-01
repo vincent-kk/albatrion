@@ -222,7 +222,7 @@ describe('settle transitions and loads', () => {
     expect(root.runtime.diagnostics).toEqual({ status: 'stable' });
   });
 
-  it('WRITE-096 null replacement and null load both leave children unfilled', () => {
+  it('WRITE-096 fills the child on a rejected load after a live replacement left it empty', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -245,8 +245,8 @@ describe('settle transitions and loads', () => {
     resetFieldNodeForm(root, { user: null }, WriteOption.Overwrite);
     expect(
       root.__childrenByName__?.user?.__childrenByName__?.name?.source,
-    ).toBeUndefined();
-    expect(root.__outputValue__).toEqual({ user: null });
+    ).toBe('N');
+    expect(root.__outputValue__).toEqual({ user: { name: 'N' } });
   });
 
   it('VALUE-036 creates a null object on a merge naming its child and fills the missing sibling', () => {

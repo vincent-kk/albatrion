@@ -192,7 +192,7 @@ describe('settle gate calculation', () => {
     ).toBeDefined();
   });
 
-  it('CONTROLS-080 excludes a root child from a wrong-kind source output value', () => {
+  it('CONTROLS-080 fills admitted children under a rejected root load', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -205,10 +205,10 @@ describe('settle gate calculation', () => {
       },
     });
     loadFieldNodeAtMount(root, null, WriteOption.Overwrite);
-    expect(root.source).toBeNull();
-    expect(root.__outputValue__).toBeNull();
-    expect(root.__childrenByName__?.child).toBeUndefined();
-    expect(root.__childrenByName__?.probe).toBeUndefined();
+    expect(root.source).toEqual({});
+    expect(root.__outputValue__).toEqual({ child: 'D', probe: 'P' });
+    expect(root.__childrenByName__?.child?.source).toBe('D');
+    expect(root.__childrenByName__?.probe?.source).toBe('P');
   });
 
   it('TEST-069 fragment active evaluates a compiled host expression', () => {

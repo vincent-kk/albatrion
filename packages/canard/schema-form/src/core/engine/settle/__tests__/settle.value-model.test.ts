@@ -439,7 +439,7 @@ describe('per-node branch sources', () => {
     );
   });
 
-  it('WRITE-013/Q1 creates an object on Merge and fills its missing sibling', () => {
+  it('WRITE-013/Q1 fills the sibling when a rejected object source first admits it', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -459,8 +459,10 @@ describe('per-node branch sources', () => {
       WriteOption.Overwrite,
     );
     const user = root.__childrenByName__!.user;
-    expect(user.source).toBeNull();
-    expect(user.__childrenByName__?.name).toBeUndefined();
+    expect(user.source).toEqual({});
+    expect(user.__childrenByName__?.name).toEqual(
+      expect.objectContaining({ source: undefined }),
+    );
     writeFieldNode(
       user,
       {},

@@ -85,7 +85,7 @@ describe('a null that stays a real value or a misfit', () => {
   it.each([
     ['loaded into an object property', false],
     ['carried by a gated property into the shape', true],
-  ])('keeps a null %s a misfit without its default', (_how, gated) => {
+  ])('fills a rejected null %s when the field appears', (_how, gated) => {
     const property = { type: 'string', default: 'D' };
     const tree = mountPublicTree(
       {
@@ -100,8 +100,8 @@ describe('a null that stays a real value or a misfit', () => {
       { flag: !gated, s: null },
     );
     if (gated) tree.at('/flag').setValue(true);
-    expect([tree.at('/s').value, tree.at('/s').isMisfit]).toEqual([null, true]);
-    expect(tree.root.outputValue).toEqual({ flag: true, s: null });
+    expect([tree.at('/s').value, tree.at('/s').isMisfit]).toEqual(['D', false]);
+    expect(tree.root.outputValue).toEqual({ flag: true, s: 'D' });
   });
 
   it.each([

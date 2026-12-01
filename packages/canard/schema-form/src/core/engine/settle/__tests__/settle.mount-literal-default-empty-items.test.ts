@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 
-import { expectEmptyItem } from './fixtures/expectEmptyItem';
 import { mountPublicTree } from './fixtures/mountPublicTree';
 
 /**
@@ -75,16 +74,21 @@ describe('a null item position in a literal default', () => {
     ['integer', { type: 'integer', default: 7 }, [1, null]],
     ['boolean', { type: 'boolean', default: false }, [true, null]],
   ])(
-    'reads a null %s item as an empty item without its default or a warning',
+    'fills a rejected null %s item without a warning',
     (_kind, items, list) => {
       const tree = mountPublicTree(listDefault(list, { items }));
-      expect(tree.root.outputValue).toEqual({ list });
-      expectEmptyItem(tree.at('/list/1'));
+      expect(tree.root.outputValue).toEqual({ list: [list[0], items.default] });
+      const item = tree.at('/list/1');
+      expect([item.source, item.value, item.isMisfit]).toEqual([
+        items.default,
+        items.default,
+        false,
+      ]);
       expect(tree.root.runtime.misfitRecords).toEqual([]);
     },
   );
 
-  it('reads both null tuple positions as empty items without their position defaults', () => {
+  it('fills both rejected null tuple positions from position defaults', () => {
     const tree = mountPublicTree(
       listDefault([null, null], {
         prefixItems: [
@@ -93,22 +97,33 @@ describe('a null item position in a literal default', () => {
         ],
       }),
     );
-    expect(tree.root.outputValue).toEqual({ list: [null, null] });
-    expectEmptyItem(tree.at('/list/0'));
-    expectEmptyItem(tree.at('/list/1'));
+    expect(tree.root.outputValue).toEqual({ list: ['A', true] });
+    const first = tree.at('/list/0');
+    const second = tree.at('/list/1');
+    expect([first.source, first.value, first.isMisfit]).toEqual([
+      'A',
+      'A',
+      false,
+    ]);
+    expect([second.source, second.value, second.isMisfit]).toEqual([
+      true,
+      true,
+      false,
+    ]);
     expect(tree.root.runtime.misfitRecords).toEqual([]);
   });
 
-  it('empties a null leaf inside a nested array but keeps a null array position a misfit', () => {
+  it('fills a rejected null leaf and keeps an unfilled null array position a misfit', () => {
     const tree = mountPublicTree(
       listDefault([[null, 1], null], {
         items: { type: 'array', items: { type: 'number', default: 9 } },
       }),
     );
-    expect(tree.root.outputValue).toEqual({ list: [[null, 1], null] });
-    expectEmptyItem(tree.at('/list/0/0'));
+    expect(tree.root.outputValue).toEqual({ list: [[9, 1], []] });
+    const leaf = tree.at('/list/0/0');
+    expect([leaf.source, leaf.value, leaf.isMisfit]).toEqual([9, 9, false]);
     expect([tree.at('/list/1').value, tree.at('/list/1').isMisfit]).toEqual([
-      null,
+      [],
       true,
     ]);
     expect(

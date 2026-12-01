@@ -114,7 +114,7 @@ describe('selfcheck-v5 PR-2 regression', () => {
     expect(root.find('/keep')?.source).toBeUndefined();
   });
 
-  it('selfcheck-v5.mjs:328 leaves the loaded null host without an addressable child', () => {
+  it('selfcheck-v5.mjs:328 admits a child after loading and resetting a rejected null host', () => {
     const { root } = makeFieldNodeTree({
       type: 'object',
       properties: {
@@ -131,10 +131,12 @@ describe('selfcheck-v5 PR-2 regression', () => {
     });
     mountFieldNode(root, null);
     root.resetSubtree();
-    expect(root.find('/d')?.source).toBeUndefined();
-    expect(root.find('/a')).toBeNull();
+    expect(root.find('/d')?.source).toBe('D');
+    expect(root.find('/a')).toEqual(
+      expect.objectContaining({ source: undefined }),
+    );
     root.find('/a')?.setValue('A');
-    expect(root.outputValue).toBeNull();
+    expect(root.outputValue).toEqual({ a: 'A' });
   });
 
   it('selfcheck-v5.mjs:388 keeps a dormant declared key outside extras', () => {
