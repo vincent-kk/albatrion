@@ -63,7 +63,7 @@ it('warns without resetting a retired held subtree outside or inside the batch t
   expect(byPath.readings.get('/target/child')?.output).toBe('loaded');
 });
 
-it('resets a live held item at its moved path using the aligned load snapshot', () => {
+it('resets a live held item at its moved path using its original load data', () => {
   const list = { type: 'array', items: { type: 'string' } };
   const edited = play(list, ['first', 'second'], {
     path: '/1',

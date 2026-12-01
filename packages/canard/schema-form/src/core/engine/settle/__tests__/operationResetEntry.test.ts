@@ -12,7 +12,7 @@ import {
   dispatchSetValue,
 } from '../../write';
 
-it('uses the aligned snapshot for subtree reset and the caller snapshot for form reset', () => {
+it('uses the original load data for subtree reset and the supplied data for form reset', () => {
   const schema = {
     type: 'object',
     properties: {
