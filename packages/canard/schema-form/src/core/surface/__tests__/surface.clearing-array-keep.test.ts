@@ -174,7 +174,7 @@ it('preserves each position of a nested array already inactive at departure', ()
   for (let cycle = 0; cycle < 2; cycle++) {
     root.find('/open')!.setValue(false);
     expect(root.inactiveValues).toEqual([
-      { path: '/list/0/inner/1/keep', value: 12 },
+      { path: '/list/0/inner', value: retained },
     ]);
     root.find('/open')!.setValue(true);
     expect(root.inactiveValues).toEqual([
@@ -183,6 +183,7 @@ it('preserves each position of a nested array already inactive at departure', ()
   }
   root.find('/show')!.setValue(true);
   expect(root.find('/list/0/inner')!.children).toHaveLength(2);
+  expect(root.find('/list/0/inner')!.value).toEqual(retained);
   root.find('/list/0/inner/0/ready')!.setValue(true);
   expect(root.find('/list/0/inner/0/keep')!.value).toBeUndefined();
 });

@@ -6,8 +6,9 @@ import type {
   Publication,
 } from '../../../../record';
 import type { InstanceId } from '../../../types/address';
+import type { FieldReading } from '../../../types/solvedState';
 import { SettlementRecord } from '../../../utils/modelState/SettlementRecord';
-import type { InputSourceBinding } from '../../types/inputScreen';
+import { readFieldNodeIsMisfit } from '../readings/readFieldNodeIsMisfit';
 import { readStoredSource } from '../readings/readStoredSource';
 import { sameInputEmission } from '../readings/sameInputEmission';
 import { collectTouchedInputFields } from './collectTouchedInputFields';
@@ -49,7 +50,7 @@ export function compareDeliveryEmissions<Self extends FieldNodeRecord<Self>>(
 
   const candidates = new Map<
     InstanceId,
-    { field: InputSourceBinding; emissions: FieldNodeInputEmission<Self>[] }
+    { field: FieldReading; emissions: FieldNodeInputEmission<Self>[] }
   >();
   for (const [key, emission] of last) {
     const instance = instances.get(emission.node);
@@ -109,7 +110,12 @@ export function compareDeliveryEmissions<Self extends FieldNodeRecord<Self>>(
         continue;
       }
       if (previous) releaseHeldEmission(heldInputEmissions, previous);
-      const isHeld = !sameInputEmission(stored, value);
+      const isEmptyItem =
+        stored === null &&
+        typeof field.path.at(-1) === 'number' &&
+        field.value === undefined &&
+        !readFieldNodeIsMisfit(node);
+      const isHeld = !sameInputEmission(isEmptyItem ? undefined : stored, value);
       refresh.set(node, refresh.get(node) === true || (wasTouched && isHeld));
       if (!isHeld || wasTouched) continue;
       const held = (runtime.heldInputEmissions ??= new Map());

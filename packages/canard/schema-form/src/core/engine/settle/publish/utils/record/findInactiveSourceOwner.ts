@@ -50,13 +50,12 @@ export function findInactiveSourceOwner<Self>(
     child = parent;
     slot = child.parentSlot;
   }
-  if (isWithinInactiveExtent)
-    return isRetained ? owner : undefined;
+  if (isPacked) return undefined;
+  if (isWithinInactiveExtent) return isRetained ? owner : undefined;
   if (
-    isPacked ||
-    (isWithinLiveExtent &&
-      !isRetained &&
-      source.rawContainer !== 'array')
+    isWithinLiveExtent &&
+    !isRetained &&
+    source.rawContainer !== 'array'
   )
     return undefined;
   return owner;

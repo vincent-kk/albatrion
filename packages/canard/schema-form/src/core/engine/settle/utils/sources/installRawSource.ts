@@ -13,7 +13,6 @@ import { readContainerKind } from './readContainerKind';
 import { readSourceAt } from './readSourceAt';
 import { readSplitContainerLayout } from './readSplitContainerLayout';
 import { readStorageEntries } from './readStorageEntries';
-import { readTerminalSourceValue } from './readTerminalSourceValue';
 import { splitSource } from './splitSource';
 
 /**
@@ -35,6 +34,7 @@ export function installRawSource(
   layouts: readonly BlueprintNode[] = [selected],
 ): void {
   if (selected.kind === 'virtual') return;
+  const { sources, baseline, mode } = context;
   const layout = readSplitContainerLayout(selected, target.path, host, layouts);
   const isObject = isPlainObject<Readonly<Record<string, ModelValue>>>(value);
   const isArrayValue = isModelArray(value);
@@ -48,7 +48,6 @@ export function installRawSource(
     target.template === template.id
       ? target
       : { ...target, template: template.id };
-  const { sources, baseline, mode } = context;
   // A supplied null is present data even where an item reads it as empty; a fill writes only absence.
   if (mode === 'fill' && source.value === null) return;
   context.recordSourceWrite?.(source.path);
@@ -63,7 +62,7 @@ export function installRawSource(
     sources.set(source.slot, {
       ...binding,
       storage: 'whole',
-      value: readTerminalSourceValue(context, template, source, value, host),
+      value,
     });
     return;
   }

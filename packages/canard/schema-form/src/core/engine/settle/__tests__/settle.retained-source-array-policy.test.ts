@@ -68,15 +68,19 @@ it.each([
       };
     };
     const actual = run();
-    expect(actual.closed).toEqual([{ path: '/list/0/keep', value: 12 }]);
+    const hidden = [
+      { path: '/list/0/drop', value: 11 },
+      { path: '/list/0/keep', value: 12 },
+    ];
+    expect(actual.closed).toEqual(
+      inactive ? hidden : [{ path: '/list/0/keep', value: 12 }],
+    );
     expect(actual.reopened).toEqual({
       open: true,
       show: !inactive,
       list: [inactive ? {} : { keep: 12 }],
     });
-    expect(actual.inactive).toEqual(
-      inactive ? [{ path: '/list/0/keep', value: 12 }] : [],
-    );
+    expect(actual.inactive).toEqual(inactive ? hidden : []);
   },
 );
 

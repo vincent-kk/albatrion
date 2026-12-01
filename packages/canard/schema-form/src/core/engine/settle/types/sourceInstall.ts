@@ -17,7 +17,7 @@ export interface SourceEditor extends ReadonlyMap<string, FieldSource> {
 export interface SourceInstall {
   /** Source records of the working step. */
   readonly sources: SourceEditor;
-  /** Live bindings of the step's complete solution. */
+  /** Addressable bindings of the step, including diagnostic readings after a failed solve. */
   readonly baseline: SolvedBaseline;
   /** Replacement can clear omitted live named children. */
   readonly mode: 'replace' | 'merge' | 'fill';

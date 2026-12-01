@@ -8,7 +8,7 @@ import type { StoreOverlay } from '../../../utils/sources/StoreOverlay';
  * @param view - Working version after the per-field departure settings ran
  * @param store - Sources at this checkpoint, before the departure settings
  * @param written - Slots whose departure setting replaced or cleared the source
- * @param baseline - Preceding live fields, distinguishing an already inactive item from a departing item
+ * @param baseline - Preceding live fields, distinguishing already inactive children from departing children
  */
 export function retainDepartureContainers(
   view: StoreOverlay<string, FieldSource>,
@@ -34,13 +34,12 @@ export function retainDepartureContainers(
       owner.value !== undefined
     )
       continue;
+    if (
+      (child.instance === undefined || !baseline.fields.has(child.instance)) &&
+      !child.isRetainedOnDeparture
+    )
+      view.set(slot, { ...child, isRetainedOnDeparture: true });
     if (typeof key === 'number' && owner.rawContainer !== 'object') {
-      if (
-        (!owner.array || owner.array.isExtentOnly) &&
-        (child.instance === undefined || !baseline.fields.has(child.instance)) &&
-        !child.isRetainedOnDeparture
-      )
-        view.set(slot, { ...child, isRetainedOnDeparture: true });
       if ((owner.array?.length ?? 0) > key) continue;
       view.set(owner.slot, {
         ...owner,

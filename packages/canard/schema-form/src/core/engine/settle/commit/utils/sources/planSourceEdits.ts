@@ -11,6 +11,7 @@ import { readStorageTemplates } from '../../../utils/sources/readStorageTemplate
 import { readDeparture } from '../controls/readDeparture';
 import { readRestorationSource } from './readRestorationSource';
 import { retainDepartureContainers } from './retainDepartureContainers';
+import { shouldInstallEmptyArrayItem } from './shouldInstallEmptyArrayItem';
 import { shouldRestoreCallerSource } from './shouldRestoreCallerSource';
 
 /**
@@ -54,28 +55,16 @@ export function planSourceEdits(
         });
       }
     } else if (
-      instance !== undefined &&
-      typeof source.path.at(-1) === 'number'
-    ) {
-      const index = Number(source.path.at(-1));
-      const reading = input.solved.fields.get(instance);
-      const parent =
-        source.parentSlot === undefined
-          ? undefined
-          : input.sources.get(source.parentSlot);
-      if (
-        reading &&
-        source.value === undefined &&
-        index < (parent?.array?.length ?? 0) &&
-        reading.types.length > 0 &&
-        reading.types.every(
-          (kind) => kind !== 'null' && kind !== 'object' && kind !== 'array',
-        )
+      shouldInstallEmptyArrayItem(
+        source,
+        input.sources,
+        input.solved.fields,
       )
-        edits.set(slot, {
-          source: { ...source, value: null },
-          reason: 'emptyItem',
-        });
+    ) {
+      edits.set(slot, {
+        source: { ...source, value: null },
+        reason: 'emptyItem',
+      });
     }
   }
   if (input.disableAutomaticWrites || input.checkpoint === 'firstSolved')
