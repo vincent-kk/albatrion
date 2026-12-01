@@ -83,15 +83,17 @@ export function applyInputWrites(
     if (origin === 'inject' && value === undefined) continue;
     const isMerge = 'merge' in write && write.merge === true;
     const next = isMerge ? mergeValue(output, value, targetTemplate) : value;
-    if (origin !== 'reset' && same(output, next)) {
-      const unapplied =
-        !work.current && failedReadings
-          ? fieldAtPath(work.fields, path, failedReadings.get(path))
-          : undefined;
-      if (!unapplied) continue;
-      const raw = keptSource(unapplied.slot, true);
-      if (same(raw, isMerge ? mergeValue(raw, value, targetTemplate) : value))
-        continue;
+    if (origin !== 'reset') {
+      const isRecovering = !work.current && failedReadings !== undefined;
+      if (!isRecovering && same(output, next)) continue;
+      const field = fieldAtPath(work.fields, path, presented.get(path));
+      if (field) {
+        const raw = keptSource(field.slot, true);
+        const replacement = isMerge
+          ? mergeValue(raw, value, targetTemplate)
+          : value;
+        if (same(raw, replacement)) continue;
+      } else if (same(output, next)) continue;
     }
     const targets = isMerge ? mergeTargets(path, value, targetTemplate) : [path];
     const patch = isMerge ? workingOutput(template, value) : undefined;

@@ -25,19 +25,23 @@ export function readDefaultPlace(
   const selected = solved.projection.selected.get(slot.id);
   const value = toModelValue(selected?.defaultValue);
   if (!reading?.isLive || value === undefined) return undefined;
-  const initial = load?.covers(field.path) ? load : undefined;
+  const initial = load?.covers(field.path)
+    ? load.forReadings(solved.projection.readings)
+    : undefined;
   const entries = initial?.defaultEntries(field.path, value);
-  const isEffective = initial
-    ? entries !== undefined &&
-      !same(
-        reading.output,
-        initial.defaultWrite(
+  const proposal = initial
+    ? entries === undefined
+      ? undefined
+      : initial.defaultWrite(
           field.path,
           entries,
           keptSource(slot, true, selectedContainer(reading.types)),
-        ),
-      )
-    : !same(reading.output, value);
+        )
+    : value;
+  const isEffective =
+    proposal !== undefined &&
+    !same(reading.output, proposal) &&
+    !same(keptSource(slot, true), proposal);
   return {
     rule: {
       instance: slot.instance,

@@ -2,6 +2,7 @@ import { expect, it } from 'vitest';
 
 import { play } from './play';
 import { step } from './step';
+import type { TraceEvent } from './traceTypes';
 import type { Schema } from './types';
 
 it('replaces a rejected initial number source only where a default fills', () => {
@@ -259,4 +260,24 @@ it('uses the selected kinds for a formula load under compatible schedules', () =
     expect(result.readings.get('/n')?.keptSource).toBe(7);
     expect(result.readings.get('')?.output).toEqual({ narrow: true, n: 7 });
   }
+});
+
+it('drops a write equal to the stored rejected source before Solve', () => {
+  const schema: Schema = { properties: { n: { type: 'number' } } };
+  const loaded = play(schema, { n: 'bad' });
+  const trace: TraceEvent[] = [];
+  const repeated = step(
+    schema,
+    loaded.state,
+    { path: '/n', value: 'bad' },
+    {},
+    0,
+    (event) => trace.push(event),
+  );
+
+  expect(trace).toEqual([]);
+  expect(repeated.readings.get('/n')).toMatchObject({
+    output: undefined,
+    keptSource: 'bad',
+  });
 });
