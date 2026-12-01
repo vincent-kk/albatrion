@@ -3,6 +3,7 @@ import type { InstanceId } from '../../../types/address';
 import type { ModelValue } from '../../../types/modelData';
 import type { FieldSource } from '../../../types/sourceState';
 import { readInstalledSource } from '../../../utils/sources/readInstalledSource';
+import { readStorageTemplates } from '../../../utils/sources/readStorageTemplates';
 import type { InputSourceBinding } from '../../types/inputScreen';
 
 /**
@@ -33,6 +34,11 @@ export function readStoredSource(
   const source = field.slot === undefined ? undefined : sources.get(field.slot);
   const owner = source && blueprint.nodes[source.template];
   return source && owner
-    ? readInstalledSource(sources, owner, source)
+    ? readInstalledSource(
+        sources,
+        owner,
+        source,
+        readStorageTemplates(blueprint.root, source.path),
+      )
     : undefined;
 }

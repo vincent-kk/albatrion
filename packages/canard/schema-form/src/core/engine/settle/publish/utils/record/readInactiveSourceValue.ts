@@ -4,6 +4,7 @@ import type { BlueprintNode } from '../../../../blueprint';
 import type { SettlementState } from '../../../types/settlementState';
 import type { FieldSource } from '../../../types/sourceState';
 import { readInstalledSource } from '../../../utils/sources/readInstalledSource';
+import { readStorageTemplates } from '../../../utils/sources/readStorageTemplates';
 
 /**
  * Read the value an inactive binding contributes to `inactiveValues`: a leaf's stored value
@@ -22,7 +23,12 @@ export function readInactiveSourceValue(
   if (template.kind === 'virtual' || source.array?.isExtentOnly)
     return undefined;
   if (source.rawContainer === 'array')
-    return readInstalledSource(state.sources, template, source);
+    return readInstalledSource(
+      state.sources,
+      template,
+      source,
+      readStorageTemplates(state.blueprint.root, source.path),
+    );
   const value = source.value;
   if (
     template.strategy === 'branch' &&

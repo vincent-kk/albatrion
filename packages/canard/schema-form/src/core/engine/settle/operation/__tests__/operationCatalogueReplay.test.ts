@@ -2,6 +2,7 @@ import { expect, it } from 'vitest';
 
 import { isPlainObject } from '@winglet/common-utils/filter';
 
+import { compileCondition } from '../../../__tests__/step-reference/compileCondition';
 import { catalogue } from '../../../__tests__/step-reference/scene-comparison/catalogue';
 import { sceneOperation } from '../../../__tests__/step-reference/scene-comparison/sceneOperation';
 import { step } from '../../../__tests__/step-reference/step';
@@ -11,12 +12,12 @@ import type {
   State,
 } from '../../../__tests__/step-reference/types';
 import { blueprint } from '../../../blueprint';
-import { operation as settle } from '../operation';
-import { createSettlementState } from '../utils/state/createSettlementState';
 import { compareSettlementReading } from '../../__tests__/fixtures/compareSettlementReading';
-import { observeRuleArguments } from './fixtures/observeRuleArguments';
 import { operationInput } from '../../__tests__/fixtures/operationInput';
 import { withoutCallableIdentity } from '../../__tests__/fixtures/withoutCallableIdentity';
+import { operation as settle } from '../operation';
+import { createSettlementState } from '../utils/state/createSettlementState';
+import { observeRuleArguments } from './fixtures/observeRuleArguments';
 
 it('replays all typed model requirements one independent operation at a time', () => {
   let forms = 0;
@@ -44,6 +45,7 @@ it('replays all typed model requirements one independent operation at a time', (
       const mounted = createSettlementState(blueprint(schema), {
         disableAutomaticWrites: false,
         unsetOnInactive: false,
+        predicate: (condition, value) => compileCondition(condition)?.(value),
       });
       let prior: State | undefined;
       const referenceHeld = new Map<string, number | undefined>();
