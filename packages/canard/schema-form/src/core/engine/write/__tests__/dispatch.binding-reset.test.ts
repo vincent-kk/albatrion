@@ -5,6 +5,7 @@ import { FieldNodeEventType } from '@/schema-form/core/engine/record';
 import { FieldNodeState } from '@/schema-form/core/engine/types/state';
 
 import { adoptFieldNodeChain } from '../utils/chain/adoptFieldNodeChain';
+import { dispatchBatch } from '../utils/entry/dispatchBatch';
 import { dispatchClearSubtreeState } from '../utils/entry/dispatchClearSubtreeState';
 import { dispatchMount } from '../utils/entry/dispatchMount';
 import { dispatchResetForm } from '../utils/entry/dispatchResetForm';
@@ -42,6 +43,84 @@ describe('binding load lifetime', () => {
       { dataPath: '', message: 'kept' },
     ]);
     expect(next.root.__value__).toBe('new');
+  });
+
+  it('drops the result of a batch member updater that replaces its form', () => {
+    const previous = createDispatchTree({ type: 'string' }, 'old');
+    const next = createDispatchTree({ type: 'string' }, 'new');
+    dispatchMount(previous.root);
+
+    dispatchBatch(previous.root, () => {
+      dispatchWriteInput(previous.root, () => {
+        adoptFieldNodeChain(previous.root, next.root);
+        dispatchMount(next.root);
+        return 'late';
+      });
+      expect(next.root.__value__).toBe('new');
+    });
+
+    expect(previous.root.__value__).toBe('old');
+    expect(next.root.__value__).toBe('new');
+  });
+
+  it('writes the result of an input updater on its current form', () => {
+    const { root } = createDispatchTree({ type: 'string' }, 'old');
+    dispatchMount(root);
+
+    dispatchWriteInput(root, (value: unknown) => `${value}-updated`);
+
+    expect(root.__value__).toBe('old-updated');
+  });
+
+  it('writes the updater result alongside an unrelated write on the same form', () => {
+    const { root } = createDispatchTree({
+      type: 'object',
+      properties: {
+        child: { type: 'string' },
+        sibling: { type: 'string' },
+      },
+    });
+    dispatchMount(root, { child: 'old', sibling: 'before' });
+    const child = getDispatchChild(root, 'child');
+    const sibling = getDispatchChild(root, 'sibling');
+
+    dispatchWriteInput(child, (value: unknown) => {
+      dispatchSetValue(sibling, 'after');
+      return `${value}-updated`;
+    });
+
+    expect(root.__outputValue__).toEqual({
+      child: 'old-updated',
+      sibling: 'after',
+    });
+  });
+
+  it('reports nothing for an invalid updater result discarded after replacement', () => {
+    const virtualSchema = {
+      ...schema,
+      options: { virtual: { alias: { fields: ['child'] } } },
+    };
+    const report = vi.fn();
+    const previous = createDispatchTree(
+      virtualSchema,
+      { child: 'old' },
+      undefined,
+      { hasConsumer: () => true, report },
+    );
+    const next = createDispatchTree(virtualSchema, { child: 'new' });
+    dispatchMount(previous.root);
+    const alias = getDispatchChild(previous.root, 'alias');
+
+    expect(() =>
+      dispatchWriteInput(alias, () => {
+        adoptFieldNodeChain(previous.root, next.root);
+        dispatchMount(next.root);
+        return 'invalid tuple';
+      }),
+    ).not.toThrow();
+
+    expect(report).not.toHaveBeenCalled();
+    expect(next.root.__outputValue__).toEqual({ child: 'new' });
   });
 
   it('REACT-024 virtual aliases advance interaction reset once per occurrence', () => {
