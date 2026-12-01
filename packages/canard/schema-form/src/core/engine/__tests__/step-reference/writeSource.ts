@@ -140,23 +140,31 @@ function replace(
   }
   if ('pendingChildren' in slot && (isRecord(value) || Array.isArray(value)))
     createSlot(template, context.allocate, context.lineage, slot);
-  const kind = selectedContainer(context.before.get(path)?.types);
+  const reading = context.before.get(path);
+  const kind = selectedContainer(reading?.types);
+  const previousValue = reading?.isLive ? reading.value : undefined;
+  const previousObject = isRecord(previousValue) ? previousValue : undefined;
   if (
     slot.itemChildren &&
     !context.defaultMode &&
     !context.preserveChildSources
   ) {
-    const reading = context.before.get(path);
-    const previous = reading?.isLive ? reading.value : undefined;
-    if (Array.isArray(value) && isRecord(previous)) {
+    if (Array.isArray(value) && previousObject) {
       delete slot.objectSource;
       for (const [name, child] of slot.children) {
         const schema = template.properties.get(name);
-        if (schema) omit(child, schema, append(path, name), context);
+        if (!schema) continue;
+        const target = append(path, name);
+        if (
+          !context.before.get(target)?.isLive &&
+          hasOwnProperty(previousObject, name)
+        )
+          replace(child, schema, target, undefined, context);
+        else omit(child, schema, target, context);
       }
     } else if (
       !Array.isArray(value) &&
-      (!isRecord(value) || !context.isMerge || Array.isArray(previous))
+      (!isRecord(value) || !context.isMerge || Array.isArray(previousValue))
     ) {
       clearArrayMembership(slot, template, context.allocate, context.lineage);
     }
@@ -246,7 +254,13 @@ function replace(
     if (hasOwnProperty(keys, name)) {
       replace(child, childTemplate, target, keys[name], context);
     } else if (!context.defaultMode && !(context.isMerge && isRecord(value))) {
-      omit(child, childTemplate, target, context);
+      if (
+        previousObject &&
+        !context.before.get(target)?.isLive &&
+        hasOwnProperty(previousObject, name)
+      )
+        replace(child, childTemplate, target, undefined, context);
+      else omit(child, childTemplate, target, context);
     }
   }
 }
