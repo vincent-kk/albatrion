@@ -17,6 +17,7 @@ import { compareOperationReports } from './compareOperationReports';
 import { compareSelectedSettings } from './compareSelectedSettings';
 import { indexReferenceDeclarations } from './indexReferenceDeclarations';
 import { readComparedSource } from './readComparedSource';
+import { readSelectedEnum } from './readSelectedEnum';
 
 /**
  * Compare a completed operation from each interpreter without sharing their state; an address
@@ -72,20 +73,22 @@ export function compareSettlementReading(
     compareSelectedSettings(field, reading, reference.state);
     const schema = reference.state.committedCallbacks?.schemas.get(path);
     if (schema && reference.state.committed.get(path) === reading)
-      compareEffectiveSchema(field, schema.jsonSchema, reading);
+      compareEffectiveSchema(
+        field,
+        schema.jsonSchema,
+        reading,
+        readSelectedEnum(field, state.blueprint.root),
+      );
     const slot = referenceSlots.get(reading.instance);
     const formula =
       slot === undefined
         ? undefined
         : reference.state.memory.keys.get(slot)?.declaration;
-    if (
-      formula !== undefined &&
-      reference.state.committed.get(path) === reading
-    )
+    if (reference.state.committed.get(path) === reading)
       expect(
         field.settings?.derived,
         path + ' published derived settings',
-      ).toBe(declarations.get(formula));
+      ).toBe(formula === undefined ? undefined : declarations.get(formula));
     expect(readComparedSource(state, field), path + ' live source').toEqual(
       reading.keptSource,
     );
