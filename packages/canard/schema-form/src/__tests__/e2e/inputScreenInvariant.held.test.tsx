@@ -14,6 +14,17 @@ import {
 
 afterEach(cleanup);
 
+/**
+ * Narrow an accessible match to the native input whose screen is under test.
+ * @param element - Element found by the field path's label.
+ * @returns The native input.
+ */
+function readInput(element: HTMLElement): HTMLInputElement {
+  if (!(element instanceof HTMLInputElement))
+    throw new Error('Expected a native text input');
+  return element;
+}
+
 /** Present the default once and emit the actual text with its selection. */
 const Text = ({ path, defaultValue, onChange }: FieldInputProps<string>) => (
   <input
@@ -101,7 +112,7 @@ function mount(
   return {
     view,
     root: ref.current!.node!,
-    input: (path = '/a') => view.getByLabelText<HTMLInputElement>(path),
+    input: (path = '/a') => readInput(view.getByLabelText(path)),
   };
 }
 
@@ -129,8 +140,8 @@ function expectKept(
   text: string,
 ) {
   expect(shown.value).toBe(text);
-  expect(shown).toBe(original);
-  expect(document.activeElement).toBe(original);
+  expect(shown === original).toBe(true);
+  expect(document.activeElement === original).toBe(true);
   expect([shown.selectionStart, shown.selectionEnd]).toEqual([1, 2]);
 }
 
@@ -146,8 +157,8 @@ function expectRefreshed(
   text: string,
 ) {
   expect(shown.value).toBe(text);
-  expect(shown).not.toBe(original);
-  expect(document.activeElement).not.toBe(original);
+  expect(shown === original).toBe(false);
+  expect(document.activeElement === original).toBe(false);
 }
 
 it.each(['echo', 'hold', 'other'] as const)(
@@ -184,7 +195,7 @@ it('keeps both held inputs when the parent applies them together later', async (
   });
   expect(root.value).toEqual({ a: 'first', b: 'second draft' });
   expect(input().value).toBe('first');
-  expect(input()).toBe(a);
+  expect(input() === a).toBe(true);
   expectKept(input('/b'), b, 'second draft');
 });
 
@@ -197,7 +208,7 @@ it('keeps the other held input when applying only one child by merge', () => {
   fireEvent.click(view.getByText('Apply a'));
   expect(root.value).toEqual({ a: 'first', b: 'second', other: 'old' });
   expect(input().value).toBe('first');
-  expect(input()).toBe(a);
+  expect(input() === a).toBe(true);
   expectKept(input('/b'), b, 'second draft');
 });
 
@@ -221,7 +232,7 @@ it('forgets a held emission when the input unmounts', () => {
   fireEvent.click(view.getByText('Toggle'));
   const mounted = input();
   expect(mounted.value).toBe('old');
-  expect(mounted).not.toBe(a);
+  expect(mounted === a).toBe(false);
   mounted.focus();
   mounted.setSelectionRange(1, 2);
   act(() => root.setValue({ a: 'old', b: 'second', other: 'old' }));
@@ -296,13 +307,13 @@ it('tracks a held input by its lifetime when insertion moves it', () => {
       validationMode={ValidationMode.None}
     />,
   );
-  const moved = view.getByLabelText<HTMLInputElement>('/1');
+  const moved = readInput(view.getByLabelText('/1'));
   const list = ref.current!.node;
   if (!isArrayNode(list)) throw new Error('Expected an array');
   type(moved, 'draft');
-  expectKept(view.getByLabelText<HTMLInputElement>('/1'), moved, 'draft');
+  expectKept(readInput(view.getByLabelText('/1')), moved, 'draft');
   act(() => list.insert(0, 'inserted'));
-  expectKept(view.getByLabelText<HTMLInputElement>('/2'), moved, 'draft');
+  expectKept(readInput(view.getByLabelText('/2')), moved, 'draft');
   act(() => ref.current!.findNode('/2')!.setValue('old'));
-  expectRefreshed(view.getByLabelText<HTMLInputElement>('/2'), moved, 'old');
+  expectRefreshed(readInput(view.getByLabelText('/2')), moved, 'old');
 });
