@@ -1,3 +1,5 @@
+import { cloneLite } from '@winglet/common-utils/object';
+
 import { FormErrorCode } from '@/schema-form/errors';
 
 import { OutsideReferenceError } from './OutsideReferenceError';
@@ -114,11 +116,11 @@ export function inject(
     : firing.sort(compareAuthored);
   invoke: for (const { field, handler, charge, value } of invocation) {
     const lineage = charge.spend();
-    context.calls.push({ ...charge.member, value: structuredClone(value) });
+    context.calls.push({ ...charge.member, value: cloneLite(value) });
     let returned: Value;
     try {
       returned = handler.run(
-        structuredClone(value),
+        cloneLite(value),
         handlerContext(field, projection, context.context),
       );
     } catch (cause) {

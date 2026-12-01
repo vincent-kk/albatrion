@@ -8,7 +8,7 @@ import type { Template, Value } from '../types';
  * Copy the input keys a write can address, including declared hidden keys.
  * @param value - Caller or rule input before comparison.
  * @param template - Schema for the target, absent for opaque data.
- * @returns Owned JSON data containing declared own keys and enumerable extras.
+ * @returns Owned containers containing declared own keys and enumerable extras, with opaque values kept as given.
  */
 export function copyWriteInput(
   value: Value,
@@ -18,7 +18,7 @@ export function copyWriteInput(
     return value.map((item, index) =>
       copyWriteInput(item, template && arrayItemTemplate(template, index)),
     );
-  if (!isRecord(value)) return structuredClone(value);
+  if (!isRecord(value)) return value;
   return Object.fromEntries(
     Object.getOwnPropertyNames(value).flatMap((name) => {
       const property = Object.getOwnPropertyDescriptor(value, name);

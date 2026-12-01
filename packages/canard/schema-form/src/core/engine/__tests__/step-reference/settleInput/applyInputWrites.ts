@@ -1,3 +1,6 @@
+import { cloneLite } from '@winglet/common-utils/object';
+
+import { copySources } from '../copySources';
 import { fieldAtPath } from '../fieldAtPath';
 import type { initialSources } from '../initialSources';
 import type { ReactionWrite } from '../inject';
@@ -57,7 +60,7 @@ export function applyInputWrites(
   const layer =
     origin === 'inject'
       ? new Map(
-          listFields(template, structuredClone(sources)).map((field) => [
+          listFields(template, copySources(sources)).map((field) => [
             field.slot.id,
             field.slot,
           ]),
@@ -111,7 +114,7 @@ export function applyInputWrites(
     writeSource(
       sources,
       template,
-      { path, value: structuredClone(value) },
+      { path, value: cloneLite(value) },
       {
         before,
         allocate,

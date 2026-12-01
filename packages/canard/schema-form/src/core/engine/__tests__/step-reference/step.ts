@@ -1,6 +1,5 @@
-import { clone } from '@winglet/common-utils/object';
-
 import { OutsideReferenceError } from './OutsideReferenceError';
+import { copyState } from './copyState';
 import { settleInput } from './settleInput';
 import type { TraceListener } from './traceTypes';
 import type { Call, Operation, Result, Schema, State, Switches } from './types';
@@ -32,7 +31,7 @@ export function step(
   const interactionResets: number[] = [];
   let result = previous
     ? {
-        state: clone(previous),
+        state: copyState(previous),
         readings: previous.failedReadings ?? previous.committed,
         calls,
       }

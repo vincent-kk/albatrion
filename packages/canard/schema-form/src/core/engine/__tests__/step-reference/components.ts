@@ -79,20 +79,17 @@ function reads(
   if (
     writer.changes.some((field) =>
       reader.reads.some((path, index) => {
-        const isRaw =
-          reader.kind === 'gate' && reader.rawConditionInputs.has(index);
+        if (reader.kind === 'gate' && reader.rawConditionInputs.has(index))
+          return false;
         return (
-          (!isRaw &&
-            (atOrBelow(path, field.path) || atOrBelow(field.path, path))) ||
-          ((!isRaw || path !== field.path) &&
-            scopes
-              .get(path)
-              ?.some(
-                ({ array, index }) =>
-                  field.path.startsWith(array + '/') &&
-                  Number(field.path.slice(array.length + 1).split('/', 1)[0]) >=
-                    index,
-              ))
+          atOrBelow(path, field.path) ||
+          atOrBelow(field.path, path) ||
+          scopes.get(path)?.some(
+            ({ array, index }) =>
+              field.path.startsWith(array + '/') &&
+              Number(field.path.slice(array.length + 1).split('/', 1)[0]) >=
+                index,
+          )
         );
       }),
     )

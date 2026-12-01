@@ -1,4 +1,5 @@
 import { hasOwnProperty } from '@winglet/common-utils/lib';
+import { cloneLite } from '@winglet/common-utils/object';
 
 import { arrayItemTemplate } from './arrayItemTemplate';
 import { isArrayTemplate } from './isArrayTemplate';
@@ -24,13 +25,13 @@ export function workingOutput(
   template: Template,
   output: Value,
 ): WorkingOutput {
-  let root = structuredClone(output);
+  let root = cloneLite(output);
   return {
     read: (path) => tokens(path).reduce(childValue, root),
     write(path, value) {
       const parts = tokens(path);
       if (parts.length === 0) {
-        root = structuredClone(value);
+        root = cloneLite(value);
         return;
       }
       root = container(root, template);
@@ -48,7 +49,7 @@ export function workingOutput(
       const key = parts[parts.length - 1];
       if (value === undefined && isRecord(parent))
         Reflect.deleteProperty(parent, key);
-      else Object.defineProperty(parent, key, entry(structuredClone(value)));
+      else Object.defineProperty(parent, key, entry(cloneLite(value)));
     },
   };
 }

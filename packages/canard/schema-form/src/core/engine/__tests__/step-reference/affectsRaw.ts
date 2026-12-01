@@ -1,3 +1,5 @@
+import { hasOwnProperty } from '@winglet/common-utils/lib';
+
 import { atOrBelow } from './atOrBelow';
 import { canChangeTypes } from './canChangeTypes';
 import type { Patch } from './declarations';
@@ -15,9 +17,7 @@ export function affectsRaw(patch: Patch, path: string): boolean {
     (patch.active !== undefined ||
       patch.isLive !== undefined ||
       !field.template.isBase ||
-      facets.derived !== undefined ||
-      facets.omitEmpty !== undefined ||
-      facets.omitTrailingEmpty !== undefined ||
+      hasOwnProperty(facets, 'derived') ||
       (field.path !== path && canChangeTypes(field, facets)))
   );
 }

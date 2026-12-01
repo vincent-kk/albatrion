@@ -1,10 +1,12 @@
+import { isPlainObject } from '@winglet/common-utils/filter';
+
 import type { Value } from './types';
 
 /**
- * Recognize the object case of a JSON value.
+ * Recognize the plain objects that the reference can decompose.
  * @param value - Candidate input or expression result.
- * @returns Whether the value can be inspected by object key.
+ * @returns Whether the value is a plain record used as a container.
  */
 export function isRecord(value: Value): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
+  return isPlainObject<Record<string, unknown>>(value);
 }

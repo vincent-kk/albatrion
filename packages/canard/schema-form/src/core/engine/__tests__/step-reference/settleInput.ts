@@ -1,4 +1,4 @@
-import { clone } from '@winglet/common-utils/object';
+import { cloneLite } from '@winglet/common-utils/object';
 
 import { OutsideReferenceError } from './OutsideReferenceError';
 import { append } from './append';
@@ -6,6 +6,9 @@ import { arrayItemTemplate } from './arrayItemTemplate';
 import { atOrBelow } from './atOrBelow';
 import { CHARGE_BUDGET } from './chargeBudget';
 import { compileSchema } from './compileSchema';
+import { copyMemory } from './copyMemory';
+import { copySources } from './copySources';
+import { copyState } from './copyState';
 import { createSlot } from './createSlot';
 import { editArray } from './editArray';
 import { fieldAtPath } from './fieldAtPath';
@@ -148,7 +151,7 @@ export function settleInput(
    */
   const allocate = () => nextInstance++;
   const sources = baseline
-    ? structuredClone(baseline.sources)
+    ? copySources(baseline.sources)
     : createSlot(template, allocate, new Map());
   const start =
     resetTargets === undefined
@@ -161,7 +164,7 @@ export function settleInput(
         );
   const startByInstance = indexReadings(start);
   const memory: State['memory'] = baseline
-    ? clone(baseline.memory)
+    ? copyMemory(baseline.memory)
     : { keys: new Map(), marks: new Set() };
   const calls: Call[] = [];
   const failureTracker = createFailureTracker();
@@ -274,7 +277,7 @@ export function settleInput(
     isEffective = applyInputWrites(
       work,
       writeContext,
-      [{ path, value: operation.update(structuredClone(currentValue)) }],
+      [{ path, value: operation.update(cloneLite(currentValue)) }],
       'caller',
     );
   } else if (resetWrites) {
@@ -384,7 +387,7 @@ export function settleInput(
   for (const { slot } of work.fields)
     if (work.supplied.has(slot))
       work.callerSupplied.set(slot, readSuppliedSource(slot, work.supplied));
-  const callerSources = structuredClone(sources);
+  const callerSources = copySources(sources);
   const callerNext = nextInstance;
   const first = solveInputLayout(work, layoutContext);
   if (first.error) {
@@ -392,7 +395,7 @@ export function settleInput(
     const state = {
       sources: callerSources,
       nextInstance: callerNext,
-      memory: baseline ? clone(baseline.memory) : memory,
+      memory: baseline ? copyMemory(baseline.memory) : memory,
       committed: baseline?.committed ?? new Map<string, Reading>(),
       committedCallbacks: baseline?.committedCallbacks,
       departureSettings: baseline?.departureSettings,
@@ -419,7 +422,7 @@ export function settleInput(
       ...failureTracker.reports(),
     };
   }
-  const firstState: State = clone({
+  const firstState = copyState({
     sources,
     nextInstance,
     memory,
@@ -630,9 +633,10 @@ export function settleInput(
  * @returns An independent result with no calls or effects.
  */
 function unchangedResult(state: State, detached = false): Result {
+  const copied = copyState(state);
   return {
-    state: clone(state),
-    readings: structuredClone(state.failedReadings ?? state.committed),
+    state: copied,
+    readings: copied.failedReadings ?? copied.committed,
     calls: [],
     ...(detached ? { warnings: ['detached-write'] } : {}),
   };
