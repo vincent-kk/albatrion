@@ -193,3 +193,30 @@ it('keeps the input focused when its second emission matches the end of the batc
   expect(view.getByLabelText('Draft')).toBe(input);
   expect(document.activeElement).toBe(input);
 });
+
+it('keeps a cleared leaf array input mounted and focused', () => {
+  const ref = createRef<FormHandle>();
+  const Editor = ({ defaultValue, onChange }: FieldInputProps<number>) => (
+    <input
+      aria-label="Array item"
+      defaultValue={defaultValue}
+      onChange={() => onChange(undefined)}
+    />
+  );
+  const view = render(
+    <Form
+      ref={ref}
+      jsonSchema={{ type: 'array', items: { type: 'number' } }}
+      defaultValue={[12]}
+      fieldInputMap={{ '/0': Editor }}
+      validationMode={ValidationMode.None}
+    />,
+  );
+  const input = view.getByLabelText('Array item');
+  input.focus();
+  fireEvent.change(input, { target: { value: '' } });
+
+  expect(ref.current!.findNode('/0')!.source).toBeNull();
+  expect(view.getByLabelText('Array item')).toBe(input);
+  expect(document.activeElement).toBe(input);
+});

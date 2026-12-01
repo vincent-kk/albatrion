@@ -13,6 +13,7 @@ import { readContainerKind } from './readContainerKind';
 import { readSourceAt } from './readSourceAt';
 import { readSplitContainerLayout } from './readSplitContainerLayout';
 import { readStorageEntries } from './readStorageEntries';
+import { readTerminalSourceValue } from './readTerminalSourceValue';
 import { splitSource } from './splitSource';
 
 /**
@@ -59,7 +60,11 @@ export function installRawSource(
       rawContainer: _container,
       ...binding
     } = source;
-    sources.set(source.slot, { ...binding, storage: 'whole', value });
+    sources.set(source.slot, {
+      ...binding,
+      storage: 'whole',
+      value: readTerminalSourceValue(context, template, source, value, host),
+    });
     return;
   }
   const split = splitSource(source);
