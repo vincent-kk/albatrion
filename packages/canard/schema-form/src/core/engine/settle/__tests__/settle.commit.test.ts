@@ -37,7 +37,7 @@ describe('settle commit', () => {
     ]);
   });
 
-  it('VALUE-037 reports a directly loaded out-of-list value as load', () => {
+  it('VALUE-037 attributes the replacement of an ambiguous load to the default fill', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -45,12 +45,12 @@ describe('settle commit', () => {
       },
     });
     settleFieldNodeMount(root, { value: 0 }, WriteOption.Overwrite);
-    expect(root.__childrenByName__?.value?.source).toBe(0);
+    expect(root.__childrenByName__?.value?.source).toBe(1);
     expect(root.runtime.misfitRecords).toEqual([
       expect.objectContaining({
         path: '/value',
         reason: 'ambiguous',
-        source: 'load',
+        source: 'fill',
       }),
     ]);
   });
