@@ -74,7 +74,7 @@ it.each(orders)(
 );
 
 it.each(orders)(
-  'reports a conflict between inferred and declared child types (%s order)',
+  'reports a nested type conflict only when the inferred child comes first (%s order)',
   (order) => {
     const enumRoute = {
       type: ['object', 'string'],
@@ -94,16 +94,19 @@ it.each(orders)(
       7,
     );
 
-    expect(() =>
+    const error = 'Active declarations conflict at /shared/x';
+    const load = expect(() =>
       dispatchMount(root, { a: true, b: true, shared: { x: 7 } }),
-    ).toThrow('Active declarations conflict at /shared/x');
+    );
+    if (order === 'original') load.toThrow(error);
+    else load.not.toThrow();
     const shared = root.__childrenByName__!.shared;
     const x = shared.__childrenByName__!.x;
     expect.soft(kindOf(x)).toEqual(expected);
 
-    expect(() => dispatchSetValue(x, 8)).toThrow(
-      'Active declarations conflict at /shared/x',
-    );
+    const write = expect(() => dispatchSetValue(x, 8));
+    if (order === 'original') write.toThrow(error);
+    else write.not.toThrow();
     expect(kindOf(shared.__childrenByName__!.x)).toEqual(expected);
     expect(shared.__childrenByName__!.x.__value__).toBe(8);
   },

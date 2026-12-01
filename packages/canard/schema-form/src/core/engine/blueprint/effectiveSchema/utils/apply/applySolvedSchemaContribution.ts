@@ -20,13 +20,15 @@ export const applySolvedSchemaContribution = (
 ): void => {
   const { schema, schemaPath } = declaration;
   if (typeof schema === 'boolean') return;
-  state.allowedTypes = intersectAllowedTypes(
-    state.allowedTypes,
-    declaration.ownTypes,
-  );
-  if (state.allowedTypes?.length === 0) {
-    state.hasConflictingType = true;
-    state.typeConflictDeclaration ??= declaration.id;
+  if (state.allowedTypes === undefined || schema.type !== undefined) {
+    state.allowedTypes = intersectAllowedTypes(
+      state.allowedTypes,
+      declaration.ownTypes,
+    );
+    if (state.allowedTypes?.length === 0) {
+      state.hasConflictingType = true;
+      state.typeConflictDeclaration ??= declaration.id;
+    }
   }
   for (const key of Object.keys(schema)) {
     const value = schema[key];
