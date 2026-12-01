@@ -9,6 +9,7 @@ import { readSelectedTypes } from '../selection/readSelectedTypes';
 import { readSolvedTypeSchema } from '../selection/readSolvedTypeSchema';
 import type { prepareFieldProjection } from './prepareFieldProjection';
 import { mergeBoundDeclarations } from './utils/mergeBoundDeclarations';
+import { readAuthoredFallbackRow } from './utils/readAuthoredFallbackRow';
 
 /** Selection and source binding contributed by one blueprint edge. */
 type FieldProjection = ReturnType<typeof prepareFieldProjection>;
@@ -69,9 +70,12 @@ export function solveFieldProjection(
         ),
       )) ??
     anchor;
-  const template =
-    (firstTyped && chosen.template.declarationRows?.get(firstTyped.id)) ??
-    chosen.template;
+  const isLive = live.length > 0;
+  const template = firstTyped
+    ? (chosen.template.declarationRows?.get(firstTyped.id) ?? chosen.template)
+    : isLive
+      ? readAuthoredFallbackRow(chosen.template, templates)
+      : chosen.template;
   const merged = mergeEffectiveSchema(
     anchor.template,
     [],
@@ -86,7 +90,6 @@ export function solveFieldProjection(
     selected.some(givesType),
   );
   const { hasTypeConflict } = merged;
-  const isLive = live.length > 0;
   return {
     ...chosen,
     template,

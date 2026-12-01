@@ -143,3 +143,55 @@ it.each(['replace', 'refine', 'show'] as const)(
     ]);
   },
 );
+
+it('keeps focus and selection while a branch-only discriminator is unmatched', () => {
+  const schema = {
+    type: 'object',
+    controls: { discriminator: 'kind' },
+    oneOf: [
+      { properties: { kind: { const: 'alpha' } } },
+      { properties: { kind: { const: 'beta' } } },
+    ],
+  } satisfies JSONSchema;
+  const ref = createRef<FormHandle>();
+  const Input = ({ value, onChange }: FieldInputProps) => (
+    <input
+      aria-label="kind"
+      value={String(value ?? '')}
+      onChange={(event) => onChange(event.currentTarget.value)}
+    />
+  );
+  const view = render(
+    <Form
+      ref={ref}
+      jsonSchema={schema}
+      defaultValue={{ kind: 'alpha' }}
+      validationMode={ValidationMode.None}
+      fieldInputMap={{ '/kind': Input }}
+    />,
+  );
+  const input = view.getByRole('textbox', { name: 'kind' });
+  if (!(input instanceof HTMLInputElement))
+    throw new Error('Expected the tag input');
+  const key = ref.current?.findNode('/kind');
+  expect(key?.type).toBe('string');
+  act(() => input.focus());
+  const writeValue = Object.getOwnPropertyDescriptor(
+    HTMLInputElement.prototype,
+    'value',
+  )?.set;
+  if (!writeValue) throw new Error('Expected a native input value setter');
+  writeValue.call(input, 'al?ha');
+  input.setSelectionRange(2, 3);
+  fireEvent.input(input);
+  expect(view.getByRole('textbox', { name: 'kind' })).toBe(input);
+  expect(document.activeElement).toBe(input);
+  expect(ref.current?.findNode('/kind')).toBe(key);
+  expect(key?.value).toBe('al?ha');
+  expect([input.selectionStart, input.selectionEnd]).toEqual([2, 3]);
+  fireEvent.change(input, { target: { value: 'alpha' } });
+  expect(view.getByRole('textbox', { name: 'kind' })).toBe(input);
+  expect(document.activeElement).toBe(input);
+  expect(ref.current?.findNode('/kind')).toBe(key);
+  expect(key?.value).toBe('alpha');
+});

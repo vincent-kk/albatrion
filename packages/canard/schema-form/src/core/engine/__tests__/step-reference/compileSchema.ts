@@ -159,6 +159,15 @@ export function compileSchema(
       properties: new Map(),
       gates: [],
       declarations,
+      staticNodeTypes: [
+        ...new Set(
+          declarations.flatMap(({ schema, controlGroup, declarationOnly }) =>
+            controlGroup || declarationOnly
+              ? []
+              : (readDeclarationTypes(schema) ?? []),
+          ),
+        ),
+      ],
     };
     template.layoutChildren = declarations.flatMap(({ schema, schemaPath }) => {
       const types = readDeclarationTypes(schema);

@@ -295,7 +295,13 @@ export function project(fields: Field[], effects: Effects): Projection {
       (infersArray ? ['array'] : hasObject ? ['object'] : allKinds);
     const nodeType = field.template.virtualMembers
       ? 'virtual'
-      : readNodeType(layout?.types ?? types);
+      : readNodeType(
+          layout?.types ??
+            field.template.base.types ??
+            (field.template.staticNodeTypes?.length
+              ? field.template.staticNodeTypes
+              : types),
+        );
     const isTerminal =
       field.template.isTerminal === true ||
       (layout !== undefined &&

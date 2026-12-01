@@ -155,6 +155,8 @@ export interface Gate {
 
 /** Schema identity shared by every runtime occurrence of the same declaration. */
 export interface Template {
+  /** Authored types available before selecting a declaration. */
+  staticNodeTypes?: readonly Kind[];
   /** Authored container keywords by layout route, retained even when unselected. */
   layoutChildren?: readonly {
     /** Container kind served by this route. */
