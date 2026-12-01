@@ -81,7 +81,7 @@ it('fills a new empty item and stores null when an existing leaf item is cleared
   expect(root.value).toEqual([null, 'default']);
   expect(root.find('/0')?.source).toBeNull();
   expect(root.find('/0')?.value).toBeUndefined();
-  expect(root.find('/0')?.outputValue).toBeUndefined();
+  expect(root.find('/0')?.outputValue).toBeNull();
   const reloaded = startSceneRun({ schema }, root.outputValue).root;
   expect(reloaded.value).toEqual([null, 'default']);
   expect(reloaded.find('/0')?.source).toBeNull();

@@ -79,7 +79,7 @@ it('resets the same recreated items independently of prior array edits', () => {
   );
   expect(results).toEqual(
     histories.map(() => ({
-      itemOutputs: [undefined, undefined, undefined],
+      itemOutputs: [null, null, null],
       listOutput: ['a', 'b'],
       boxOutput: data.box,
     })),
@@ -152,7 +152,7 @@ it('keeps only the inserted originals inside an item replacing a removed item', 
     field(root, innerPath + '/0').resetSubtree();
     expectResetScope(root, fresh, innerPath + '/0');
     field(root, innerPath + '/1').resetSubtree();
-    expect(field(root, innerPath + '/1').outputValue).toBeUndefined();
+    expect(field(root, innerPath + '/1').outputValue).toBeNull();
     field(root, innerPath).resetSubtree();
     expectResetScope(root, fresh, innerPath);
   });
