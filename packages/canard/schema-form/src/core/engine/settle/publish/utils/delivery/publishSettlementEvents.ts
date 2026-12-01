@@ -1,5 +1,6 @@
 import type { FieldNodeRecord } from '../../../../record';
 import { queuePublishedDelivery } from './queuePublishedDelivery';
+import { reconcileBatchReadings } from './reconcileBatchReadings';
 
 /**
  * Close the outer publication edge before delivering its events.
@@ -11,6 +12,8 @@ export function publishSettlementEvents<Self extends FieldNodeRecord<Self>>(
   const runtime = root.runtime;
   const edge = runtime.pendingPublication;
   runtime.pendingPublication = undefined;
-  if (edge) queuePublishedDelivery(edge);
-  else runtime.inputEmissions = undefined;
+  if (edge) {
+    reconcileBatchReadings(edge);
+    queuePublishedDelivery(edge);
+  } else runtime.inputEmissions = undefined;
 }
