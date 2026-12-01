@@ -1,10 +1,12 @@
-import { isDescendantPath } from '@/schema-form/helpers/jsonPointer';
+import {
+  appendSegment,
+  isDescendantPath,
+  joinPointerWithPrefixOf,
+  parsePointerSegments,
+} from '@/schema-form/helpers/jsonPointer';
 
 import type { PropertyDeclaration } from '../../../../blueprint';
 import type { FieldReading } from '../../../types/solvedState';
-
-/** The innermost `oneOf` branch a schema path runs through: the array location and the branch position. */
-const ONE_OF_BRANCH = /^(.*\/oneOf)\/(\d+)(?=\/|$)/;
 
 /**
  * Find the `oneOf` arrays of which more than one branch gated inside itself contributes to a field.
@@ -18,16 +20,33 @@ export const readActiveGatedBranches = (
 ): FieldReading['activeGatedBranches'] => {
   let byArray: Map<string, number[]> | undefined;
   for (const declaration of selected) {
-    const crossed = ONE_OF_BRANCH.exec(declaration.schemaPath);
-    if (!crossed) continue;
-    const branch = `${crossed[1]}/${crossed[2]}`;
-    if (!declaration.gates.some((gate) => isDescendantPath(gate.schemaPath, branch)))
+    const segments = parsePointerSegments(declaration.schemaPath);
+    const index = segments.findLastIndex((segment, index) => {
+      const position = segments[index + 1];
+      return (
+        segment === 'oneOf' &&
+        typeof position === 'string' &&
+        /^\d+$/.test(position)
+      );
+    });
+    const branchName = segments[index + 1];
+    if (index < 0 || typeof branchName !== 'string') continue;
+    const schemaPath = joinPointerWithPrefixOf(
+      declaration.schemaPath,
+      segments.slice(0, index + 1),
+    );
+    const position = Number(branchName);
+    const branch = appendSegment(schemaPath, branchName);
+    if (
+      !declaration.gates.some((gate) =>
+        isDescendantPath(gate.schemaPath, branch),
+      )
+    )
       continue;
     byArray ??= new Map();
-    const positions = byArray.get(crossed[1]) ?? [];
-    const position = Number(crossed[2]);
+    const positions = byArray.get(schemaPath) ?? [];
     if (!positions.includes(position)) positions.push(position);
-    byArray.set(crossed[1], positions);
+    byArray.set(schemaPath, positions);
   }
   if (!byArray) return undefined;
   const groups = [...byArray]
