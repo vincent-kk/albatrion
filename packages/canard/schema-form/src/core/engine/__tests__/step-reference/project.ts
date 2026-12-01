@@ -84,6 +84,8 @@ interface TypedLayout {
   order: number;
   types: Kind[];
   schemaPath: string;
+  /** Whether this declaration can narrow the types of an earlier one. */
+  hasDeclaredType: boolean;
 }
 
 /** Unconstrained schema admits each JSON kind. */
@@ -109,6 +111,7 @@ export function project(fields: Field[], effects: Effects): Projection {
     fields.map(({ slot, template }) => [slot.id, template]),
   );
   const layouts = new Map<number, TypedLayout>();
+  const typeContributions = new Map<number, TypedLayout[]>();
   const typeConflicts = new Map<number, string>();
   const lives = new Map<number, boolean>();
   const admissions = new Map<number, MaterializationDemand>();
@@ -119,11 +122,14 @@ export function project(fields: Field[], effects: Effects): Projection {
     });
     const { base, baseOrder, schemaPath } = field.template;
     if (base.types && baseOrder !== undefined)
-      layouts.set(field.slot.id, {
-        types: base.types,
-        order: baseOrder,
-        schemaPath,
-      });
+      typeContributions.set(field.slot.id, [
+        {
+          types: base.types,
+          order: baseOrder,
+          schemaPath,
+          hasDeclaredType: hasOwnProperty(field.template.schema, 'type'),
+        },
+      ]);
     lives.set(
       field.slot.id,
       field.template.isBase &&
@@ -149,14 +155,16 @@ export function project(fields: Field[], effects: Effects): Projection {
           typeSchemaPath,
           ...settings
         } = facets;
-        if (types) {
-          const first = layouts.get(instance);
-          if (typeSchemaPath && (!first || order < first.order))
-            layouts.set(instance, { types, order, schemaPath: typeSchemaPath });
-          const previous = target.types;
-          target.types = previous ? intersectTypes(previous, types) : types;
-          if (previous?.length && target.types.length === 0 && typeSchemaPath)
-            typeConflicts.set(instance, typeSchemaPath);
+        if (types && typeSchemaPath) {
+          const contribution = {
+            types,
+            order,
+            schemaPath: typeSchemaPath,
+            hasDeclaredType: schema !== undefined && hasOwnProperty(schema, 'type'),
+          };
+          const contributions = typeContributions.get(instance);
+          if (contributions) contributions.push(contribution);
+          else typeContributions.set(instance, [contribution]);
         }
         const template = templates.get(instance);
         Object.assign(
@@ -203,6 +211,22 @@ export function project(fields: Field[], effects: Effects): Projection {
       }
       if (isLive !== undefined) lives.set(instance, isLive);
       if (admission) admissions.set(instance, admission);
+    }
+  }
+  for (const [instance, contributions] of typeContributions) {
+    const target = selected.get(instance);
+    if (!target) continue;
+    contributions.sort((left, right) => left.order - right.order);
+    const [first, ...later] = contributions;
+    layouts.set(instance, first);
+    target.types = first.types;
+    for (const { types, schemaPath, hasDeclaredType } of later) {
+      if (!hasDeclaredType) continue;
+      target.types = intersectTypes(target.types, types);
+      if (target.types.length === 0) {
+        typeConflicts.set(instance, schemaPath);
+        break;
+      }
     }
   }
   const projection: Projection = {
