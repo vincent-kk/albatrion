@@ -1,86 +1,175 @@
+import type { ProbeForm } from '../../differential-probe/types';
+import { permuteSchema } from '../claims/permuteSchema';
 import type { Operation, Schema, Settlement } from '../types';
+import { fieldCases } from './rejectedSource/fieldCases';
+
+/** Twelve profiles per typed field kind, deterministic in test and replay. */
+export const rejectedSourceSeeds = Array.from(
+  { length: fieldCases.length * 12 },
+  (_, seed) => seed,
+);
 
 /**
- * Build a history with a rejected number, object or child, and narrowed union.
- * @param seed - Non-negative integer that selects declaration order and object input.
- * @returns A shared form, history, and expected default values.
+ * Generate one typed form varying the load, default, rules and declaration order.
+ * @param seed - A non-negative integer from rejectedSourceSeeds.
+ * @returns The form and history replayed by both readers.
  */
 export function generateRejectedSourceForm(seed: number) {
-  const selectedDefault = seed + 10;
-  const unionDefault = seed + 20;
-  const childDefault = seed + 30;
-  const formula = seed + 40;
-  const select: Schema = { type: 'boolean', default: true };
-  const n: Schema = { type: 'number', default: 1 };
-  const hasInitialObject = seed % 2 === 0;
-  const schema: Schema = {
-    type: 'object',
-    properties: {
-      ...(seed < 2 ? { n, select } : { select, n }),
-      formula: { type: 'number', controls: { derived: String(formula) } },
-      box: {
-        type: 'object',
-        default: { keep: 8, outer: childDefault },
-        properties: {
-          keep: { type: 'number', default: 6 },
-          outer: { type: 'number', default: 7 },
-          inner: { type: 'number', default: 9 },
-        },
-      },
-      open: { type: 'boolean' },
-      narrow: { type: 'boolean' },
-      p: {
-        type: ['string', 'number'],
-        default: unionDefault,
-        controls: { active: '../open === true' },
-      },
+  const fieldIndex = seed % fieldCases.length;
+  const profile = Math.floor(seed / fieldCases.length);
+  const field = fieldCases[fieldIndex];
+  const cycle = Math.floor(profile / 6);
+  const defaultIndex = (profile + fieldIndex + cycle) % 6;
+  const ruleIndex = (profile + Math.floor(fieldIndex / 2) + cycle * 2) % 6;
+  const selectedDefault = defaultIndex === 2 || defaultIndex === 3;
+  const selectedWhileLive = defaultIndex === 3;
+  const source = [
+    undefined,
+    field.accepted,
+    field.convertible,
+    field.rejectedScalar,
+    field.rejectedContainer,
+    null,
+  ][profile % 6];
+  const focus: Schema = {
+    ...field.schema,
+    ...(defaultIndex === 1 ? { default: field.fill } : {}),
+    controls: {
+      active: '../open === true',
+      ...(ruleIndex === 1 || ruleIndex === 2
+        ? {
+            derived:
+              '../trigger === true ? (' +
+              JSON.stringify(
+                ruleIndex === 1 ? field.fill : field.rejectedContainer,
+              ) +
+              ') : undefined',
+          }
+        : {}),
     },
-    allOf: [
-      {
-        controls: { active: './select === true' },
-        properties: { n: { default: selectedDefault } },
-      },
-      {
-        controls: { active: './open === true && ./narrow === true' },
-        properties: { p: { type: 'number' } },
-      },
-    ],
   };
+  const open: Settlement = { path: '/open', value: true };
+  const close: Settlement = { path: '/open', value: false };
   const data = {
-    n: 'bad',
-    formula: 'bad',
-    box: hasInitialObject ? { keep: '2', outer: 'bad' } : null,
     open: true,
     narrow: false,
-    p: 'word',
+    ...(selectedWhileLive ? { choose: false } : {}),
+    echo: '3',
+    union: 'word',
+    trigger: true,
+    tuple: ['left', 3, 4],
+    ...(source !== undefined ? { focus: source } : {}),
+    ...(defaultIndex === 4 ? { box: { keep: '2', fill: 'bad' } } : {}),
+    ...(defaultIndex === 5 ? { list: ['2', 'bad'] } : {}),
   };
-  const saved = {
-    select: true,
-    formula,
-    box: { keep: hasInitialObject ? 2 : 8, outer: childDefault, inner: 9 },
-    open: true,
-    narrow: false,
-    p: 'word',
-  };
-  const reopen = [
-    { path: '/open', value: false },
-    { path: '/open', value: true },
-  ] as const satisfies readonly Settlement[];
-  const operations = [
-    { path: '/n', value: 'bad' },
-    { kind: 'load', value: saved },
+  const schema = permuteSchema(
+    {
+      type: 'object',
+      properties: {
+        open: { type: 'boolean' },
+        narrow: { type: 'boolean' },
+        choose: { type: 'boolean', default: selectedDefault },
+        echo: { type: 'number' },
+        union: { type: ['string', 'number'] },
+        focus,
+        trigger: {
+          type: 'boolean',
+          ...(ruleIndex >= 3
+            ? {
+                controls: {
+                  injectTo: (value: unknown) =>
+                    value === true
+                      ? ruleIndex === 5
+                        ? { '/box': { keep: 7, fill: 8 } }
+                        : {
+                            '/focus':
+                              ruleIndex === 3
+                                ? field.fill
+                                : field.rejectedContainer,
+                          }
+                      : {},
+                },
+              }
+            : {}),
+        },
+        tuple: {
+          type: 'array',
+          prefixItems: [{ type: 'string' }, { type: 'number' }],
+        },
+        ...(defaultIndex === 4 || ruleIndex === 5
+          ? {
+              box: {
+                type: 'object',
+                ...(defaultIndex === 4
+                  ? { default: { keep: 7, fill: 8 } }
+                  : {}),
+                properties: {
+                  keep: { type: 'number' },
+                  fill: { type: 'number', default: 9 },
+                },
+              },
+            }
+          : {}),
+        ...(defaultIndex === 5
+          ? { list: { type: 'array', items: { type: 'number', default: 4 } } }
+          : {}),
+        ...(profile % 3 === 0
+          ? {
+              stopper: { type: 'boolean', default: true },
+              contender: {
+                type: 'number',
+                default: 5,
+                controls: { active: '../stopper !== true' },
+              },
+              receipt: {
+                type: 'number',
+                controls: { derived: '../contender' },
+              },
+            }
+          : {}),
+      },
+      allOf: [
+        {
+          controls: { active: './narrow === true' },
+          properties: { union: { type: 'number' } },
+        },
+        ...(selectedDefault
+          ? [
+              {
+                controls: { active: './choose === true' },
+                properties: {
+                  focus: { type: field.schema.type, default: field.fill },
+                },
+              },
+            ]
+          : []),
+      ],
+    },
+    seed,
+  );
+  const operations: (Operation | { kind: 'reload-output' })[] = [
+    { path: '/echo', value: 3 },
+    close,
+    open,
+    { kind: 'batch', writes: [close, open] },
     { path: '/narrow', value: true },
-    { kind: 'batch', writes: reopen },
     { path: '/narrow', value: false },
-  ] as const satisfies readonly Operation[];
-
+    { kind: 'remove', path: '/tuple', index: 0 },
+    { kind: 'reset', path: '/tuple' },
+    ...(selectedWhileLive
+      ? [
+          { path: '/trigger', value: false },
+          { path: '/focus', value: field.rejectedContainer },
+          { path: '/choose', value: true },
+        ]
+      : []),
+    { kind: 'reload-output' },
+  ];
   return {
+    name: 'Rejected source form ' + seed,
     schema,
     data,
     operations,
-    saved,
-    reopen,
-    selectedDefault,
-    unionDefault,
-  };
+    identityPaths: ['/focus', '/tuple/0', '/tuple/1', '/union'],
+  } satisfies ProbeForm;
 }
