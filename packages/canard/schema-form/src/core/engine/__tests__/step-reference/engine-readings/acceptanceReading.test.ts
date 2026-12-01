@@ -34,6 +34,7 @@ function compareReadings(
         continue;
       }
       if (!node) throw new Error('Missing live node at ' + path);
+      expect(node.type, path).toBe(reading.nodeType);
       expect(node.value, path).toEqual(reading.value);
       expect(node.source, path).toEqual(reading.keptSource);
       const previous = previousNodes.get(path);
@@ -99,5 +100,120 @@ it('recovers a stored word when a union widens again', () => {
       { path: '/narrow', value: true },
       { path: '/narrow', value: false },
     ],
+  );
+});
+
+it('replaces a rejected object source when its admitted child is written', () => {
+  compareReadings(
+    {
+      type: 'object',
+      properties: {
+        box: { type: 'object', properties: { child: { type: 'number' } } },
+      },
+    },
+    { box: 'wrong shape' },
+    [{ path: '/box/child', value: 4 }],
+  );
+});
+
+it('admits fixed positions without reading a rejected object as an array', () => {
+  compareReadings(
+    {
+      type: 'object',
+      properties: {
+        pair: {
+          type: 'array',
+          prefixItems: [{ type: 'number' }],
+          options: { omitEmpty: false },
+        },
+      },
+    },
+    { pair: { 0: 4 } },
+  );
+});
+
+it('keeps accepted non-plain objects and null whole at a branch', () => {
+  const date = new Date(0);
+  const instance = new (class {
+    child = 7;
+  })();
+  const branch = {
+    type: ['object', 'null'],
+    properties: { child: { type: 'number' } },
+  } as const;
+  compareReadings(
+    {
+      type: 'object',
+      properties: {
+        date: branch,
+        instance: branch,
+        empty: branch,
+        toggle: { type: 'boolean' },
+      },
+    },
+    { date, instance, empty: null, toggle: false },
+    [{ path: '/toggle', value: true }],
+  );
+});
+
+it('settles a direct type gate that removes its unread word from output', () => {
+  compareReadings(
+    {
+      type: 'object',
+      properties: { p: { type: ['string', 'number'] } },
+      allOf: [
+        {
+          controls: { active: 'typeof ./p === "string"' },
+          properties: { p: { type: 'number' } },
+        },
+      ],
+    },
+    { p: 'word' },
+  );
+});
+
+it('types a container from its own source before composing its child', () => {
+  compareReadings(
+    {
+      type: 'object',
+      properties: {
+        box: {
+          type: ['object', 'string'],
+          properties: { child: { type: 'number' } },
+        },
+      },
+      allOf: [
+        {
+          controls: {
+            active: './box !== undefined && (./box).child === undefined',
+          },
+          properties: { box: { type: 'object' } },
+        },
+      ],
+    },
+    { box: { child: 3 } },
+  );
+});
+
+it('reads absence for a type gate while its target is inactive', () => {
+  compareReadings(
+    {
+      type: 'object',
+      properties: {
+        open: { type: 'boolean' },
+        p: {
+          type: ['string', 'number'],
+          controls: { active: '../open === true' },
+        },
+      },
+      allOf: [
+        {
+          controls: { active: 'typeof ./p === "string"' },
+          properties: { p: { type: 'number' } },
+        },
+      ],
+    },
+    { open: true, p: 'word' },
+    [{ path: '/open', value: false }],
   );
 });

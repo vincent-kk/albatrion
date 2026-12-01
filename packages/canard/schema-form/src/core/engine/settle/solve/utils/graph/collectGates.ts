@@ -5,6 +5,7 @@ import type { ProjectionState } from '../../types/projectionState';
 import { bindDeclarationGates } from '../selection/bindDeclarationGates';
 import { canChangeRaw } from '../selection/canChangeRaw';
 import { compareDeclarations } from '../selection/compareDeclarations';
+import { hasTypeEffect } from '../selection/hasTypeEffect';
 import { hasValueFacet } from '../selection/hasValueFacet';
 
 /** Unique condition invocation and the output addresses its decision influences. */
@@ -15,8 +16,10 @@ export interface GateTargets {
   readonly reportingDeclaration?: PropertyDeclaration;
   /** Current addresses possibly affected by its decision. */
   readonly targets: ReadonlySet<string>;
-  /** Target admissions, projection masks or formula choices affecting a raw read. */
+  /** Target admissions and formula choices affecting a raw read. */
   readonly rawTargets: ReadonlySet<string>;
+  /** Fields whose type can change access to a descendant. */
+  readonly typeTargets: ReadonlySet<string>;
 }
 
 /**
@@ -36,6 +39,7 @@ export const collectGates = (
       enclosingScopes: BoundGate[];
       targets: Set<string>;
       rawTargets: Set<string>;
+      typeTargets: Set<string>;
       reportingDeclaration?: PropertyDeclaration;
     }
   >();
@@ -45,6 +49,7 @@ export const collectGates = (
     for (const declaration of field.declarations) {
       if (declaration.gates.length === 0) continue;
       const changesValue = hasValueFacet(declaration);
+      const changesType = hasTypeEffect(declaration);
       const visited = new Map<BoundGate, boolean>();
       for (const gate of bindDeclarationGates(
         state,
@@ -66,6 +71,7 @@ export const collectGates = (
               enclosingScopes: [],
               targets: new Set(),
               rawTargets: new Set(),
+              typeTargets: new Set(),
             };
             gates.set(occurrence.key, entry);
           }
@@ -85,6 +91,7 @@ export const collectGates = (
             )
               entry.reportingDeclaration = declaration;
             if (changesRaw) entry.rawTargets.add(field.pointer);
+            if (changesType) entry.typeTargets.add(field.pointer);
           }
         }
       }

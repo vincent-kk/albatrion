@@ -15,6 +15,8 @@ export type Equation =
       readonly reportingDeclaration: PropertyDeclaration;
       /** Direct targets whose raw channel can change with the register. */
       readonly rawTargets: ReadonlySet<string>;
+      /** Fields whose selected type can change admission of their descendants. */
+      readonly typeTargets: ReadonlySet<string>;
     }
   | {
       /** Formula register. */

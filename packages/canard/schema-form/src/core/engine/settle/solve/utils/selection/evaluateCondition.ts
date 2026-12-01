@@ -63,7 +63,6 @@ export const evaluateCondition = (
                     root,
                     occurrence,
                     occurrence.reads[index],
-                    state.input,
                   );
                   return value === undefined ? [] : [[name, value]];
                 }),
@@ -75,7 +74,7 @@ export const evaluateCondition = (
     const values = occurrence.reads.map((path) =>
       readPointerSegment(path, 0) === PointerOperator.Context
         ? state.input.context
-        : readConditionInput(root, occurrence, path, state.input),
+        : readConditionInput(root, occurrence, path),
     );
     if (gate.kind === 'discriminator')
       return {

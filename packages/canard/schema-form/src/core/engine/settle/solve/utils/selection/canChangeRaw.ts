@@ -7,7 +7,7 @@ import type { ProjectedField } from '../../types/projectedField';
 /**
  * Identify gate effects visible to an exact pre-interpretation read.
  * @param field - Target and its other possible structural declarations
- * @param declaration - Contribution that could affect admission, a mask or a formula
+ * @param declaration - Contribution that could affect admission or a formula
  * @param gate - One clause of the contribution's selection
  * @returns Whether this clause can change the raw channel at the target
  */
@@ -24,10 +24,7 @@ export const canChangeRaw = (
       )) ||
     gate.appliesWhen !== undefined ||
     (typeof schema === 'object' &&
-      ((isPlainObject(schema.options) &&
-        (hasOwnProperty(schema.options, 'omitEmpty') ||
-          hasOwnProperty(schema.options, 'omitTrailingEmpty'))) ||
-        (isPlainObject(schema.controls) &&
-          hasOwnProperty(schema.controls, 'derived'))))
+      isPlainObject(schema.controls) &&
+      hasOwnProperty(schema.controls, 'derived'))
   );
 };

@@ -125,8 +125,9 @@ export const projectField = (
         : parent?.origin
           ? supplied
           : held;
-  const object = isPlainObject<ModelObject>(raw) ? raw : undefined;
-  const array = isArray(raw) ? raw : undefined;
+  const accepted = interpretFieldSource(raw, types, path);
+  const object = isPlainObject<ModelObject>(accepted) ? accepted : undefined;
+  const array = isArray(accepted) ? accepted : undefined;
   const installedLength =
     source.array?.length ?? (isArray(source.value) ? source.value.length : 0);
   const boundLength = Math.max(
@@ -140,19 +141,20 @@ export const projectField = (
   const isObjectBranch =
     hasBranch &&
     types.includes('object') &&
-    (raw === undefined || object !== undefined);
+    (accepted === undefined || object !== undefined);
   const isArrayBranch =
     hasBranch &&
     types.includes('array') &&
     !isObjectBranch &&
-    (raw === undefined || array !== undefined);
+    (accepted === undefined || array !== undefined);
   const suppliedValue = parent?.origin
     ? sources.get(source.slot)
       ? held
       : undefined
     : held;
   const hasSuppliedShape =
-    suppliedValue !== null && typeof suppliedValue === 'object';
+    (types.includes('object') && isPlainObject(suppliedValue)) ||
+    (types.includes('array') && isArray(suppliedValue));
   // A property shape repeats when its referring holder repeats, as the model compiles a reference per holder.
   const shapeKeys = layouts.map(
     ({ entry, template }) =>
@@ -163,7 +165,7 @@ export const projectField = (
     isRecursive &&
     !hasSuppliedShape &&
     !state.recursivePositions.has(source.slot) &&
-    !wasSupplied(state.input.provenance, path);
+    !(accepted !== undefined && wasSupplied(state.input.provenance, path));
   const demand =
     isDeferred && isLive && (isObjectBranch || isArrayBranch)
       ? readRecursiveDemand(source, selected, origin)
@@ -286,7 +288,7 @@ export const projectField = (
       )
     : isArrayBranch
       ? assembleArray(array, children)
-      : interpretFieldSource(raw, types, path);
+      : accepted;
   const output = isLive
     ? projectValue(value, choices, path.length === 0)
     : undefined;
@@ -338,9 +340,7 @@ export const projectField = (
     effective,
     ...(prepared.entry && { entry: prepared.entry }),
     raw,
-    ...(sources !== input.sources && { sourceStore: sources }),
-    readsInstalledObject:
-      raw === held && source.storage === 'split' && isPlainObject(raw),
+    isSuppliedByFormula: applied !== undefined || parent?.origin !== undefined,
     hasSplitLayout,
     held,
     schemaPath: template.schemaPath,

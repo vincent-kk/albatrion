@@ -43,13 +43,11 @@ export const equationDependencies = (
             (path) =>
               readPointerSegment(path, 0) !== PointerOperator.Context &&
               (reader.kind === 'gate' && reader.rule.rawTarget === path
-                ? (isAtOrBelow(target, path) &&
-                    (target !== path ||
-                      writer.kind === 'derived' ||
-                      writer.rawTargets.has(path) ||
-                      replacements.has(path))) ||
-                  (target !== path &&
-                    hasTrailingReadInfluence(path, target, trimmed))
+                ? isAtOrBelow(target, path) &&
+                  (writer.kind === 'derived' ||
+                    writer.rawTargets.has(target) ||
+                    replacements.has(target) ||
+                    (target !== path && writer.typeTargets.has(target)))
                 : isAtOrBelow(target, path) ||
                   isAtOrBelow(path, target) ||
                   hasTrailingReadInfluence(path, target, trimmed)),

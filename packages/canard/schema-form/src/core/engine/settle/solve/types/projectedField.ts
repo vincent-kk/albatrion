@@ -5,7 +5,6 @@ import type {
   SchemaTypeName,
 } from '../../../blueprint';
 import type { ModelValue } from '../../types/modelData';
-import type { SolveInput } from '../../types/solve';
 import type { HandlerContext } from '../../types/solvedState';
 import type { SourceTransition } from '../../types/sourceCandidate';
 import type { FieldSource } from '../../types/sourceState';
@@ -78,10 +77,8 @@ export interface ProjectedField {
   readonly held: ModelValue;
   /** Admitted input before interpretation and composition. */
   readonly raw: ModelValue;
-  /** Store owned by a working candidate when it differs from the installed store. */
-  readonly sourceStore?: SolveInput['sources'];
-  /** Whether an exact type read assembles the installed object's own declared properties. */
-  readonly readsInstalledObject: boolean;
+  /** Whether the field reads a deciding formula or inherits one from its parent. */
+  readonly isSuppliedByFormula: boolean;
   /** Whether the address declares named and positioned children, so its source is read through the selected layout. */
   readonly hasSplitLayout: boolean;
   /** Interpreted value before applying the field's projection options. */
