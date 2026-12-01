@@ -10,8 +10,10 @@ import type { Result, Schema } from '../../../__tests__/step-reference/types';
 import type { SettlementOutcome } from '../../types/operation';
 import type { SettlementState } from '../../types/settlementState';
 import { readInstalledSource } from '../../utils/sources/readInstalledSource';
+import { compareEffectiveSchema } from './compareEffectiveSchema';
 import { compareItemFoldSources } from './compareItemFoldSources';
 import { compareOperationReports } from './compareOperationReports';
+import { compareSelectedSettings } from './compareSelectedSettings';
 import { indexReferenceDeclarations } from './indexReferenceDeclarations';
 
 /**
@@ -58,9 +60,17 @@ export function compareSettlementReading(
   const itemFolds = compareItemFoldSources(state, referenceFields);
   for (const [path, reading] of live) {
     const field = fields.get(path);
-    expect(field?.types, path).toEqual(reading.types);
-    expect(field?.output, path).toEqual(reading.output);
-    expect(field?.value, path + ' local reading').toEqual(reading.value);
+    if (!field) throw Error('No live engine field at ' + path);
+    expect(field.types, path).toEqual(reading.types);
+    expect(field.output, path).toEqual(reading.output);
+    expect(field.value, path + ' local reading').toEqual(reading.value);
+    expect(field.hasTypeConflict, path + ' type conflict').toEqual(
+      reading.hasTypeConflict,
+    );
+    compareSelectedSettings(field, reading, reference.state);
+    const schema = reference.state.committedCallbacks?.schemas.get(path);
+    if (schema && reference.state.committed.get(path) === reading)
+      compareEffectiveSchema(field.context.jsonSchema, schema.jsonSchema, path);
     const source =
       field?.slot === undefined ? undefined : state.sources.get(field.slot);
     const template = source && state.blueprint.nodes[source.template];
@@ -107,6 +117,11 @@ export function compareSettlementReading(
         inputs: key.inputs,
       },
     );
+    const selectedFormula = key && declarations.get(key.declaration);
+    if (selectedFormula !== undefined)
+      expect(field.settings?.derived, path + ' selected formula').toBe(
+        selectedFormula,
+      );
   }
   const inactive = new Map(
     [...state.sources.values()]
