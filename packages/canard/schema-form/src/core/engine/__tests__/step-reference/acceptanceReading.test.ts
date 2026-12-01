@@ -77,6 +77,17 @@ it('reads null only at fields that allow it', () => {
   expect(result.readings.get('')?.output).toEqual({ nullable: null });
 });
 
+it('infers object acceptance for a field with declared properties', () => {
+  const result = play(
+    { properties: { box: { properties: { n: { default: 3 } } } } },
+    { box: null },
+  );
+
+  expect(result.readings.get('/box')?.types).toEqual(['object']);
+  expect(result.readings.get('/box/n')?.isLive).toBe(true);
+  expect(result.readings.get('')?.output).toEqual({ box: { n: 3 } });
+});
+
 it('reads NaN as absent at a number field', () => {
   const result = play({ properties: { n: { type: 'number' } } }, { n: NaN });
 
