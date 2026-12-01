@@ -36,6 +36,8 @@ derived·injectTo·unsetValue·resetInteraction·fields·unsetOnInactive·inacti
 
 ### BLUEPRINT-040 — 정적 형 정체성과 유효 목록을 구별합니다
 
+하나의 주소로 합쳐지는 여러 배치의 선택을 받으면 선택된 선언의 타입 기여에서 교집합을 시작합니다. 첫 배치에서 추론한 정적 종류는 다른 배치가 명시한 타입의 제약이 되지 않습니다. 충돌의 게시용 정적 종류는 읽기를 소유하는 유도가 공급합니다.
+
 schemaType·isNullable은 정적 정체성이며, 유효 schema.type은 그 정적 허용 집합에 선택된 type을 교차한 결과를 직렬화합니다. 추론한 형도 유효 type에 나타납니다. 좁혀지지 않으면 정적 scalar 또는 배열 참조를 재사용하고, 좁혀진 비어 있지 않은 목록은 동결 배열입니다. number에서 integer로 좁혀진 경우도 ['integer']입니다. null만 남으면 type은 null입니다. 형 교집합이 비면 enum 공집합으로 위장하지 않고 hasTypeConflict를 반환하며 정적 type·isNullable을 보존하여 실행 소유자가 충돌을 처리하게 합니다.
 
 ### BLUEPRINT-021 — 메모는 검사 정책을 분리합니다
