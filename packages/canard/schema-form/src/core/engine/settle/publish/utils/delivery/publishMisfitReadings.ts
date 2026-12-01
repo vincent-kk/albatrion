@@ -26,7 +26,7 @@ import { isDefaultFill } from '../warnings/isDefaultFill';
  * Publish current misfit readings while retaining any warnings on the open chain
  * and the records that earlier members of the open batch lit.
  * @param context - Public records affected by the completed member.
- * @param readings - Published reading of each live record, the source of its effective types.
+ * @param readings - Effective kinds and rejection flag of each live record.
  * @param writtenPaths - Source addresses applied by this member's committed writes.
  * @param automaticWrites - Addresses the member's reactions wrote with the writing reaction; a default's names a `fill`.
  */

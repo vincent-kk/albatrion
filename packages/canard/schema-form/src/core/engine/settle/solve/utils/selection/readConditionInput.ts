@@ -9,7 +9,7 @@ import { findProjectedField } from '../projection/findProjectedField';
  * @param root - Current complete provisional projection
  * @param occurrence - Condition whose raw target is local to this binding
  * @param pointer - One bound read of the condition
- * @returns The published value, or the admitted raw value at its exact type target
+ * @returns Published output, or the exact type target's own source while it is live
  */
 export const readConditionInput = (
   root: ProjectedField,
@@ -23,6 +23,7 @@ export const readConditionInput = (
   const { source } = field;
   if (source.rawContainer === 'object') return source.object;
   if (source.rawContainer !== 'array' || !source.array) return source.value;
+  // Templated items have their own source slots; the array owns only its raw extras.
   const extras: ModelValue[] = [];
   for (const { index, value } of source.array.rawExtras) extras[index] = value;
   return extras;

@@ -2,7 +2,12 @@ import { isArray } from '@winglet/common-utils/filter';
 
 import type { SchemaTypeName } from '../../../blueprint';
 
-/** Test membership in one selected JSON kind without coercing the input. */
+/**
+ * Test membership without coercing the input.
+ * @param value - Source or scalar conversion to check
+ * @param kind - One selected JSON kind
+ * @returns Whether the input belongs to that kind, with finite numbers also admitted as integers
+ */
 export const isMember = (
   value: unknown,
   kind: SchemaTypeName,

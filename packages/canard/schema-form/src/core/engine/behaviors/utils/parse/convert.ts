@@ -1,7 +1,12 @@
 import type { SchemaTypeName } from '../../../blueprint';
 import { parseNumber } from './utils/number/parseNumber';
 
-/** Convert only the permitted scalar representations and preserve failures. */
+/**
+ * Attempt one permitted scalar conversion.
+ * @param value - Source before any conversion
+ * @param kind - Target JSON kind
+ * @returns The converted scalar, or the source if the table admits no conversion
+ */
 export const convert = <Value>(
   value: Value,
   kind: SchemaTypeName,
