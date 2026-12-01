@@ -15,7 +15,7 @@ import { getDispatchChild } from './fixtures/getDispatchChild';
 
 // filid:contract input-relay-cleanup
 describe('relay cleanup across immediate commits and failed flushes', () => {
-  it('consumes at an immediate reset before the same batch marks its later write', () => {
+  it('keeps the relayed input mounted when a write after a subtree reset matches its emission', () => {
     const { root, runtime } = createDispatchTree({ type: 'string' });
     dispatchMount(root, 'base');
     dispatchSetValue(root, 'edited');
@@ -30,7 +30,7 @@ describe('relay cleanup across immediate commits and failed flushes', () => {
     });
     expect(root.__value__).toBe('x');
     expect(readFieldNodeRevision(root, FieldNodeEventType.RequestRefresh)).toBe(
-      afterReset + 1,
+      afterReset,
     );
     expect(runtime.inputRelays).toBeUndefined();
   });

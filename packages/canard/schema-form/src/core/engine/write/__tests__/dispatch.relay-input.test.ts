@@ -197,7 +197,7 @@ describe('binding input relay', () => {
     expect(readFieldNodeRevision(root, REFRESH)).toBe(before + 1);
   });
 
-  it('Refreshes a moved input written after an engine insertion in the same batch', () => {
+  it('keeps a moved input mounted when its final source matches its emission', () => {
     const { root, runtime } = createDispatchTree({
       type: 'array',
       items: { type: 'string' },
@@ -217,7 +217,7 @@ describe('binding input relay', () => {
       });
     });
     expect(root.__value__).toEqual(['inserted', 'x']);
-    expect(readFieldNodeRevision(input, REFRESH)).toBe(before + 1);
+    expect(readFieldNodeRevision(input, REFRESH)).toBe(before);
     expect(runtime.inputRelays).toBeUndefined();
   });
 
