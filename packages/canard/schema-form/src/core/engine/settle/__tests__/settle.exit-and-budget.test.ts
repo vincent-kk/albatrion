@@ -1,4 +1,3 @@
-import { writeSettlementFixture as writeFieldNode } from '../../__tests__/fixtures/writeSettlementFixture';
 import { describe, expect, it, vi } from 'vitest';
 
 import {
@@ -7,6 +6,7 @@ import {
 } from '@/schema-form/core/engine/types/value';
 
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
+import { writeSettlementFixture as writeFieldNode } from '../../__tests__/fixtures/writeSettlementFixture';
 import { step } from '../../__tests__/step-reference/step';
 import {
   settleFieldNodeMount as loadFieldNodeAtMount,
@@ -327,7 +327,10 @@ describe('settle exits and budgets', () => {
     expect(root.__outputValue__).toEqual(second.readings.get('')?.output);
     expect(root.runtime.diagnostics.status).toBe('stable');
     resetFieldNodeForm(root, { a: 'x' }, WriteOption.Overwrite);
-    const reset = step(schema, second.state, { kind: 'load', value: { a: 'x' } });
+    const reset = step(schema, second.state, {
+      kind: 'load',
+      value: { a: 'x' },
+    });
     expect(root.__outputValue__).toEqual(reset.readings.get('')?.output);
     expect(root.runtime.diagnostics.status).toBe('stable');
   });

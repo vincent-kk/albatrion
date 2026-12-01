@@ -19,8 +19,16 @@ import {
 const refresh = FieldNodeEventType.RequestRefresh;
 
 it.each([
-  ['number items', { type: 'array', items: { type: 'number' } }, [1, undefined]],
-  ['string items', { type: 'array', items: { type: 'string' } }, ['a', undefined]],
+  [
+    'number items',
+    { type: 'array', items: { type: 'number' } },
+    [1, undefined],
+  ],
+  [
+    'string items',
+    { type: 'array', items: { type: 'string' } },
+    ['a', undefined],
+  ],
   [
     'explicit null beside an undefined item',
     { type: 'array', items: { type: 'number' } },
@@ -74,6 +82,30 @@ it('refreshes a whole-array editor when a caller replaces text with an empty ite
     dispatchSetValue(root.children![1], null);
     const cleared = step(schema, written.state, { path: '/1', value: null });
     expect(root.__outputValue__).toEqual(cleared.readings.get('')?.output);
+  });
+  expect(readFieldNodeRevision(root, refresh)).toBe(revision + 1);
+});
+
+it('refreshes an editor when its whole-array emission is overwritten', () => {
+  const schema = { type: 'array', items: { type: 'number' } } as const;
+  const { root } = createDispatchTree(schema);
+  const value = [1, undefined];
+  dispatchMount(root, value);
+  const loaded = step(schema, undefined, { kind: 'load', value });
+  expect(root.__outputValue__).toEqual(loaded.readings.get('')?.output);
+
+  const revision = readFieldNodeRevision(root, refresh);
+  dispatchBatch(root, () => {
+    dispatchWriteInput(root, value);
+    const emitted = step(schema, loaded.state, { path: '', value });
+    expect(root.__outputValue__).toEqual(emitted.readings.get('')?.output);
+    const replacement = [2, undefined];
+    dispatchSetValue(root, replacement);
+    const overwritten = step(schema, emitted.state, {
+      path: '',
+      value: replacement,
+    });
+    expect(root.__outputValue__).toEqual(overwritten.readings.get('')?.output);
   });
   expect(readFieldNodeRevision(root, refresh)).toBe(revision + 1);
 });

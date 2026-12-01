@@ -39,7 +39,10 @@ it('marks a held number when a later member narrows its union to text', () => {
   expect(root.runtime.misfitPaths.has('/a')).toBe(false);
 
   dispatchSetValue(root.__childrenByName__!.enabled, true);
-  const narrowed = step(schema, loaded.state, { path: '/enabled', value: true });
+  const narrowed = step(schema, loaded.state, {
+    path: '/enabled',
+    value: true,
+  });
   expect(root.__outputValue__).toEqual(narrowed.readings.get('')?.output);
   expect(root.__childrenByName__!.a.source).toBe(0);
   expect(root.runtime.misfitPaths.has('/a')).toBe(true);

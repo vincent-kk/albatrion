@@ -179,9 +179,14 @@ describe('union.entry-two-step', () => {
           ).not.toThrow();
       },
       assert: (expected) => {
-        const reference = step(schema, undefined, { path: '', value: { a: 0 } });
+        const reference = step(schema, undefined, {
+          path: '',
+          value: { a: 0 },
+        });
         expect(root.__outputValue__).toEqual(expected.outputValue);
-        expect(root.__outputValue__).toEqual(reference.readings.get('')?.output);
+        expect(root.__outputValue__).toEqual(
+          reference.readings.get('')?.output,
+        );
         expect(root.__childrenByName__?.a?.source).toBe(0);
         expect(root.runtime.misfitPaths.has('/a')).toBe(false);
         expect(root.runtime.diagnostics).toMatchObject({ status: 'stable' });

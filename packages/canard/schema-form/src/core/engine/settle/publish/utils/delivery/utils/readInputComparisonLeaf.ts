@@ -3,7 +3,7 @@ import type { PublishedReadings } from '../../../../types/solvedState';
 import type { FieldSource } from '../../../../types/sourceState';
 
 /** Private comparison token for a position that may be emitted as null or undefined. */
-export const EMPTY_ITEM_COMPARISON = Object.freeze({});
+export const EMPTY_ITEM_COMPARISON = Object.freeze({ emptyItem: true });
 
 /**
  * Read the installed scalar as it appears to a mounted input.
