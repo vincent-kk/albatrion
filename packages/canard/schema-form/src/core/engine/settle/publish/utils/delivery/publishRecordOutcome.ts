@@ -6,7 +6,7 @@ import {
   recordInputEmission,
   shallowPatch,
 } from '../../../../record';
-import type { FieldNodeRecord } from '../../../../record';
+import type { FieldNodeInputLifetime, FieldNodeRecord } from '../../../../record';
 import { FieldNodeState } from '../../../../types/state';
 import { FieldNodeWriteKind } from '../../../../types/value';
 import type { SettlementInput, SettlementOutcome } from '../../../types/operation';
@@ -34,6 +34,7 @@ import { throwUnclaimedOperationFailures } from './throwUnclaimedOperationFailur
  * @param kind - Caller transport for event provenance.
  * @param input - Operation whose channel determines publication metadata.
  * @param previousSnapshot - Aligned load snapshot committed before this operation.
+ * @param lifetime - Mounted input associated with an input-origin write
  */
 export function publishRecordOutcome<Self extends FieldNodeRecord<Self>>(
   node: Self,
@@ -44,17 +45,23 @@ export function publishRecordOutcome<Self extends FieldNodeRecord<Self>>(
   kind: FieldNodeWriteKind,
   input: SettlementInput,
   previousSnapshot: unknown,
+  lifetime?: FieldNodeInputLifetime,
 ): void {
   const runtime = node.rootNode.runtime;
   const effects = outcome.memberEffects;
   if (kind === FieldNodeWriteKind.Input && effects?.emission)
-    recordInputEmission(node, effects.emission.value);
+    recordInputEmission(node, effects.emission.value, lifetime);
+  const screen = effects && { previous, published: outcome.published, effects };
   if (outcome.published === previous && !outcome.reports.length) {
+    const observesInput =
+      screen &&
+      (screen.effects.addressedWrites?.size || screen.effects.previousSources?.size) &&
+      (runtime.batchDepth || runtime.heldInputEmissions?.size || runtime.inputEmissions?.length);
     if (
-      runtime.diagnostics.status === 'degraded' &&
-      !runtime.pendingPublication
+      observesInput ||
+      (runtime.diagnostics.status === 'degraded' && !runtime.pendingPublication)
     )
-      stagePublication(createRecordDelivery(node, kind));
+      stagePublication(createRecordDelivery(node, kind), observesInput ? screen : undefined);
     else if (!runtime.batchDepth) publishSettlementEvents(node.rootNode);
     return;
   }
@@ -113,6 +120,11 @@ export function publishRecordOutcome<Self extends FieldNodeRecord<Self>>(
     outcome.automaticWrites,
   );
   reportActiveGatedBranches(delivery, readings);
-  stagePublication(delivery);
+  stagePublication(
+    delivery,
+    runtime.batchDepth || runtime.heldInputEmissions?.size || runtime.inputEmissions?.length
+      ? screen
+      : undefined,
+  );
   throwUnclaimedOperationFailures(delivery);
 }

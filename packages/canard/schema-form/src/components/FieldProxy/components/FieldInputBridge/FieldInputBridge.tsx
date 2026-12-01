@@ -9,6 +9,7 @@ import type { Nullable, Optional } from '@aileron/declare';
 import { DISPLAY_CONTENT, NONE_ROLE } from '@/schema-form/constants/style';
 import { FieldNodeState } from '@/schema-form/core';
 import {
+  type FieldNodeInputLifetime,
   SetValueOption,
   finishFieldNodeInput,
   readFieldNodeInteractionEpoch,
@@ -135,9 +136,9 @@ export const FieldInputBridge = memo(
       attachedFilesMap,
     );
     // Each committed container and input selection owns its callback lifetime.
-    const selection = useMemorize(
+    const selection = useMemorize<FieldNodeInputLifetime>(
       () => ({ active: false }),
-      [FieldInput, position.epoch, controlled === true],
+      [FieldInput, position.epoch, controlled === true, generation],
     );
     const accepts = useCallback(
       () =>
@@ -170,10 +171,17 @@ export const FieldInputBridge = memo(
         )
           return;
         const onChange = onChangeRef.current || overrideOnChangeRef?.current;
-        if (!onChange) writeFieldNodeInput(node, value, option);
-        else relayFieldNodeInput(node, value, option, onChange);
+        if (!onChange) writeFieldNodeInput(node, value, option, selection);
+        else relayFieldNodeInput(node, value, option, onChange, selection);
       },
-      [accepts, committedLockRef, node, onChangeRef, overrideOnChangeRef],
+      [
+        accepts,
+        committedLockRef,
+        node,
+        onChangeRef,
+        overrideOnChangeRef,
+        selection,
+      ],
     );
     const handleFileAttach = useCallback(
       (files: Optional<File | File[]>) => {

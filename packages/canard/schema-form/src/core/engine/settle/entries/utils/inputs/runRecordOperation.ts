@@ -1,8 +1,14 @@
-import type { FieldNodeRecord } from '../../../../record';
+import type {
+  FieldNodeInputLifetime,
+  FieldNodeRecord,
+} from '../../../../record';
 import { FieldNodeWriteKind } from '../../../../types/value';
 import { operation } from '../../../operation';
 import { publishRecordOutcome } from '../../../publish';
-import type { SettlementInput, SettlementOutcome } from '../../../types/operation';
+import type {
+  SettlementInput,
+  SettlementOutcome,
+} from '../../../types/operation';
 import { copyCallerInput } from '../../../utils/writes/copyCallerInput';
 import { attachRecordSettlement } from '../state/attachRecordSettlement';
 import { readOperationServices } from '../state/readOperationServices';
@@ -12,12 +18,14 @@ import { readOperationServices } from '../state/readOperationServices';
  * @param node - Live caller target holding the mounted root
  * @param input - Value or shape request, or a load carrying raw caller data
  * @param kind - Caller origin carried by delivery
+ * @param lifetime - Mounted input associated with an input-origin write
  * @returns Synchronous outcome before the edge drains its chain
  */
 export function runRecordOperation<Self extends FieldNodeRecord<Self>>(
   node: Self,
   input: SettlementInput,
   kind: FieldNodeWriteKind,
+  lifetime?: FieldNodeInputLifetime,
 ): SettlementOutcome {
   const root = node.rootNode;
   const normalized =
@@ -50,6 +58,7 @@ export function runRecordOperation<Self extends FieldNodeRecord<Self>>(
       kind,
       normalized,
       previousSnapshot,
+      lifetime,
     );
   return outcome;
 }

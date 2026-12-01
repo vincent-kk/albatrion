@@ -34,7 +34,7 @@ import { collectGlobalStateDeltas } from './collectGlobalStateDeltas';
  * queue one event per changed fact, and advance the per-bit revision ledgers.
  * Each fact is decided in its own file under `utils/events/`.
  * @param context - Final settlement observations and write origin
- * @param emittingInputs - Screen comparison for each surviving input that emitted
+ * @param emittingInputs - Screen comparison for surviving fields with current or held input emissions
  * @returns Nothing; records hold committed baselines and pending deliveries
  */
 export const queuePublishedChanges = <Self extends FieldNodeRecord<Self>>(

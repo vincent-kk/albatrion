@@ -80,7 +80,12 @@ export type {
   Validator,
   ValidateFunction,
 } from './validation';
-export type { Behavior, FieldNodeRecord, FieldNodeRuntime } from './record';
+export type {
+  Behavior,
+  FieldNodeInputLifetime,
+  FieldNodeRecord,
+  FieldNodeRuntime,
+} from './record';
 export type { NodeStateFlags } from './types/state';
 export type { NodeStrategy } from './types/strategy';
 export type { AuthoredSchema } from './types/jsonSchema';

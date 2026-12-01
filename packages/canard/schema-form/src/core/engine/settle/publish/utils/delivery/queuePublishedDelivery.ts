@@ -9,5 +9,5 @@ import { queuePublishedChanges } from './queuePublishedChanges';
 export const queuePublishedDelivery = <Self extends FieldNodeRecord<Self>>(
   context: Publication<Self>,
 ): void => {
-  queuePublishedChanges(context, compareDeliveryEmissions(context.root));
+  queuePublishedChanges(context, compareDeliveryEmissions(context));
 };

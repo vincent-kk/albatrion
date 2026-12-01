@@ -1,45 +1,40 @@
-import type { FieldNodeRecord } from '../../../../record';
-import type { InstanceId } from '../../../types/address';
-import type { SettlementState } from '../../../types/settlementState';
-import type { PublishedReadings } from '../../../types/solvedState';
+import type { Blueprint } from '../../../../blueprint';
+import type { ModelValue } from '../../../types/modelData';
+import type {
+  FieldReading,
+  PublishedReadings,
+} from '../../../types/solvedState';
+import type { FieldSource } from '../../../types/sourceState';
 import { readInstalledSource } from '../../../utils/sources/readInstalledSource';
 
 /**
- * Read what a live field stores, the value its own input's emission is compared with. The stored source is read,
- * not the reading: text typed into a number field is stored as typed and read as a number.
- * @param state - Committed sources of the member being published
- * @param published - Final readings of the member
- * @param instances - Bindings of public records to their lifetimes, already updated for the member
- * @param node - Record whose stored source is read
- * @returns `{ value }` with the stored source, a split layout's child slots assembled and a virtual group's members
- * read in its `fields` order; `undefined` when the record has no live lifetime in `published`
+ * Read one field's raw source at a completed member, including a virtual tuple.
+ * @param blueprint - Analysis providing stored layouts and virtual membership.
+ * @param sources - Installed slot bindings at this member endpoint.
+ * @param published - Live fields at the same endpoint.
+ * @param field - Reading of the field at that endpoint.
+ * @returns Source before interpretation, with split layouts assembled.
  */
-export function readStoredSource<Self extends FieldNodeRecord<Self>>(
-  state: SettlementState,
+export function readStoredSource(
+  blueprint: Blueprint,
+  sources: ReadonlyMap<string, FieldSource>,
   published: PublishedReadings,
-  instances: WeakMap<object, InstanceId>,
-  node: Self,
-): { value: unknown } | undefined {
-  const instance = instances.get(node);
-  const field =
-    instance === undefined ? undefined : published.fields.get(instance);
-  const template = field && state.blueprint.nodes[field.template];
-  if (!field || !template) return undefined;
-  if (template.kind === 'virtual')
-    return {
-      value: (template.fields ?? []).map((name) => {
-        const member = node.__childrenByName__?.[name];
-        return member &&
-          readStoredSource(state, published, instances, member)?.value;
-      }),
-    };
-  const source =
-    field.slot === undefined ? undefined : state.sources.get(field.slot);
-  const owner = source && state.blueprint.nodes[source.template];
-  return {
-    value:
-      source && owner
-        ? readInstalledSource(state.sources, owner, source)
-        : undefined,
-  };
+  field: FieldReading,
+): ModelValue {
+  const template = blueprint.nodes[field.template];
+  if (template.kind === 'virtual') {
+    const members = new Map<string | number | undefined, FieldReading>();
+    for (const candidate of published.fields.values())
+      if (candidate.parent === field.parent)
+        members.set(candidate.path.at(-1), candidate);
+    return (template.fields ?? []).map((name) => {
+      const member = members.get(name);
+      return member && readStoredSource(blueprint, sources, published, member);
+    });
+  }
+  const source = field.slot === undefined ? undefined : sources.get(field.slot);
+  const owner = source && blueprint.nodes[source.template];
+  return source && owner
+    ? readInstalledSource(sources, owner, source)
+    : undefined;
 }

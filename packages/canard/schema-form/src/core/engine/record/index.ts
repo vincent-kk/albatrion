@@ -7,6 +7,8 @@ export type {
 } from './types/behavior';
 export type {
   FieldNodeRuntime,
+  FieldNodeInputEmission,
+  FieldNodeInputLifetime,
   SettlementFailureCause,
   MisfitRecord,
 } from './types/runtime';

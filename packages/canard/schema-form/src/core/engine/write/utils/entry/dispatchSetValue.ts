@@ -1,9 +1,6 @@
 import { FormErrorCode, SchemaFormError } from '../../../../../errors';
-import type { FieldNodeRecord } from '../../../record';
-import {
-  isMergeWrite,
-  settleFieldNodeValue,
-} from '../../../settle';
+import type { FieldNodeInputLifetime, FieldNodeRecord } from '../../../record';
+import { isMergeWrite, settleFieldNodeValue } from '../../../settle';
 import { FieldNodeWriteKind, WriteOption } from '../../../types/value';
 import { captureChainError } from '../chain/captureChainError';
 import { enterFieldNodeChain } from '../chain/enterFieldNodeChain';
@@ -16,6 +13,7 @@ import { resolveHeldWriteNode } from '../report/resolveHeldWriteNode';
  * @param input - Value or updater evaluated at its call site
  * @param option - Replacement, merge, and automatic-write flags
  * @param source - Binding-only origin carried independently of public flags
+ * @param lifetime - Mounted input associated with an input-origin write
  * @returns Nothing; outer entry owns notification and failures
  */
 export const dispatchSetValue = <Self extends FieldNodeRecord<Self>>(
@@ -23,6 +21,7 @@ export const dispatchSetValue = <Self extends FieldNodeRecord<Self>>(
   input: unknown,
   option: WriteOption = WriteOption.Overwrite,
   source?: FieldNodeWriteKind.Input,
+  lifetime?: FieldNodeInputLifetime,
 ): void => {
   if (node.rootNode.runtime.refuseSettlementCallbackWrite?.(node.path)) return;
   const current = resolveHeldWriteNode(node);
@@ -48,6 +47,7 @@ export const dispatchSetValue = <Self extends FieldNodeRecord<Self>>(
         (isMergeWrite(option)
           ? FieldNodeWriteKind.CallerPartial
           : FieldNodeWriteKind.CallerReplace),
+      lifetime,
     );
   } catch (error) {
     if (current.rootNode.runtime.batchDepth) throw error;

@@ -1,4 +1,7 @@
-import type { FieldNodeRecord } from '../../../../record';
+import type {
+  FieldNodeInputLifetime,
+  FieldNodeRecord,
+} from '../../../../record';
 import type { FieldNodeWriteKind, WriteOption } from '../../../../types/value';
 import type { SettlementInput } from '../../../types/operation';
 import { callerWrite } from '../../../utils/writes/callerWrite';
@@ -16,6 +19,7 @@ const RETIRED_UPDATER = Symbol('retired updater');
  * @param input - Caller value or updater supplied at the entry
  * @param option - Write mode and automatic-write options
  * @param kind - Original transport used by delivery
+ * @param lifetime - Mounted input associated with an input-origin write
  * @returns Nothing. A result from a root retired during the updater is silently discarded.
  */
 export function settleFieldNodeValue<Self extends FieldNodeRecord<Self>>(
@@ -23,6 +27,7 @@ export function settleFieldNodeValue<Self extends FieldNodeRecord<Self>>(
   input: unknown,
   option: WriteOption,
   kind: FieldNodeWriteKind,
+  lifetime?: FieldNodeInputLifetime,
 ): void {
   const root = node.rootNode;
   const target = readHeldWriteTarget(node);
@@ -57,7 +62,7 @@ export function settleFieldNodeValue<Self extends FieldNodeRecord<Self>>(
           ),
         };
   try {
-    runRecordOperation(node, normalized, kind);
+    runRecordOperation(node, normalized, kind, lifetime);
   } catch (error) {
     if (error !== RETIRED_UPDATER) throw error;
   }

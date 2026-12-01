@@ -1,3 +1,5 @@
+export type { FieldNodeInputLifetime } from './engine';
+
 export {
   applyFieldNodeFormErrors,
   batchFieldNodeLoad,

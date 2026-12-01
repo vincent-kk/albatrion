@@ -69,6 +69,7 @@ export type FieldNodeRuntimeSeed = PartialBy<
     | 'resolveSettlementWriteNode'
     | 'chainRoot'
     | 'inputEmissions'
+    | 'heldInputEmissions'
     | 'formExternalErrorGroups'
     | 'visitBatchEntry'
     | 'validationTargets'
@@ -158,6 +159,7 @@ export function fieldNodeFactory(
     committedDeclarationIds: runtimeSeed.committedDeclarationIds,
     isRevisionObserved: runtimeSeed.isRevisionObserved,
     inputEmissions: undefined,
+    heldInputEmissions: undefined,
     pendingPublication: undefined,
     misfitPaths: runtimeSeed.misfitPaths ?? new PathKeyedSet(),
     globalStateCounts: new Map(),

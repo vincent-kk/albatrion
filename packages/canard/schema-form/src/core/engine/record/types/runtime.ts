@@ -1,4 +1,3 @@
-import type { Publication } from './publication';
 import type { Dictionary, Fn } from '@aileron/declare';
 
 import type {
@@ -14,6 +13,7 @@ import type { PathKeyedMap } from '../../utils/pathIndex/PathKeyedMap';
 import type { PathKeyedSet } from '../../utils/pathIndex/PathKeyedSet';
 import type { ValidationCadence } from '../../validationScheduling';
 import type { FieldNodeFactory } from './behavior';
+import type { Publication } from './publication';
 import type { FieldNodeDelivery, FieldNodeRecord } from './record';
 
 /** Tree-local reverse watch paths used by commit delivery marking. */
@@ -78,12 +78,22 @@ export interface MisfitRecord {
   readonly source: MisfitSource;
 }
 
+/** Mounted binding ticket used by publication to release a held screen emission. */
+export interface FieldNodeInputLifetime {
+  /** Whether the input can still send an emission. */
+  active: boolean;
+  /** Release screen knowledge when the binding leaves its committed selection. */
+  releaseHeldEmission?: () => void;
+}
+
 /** Input emission held by the open delivery, in caller entry order. */
-interface FieldNodeInputEmission<Self> {
+export interface FieldNodeInputEmission<Self> {
   /** Public record through which the input emitted. */
   node: Self;
   /** Applied source or copied relay payload. */
   value: unknown;
+  /** Mounted input binding, when the emitter came from a renderer. */
+  lifetime?: FieldNodeInputLifetime;
 }
 
 /** Minimal per-tree slots consumed by the first settlement engine. */
@@ -177,6 +187,11 @@ export interface FieldNodeRuntime<Self> extends FieldNodeRootRuntimeState {
   batchDepth?: number;
   /** Ordered input emissions, cleared when the outer delivery closes. */
   inputEmissions?: FieldNodeInputEmission<Self>[];
+  /** Unapplied emissions retained by publication alone, indexed by the mounted binding or the headless record. */
+  heldInputEmissions?: Map<
+    FieldNodeInputLifetime | Self,
+    FieldNodeInputEmission<Self>
+  >;
   /** First captured public readings and accumulated changes in an open batch. */
   pendingPublication?: Publication<Self>;
   /** Number of active nested `visitSubtree` walks on this tree. */
