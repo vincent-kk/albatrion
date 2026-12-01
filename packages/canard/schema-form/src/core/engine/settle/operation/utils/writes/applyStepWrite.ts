@@ -8,20 +8,21 @@ import type { ModelValue } from '../../../types/modelData';
 import type { LineageCounts } from '../../../types/solve';
 import type { Write, WriteTarget } from '../../../types/write';
 import type { WriteStep } from '../../../types/writeStep';
+import { fillProtectedValue } from '../../../utils/loadProtection/fillProtectedValue';
+import { isLoadScope } from '../../../utils/loadProtection/isLoadScope';
+import { readProtectedValue } from '../../../utils/loadProtection/readProtectedValue';
+import { isModelValue } from '../../../utils/readings/isModelValue';
+import { isWithinPath } from '../../../utils/readings/isWithinPath';
+import { readPathValue } from '../../../utils/readings/readPathValue';
+import { sameModelValue as equalWorkingValue } from '../../../utils/readings/sameModelValue';
+import { installRawSource } from '../../../utils/sources/installRawSource';
+import { markItemInput } from '../../../utils/sources/markItemInput';
 import { boundSuppliedInput } from '../budget/boundSuppliedInput';
 import { collectSuppliedPaths } from '../budget/collectSuppliedPaths';
 import { ensureWriteAncestors } from './ensureWriteAncestors';
-import { sameModelValue as equalWorkingValue } from '../../../utils/readings/sameModelValue';
-import { fillProtectedValue } from '../../../utils/loadProtection/fillProtectedValue';
-import { installRawSource } from '../../../utils/sources/installRawSource';
-import { isLoadScope } from '../../../utils/loadProtection/isLoadScope';
-import { isModelValue } from '../../../utils/readings/isModelValue';
-import { isWithinPath } from '../../../utils/readings/isWithinPath';
-import { markItemInput } from '../../../utils/sources/markItemInput';
 import { mergeWorkingValue } from './mergeWorkingValue';
-import { readPathValue } from '../../../utils/readings/readPathValue';
-import { readProtectedValue } from '../../../utils/loadProtection/readProtectedValue';
 import { readWorkingValue } from './readWorkingValue';
+import { recordAddressedWrite } from './recordAddressedWrite';
 import { recordItemFoldWrite } from './recordItemFoldWrite';
 import { resolveWritePath } from './resolveWritePath';
 
@@ -91,17 +92,19 @@ export function applyStepWrite(
   const working =
     write.mode === 'merge' ? mergeWorkingValue(previous, proposed) : proposed;
   if (
-    !forceLoad &&
-    !bounded?.refusedPath &&
-    equalWorkingValue(previous, working)
-  )
-    return true;
-  if (
     step.load &&
     !forceLoad &&
     chain
       .slice(0, -1)
       .some(({ source }) => readProtectedValue(step.load, source.path) === null)
+  )
+    return true;
+  if (step.addressedWrites)
+    recordAddressedWrite(step.addressedWrites, path, proposed, write.mode);
+  if (
+    !forceLoad &&
+    !bounded?.refusedPath &&
+    equalWorkingValue(previous, working)
   )
     return true;
   for (const ancestor of chain.slice(0, -1))
@@ -118,7 +121,8 @@ export function applyStepWrite(
       baseline: step.baseline,
       mode: write.mode,
       resetsScope: forceLoad,
-      recordItemWrite: (source, node) => recordItemFoldWrite(step, source, node),
+      recordItemWrite: (source, node) =>
+        recordItemFoldWrite(step, source, node),
       recordSourceWrite,
       wasSuppliedInStep: ({ path }) =>
         step.applied.some(({ suppliedPaths }) =>

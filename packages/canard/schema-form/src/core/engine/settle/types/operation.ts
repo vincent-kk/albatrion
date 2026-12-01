@@ -6,6 +6,7 @@ import type { FieldPath, InstanceId, RuleInstance } from './address';
 import type { FormContext, ModelValue } from './modelData';
 import type { BudgetFailure, DeclarationEvaluation } from './settlementFailure';
 import type { PublishedReadings } from './solvedState';
+import type { FieldSource } from './sourceState';
 import type { Write, WriteTarget } from './write';
 
 /** Caller write with its resolved mode and original delivery options. */
@@ -143,6 +144,10 @@ export type SettlementOutcome =
       readonly memberEffects?: {
         /** Applied source addresses belonging to the selected checkpoint. */
         readonly writtenPaths: ReadonlySet<string>;
+        /** Address scopes this member wrote; true includes all descendants. */
+        readonly addressedWrites?: ReadonlyMap<string, boolean>;
+        /** Previous bindings for source slots whose raw data this member could change. */
+        readonly previousSources?: ReadonlyMap<string, FieldSource | undefined>;
         /** Input source captured after the caller write and before the first Solve. */
         readonly emission?: {
           /** Installed source, including retained merge members and explicit absence. */

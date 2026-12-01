@@ -31,6 +31,7 @@ export function applyFiringWrites(
     sources,
     applied: step.applied.slice(),
     itemWrites: new Map(step.itemWrites),
+    addressedWrites: step.addressedWrites && new Map(step.addressedWrites),
   };
   const inherited = lineage ?? new Map();
   let refused: SchemaFormError | undefined;
@@ -62,5 +63,8 @@ export function applyFiringWrites(
   step.applied.push(...staged.applied.slice(step.applied.length));
   for (const [slot, previous] of staged.itemWrites)
     step.itemWrites.set(slot, previous);
+  if (step.addressedWrites && staged.addressedWrites)
+    for (const [path, coversChildren] of staged.addressedWrites)
+      step.addressedWrites.set(path, coversChildren);
   return refused;
 }

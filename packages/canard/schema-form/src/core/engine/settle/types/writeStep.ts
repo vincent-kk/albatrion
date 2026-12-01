@@ -39,6 +39,8 @@ export interface WriteStep {
   readonly load?: LoadProtection;
   /** Edits staged before the current entry, in application order. */
   readonly applied: AppliedWrite[];
+  /** Address scopes explicitly reached by writes, including equal writes. */
+  readonly addressedWrites?: Map<string, boolean>;
   /** Current folds' sources immediately before their first write in this step. */
   readonly itemWrites: Map<string, readonly FieldSource[]>;
 }

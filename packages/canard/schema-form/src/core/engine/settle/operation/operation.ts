@@ -1,6 +1,8 @@
 import { FormErrorCode, SchemaFormError } from '@/schema-form/errors';
 import { joinPointer } from '@/schema-form/helpers/jsonPointer';
+
 import { commit } from '../commit';
+import { closeSettlement } from '../commit';
 import { collectInjects, selectDefault } from '../react';
 import { solve } from '../solve';
 import type { InstanceId } from '../types/address';
@@ -20,33 +22,33 @@ import type { LineageCounts } from '../types/solve';
 import type { SolvedView } from '../types/solvedState';
 import type { FieldSource, LoadProtection } from '../types/sourceState';
 import type { AppliedWrite, WriteStep } from '../types/writeStep';
-import { itemPositionKey } from '../utils/sources/itemPositionKey';
-import { MapKeys } from './utils/budget/MapKeys';
-import { StoreOverlay } from '../utils/sources/StoreOverlay';
-import { applyFiringWrites } from './utils/writes/applyFiringWrites';
-import { applyStepWrite } from './utils/writes/applyStepWrite';
-import { chargeLineage } from './utils/budget/chargeLineage';
-import { closeSettlement } from '../commit';
-import { establishSolve } from './utils/checkpoint/establishSolve';
-import { isAutomaticDisabled } from './utils/inputs/isAutomaticDisabled';
 import { isLoadScope } from '../utils/loadProtection/isLoadScope';
-import { keepDefaultMark } from './utils/checkpoint/keepDefaultMark';
-import { prepareOperation } from './utils/inputs/prepareOperation';
-import { readBudgetParticipants } from './utils/budget/readBudgetParticipants';
-import { readCausalLineage } from './utils/budget/readCausalLineage';
-import { readDetachedOutcome } from './utils/inputs/readDetachedOutcome';
-import { recordLastAutomaticWrite } from './utils/publication/recordLastAutomaticWrite';
+import { SUPPLIED_RECURSIVE_DEPTH } from '../utils/loadProtection/suppliedRecursiveDepth';
+import { sameModelValue } from '../utils/readings/sameModelValue';
+import { StoreOverlay } from '../utils/sources/StoreOverlay';
+import { itemPositionKey } from '../utils/sources/itemPositionKey';
+import { sourceSlot } from '../utils/sources/sourceSlot';
 import { readAnchoredPositions } from './utils/arrays/readAnchoredPositions';
 import { readArrayResult } from './utils/arrays/readArrayResult';
-import { readInputAddress } from './utils/inputs/readInputAddress';
-import { readInputEmission } from './utils/writes/readInputEmission';
+import { MapKeys } from './utils/budget/MapKeys';
+import { chargeLineage } from './utils/budget/chargeLineage';
+import { readBudgetParticipants } from './utils/budget/readBudgetParticipants';
+import { readCausalLineage } from './utils/budget/readCausalLineage';
 import { recordEvaluations } from './utils/budget/recordEvaluations';
 import type { FailedEvaluation } from './utils/budget/recordEvaluations';
 import { runGuardedCallback } from './utils/budget/runGuardedCallback';
-import { sameModelValue } from '../utils/readings/sameModelValue';
-import { sourceSlot } from '../utils/sources/sourceSlot';
+import { establishSolve } from './utils/checkpoint/establishSolve';
+import { keepDefaultMark } from './utils/checkpoint/keepDefaultMark';
+import { isAutomaticDisabled } from './utils/inputs/isAutomaticDisabled';
+import { prepareOperation } from './utils/inputs/prepareOperation';
+import { readDetachedOutcome } from './utils/inputs/readDetachedOutcome';
+import { readInputAddress } from './utils/inputs/readInputAddress';
 import { alignWrittenArraySnapshot } from './utils/load/alignWrittenArraySnapshot';
-import { SUPPLIED_RECURSIVE_DEPTH } from '../utils/loadProtection/suppliedRecursiveDepth';
+import { recordLastAutomaticWrite } from './utils/publication/recordLastAutomaticWrite';
+import { applyFiringWrites } from './utils/writes/applyFiringWrites';
+import { applyStepWrite } from './utils/writes/applyStepWrite';
+import { readInputEmission } from './utils/writes/readInputEmission';
+import { readPreviousSourceBindings } from './utils/writes/readPreviousSourceBindings';
 
 /**
  * Settle one mounted operation and publish its selected checkpoint.
@@ -112,7 +114,11 @@ export function operation(
     const last = path.at(-1);
     const parent =
       parentSlot === undefined ? undefined : callerSources.get(parentSlot);
-    if (typeof last === 'number' && parent && last < (parent.array?.length ?? 0))
+    if (
+      typeof last === 'number' &&
+      parent &&
+      last < (parent.array?.length ?? 0)
+    )
       installedPositions.add(itemPositionKey(parent.slot, last));
   }
   if (input.kind === 'array')
@@ -128,6 +134,13 @@ export function operation(
   let completed = new Set<InstanceId>();
   let writes: AppliedWrite[] = [];
   let itemWrites: WriteStep['itemWrites'] = new Map();
+  const addressedWrites = new Map<string, boolean>();
+  for (const path of prepared.writtenPaths ?? [])
+    addressedWrites.set(path, false);
+  const reactionAddresses = new Map<string, boolean>();
+  let previousSources:
+    | ReturnType<typeof readPreviousSourceBindings>
+    | undefined;
   const caller: WriteStep = {
     blueprint: state.blueprint,
     sources,
@@ -135,6 +148,7 @@ export function operation(
       ? { ...baseline, ...state.diagnostic }
       : baseline,
     applied: writes,
+    addressedWrites,
     itemWrites,
     load,
   };
@@ -164,7 +178,8 @@ export function operation(
   if (
     writes.length === 0 &&
     !prepared.hasCallerSourceEdits &&
-    (input.kind !== 'context' || sameModelValue(input.context, state.context)) &&
+    (input.kind !== 'context' ||
+      sameModelValue(input.context, state.context)) &&
     !prepared.load
   )
     return {
@@ -174,7 +189,7 @@ export function operation(
       reports: [],
       clearedInteractions: [],
       arrayResult: readArrayResult(state, prepared),
-      memberEffects: { writtenPaths, emission },
+      memberEffects: { writtenPaths, addressedWrites, emission },
     };
 
   let first:
@@ -275,6 +290,7 @@ export function operation(
       sources,
       baseline: current,
       applied: writes,
+      addressedWrites: reactionAddresses,
       itemWrites,
       load,
     };
@@ -382,14 +398,15 @@ export function operation(
   const chosen = budget
     ? first
     : current && { sources, memory, completed, view: current, nextInstance };
-  const alignedSnapshot = input.kind === 'write' || input.kind === 'update'
-    ? alignWrittenArraySnapshot(
-        loadSnapshot,
-        state.sources,
-        chosen?.sources ?? callerSources,
-        chosen?.view ?? diagnostic ?? baseline,
-      )
-    : loadSnapshot;
+  const alignedSnapshot =
+    input.kind === 'write' || input.kind === 'update'
+      ? alignWrittenArraySnapshot(
+          loadSnapshot,
+          state.sources,
+          chosen?.sources ?? callerSources,
+          chosen?.view ?? diagnostic ?? baseline,
+        )
+      : loadSnapshot;
   const result = chosen
     ? commit(
         {
@@ -411,27 +428,39 @@ export function operation(
           disableAutomaticWrites: automaticOff,
           unsetOnInactive: services.unsetOnInactive,
         },
-        (changes) =>
+        (changes) => {
+          previousSources = readPreviousSourceBindings(
+            state.sources,
+            chosen.sources,
+            changes,
+          );
           closeSettlement(state, changes, {
             ...chosen,
             context,
             loadSnapshot: alignedSnapshot,
             services,
-          }),
+          });
+        },
       )
     : commit(
         {
           kind: 'firstSolveFailed',
           diagnostic: diagnostic ?? baseline,
         },
-        (changes) =>
+        (changes) => {
+          previousSources = readPreviousSourceBindings(
+            state.sources,
+            callerSources,
+            changes,
+          );
           closeSettlement(state, changes, {
             sources: callerSources,
             nextInstance: startingInstance,
             context,
             loadSnapshot: alignedSnapshot,
             services,
-          }),
+          });
+        },
       );
   recordEvaluations(failures, result.evaluations);
   const reports: Extract<
@@ -460,8 +489,11 @@ export function operation(
         { path: recursivePath },
       ),
     });
-  if (checkpoint === 'final')
+  if (checkpoint === 'final') {
     for (const path of reactionPaths) writtenPaths.add(path);
+    for (const [path, coversChildren] of reactionAddresses)
+      if (!addressedWrites.get(path)) addressedWrites.set(path, coversChildren);
+  }
   return {
     kind: 'settled',
     checkpoint,
@@ -469,7 +501,7 @@ export function operation(
     published: result.published,
     clearedInteractions: result.clearedInteractions,
     arrayResult: readArrayResult(state, prepared),
-    memberEffects: { writtenPaths, emission },
+    memberEffects: { writtenPaths, addressedWrites, previousSources, emission },
     ...(checkpoint === 'final' &&
       automaticWrites.size > 0 && { automaticWrites }),
   };
