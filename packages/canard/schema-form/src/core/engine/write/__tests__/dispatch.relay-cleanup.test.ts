@@ -66,7 +66,7 @@ describe('relay cleanup across immediate commits and failed flushes', () => {
     ).toBe(refresh + 1);
   });
 
-  it('clears a pending relay after a reset settled the only mark and removed its target', () => {
+  it('keeps a draft out of a reset batch and refreshes on the next caller write', () => {
     const { root, runtime } = createDispatchTree({
       type: 'object',
       properties: {
@@ -90,15 +90,20 @@ describe('relay cleanup across immediate commits and failed flushes', () => {
       expect(input.isDetached).toBe(true);
       expect(root.__childrenByName__?.input).toBeUndefined();
       dispatchRelayInput(other, 'x', WriteOption.Overwrite, () => undefined);
-      expect(runtime.inputEmissions).toHaveLength(1);
+      expect(runtime.inputEmissions).toBeUndefined();
     });
-    const remainingRelays = runtime.inputEmissions;
+    expect(runtime.inputEmissions).toBeUndefined();
+    expect(other.__value__).toBe('old');
+    const afterBatch = readFieldNodeRevision(
+      other,
+      FieldNodeEventType.RequestRefresh,
+    );
+    expect(afterBatch).toBe(before);
     dispatchSetValue(other, 'x');
     expect(other.__value__).toBe('x');
     expect(
       readFieldNodeRevision(other, FieldNodeEventType.RequestRefresh),
-    ).toBe(before + 1);
-    expect(remainingRelays).toBeUndefined();
+    ).toBe(afterBatch + 1);
   });
 
   it.each(['composition', 'origins'])(
