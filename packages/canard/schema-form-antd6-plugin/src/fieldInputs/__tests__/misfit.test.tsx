@@ -36,6 +36,7 @@ type MisfitCase = readonly [
   jsonSchema: JSONSchema,
   bad: unknown,
   good: unknown,
+  initial?: unknown,
 ];
 
 it.each([
@@ -136,6 +137,7 @@ it.each([
     FieldInputDateRangeDefinition,
     { type: 'array', format: 'date-range', items: { type: 'string' } },
     'ab',
+    ['2024-01-01', '2024-01-02'],
     [],
   ],
   [
@@ -143,6 +145,7 @@ it.each([
     FieldInputMonthRangeDefinition,
     { type: 'array', format: 'month-range', items: { type: 'string' } },
     'ab',
+    ['2024-01', '2024-02'],
     [],
   ],
   [
@@ -150,6 +153,7 @@ it.each([
     FieldInputTimeRangeDefinition,
     { type: 'array', format: 'time-range', items: { type: 'string' } },
     'ab',
+    ['10:00:00+00:00', '11:00:00+00:00'],
     [],
   ],
   [
@@ -189,14 +193,14 @@ it.each([
   ],
 ] as MisfitCase[])(
   '%s marks a misfit value in the DOM and clears it for a valid one',
-  (name, definition, jsonSchema, bad, good) => {
+  (name, definition, jsonSchema, bad, good, initial = good) => {
     const ref = createRef<FormHandle>();
     const { container } = render(
       <Form
         ref={ref}
         fieldInputDefinitions={[definition]}
         jsonSchema={jsonSchema}
-        defaultValue={good as never}
+        defaultValue={initial as never}
         onError={() => {}}
       />,
     );
@@ -220,7 +224,7 @@ it.each([
         'input, textarea, [role="switch"], [role="slider"]',
       );
     expect(control()).not.toBeNull();
-    expect(ref.current!.getValue()).toEqual(good);
+    expect(ref.current!.getValue()).toEqual(initial);
     expect(invalid()).toBeNull();
     if (supportsErrorStatus) expect(errorStatus()).toBeNull();
     act(() => ref.current!.setValue(bad as never));
