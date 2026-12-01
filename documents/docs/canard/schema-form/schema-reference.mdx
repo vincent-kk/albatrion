@@ -56,23 +56,27 @@ Among static ungated declarations, later `options.terminal` values win; a `$ref`
 
 ## Nullable, empty, and misfit values {#value-states}
 
-`nullable: true` is a supported spelling for adding `'null'` to `type`; that spelling alone does not warn. Explicit `null`, `undefined`, and empty containers are different states. `null`, `false`, and `0` are values; `undefined` clears a field, and an empty string also clears it under default `omitEmpty`. `omitEmpty` does not remove `null`; `omitTrailingEmpty` removes it only from the end of an array.
+Use `nullable: true` or include `'null'` in `type` to let a field read `null`. `undefined` clears a field. `omitEmpty` can omit empty strings and empty containers during output, while an accepted `null` remains a value. `omitTrailingEmpty` can trim it from an array's tail.
 
-For a nullable object or array holding null:
+An object or array branch with an unread source acts as an empty container. Its declared children can appear, take defaults and supply the resulting value. A terminal field with an unread source reads `undefined`. An accepted `null` reads as `null` and admits no children. Handle that value in a nullable custom branch input before using `value.map(…)` or `Object.keys(value)`. An effective write to a declared descendant can create the container and admit its children. A load protects an accepted `null`.
 
-- Assigning a container to the node or writing a value to an active descendant promotes it to a container. `insert(0, value)` promotes a null array like a push into an empty array; other indices do not.
-- Defaults, derived values, branch restoration, and automatic `injectTo` alone do not promote it. Child inputs can remain visible without materializing a parent object.
-- Clearing a descendant or merging an empty object retains null and remembers the clearing for later promotion.
-- After loading null or a wrong-kind value, promotion leaves existing children empty; only newly created children receive defaults. Data discarded by assigning null does not return automatically.
-- `node.value` and the FieldInput `value` prop read `null`, as `getValue()` does, not `{}` or `[]`. A custom branch input must handle `null` before calling `value.map(…)` or `Object.keys(value)`.
+### Defaults when fields appear {#appearance-defaults}
 
-Writing null to a non-nullable object preserves the wrong-kind value as a misfit; it does not repair it to `{}`. `setValue(undefined)` clears child values and array entries without restoring child defaults.
+With automatic writes enabled, a default fills a place whose value is absent or unread when the field appears. This includes a load or reset, a field becoming active, a new array item and replacement with a different node type. The fill replaces the unread value. A field that stays active and keeps its node type gets no new fill when cleared or when a different default is selected. Use `controls.derived` for a value that should follow changes to other fields.
 
-In a branch array, a `null` entry at an item position whose schema is a non-nullable scalar or union is an emptied item, whether it is loaded or written: `node.value` and the FieldInput `value` prop are `undefined`, the item is not a misfit and reports no `Misfit` warning, the array emits `null` there again, and validation still reports the position unless `omitTrailingEmpty` trims it from the end. That `null` does not take the item's `default` or the `default` of the array or a parent; a position created without a value does: an `undefined` entry that makes a new item, or `push()` without a value. Writing `undefined` to an item that already exists clears it without restoring the default, and writing `undefined` or `null` to an item that is already empty changes neither the value nor the source; `setValue` notifies no subscriber, while a write through the field input still marks it dirty. When a condition hides an emptied item, its array or a parent and shows it again, the item stays empty, as loading the output saved before it was hidden does, unless an exit policy (`unsetOnInactive`, `inactiveValue`) on the item, its array or a parent changes it; an item with `unsetOnInactive` takes its default when it returns. A position that gets no value while it is hidden, from `push()`, `insert`, a longer array or an `undefined` entry, takes the default when it is shown, and a position created while automatic writes are disabled stays empty. A `Merge` write leaves a hidden position as it was only when it omits the array's key and every object it names on the way to the array receives a plain object; an `undefined` entry is given like any other, and a value that is not a plain object, `undefined` included, given to an object holding the array replaces that object together with the array inside it. A nullable or `type: 'null'` item keeps `null` as a value, an object or array item keeps it as a misfit, and a terminal array keeps its value as given.
+A load protects the parts of the data that their fields read. Defaults, formulas and injections can fill unprotected places. An accepted array also keeps the extent supplied by the data. When a pending default affects whether another pending default applies or which value it supplies, the dependent default waits for it. In an acyclic dependency between two defaults, their declaration order does not determine that wait.
 
-Arrays are replaced even with `SetValueOption.Merge`. A parent Overwrite that omits an array clears it, while a parent Merge that omits it retains it. See [write options](./api-reference#write-options).
+### Empty array items {#empty-array-items}
 
-Loading a saved `getValue()` result does not restore what the output left out. A field whose `''` was dropped by `omitEmpty` loads with `node.value` `undefined`, or with its `default` when it has one, and items trimmed by `omitTrailingEmpty` do not return as rows. Apart from such a default, the output is the same, and an emptied item at a non-nullable position loads as the same empty item. A union value that a condition narrows is not converted until it is written: in a `type: ['string', 'number']` field that a condition narrows to `number`, `'2'` stays `'2'` in the value and the output with a type error, while loading that output converts it to `2`, so conditions that read the value can evaluate differently after the reload.
+In a branch array, a non-nullable scalar item holding `null` with no applicable fill reads `undefined` and has no misfit. Its position publishes `null`. A validator can report a type error there if the position survives output trimming. An item that accepts `null` can read it as a value. A terminal array has no child fields, so its item values are not interpreted individually.
+
+With an applicable item default, `push(null)`, `insert(index, null)`, a new position with `null` in a whole-array write, and a loaded or reset `null` all give the item its default. A live item that the user clears stays empty while it remains active. It can fill with its default when it reappears after deactivation or when the saved `null` is loaded. A non-nullable object property follows the same appearance rule and publishes its empty place as an omitted key.
+
+A write that equals the current output leaves the stored data alone. For example, writing back an array's `null` placeholder for an inactive position leaves its retained value available when the position reappears. Arrays are replaced even with `SetValueOption.Merge`. A parent Overwrite that omits a live array clears it, while a parent Merge that omits the key retains it. See [write options](./api-reference#write-options).
+
+### Loading saved output {#loading-saved-output}
+
+Persist `getValue()` when you need the form's output. It omits unread and inactive data, may contain converted values and placeholders, and reflects the output filters. Loading it can fill again at empty positions, and it cannot recover dropped values or positions. In particular, a filtered-out empty string can take its default. A trailing list item dropped by trimming is absent from the saved input.
 
 ## Controls and declaration layers {#controls}
 
@@ -84,7 +88,7 @@ A node has the following 14 control keys. `controls.fields[].controls` and fragm
 | `visible` | Visibility gate; false hides the input while retaining values and errors. |
 | `readOnly` | Read-only lock. |
 | `disabled` | Disabled lock, independent of presence. |
-| `default` | Literal for a newly appearing node without a value; never compiled as an expression. |
+| `default` | Literal applied by the [appearance default rules](#appearance-defaults). |
 | `derived` | Expression that overwrites on dependency change; undefined writes nothing. |
 | `unsetValue` | Clears on false-to-true, and when true at load/new entry; staying true on a continuously live node does not clear repeatedly. |
 | `resetInteraction` | Clears Edited and Touched on false-to-true, and on load/entry while true. |

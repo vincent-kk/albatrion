@@ -7,7 +7,11 @@ sidebar_position: 3
 
 ## 형상·형 해석·검증 {#shape-value-validation}
 
-폼 엔진은 참여 중인 선언으로 필드를 구성합니다. `minimum`, `minItems` 같은 제약은 검증기가 판정하며 모든 쓰기의 값을 잘라 내거나 배열 데이터를 만들지 않습니다. 형 해석에서 변환이 명확하면 값을 변환할 수 있습니다. 모호하거나 변환할 수 없는 값은 소비자와 검증기가 처리할 misfit으로 남습니다.
+폼은 참여 중인 선언으로 필드를 구성합니다. 필드는 현재 선택된 타입이 허용하는 저장 값을 읽습니다. 저장 값이 어느 타입에도 속하지 않으면 내장 스칼라 변환 결과가 하나로 정해질 때 그 결과를 읽습니다. 예를 들어 number 필드는 `'3'`을 `3`으로, boolean 필드는 `'true'`를 `true`로, string 필드는 숫자나 불리언을 문자열로 읽습니다. 유니온은 허용하는 값을 그대로 읽습니다. 변환은 저장 값을 유지하며 `isMisfit`을 켜지 않습니다.
+
+읽을 수 없는 스칼라는 `node.value`와 입력의 `value`에서 값이 없는 상태가 됩니다. 같은 읽기 결과에 [출력 규칙](./schema-reference#value-states)을 적용한 값이 `onChange`, `getValue()`, 검증에 전달됩니다. number 필드의 `'unknown'`, string 필드의 객체나 Date, null을 허용하지 않는 속성의 `null` 모두 이 규칙을 따릅니다. 조건이 같은 필드의 타입을 다시 넓히면 저장 값을 읽을 수 있습니다. `node.isMisfit`은 저장 값이 있지만 읽을 수 없는 동안 켜집니다. 필드가 허용하는 값으로 유효하게 쓰면 저장 값이 교체되고 플래그가 꺼집니다. [null을 허용하지 않는 스칼라 배열 항목에 저장된 `null`](./schema-reference#empty-array-items)은 빈 항목 예외입니다.
+
+읽기는 검증기의 `type` 조건을 따르며 앞에서 설명한 스칼라 변환과 한 가지 차이가 있습니다. `integer` 필드는 소수도 포함하여 유한한 수를 읽습니다. 검증기는 소수에 `type` 오류를 보고할 수 있습니다. `enum`, `required`, `minimum`, `minItems` 같은 제약은 검증기가 최종 출력 값에 적용합니다.
 
 존재와 표시를 제어하려면 [active·visible controls](./schema-reference#controls)를 비교하고, 이슈 배분과 표시는 [검증 표시](./validation#visibility)를 참조하십시오.
 

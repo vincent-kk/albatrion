@@ -92,6 +92,8 @@ batch 안에서 스칼라 값 쓰기는 표시만 해 두었다가 가장 바깥
 
 `FieldInputProps`는 `jsonSchema`, `node`, `type`, `schemaType`, `misfit`, `name`, `path`, `inputId`, `labelId`, `getInputId`, 선택적인 `focusRef`, `nullable`, `required`, `readOnly`, `disabled`, `watchValues`, `defaultValue`, `value`, `onChange`, `onFileAttach`, `ChildFields`, `context`, presentation 속성을 제공합니다. `name`은 말단 이름, `path`는 데이터 포인터이며 포커스 가능한 컨트롤에는 `inputId`를 적용합니다([입력 식별자](#control-identifiers-and-author-responsibility)). 빈 입력은 undefined를, null은 의도적으로 선택할 때만 발행합니다. 계산된 입력 잠금과 [접근 가능한 이름](./schema-reference#accessibility)을 지키십시오.
 
+`value` prop은 [필드의 현재 읽기 결과](./core-concepts#shape-value-validation)입니다. 문자열이 아닌 필드를 텍스트로 편집하는 입력은 초안을 자체적으로 관리하고, 필드가 읽을 수 있는 값이나 `undefined`를 `onChange`에 전달하십시오. 예를 들어 숫자 입력은 텍스트에 `1.`이나 `-`를 유지하면서 숫자를 전달하거나 명시적으로 비울 수 있습니다. 렌더마다 `misfit`을 읽으십시오. 폼은 `value`가 그대로여도 `misfit`의 변경을 전달하므로 메모이제이션을 적용한 입력은 이 prop을 별도로 비교해야 합니다.
+
 FieldInputProps와 FieldRendererProps의 node 속성은 모두 필수입니다.
 
 `ChildFields`는 key·path·`field` 메타데이터가 있는 컴포넌트이며 형은 `FieldInputProps['ChildFields'][number]`로 얻습니다. `ChildFieldProps`에는 `FieldRenderer` 등 자식별 재정의가 있습니다. FieldInput에 내장 `FieldRenderer` 속성을 제공하지는 않으므로 Form·Form.Field·자식 컴포넌트에서 렌더러를 선택하십시오.
@@ -188,7 +190,7 @@ export function Application() {
 
 ## 노드 값·상태·배열 연산 {#nodes}
 
-동일성·트리는 `type`, `strategy`, `schemaType`, `jsonSchema`, `path`, `name`, `escapedName`, `depth`, `rootNode`, `parentNode`, `children`으로 읽습니다. 말단 children은 null입니다. `value`는 해석된 값, `outputValue`는 방출 JSON, `source`, `extras`, `inactiveValues`는 보존된 입력을 나타냅니다. `isRequired`, `isNullable`, `isActive`, `isVisible`, `isPresent`, `isReadOnly`, `isDisabled`, `isMisfit`, `misfits`, `watchValues`, `context`, `diagnostics`는 현재 노드 상태입니다. `isPresent`는 disabled와 무관하게 active이면서 visible임을 뜻합니다.
+동일성·트리는 `type`, `strategy`, `schemaType`, `jsonSchema`, `path`, `name`, `escapedName`, `depth`, `rootNode`, `parentNode`, `children`으로 읽습니다. 말단 children은 null입니다. `value`는 [필드의 현재 읽기 결과](./core-concepts#shape-value-validation)이며 `outputValue`에는 출력 규칙을 적용합니다. `source`, `extras`, `inactiveValues`는 보존된 데이터를 나타냅니다. `isRequired`, `isNullable`, `isActive`, `isVisible`, `isPresent`, `isReadOnly`, `isDisabled`, `isMisfit`, `misfits`, `watchValues`, `context`, `diagnostics`는 현재 노드 상태입니다. `isPresent`는 disabled와 무관하게 active이면서 visible임을 뜻합니다.
 
 루트의 parentNode는 null입니다. `find()`의 일치 노드가 없으면 null, `findNodes()`는 []를 반환합니다.
 
@@ -241,6 +243,8 @@ React가 숨겨진 폼을 다시 표시하면 입력은 현재 노드 값을 보
 | `@`           | context 표현식 토큰이며 질의 노드가 아니므로 find=null·findNodes=[] |
 
 controls의 `@.prop`과 선택적 체이닝은 실시간 폼 `context`를 읽습니다. 분기 표현식의 `./`는 호스트 자식, 일반 노드 표현식의 `../`는 부모를 통한 형제 경로입니다. 표현식 기준점을 기준으로 깊이를 계산하십시오. 문자열 리터럴·주석·정규식 리터럴 안의 텍스트는 경로로 읽지 않으며 템플릿 리터럴에서는 `${…}` 자리만 코드입니다. 경로를 항상 끝내는 것은 공백과 소괄호뿐이며, 경로 바로 뒤에 붙여 쓴 다른 문자는 대부분 경로의 일부로 읽힙니다. `../items.length`, `../list[0]`, `../count>5`는 각각 그 이름 그대로의 속성을 읽어 `undefined`가 됩니다. 경로 뒤에 공백을 두거나, 속성 접근·인덱스 접근·호출 앞에서는 경로를 소괄호로 감싸십시오: `(../items)?.length`, `(../list)[0]`, `(../limits)[(../tier)]`. 배열 항목은 `../items/1`처럼 경로로도 가리킬 수 있습니다. 경로 바로 뒤에 붙여 쓴 쉼표는 경로의 일부로 읽히고, 닫는 소괄호 바로 뒤에서 이름이나 숫자 앞에 붙여 쓴 슬래시는 절대 경로를 시작합니다. 그래서 `Math.max(../a, ../b)`와 `(../price)/100`은 컴파일에 실패하고, `Math.max(../a,../b)`는 오류 없이 하나의 경로 `../a,../b`를 읽습니다. 쉼표와 나눗셈 슬래시는 양쪽에 공백을 두십시오: `Math.max(../a , ../b)`, `(../price) / 100`. 절대 경로로도 읽히는 정규식 리터럴은 경로로 읽으므로 `/foo/.test(../name)`은 `/foo/.test` 경로를 읽습니다. 이런 패턴은 `new RegExp('foo').test(../name)`으로 쓰십시오. 블록 주석을 사용하십시오. 불리언 control 끝의 줄 주석은 컴파일에 실패하고, `derived` 식 앞의 줄 주석은 `undefined`를 반환하게 합니다.
+
+조건, 수식, watch는 폼이 내보내는 출력의 경로를 읽습니다. 생략된 경로는 `undefined`로 확인하고, 출력에 남는 배열 위치에는 자리 표시자가 있을 수 있음을 고려하십시오. 필드의 타입을 결정하는 조건이 해당 활성 필드를 직접 참조하면 저장 값을 읽습니다. 같은 조건이 다른 필드에 적용될 때는 같은 참조라도 출력 값을 읽습니다.
 
 세그먼트 자체가 `*`, `..`, `.`, `@`이면 연산자로 먼저 해석합니다. 리터럴 이름은 `%2A`, `%2E%2E`, `%2E`, `%40`으로 이스케이프합니다. 그 밖의 퍼센트 문자는 그대로 두고 다른 세그먼트는 `~1`, `~0`만 디코딩합니다. 맨 앞의 `#`만 프래그먼트 접두사이며 내부 `#`는 일반 이름입니다. 리터럴 속성 이름 `%2A`, `%2E`, `%2E%2E`, `%40` 자체는 왕복 변환할 수 없어 ReservedPropertyName으로 거부합니다.
 

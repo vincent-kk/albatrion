@@ -11,6 +11,8 @@ conditionalField: {
 
 ## Path References Inside Expressions
 
+Conditions, formulas and watches read the published output, including surviving array placeholders. An omitted path reads as `undefined`. A condition that selects the type of a live field reads the stored value when it directly references that same field. When the same condition applies to a different field, the reference reads the published output.
+
 | Reference   | Meaning                                                                                                      |
 | ----------- | ------------------------------------------------------------------------------------------------------------ |
 | `../field`  | Sibling (relative to the current node's parent)                                                              |
@@ -54,7 +56,7 @@ Choosing wrong causes silent data loss (`active` where `visible` was intended) o
 ## watch and derived
 
 - `watch` declares extra dependencies as an array of paths: `controls: { watch: ['../items'] }`. Their values reach the input as `watchValues` and join the dependency set of the node's `derived` expression. Parenthesize a path before a property access, as [Path References Inside Expressions](#path-references-inside-expressions) explains: `(../items)?.length > 0`. Empty arrays with omitEmpty emit undefined, so optional chaining is required. If a throwing expression degrades the form, correct the expression and perform a form-level reset or load to recover; ordinary writes do not clear degraded status. `watchValues` compares each watched value with `Object.is`, so mutating a watched array or object in place is not detected; write a new reference.
-- `derived` computes the field's value from its dependencies and recomputes whenever one of them changes, **replacing any value written to it**; a value written directly stays until the next dependency change. For one-time propagation that stays editable, use `injectTo` instead (`inject-to.md`).
+- `derived` recomputes the field when a dependency changes, replacing a manual value. A manual value can persist until recomputation. A load preserves an accepted initial value under the [load rules](value-acceptance.md#fill-on-appearance). For one-time propagation that stays editable, see [injectTo](inject-to.md).
 - Keep expressions to boolean/arithmetic/comparison. For list reductions, watch the source and compute inside the component:
 
 ```typescript

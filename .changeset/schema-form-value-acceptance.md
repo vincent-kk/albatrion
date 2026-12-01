@@ -1,0 +1,110 @@
+---
+"@canard/schema-form": major
+---
+
+In this breaking change, fields publish only values their selected types can read, and schema defaults can replace unread data when a field appears.
+
+- The same reading feeds `node.value` and a field input's `value`. After output filtering, it feeds `onChange`, `getValue()`, validation, conditions and formulas. An unread scalar is absent. The stored value can come back if the same field's type later widens to accept it. A condition that chooses a field's type and directly references that live field reads its stored value to make that choice.
+- A value of an accepted type is read as given. The built-in scalar conversions can read `'3'` as `3`, `'true'` as `true`, or a number or boolean as text at a string field. A union requires one unambiguous conversion when the source matches none of its types. A conversion preserves the stored value and leaves misfit off. An `integer` field reads finite fractions. Validation still applies the integer constraint and the rest of the schema.
+- `node.isMisfit` and the input's `misfit` prop flag an unread stored value. An effective write of an accepted value replaces it and clears the flag. A scalar array item holding `null` at a non-nullable position is the empty-item exception. Read `misfit` at every render because it can change while `value` stays the same.
+- An unread object or array source behaves as an empty branch container. Children can appear and take their defaults. Accepted `null` is read as `null` and admits no children.
+- With automatic writes enabled, defaults fill absent or unread data when a field first loads, becomes active again, enters as a new array item, or is replaced by a different node type. A live clear stays empty. A non-nullable scalar item can take its default on `push(null)`, `insert(index, null)`, a whole-array write adding a `null` position, a load or reset, and re-entry after deactivation. A cleared position saves as `null` when it survives output filtering and can fill on reload. A cleared object property saves as an omitted key.
+- During load, defaults, formulas and injections preserve the parts of the input their fields can read. A pending default waits for another pending default that determines its value or whether it applies. In an acyclic dependency between two defaults, putting the dependent field first in the schema does not make it fill first.
+- Writing the current output back changes nothing. If the output contains a `null` placeholder for an inactive array position, that write leaves the retained value available when the position returns. This also applies to an equal reading with an unread source: writing `undefined` to a number field holding `'x'` or `[]` to an array field holding `'ab'` keeps the source and misfit. Write a different accepted value or reset with corrected data.
+
+### Migrate code that reads values
+
+Before, code could rely on the wrong-kind loaded value appearing in the output. After, use the application's input data if you need the original text, or inspect the field's misfit state.
+
+```ts
+const jsonSchema = {
+  type: 'object',
+  properties: { qty: { type: 'number' } },
+} as const;
+const defaultValue = { qty: 'unknown' };
+// Before: form.getValue() → { qty: 'unknown' }
+// After with the same schema and data: form.getValue() → {}
+// form.findNode('/qty')?.isMisfit → true
+```
+
+For a non-nullable array item with a default, a loaded `null` now takes the default. Remove the item default if the empty item must stay empty across reload, or declare `null` as a value if it belongs in the data.
+
+```ts
+const jsonSchema = {
+  type: 'array',
+  items: { type: 'string', default: 'pending' },
+} as const;
+const defaultValue = ['ready', null];
+// Before: form.getValue() → ['ready', null]
+// After:  form.getValue() → ['ready', 'pending']
+```
+
+For integer fields, handle fractional readings and let validation reject them if the application requires integers.
+
+```ts
+const jsonSchema = { type: 'integer' } as const;
+const defaultValue = '1.5';
+// Before, an unconverted spelling: form.getValue() → '1.5'
+// After: form.getValue() → 1.5, and validation can report a type issue
+```
+
+A default also replaces unread data at a newly appearing object property. Normalize imported data before loading if a different replacement is required.
+
+```ts
+const jsonSchema = {
+  type: 'object',
+  properties: { qty: { type: 'number', default: 2 } },
+} as const;
+const defaultValue = { qty: 'unknown' };
+// Before: form.getValue() → { qty: 'unknown' }
+// After:  form.getValue() → { qty: 2 }
+```
+
+### Migrate a numeric input that uses a text draft
+
+Before, a custom input might depend on the form echoing its text on every keystroke.
+
+```tsx
+function QuantityInput({ inputId, value, onChange }: FieldInputProps) {
+  return (
+    <input
+      id={inputId}
+      value={String(value ?? '')}
+      onChange={(event) => onChange(event.currentTarget.value)}
+    />
+  );
+}
+```
+
+Keep the draft in the component. This input uses `defaultValue` to initialize its draft and relies on normal input refreshes for external changes. Emit numbers when the text is complete and `undefined` on explicit clear.
+
+```tsx
+import { useState } from 'react';
+import type { FieldInputProps } from '@canard/schema-form';
+
+function QuantityInput({
+  inputId,
+  defaultValue,
+  misfit,
+  onChange,
+}: FieldInputProps<number>) {
+  const [text, setText] = useState(() => String(defaultValue ?? ''));
+  return (
+    <input
+      id={inputId}
+      inputMode="decimal"
+      aria-invalid={misfit || undefined}
+      value={text}
+      onChange={(event) => {
+        const next = event.currentTarget.value;
+        setText(next);
+        if (next === '') onChange(undefined);
+        else if (/^-?\d+(\.\d+)?$/.test(next)) {
+          const number = Number(next);
+          if (Number.isFinite(number)) onChange(number);
+        }
+      }}
+    />
+  );
+}
+```

@@ -61,7 +61,7 @@ export function ComposedForm() {
 
 ## 사용자 FieldInput {#custom-input}
 
-입력 초안은 onChange로 전달하고 계산된 controls를 지키십시오. 경로 하나만 바꾸려면 정의 대신 fieldInputMap을 사용하며 [선택 규칙](../schema-reference#input-resolution)을 참조하십시오.
+필드가 읽을 수 있는 값을 `onChange`로 전달하고 계산된 controls를 지키십시오. 문자열이 아닌 필드의 텍스트 초안은 [사용자 정의 입력 계약](../api-reference#composition)을 참조하십시오. 경로 하나만 바꾸려면 정의 대신 fieldInputMap을 사용하며 [선택 규칙](../schema-reference#input-resolution)을 참조하십시오.
 
 ```tsx
 import { Form, type FieldInputProps } from '@canard/schema-form';

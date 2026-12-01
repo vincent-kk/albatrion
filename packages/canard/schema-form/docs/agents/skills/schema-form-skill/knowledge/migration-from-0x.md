@@ -33,6 +33,8 @@ For provider-based wiring and other examples, read `plugin-system.md`, `field-in
 
 ## Completion evidence
 
+Test API data against the [field reading and load rules](value-acceptance.md), then check [empty array items](arrays-and-scale.md#array-output-filters-omittrailingempty--omitempty) across reset and re-entry. Check [custom input drafts](field-input.md#custom-input-contract) for numeric and other non-string fields.
+
 Run the application's lint, strict typecheck, unit and UI tests. Add focused cases for each changed behavior: submitted values, conditional fields, empty/null values, external issues, invalid native and imperative submissions, dynamic settings, reset/rebuild, and custom input selection. Test the React version(s) the application supports. Report changed call sites, exact commands and results, unresolved compatibility decisions, and any remaining old spellings with their reason. Completion requires working application behavior, not only a search with no matches.
 
 ## Renderer and input feedback conversion
