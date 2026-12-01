@@ -14,7 +14,7 @@ import { runRecordOperation } from './runRecordOperation';
 const RETIRED_UPDATER = Symbol('retired updater');
 
 /**
- * Apply one value or updater from the public record boundary.
+ * Apply one value or call an updater with the record's published local value.
  * @param node - Record the caller holds; the operation refuses it when its lifetime is not live
  * @param input - Caller value or updater supplied at the entry
  * @param option - Write mode and automatic-write options
@@ -41,9 +41,9 @@ export function settleFieldNodeValue<Self extends FieldNodeRecord<Self>>(
       ? {
           kind: 'update',
           target,
-          update: (value) => {
+          update: () => {
             const wasDisposed = root.isDisposed;
-            const result: unknown = input(value);
+            const result: unknown = input(node.__value__);
             if (!wasDisposed && root.isDisposed) throw RETIRED_UPDATER;
             return result;
           },

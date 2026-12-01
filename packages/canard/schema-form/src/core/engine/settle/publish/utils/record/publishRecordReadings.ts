@@ -30,7 +30,7 @@ import { reusePublishedValue } from './reusePublishedValue';
  * @param previous - Previous public reading, which may omit committed lifetimes
  * @param published - Readings of the checkpoint selected at this boundary
  * @param context - Synchronous edge workspace holding the previous public readings
- * @param isWholeLoad - Bind the reused public shape by place after the load creates fresh lifetimes
+ * @param previousLoadBaseline - Prior committed places, supplied when a whole load creates fresh lifetimes
  * @param previousSnapshot - Aligned load snapshot of the preceding commit, kept by retired records
  * @param screen - Optional screen observations to collect during normal publication visits
  * @returns Surviving public records for interaction delivery
@@ -41,12 +41,13 @@ export function publishRecordReadings<Self extends FieldNodeRecord<Self>>(
   previous: PublishedReadings,
   published: PublishedReadings,
   context: Publication<Self>,
-  isWholeLoad: boolean,
+  previousLoadBaseline: PublishedReadings | undefined,
   previousSnapshot: unknown,
   screen?: InputScreenMember,
 ): ReadonlyMap<InstanceId, Self> {
   const { root } = context;
   const { runtime } = root;
+  const isWholeLoad = previousLoadBaseline !== undefined;
   const committedFields = state.baseline.fields;
   const prior = indexLiveRecords(root);
   const survivors = new Map<InstanceId, Self>();
@@ -66,13 +67,10 @@ export function publishRecordReadings<Self extends FieldNodeRecord<Self>>(
     if (screen) recordInputScreenField(screen, field, after);
     const node = prior.get(joinPointer(field.path.map(String)));
     if (!node) continue;
-    const next = replacements?.get(field.slot);
-    const selected = replacements
-      ? next === undefined
-        ? undefined
-        : published.fields.get(next)
-      : after;
-    if (selected) survivors.set(selected.instance, node);
+    const next = replacements
+      ? takeLoadedInstance(replacements, field.slot)
+      : after?.instance;
+    if (next !== undefined) survivors.set(next, node);
     else if (node !== root) {
       if (!isWholeLoad && committedFields.has(instance)) {
         node.isActive = captureFieldNodeChange(node, 'isActive', false);
@@ -86,7 +84,13 @@ export function publishRecordReadings<Self extends FieldNodeRecord<Self>>(
     for (const [instance, node] of suspendedRecords) {
       if (!isWholeLoad && committedFields.has(instance)) continue;
       suspendedRecords.delete(instance);
-      retired.push(node);
+      const place = previousLoadBaseline?.fields.get(instance);
+      const next =
+        replacements && place
+          ? takeLoadedInstance(replacements, place.slot)
+          : undefined;
+      if (next !== undefined) survivors.set(next, node);
+      else retired.push(node);
     }
   for (const node of retired) {
     retirePublishedChild(node, context, previousSnapshot);
@@ -195,4 +199,19 @@ export function publishRecordReadings<Self extends FieldNodeRecord<Self>>(
     context.changedNodes.add(root);
   }
   return survivors;
+}
+
+/**
+ * Claim the loaded lifetime for one previously occupied place.
+ * @param replacements - Unclaimed lifetimes indexed by their loaded place
+ * @param slot - Place that the old lifetime occupied
+ * @returns The lifetime installed at that place, if available
+ */
+function takeLoadedInstance(
+  replacements: Map<string | undefined, InstanceId>,
+  slot: string | undefined,
+): InstanceId | undefined {
+  const instance = replacements.get(slot);
+  replacements.delete(slot);
+  return instance;
 }

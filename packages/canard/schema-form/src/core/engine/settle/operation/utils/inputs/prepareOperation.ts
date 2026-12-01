@@ -62,17 +62,18 @@ export function prepareOperation(
     )?.at(-1);
     if (!binding) return plan;
     const { source } = binding;
-    const local =
+    const reading =
       source.instance === undefined
         ? undefined
-        : published.fields.get(source.instance)?.value;
+        : (published.fields.get(source.instance) ??
+          state.baseline.fields.get(source.instance));
     return {
       ...plan,
       writes: [
         callerWrite(
           input.target,
           copyCallerInput(
-            input.update(local),
+            input.update(reading?.value),
             state.blueprint.root,
             source.path,
           ),

@@ -15,10 +15,28 @@ export function advanceLoadInteractionEpochs<Self extends FieldNodeRecord<Self>>
 ): void {
   const pending = new Set([node]);
   for (const current of pending) {
-    if (clearMemos) clearFieldNodeMemos(current);
-    current.__interactionEpoch__ += 1;
-    current.__state__ = captureFieldNodeChange(current, '__state__', {});
-    delivery.changedNodes.add(current);
+    advanceRecordEpoch(current, clearMemos, delivery);
     for (const child of current.children ?? []) pending.add(child);
   }
+  const suspended = clearMemos ? node.runtime.suspendedRecords : undefined;
+  if (suspended)
+    for (const held of suspended.values())
+      if (!pending.has(held)) advanceRecordEpoch(held, clearMemos, delivery);
+}
+
+/**
+ * Invalidate one record's interaction state without following its child links.
+ * @param node - Record in the reset scope, including a held record hidden by diagnostics
+ * @param clearMemos - Whether this reset replaces the whole form
+ * @param delivery - Public state changes captured before resetting display flags
+ */
+function advanceRecordEpoch<Self extends FieldNodeRecord<Self>>(
+  node: Self,
+  clearMemos: boolean,
+  delivery: Publication<Self>,
+): void {
+  if (clearMemos) clearFieldNodeMemos(node);
+  node.__interactionEpoch__ += 1;
+  node.__state__ = captureFieldNodeChange(node, '__state__', {});
+  delivery.changedNodes.add(node);
 }

@@ -40,8 +40,7 @@ export function runRecordOperation<Self extends FieldNodeRecord<Self>>(
     normalized.kind === 'load' ? normalized : undefined,
   );
   const { state } = record;
-  const previous = state.diagnostic ?? state.baseline;
-  const previousSnapshot = state.loadSnapshot;
+  const { baseline, diagnostic, loadSnapshot } = state;
   const outcome = operation(
     state,
     normalized,
@@ -53,11 +52,10 @@ export function runRecordOperation<Self extends FieldNodeRecord<Self>>(
       node,
       state,
       record.instances,
-      previous,
+      { baseline, diagnostic, loadSnapshot },
       outcome,
       kind,
       normalized,
-      previousSnapshot,
       lifetime,
     );
   return outcome;
