@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { default as headFixture } from '@/schema-form/core/engine/__tests__/fixtures/ownedInlineHead.json';
 
 import { expectOpenOptionsCapture } from '../../__tests__/fixtures/expectOpenOptionsCapture';
+import { expectRecursiveBlueprint } from '../../__tests__/fixtures/expectRecursiveBlueprint';
 import type { BlueprintSchema } from '../types/schema';
 import { captureOwnedInlineObservables } from './fixtures/captureOwnedInlineObservables';
 
@@ -30,12 +31,19 @@ describe('owned-inline HEAD differential', () => {
       for (let collect = 0; collect < 2; collect++) {
         const schema = structuredClone(sample.schema);
         const before = structuredClone(schema);
-        const actual = captureOwnedInlineObservables(schema, collect === 1);
-        if (sample.label === '89C-03-edge-28') expectOpenOptionsCapture(actual);
-        else
-          expect(actual, `${sample.label}: collect=${collect}`).toEqual(
-            sample.captures[collect],
-          );
+        if (
+          sample.label === '89C-03-edge-23' ||
+          sample.label === '89C-03-edge-24'
+        ) {
+          expectRecursiveBlueprint(schema, collect === 1);
+        } else {
+          const actual = captureOwnedInlineObservables(schema, collect === 1);
+          if (sample.label === '89C-03-edge-28') expectOpenOptionsCapture(actual);
+          else
+            expect(actual, `${sample.label}: collect=${collect}`).toEqual(
+              sample.captures[collect],
+            );
+        }
         expect(schema, sample.label).toEqual(before);
       }
     }

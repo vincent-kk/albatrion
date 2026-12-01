@@ -51868,7 +51868,7 @@
                       {
                         "kind": "if",
                         "schemaPath": "#/if",
-                        "hostPath": "",
+                        "hostEdges": [],
                         "condition": {},
                         "isNegated": false,
                         "evaluationReads": []
@@ -51905,7 +51905,9 @@
                           {
                             "kind": "if",
                             "schemaPath": "#/if",
-                            "hostPath": "",
+                            "hostEdges": [
+                              "property"
+                            ],
                             "condition": {},
                             "isNegated": false,
                             "evaluationReads": []
@@ -51950,7 +51952,9 @@
                       {
                         "kind": "if",
                         "schemaPath": "#/if",
-                        "hostPath": "",
+                        "hostEdges": [
+                          "property"
+                        ],
                         "condition": {},
                         "isNegated": false,
                         "evaluationReads": []
@@ -52018,7 +52022,7 @@
                   {
                     "kind": "if",
                     "schemaPath": "#/if",
-                    "hostPath": "",
+                    "hostEdges": [],
                     "condition": {},
                     "isNegated": false,
                     "evaluationReads": []
@@ -52051,7 +52055,9 @@
                   {
                     "kind": "if",
                     "schemaPath": "#/if",
-                    "hostPath": "",
+                    "hostEdges": [
+                      "property"
+                    ],
                     "condition": {},
                     "isNegated": false,
                     "evaluationReads": []
@@ -52193,7 +52199,7 @@
                       {
                         "kind": "if",
                         "schemaPath": "#/if",
-                        "hostPath": "",
+                        "hostEdges": [],
                         "condition": {},
                         "isNegated": false,
                         "evaluationReads": []
@@ -52230,7 +52236,9 @@
                           {
                             "kind": "if",
                             "schemaPath": "#/if",
-                            "hostPath": "",
+                            "hostEdges": [
+                              "property"
+                            ],
                             "condition": {},
                             "isNegated": false,
                             "evaluationReads": []
@@ -52275,7 +52283,9 @@
                       {
                         "kind": "if",
                         "schemaPath": "#/if",
-                        "hostPath": "",
+                        "hostEdges": [
+                          "property"
+                        ],
                         "condition": {},
                         "isNegated": false,
                         "evaluationReads": []
@@ -52343,7 +52353,7 @@
                   {
                     "kind": "if",
                     "schemaPath": "#/if",
-                    "hostPath": "",
+                    "hostEdges": [],
                     "condition": {},
                     "isNegated": false,
                     "evaluationReads": []
@@ -52376,7 +52386,9 @@
                   {
                     "kind": "if",
                     "schemaPath": "#/if",
-                    "hostPath": "",
+                    "hostEdges": [
+                      "property"
+                    ],
                     "condition": {},
                     "isNegated": false,
                     "evaluationReads": []

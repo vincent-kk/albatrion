@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { captureBlueprintObservables } from '@/schema-form/core/__tests__/fixtures/captureBlueprintObservables';
 
 import { expectOpenOptionsCapture } from '../../../__tests__/fixtures/expectOpenOptionsCapture';
+import { expectRecursiveBlueprint } from '../../../__tests__/fixtures/expectRecursiveBlueprint';
 import { blueprint } from '../../blueprint';
 import type { BlueprintDiagnostic } from '../../types/blueprint';
 import type { BlueprintGate } from '../../types/node';
@@ -82,6 +83,14 @@ describe('cold blueprint child declaration binding', () => {
     for (const sample of head.cases) {
       const schema = structuredClone(sample.schema) as BlueprintSchema;
       const before = structuredClone(schema);
+      if (
+        sample.label === '89C-03-edge-23' ||
+        sample.label === '89C-03-edge-24'
+      ) {
+        expectRecursiveBlueprint(schema, true);
+        expect(schema, sample.label).toEqual(before);
+        continue;
+      }
       const diagnostics: BlueprintDiagnostic[] = [];
       let actual;
       try {
