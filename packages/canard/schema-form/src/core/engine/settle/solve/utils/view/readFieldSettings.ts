@@ -25,8 +25,7 @@ export const readFieldSettings = (
         : undefined,
     derived:
       typeof derivedChoice?.value === 'string' &&
-      (!derivedChoice.declaration.tupleElement ||
-        computation?.key.declaration !== derivedChoice.schemaPath ||
+      (computation?.key.declaration !== derivedChoice.schemaPath ||
         computation.evaluation?.error === undefined ||
         heldKey?.declaration === derivedChoice.schemaPath)
         ? derivedChoice.schemaPath
