@@ -52,6 +52,22 @@ export const settleLayout = (
         exhausted.add(member);
       }
   }
+  const exhaustedEquations = equations.filter((_, index) =>
+    exhausted.has(index),
+  );
+  if (exhaustedEquations.length > 0) {
+    const exhaustedGateTargets = new Set(
+      exhaustedEquations.flatMap((equation) =>
+        equation.kind === 'gate' ? [...equation.targets] : [],
+      ),
+    );
+    if (exhaustedGateTargets.size > 0)
+      root = projectField(
+        { ...state, exhaustedGateTargets },
+        state.input.blueprint.root,
+        [],
+      );
+  }
   return {
     root,
     computed: state.computed,
@@ -61,6 +77,6 @@ export const settleLayout = (
       const fact = facts.get(rule.key);
       return fact ? [fact] : [];
     }),
-    exhausted: equations.filter((_, index) => exhausted.has(index)),
+    exhausted: exhaustedEquations,
   };
 };

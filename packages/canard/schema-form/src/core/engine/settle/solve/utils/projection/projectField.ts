@@ -67,7 +67,7 @@ export const projectField = (
     selected,
     facets,
     effective,
-    isLive,
+    isLive: admitsField,
     types,
     layouts,
   } = prepared;
@@ -76,9 +76,11 @@ export const projectField = (
     input,
     bound,
     template,
-    isLive,
+    admitsField,
     parent?.sources ?? input.sources,
   );
+  const isLive =
+    admitsField && !(transition && state.exhaustedGateTargets?.has(pointer));
   const sourceInput = sources === input.sources ? input : { ...input, sources };
   const requiredNames =
     typeof effective.schema === 'object' && isArray(effective.schema.required)

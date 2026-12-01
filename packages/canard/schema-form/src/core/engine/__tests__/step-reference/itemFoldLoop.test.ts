@@ -53,5 +53,7 @@ it('bounds an item type selector that reads its own source', () => {
       expect.objectContaining({ path: '' }),
     ],
   });
+  expect(result.readings.get('')?.output).toEqual([null]);
+  expect(result.readings.get('/0')?.isLive).toBe(false);
   expect(result.state.committed).toEqual(current.readings);
 });

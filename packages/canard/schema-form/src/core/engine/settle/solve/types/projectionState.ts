@@ -30,6 +30,8 @@ export interface ProjectionState {
   readonly tupleEvaluations: Map<string, TupleEvaluation>;
   /** Capacities discovered from previous complete layouts of this calculation. */
   readonly arrayPositions: ReadonlyMap<string, number>;
+  /** Addresses where an exhausted loop cannot publish a replacement. */
+  readonly exhaustedGateTargets?: ReadonlySet<string>;
   /** Recursive positions approved by this calculation's lineage checks. */
   readonly recursivePositions: ReadonlyMap<string, RecursiveDemand>;
 }
