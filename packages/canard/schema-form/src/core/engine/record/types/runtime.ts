@@ -30,7 +30,7 @@ interface FieldNodeWatchDeliveryIndex {
   collectAffected(path: string, candidates: Set<unknown>): void;
 }
 
-/** Settlement health for the most recent or first degraded commit. */
+/** Settlement diagnostics describe the last completed operation, including its commit number and cause when it ends with a failure. */
 interface FieldNodeDiagnostics {
   /** Current settlement health. */
   status: 'stable' | 'degraded';
@@ -40,7 +40,6 @@ interface FieldNodeDiagnostics {
   exceededBudget?: SettlementBudget;
   /** Number of iterations at the exceeded limit. */
   iterations?: number;
-  /** Commit at which degradation was first recorded. */
   commit?: number;
 }
 
@@ -342,7 +341,7 @@ export interface FieldNodeRuntime<Self> extends FieldNodeRootRuntimeState {
     /** `misfitPaths.mutationCount` the build read. */
     readonly mutationCount: number;
   };
-  /** Settlement health retained until a form-level load. */
+  /** Published diagnostics of the last completed operation. */
   diagnostics: FieldNodeDiagnostics;
   /** Single node creator used throughout this tree. */
   nodeFactory: FieldNodeFactory<Self>;
