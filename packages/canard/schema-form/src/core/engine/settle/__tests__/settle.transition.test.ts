@@ -203,7 +203,7 @@ describe('settle transitions and loads', () => {
     expect(root.__childrenByName__?.right?.source).toBe('changed');
   });
 
-  it('ERROR-204 form-level load resets diagnostics but subtree load does not', () => {
+  it('ERROR-204 clean subtree and form loads publish stable diagnostics', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -217,7 +217,7 @@ describe('settle transitions and loads', () => {
       commit: 1,
     };
     resetFieldNodeSubtree(root.__childrenByName__!.name, WriteOption.Overwrite);
-    expect(root.runtime.diagnostics.status).toBe('degraded');
+    expect(root.runtime.diagnostics).toEqual({ status: 'stable' });
     resetFieldNodeForm(root, { name: 'y' }, WriteOption.Overwrite);
     expect(root.runtime.diagnostics).toEqual({ status: 'stable' });
   });
