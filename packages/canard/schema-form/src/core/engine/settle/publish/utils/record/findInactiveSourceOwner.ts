@@ -7,7 +7,7 @@ import type { FieldSource } from '../../../types/sourceState';
  * @param sources - Committed store keyed by binding
  * @param live - Published records keyed by live binding
  * @param source - Inactive source to publish
- * @returns Owning record, or absence when an enclosing array packs this data in its own value
+ * @returns Owning record when the source has an individual entry in the inactive projection
  */
 export function findInactiveSourceOwner<Self>(
   blueprint: Blueprint,
@@ -17,24 +17,45 @@ export function findInactiveSourceOwner<Self>(
 ): Self | undefined {
   let child = source;
   let slot = child.parentSlot;
+  let owner: Self | undefined;
+  let isPacked = false;
+  let isWithinLiveExtent = false;
+  let isWithinInactiveExtent = false;
   while (slot !== undefined) {
     const host = live.get(slot);
-    if (host !== undefined) return host;
     const parent = sources.get(slot);
-    if (!parent) return undefined;
-    if (parent.rawContainer === 'array') {
+    if (!parent) break;
+    owner ??= host;
+    if (parent.array?.isExtentOnly) {
+      if (host === undefined) isWithinInactiveExtent = true;
+      else isWithinLiveExtent = true;
+    } else if (owner === undefined && parent.rawContainer === 'array') {
       const index = child.path.at(-1);
-      if (parent.array?.isExtentOnly || typeof index !== 'number')
-        return undefined;
-      const template = blueprint.nodes[parent.template];
-      const candidates =
-        index < (template.prefixItems?.length ?? 0)
-          ? template.prefixItemCandidates?.[index]
-          : template.itemCandidates;
-      if (!candidates || candidates.length < 2) return undefined;
+      if (typeof index !== 'number') isPacked = true;
+      else {
+        const template = blueprint.nodes[parent.template];
+        const candidates =
+          index < (template.prefixItems?.length ?? 0)
+            ? template.prefixItemCandidates?.[index]
+            : template.itemCandidates;
+        if (
+          (candidates?.length ?? 0) < 2 &&
+          !blueprint.nodes[child.template].hasCandidateDescendants
+        )
+          isPacked = true;
+      }
     }
     child = parent;
     slot = child.parentSlot;
   }
-  return undefined;
+  if (isWithinInactiveExtent)
+    return source.isRetainedByOwnDeparture ? owner : undefined;
+  if (
+    isPacked ||
+    (isWithinLiveExtent &&
+      !source.isRetainedByOwnDeparture &&
+      source.rawContainer !== 'array')
+  )
+    return undefined;
+  return owner;
 }

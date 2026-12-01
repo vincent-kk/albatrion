@@ -1,5 +1,7 @@
 import { expect, it } from 'vitest';
 
+import type { JSONSchema } from '@/schema-form/types';
+
 import { createDispatchTree } from '../../__tests__/fixtures/createDispatchTree';
 import { dispatchMount, dispatchSetValue } from '../../write';
 import { readFieldNodeInactiveValues } from '../publish';
@@ -77,3 +79,50 @@ it.each([
     );
   },
 );
+
+it.each<{ item: JSONSchema; list: unknown[]; paths: string[] }>([
+  {
+    item: {
+      type: 'array',
+      allOf: [
+        { controls: { active: '#/a' }, items: { type: 'string' } },
+        { controls: { active: '#/b' }, items: { type: 'number' } },
+      ],
+    },
+    list: [['A']],
+    paths: ['/list', '/list/0', '/list/0/0'],
+  },
+  {
+    item: {
+      type: 'object',
+      allOf: [
+        {
+          controls: { active: '#/a' },
+          properties: { x: { type: 'string' } },
+        },
+        {
+          controls: { active: '#/b' },
+          properties: { x: { type: 'number' } },
+        },
+      ],
+    },
+    list: [{ x: 'A' }],
+    paths: ['/list', '/list/0/x'],
+  },
+])('lists retained array descendants at $paths', ({ item, list, paths }) => {
+  const { root } = createDispatchTree({
+    type: 'object',
+    properties: {
+      open: { type: 'boolean' },
+      a: { type: 'boolean' },
+      b: { type: 'boolean' },
+      list: { type: 'array', controls: { active: '../open' }, items: item },
+    },
+  });
+  dispatchMount(root, { open: true, a: true, b: false, list });
+  dispatchSetValue(getDispatchNode(root, 'open'), false);
+
+  expect(readFieldNodeInactiveValues(root).map(({ path }) => path)).toEqual(
+    paths,
+  );
+});

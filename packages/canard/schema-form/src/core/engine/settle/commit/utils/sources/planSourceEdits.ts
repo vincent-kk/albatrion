@@ -109,26 +109,35 @@ export function planSourceEdits(
             : input.unsetOnInactive
               ? { value: undefined }
               : undefined;
-    if (decision === undefined) continue;
-    departures.set(reading.instance, decision);
-    if (decision === null) continue;
-    written.add(source.slot);
-    const host =
-      reading.parent === undefined
-        ? undefined
-        : input.baseline.fields.get(reading.parent);
-    installRawSource(
-      {
-        sources: view,
-        baseline: input.baseline,
-        mode: 'replace',
-        isDeparture: true,
-      },
-      template,
-      source,
-      decision.value,
-      host && input.blueprint.nodes[host.template],
-    );
+    if (decision !== undefined) departures.set(reading.instance, decision);
+    if (decision) {
+      written.add(source.slot);
+      const host =
+        reading.parent === undefined
+          ? undefined
+          : input.baseline.fields.get(reading.parent);
+      installRawSource(
+        {
+          sources: view,
+          baseline: input.baseline,
+          mode: 'replace',
+          isDeparture: true,
+        },
+        template,
+        source,
+        decision.value,
+        host && input.blueprint.nodes[host.template],
+      );
+    }
+    const current = view.get(source.slot);
+    if (!current) continue;
+    const isRetained = own === null || own?.value !== undefined;
+    if (isRetained)
+      view.set(source.slot, { ...current, isRetainedByOwnDeparture: true });
+    else if (current.isRetainedByOwnDeparture) {
+      const { isRetainedByOwnDeparture: _retention, ...rest } = current;
+      view.set(source.slot, rest);
+    }
   }
   retainDepartureContainers(view, input.sources.values(), written);
   view.flush((slot, source) => {

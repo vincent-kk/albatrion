@@ -43,10 +43,8 @@ it.each([false, true])(
     const precedingInactive = root.inactiveValues;
     root.find('/open')!.setValue(false);
     expect(root.inactiveValues).toEqual([
-      {
-        path: '/list',
-        value: [undefined, { keep: 12 }, undefined, { keep: 24 }],
-      },
+      { path: '/list/1/keep', value: 12 },
+      { path: '/list/3/keep', value: 24 },
     ]);
     expect(root.inactiveValues).toBe(root.inactiveValues);
     if (inactive) {
@@ -176,7 +174,7 @@ it('preserves each position of a nested array already inactive at departure', ()
   for (let cycle = 0; cycle < 2; cycle++) {
     root.find('/open')!.setValue(false);
     expect(root.inactiveValues).toEqual([
-      { path: '/list', value: [{ inner: retained }] },
+      { path: '/list/0/inner/1/keep', value: 12 },
     ]);
     root.find('/open')!.setValue(true);
     expect(root.inactiveValues).toEqual([
