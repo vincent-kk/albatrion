@@ -9,6 +9,8 @@ export const unionTypeScenario = {
   steps: [
     { action: 'setValue', path: '', value: { choice: { wrong: true } },
       expect: { shape: { '/choice': 'present' },
+        values: { '/choice': undefined },
+        outputValue: {},
         errors: { '/choice': [] } } },
   ],
 } satisfies FormScenario;
