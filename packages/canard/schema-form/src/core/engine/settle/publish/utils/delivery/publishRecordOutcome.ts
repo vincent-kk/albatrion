@@ -63,6 +63,11 @@ export function publishRecordOutcome<Self extends FieldNodeRecord<Self>>(
     recordInputEmission(node, effects.emission.value);
   if (outcome.published === previous && !outcome.reports.length) {
     if (!runtime.batchDepth) runtime.inputEmissions = undefined;
+    if (
+      runtime.diagnostics.status === 'degraded' &&
+      !runtime.pendingPublication
+    )
+      stagePublication(createRecordDelivery(node, kind));
     return;
   }
   const delivery = createRecordDelivery(node, kind);
@@ -114,18 +119,7 @@ export function publishRecordOutcome<Self extends FieldNodeRecord<Self>>(
     readTypeConflicts(delivery, readings, previous),
     (instance) => outcome.published.fields.get(instance)?.rank,
   );
-  const commit = (runtime.commitNumber ?? 0) + 1;
-  runtime.commitNumber = commit;
-  if (delivery.failures?.length && runtime.diagnostics.status !== 'degraded')
-    runtime.diagnostics = {
-      status: 'degraded',
-      cause: delivery.cause,
-      exceededBudget: delivery.exceededBudget,
-      ...(delivery.iterations !== undefined && {
-        iterations: delivery.iterations,
-      }),
-      commit,
-    };
+  runtime.commitNumber = (runtime.commitNumber ?? 0) + 1;
   publishMisfitReadings(
     delivery,
     readings,

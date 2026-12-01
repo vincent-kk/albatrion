@@ -14,7 +14,6 @@ export function settleFieldNodeFormReset<Self extends FieldNodeRecord<Self>>(
   value: unknown,
   option: WriteOption,
 ): void {
-  root.runtime.diagnostics = { status: 'stable' };
   runRecordOperation(
     root,
     { kind: 'load', scope: 'formReset', value, option },

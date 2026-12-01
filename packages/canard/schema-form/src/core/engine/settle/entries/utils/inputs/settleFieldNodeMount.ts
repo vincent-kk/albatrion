@@ -14,7 +14,6 @@ export function settleFieldNodeMount<Self extends FieldNodeRecord<Self>>(
   value: unknown,
   option: WriteOption,
 ): void {
-  root.runtime.diagnostics = { status: 'stable' };
   runRecordOperation(
     root,
     { kind: 'load', scope: 'mount', value, option },

@@ -18,6 +18,11 @@ export function stagePublication<Self extends FieldNodeRecord<Self>>(
     runtime.pendingPublication = member;
     return;
   }
+  if (edge.cause === undefined && member.cause !== undefined) {
+    edge.cause = member.cause;
+    edge.exceededBudget = member.exceededBudget;
+    edge.iterations = member.iterations;
+  }
   for (const node of member.changedNodes) edge.changedNodes.add(node);
   for (const node of member.enteredNodes) edge.enteredNodes.add(node);
   for (const node of member.exitedNodes) edge.exitedNodes.add(node);

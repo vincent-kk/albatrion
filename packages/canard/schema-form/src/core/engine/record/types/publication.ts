@@ -31,11 +31,11 @@ export interface Publication<Self> {
   readonly sourceKinds: Map<string, FieldNodeWriteKind>;
   /** Load scopes whose interaction and misfit readings must be republished. */
   readonly loadScopes: Set<Self>;
-  /** Errors retained in this member for direct callers and diagnostics. */
+  /** Errors retained in this member for direct callers. */
   failures?: SchemaFormError[];
   /** Member-local declaration failure identities. */
   failureKeys?: Set<string>;
-  /** Classification for the first failure in this member. */
+  /** Classification of the first failure in this member or completed batch edge. */
   cause?: SettlementFailureCause;
   /** Phase whose budget prevented completion. */
   exceededBudget?: SettlementBudget;
