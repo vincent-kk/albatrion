@@ -2,6 +2,7 @@ import { expect, it, vi } from 'vitest';
 
 import { FormErrorCode } from '@/schema-form/errors';
 
+import { blueprint } from '../../../blueprint';
 import type { DefaultPlace, InjectAttachment } from '../../types/solvedState';
 import { selectDefault } from '../utils/defaults/selectDefault';
 import { collectInjects } from '../utils/injects/collectInjects';
@@ -286,8 +287,20 @@ it('preserves non-enumerable own keys when detaching a returned whole value', ()
     value: { count: 1 },
     enumerable: false,
   });
-  const view = makeInjectionView(true, [() => ({ '/result': returned })]);
-  const { writes } = collectInjects(makeReactionView(), view).collectWrites();
+  const view = makeInjectionView(
+    true,
+    [() => ({ '/result': returned })],
+    {},
+    true,
+    ['source'],
+    { type: 'object', properties: { declared: { type: 'object' } } },
+  );
+  const { root } = blueprint(view.injects[0].context.rootJSONSchema);
+  const { writes } = collectInjects(
+    makeReactionView(),
+    view,
+    root,
+  ).collectWrites();
   const copy = objectAt(writes[0].value);
   expect(copy).not.toBe(returned);
   expect(Object.keys(copy)).toEqual([]);
@@ -296,6 +309,18 @@ it('preserves non-enumerable own keys when detaching a returned whole value', ()
     enumerable: false,
   });
   expect(objectAt(copy, 'declared')).not.toBe(objectAt(returned, 'declared'));
+});
+
+it('omits an undeclared non-enumerable key without reading its getter', () => {
+  const getter = vi.fn(() => ({ count: 1 }));
+  const returned = Object.defineProperty({}, 'declared', { get: getter });
+  const view = makeInjectionView(true, [() => ({ '/result': returned })]);
+
+  const { writes } = collectInjects(makeReactionView(), view).collectWrites();
+
+  expect(writes[0]?.value).toEqual({});
+  expect(writes[0]?.value).not.toHaveProperty('declared');
+  expect(getter).not.toHaveBeenCalled();
 });
 
 /**

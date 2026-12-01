@@ -1,10 +1,21 @@
 import type { SchemaFormError } from '@/schema-form/errors';
 
+import type { BlueprintNode } from '../../blueprint';
 import type { RuleInstance } from './address';
 import type { DeclarationEvaluation } from './settlementFailure';
-import type { SolvedBaseline, SolvedView } from './solvedState';
+import type {
+  InjectAttachment,
+  SolvedBaseline,
+  SolvedView,
+} from './solvedState';
 import type { LoadProtection } from './sourceState';
 import type { Write } from './write';
+
+/** Charged handler paired with the authored root used to detach its return. */
+export type InjectFiring = InjectAttachment & {
+  /** Destination template graph, absent in views constructed without a schema. */
+  readonly inputTemplate?: BlueprintNode;
+};
 
 /** One finished layer's normalized returns, in merge order. */
 export interface InjectReturns {
@@ -79,6 +90,7 @@ export interface InjectLayer {
  * @param defaultMarks - Slots whose eligibility has already been consumed in this operation
  * @param installedPositions - Physical array positions inside the installed extent at entry
  * @param load - Current load scopes and protected places, if any
+ * @param inputTemplate - Root template of the authored destination candidates
  * @returns The next effective fill write, or undefined when no candidate is ready
  * @remarks An ineffective fill stays pending for dependency ordering, is excluded
  * from candidacy and leaves no mark. Add ancestor edges to Solve's prerequisites
@@ -90,12 +102,14 @@ export type SelectDefault = (
   defaultMarks: ReadonlySet<string>,
   installedPositions: ReadonlySet<string>,
   load?: LoadProtection,
+  inputTemplate?: BlueprintNode,
 ) => (Write & { readonly origin: { readonly kind: 'default' } }) | undefined;
 
 /**
  * Plan a layer whose handlers share one immutable observation.
  * @param seen - Layer's previous observation, scoped to the empty baseline on load
  * @param view - Complete current solution with every fit default already taken
+ * @param inputTemplate - Root template used to copy returned values
  * @returns A firing set to charge before invoking the layer
  * @remarks "Handler mutations cannot change form readings" attempts to mutate
  * argument values, schemas, context and callable expandos, then compares the
@@ -107,4 +121,5 @@ export type SelectDefault = (
 export type CollectInjects = (
   seen: SolvedBaseline,
   view: SolvedView,
+  inputTemplate?: BlueprintNode,
 ) => InjectLayer;

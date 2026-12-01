@@ -1,8 +1,10 @@
 import { resolveWriteSegments } from '@/schema-form/helpers/jsonPointer';
 
+import type { BlueprintNode } from '../../../../blueprint';
 import type { RuleInstance } from '../../../types/address';
 import type { InjectReturns } from '../../../types/reactions';
-import { copyWriteValue } from '../values/copyWriteValue';
+import { isModelValue } from '../../../utils/readings/isModelValue';
+import { copyCallerInput } from '../../../utils/writes/copyCallerInput';
 import { readInjectEntries } from './readInjectEntries';
 
 /** Ordered writes from one invocation or the first refused destination. */
@@ -16,18 +18,24 @@ type NormalizedInjectWrites = Pick<InjectReturns, 'writes'> & {
  * @param returned - Path map, ordered path/value list, or an empty return.
  * @param sourcePath - Canonical data address of this handler's field.
  * @param rule - Firing identity attached to every defined write.
+ * @param inputTemplate - Authored root supplying destination candidates.
  * @returns Defined entries in order, or the authored address that rejects the invocation's writes.
  */
 export function normalizeInjectWrites(
   returned: unknown,
   sourcePath: string,
   rule: RuleInstance,
+  inputTemplate: BlueprintNode | undefined,
 ): NormalizedInjectWrites {
   const writes: InjectReturns['writes'][number][] = [];
   for (const { pointer, value, index } of readInjectEntries(returned)) {
-    const copy = copyWriteValue(value);
-    if (copy === undefined) continue;
+    if (value === undefined) continue;
     const segments = resolveWriteSegments(sourcePath, pointer);
+    const copy = segments
+      ? copyCallerInput(value, inputTemplate, { segments })
+      : copyCallerInput(value);
+    if (copy === undefined || !isModelValue(copy, false, true))
+      throw new TypeError('Expected a reaction write value');
     if (!segments) return { writes, rejectedAddress: pointer };
     const origin: InjectReturns['writes'][number]['origin'] = {
       kind: 'inject',

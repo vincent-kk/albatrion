@@ -4,9 +4,12 @@ import { cloneLite } from '@winglet/common-utils/object';
 import { FormErrorCode, SchemaFormError } from '@/schema-form/errors';
 
 import type { ModelValue } from '../../../types/modelData';
-import type { InjectReturns, InjectionRefusal } from '../../../types/reactions';
+import type {
+  InjectFiring,
+  InjectReturns,
+  InjectionRefusal,
+} from '../../../types/reactions';
 import type { DeclarationEvaluation } from '../../../types/settlementFailure';
-import type { InjectAttachment } from '../../../types/solvedState';
 import { isolateHandlerContext } from './isolateHandlerContext';
 import { normalizeInjectWrites } from './normalizeInjectWrites';
 
@@ -22,15 +25,15 @@ interface InjectEvaluation {
 
 /**
  * Run one handler against private data and attribute an exception to its rule.
- * @param attachment - Charged declaration with context from the shared observation.
+ * @param attachment - Charged declaration with shared context and destination candidates.
  * @param value - Published reading of the attached field, possibly absent.
  * @returns All entries from this call or one failure outcome and no entries.
  */
 export function invokeInject(
-  attachment: InjectAttachment,
+  attachment: InjectFiring,
   value: ModelValue,
 ): InjectEvaluation {
-  const { context, handler, rule } = attachment;
+  const { context, handler, rule, inputTemplate } = attachment;
   const { instance, declaration, schemaPath } = rule;
   const evaluation = { instance, declaration };
   try {
@@ -39,6 +42,7 @@ export function invokeInject(
       returned,
       context.dataPath,
       rule,
+      inputTemplate,
     );
     return {
       writes,

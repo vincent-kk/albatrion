@@ -15,6 +15,7 @@ import { makeReactionView } from './makeReactionView';
  * @param overrides - Optional metadata channels shared by the layer.
  * @param value - Local field value, which may differ from its published reading.
  * @param path - Bound data path of the source in this view.
+ * @param destinationSchema - Optional schema declaring the return destination.
  * @returns The field reading and its attached authored declarations.
  */
 export function makeInjectionView(
@@ -23,6 +24,7 @@ export function makeInjectionView(
   overrides: Partial<HandlerContext> = {},
   value = output,
   path: FieldPath = ['source'],
+  destinationSchema?: HandlerContext['rootJSONSchema'],
 ): SolvedView {
   const context: HandlerContext = {
     dataPath: '/source',
@@ -31,7 +33,10 @@ export function makeInjectionView(
     parentValue: { source: output },
     parentJSONSchema: {},
     rootValue: { source: output },
-    rootJSONSchema: {},
+    rootJSONSchema:
+      destinationSchema === undefined
+        ? {}
+        : { type: 'object', properties: { result: destinationSchema } },
     context: {},
     ...overrides,
   };

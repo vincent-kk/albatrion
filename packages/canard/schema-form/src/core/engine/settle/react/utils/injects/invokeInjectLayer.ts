@@ -3,13 +3,11 @@ import { FormErrorCode, SchemaFormError } from '@/schema-form/errors';
 import type { InstanceId } from '../../../types/address';
 import type {
   ApplyFiringWrites,
+  InjectFiring,
   InjectReturns,
   RunReaction,
 } from '../../../types/reactions';
-import type {
-  FieldReading,
-  InjectAttachment,
-} from '../../../types/solvedState';
+import type { FieldReading } from '../../../types/solvedState';
 import { invokeInject } from './invokeInject';
 
 /**
@@ -22,7 +20,7 @@ import { invokeInject } from './invokeInject';
  * @throws What `apply` throws, after every handler of the layer was invoked.
  */
 export function invokeInjectLayer(
-  firing: readonly InjectAttachment[],
+  firing: readonly InjectFiring[],
   fields: ReadonlyMap<InstanceId, FieldReading>,
   run?: RunReaction,
   apply?: ApplyFiringWrites,

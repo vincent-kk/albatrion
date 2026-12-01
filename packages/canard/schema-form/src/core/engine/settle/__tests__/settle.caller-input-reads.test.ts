@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 
 import { makeFieldNodeTree } from '@/schema-form/core/__tests__/makeFieldNodeTree';
 import {
@@ -87,6 +87,48 @@ it('reads a getter in a handler result once before installing it', () => {
     trigger: true,
     target: { name: 'read-1' },
   });
+});
+
+it('reads only the declared hidden getter from a compound injectTo value', () => {
+  const declared = vi.fn(() => 'kept');
+  const unknown = vi.fn(() => 'ignored');
+  const value = Object.defineProperties(
+    {},
+    {
+      declared: { get: declared },
+      unknown: { get: unknown },
+    },
+  );
+  const schema = {
+    type: 'object',
+    properties: {
+      source: {
+        type: 'boolean',
+        controls: {
+          injectTo: (input: unknown) =>
+            input === true ? { '../target': value } : undefined,
+        },
+      },
+      target: {
+        type: 'object',
+        properties: { declared: { type: 'string' } },
+      },
+    },
+  } as const;
+  const initial = { source: true };
+  const expected = { source: true, target: { declared: 'kept' } };
+  const reference = step(schema, undefined, { kind: 'load', value: initial });
+  expect(reference.readings.get('')?.output).toEqual(expected);
+  expect(declared).toHaveBeenCalledExactlyOnceWith();
+  expect(unknown).not.toHaveBeenCalled();
+  declared.mockClear();
+
+  const { root } = makeFieldNodeTree(schema);
+  mountFieldNode(root, initial);
+
+  expect(root.outputValue).toEqual(expected);
+  expect(declared).toHaveBeenCalledExactlyOnceWith();
+  expect(unknown).not.toHaveBeenCalled();
 });
 
 it('reads a key that two gated alternatives declare once', () => {

@@ -6,11 +6,13 @@ import type { ModelValue } from '../../types/modelData';
  * Check whether a formula returned a value in the model domain.
  * @param value - Result from an authored expression
  * @param allowOpaque - Public input may use opaque objects as leaves
+ * @param includeHidden - Check retained non-enumerable members of a detached input
  * @returns Whether the result is a scalar or acyclic plain compound data
  */
 export const isModelValue = (
   value: unknown,
   allowOpaque = false,
+  includeHidden = false,
 ): value is ModelValue => {
   const active = new Set<object>();
   const pending: { value: unknown; isExit?: true }[] = [{ value }];
@@ -36,7 +38,12 @@ export const isModelValue = (
     if (active.has(item)) return false;
     active.add(item);
     pending.push({ value: item, isExit: true });
-    for (const member of Object.values(item)) pending.push({ value: member });
+    if (includeHidden) {
+      for (const key of Object.getOwnPropertyNames(item))
+        pending.push({ value: Reflect.get(item, key) });
+    } else {
+      for (const member of Object.values(item)) pending.push({ value: member });
+    }
   }
   return true;
 };

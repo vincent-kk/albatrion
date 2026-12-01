@@ -7,15 +7,16 @@ import type { CommitInput } from '../../../types/commit';
 import type { ModelValue } from '../../../types/modelData';
 import type { DeclarationEvaluation } from '../../../types/settlementFailure';
 import type { FieldReading } from '../../../types/solvedState';
-import { evaluateCommitPredicate } from './evaluateCommitPredicate';
 import { isModelValue } from '../../../utils/readings/isModelValue';
+import { copyCallerInput } from '../../../utils/writes/copyCallerInput';
+import { evaluateCommitPredicate } from './evaluateCommitPredicate';
 
 /**
  * Read an own departure decision against the preceding successful commit.
  * @param input - Checkpoint, prior values and resolver registrations
  * @param field - Reading of the departing lifetime at entry
  * @param evaluations - Outcomes used to report exceptions in occurrence order
- * @returns Clear or replacement, null for explicit keep, or absence for inheritance
+ * @returns Clear or detached replacement, null for explicit keep, or absence for inheritance
  */
 export function readDeparture(
   input: Extract<CommitInput, { kind: 'solved' }>,
@@ -69,7 +70,8 @@ export function readDeparture(
       const value = invoke(() =>
         registration.resolver(cloneLite(field.output), cloneLite(context)),
       );
-      if (value !== undefined && isModelValue(value)) result = value;
+      const copy = copyCallerInput(value, input.blueprint.root, field.path);
+      if (copy !== undefined && isModelValue(copy, false, true)) result = copy;
       evaluations.push({ instance, declaration });
     } catch (cause) {
       record(declaration, cause, resolverFailed);
@@ -84,9 +86,11 @@ export function readDeparture(
       typeof fallback === 'function'
         ? invoke(() => fallback(cloneLite(field.output), cloneLite(context)))
         : fallback;
+    const copy = copyCallerInput(value, input.blueprint.root, field.path);
     if (typeof fallback === 'function')
       evaluations.push({ instance, declaration });
-    if (value !== undefined) return { value };
+    if (copy !== undefined && isModelValue(copy, false, true))
+      return { value: copy };
   } catch (cause) {
     record(declaration, cause, resolverFailed);
   }

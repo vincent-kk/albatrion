@@ -9,9 +9,10 @@ import { invokeInjectLayer } from './invokeInjectLayer';
  * Plan a single injection layer and leave invocation to the charging operation.
  * @param seen - Baseline last observed by this layer, scoped for initialization.
  * @param view - Complete solution after the operation's current defaults.
+ * @param inputTemplate - Authored root supplying destination candidates.
  * @returns Ordered charge keys and an invocation for the authorized layer.
  */
-export const collectInjects: CollectInjects = (seen, view) => {
+export const collectInjects: CollectInjects = (seen, view, inputTemplate) => {
   const firing = view.injects
     .filter(({ rule }) => {
       const previous = seen.fields.get(rule.instance);
@@ -22,6 +23,7 @@ export const collectInjects: CollectInjects = (seen, view) => {
     })
     .map((attachment) => ({
       ...attachment,
+      inputTemplate,
       rank: view.fields.get(attachment.rule.instance)?.rank ?? EMPTY_ARRAY,
     }))
     .sort(compareReactionOrder);

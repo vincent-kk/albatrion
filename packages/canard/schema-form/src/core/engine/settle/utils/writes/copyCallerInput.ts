@@ -18,11 +18,11 @@ interface CopyFrame {
 }
 
 /**
- * Read a caller's input once into plain data, so a getter is never read twice in one call. The copy walks the input
+ * Read an incoming value once into plain data, so a getter is never read twice in one call. The copy walks the input
  * depth first with an explicit stack, so input of any depth is copied before a depth bound inspects it.
- * @param value - Raw caller value or an updater's result
+ * @param value - Raw value at an engine input boundary
  * @param template - Template for the address, or the root when a path is supplied
- * @param path - Typed input address relative to the template; every authored candidate orders declared keys
+ * @param path - Typed address or decoded pointer names relative to the template; every authored candidate orders declared keys
  * @returns A copy of plain objects and arrays with each key read once (see `readInputKeyOrder`),
  * its enumerability and the array holes kept; other values, opaque objects and a container repeated on its own
  * copy path (a cycle) are returned as given
@@ -31,7 +31,7 @@ interface CopyFrame {
 export function copyCallerInput(
   value: unknown,
   template?: BlueprintNode,
-  path?: FieldPath,
+  path?: FieldPath | { readonly segments: readonly string[] },
 ): unknown {
   const active = new Set<object>();
   const frames: CopyFrame[] = [];
@@ -56,7 +56,9 @@ export function copyCallerInput(
   const templates =
     template && value !== null && typeof value === 'object'
       ? path
-        ? readInputTemplates(template, path)
+        ? 'segments' in path
+          ? readInputTemplates(template, path.segments, true)
+          : readInputTemplates(template, path)
         : [template]
       : undefined;
   const result = enter(value, templates);

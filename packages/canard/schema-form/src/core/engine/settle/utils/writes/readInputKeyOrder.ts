@@ -18,8 +18,14 @@ export function readInputKeyOrder(
   list: boolean,
   templates?: readonly BlueprintNode[],
 ): readonly (readonly [string, readonly BlueprintNode[] | undefined])[] {
-  const branches = templates?.filter(({ strategy }) => strategy === 'branch');
-  if (!list) return [...readObjectInputKeys(value, branches ?? EMPTY_ARRAY)];
+  if (!list)
+    return [
+      ...readObjectInputKeys(
+        value,
+        templates?.filter(({ strategy }) => strategy === 'branch') ??
+          EMPTY_ARRAY,
+      ),
+    ];
   const own = Object.getOwnPropertyNames(value).filter(
     (key) => key !== 'length',
   );
@@ -27,11 +33,26 @@ export function readInputKeyOrder(
     (key) =>
       [
         key,
-        branches?.length
-          ? branches.flatMap((branch) =>
-              getItemEntries(branch, Number(key)).map(({ node }) => node),
-            )
-          : undefined,
+        templates?.flatMap((template) =>
+          readItemTemplates(template, Number(key)),
+        ),
       ] as const,
+  );
+}
+
+/**
+ * Identify the layouts a tuple member or ordinary array item can supply.
+ * @param template - Candidate layout of the array or virtual group.
+ * @param index - Own item position in the incoming array.
+ * @returns The authored candidates at this position.
+ */
+function readItemTemplates(template: BlueprintNode, index: number) {
+  if (template.kind !== 'virtual')
+    return template.strategy === 'branch'
+      ? getItemEntries(template, index).map(({ node }) => node)
+      : [];
+  const member = template.fields?.[index];
+  return template.childEntries.flatMap(({ name, node }) =>
+    name === member ? [node] : [],
   );
 }
