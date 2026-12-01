@@ -17,7 +17,7 @@ const HELD_FIELDS = {
   },
 } as const;
 
-it('marks a held number when a later member narrows its union to text', () => {
+it('accepts a held number through a gate-selected string conversion', () => {
   const schema = {
     type: 'object',
     properties: {
@@ -45,10 +45,8 @@ it('marks a held number when a later member narrows its union to text', () => {
   });
   expect(root.__outputValue__).toEqual(narrowed.readings.get('')?.output);
   expect(root.__childrenByName__!.a.source).toBe(0);
-  expect(root.runtime.misfitPaths.has('/a')).toBe(true);
-  expect(root.runtime.misfitRecords).toContainEqual(
-    expect.objectContaining({ path: '/a', source: 'gate' }),
-  );
+  expect(root.runtime.misfitPaths.has('/a')).toBe(false);
+  expect(root.runtime.misfitRecords).toEqual([]);
 });
 
 it('judges a recursively written source as interpreted even when the raw text is unchanged', () => {
@@ -71,7 +69,7 @@ it('judges a recursively written source as interpreted even when the raw text is
 });
 
 it.each(Object.keys(HELD_FIELDS) as (keyof typeof HELD_FIELDS)[])(
-  'reports a held string a gate narrows to number as a misfit with source gate (%s)',
+  'accepts a held string through a gate-selected number conversion (%s)',
   (kind) => {
     const { root } = createTestTree({
       type: 'object',
@@ -95,11 +93,7 @@ it.each(Object.keys(HELD_FIELDS) as (keyof typeof HELD_FIELDS)[])(
     const v = root.__childrenByName__!.v;
     expect(v.__value__).toBe(7);
     expect(v.source).toBe('7');
-    expect([...root.runtime.misfitPaths]).toEqual(['/v']);
-    expect(root.runtime.misfitRecords?.[0]).toMatchObject({
-      path: '/v',
-      source: 'gate',
-      expected: { effective: ['number'] },
-    });
+    expect([...root.runtime.misfitPaths]).toEqual([]);
+    expect(root.runtime.misfitRecords).toEqual([]);
   },
 );

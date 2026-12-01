@@ -233,7 +233,7 @@ describe('settle commit', () => {
     expect(root.runtime.misfitsMemo?.get('')?.paths).toEqual(['/amount']);
   });
 
-  it('VALUE-037 reports a gate-only narrowing with source gate', () => {
+  it('VALUE-037 attributes rejection of a held word to its narrowing gate', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -241,11 +241,11 @@ describe('settle commit', () => {
         value: { type: ['number', 'string'] },
       },
       if: { properties: { enabled: { const: true } }, required: ['enabled'] },
-      then: { properties: { value: { type: 'string' } } },
+      then: { properties: { value: { type: 'number' } } },
     });
     writeSettlementFixture(
       root,
-      { enabled: false, value: 7 },
+      { enabled: false, value: 'word' },
       FieldNodeWriteKind.CallerReplace,
       WriteOption.Overwrite,
     );
@@ -257,9 +257,9 @@ describe('settle commit', () => {
       WriteOption.Overwrite,
     );
     expect(root.__childrenByName__!.value.__schema__.schema).toMatchObject({
-      type: ['string'],
+      type: ['number'],
     });
-    expect(root.__childrenByName__!.value.source).toBe(7);
+    expect(root.__childrenByName__!.value.source).toBe('word');
     expect(
       root.__childrenByName__!.value.__revisionLedger__[
         FieldNodeEventType.UpdateJsonSchema
@@ -269,7 +269,7 @@ describe('settle commit', () => {
     expect(root.runtime.misfitRecords?.[0]).toMatchObject({
       path: '/value',
       source: 'gate',
-      expected: { effective: ['string'] },
+      expected: { effective: ['number'] },
     });
   });
 

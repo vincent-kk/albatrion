@@ -29,7 +29,7 @@ describe('TEST-077 union mismatch lamp', () => {
     const fixedType = a?.schemaType;
     root.find('/narrow')?.setValue(true);
     expect(a?.isMisfit).toBe(true);
-    expect(a?.value).toBe('abc');
+    expect(a?.value).toBe(undefined);
     expect(a?.schemaType).toBe(fixedType);
     expect(a?.jsonSchema).toMatchObject({ type: ['number'] });
     expect(a?.schemaType).toBe(fixedType);
