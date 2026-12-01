@@ -1,5 +1,5 @@
 export { selectBehavior } from './behaviors';
-export { interpret } from './utils/parse/interpret';
+export { readAcceptedValue } from './utils/parse/readAcceptedValue';
 export { isMember } from './utils/parse/isMember';
 export { assembleObjectValue } from './objectBehavior';
 export { omitTrailingEmptyArray } from './arrayBehavior';

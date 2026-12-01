@@ -2,19 +2,15 @@ import type { SchemaTypeName } from '../../../blueprint';
 import { parseNumber } from './utils/number/parseNumber';
 
 /** Convert only the permitted scalar representations and preserve failures. */
-export const convert = (
-  value: unknown,
-  kind: Exclude<SchemaTypeName, 'null'>,
-): unknown => {
+export const convert = <Value>(
+  value: Value,
+  kind: SchemaTypeName,
+): Value | string | number | boolean => {
   switch (kind) {
     case 'number':
     case 'integer': {
       if (typeof value !== 'string') return value;
-      const parsed = parseNumber(value);
-      return parsed !== undefined &&
-        (kind === 'number' || Number.isSafeInteger(parsed))
-        ? parsed
-        : value;
+      return parseNumber(value) ?? value;
     }
     case 'string':
       return (typeof value === 'number' && Number.isFinite(value)) ||

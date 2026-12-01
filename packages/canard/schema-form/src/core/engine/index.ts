@@ -62,7 +62,7 @@ export {
 } from './settle';
 export { ValidationMode, FieldNodeState } from './types/state';
 export { WriteOption } from './types/value';
-export { interpret, isMember, selectBehavior } from './behaviors';
+export { readAcceptedValue, selectBehavior } from './behaviors';
 export { find, findNodes } from './navigation';
 export { PathKeyedSet } from './utils/pathIndex/PathKeyedSet';
 export type { FieldNodeListener } from './write';

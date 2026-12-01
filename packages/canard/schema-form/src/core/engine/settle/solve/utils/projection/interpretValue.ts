@@ -1,26 +1,14 @@
-import { interpret } from '../../../../behaviors';
+import { readAcceptedValue } from '../../../../behaviors';
 import type { SchemaTypeName } from '../../../../blueprint';
-import { foldAllowedTypes } from '../../../../utils/nodeIdentity/foldAllowedTypes';
 import type { ModelValue } from '../../../types/modelData';
 
 /**
  * Interpret a model source using the shared scalar conversion table.
  * @param value - Raw source in the model domain
  * @param types - Selected accepted types
- * @returns The native reading or the retained raw value if no unique conversion applies
+ * @returns The accepted local reading, or undefined if the source is rejected
  */
 export const interpretValue = (
   value: ModelValue,
   types: readonly SchemaTypeName[],
-): ModelValue => {
-  const interpreted = interpret(value, {
-    kinds: types.filter((type) => type !== 'null'),
-    mask: foldAllowedTypes(types),
-    isNullable: types.includes('null'),
-  });
-  return typeof interpreted === 'boolean' ||
-    typeof interpreted === 'number' ||
-    typeof interpreted === 'string'
-    ? interpreted
-    : value;
-};
+): ModelValue => readAcceptedValue(value, types);

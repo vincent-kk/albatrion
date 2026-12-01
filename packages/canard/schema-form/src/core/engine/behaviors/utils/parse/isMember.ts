@@ -2,18 +2,19 @@ import { isArray } from '@winglet/common-utils/filter';
 
 import type { SchemaTypeName } from '../../../blueprint';
 
-/** Test membership in one non-null JSON kind without coercing the input. */
+/** Test membership in one selected JSON kind without coercing the input. */
 export const isMember = (
   value: unknown,
-  kind: Exclude<SchemaTypeName, 'null'>,
+  kind: SchemaTypeName,
 ): boolean => {
   switch (kind) {
     case 'string':
       return typeof value === 'string';
     case 'number':
-      return typeof value === 'number' && Number.isFinite(value);
     case 'integer':
-      return typeof value === 'number' && Number.isInteger(value);
+      return typeof value === 'number' && Number.isFinite(value);
+    case 'null':
+      return value === null;
     case 'boolean':
       return typeof value === 'boolean';
     case 'object':
