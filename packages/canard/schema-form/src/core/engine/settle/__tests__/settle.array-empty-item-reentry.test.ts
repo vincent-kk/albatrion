@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 
 import type { FieldNode } from '@/schema-form/core/surface';
 
-import { expectEmptyItem } from './fixtures/expectEmptyItem';
 import { mountPublicTree } from './fixtures/mountPublicTree';
 
 /** Mounted public tree with its lookups. */
@@ -80,7 +79,7 @@ describe.each(['item', 'array', 'branch'] as const)(
         (tree: Tree, path: string) => tree.at(path).setValue(['x', undefined]),
       ],
     ])(
-      'uses the retained source or the entering default after %s in two calls, one call and one batch',
+      'fills the entering item after %s in two calls, one call and one batch',
       (_emptying, emptied, empty) => {
         const { schema, path, form } = gatedForm(level);
         const fresh = mountPublicTree(schema, form(true, ['x', null]));
@@ -97,16 +96,20 @@ describe.each(['item', 'array', 'branch'] as const)(
               tree.at('/flag').setValue(false);
             });
           tree.at('/flag').setValue(true);
-          const refills = grouping === 'one call' && emptied === undefined;
           expect({ grouping, output: tree.root.outputValue }).toEqual({
             grouping,
-            output: form(true, ['x', refills ? 'D' : null]),
+            output: form(true, ['x', 'D']),
           });
           expect({ grouping, sources: readSources(tree, path) }).toEqual({
             grouping,
-            sources: refills ? ['x', 'D'] : readSources(fresh, path),
+            sources: readSources(fresh, path),
           });
-          if (!refills) expectEmptyItem(tree.at(`${path}/1`));
+          const item = tree.at(`${path}/1`);
+          expect([item.source, item.value, item.isMisfit]).toEqual([
+            'D',
+            'D',
+            false,
+          ]);
         }
       },
     );

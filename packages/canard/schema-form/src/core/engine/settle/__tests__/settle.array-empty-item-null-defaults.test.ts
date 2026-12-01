@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 
-import { expectEmptyItem } from './fixtures/expectEmptyItem';
 import { mountPublicTree } from './fixtures/mountPublicTree';
 
 type Tree = ReturnType<typeof mountPublicTree>;
@@ -64,7 +63,7 @@ const gatedList = (gated: 'list' | 'branch') => {
 
 // filid:contract settle-array-empty-item-null-defaults
 describe('defaults around a null item position', () => {
-  it("does not apply a parent's default to a parent given a null item", () => {
+  it('fills a loaded null item from its enclosing object default', () => {
     const tree = mountPublicTree(
       {
         type: 'object',
@@ -78,11 +77,12 @@ describe('defaults around a null item position', () => {
       },
       { host: { list: [null] } },
     );
-    expect(tree.root.outputValue).toEqual({ host: { list: [null] } });
-    expectEmptyItem(tree.at('/host/list/0'));
+    expect(tree.root.outputValue).toEqual({ host: { list: ['Z'] } });
+    const item = tree.at('/host/list/0');
+    expect([item.source, item.value, item.isMisfit]).toEqual(['Z', 'Z', false]);
   });
 
-  it("does not apply the array's own default to an array given a null item", () => {
+  it('fills a loaded null item from its array default within the loaded extent', () => {
     const tree = mountPublicTree(
       {
         type: 'object',
@@ -92,8 +92,9 @@ describe('defaults around a null item position', () => {
       },
       { list: [null] },
     );
-    expect(tree.root.outputValue).toEqual({ list: [null] });
-    expectEmptyItem(tree.at('/list/0'));
+    expect(tree.root.outputValue).toEqual({ list: ['A'] });
+    const item = tree.at('/list/0');
+    expect([item.source, item.value, item.isMisfit]).toEqual(['A', 'A', false]);
   });
 
   it.each([
@@ -124,19 +125,24 @@ describe('defaults around a null item position', () => {
   });
 
   it.each([null, undefined])(
-    'keeps an item cleared with %s empty without its default when its array re-enters through a gate',
+    'defaults an item cleared with %s when its array re-enters through a gate',
     (cleared) => {
       const { schema, item } = gatedList('list');
       const tree = mountPublicTree(schema, { flag: true, list: ['x', 'y'] });
       tree.at(item).setValue(cleared);
       tree.at('/flag').setValue(false);
       tree.at('/flag').setValue(true);
-      expect(tree.root.outputValue).toEqual({ flag: true, list: ['x', null] });
-      expectEmptyItem(tree.at(item));
+      expect(tree.root.outputValue).toEqual({ flag: true, list: ['x', 'D'] });
+      const node = tree.at(item);
+      expect([node.source, node.value, node.isMisfit]).toEqual([
+        'D',
+        'D',
+        false,
+      ]);
     },
   );
 
-  it('keeps an item cleared with null empty without its default when the branch holding its array re-enters', () => {
+  it('defaults an item cleared with null when the branch holding its array re-enters', () => {
     const { schema, item } = gatedList('branch');
     const tree = mountPublicTree(schema, {
       flag: true,
@@ -147,12 +153,13 @@ describe('defaults around a null item position', () => {
     tree.at('/flag').setValue(true);
     expect(tree.root.outputValue).toEqual({
       flag: true,
-      branch: { list: ['x', null] },
+      branch: { list: ['x', 'D'] },
     });
-    expectEmptyItem(tree.at(item));
+    const node = tree.at(item);
+    expect([node.source, node.value, node.isMisfit]).toEqual(['D', 'D', false]);
   });
 
-  it('keeps an item cleared with null empty without its default when the item re-enters through its own gate', () => {
+  it('defaults an item cleared with null when the item re-enters through its own gate', () => {
     const tree = mountPublicTree(itemGatedList(), {
       flag: true,
       list: ['x', 'y'],
@@ -160,45 +167,50 @@ describe('defaults around a null item position', () => {
     tree.at('/list/1').setValue(null);
     tree.at('/flag').setValue(false);
     tree.at('/flag').setValue(true);
-    expect(tree.root.outputValue).toEqual({ flag: true, list: ['x', null] });
-    expectEmptyItem(tree.at('/list/1'));
+    expect(tree.root.outputValue).toEqual({ flag: true, list: ['x', 'D'] });
+    const item = tree.at('/list/1');
+    expect([item.source, item.value, item.isMisfit]).toEqual(['D', 'D', false]);
   });
 
   it.each([
     ['loaded while the item was inactive', false],
     ['written while the item was inactive', true],
-  ])(
-    'keeps a null %s an empty item without its default when the item re-enters',
-    (_kept, written) => {
-      const tree = mountPublicTree(itemGatedList(), {
-        flag: written,
-        list: written ? ['x', 'y'] : ['x', null],
-      });
-      if (written) {
-        tree.at('/flag').setValue(false);
-        tree.root.setValue({ flag: false, list: ['x', null] });
-      }
-      tree.at('/flag').setValue(true);
-      expect(tree.root.outputValue).toEqual({ flag: true, list: ['x', null] });
-      expectEmptyItem(tree.at('/list/1'));
-      expect(tree.root.runtime.misfitRecords).toEqual([]);
-    },
-  );
+  ])('defaults a null %s when the item re-enters', (_kept, written) => {
+    const tree = mountPublicTree(itemGatedList(), {
+      flag: written,
+      list: written ? ['x', 'y'] : ['x', null],
+    });
+    if (written) {
+      tree.at('/flag').setValue(false);
+      tree.root.setValue({ flag: false, list: ['x', null] });
+    }
+    tree.at('/flag').setValue(true);
+    expect(tree.root.outputValue).toEqual({ flag: true, list: ['x', 'D'] });
+    const item = tree.at('/list/1');
+    expect([item.source, item.value, item.isMisfit]).toEqual(['D', 'D', false]);
+    expect(tree.root.runtime.misfitRecords).toEqual([]);
+  });
 
-  it('keeps the null an item left with its inactiveValue an empty item when the item re-enters', () => {
+  it('defaults items when they re-enter with a null inactiveValue', () => {
     const tree = mountPublicTree(itemGatedList({ inactiveValue: null }), {
       flag: true,
       list: ['x', 'y'],
     });
     tree.at('/flag').setValue(false);
     tree.at('/flag').setValue(true);
-    expect(tree.root.outputValue).toEqual({ flag: true, list: [null, null] });
-    expectEmptyItem(tree.at('/list/0'));
-    expectEmptyItem(tree.at('/list/1'));
+    expect(tree.root.outputValue).toEqual({ flag: true, list: ['D', 'D'] });
+    for (const path of ['/list/0', '/list/1']) {
+      const item = tree.at(path);
+      expect([item.source, item.value, item.isMisfit]).toEqual([
+        'D',
+        'D',
+        false,
+      ]);
+    }
     expect(tree.root.runtime.misfitRecords).toEqual([]);
   });
 
-  it('keeps a null loaded into an inactive array of item candidates an empty item on activation', () => {
+  it('defaults a null loaded into an inactive array of item candidates on activation', () => {
     const tree = mountPublicTree(
       {
         type: 'object',
@@ -224,9 +236,10 @@ describe('defaults around a null item position', () => {
     expect(tree.root.outputValue).toEqual({
       kind: 's',
       flag: true,
-      list: ['x', null],
+      list: ['x', 'D'],
     });
-    expectEmptyItem(tree.at('/list/1'));
+    const item = tree.at('/list/1');
+    expect([item.source, item.value, item.isMisfit]).toEqual(['D', 'D', false]);
     expect(tree.root.runtime.misfitRecords).toEqual([]);
   });
 

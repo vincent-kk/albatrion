@@ -91,7 +91,7 @@ describe('hidden array item positions and default eligibility', () => {
       false,
       (tree: Tree) => tree.at('/list').setValue(['x', null]),
       ['x', null],
-      ['x', null],
+      ['x', 'D'],
     ],
     [
       'undefined written to an existing hidden position',
@@ -136,7 +136,7 @@ describe('hidden array item positions and default eligibility', () => {
       true,
       (tree: Tree) => tree.arrayAt('/list').remove(0),
       [null, 'z'],
-      [null, 'z'],
+      ['D', 'z'],
     ],
     [
       'a load of undefined and null into hidden items',
@@ -145,7 +145,7 @@ describe('hidden array item positions and default eligibility', () => {
       false,
       () => {},
       ['x', undefined, null],
-      ['x', 'D', null],
+      ['x', 'D', 'D'],
     ],
     [
       'a load of undefined and null into a hidden array',
@@ -154,7 +154,7 @@ describe('hidden array item positions and default eligibility', () => {
       false,
       () => {},
       ['x', undefined, null],
-      ['x', 'D', null],
+      ['x', 'D', 'D'],
     ],
   ] as const)(
     'shows %s when reopening the original positions and on a fresh load',
@@ -213,15 +213,15 @@ describe('hidden array item positions and default eligibility', () => {
         'branch',
         Merge,
         { flag: false, branch: {} },
-        { branch: { list: [null] } },
-        [null],
+        { branch: { list: ['D'] } },
+        ['D'],
       ],
       [
         'branch',
         Merge,
         { flag: false, branch: undefined },
-        { branch: { list: [null] } },
-        [null],
+        { branch: { list: ['D'] } },
+        ['D'],
       ],
     ] as const;
     const observe = ([level, option, write]: (typeof writes)[number]) => {
@@ -266,7 +266,7 @@ describe('hidden array item positions and default eligibility', () => {
     expect(tree.root.outputValue).toEqual({ flag: true, list: ['D', 'D'] });
   });
 
-  it('keeps a position created by a write without automatic writes empty, before and after re-entry', () => {
+  it('leaves a new position empty with automatic writes off and fills it on re-entry', () => {
     const tree = mountPublicTree(gatedList('array'), {
       flag: true,
       list: ['x'],
@@ -277,8 +277,9 @@ describe('hidden array item positions and default eligibility', () => {
     expectEmptyItem(tree.at('/list/1'));
     tree.at('/flag').setValue(false);
     tree.at('/flag').setValue(true);
-    expect(tree.root.outputValue).toEqual({ flag: true, list: ['x', null] });
-    expectEmptyItem(tree.at('/list/1'));
+    expect(tree.root.outputValue).toEqual({ flag: true, list: ['x', 'D'] });
+    const item = tree.at('/list/1');
+    expect([item.source, item.value, item.isMisfit]).toEqual(['D', 'D', false]);
   });
 
   it('keeps a position created by a settlement that exceeded its derive budget empty, before and after re-entry', () => {
