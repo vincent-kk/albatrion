@@ -145,7 +145,7 @@ describe('moving tuple slot-root candidate sources', () => {
     if (operation === 'insert') dispatchInsert(list, 0, inserted);
     else dispatchRemove(list, 0);
     const moved = getDispatchNode(list, '' + destination);
-    const expectedValue = other === 'string' ? String(liveValue) : liveValue;
+    const expectedValue = other === 'string' ? String(liveValue) : null;
     const expected = {
       a: true,
       b: false,

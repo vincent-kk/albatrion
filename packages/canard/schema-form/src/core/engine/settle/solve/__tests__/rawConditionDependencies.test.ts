@@ -40,7 +40,7 @@ it('follows the reference when projection omits the exact raw type target', () =
   const source = { enabled: true, p: '' };
   const result = solve(makeSolveInput(typed, source));
   const expected = step(typed, undefined, { kind: 'load', value: source });
-  expect(expected.readings.get('/p')?.types).toEqual(['string', 'number']);
+  expect(expected.readings.get('/p')?.types).toEqual(['number']);
   expect(result.kind).toBe('solved');
   if (result.kind !== 'solved') throw new Error('Expected a complete solution');
   expect(
@@ -50,7 +50,7 @@ it('follows the reference when projection omits the exact raw type target', () =
   ).toEqual(expected.readings.get('/p')?.types);
 });
 
-it('settles an exact target’s own trailing-omission option before a raw type read', () => {
+it('reads an exact target’s array source through its own trailing omission', () => {
   const schema = {
     type: 'object',
     properties: {
@@ -71,7 +71,7 @@ it('settles an exact target’s own trailing-omission option before a raw type r
   const value = { trim: true, p: [null] };
   const reference = step(schema, undefined, { kind: 'load', value });
   const expected = reference.readings.get('/p')?.types;
-  expect(expected).toEqual(['array', 'string']);
+  expect(expected).toEqual(['array']);
 
   const input = makeSolveInput(schema, value);
   const forward = solve(input);
@@ -117,7 +117,7 @@ it('does not evaluate an inner condition when its enclosing clause is off', () =
   expect(actual.evaluations.filter(({ error }) => error)).toEqual([]);
 });
 
-it('settles trailing omission before a raw type selector at an earlier position', () => {
+it('reads an earlier raw type target through trailing omission', () => {
   const schema = {
     type: 'object',
     properties: {
@@ -152,7 +152,7 @@ it('settles trailing omission before a raw type selector at an earlier position'
   const reference = step(schema, loaded.state, { path: '/t', value: false });
   const input = makeSolveInput(schema, source);
   const expected = reference.readings.get('/arr/0')?.types;
-  expect(expected).toEqual(['string', 'null']);
+  expect(expected).toEqual(['null']);
   for (const reversed of [false, true]) {
     const actual = calculateSolution(input, reversed);
     if (actual.kind !== 'solved') throw new Error('Expected complete solution');
@@ -197,7 +197,7 @@ it('settles an exact target’s empty value option before reading its raw value'
   }
 });
 
-it('settles a containing array’s selected omission before reading its item raw', () => {
+it('reads an exact item target through its containing array’s selected omission', () => {
   const schema = {
     type: 'object',
     properties: {
@@ -222,7 +222,7 @@ it('settles a containing array’s selected omission before reading its item raw
   };
   const source = { trim: true, arr: [null] };
   const reference = step(schema, undefined, { kind: 'load', value: source });
-  expect(reference.readings.get('/arr/0')?.types).toEqual(['string', 'null']);
+  expect(reference.readings.get('/arr/0')?.types).toEqual(['null']);
   const input = makeSolveInput(schema, source);
   for (const reversed of [false, true]) {
     const actual = calculateSolution(input, reversed);

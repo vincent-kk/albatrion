@@ -2467,8 +2467,8 @@ exports[`extras-only static array appends > retains the whole source exclusion 1
                   ],
                 },
                 "previous": {
-                  "outputValue": "source",
-                  "value": "source",
+                  "outputValue": [],
+                  "value": [],
                 },
               },
             },

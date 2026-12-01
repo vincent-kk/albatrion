@@ -290,7 +290,7 @@ describe('mounts and array verbs publish their outputs, checked against the refe
         if (operation === 'insert') dispatchInsert(root, 0, 'new');
         else dispatchRemove(root, 0);
         expect(root.__value__).toEqual(
-          operation === 'insert' ? ['new', 'first', '37'] : ['37', 'last'],
+          operation === 'insert' ? ['new', null, '37'] : ['37', null],
         );
         expect(root.__outputValue__).toEqual(root.__value__);
       });

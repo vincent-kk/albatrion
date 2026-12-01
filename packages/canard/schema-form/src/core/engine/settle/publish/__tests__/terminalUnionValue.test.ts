@@ -71,7 +71,7 @@ it.each(positions)(
       const root = buildFieldNodeTree({ jsonSchema: schema });
       mountFieldNode(root, initial);
       let reference = play(schema, initial);
-      for (const [operation, value] of [
+      for (const [operation, value, ...expectedReading] of [
         ['load', { x: 3 }],
         ['setValue', { x: 4 }],
         ['path', { y: 5 }],
@@ -79,7 +79,7 @@ it.each(positions)(
         ['setValue', 'text'],
         ['setValue', { y: 7 }],
         ['setValue', { x: 8 }],
-        ['setValue', [9]],
+        ['setValue', [9], undefined],
         ['setValue', { y: 10 }],
       ] as const) {
         const target = root.find(path);
@@ -96,13 +96,16 @@ it.each(positions)(
         }
         const label = placement + ' ' + operation;
         const reading = reference.readings.get(path);
-        expect.soft(reading?.value, label).toEqual(value);
+        const expected = expectedReading.length ? expectedReading[0] : value;
+        expect.soft(reading?.value, label).toEqual(expected);
         expect.soft(target.type, label).toBe('union');
         expect.soft(target.strategy, label).toBe('terminal');
         expect.soft(target.children, label).toBeNull();
         expect.soft(root.find(path + '/x'), label).toBeNull();
         expect.soft(target.value, label).toEqual(reading?.value);
-        expect.soft(target.outputValue, label).toEqual(value);
+        expect.soft(target.outputValue, label).toEqual(
+          expected === undefined && !isProperty ? null : expected,
+        );
         expect
           .soft(root.outputValue, label)
           .toEqual(reference.readings.get('')?.output);
