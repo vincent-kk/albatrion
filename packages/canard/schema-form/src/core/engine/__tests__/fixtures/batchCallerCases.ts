@@ -159,15 +159,15 @@ export const callerCases = [
         validationMode: ValidationMode.None,
       });
       const parent = root.find('/parent')!;
-      const child = root.find('/parent/inner/child')!;
       expect(parent.value).toBeNull();
+      expect(root.find('/parent/inner/child')).toBeNull();
       const calls = () => {
         root.find('/other')!.setValue(true);
-        child.setValue('');
+        root.setValue({ parent: { inner: { child: '' } } }, MERGE);
       };
       if (batched) root.batch(calls);
       else calls();
-      expect(child.value).toBe('');
+      expect(root.find('/parent/inner/child')?.value).toBe('');
       return root.value;
     },
   })),
@@ -206,7 +206,7 @@ export const callerCases = [
     },
   },
   {
-    name: 'an inactive virtual slot does not promote its null host',
+    name: 'a detached virtual slot does not promote its null host',
     run: (batched: boolean, text: string) => {
       const root = nodeFromJSONSchema({
         jsonSchema: {
@@ -226,17 +226,20 @@ export const callerCases = [
             },
           },
         },
-        defaultValue: { open: false, other: false, box: null },
+        defaultValue: { open: false, other: false, box: {} },
         validationMode: ValidationMode.None,
       });
       const group = root.find('/box/group')!;
       expect(group.value).toEqual([undefined]);
+      root.find('/box')!.setValue(null);
+      expect(root.find('/box/group')).toBeNull();
       const calls = () => {
         root.find('/other')!.setValue(true);
         group.setValue([text]);
       };
       if (batched) root.batch(calls);
       else calls();
+      expect(root.find('/box')?.value).toBeNull();
       return { value: root.value, retained: root.inactiveValues };
     },
   },

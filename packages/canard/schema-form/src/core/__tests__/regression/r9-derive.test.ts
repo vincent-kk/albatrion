@@ -170,8 +170,10 @@ describe('round9 PR-3 derive regression', () => {
   it('r9.mjs:176 ERROR-070 feedback degrades after exhausting budget', () => {
     expect(budgetTree().diagnostics.status).toBe('degraded');
   });
-  it('r9.mjs:177 ERROR-070 uses exactly 25 derive rounds', () => {
-    expect(budgetTree().diagnostics.iterations).toBe(25);
+  it('r9.mjs:177 ERROR-070 reports 64 when the injection budget is exhausted', () => {
+    const { diagnostics } = budgetTree();
+    expect(diagnostics.exceededBudget).toBe('inject');
+    expect(diagnostics.iterations).toBe(64);
   });
   it('r9.mjs:178 SETTLE-011 commits the first solved values on budget failure', () => {
     expect(budgetTree().outputValue).toEqual({ a: 1, b: 0 });

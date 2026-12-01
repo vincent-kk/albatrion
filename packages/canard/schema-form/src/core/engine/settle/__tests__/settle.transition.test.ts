@@ -249,7 +249,7 @@ describe('settle transitions and loads', () => {
     expect(root.__outputValue__).toEqual({ user: null });
   });
 
-  it('VALUE-036 creates a null object on a child write and fills the missing sibling', () => {
+  it('VALUE-036 creates a null object on a merge naming its child and fills the missing sibling', () => {
     const tree = () =>
       createTestTree({
         type: 'object',
@@ -276,13 +276,13 @@ describe('settle transitions and loads', () => {
     for (const root of [loaded, written]) {
       const account = root.__childrenByName__!.account!;
       expect(root.__outputValue__).toEqual({ account: null });
-      expect(account.__childrenByName__?.first?.source).toBeUndefined();
-      expect(account.__childrenByName__?.second?.source).toBeUndefined();
+      expect(account.__childrenByName__?.first).toBeUndefined();
+      expect(account.__childrenByName__?.second).toBeUndefined();
       writeFieldNode(
-        account.__childrenByName__!.first!,
-        'typed',
-        FieldNodeWriteKind.Input,
-        WriteOption.Overwrite,
+        root,
+        { account: { first: 'typed' } },
+        FieldNodeWriteKind.CallerReplace,
+        WriteOption.Merge,
       );
       expect(root.__outputValue__).toEqual({
         account: { first: 'typed', second: 'sibling' },

@@ -18,20 +18,20 @@ describe('settlement reference revival against the previous commit', () => {
         group: {
           type: 'object',
           properties: {
-            value: { type: 'number', controls: { derived: '../value * 0' } },
+            value: { type: 'number', controls: { derived: '/drive * 0' } },
           },
         },
+        drive: { type: 'number' },
         watcher: { type: 'string', controls: { watch: ['../group'] } },
       },
     });
     writeFieldNode(
       root,
-      { group: { value: 0 }, watcher: 'fixed' },
+      { group: { value: 0 }, drive: 0, watcher: 'fixed' },
       FieldNodeWriteKind.CallerReplace,
       WriteOption.Overwrite,
     );
     const group = root.__childrenByName__!.group;
-    const value = group.__childrenByName__!.value;
     const watcher = root.__childrenByName__!.watcher;
     const committedValue = group.__value__;
     const committedEmit = group.__outputValue__;
@@ -43,10 +43,10 @@ describe('settlement reference revival against the previous commit', () => {
       ] ?? 0;
 
     writeFieldNode(
-      value,
-      1,
-      FieldNodeWriteKind.CallerReplace,
-      WriteOption.Overwrite,
+      root,
+      { drive: 1, group: { value: 1 } },
+      FieldNodeWriteKind.CallerPartial,
+      WriteOption.Merge,
     );
 
     expect(group.__value__).toEqual({ value: 0 });
@@ -63,7 +63,6 @@ describe('settlement reference revival against the previous commit', () => {
   });
 
   it('P-25 revives at assembly so the parent holds the revived child reference while a sibling changes through injectTo', () => {
-    let tick = 10;
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -72,11 +71,14 @@ describe('settlement reference revival against the previous commit', () => {
           properties: {
             value: {
               type: 'number',
-              controls: {
-                derived: '../value * 0',
-                injectTo: () => ({ '/other': ++tick }),
-              },
+              controls: { derived: '/drive * 0' },
             },
+          },
+        },
+        drive: {
+          type: 'number',
+          controls: {
+            injectTo: (value: unknown) => ({ '/other': 10 + Number(value) }),
           },
         },
         other: { type: 'number' },
@@ -85,7 +87,7 @@ describe('settlement reference revival against the previous commit', () => {
     });
     writeFieldNode(
       root,
-      { group: { value: 0 }, other: 1, watcher: 'fixed' },
+      { group: { value: 0 }, drive: 0, other: 1, watcher: 'fixed' },
       FieldNodeWriteKind.CallerReplace,
       WriteOption.Overwrite,
     );
@@ -106,10 +108,10 @@ describe('settlement reference revival against the previous commit', () => {
       ] ?? 0;
 
     writeFieldNode(
-      group.__childrenByName__!.value,
-      1,
-      FieldNodeWriteKind.CallerReplace,
-      WriteOption.Overwrite,
+      root,
+      { drive: 1, group: { value: 1 } },
+      FieldNodeWriteKind.CallerPartial,
+      WriteOption.Merge,
     );
 
     expect(other.__value__).not.toBe(otherLocal);
@@ -139,7 +141,6 @@ describe('settlement reference revival against the previous commit', () => {
   });
 
   it('P-25 revives at assembly so every ancestor holds the revived chain while an uncle changes through injectTo', () => {
-    let tick = 10;
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -151,13 +152,16 @@ describe('settlement reference revival against the previous commit', () => {
               properties: {
                 value: {
                   type: 'number',
-                  controls: {
-                    derived: '../value * 0',
-                    injectTo: () => ({ '/other': ++tick }),
-                  },
+                  controls: { derived: '/drive * 0' },
                 },
               },
             },
+          },
+        },
+        drive: {
+          type: 'number',
+          controls: {
+            injectTo: (value: unknown) => ({ '/other': 10 + Number(value) }),
           },
         },
         other: { type: 'number' },
@@ -165,7 +169,7 @@ describe('settlement reference revival against the previous commit', () => {
     });
     writeFieldNode(
       root,
-      { outer: { group: { value: 0 } }, other: 1 },
+      { outer: { group: { value: 0 } }, drive: 0, other: 1 },
       FieldNodeWriteKind.CallerReplace,
       WriteOption.Overwrite,
     );
@@ -177,10 +181,10 @@ describe('settlement reference revival against the previous commit', () => {
     const otherLocal = other.__value__;
 
     writeFieldNode(
-      group.__childrenByName__!.value,
-      1,
-      FieldNodeWriteKind.CallerReplace,
-      WriteOption.Overwrite,
+      root,
+      { drive: 1, outer: { group: { value: 1 } } },
+      FieldNodeWriteKind.CallerPartial,
+      WriteOption.Merge,
     );
 
     expect(other.__value__).not.toBe(otherLocal);

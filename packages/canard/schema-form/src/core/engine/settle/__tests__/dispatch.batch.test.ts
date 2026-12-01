@@ -77,7 +77,7 @@ const hideVat = (schema: typeof noteSchema | typeof companySchema) => {
 
 // filid:contract dispatch-batch
 describe('dispatcher batch', () => {
-  it('EVENT-013 EVENT-014 EVENT-019 and EVENT-035 commit one outer batch', () => {
+  it('EVENT-013 EVENT-014 EVENT-019 and EVENT-035 commit each write and deliver the outer batch once', () => {
     const { root, runtime } = createDispatchTree({ type: 'string' });
     let calls = 0;
     subscribeFieldNode(root, () => {
@@ -86,11 +86,13 @@ describe('dispatcher batch', () => {
     dispatchBatch(root, () => {
       dispatchSetValue(root, 'first');
       expect(root.__outputValue__).toBe('first');
+      expect(runtime.commitNumber).toBe(1);
       dispatchBatch(root, () => dispatchSetValue(root, 'last'));
       expect(root.__outputValue__).toBe('last');
+      expect(runtime.commitNumber).toBe(2);
     });
     expect(root.__outputValue__).toBe('last');
-    expect(runtime.commitNumber).toBe(1);
+    expect(runtime.commitNumber).toBe(2);
     expect(calls).toBe(1);
   });
 
@@ -114,7 +116,7 @@ describe('dispatcher batch', () => {
     });
   });
 
-  it('EVENT-013 applies sibling marks in one settlement', () => {
+  it('EVENT-013 commits each sibling write inside a batch', () => {
     const { root, runtime } = createDispatchTree({
       type: 'object',
       properties: {
@@ -126,9 +128,11 @@ describe('dispatcher batch', () => {
     const before = runtime.commitNumber ?? 0;
     dispatchBatch(root, () => {
       dispatchSetValue(getDispatchChild(root, 'left'), 'new-left');
+      expect(runtime.commitNumber).toBe(before + 1);
       dispatchSetValue(getDispatchChild(root, 'right'), 'new-right');
+      expect(runtime.commitNumber).toBe(before + 2);
     });
-    expect(runtime.commitNumber).toBe((before ?? 0) + 1);
+    expect(runtime.commitNumber).toBe(before + 2);
     expect(root.__outputValue__).toEqual({
       left: 'new-left',
       right: 'new-right',
@@ -265,7 +269,7 @@ describe('dispatcher batch', () => {
       dispatchSetValue(company, true);
     });
     expect(root.__outputValue__).toEqual({ company: true, vat: 'VAT-9' });
-    expect(runtime.commitNumber).toBe((before ?? 0) + 1);
+    expect(runtime.commitNumber).toBe(before + 3);
   });
 
   it.each([
@@ -678,7 +682,7 @@ describe('virtual writes inside a batch (R2, 195C-01 F6)', () => {
       endDate: 'e1',
       note: 'x',
     });
-    expect(runtime.commitNumber).toBe(before + 1);
+    expect(runtime.commitNumber).toBe(before + 2);
   });
 
   it('rejects an invalid virtual shape when it is marked inside a batch, as a single write does', () => {

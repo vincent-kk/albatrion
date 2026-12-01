@@ -56,8 +56,6 @@ describe('H2 reference preservation', () => {
   );
 
   it('keeps unchanged ancestors public values and shape identities after derived restoration', () => {
-    // The stateful injection callback increments its captured shipping-tree counter.
-    let tick = 10;
     const { root } = createDispatchTree({
       type: 'object',
       properties: {
@@ -69,13 +67,16 @@ describe('H2 reference preservation', () => {
               properties: {
                 value: {
                   type: 'number',
-                  controls: {
-                    derived: '../value * 0',
-                    injectTo: () => ({ '/other': ++tick }),
-                  },
+                  controls: { derived: '/drive * 0' },
                 },
               },
             },
+          },
+        },
+        drive: {
+          type: 'number',
+          controls: {
+            injectTo: (value: unknown) => ({ '/other': 10 + Number(value) }),
           },
         },
         other: { type: 'number' },
@@ -90,7 +91,12 @@ describe('H2 reference preservation', () => {
     });
     dispatchMount(
       root,
-      { outer: { group: { value: 0 } }, other: 1, switcher: { flag: false } },
+      {
+        outer: { group: { value: 0 } },
+        drive: 0,
+        other: 1,
+        switcher: { flag: false },
+      },
       WriteOption.Overwrite,
       { deferValidation: true },
     );
@@ -107,7 +113,11 @@ describe('H2 reference preservation', () => {
     }));
     const previousOther = root.__childrenByName__!.other.__value__;
 
-    dispatchSetValue(group.__childrenByName__!.value, 1);
+    dispatchSetValue(
+      root,
+      { drive: 1, outer: { group: { value: 1 } } },
+      WriteOption.Merge,
+    );
 
     expect(root.__childrenByName__!.other.__value__).not.toBe(previousOther);
     for (const previous of before) {

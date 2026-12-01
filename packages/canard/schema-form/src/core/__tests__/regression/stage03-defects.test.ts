@@ -171,7 +171,7 @@ describe('node creation and dispatch regressions', () => {
       ],
     });
     expect(() => root.setValue({ x: 1, y: 1 })).toThrow();
-    expect(root.source).toBeUndefined();
+    expect(root.source).toEqual({});
     expect(root.find('/x')?.source).toBeUndefined();
     expect(root.find('/y')?.source).toBeUndefined();
     expect(root.diagnostics).toMatchObject({

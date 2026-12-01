@@ -265,7 +265,7 @@ export const batchedWriteScenes: readonly BoundaryScene[] = [
     },
     load: { o: null },
     steps: [
-      { set: '/o/u', value: 5 },
+      { set: '', value: { o: { u: 5 } }, merge: true },
       { set: '/z', value: 'z1' },
     ],
     probes: ['value /o'],

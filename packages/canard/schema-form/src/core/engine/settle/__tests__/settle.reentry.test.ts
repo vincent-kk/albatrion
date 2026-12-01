@@ -681,7 +681,7 @@ describe('final-shape exits', () => {
     });
     expect(secret.isDetached).toBe(true);
     expect(secret.source).toBe('held');
-    expect(root.source).toBeUndefined();
+    expect(root.source).toEqual({});
     expect(readRetainedSlotSource(root, '/secret', 'string')).toBe('held');
   });
 });
