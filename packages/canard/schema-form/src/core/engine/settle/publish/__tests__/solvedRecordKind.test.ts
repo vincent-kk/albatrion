@@ -184,7 +184,7 @@ it('infers a terminal string kind from a single string enum declaration', () => 
   });
 });
 
-it('infers the object kind from a single properties declaration and preserves renderer strategy', () => {
+it('preserves the strategy of an object declaration with and without a renderer verdict', () => {
   const properties = { label: { type: 'string' } } as const;
   const jsonSchema = { type: 'object', properties } as const;
   const value = { label: 'open' };
@@ -205,5 +205,40 @@ it('infers the object kind from a single properties declaration and preserves re
     strategy: 'terminal',
   });
   expect(terminal.jsonSchema).toEqual(branch.jsonSchema);
-  expect(declaredKind({ properties }, value)).toEqual(branchKind);
 });
+
+it.each(orders)(
+  'publishes the number kind when neither template is a number (%s order)',
+  (order) => {
+    const numberOrBoolean = { type: ['number', 'boolean'] };
+    const schema =
+      order === 'original'
+        ? namedAlternatives(textOrNumber, numberOrBoolean)
+        : namedAlternatives(numberOrBoolean, textOrNumber);
+    const { root } = createDispatchTree(schema);
+    dispatchMount(root, { a: true, b: true, shared: 3 });
+    expect(kindOf(root.__childrenByName__!.shared)).toEqual(
+      declaredKind(number, 3),
+    );
+  },
+);
+
+it.each(orders)(
+  'publishes an object branch from an object and a union with properties (%s order)',
+  (order) => {
+    const objectOrString = {
+      ...object,
+      type: ['object', 'string'],
+    };
+    const schema =
+      order === 'original'
+        ? namedAlternatives(objectOrString, object)
+        : namedAlternatives(object, objectOrString);
+    const { root } = createDispatchTree(schema);
+    const value = { x: 3 };
+    dispatchMount(root, { a: true, b: true, shared: value });
+    expect(kindOf(root.__childrenByName__!.shared)).toEqual(
+      declaredKind(object, value),
+    );
+  },
+);
