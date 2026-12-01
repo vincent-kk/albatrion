@@ -192,7 +192,7 @@ it.each([
   (name, definition, jsonSchema, bad, good) => {
     const initial = name.endsWith('Range') ? [] : good;
     const ref = createRef<FormHandle>();
-    const { container } = render(
+    const { container, getAllByRole } = render(
       <Form
         ref={ref}
         fieldInputDefinitions={[definition]}
@@ -224,7 +224,19 @@ it.each([
     expect(ref.current!.getValue()).toEqual(initial);
     expect(invalid()).toBeNull();
     if (supportsErrorStatus) expect(errorStatus()).toBeNull();
+    const dateRangeInput =
+      name === 'DateRange' ? getAllByRole('textbox')[0] : undefined;
+    const previousReading = ref.current!.node!.value;
+    if (dateRangeInput) {
+      act(() => dateRangeInput.focus());
+      expect(document.activeElement).toBe(dateRangeInput);
+    }
     act(() => ref.current!.setValue(bad as never));
+    if (dateRangeInput) {
+      expect(ref.current!.node!.value).toBe(previousReading);
+      expect(getAllByRole('textbox')[0]).toBe(dateRangeInput);
+      expect(document.activeElement).toBe(dateRangeInput);
+    }
     expect(control()).not.toBeNull();
     expect(ref.current!.getValue()).toEqual(
       jsonSchema.type === 'array' ? [] : undefined,
