@@ -38,7 +38,7 @@ interface FieldNodeDiagnostics {
   cause?: SettlementFailureCause;
   /** Budget whose limit stopped settlement. */
   exceededBudget?: SettlementBudget;
-  /** Number of iterations at the exceeded limit. */
+  /** Completed repetitions when the operation exhausted a repetition budget. */
   iterations?: number;
   /** Commit number of the last completed operation when it ended with a failure. */
   commit?: number;

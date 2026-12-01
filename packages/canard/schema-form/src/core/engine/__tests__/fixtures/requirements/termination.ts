@@ -348,7 +348,7 @@ export const terminationEntries: readonly RequirementEntry[] = [
       expected: {
         thrown: [`0 ${FormErrorCode.BudgetExceeded}`],
         budget: 'inject',
-        iterations: 2,
+        iterations: 64,
         'value /items': [{ v: 1 }],
       },
     },

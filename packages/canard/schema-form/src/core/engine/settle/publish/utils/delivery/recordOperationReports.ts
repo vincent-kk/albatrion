@@ -9,6 +9,7 @@ import type { FieldNodeRecord, SettlementFailureCause } from '../../../../record
 import type { InstanceId } from '../../../types/address';
 import type { SettlementOutcome } from '../../../types/operation';
 import type { Publication } from '../../../../record';
+import { SETTLEMENT_BUDGET } from '../../../utils/budget/settlementBudget';
 import { comparePosition } from '../../../utils/order/comparePosition';
 import { appendPublicationFailure } from './appendPublicationFailure';
 import type { TypeConflict } from './readTypeConflicts';
@@ -91,6 +92,8 @@ export function recordOperationReports<Self extends FieldNodeRecord<Self>>(
       );
       context.exceededBudget = report.phase;
       if (failure.kind === 'loop') context.iterations = failure.iterations;
+      else if (failure.kind === 'lineage' && report.phase === 'inject')
+        context.iterations = SETTLEMENT_BUDGET;
       cause = 'budget';
     } else if (report.kind === 'recursiveShape') {
       error = report.error;
