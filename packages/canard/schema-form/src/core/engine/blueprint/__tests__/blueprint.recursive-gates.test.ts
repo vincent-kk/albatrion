@@ -40,16 +40,12 @@ describe('gates of an edge that re-enters a recursive template (211C-01 B)', () 
     const gates = nestedChildrenGates();
     expect(gates.length).toBeGreaterThan(0);
     expect(
-      gates.every(
-        (gate) =>
-          Reflect.get(gate, 'hostPath') === '' ||
-          Reflect.get(gate, 'hostPath') === '/children/*',
-      ),
-    ).toBe(true);
+      [...new Set(gates.map(({ hostEdges }) => hostEdges.join('/')))].sort(),
+    ).toEqual(['property', 'property/item/property']);
     expect(
       gates.some(
         (gate) =>
-          Reflect.get(gate, 'hostPath') === '/children/*' &&
+          gate.hostEdges.join('/') === 'property' &&
           !gate.schemaPath.includes('allOf'),
       ),
     ).toBe(true);
@@ -58,11 +54,7 @@ describe('gates of an edge that re-enters a recursive template (211C-01 B)', () 
   it('keeps the gate of a second input that shares the recursive template', () => {
     const gates = nestedChildrenGates();
     expect(
-      gates.some(
-        (gate) =>
-          Reflect.get(gate, 'hostPath') === '/children/*' &&
-          gate.schemaPath.includes('allOf/0'),
-      ),
-    ).toBe(true);
+      gates.find((gate) => gate.schemaPath.includes('allOf/0'))?.hostEdges,
+    ).toEqual(['property']);
   });
 });

@@ -41,7 +41,9 @@ it('fills only the requested blueprint slot and reuses its builder result', () =
   const record = getBlueprintDerived(analysis);
   expect(Object.keys(record)).toEqual([]);
   const index = getFeatureNodeIndex(analysis);
-  expect(record.featureNodeIndex).toBe(index);
+  expect(index.stateKeyNodes).toEqual(
+    new Set([analysis.root.childEntries[0].node.id]),
+  );
   expect(Object.keys(record)).toEqual(['featureNodeIndex']);
   expect(getFeatureNodeIndex(analysis)).toBe(index);
 });

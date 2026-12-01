@@ -9,7 +9,6 @@ import type { BlueprintDiagnostic } from '../../types/blueprint';
 import type { BlueprintGate } from '../../types/node';
 import type { BlueprintSchema } from '../../types/schema';
 import * as templateKeys from '../utils/references/getTemplateKey';
-import { getTemplateKeysHead } from './fixtures/getTemplateKeysHead';
 
 /** Pinned expectations include branch union diagnostics; stack addresses vary by runner. */
 const head: {
@@ -26,51 +25,14 @@ const head: {
 afterEach(() => vi.restoreAllMocks());
 
 describe('cold blueprint child declaration binding', () => {
-  it('keeps both actual lookup keys byte-identical to HEAD for all 59 schemas and reused templates', () => {
-    const original = templateKeys.getTemplateKey;
-    const checked = new WeakSet<object>();
-    const expected = new WeakMap<object, { key: string; boundKey: string }>();
-    let templateLookups = 0;
-    let constructingLookups = 0;
-    vi.spyOn(templateKeys, 'getTemplateKey').mockImplementation(
-      (context, inputs) => {
-        const reference = getTemplateKeysHead(context, inputs);
-        expected.set(context, reference);
-        if (!checked.has(context)) {
-          checked.add(context);
-          const templatesGet = context.templates.get.bind(context.templates);
-          const constructingGet = context.constructing.get.bind(
-            context.constructing,
-          );
-          vi.spyOn(context.templates, 'get').mockImplementation((key) => {
-            expect(key).toBe(expected.get(context)?.boundKey);
-            templateLookups++;
-            return templatesGet(key);
-          });
-          vi.spyOn(context.constructing, 'get').mockImplementation((key) => {
-            expect(key).toBe(expected.get(context)?.key);
-            constructingLookups++;
-            return constructingGet(key);
-          });
-        }
-        const actual: unknown = original(context, inputs);
-        expect(
-          typeof actual === 'string' ? actual : (actual as { key: string }).key,
-        ).toBe(reference.key);
-        if (typeof actual !== 'string')
-          expect((actual as { boundKey: string }).boundKey).toBe(
-            reference.boundKey,
-          );
-        return actual as ReturnType<typeof original>;
-      },
-    );
-    expect(head.cases).toHaveLength(59);
+  it('shares a referenced template and keeps an overlay and a recursive edge distinct', () => {
+    const escapedName = 'quote"\\\n\ud800';
     const reused: BlueprintSchema = {
       type: 'object',
       $defs: {
         shared: {
           type: 'object',
-          properties: { 'quote"\\\n\ud800': { type: 'string' } },
+          properties: { [escapedName]: { type: 'string' } },
         },
         recursive: {
           type: 'object',
@@ -99,19 +61,18 @@ describe('cold blueprint child declaration binding', () => {
         },
       ],
     };
-    for (const schema of [
-      ...head.cases.map((sample) => sample.schema),
-      reused,
-    ]) {
-      try {
-        blueprint(structuredClone(schema));
-      } catch (cause) {
-        if (!(cause instanceof Error) || cause.name !== 'JSON_SCHEMA_ERROR')
-          throw cause;
-      }
-    }
-    expect(templateLookups).toBeGreaterThan(59);
-    expect(constructingLookups).toBeGreaterThan(59);
+    const result = blueprint(reused);
+    const [first, second, overlay, recursion] = result.root.childEntries;
+    expect(first.node).toBe(second.node);
+    expect(first.node.childEntries.map(({ name }) => name)).toEqual([
+      escapedName,
+    ]);
+    expect(overlay.node).not.toBe(first.node);
+    expect(overlay.node.childEntries.map(({ name }) => name)).toEqual([
+      escapedName,
+      'extra',
+    ]);
+    expect(recursion.node.childEntries[0].node.item).toBe(recursion.node);
   });
 
   it('preserves pinned structure, errors and warnings except the accepted open-options case', () => {
@@ -155,79 +116,54 @@ describe('cold blueprint child declaration binding', () => {
     }
   });
 
-  it('preserves ordered gate and owner deduplication, delimiter collisions and JSON escaping', () => {
+  it('distinguishes relative gate positions and ordered owners with escaped authored names', () => {
     const original = templateKeys.getTemplateKey;
     let checked = false;
     vi.spyOn(templateKeys, 'getTemplateKey').mockImplementation(
       (context, inputs) => {
-        if (!checked) {
-          checked = true;
-          const owner: BlueprintGate & { hostPath: string } = {
-            kind: 'active',
-            schemaPath: 'a,b',
-            hostPath: '/owner',
-            hostEdges: [],
-            evaluationReads: [],
-            condition: true,
-          };
-          const gate: BlueprintGate & { hostPath: string } = {
-            kind: 'if',
-            schemaPath: '#/quote"\\\n\ud800',
-            hostPath: '/first"\\\t',
-            hostEdges: [],
-            evaluationReads: [],
-            condition: {},
-            isNegated: true,
-            appliesWhen: [owner, { ...owner, schemaPath: 'c' }, owner],
-          };
-          const collision = {
-            ...gate,
-            hostPath: '/second',
-            appliesWhen: [
-              { ...owner, schemaPath: 'a' },
-              { ...owner, schemaPath: 'b,c' },
-            ],
-          };
-          const samples = [
-            [],
-            [
-              {
-                ...inputs[0],
-                gates: [
-                  gate,
-                  collision,
-                  gate,
-                  { ...gate, isNegated: false },
-                  { ...gate, appliesWhen: [] },
-                ],
-              },
-            ],
-            [
-              {
-                ...inputs[0],
-                schemaPath: '#/escape"\\\r\n\t\b\f\u0000\ud800\udfff😀',
-                context: 'declaration' as const,
-                gates: [],
-              },
-              { ...inputs[0], gates: [collision, gate] },
-            ],
-          ];
-          for (const sample of samples) {
-            const reference = getTemplateKeysHead(context, sample);
-            const before = structuredClone(sample);
-            const actual: unknown = original(context, sample);
-            expect(
-              typeof actual === 'string'
-                ? actual
-                : (actual as { key: string }).key,
-            ).toBe(reference.key);
-            if (typeof actual !== 'string')
-              expect((actual as { boundKey: string }).boundKey).toBe(
-                reference.boundKey,
-              );
-            expect(sample).toEqual(before);
-          }
-        }
+        if (checked) return original(context, inputs);
+        checked = true;
+
+        const owner: BlueprintGate = {
+          kind: 'active',
+          schemaPath: 'a,b',
+          hostEdges: [],
+          evaluationReads: [],
+          condition: true,
+        };
+        const gate: BlueprintGate = {
+          kind: 'if',
+          schemaPath: '#/quote"\\\n\ud800',
+          hostEdges: [],
+          evaluationReads: [],
+          condition: {},
+          isNegated: true,
+          appliesWhen: [owner, { ...owner, schemaPath: 'c' }],
+        };
+        const distinctOwners = {
+          ...gate,
+          appliesWhen: [
+            { ...owner, schemaPath: 'a' },
+            { ...owner, schemaPath: 'b,c' },
+          ],
+        };
+        const keyFor = (gates: BlueprintGate[]) =>
+          original(context, [{ ...inputs[0], gates }]).key;
+        const gates = [gate, distinctOwners];
+        const before = structuredClone(gates);
+        const key = keyFor(gates);
+
+        expect(keyFor(structuredClone(gates))).toBe(key);
+        expect(keyFor([])).not.toBe(key);
+        expect(keyFor([gate])).not.toBe(keyFor([distinctOwners]));
+        expect(keyFor([distinctOwners, gate])).not.toBe(key);
+        expect(keyFor([{ ...gate, hostEdges: ['property'] }])).not.toBe(
+          keyFor([gate]),
+        );
+        expect(keyFor([{ ...gate, isNegated: false }])).not.toBe(
+          keyFor([gate]),
+        );
+        expect(gates).toEqual(before);
         return original(context, inputs);
       },
     );
