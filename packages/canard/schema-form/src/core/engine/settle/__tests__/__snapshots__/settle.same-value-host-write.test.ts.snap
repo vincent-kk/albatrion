@@ -1238,7 +1238,7 @@ exports[`whole and merge writes that repeat or change values of a host or the ro
                 "previous": 1,
               },
             },
-            "type": 8196,
+            "type": 8452,
           },
           "path": "/nan",
         },
