@@ -10,11 +10,13 @@ import type { InstanceId } from '../../../types/address';
 import type { SettlementState } from '../../../types/settlementState';
 import type { PublishedReadings } from '../../../types/solvedState';
 import { indexLiveRecords } from '../../../utils/readings/indexLiveRecords';
+import type { InputScreenMember } from '../../types/inputScreen';
 import { bindSelectedTemplate } from './bindSelectedTemplate';
 import { createPublishedChild } from './createPublishedChild';
 import { publishRecordChildren } from './publishRecordChildren';
 import { publishRecordField } from './publishRecordField';
 import { recordBinding } from './recordBinding';
+import { recordInputScreenField } from './recordInputScreenField';
 import { relocateRetiredRecords } from './relocateRetiredRecords';
 import { retirePublishedChild } from './retirePublishedChild';
 import { reusePublishedValue } from './reusePublishedValue';
@@ -27,6 +29,7 @@ import { reusePublishedValue } from './reusePublishedValue';
  * @param context - Synchronous edge workspace holding the previous public readings
  * @param isWholeLoad - Bind the reused public shape by place after the load creates fresh lifetimes
  * @param previousSnapshot - Aligned load snapshot of the preceding commit, kept by retired records
+ * @param screen - Optional screen observations to collect during normal publication visits
  * @returns Surviving public records for interaction delivery
  * @throws Error when a live field cannot be bound to a public record
  */
@@ -37,6 +40,7 @@ export function publishRecordReadings<Self extends FieldNodeRecord<Self>>(
   context: Publication<Self>,
   isWholeLoad: boolean,
   previousSnapshot: unknown,
+  screen?: InputScreenMember,
 ): ReadonlyMap<InstanceId, Self> {
   const { root } = context;
   const prior = indexLiveRecords(root);
@@ -53,15 +57,16 @@ export function publishRecordReadings<Self extends FieldNodeRecord<Self>>(
     : undefined;
   const retired: Self[] = [];
   for (const [instance, field] of previous.fields) {
+    const after = published.fields.get(instance);
+    if (screen) recordInputScreenField(screen, field, after);
     const node = prior.get(joinPointer(field.path.map(String)));
     if (!node) continue;
-    const next = replacements
-      ? replacements.get(field.slot)
-      : published.fields.has(instance)
-        ? instance
-        : undefined;
-    const selected =
-      next === undefined ? undefined : published.fields.get(next);
+    const next = replacements?.get(field.slot);
+    const selected = replacements
+      ? next === undefined
+        ? undefined
+        : published.fields.get(next)
+      : after;
     if (
       selected &&
       (node === root ||
@@ -82,6 +87,8 @@ export function publishRecordReadings<Self extends FieldNodeRecord<Self>>(
     const parent =
       field.parent === undefined ? undefined : survivors.get(field.parent);
     const retained = survivors.get(instance);
+    if (screen && !retained && !previous.fields.has(instance))
+      screen.previousFields.set(instance, undefined);
     const binding = !retained && parent && recordBinding(field);
     const node = !field.path.length
       ? root

@@ -102,10 +102,11 @@ describe('binding input relay', () => {
     const before = readFieldNodeRevision(root, REFRESH);
     dispatchBatch(root, () => {
       dispatchRelayInput(root, 'x', OPTION, () => dispatchSetValue(root, 'x'));
-      dispatchRelayInput(root, 'y', OPTION, () => undefined);
+      dispatchRelayInput(root, 'y', OPTION, () => dispatchSetValue(root, 'Y'));
       expect(runtime.inputEmissions).toHaveLength(1);
       expect(runtime.inputEmissions?.[0]?.node).toBe(root);
       expect(runtime.inputEmissions?.[0]?.value).toBe('y');
+      dispatchSetValue(root, 'x');
     });
     expect(root.__value__).toBe('x');
     expect(readFieldNodeRevision(root, REFRESH)).toBe(before + 1);

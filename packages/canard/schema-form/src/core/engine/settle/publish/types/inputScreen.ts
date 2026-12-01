@@ -15,10 +15,7 @@ export interface InputScreenMember {
   /** Previous raw binding of every source slot the member changed. */
   readonly previousSources?: ReadonlyMap<string, FieldSource | undefined>;
   /** Previous location and layout, present only for changed field bindings. */
-  readonly previousFields: ReadonlyMap<
-    InstanceId,
-    InputSourceBinding | undefined
-  >;
+  readonly previousFields: Map<InstanceId, InputSourceBinding | undefined>;
   /** Fields whose published value changed during the member. */
-  readonly changedValues: ReadonlySet<InstanceId>;
+  readonly changedValues: Set<InstanceId>;
 }

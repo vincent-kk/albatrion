@@ -16,7 +16,7 @@ import { publishInactiveRecords } from '../record/publishInactiveRecords';
 import { publishRecordReadings } from '../record/publishRecordReadings';
 import { publishArrayValidationMoves } from '../validation/publishArrayValidationMoves';
 import { reportActiveGatedBranches } from '../warnings/reportActiveGatedBranches';
-import { captureInputScreenMember } from './captureInputScreenMember';
+import { createInputScreenMember } from './createInputScreenMember';
 import { createRecordDelivery } from './createRecordDelivery';
 import { markAutomaticSources } from './markAutomaticSources';
 import { publishSettlementEvents } from './publishSettlementEvents';
@@ -52,27 +52,29 @@ export function publishRecordOutcome<Self extends FieldNodeRecord<Self>>(
   const effects = outcome.memberEffects;
   if (kind === FieldNodeWriteKind.Input && effects?.emission)
     recordInputEmission(node, effects.emission.value, lifetime);
+  const observesInput =
+    runtime.batchDepth ||
+    runtime.heldInputEmissions?.size ||
+    runtime.inputEmissions?.length;
   if (outcome.published === previous && !outcome.reports.length) {
-    const observesInput =
+    const recordsTouch =
       effects &&
       (effects.addressedWrites?.size || effects.previousSources?.size) &&
-      (runtime.batchDepth ||
-        runtime.heldInputEmissions?.size ||
-        runtime.inputEmissions?.length);
+      observesInput;
     if (
-      observesInput ||
+      recordsTouch ||
       (runtime.diagnostics.status === 'degraded' && !runtime.pendingPublication)
     )
       stagePublication(
         createRecordDelivery(node, kind),
-        observesInput
-          ? captureInputScreenMember(previous, outcome.published, effects)
-          : undefined,
+        recordsTouch ? createInputScreenMember(effects) : undefined,
       );
     else if (!runtime.batchDepth) publishSettlementEvents(node.rootNode);
     return;
   }
   const delivery = createRecordDelivery(node, kind);
+  const screen =
+    effects && observesInput ? createInputScreenMember(effects) : undefined;
   if (kind === FieldNodeWriteKind.Load) delivery.loadScopes.add(node);
   if (outcome.checkpoint !== 'callerOnly' && (input.kind === 'reset' || (input.kind === 'load' && input.scope === 'formReset')))
     advanceLoadInteractionEpochs(node, input.kind === 'load', delivery);
@@ -83,6 +85,7 @@ export function publishRecordOutcome<Self extends FieldNodeRecord<Self>>(
     delivery,
     input.kind === 'load',
     previousSnapshot,
+    screen,
   );
   const readings = new Map<Self, FieldReading>();
   for (const [instance, record] of records) {
@@ -127,11 +130,6 @@ export function publishRecordOutcome<Self extends FieldNodeRecord<Self>>(
     outcome.automaticWrites,
   );
   reportActiveGatedBranches(delivery, readings);
-  stagePublication(
-    delivery,
-    effects && (runtime.batchDepth || runtime.heldInputEmissions?.size || runtime.inputEmissions?.length)
-      ? captureInputScreenMember(previous, outcome.published, effects)
-      : undefined,
-  );
+  stagePublication(delivery, screen);
   throwUnclaimedOperationFailures(delivery);
 }
