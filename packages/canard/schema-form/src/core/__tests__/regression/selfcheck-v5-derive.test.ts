@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import { mountFieldNode } from '@/schema-form/core/surface';
+
 import { makeFieldNodeTree } from '../makeFieldNodeTree';
 
 // filid:contract factory-single-path
@@ -58,25 +60,23 @@ describe('selfcheck-v5 derive regression', () => {
   });
 
   it('selfcheck-v5.mjs:297 A4c unchanged source preserves a partial host edit', () => {
-    const { root } = makeFieldNodeTree(
-      {
-        type: 'object',
-        properties: {
-          src: {
-            type: 'string',
-            controls: { injectTo: () => ({ '../host': 17 }) },
-          },
-          host: {
-            type: 'object',
-            properties: {
-              a: { type: 'string' },
-              b: { type: 'string', default: 'BD' },
-            },
+    const { root } = makeFieldNodeTree({
+      type: 'object',
+      properties: {
+        src: {
+          type: 'string',
+          controls: { injectTo: () => ({ '../host': 17 }) },
+        },
+        host: {
+          type: 'object',
+          properties: {
+            a: { type: 'string' },
+            b: { type: 'string', default: 'BD' },
           },
         },
       },
-      { snapshot: { src: 'go', host: { a: 'A', b: 'B' } } },
-    );
+    });
+    mountFieldNode(root, { src: 'go', host: { a: 'A', b: 'B' } });
     root.resetSubtree();
     expect(root.find('/host/b')?.source).toBe('B');
     root.find('/host/a')?.setValue('A2');

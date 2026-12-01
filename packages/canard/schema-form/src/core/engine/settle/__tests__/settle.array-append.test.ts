@@ -8,6 +8,7 @@ import {
   dispatchSetValue,
 } from '@/schema-form/core/engine/write';
 
+import { attachRecordSettlement } from '../entries/utils/state/attachRecordSettlement';
 import { compareArrayAppend } from './fixtures/compareArrayAppend';
 
 afterEach(() => vi.restoreAllMocks());
@@ -15,17 +16,17 @@ afterEach(() => vi.restoreAllMocks());
 // filid:contract settle-array-append
 describe('static push through the append path matches the general path', () => {
   it('densifies a sparse and a short load snapshot on an admitted push without changing them', () => {
-    const sparse: unknown[] = [];
+    const sparse: (string | undefined)[] = [];
     sparse.length = 3;
     sparse[1] = 'snapshot';
-    const short: unknown[] = ['x'];
+    const short = ['x'];
     const { candidate: fromSparse } = compareArrayAppend(
       { type: 'array', items: { type: 'string' } },
       ['a', 'b', 'c'],
       [
         {
           apply: (root) => {
-            root.runtime.loadSnapshot = sparse;
+            attachRecordSettlement(root).state.loadSnapshot = sparse;
           },
           append: false,
         },
@@ -38,7 +39,7 @@ describe('static push through the append path matches the general path', () => {
       [
         {
           apply: (root) => {
-            root.runtime.loadSnapshot = short;
+            attachRecordSettlement(root).state.loadSnapshot = short;
           },
           append: false,
         },
@@ -46,25 +47,27 @@ describe('static push through the append path matches the general path', () => {
       ],
     );
 
-    expect(Object.keys(Object(fromSparse.runtime.loadSnapshot))).toEqual([
+    const sparseSnapshot = attachRecordSettlement(fromSparse).state.loadSnapshot;
+    const shortSnapshot = attachRecordSettlement(fromShort).state.loadSnapshot;
+    expect(Object.keys(Object(sparseSnapshot))).toEqual([
       '0',
       '1',
       '2',
       '3',
     ]);
-    expect(fromSparse.runtime.loadSnapshot).toEqual([
+    expect(sparseSnapshot).toEqual([
       undefined,
       'snapshot',
       undefined,
       'd',
     ]);
-    expect(Object.keys(Object(fromShort.runtime.loadSnapshot))).toEqual([
+    expect(Object.keys(Object(shortSnapshot))).toEqual([
       '0',
       '1',
       '2',
       '3',
     ]);
-    expect(fromShort.runtime.loadSnapshot).toEqual([
+    expect(shortSnapshot).toEqual([
       'x',
       undefined,
       undefined,

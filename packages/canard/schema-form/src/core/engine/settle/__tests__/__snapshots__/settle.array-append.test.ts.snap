@@ -499,8 +499,8 @@ exports[`static push through the append path matches the general path > creates 
 exports[`static push through the append path matches the general path > densifies a sparse and a short load snapshot on an admitted push without changing them 1`] = `
 {
   "digest": {
-    "length": 5923,
-    "sha256": "e0ef58aae8073e8a71f31b2ae08c2ba9465ec4a7facb81652053e04d48ad9aff",
+    "length": 5959,
+    "sha256": "83298a41c84a639bfdf3ad3eda8c0f14b7e5790c10abe0df74c8ae5fa030e565",
   },
   "probes": {
     "counts": {
@@ -518,8 +518,8 @@ exports[`static push through the append path matches the general path > densifie
 exports[`static push through the append path matches the general path > densifies a sparse and a short load snapshot on an admitted push without changing them 2`] = `
 {
   "digest": {
-    "length": 5853,
-    "sha256": "1caa3b5c9fe991ceb3fc9537630ce610a9fc709d1880cd58addf3c834de0a084",
+    "length": 5917,
+    "sha256": "247a97c9db980ab9c230f314cf9238bedd86093fafde552583ee963281ad35e1",
   },
   "probes": {
     "counts": {

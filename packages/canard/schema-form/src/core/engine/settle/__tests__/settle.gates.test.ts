@@ -7,8 +7,9 @@ import {
 } from '@/schema-form/core/engine/types/value';
 
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
-import { settleFieldNodeMount as loadFieldNodeAtMount } from '../entries';
 import { writeSettlementFixture as writeFieldNode } from '../../__tests__/fixtures/writeSettlementFixture';
+import { settleFieldNodeMount as loadFieldNodeAtMount } from '../entries';
+import { attachRecordSettlement } from '../entries/utils/state/attachRecordSettlement';
 
 // filid:contract settle-gates
 describe('settle gate calculation', () => {
@@ -27,7 +28,13 @@ describe('settle gate calculation', () => {
         WriteOption.Overwrite,
       ),
     ).toThrow('Gate evaluation failed');
-    expect(root.source).toEqual({});
+    const { state } = attachRecordSettlement(root);
+    const storedRoot = [...state.sources.values()].find(
+      ({ path }) => path.length === 0,
+    );
+    expect(storedRoot?.rawContainer).toBe('object');
+    expect(storedRoot?.object).toEqual({});
+    expect(root.__outputValue__).toBeUndefined();
     expect(root.runtime.diagnostics).toMatchObject({
       status: 'degraded',
       cause: 'expression',

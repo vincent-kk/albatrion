@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
+import { mountFieldNode } from '@/schema-form/core/surface';
+
 import { makeFieldNodeTree } from '../makeFieldNodeTree';
 
 // filid:contract factory-single-path
@@ -113,25 +115,24 @@ describe('selfcheck-v5 PR-2 regression', () => {
   });
 
   it('selfcheck-v5.mjs:328 leaves the loaded null host without an addressable child', () => {
-    const { root } = makeFieldNodeTree(
-      {
-        type: 'object',
-        properties: {
-          a: { type: 'string' },
-        },
-        allOf: [
-          {
-            controls: { active: './a === undefined' },
-            properties: {
-              d: { type: 'string', default: 'D' },
-            },
-          },
-        ],
+    const { root } = makeFieldNodeTree({
+      type: 'object',
+      properties: {
+        a: { type: 'string' },
       },
-      { snapshot: null },
-    );
+      allOf: [
+        {
+          controls: { active: './a === undefined' },
+          properties: {
+            d: { type: 'string', default: 'D' },
+          },
+        },
+      ],
+    });
+    mountFieldNode(root, null);
     root.resetSubtree();
     expect(root.find('/d')?.source).toBeUndefined();
+    expect(root.find('/a')).toBeNull();
     root.find('/a')?.setValue('A');
     expect(root.outputValue).toBeNull();
   });

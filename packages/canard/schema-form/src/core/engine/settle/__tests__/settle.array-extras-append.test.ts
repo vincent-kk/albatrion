@@ -12,6 +12,7 @@ import {
 } from '@/schema-form/core/engine/write';
 
 import { createDispatchTree } from '../../__tests__/fixtures/createDispatchTree';
+import { attachRecordSettlement } from '../entries/utils/state/attachRecordSettlement';
 import { compareArrayAppend } from './fixtures/compareArrayAppend';
 
 afterEach(() => vi.restoreAllMocks());
@@ -56,37 +57,41 @@ describe('extras-only static array appends', () => {
     );
   });
 
-  it('publishes new empty children, extras, snapshot and their delivery bits', () => {
+  it('reuses empty children and publishes changed extras and snapshot', () => {
     const { root } = createDispatchTree({ type: 'array' });
     dispatchMount(root, [1, 2]);
     const children = root.children;
     const extras = root.extras;
     const value = root.__value__;
-    const snapshot = root.runtime.loadSnapshot;
+    const { state } = attachRecordSettlement(root);
+    const snapshot = state.loadSnapshot;
     const revision =
       root.__revisionLedger__[FieldNodeEventType.UpdateChildren] ?? 0;
     const delivered: number[] = [];
     subscribeFieldNode(root, ({ type }) => delivered.push(type));
     dispatchPush(root, 3);
-    expect(root.children).not.toBe(children);
+    expect(root.children).toBe(children);
     expect(root.children).toEqual([]);
     expect(root.extras).not.toBe(extras);
     expect(root.__value__).not.toBe(value);
-    expect(root.runtime.loadSnapshot).not.toBe(snapshot);
+    expect(state.loadSnapshot).not.toBe(snapshot);
     expect(children).toEqual([]);
     expect(extras).toEqual([1, 2]);
     expect(value).toEqual([1, 2]);
     expect(snapshot).toEqual([1, 2]);
     expect(
       delivered.some((type) => type & FieldNodeEventType.UpdateChildren),
-    ).toBe(true);
+    ).toBe(false);
+    expect(delivered).toEqual([
+      FieldNodeEventType.UpdateValue | FieldNodeEventType.RequestRefresh,
+    ]);
     expect(
-      root.__revisionLedger__[FieldNodeEventType.UpdateChildren],
-    ).toBeGreaterThan(revision);
+      root.__revisionLedger__[FieldNodeEventType.UpdateChildren] ?? 0,
+    ).toBe(revision);
   });
 
   it('keeps dense append snapshots equivalent when the old snapshot is sparse', () => {
-    const snapshot = new Array(3);
+    const snapshot = new Array<string | undefined>(3);
     snapshot[1] = 'saved';
     const { candidate } = compareArrayAppend(
       { type: 'array' },
@@ -94,14 +99,14 @@ describe('extras-only static array appends', () => {
       [
         {
           apply: (root) => {
-            root.runtime.loadSnapshot = snapshot;
+            attachRecordSettlement(root).state.loadSnapshot = snapshot;
           },
           append: false,
         },
         { apply: (root) => dispatchPush(root, 4), append: true },
       ],
     );
-    expect(candidate.runtime.loadSnapshot).toStrictEqual([
+    expect(attachRecordSettlement(candidate).state.loadSnapshot).toStrictEqual([
       undefined,
       'saved',
       undefined,

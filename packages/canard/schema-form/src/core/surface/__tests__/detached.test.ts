@@ -225,21 +225,26 @@ describe('detached FieldNode references', () => {
   });
 
   it('freezes mismatch and load reads on an old reference across re-entry', () => {
-    const { root, runtime } = makeFieldNodeTree(
-      {
-        type: 'object',
-        properties: {
-          flag: { type: 'boolean' },
-          group: {
-            type: 'object',
-            controls: { active: '../flag' },
-            properties: {
-              target: { type: 'object' },
-            },
+    const { root } = makeFieldNodeTree({
+      type: 'object',
+      properties: {
+        flag: { type: 'boolean' },
+        group: {
+          type: 'object',
+          controls: { active: '../flag' },
+          properties: {
+            target: { type: 'object' },
           },
         },
       },
-      { snapshot: { group: { target: { seed: 'loaded' } } } },
+    });
+    if (!(root instanceof FieldNode))
+      throw new Error('Expected a runtime FieldNode');
+    const runtimeRoot: FieldNode = root;
+    loadFieldNodeAtMount(
+      runtimeRoot,
+      { flag: true, group: { target: { seed: 'loaded' } } },
+      SetValueOption.Overwrite,
     );
     root.setValue({ flag: true, group: { target: 42 } });
     const target = root.find('/group/target');
@@ -255,9 +260,11 @@ describe('detached FieldNode references', () => {
     root.find('/flag')?.setValue(false);
     expect(target.isMisfit).toBe(before.isMisfit);
     expect(target.misfits).toBe(before.misfits);
-    Reflect.set(runtime, 'loadSnapshot', {
-      group: { target: { seed: 'changed' } },
-    });
+    resetFieldNodeForm(
+      runtimeRoot,
+      { flag: false, group: { target: { seed: 'changed' } } },
+      SetValueOption.Overwrite,
+    );
     root.setValue({ flag: true, group: { target: { updated: true } } });
     const current = root.find('/group/target');
     expect(current).not.toBe(target);

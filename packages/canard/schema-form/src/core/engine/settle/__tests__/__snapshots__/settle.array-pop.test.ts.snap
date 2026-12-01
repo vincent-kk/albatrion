@@ -22,8 +22,8 @@ exports[`static pop through the truncation path matches the general path > alter
 exports[`static pop through the truncation path matches the general path > densifies a sparse and a short load snapshot on an admitted pop without changing them 1`] = `
 {
   "digest": {
-    "length": 6264,
-    "sha256": "9794fab3bc76be12de86dd4bc2a25de7671f9acc84d46e7a04071b4074669912",
+    "length": 6295,
+    "sha256": "14383f8691917cc5dcb48d681b3c9988f37435c3ac793205ef822c1d4f85c0d0",
   },
   "probes": {
     "counts": {
@@ -41,8 +41,8 @@ exports[`static pop through the truncation path matches the general path > densi
 exports[`static pop through the truncation path matches the general path > densifies a sparse and a short load snapshot on an admitted pop without changing them 2`] = `
 {
   "digest": {
-    "length": 6166,
-    "sha256": "1b4eb15dcd214507b7156c9ad7cf02aa57dd9f16852b9cdd93c0ea827c8f2d2d",
+    "length": 6246,
+    "sha256": "c36a6feef778546dd2d3a7e649720e121432cbde26ab480adf127247a858d907",
   },
   "probes": {
     "counts": {

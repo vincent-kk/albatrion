@@ -11,6 +11,7 @@ import {
 } from '@/schema-form/core/engine/write';
 
 import type { DispatchTestNode } from '../../__tests__/fixtures/createDispatchTree';
+import { attachRecordSettlement } from '../entries/utils/state/attachRecordSettlement';
 import { compareArrayPop } from './fixtures/compareArrayPop';
 import { defaultsOf } from './fixtures/defaultsOf';
 import { runArrayWrite } from './fixtures/runArrayWrite';
@@ -149,10 +150,10 @@ describe('static pop through the truncation path matches the general path', () =
   });
 
   it('densifies a sparse and a short load snapshot on an admitted pop without changing them', () => {
-    const sparse: unknown[] = [];
+    const sparse: (string | undefined)[] = [];
     sparse.length = 4;
     sparse[1] = 'snapshot';
-    const short: unknown[] = ['x'];
+    const short = ['x'];
     const runs = [sparse, short].map(
       (snapshot) =>
         compareArrayPop(
@@ -161,7 +162,7 @@ describe('static pop through the truncation path matches the general path', () =
           [
             {
               apply: (root) => {
-                root.runtime.loadSnapshot = snapshot;
+                attachRecordSettlement(root).state.loadSnapshot = snapshot;
               },
               pop: false,
             },
@@ -170,12 +171,12 @@ describe('static pop through the truncation path matches the general path', () =
         ).candidate,
     );
 
-    expect(slotsOf(runs[0].runtime.loadSnapshot)).toEqual([
+    expect(slotsOf(attachRecordSettlement(runs[0]).state.loadSnapshot)).toEqual([
       'undefined',
       'snapshot',
       'undefined',
     ]);
-    expect(slotsOf(runs[1].runtime.loadSnapshot)).toEqual([
+    expect(slotsOf(attachRecordSettlement(runs[1]).state.loadSnapshot)).toEqual([
       'x',
       'undefined',
       'undefined',
