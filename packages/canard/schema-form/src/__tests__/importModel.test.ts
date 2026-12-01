@@ -1,8 +1,8 @@
 /**
  * Import model: an owner may directly read its internals and ancestor internals.
  * U: importing an owner's or ancestor's own index is forbidden.
- * D: product code reaches descendant fractals through the topmost child fractal index.
- * S1: product code reaches non-lineage fractals through their own index.
+ * D: descendant fractals are reached only through the topmost child fractal index.
+ * S1: non-lineage fractals are reached through their own index, never internals.
  * B1: organs do not import their owner's direct child fractals, subject to B7.
  * Reachability: every product source file is reached from the package entry point.
  * Index retention: every name an index under core/engine exports is imported by product code outside its directory; other indexes state it without assertion.
@@ -313,8 +313,6 @@ it('keeps U outside D7, D and S1 import-model edges at zero', () => {
         revealRuntimeBridges.push(importerPath + ' -> ' + targetPath);
         continue;
       }
-      if (verdict !== 'U' && importerPath.split('/').includes('__tests__'))
-        continue;
       if (verdict === 'U') {
         totalU++;
         if (/^__tests__\/(e2e|scenarios|migration|agents-examples)\//.test(importerPath)) {

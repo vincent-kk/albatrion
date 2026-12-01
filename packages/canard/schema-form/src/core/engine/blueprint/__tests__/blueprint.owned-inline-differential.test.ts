@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { default as headFixture } from '@/schema-form/core/engine/__tests__/fixtures/ownedInlineHead.json';
 
 import { expectOpenOptionsCapture } from '../../__tests__/fixtures/expectOpenOptionsCapture';
-import { expectRecursiveBlueprint } from '../../__tests__/fixtures/expectRecursiveBlueprint';
+import { expectRecursiveBlueprint } from './fixtures/expectRecursiveBlueprint';
 import type { BlueprintSchema } from '../types/schema';
 import { captureOwnedInlineObservables } from './fixtures/captureOwnedInlineObservables';
 

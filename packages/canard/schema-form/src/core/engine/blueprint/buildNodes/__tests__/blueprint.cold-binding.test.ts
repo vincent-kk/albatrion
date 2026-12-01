@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { captureBlueprintObservables } from '@/schema-form/core/__tests__/fixtures/captureBlueprintObservables';
 
 import { expectOpenOptionsCapture } from '../../../__tests__/fixtures/expectOpenOptionsCapture';
-import { expectRecursiveBlueprint } from '../../../__tests__/fixtures/expectRecursiveBlueprint';
+import { expectRecursiveBlueprint } from '../../__tests__/fixtures/expectRecursiveBlueprint';
 import { blueprint } from '../../blueprint';
 import type { BlueprintDiagnostic } from '../../types/blueprint';
 import type { BlueprintGate } from '../../types/node';

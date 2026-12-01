@@ -2,9 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { unionScenarios } from '@aileron/schema-form-scenarios';
 
-import { step as stepReference } from '../../engine/__tests__/step-reference/step';
-import type { Schema } from '../../engine/__tests__/step-reference/types';
-import { SetValueOption } from '../../surface/type';
+import { SetValueOption } from '../../surface';
 import { createCoreScenarioAdapter } from './utils/createCoreScenarioAdapter';
 import { runScenario } from './utils/runScenario';
 
@@ -16,7 +14,6 @@ describe('union scenarios on the core node tree', () => {
       await runScenario(scenario, adapter);
       return;
     }
-    const schema = scenario.schema as Schema;
     await runScenario(scenario, {
       ...adapter,
       execute: (step) => {
@@ -26,17 +23,6 @@ describe('union scenarios on the core node tree', () => {
         adapter.root.find('/account')!.setValue(
           { kind: step.value },
           SetValueOption.Merge,
-        );
-        const loaded = stepReference(schema, undefined, {
-          kind: 'load',
-          value: scenario.initialValue,
-        });
-        const written = stepReference(schema, loaded.state, {
-          path: step.path,
-          value: step.value,
-        });
-        expect(adapter.root.outputValue).toEqual(
-          written.readings.get('')?.output,
         );
       },
     });

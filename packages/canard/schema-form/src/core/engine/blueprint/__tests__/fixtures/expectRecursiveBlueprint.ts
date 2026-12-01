@@ -1,8 +1,8 @@
 import { expect } from 'vitest';
 
-import { blueprint } from '../../blueprint/blueprint';
-import type { BlueprintDiagnostic } from '../../blueprint/types/blueprint';
-import type { BlueprintSchema } from '../../blueprint/types/schema';
+import { blueprint } from '../../blueprint';
+import type { BlueprintDiagnostic } from '../../types/blueprint';
+import type { BlueprintSchema } from '../../types/schema';
 
 /**
  * Verify that a named reference to its own resource compiles to a finite object template.
