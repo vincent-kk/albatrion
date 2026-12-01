@@ -127,6 +127,26 @@ it('inherits source and write lineage when charging one more recursive occurrenc
       provenance: [{ ...write, path: ['next', 'again'], suppliedPaths: [] }],
     }),
   ).toMatchObject(witness);
+  const absent = solve({
+    ...working,
+    provenance: [{ ...write, suppliedPaths: [] }],
+  });
+  const rejected = solve({
+    ...working,
+    sources: new Map([
+      [
+        'root',
+        {
+          ...root,
+          instance: 0,
+          value: { again: true, next: { again: true, next: 'bad' } },
+        },
+      ],
+    ]),
+    provenance: [{ ...write, suppliedPaths: [['next', 'next']] }],
+  });
+  expect(rejected.kind).toBe(absent.kind);
+  expect(rejected).toMatchObject(witness);
   expect(
     solve({
       ...working,
