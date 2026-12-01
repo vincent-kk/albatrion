@@ -82,6 +82,7 @@ export function runForm(
       differences.push(
         ...compareBoundary(
           count,
+          'kind' in operation ? operation.kind : undefined,
           engine,
           actual,
           before,
@@ -90,7 +91,7 @@ export function runForm(
           result,
           intermediate,
           observedWork.handlers,
-          form.identityPaths,
+          form,
         ),
       );
       if ('kind' in operation && operation.kind === 'reload-output') {

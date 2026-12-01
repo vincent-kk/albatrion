@@ -1,23 +1,29 @@
 import type { ProbeForm } from '../../differential-probe/types';
 import { permuteSchema } from '../claims/permuteSchema';
 import type { Operation, Schema, Settlement } from '../types';
-import { fieldCases } from './rejectedSource/fieldCases';
+import { fieldCases, inferredFieldCase } from './rejectedSource/fieldCases';
 
-/** Twelve profiles per typed field kind, deterministic in test and replay. */
+/** Grid size before the appended inferred-string profiles. */
+const typedSeedCount = fieldCases.length * 12;
+
+/** Twelve profiles per field case, deterministic in test and replay. */
 export const rejectedSourceSeeds = Array.from(
-  { length: fieldCases.length * 12 },
+  { length: typedSeedCount + 12 },
   (_, seed) => seed,
 );
 
 /**
- * Generate one typed form varying the load, default, rules and declaration order.
+ * Generate one form varying the load, default, rules and declaration order.
  * @param seed - A non-negative integer from rejectedSourceSeeds.
  * @returns The form and history replayed by both readers.
  */
 export function generateRejectedSourceForm(seed: number) {
-  const fieldIndex = seed % fieldCases.length;
-  const profile = Math.floor(seed / fieldCases.length);
-  const field = fieldCases[fieldIndex];
+  const isTyped = seed < typedSeedCount;
+  const fieldIndex = isTyped ? seed % fieldCases.length : fieldCases.length;
+  const profile = isTyped
+    ? Math.floor(seed / fieldCases.length)
+    : seed - typedSeedCount;
+  const field = fieldCases[fieldIndex] ?? inferredFieldCase;
   const cycle = Math.floor(profile / 6);
   const defaultIndex = (profile + fieldIndex + cycle) % 6;
   const ruleIndex = (profile + Math.floor(fieldIndex / 2) + cycle * 2) % 6;
@@ -113,7 +119,7 @@ export function generateRejectedSourceForm(seed: number) {
         ...(defaultIndex === 5
           ? { list: { type: 'array', items: { type: 'number', default: 4 } } }
           : {}),
-        ...(profile % 3 === 0
+        ...(isTyped && profile % 3 === 0
           ? {
               stopper: { type: 'boolean', default: true },
               contender: {
@@ -131,14 +137,20 @@ export function generateRejectedSourceForm(seed: number) {
       allOf: [
         {
           controls: { active: './narrow === true' },
-          properties: { union: { type: 'number' } },
+          properties: {
+            union: { type: 'number' },
+            ...(field.narrowedType && { focus: { type: field.narrowedType } }),
+          },
         },
         ...(selectedDefault
           ? [
               {
                 controls: { active: './choose === true' },
                 properties: {
-                  focus: { type: field.schema.type, default: field.fill },
+                  focus: {
+                    type: field.schema.type ?? 'string',
+                    default: field.fill,
+                  },
                 },
               },
             ]
@@ -171,5 +183,6 @@ export function generateRejectedSourceForm(seed: number) {
     data,
     operations,
     identityPaths: ['/focus', '/tuple/0', '/tuple/1', '/union'],
+    compareMisfit: true,
   } satisfies ProbeForm;
 }

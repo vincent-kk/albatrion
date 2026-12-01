@@ -2,7 +2,11 @@ import { expect, it } from 'vitest';
 
 import { startSceneRun } from '@/schema-form/core/__tests__/boundary-scenes/fixtures/utils/startSceneRun';
 import { FieldNodeState } from '@/schema-form/core/engine/types/state';
-import { FieldNodeEventType, SetValueOption } from '@/schema-form/core/surface';
+import {
+  FieldNodeEventType,
+  SetValueOption,
+  reloadFieldNodeForm,
+} from '@/schema-form/core/surface';
 
 it('clears edited and touched at commit on a rising edge or a scoped load', () => {
   const { root } = startSceneRun(
@@ -53,4 +57,39 @@ it('clears edited and touched at commit on a rising edge or a scoped load', () =
     'held',
   ]);
   expect(events).toEqual([FieldNodeEventType.UpdateState]);
+});
+
+it('keeps a live field handle and clears interaction when reloading the root', () => {
+  const { root } = startSceneRun(
+    {
+      schema: {
+        type: 'object',
+        properties: {
+          open: { type: 'boolean' },
+          target: { type: 'string', controls: { active: '../open === true' } },
+        },
+      },
+    },
+    { open: true, target: 'before' },
+  );
+  const open = root.find('/open');
+  if (!open) throw new Error('Missing field /open');
+  open.setValue(false);
+  open.setValue(true);
+  const target = root.find('/target');
+  if (!target) throw new Error('Missing field /target');
+  target.setState({
+    [FieldNodeState.Edited]: true,
+    [FieldNodeState.Touched]: true,
+  });
+  expect([target.isEdited, target.isTouched]).toEqual([true, true]);
+
+  reloadFieldNodeForm(root, { open: true, target: 'after' });
+
+  expect(root.find('/target')).toBe(target);
+  expect([target.isEdited, target.isTouched, target.value]).toEqual([
+    false,
+    false,
+    'after',
+  ]);
 });

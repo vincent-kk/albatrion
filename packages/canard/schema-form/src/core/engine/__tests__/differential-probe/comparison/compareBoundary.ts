@@ -8,13 +8,15 @@ import { readDiagnostics } from '../engine/readDiagnostics';
 import { readEdge } from '../engine/readEdge';
 import type { readPaths } from '../engine/readPaths';
 import type { runBoundary } from '../engine/runBoundary';
-import type { Difference } from '../types';
+import type { Difference, ProbeForm, ProbeOperation } from '../types';
 import { isComparableSource } from './isComparableSource';
+import { readExpectedMisfit } from './readExpectedMisfit';
 import { valueDifferences } from './valueDifferences';
 
 /**
  * Compare one published result and every consumer-observable path channel.
  * @param index - Boundary index in the operation log.
+ * @param kind - Public operation kind, absent for an addressed write.
  * @param engine - Mounted engine and observers.
  * @param engineBoundary - Engine batch reads and throwable.
  * @param before - Subscribable engine occurrences at operation entry.
@@ -23,11 +25,12 @@ import { valueDifferences } from './valueDifferences';
  * @param result - Current reference result.
  * @param intermediate - Reference outputs read across batch member boundaries.
  * @param handlerCounts - Actual handler invocations grouped by addressed path.
- * @param identityPaths - Addresses whose consecutive live occurrences are compared.
+ * @param form - Requested identity and misfit observations.
  * @returns Observed differences, including named failures.
  */
 export function compareBoundary(
   index: number,
+  kind: Extract<ProbeOperation, { kind: string }>['kind'] | undefined,
   engine: ReturnType<typeof createEngine>,
   engineBoundary: ReturnType<typeof runBoundary>,
   before: ReturnType<typeof readPaths>,
@@ -36,8 +39,11 @@ export function compareBoundary(
   result: Result,
   intermediate: unknown[],
   handlerCounts: Readonly<Record<string, number>>,
-  identityPaths?: readonly string[],
+  form: Pick<ProbeForm, 'identityPaths' | 'compareMisfit'>,
 ): Difference[] {
+  // The reference allocates fresh bookkeeping IDs on a root load.
+  const compareIdentity =
+    kind !== 'load' && kind !== 'reload-output' && kind !== 'form-reset';
   const differences: Difference[] = [];
   const referenceOutput = result.readings.get('')?.output;
   const compare = (
@@ -84,7 +90,14 @@ export function compareBoundary(
       );
       if (actual.node.type !== 'virtual')
         compare('types', path, actual.types, expected.types);
-      if (identityPaths?.includes(path)) {
+      if (form.compareMisfit)
+        compare(
+          'misfit',
+          path,
+          actual.node.isMisfit,
+          readExpectedMisfit(result, path, expected),
+        );
+      if (compareIdentity && form.identityPaths?.includes(path)) {
         const priorEngine = before.get(path);
         const priorModel = (
           previous?.failedReadings ?? previous?.committed

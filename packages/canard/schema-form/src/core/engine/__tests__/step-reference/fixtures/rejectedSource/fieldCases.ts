@@ -2,8 +2,10 @@ import type { Schema } from '../../types';
 
 /** One kind's field declaration and representative source and fill values. */
 interface FieldCase {
-  /** The field's complete, explicitly typed base declaration. */
+  /** The field's base declaration, with an explicit or inferred kind. */
   schema: Schema;
+  /** Declared type to intersect into the focus when the narrowing gate is on. */
+  narrowedType?: NonNullable<Schema['type']>;
   /** Native member, or an admitted container with native children. */
   accepted: unknown;
   /** A convertible scalar or an admitted container with a convertible child. */
@@ -44,6 +46,7 @@ export const fieldCases: readonly FieldCase[] = [
   },
   {
     schema: { type: ['string', 'number'] },
+    narrowedType: 'number',
     accepted: 'word',
     convertible: true,
     rejectedScalar: NaN,
@@ -82,6 +85,7 @@ export const fieldCases: readonly FieldCase[] = [
   },
   {
     schema: { type: 'number', nullable: true },
+    narrowedType: 'number',
     accepted: 2,
     convertible: '2',
     rejectedScalar: 'bad',
@@ -89,3 +93,13 @@ export const fieldCases: readonly FieldCase[] = [
     fill: 7,
   },
 ];
+
+/** A property whose constant supplies the string kind without an authored type. */
+export const inferredFieldCase: FieldCase = {
+  schema: { const: 'word' },
+  accepted: 'word',
+  convertible: 2,
+  rejectedScalar: NaN,
+  rejectedContainer: {},
+  fill: 'word',
+};
