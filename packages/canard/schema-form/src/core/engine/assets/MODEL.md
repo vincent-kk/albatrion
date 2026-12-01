@@ -214,6 +214,8 @@ write gate ← 'fail'                    →  branch leaves: source 'replacement
 
 A default fills only when a field appears: its instance was absent at operation entry (empty baseline in load scope) and its slot is unmarked. A place is empty when `raw(p)` is absent or not accepted, judged before child composition and output omission. A default fill replaces the source at its empty place. A live field that receives a rejected source reads it as absent and gets no new default opportunity. Selecting a default for an already live field opens no opportunity. A position's installed extent gives no evidence that its current field has received a default.
 
+For newly appearing children of an opening branch, decide emptiness before masking from the supplied portion and its accepted kinds. Use the scope defined under A load. Narrowing a surviving child's kinds alone creates no appearance.
+
 A replacement first receives any portion supplied by the current operation. In its absence the entering declaration supplies its own default and calculated values under the ordinary appearance rules. Only a load or reset supplies snapshot data.
 
 A live pending field with a defined selected default is a candidate only if its permitted proposal differs structurally from its solved output. In load scope an accepted compound source can receive default entries at empty places within its protected extent. If there are none, skip the field. Otherwise compare the supplied entries filled from the source of the current instance, within the permitted extent. Outside load scope compare the selected default itself.
@@ -284,6 +286,8 @@ Settle(σ, w):
   commit with L
 ```
 
+In every Solve of the ordinary loop, compare the candidate with the live or retained strategy baseline in Objects. At a close, the staged payload is the branch composition of working S, solved as a branch for that host in the Solve that first reads it as terminal, using Output's local-reading rule. For a revived branch closing as terminal, solve its retained subtree this way in the revival Solve. Effective writes below the host in the same step are included. An effective whole replacement supplies the payload as written. At an opening, distribute the entry value to the outermost opening's child subtrees with empty initialization baselines for the newly appearing children. Apply load protection inside that Solve and its reactions, rechecking accepted portions and extent against the working kinds. Reuse the scope's input and marks across passes. A provisional switch stages the corresponding source representation without retiring committed descendants or destroying their memory. Select ownership, retirement and entry effects only for the chosen commit checkpoint. An intervening round trip to the committed strategy leaves independent effective writes in force and does not install a transition.
+
 An input is a write, a change of the form context, or an updater applied to the presently readable value of its field. Staleness applies whoever wrote the field: a caller that writes a derived field and one of its dependencies in one whole write gets the rule's value, under the ordinary mode and load filters. Rule kinds have no extra priority, and no iteration of the loop blocks a rule of another. The vocabulary has no `controls.unsetValue`. An updater whose instance is retired while it runs writes nothing: its result was read from a form that is no longer current.
 
 ### Automatic writes off
@@ -335,6 +339,8 @@ Each attached `resetInteraction` predicate is evaluated once, on the committed s
 ### A load
 
 A load keeps the identity of an occurrence live before and after at the same node type. Under a load, appearance is judged against the empty baseline in its scope, so every admitted field appears for formulas, defaults, attached handlers and interaction under the input mode. A load protects the accepted portions of its initial values, including `null` when accepted and the data-declared extent of each accepted container. An initial value comes from the loaded data (`defaultValue`) or from a schema default given during the load. Acceptance uses the field's selected kinds before output omission. A rejected initial portion is empty for defaults, formulas and injections under their ordinary priority.
+
+On a same-type opening of a live host, the initialization scope consists of its newly appearing children and their subtrees: the host stays live, receives no default or attachment firing from this opening, and keeps its interaction flags without a scoped-load reset. Distribute the terminal's local value before whole-field omission, using each child's selected kinds for protection. Reading the host for this distribution leaves its stored source intact. The original reset snapshot and the ordinary baselines outside the scope remain in force. New children appear within that scope and its reactions share the operation's budgets and delivery.
 
 - A derived field with a protected initial value at its own path holds it and advances its key.
 - A derived field with an empty initial place and a selected default defers its formula until the default can be chosen under Reactions. With neither protected data nor a selected default, the staleness rule decides when its formula runs.
