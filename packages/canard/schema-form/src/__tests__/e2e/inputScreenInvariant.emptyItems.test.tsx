@@ -35,6 +35,35 @@ const NumberEditor = ({ defaultValue, onChange }: FieldInputProps) => (
   />
 );
 
+/** Whole-array input that clears the second position while retaining the first. */
+const WholeArrayEditor = ({ onChange }: FieldInputProps) => (
+  <input
+    aria-label="Whole array"
+    defaultValue="12,13"
+    onChange={() => onChange([12, undefined])}
+  />
+);
+
+it('keeps the whole-array editor focused when its emission clears a position', () => {
+  const ref = createRef<FormHandle>();
+  const view = render(
+    <Form
+      ref={ref}
+      jsonSchema={{ type: 'array', items: { type: 'number' } }}
+      defaultValue={[12, 13]}
+      fieldInputMap={{ '': WholeArrayEditor }}
+      validationMode={ValidationMode.None}
+    />,
+  );
+  const input = view.getByLabelText('Whole array');
+  input.focus();
+  fireEvent.change(input, { target: { value: '12,' } });
+
+  expect(ref.current!.node!.outputValue).toEqual([12, null]);
+  expect(view.getByLabelText('Whole array')).toBe(input);
+  expect(document.activeElement).toBe(input);
+});
+
 it.each([
   { name: 'enum', items: { enum: [12, 13] } },
   { name: 'const', items: { const: 12 } },

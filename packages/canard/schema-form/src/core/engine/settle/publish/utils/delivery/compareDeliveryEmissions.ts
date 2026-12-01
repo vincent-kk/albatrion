@@ -8,11 +8,14 @@ import type {
 import type { InstanceId } from '../../../types/address';
 import type { FieldReading } from '../../../types/solvedState';
 import { SettlementRecord } from '../../../utils/modelState/SettlementRecord';
-import { readFieldNodeIsMisfit } from '../readings/readFieldNodeIsMisfit';
 import { readStoredSource } from '../readings/readStoredSource';
 import { sameInputEmission } from '../readings/sameInputEmission';
 import { collectTouchedInputFields } from './collectTouchedInputFields';
 import { inputScreenMembers } from './inputScreenMembers';
+import {
+  EMPTY_ITEM_COMPARISON,
+  readInputComparisonLeaf,
+} from './utils/readInputComparisonLeaf';
 
 /**
  * Close the emission ledger and decide only for inputs touched by the chain.
@@ -99,6 +102,12 @@ export function compareDeliveryEmissions<Self extends FieldNodeRecord<Self>>(
             state.sources,
             published.fields,
             field,
+            (source) =>
+              readInputComparisonLeaf(
+                source,
+                published.fields,
+                runtime.misfitPaths,
+              ),
           )
         : undefined;
     for (const emission of emissions) {
@@ -110,12 +119,7 @@ export function compareDeliveryEmissions<Self extends FieldNodeRecord<Self>>(
         continue;
       }
       if (previous) releaseHeldEmission(heldInputEmissions, previous);
-      const isEmptyItem =
-        stored === null &&
-        typeof field.path.at(-1) === 'number' &&
-        field.value === undefined &&
-        !readFieldNodeIsMisfit(node);
-      const isHeld = !sameInputEmission(isEmptyItem ? undefined : stored, value);
+      const isHeld = !sameInputEmission(stored, value, EMPTY_ITEM_COMPARISON);
       refresh.set(node, refresh.get(node) === true || (wasTouched && isHeld));
       if (!isHeld || wasTouched) continue;
       const held = (runtime.heldInputEmissions ??= new Map());

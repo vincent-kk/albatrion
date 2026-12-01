@@ -12,6 +12,7 @@ import type { InputSourceBinding } from '../../types/inputScreen';
  * @param sources - Installed slot bindings at this member endpoint.
  * @param fields - Live field bindings at the same endpoint.
  * @param field - Reading of the field at that endpoint.
+ * @param readLeaf - Optional delivery reading of a scalar source.
  * @returns Source before interpretation, with split layouts assembled.
  */
 export function readStoredSource(
@@ -19,6 +20,7 @@ export function readStoredSource(
   sources: ReadonlyMap<string, FieldSource>,
   fields: ReadonlyMap<InstanceId, InputSourceBinding>,
   field: InputSourceBinding,
+  readLeaf?: (source: FieldSource) => ModelValue,
 ): ModelValue {
   const template = blueprint.nodes[field.template];
   if (template.kind === 'virtual') {
@@ -28,7 +30,9 @@ export function readStoredSource(
         members.set(candidate.path.at(-1), candidate);
     return (template.fields ?? []).map((name) => {
       const member = members.get(name);
-      return member && readStoredSource(blueprint, sources, fields, member);
+      return (
+        member && readStoredSource(blueprint, sources, fields, member, readLeaf)
+      );
     });
   }
   const source = field.slot === undefined ? undefined : sources.get(field.slot);
@@ -39,6 +43,7 @@ export function readStoredSource(
         owner,
         source,
         readStorageTemplates(blueprint.root, source.path),
+        readLeaf,
       )
     : undefined;
 }

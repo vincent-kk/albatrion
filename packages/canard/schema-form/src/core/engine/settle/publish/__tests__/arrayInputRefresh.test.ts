@@ -1,17 +1,82 @@
 import { expect, it } from 'vitest';
 
 import { createDispatchTree } from '../../../__tests__/fixtures/createDispatchTree';
+import { step } from '../../../__tests__/step-reference/step';
+import type { Schema, Value } from '../../../__tests__/step-reference/types';
 import type { BlueprintSchema } from '../../../blueprint';
 import { FieldNodeEventType } from '../../../record';
 import {
+  dispatchBatch,
   dispatchMount,
   dispatchPush,
   dispatchRemove,
+  dispatchSetValue,
+  dispatchWriteInput,
   readFieldNodeRevision,
 } from '../../../write';
 
 /** The refresh revision counts requests even when no input has subscribed yet. */
 const refresh = FieldNodeEventType.RequestRefresh;
+
+it.each([
+  ['number items', { type: 'array', items: { type: 'number' } }, [1, undefined]],
+  ['string items', { type: 'array', items: { type: 'string' } }, ['a', undefined]],
+  [
+    'explicit null beside an undefined item',
+    { type: 'array', items: { type: 'number' } },
+    [1, null, undefined],
+  ],
+  [
+    'nested arrays',
+    { type: 'array', items: { type: 'array', items: { type: 'number' } } },
+    [[1, undefined]],
+  ],
+  [
+    'an object containing an array',
+    {
+      type: 'object',
+      properties: { list: { type: 'array', items: { type: 'number' } } },
+    },
+    { list: [1, undefined] },
+  ],
+] satisfies [string, BlueprintSchema & Schema, Value][])(
+  'retains the input across repeated emissions with %s',
+  (_, schema, value) => {
+    const { root } = createDispatchTree(schema);
+    dispatchMount(root, structuredClone(value));
+    let reference = step(schema, undefined, { kind: 'load', value });
+    expect(root.__outputValue__).toEqual(reference.readings.get('')?.output);
+
+    const revision = readFieldNodeRevision(root, refresh);
+    for (let write = 0; write < 3; write++) {
+      dispatchWriteInput(root, structuredClone(value));
+      reference = step(schema, reference.state, { path: '', value });
+      expect(root.__outputValue__).toEqual(reference.readings.get('')?.output);
+    }
+    expect(readFieldNodeRevision(root, refresh)).toBe(revision);
+  },
+);
+
+it('refreshes a whole-array editor when a caller replaces text with an empty item', () => {
+  const schema = { type: 'array', items: { type: 'string' } } as const;
+  const { root } = createDispatchTree(schema);
+  const initial = ['first', 'before'];
+  const text = ['first', 'typed'];
+  dispatchMount(root, initial);
+  const loaded = step(schema, undefined, { kind: 'load', value: initial });
+  expect(root.__outputValue__).toEqual(loaded.readings.get('')?.output);
+
+  const revision = readFieldNodeRevision(root, refresh);
+  dispatchBatch(root, () => {
+    dispatchWriteInput(root, text);
+    const written = step(schema, loaded.state, { path: '', value: text });
+    expect(root.__outputValue__).toEqual(written.readings.get('')?.output);
+    dispatchSetValue(root.children![1], null);
+    const cleared = step(schema, written.state, { path: '/1', value: null });
+    expect(root.__outputValue__).toEqual(cleared.readings.get('')?.output);
+  });
+  expect(readFieldNodeRevision(root, refresh)).toBe(revision + 1);
+});
 
 it('does not request refresh for the lifetime of an appended item or its fields', () => {
   const schema: BlueprintSchema = {

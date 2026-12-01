@@ -7,11 +7,20 @@ import { isSameDeliveryValue } from './isSameDeliveryValue';
  * Compare an input emission with a stored source, treating undefined object members as absent.
  * @param stored - Source at delivery close, with compound slots assembled
  * @param emitted - Installed input source or copied relay payload
+ * @param emptyItem - Identity marking a confirmed empty item in the stored reading
  * @returns Whether the two contain the same data, with opaque members compared by identity
  */
-export function sameInputEmission(stored: unknown, emitted: unknown): boolean {
+export function sameInputEmission(
+  stored: unknown,
+  emitted: unknown,
+  emptyItem?: object,
+): boolean {
   const pending: [unknown, unknown][] = [[stored, emitted]];
   for (const [before, after] of pending) {
+    if (emptyItem !== undefined && before === emptyItem) {
+      if (after === null || after === undefined) continue;
+      return false;
+    }
     if (isSameDeliveryValue(before, after)) continue;
     if (isArray(before) && isArray(after)) {
       if (before.length !== after.length) return false;

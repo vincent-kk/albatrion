@@ -12,6 +12,7 @@ import { readStorageEntries } from './readStorageEntries';
  * @param template - Template owning this binding before the move
  * @param source - Raw source being moved to a different layout
  * @param layouts - Other potential layouts at this concrete address, in authored order
+ * @param readLeaf - Optional reading of a scalar source for the consuming projection
  * @returns Stored value including opaque and inactive entries
  */
 export function readInstalledSource(
@@ -19,6 +20,7 @@ export function readInstalledSource(
   template: BlueprintNode,
   source: FieldSource,
   layouts: readonly BlueprintNode[] = [template],
+  readLeaf?: (source: FieldSource) => ModelValue,
 ): ModelValue {
   if (source.rawContainer === 'object') {
     const result = { ...source.object };
@@ -31,6 +33,7 @@ export function readInstalledSource(
         node,
         child,
         entries.map((entry) => entry.node),
+        readLeaf,
       );
       if (value !== undefined)
         Object.defineProperty(result, name, {
@@ -42,7 +45,8 @@ export function readInstalledSource(
     }
     return result;
   }
-  if (source.rawContainer !== 'array' || !source.array) return source.value;
+  if (source.rawContainer !== 'array' || !source.array)
+    return readLeaf ? readLeaf(source) : source.value;
   const extras = new Map(
     source.array.rawExtras.map(({ index, value }) => [index, value]),
   );
@@ -54,6 +58,7 @@ export function readInstalledSource(
           item.entry.node,
           item.source,
           readStorageEntries(layouts, index).map(({ node }) => node),
+          readLeaf,
         )
       : extras.get(index);
   });
