@@ -112,3 +112,30 @@ it('advances a suppressed formula key while keeping its raw source', () => {
     true,
   );
 });
+
+it.each([
+  ['oneOf', ''],
+  ['oneOf', 'x'],
+  ['anyOf', ''],
+  ['anyOf', 'x'],
+] as const)(
+  'binds the formula a sole %s shape declares for its child named %j',
+  (keyword, name) => {
+    const schema = {
+      type: 'object',
+      properties: { source: { type: 'string' } },
+      [keyword]: [
+        {
+          properties: { [name]: { type: 'string' } },
+          controls: { derived: './source' },
+        },
+      ],
+    };
+    const source = { source: 'initial' };
+    const actual = solve(makeSolveInput(schema, source));
+    const reference = step(schema, undefined, { kind: 'load', value: source });
+    if (actual.kind !== 'solved') throw new Error('Expected a complete solution');
+    expect(actual.view.output).toEqual(reference.readings.get('')?.output);
+    expect(actual.view.output).toEqual({ source: 'initial', [name]: 'initial' });
+  },
+);

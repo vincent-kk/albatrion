@@ -1,10 +1,32 @@
-import { resolvePointer } from '@/schema-form/helpers/jsonPointer';
+import { isPlainObject } from '@winglet/common-utils/filter';
 
+import {
+  appendSegment,
+  resolvePointer,
+} from '@/schema-form/helpers/jsonPointer';
+
+import type { PropertyDeclaration } from '../../../../blueprint';
 import type { BoundDerived } from '../../types/boundDerived';
 import type { ProjectedField } from '../../types/projectedField';
 import type { ProjectionState } from '../../types/projectionState';
-import { readSelectedControl } from '../selection/readSelectedControl';
 import { readAuthoredWatches } from './readAuthoredWatches';
+
+/**
+ * Locate the formula a field declaration authors, whether or not selection later lets it decide.
+ * @param declaration - One bound declaration of the field; a fragment's own scope declares no formula of its own
+ * @returns The `controls/derived` schema path when the declaration authors an expression string
+ */
+const readAuthoredFormula = ({
+  schema,
+  scope,
+  schemaPath,
+}: PropertyDeclaration): string | undefined =>
+  scope === 'node' &&
+  typeof schema === 'object' &&
+  isPlainObject(schema.controls) &&
+  typeof schema.controls.derived === 'string'
+    ? appendSegment(appendSegment(schemaPath, 'controls'), 'derived')
+    : undefined;
 
 /**
  * Bind possible formulas to the current layout before selection is decided.
@@ -23,11 +45,11 @@ export const collectDerived = (
     if (template.kind === 'virtual') continue;
     const watches = readAuthoredWatches(declarations, pointer);
     for (const declaration of declarations) {
-      const setting = readSelectedControl([declaration], 'derived');
-      if (typeof setting?.value !== 'string') continue;
-      const expression = state.expressions.get(setting.schemaPath);
+      const schemaPath = readAuthoredFormula(declaration);
+      if (schemaPath === undefined) continue;
+      const expression = state.expressions.get(schemaPath);
       if (!expression) continue;
-      const key = JSON.stringify([source.slot, setting.schemaPath]);
+      const key = JSON.stringify([source.slot, schemaPath]);
       if (rules.has(key)) continue;
       const args = expression.dependencies.map((read) =>
         resolvePointer(declaration.controlHost ?? pointer, read),
