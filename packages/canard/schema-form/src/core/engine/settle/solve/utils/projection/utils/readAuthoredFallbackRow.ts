@@ -1,5 +1,3 @@
-import { isArray } from '@winglet/common-utils/filter';
-
 import type { BlueprintNode, SchemaTypeName } from '../../../../../blueprint';
 import { foldAllowedTypes } from '../../../../../utils/nodeIdentity/foldAllowedTypes';
 
@@ -17,10 +15,10 @@ export function readAuthoredFallbackRow(
   const types = new Set<SchemaTypeName>();
   let isNullable = false;
   for (const { schemaType, isNullable: nullable } of templates) {
-    if (isArray(schemaType)) {
+    if (typeof schemaType === 'string') {
+      if (schemaType !== 'null') types.add(schemaType);
+    } else if (schemaType !== undefined)
       for (const type of schemaType) types.add(type);
-    } else if (schemaType !== undefined && schemaType !== 'null')
-      types.add(schemaType);
     isNullable ||= nullable;
   }
   if (types.has('number')) types.delete('integer');

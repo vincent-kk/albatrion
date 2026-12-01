@@ -2,6 +2,7 @@ import { expect, it } from 'vitest';
 
 import { createDispatchTree } from '../../__tests__/fixtures/createDispatchTree';
 import type { BlueprintSchema } from '../../blueprint';
+import { SettlementRecord } from '../utils/modelState/SettlementRecord';
 import {
   dispatchInsert,
   dispatchMount,
@@ -69,14 +70,15 @@ it.each(['insert', 'remove'] as const)(
       for (const index of destinations) {
         const path = `/list/${index}/v`;
         expect(
-          list.__childrenByName__?.[String(index)]?.__path__,
-        ).toBeUndefined();
+          list.__childrenByName__?.[String(index)] === undefined,
+        ).toBe(true);
         expect(readRetainedSlotSource(root, path, 'number')).toBe(37);
         expect(readRetainedSlotSource(root, path, 'string')).toBeUndefined();
       }
-      const state = runtime.settlementState?.state;
-      if (!state) throw new Error('Expected a mounted settlement');
-      compareOwnedSources(state);
+      const settlement = runtime.settlementState;
+      if (!(settlement instanceof SettlementRecord))
+        throw new Error('Expected a mounted settlement');
+      compareOwnedSources(settlement.state);
       if (operation === 'insert') dispatchRemove(list, 1);
       else dispatchPush(list, {});
       const restored = operation === 'insert' ? [1, 2, 3] : [1, 2];
