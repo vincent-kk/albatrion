@@ -12,6 +12,7 @@ export const differenceRegistry: Readonly<
     }
   >
 > = {
+  /** On reload, the engine saves the string `'2'` where the model publishes the number `2`. */
   'one-read-rule': {
     forms: 1,
     signature:
