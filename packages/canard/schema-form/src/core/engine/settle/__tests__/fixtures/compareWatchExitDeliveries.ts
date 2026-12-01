@@ -1,9 +1,8 @@
-import { vi } from 'vitest';
+import { expect } from 'vitest';
 
 import type { BlueprintSchema } from '@/schema-form/core/engine/blueprint';
 import { find } from '@/schema-form/core/engine/navigation';
-import * as record from '@/schema-form/core/engine/record';
-import type { FieldNodeRecord } from '@/schema-form/core/engine/record';
+import { FieldNodeEventType } from '@/schema-form/core/engine/record';
 import { WriteOption } from '@/schema-form/core/engine/types/value';
 import {
   dispatchMount,
@@ -14,7 +13,6 @@ import {
 import { createDispatchTree } from '../../../__tests__/fixtures/createDispatchTree';
 import type { DispatchTestNode } from '../../../__tests__/fixtures/createDispatchTree';
 import { followStepReference } from './followStepReference';
-import { pinPresentReadings } from './pinPresentReadings';
 
 /** One write; every operation it settles is replayed on the model's reference. */
 export type WatchExitStep = WatchExitInput | WatchExitVerb;
@@ -37,22 +35,17 @@ export interface WatchExitVerb {
 
 /** Observations of one step; the reference publishes none of them except the root output value. */
 export interface WatchExitObservation {
-  /** Every `markFieldNodeEvent` call: path, bit, payload and options, in call order; compared per path. */
-  marks: unknown[];
-  /** Listener deliveries in delivery order. */
-  delivered: unknown[];
+  /** Delivered event masks by path, in listener order. */
+  delivered: { path: string; type: number }[];
   /** Root output value after the step. */
   outputValue: unknown;
-  /** Paths of the live watchers still held by the reverse watch index, sorted. */
-  watchers: string[];
   /** Paths whose watch values were re-read in this step's commit, sorted. */
   reread: string[];
 }
 
 /**
  * Run input writes on one tree and compare every settled operation with the model's reference on the same form and
- * operations. Marks per path in call order, deliveries in full delivery order, the root output and the indexed
- * watchers are pinned as a snapshot of the present engine, since the reference publishes no deliveries.
+ * operations. Record the listener events and watch reads separately for assertions about the delivery edge.
  * @param schema - Authored record schema of the tree and the reference
  * @param input - Source mounted through the public chain before the history
  * @param steps - Input writes or dispatches, each settled and delivered before the next
@@ -63,16 +56,15 @@ export const compareWatchExitDeliveries = (
   input: unknown,
   steps: readonly WatchExitStep[],
 ): WatchExitObservation[] => {
-  const mark = record.markFieldNodeEvent;
   const follower = followStepReference(schema);
   const history: WatchExitObservation[] = [];
   try {
     const { root } = createDispatchTree(schema);
     root.runtime.validationMode = 0;
-    const delivered: unknown[] = [];
+    const delivered: WatchExitObservation['delivered'] = [];
     const listen = (node: DispatchTestNode) =>
-      subscribeFieldNode(node, (event) => {
-        delivered.push({ path: node.path, event });
+      subscribeFieldNode(node, ({ type }) => {
+        delivered.push({ path: node.path, type });
       });
     listen(root);
     const factory = root.runtime.nodeFactory;
@@ -81,85 +73,44 @@ export const compareWatchExitDeliveries = (
       listen(node);
       return node;
     };
-    const marks: unknown[] = [];
-    const markSpy = vi
-      .spyOn(record, 'markFieldNodeEvent')
-      .mockImplementation(
-        <Self extends FieldNodeRecord<Self>>(
-          node: Self,
-          bit: record.FieldNodeEventType,
-          payload?: unknown,
-          options?: unknown,
-        ) => {
-          marks.push({ path: node.path, bit, payload, options });
-          mark(node, bit, payload, options);
-        },
-      );
-    try {
-      dispatchMount(root, input, WriteOption.Overwrite, {
-        deferValidation: true,
-      });
-      follower.check();
-      for (const step of steps) {
-        marks.length = 0;
-        delivered.length = 0;
-        const target = find(root, step.path);
-        if (!target) throw new Error(`No live field at ${step.path}`);
-        if ('apply' in step) step.apply(target);
-        else dispatchWriteInput(target, step.value, WriteOption.Overwrite);
-        follower.check();
-        const commit = root.runtime.commitNumber;
-        const watchers: string[] = [];
-        const reread: string[] = [];
-        for (const node of root.runtime.deliveryWatchIndex?.allNodes ?? [])
-          if (isRecord(node)) watchers.push(node.path);
-        for (const node of root.runtime.deliveryWatchIndex?.allNodes ?? [])
-          if (isRecord(node) && node.__watchValues__?.commit === commit)
-            reread.push(node.path);
-        history.push({
-          marks: [...marks],
-          delivered: [...delivered],
-          outputValue: structuredClone(root.__outputValue__),
-          watchers: watchers.sort(),
-          reread: reread.sort(),
-        });
+    dispatchMount(root, input, WriteOption.Overwrite, {
+      deferValidation: true,
+    });
+    follower.check();
+    for (const step of steps) {
+      delivered.length = 0;
+      const target = find(root, step.path);
+      if (!target) throw new Error(`No live field at ${step.path}`);
+      if ('apply' in step) step.apply(target);
+      else {
+        dispatchWriteInput(target, step.value, WriteOption.Overwrite);
+        expect(
+          delivered.some(
+            ({ path, type }) =>
+              path === step.path &&
+              (type & FieldNodeEventType.RequestRefresh) !== 0,
+          ),
+        ).toBe(false);
       }
-    } finally {
-      markSpy.mockRestore();
+      follower.check();
+      const commit = root.runtime.commitNumber;
+      const reread: string[] = [];
+      for (const node of root.runtime.deliveryWatchIndex?.allNodes ?? [])
+        if (isRecord(node) && node.__watchValues__?.commit === commit)
+          reread.push(node.path);
+      history.push({
+        delivered: [...delivered],
+        outputValue: structuredClone(root.__outputValue__),
+        reread: reread.sort(),
+      });
     }
+    expect(follower.outside).toBeUndefined();
+    expect(follower.compared).toBe(steps.length + 1);
+    return history;
   } finally {
     follower.restore();
   }
-  // Listeners receive a wave in document order, so only each node's own mark order is observable.
-  const shared = ({
-    marks,
-    delivered,
-    outputValue,
-    watchers,
-  }: WatchExitObservation) => ({
-    marks: [...marks].sort((left, right) =>
-      pathOf(left).localeCompare(pathOf(right)),
-    ),
-    delivered,
-    outputValue,
-    watchers,
-  });
-  pinPresentReadings({
-    reference: { compared: follower.compared, outside: follower.outside },
-    history: history.map(shared),
-  });
-  return history;
 };
-
-/**
- * Read the path of one logged mark.
- * @param entry - Logged `markFieldNodeEvent` call
- * @returns The marked node's path at the time of the call
- */
-const pathOf = (entry: unknown): string =>
-  entry !== null && typeof entry === 'object'
-    ? String(Reflect.get(entry, 'path'))
-    : '';
 
 /**
  * Narrow an indexed watcher to a record of the test tree.

@@ -13,25 +13,19 @@ import { compareWatchExitDeliveries } from './fixtures/compareWatchExitDeliverie
 import type { WatchExitObservation } from './fixtures/compareWatchExitDeliveries';
 
 afterEach(() => vi.restoreAllMocks());
-// Internal mark and index-read counts describe one shipping tree, excluding replay.
 
 /**
- * List the paths that received one event bit in one step.
+ * List the paths whose listeners received one event bit in one step.
  * @param observation - One step of the candidate history
  * @param bit - Event bit to select
- * @returns Marked paths in call order
+ * @returns Paths in listener order
  */
-const markedPaths = (
+const deliveredPathsFor = (
   observation: WatchExitObservation,
   bit: FieldNodeEventType,
 ): string[] =>
-  observation.marks.flatMap((entry) =>
-    entry !== null &&
-    typeof entry === 'object' &&
-    Reflect.get(entry, 'bit') === bit &&
-    typeof Reflect.get(entry, 'path') === 'string'
-      ? [String(Reflect.get(entry, 'path'))]
-      : [],
+  observation.delivered.flatMap(({ path, type }) =>
+    type & bit ? [path] : [],
   );
 
 /**
@@ -39,8 +33,8 @@ const markedPaths = (
  * @param observation - One step of the candidate history
  * @returns Marked paths in call order
  */
-const watchMarks = (observation: WatchExitObservation): string[] =>
-  markedPaths(observation, FieldNodeEventType.UpdateControlledProperties);
+const watchDeliveries = (observation: WatchExitObservation): string[] =>
+  deliveredPathsFor(observation, FieldNodeEventType.UpdateControlledProperties);
 
 /**
  * List the paths that received the path bit in one step, the rekeyed records.
@@ -48,7 +42,7 @@ const watchMarks = (observation: WatchExitObservation): string[] =>
  * @returns Rekeyed paths, sorted
  */
 const movedPaths = (observation: WatchExitObservation): string[] =>
-  markedPaths(observation, FieldNodeEventType.UpdatePath).sort();
+  deliveredPathsFor(observation, FieldNodeEventType.UpdatePath).sort();
 
 /**
  * Build N unrelated watchers reading the anchor.
@@ -87,7 +81,7 @@ describe('L2 (c) EVENT-064 exits look up the watch index', () => {
         { path: '/flag', value: false },
       ],
     );
-    expect(history.map(watchMarks)).toEqual([['/w'], ['/w'], ['/w'], ['/w']]);
+    expect(history.map(watchDeliveries)).toEqual([['/w'], ['/w'], ['/w'], ['/w']]);
   });
 
   it('delivers a group exit to watchers of its descendant, the group and the root', () => {
@@ -115,7 +109,7 @@ describe('L2 (c) EVENT-064 exits look up the watch index', () => {
       ],
     );
     for (const step of history)
-      expect(watchMarks(step).sort()).toEqual(['/wg', '/wr', '/wx']);
+      expect(watchDeliveries(step).sort()).toEqual(['/wg', '/wr', '/wx']);
   });
 
   it('delivers a nested host exit to ancestor and descendant watchers and drops the watcher inside it', () => {
@@ -153,12 +147,16 @@ describe('L2 (c) EVENT-064 exits look up the watch index', () => {
         { path: '/flag', value: false },
         { path: '/anchor', value: 1 },
         { path: '/flag', value: true },
+        { path: '/anchor', value: 2 },
       ],
     );
-    expect(watchMarks(history[0]).sort()).toEqual(['/wa', '/wd']);
-    expect(history[0].watchers).not.toContain('/outer/inner/iw');
-    expect(watchMarks(history[1]).sort()).toEqual(['/u0', '/u1']);
-    expect(history[2].watchers).toContain('/outer/inner/iw');
+    expect(watchDeliveries(history[0]).sort()).toEqual(['/wa', '/wd']);
+    expect(watchDeliveries(history[1]).sort()).toEqual(['/u0', '/u1']);
+    expect(watchDeliveries(history[3]).sort()).toEqual([
+      '/outer/inner/iw',
+      '/u0',
+      '/u1',
+    ]);
   });
 
   it('delivers an exit beside a changed sibling, whose path alone omits the exited one', () => {
@@ -184,7 +182,7 @@ describe('L2 (c) EVENT-064 exits look up the watch index', () => {
         { path: '/grp/y', value: 2 },
       ],
     );
-    expect(history.map(watchMarks)).toEqual([['/w'], ['/w']]);
+    expect(history.map(watchDeliveries)).toEqual([['/w'], ['/w']]);
   });
 
   it('re-reads on exit only the dependent watchers, whether 10 or 1,000 others exist', () => {
@@ -202,9 +200,12 @@ describe('L2 (c) EVENT-064 exits look up the watch index', () => {
         },
         { flag: true, anchor: 0, g: 1 },
         [{ path: '/flag', value: false }],
-      )[0].reread;
-    expect(scene(10)).toEqual(['/wg']);
-    expect(scene(1_000)).toEqual(['/wg']);
+      )[0];
+    for (const count of [10, 1_000]) {
+      const observation = scene(count);
+      expect(observation.reread).toEqual(['/wg']);
+      expect(watchDeliveries(observation)).toEqual(['/wg']);
+    }
   });
 
   // The gate reads an array position, so one array verb both closes it and moves the items.
@@ -249,7 +250,7 @@ describe('L2 (c) EVENT-064 exits look up the watch index', () => {
       );
       expect(step.outputValue).not.toHaveProperty('gated');
       expect(movedPaths(step)).toEqual(moved);
-      expect(watchMarks(step).sort()).toEqual(['/w1', '/wg', '/wl', '/wr']);
+      expect(watchDeliveries(step).sort()).toEqual(['/w1', '/wg', '/wl', '/wr']);
     },
   );
 
@@ -286,7 +287,7 @@ describe('L2 (c) EVENT-064 exits look up the watch index', () => {
       ['/list/1', '/list/2'],
     ]);
     for (const step of history)
-      expect(watchMarks(step).sort()).toEqual(['/w1', '/wh', '/wi']);
+      expect(watchDeliveries(step).sort()).toEqual(['/w1', '/wh', '/wi']);
   });
 
   it('delivers the exit of a gated field in another outer item while an inner object array is rekeyed', () => {
@@ -365,6 +366,6 @@ describe('L2 (c) EVENT-064 exits look up the watch index', () => {
     expect(movedPaths(step).some((path) => path.startsWith('/groups/0'))).toBe(
       false,
     );
-    expect(watchMarks(step).sort()).toEqual(['/wn', '/wr', '/wrows', '/wt']);
+    expect(watchDeliveries(step).sort()).toEqual(['/wn', '/wr', '/wrows', '/wt']);
   });
 });
