@@ -6,9 +6,16 @@ import type { GateFrame } from '../../types/boundDeclaration';
  * @param gate - Condition carrying its position relative to its declaration.
  * @param target - Frame receiving the declaration.
  * @returns Pointer anchoring the condition's reads at this occurrence.
+ * @throws Error when the target has fewer enclosing frames than the gate requires.
  */
 export function readGateHost(gate: BlueprintGate, target: GateFrame): string {
   let frame = target;
-  for (const _edge of gate.hostEdges) frame = frame.parent!;
+  for (const _edge of gate.hostEdges) {
+    if (!frame.parent)
+      throw new Error(
+        `Gate ${gate.schemaPath} cannot reach its host from ${target.pointer || '(root)'}`,
+      );
+    frame = frame.parent;
+  }
   return frame.pointer;
 }
