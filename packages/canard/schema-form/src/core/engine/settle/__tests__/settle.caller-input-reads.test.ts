@@ -327,3 +327,61 @@ it.each(['insert', 'update'] as const)(
     expect(root.outputValue).toEqual([{ name: 'read-1' }]);
   },
 );
+
+it.each(['push', 'insert', 'update'] as const)(
+  'reads only the declared non-enumerable keys of an array %s payload',
+  (verb) => {
+    const schema = {
+      type: 'object',
+      properties: {
+        list: {
+          type: 'array',
+          items: { type: 'object', properties: { a: { type: 'string' } } },
+        },
+      },
+    } as const;
+    const loaded = { list: verb === 'update' ? [{ a: 'old' }] : [] };
+    const reads = { declared: 0, unknown: 0 };
+    const item = Object.defineProperties(
+      {},
+      {
+        a: {
+          get() {
+            reads.declared += 1;
+            return 'A';
+          },
+        },
+        hidden: {
+          get() {
+            reads.unknown += 1;
+            return 'H';
+          },
+        },
+      },
+    );
+    let reference = step(schema, undefined, { kind: 'load', value: loaded });
+    reference = step(
+      schema,
+      reference.state,
+      verb === 'push'
+        ? { kind: 'push', path: '/list', value: item }
+        : verb === 'insert'
+          ? { kind: 'insert', path: '/list', index: 0, value: item }
+          : { kind: 'updateItem', path: '/list', index: 0, value: item },
+    );
+    reads.declared = 0;
+    reads.unknown = 0;
+    const { root } = makeFieldNodeTree(schema);
+    mountFieldNode(root, loaded);
+    const list = root.find('/list');
+    if (list?.type !== 'array') throw new Error('Expected an array node');
+
+    if (verb === 'push') list.push(item);
+    else list[verb](0, item);
+
+    expect({ reads, output: root.outputValue }).toEqual({
+      reads: { declared: 1, unknown: 0 },
+      output: reference.readings.get('')?.output,
+    });
+  },
+);

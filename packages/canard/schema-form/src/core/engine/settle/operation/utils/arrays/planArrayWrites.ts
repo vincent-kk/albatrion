@@ -2,6 +2,7 @@ import { isArray } from '@winglet/common-utils/filter';
 import { stableEquals } from '@winglet/common-utils/object';
 
 import { getItemEntries } from '../../../../blueprint';
+import type { BlueprintNode } from '../../../../blueprint';
 import type { ArrayOperation } from '../../../../record';
 import type { WriteOption } from '../../../../types/value';
 import type { PreparedOperation } from '../../../types/preparedOperation';
@@ -16,6 +17,27 @@ import { copyCallerInput } from '../../../utils/writes/copyCallerInput';
 import { resolveWritePath } from '../writes/resolveWritePath';
 import { applyListEdit } from './applyListEdit';
 import { readArrayItemValue } from './readArrayItemValue';
+
+/**
+ * Copy an array verb's value once against the item candidates of the position that receives it.
+ * @param request - Caller verb; one without a value is returned as given
+ * @param template - Array template whose position receives the value
+ * @param length - Current extent, the position a push enters
+ * @returns The verb with its value copied; a position outside `0..length` has no candidates to copy against
+ */
+const copyArrayPayload = (
+  request: Readonly<ArrayOperation>,
+  template: BlueprintNode,
+  length: number,
+): Readonly<ArrayOperation> => {
+  if (!('value' in request)) return request;
+  const index = request.kind === 'push' ? length : request.index;
+  const isPosition = Number.isInteger(index) && index >= 0 && index <= length;
+  const value = isPosition
+    ? copyCallerInput(request.value, template, [index])
+    : copyCallerInput(request.value);
+  return { ...request, value };
+};
 
 /**
  * Normalize an array verb against the current extent.
@@ -41,10 +63,6 @@ export function planArrayWrites(
   | 'installedValue'
 > &
   Partial<Pick<PreparedOperation, 'loadSnapshot'>> {
-  const operation: Readonly<ArrayOperation> =
-    'value' in request
-      ? { ...request, value: copyCallerInput(request.value) }
-      : request;
   const baseline = state.baseline;
   const read = (path: readonly (string | number)[]) =>
     readPathValue(baseline.output, path);
@@ -60,6 +78,7 @@ export function planArrayWrites(
   const previous = read(source.path);
   const own = isArray(source.value) ? source.value : previous;
   const length = source.array?.length ?? (isArray(own) ? own.length : 0);
+  const operation = copyArrayPayload(request, template, length);
   if (operation.kind !== 'update' && template.strategy === 'branch')
     return applyListEdit(state, sources, binding, operation, option);
   const value = Array.from({ length }, (_, index) =>
