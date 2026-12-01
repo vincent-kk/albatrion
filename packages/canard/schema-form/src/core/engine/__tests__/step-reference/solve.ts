@@ -52,7 +52,7 @@ export interface SolveContext {
   /** Raw loaded and defaulted entries protected for the duration of the load. */
   loadInitial?: Pick<
     ReturnType<typeof initialSources>,
-    'covers' | 'hasValue' | 'forReadings'
+    'covers' | 'hasValue' | 'read' | 'forReadings'
   >;
   /** Seeded ordering of compatible declarations. */
   shuffle: <T>(elements: readonly T[]) => T[];

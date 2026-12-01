@@ -41,7 +41,7 @@ export function initialSources(
   const hasValue = (path: string) =>
     covers(path) &&
     (data.read(path) !== undefined || defaults.read(path) !== undefined);
-  return { covers, hasValue, forReadings };
+  return { covers, hasValue, read: data.read, forReadings };
 
   /**
    * Judge every protected portion against the kinds in this Solve or reaction.

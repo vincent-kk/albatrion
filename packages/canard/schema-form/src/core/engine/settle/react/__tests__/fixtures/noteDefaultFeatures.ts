@@ -49,6 +49,11 @@ export function noteDefaultFeatures(
     )
   )
     features.add('nested defaults');
-  if (load?.covers(field.path) && load.owns(field.parent?.path ?? field.path))
+  if (
+    load?.covers(field.path) &&
+    load
+      .forReadings(solved.projection.readings)
+      .owns(field.parent?.path ?? field.path)
+  )
     features.add('defaults under load protection');
 }

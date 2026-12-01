@@ -241,9 +241,13 @@ function replace(
   const previous = slot.itemChildren ? slot.objectSource : slot.raw;
   slot.raw = isRecord(value)
     ? context.defaultMode === 'fill'
-      ? fillMissing(isRecord(previous) ? previous : undefined, extras, {
-          shallow: true,
-        })
+      ? fillMissing(
+          isRecord(previous) && acceptsSource(previous, reading?.types)
+            ? previous
+            : undefined,
+          extras,
+          { shallow: true },
+        )
       : context.isMerge
         ? mergeValue(previous, extras)
         : extras
