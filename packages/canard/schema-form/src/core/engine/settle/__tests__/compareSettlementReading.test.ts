@@ -52,7 +52,7 @@ const publishedMutations: typeof mutations = [
     (field) => ({
       ...field,
       effectiveSchema: {
-        ...field.effectiveSchema,
+        hasTypeConflict: false,
         schema: { type: 'boolean' },
       },
     }),
@@ -62,7 +62,7 @@ const publishedMutations: typeof mutations = [
     (field) => ({
       ...field,
       effectiveSchema: {
-        ...field.effectiveSchema,
+        hasTypeConflict: false,
         schema: { type: 'string', enum: ['word'], minLength: 1, maxLength: 9 },
       },
     }),
@@ -72,7 +72,7 @@ const publishedMutations: typeof mutations = [
     (field) => ({
       ...field,
       effectiveSchema: {
-        ...field.effectiveSchema,
+        hasTypeConflict: false,
         schema: { type: 'string', enum: ['other'], minLength: 1 },
       },
     }),

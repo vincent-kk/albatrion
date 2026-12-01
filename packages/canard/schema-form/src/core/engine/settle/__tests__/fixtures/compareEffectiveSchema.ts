@@ -37,6 +37,8 @@ export function compareEffectiveSchema(
   expected: Schema | boolean,
   reading: Reading,
 ): void {
+  if (!field.effectiveSchema)
+    throw Error('Expected a published effective schema');
   const { schema: actual, hasTypeConflict } = field.effectiveSchema;
   const path = field.context.dataPath;
   expect(hasTypeConflict, path + ' effective schema conflict').toBe(
@@ -47,15 +49,20 @@ export function compareEffectiveSchema(
     return;
   }
   const types = schemaTypes(actual);
-  if (types.length > 0 && actual.type !== 'virtual')
-    expect(types, path + ' effective schema types').toEqual([
-      ...reading.types.filter((type) => type !== 'null'),
-      ...(reading.types.includes('null') ? ['null'] : []),
-    ]);
+  const expectedTypes =
+    expected.type === 'virtual'
+      ? ['virtual']
+      : actual.nullable === true
+        ? [
+            ...reading.types.filter((type) => type !== 'null'),
+            ...(reading.types.includes('null') ? ['null'] : []),
+          ]
+        : reading.types;
+  expect(types, path + ' effective schema types').toEqual(expectedTypes);
   expect(
     schemaTypes(field.context.jsonSchema),
     path + ' effective schema types',
-  ).toEqual(schemaTypes(expected));
+  ).toEqual(types);
   expect(facets(actual), path + ' effective schema facets').toEqual(
     facets(expected),
   );

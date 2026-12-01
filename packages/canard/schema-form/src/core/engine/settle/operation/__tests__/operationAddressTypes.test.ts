@@ -94,3 +94,13 @@ it('keeps the order of the selected type list', () => {
     [{ kind: 'load', value: { a: false, b: true, shared: '1' } }],
   );
 });
+
+it('keeps null in its selected position within a type list', () => {
+  compareSelectedFieldHistory(
+    namedAlternatives(
+      { type: ['string', 'number'] },
+      { type: ['null', 'string', 'number'] },
+    ),
+    [{ kind: 'load', value: { a: false, b: true, shared: null } }],
+  );
+});

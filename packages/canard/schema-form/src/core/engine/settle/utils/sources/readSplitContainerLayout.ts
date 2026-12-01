@@ -1,5 +1,6 @@
 import type { BlueprintNode } from '../../../blueprint';
 import type { FieldPath } from '../../types/address';
+import { readMixedContainerLayouts } from './readMixedContainerLayouts';
 
 /** Separate authored shapes for the object and array portions of one source. */
 interface SplitContainerLayout {
@@ -25,9 +26,8 @@ export function readSplitContainerLayout(
 ): SplitContainerLayout | undefined {
   const name = path.at(-1);
   if (typeof name === 'string' && layouts.length > 1) {
-    const object = layouts.find(declaresNames);
-    const array = layouts.find(declaresPositions);
-    if (object && array) return { object, array };
+    const split = readMixedContainerLayouts(layouts);
+    if (split) return split;
   }
   if (!host?.hasPropertyCandidates || typeof name !== 'string')
     return declaresNames(template) && declaresPositions(template)

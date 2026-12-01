@@ -53,5 +53,5 @@ export const mergeSchemaContributions = (
     if (declaration.schema === true) continue;
     applySchemaContribution(state, declaration, options);
   }
-  return finalizeEffectiveSchema(state, node);
+  return finalizeEffectiveSchema(state, node, !hasStaticTypeAnchor);
 };

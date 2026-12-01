@@ -10,7 +10,7 @@ it('gives callbacks the intersection of selected constraints', () => {
     { type: 'string', minLength: 1, enum: ['bbb', 'ccc'] },
     { a: true, b: true, shared: 'bbb' },
   );
-  expect(field.effectiveSchema.schema).toMatchObject({
+  expect(field.effectiveSchema?.schema).toMatchObject({
     minLength: 3,
     enum: ['bbb'],
   });

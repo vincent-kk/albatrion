@@ -5,6 +5,7 @@ import { hasOwnProperty } from '@winglet/common-utils/lib';
 import type { BlueprintChildEntry, BlueprintNode } from '../../../../blueprint';
 import type { FieldPath } from '../../../types/address';
 import type { ModelValue } from '../../../types/modelData';
+import { readMixedContainerLayouts } from '../../../utils/sources/readMixedContainerLayouts';
 import { readSplitContainerLayout } from '../../../utils/sources/readSplitContainerLayout';
 import type { ModelObject } from '../../types/modelObject';
 import type { ProjectedField } from '../../types/projectedField';
@@ -12,6 +13,7 @@ import type { ProjectionParent } from '../../types/projectionParent';
 import type { ProjectionState } from '../../types/projectionState';
 import { readSelectedControl } from '../selection/readSelectedControl';
 import { readSelectedOptions } from '../selection/readSelectedOptions';
+import { readFoldLayoutValue } from '../source/readFoldLayoutValue';
 import { readFoldProjection } from '../source/readFoldProjection';
 import { readSelectedSourceValue } from '../source/readSelectedSourceValue';
 import { wasSupplied } from '../source/wasSupplied';
@@ -87,11 +89,17 @@ export const projectField = (
       : undefined
     : parent?.origin;
   const templates = layouts.map((layout) => layout.template);
+  const hasMixedFoldLayout =
+    parent?.fold !== undefined &&
+    readMixedContainerLayouts(templates) !== undefined;
   const hasSplitLayout =
+    hasMixedFoldLayout ||
     readSplitContainerLayout(template, path, parent?.host, templates) !==
-    undefined;
+      undefined;
   const held = parent?.fold
-    ? parent.fold.value
+    ? hasMixedFoldLayout
+      ? readFoldLayoutValue(parent.fold.value, types)
+      : parent.fold.value
     : readSelectedSourceValue(
         state.input,
         source,
@@ -336,7 +344,6 @@ export const projectField = (
     source,
     types,
     hasTypeConflict: prepared.hasTypeConflict,
-    hasCombinedTypes: prepared.hasCombinedTypes,
     effective,
     ...(prepared.entry && { entry: prepared.entry }),
     raw,

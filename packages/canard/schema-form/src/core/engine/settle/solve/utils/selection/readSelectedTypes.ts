@@ -7,9 +7,9 @@ import type {
   PropertyDeclaration,
   SchemaTypeName,
 } from '../../../../blueprint';
+import type { BoundDeclaration } from '../../types/boundDeclaration';
 import { isTypeless } from './isTypeless';
-import { readStructuralTypes } from './readStructuralTypes';
-import { readTemplateTypes } from './readTemplateTypes';
+import { readStaticAddressTypes } from './readStaticAddressTypes';
 
 /** Valid serialized kinds, including null preserved separately by the runtime metadata. */
 const kinds: readonly SchemaTypeName[] = [
@@ -35,34 +35,35 @@ type TypeContribution = Pick<
  * (literals inside an alternative stay type hints). When declarations are selected and none contributes a type,
  * the field's structure decides. A field with no selected declaration keeps its static types,
  * which its retained source is read by.
- * @param template - Static type anchor for the field
+ * @param templates - Every layout at the address, including inactive routes
+ * @param declarations - All declarations that can reach the address
  * @param effective - Immutable selected schema and conflict result
  * @param selected - Declarations selected for the field in this solution
- * @returns Narrowed types, the structural kinds of an untyped field, or the template's static type list on conflict
+ * @returns Selected types, or the static address types if none apply or they conflict
  */
 export const readSelectedTypes = (
-  template: BlueprintNode,
+  templates: readonly BlueprintNode[],
+  declarations: readonly BoundDeclaration[],
   effective: EffectiveSchema,
   selected: readonly TypeContribution[],
 ): readonly SchemaTypeName[] => {
-  if (effective.hasTypeConflict || typeof effective.schema === 'boolean')
-    return readTemplateTypes(template);
-  const { type, nullable } = effective.schema;
-  if (selected.length === 0 && (type === undefined || type === 'virtual'))
-    return readTemplateTypes(template);
-  const hasConjunctionShape =
-    selected.length > 0 &&
-    template.declarations.some(
-      ({ role, scope, context }) =>
-        role === 'declaration' && scope === 'node' && context === 'conjunction',
-    );
   if (
-    selected.length > 0 &&
-    (type === undefined ||
-      type === 'virtual' ||
-      !selected.some((entry) => givesType(entry, hasConjunctionShape)))
+    effective.hasTypeConflict ||
+    typeof effective.schema === 'boolean' ||
+    selected.length === 0
   )
-    return readStructuralTypes(template);
+    return readStaticAddressTypes(templates, declarations);
+  const { type, nullable } = effective.schema;
+  const hasConjunctionShape = declarations.some(
+    ({ role, scope, context }) =>
+      role === 'declaration' && scope === 'node' && context === 'conjunction',
+  );
+  if (
+    type === undefined ||
+    type === 'virtual' ||
+    !selected.some((entry) => givesType(entry, hasConjunctionShape))
+  )
+    return readStaticAddressTypes(templates, declarations);
   const types = (isArray(type) ? type : [type]).filter(
     (entry): entry is SchemaTypeName => kinds.some((kind) => kind === entry),
   );

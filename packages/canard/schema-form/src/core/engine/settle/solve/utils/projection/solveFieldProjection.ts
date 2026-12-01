@@ -3,7 +3,7 @@ import { foldAllowedTypes } from '../../../../utils/nodeIdentity/foldAllowedType
 import type { FoldProjection } from '../../types/foldProjection';
 import type { ProjectionState } from '../../types/projectionState';
 import { readSelectedTypes } from '../selection/readSelectedTypes';
-import { readStructuralTypes } from '../selection/readStructuralTypes';
+import { readSolvedTypeSchema } from '../selection/readSolvedTypeSchema';
 import type { prepareFieldProjection } from './prepareFieldProjection';
 import { mergeBoundDeclarations } from './utils/mergeBoundDeclarations';
 
@@ -39,19 +39,17 @@ export function solveFieldProjection(
             .filter(({ isAdmitted }) => isAdmitted)
             .map((projection) => projection.selected),
         );
-  const effective = mergeEffectiveSchema(
+  const templates = projections.map(({ template }) => template);
+  const merged = mergeEffectiveSchema(
     anchor.template,
     selected.map(({ id }) => id),
     { mode: 'runtime', isAtomic: state.input.blueprint.isAtomic },
     state.schemaMemo,
-    projections.length > 1
-      ? selected.filter(({ controlHost }) => controlHost === undefined)
-      : undefined,
+    selected.filter(({ controlHost }) => controlHost === undefined),
   );
-  const types = readSelectedTypes(anchor.template, effective, selected);
-  const { hasTypeConflict } = effective;
-  const kind =
-    live.length > 0 && !hasTypeConflict ? foldAllowedTypes(types) : undefined;
+  const types = readSelectedTypes(templates, declarations, merged, selected);
+  const { hasTypeConflict } = merged;
+  const kind = live.length > 0 ? foldAllowedTypes(types) : undefined;
   const held =
     fold && projections.find(({ bound }) => bound.slot === fold.initialSlot);
   const matches =
@@ -69,24 +67,16 @@ export function solveFieldProjection(
       ? (projections.find(({ bound }) => state.input.sources.has(bound.slot)) ??
         first)
       : undefined;
-  const chosen = fold
-    ? (matching ?? held ?? first)
-    : hasTypeConflict
-      ? first
-      : anchor;
+  const chosen = fold ? (matching ?? held ?? anchor) : anchor;
   return {
     ...chosen,
     bound: stored?.bound ?? chosen.bound,
     declarations,
     selected,
-    effective,
+    effective: readSolvedTypeSchema(merged, types, selected),
     isLive: live.length > 0,
-    types:
-      hasTypeConflict && projections.length > 1
-        ? readStructuralTypes(chosen.template)
-        : types,
+    types,
     hasTypeConflict,
-    hasCombinedTypes: live.length > 1,
     bindsFold:
       fold === undefined ||
       matching !== undefined ||

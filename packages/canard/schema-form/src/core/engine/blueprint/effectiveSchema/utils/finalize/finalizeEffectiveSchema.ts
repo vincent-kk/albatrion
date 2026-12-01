@@ -13,12 +13,14 @@ import { freezeEffectiveSchema } from './freezeEffectiveSchema';
  * Serialize accumulated hints without emitting an invalid empty type array.
  * @param state - Completed private accumulation state.
  * @param node - Static kind and shared schemaType identity.
+ * @param preserveSelectedOrder - Preserve an explicit null position in the runtime intersection.
  * @returns A public frozen schema in a development-protected envelope; static type identity survives when not narrowed or in conflict, and static nullable stays on conflict, and an
  * empty type intersection is reported by `hasTypeConflict` instead of an enum. A virtual node's schema carries the internal type `virtual`.
  */
 export const finalizeEffectiveSchema = (
   state: EffectiveSchemaState,
   node: BlueprintNode,
+  preserveSelectedOrder: boolean,
 ): EffectiveSchema => {
   const schema = state.schema;
   if (state.patterns.length) {
@@ -52,16 +54,27 @@ export const finalizeEffectiveSchema = (
         break;
       }
   }
+  const orderedType =
+    preserveSelectedOrder &&
+    !state.hasConflictingType &&
+    state.allowedTypes?.includes('null') &&
+    state.allowedTypes.at(-1) !== 'null'
+      ? state.allowedTypes
+      : undefined;
   schema.type =
     node.kind === 'virtual'
       ? 'virtual'
-      : state.hasConflictingType || unchanged || types === undefined
-        ? node.schemaType
-        : types?.length === 0
-          ? 'null'
-          : types;
+      : orderedType !== undefined
+        ? orderedType
+        : state.hasConflictingType || unchanged || types === undefined
+          ? node.schemaType
+          : types?.length === 0
+            ? 'null'
+            : types;
   if (schema.type === types && types !== undefined)
     ownedSchemaValues.add(types);
+  if (schema.type === orderedType && orderedType !== undefined)
+    ownedSchemaValues.add(orderedType);
   if (state.hasConflictingType) {
     if (node.isNullable) schema.nullable = true;
   } else if (node.isNullable || state.allowedTypes?.includes('null'))

@@ -15,7 +15,6 @@ import { readActiveGatedBranches } from './readActiveGatedBranches';
 import { readDepartureSettings } from './readDepartureSettings';
 import { readFieldSettings } from './readFieldSettings';
 import { readPresentationFlags } from './readPresentationFlags';
-import { readPublishedTypeSchema } from './readPublishedTypeSchema';
 
 /** Flags of a reading that is never published, because its field is not live. */
 const UNPUBLISHED_FLAGS = Object.freeze({
@@ -182,11 +181,10 @@ export const collectSolvedView = (
       slot: source.slot,
       template: field.template.id,
       entry: field.entry,
-      effectiveSchema: readPublishedTypeSchema(field.effective, field),
+      effectiveSchema: field.effective,
       parent: parent?.instance,
       path: source.path,
       types: field.types,
-      ...(field.hasCombinedTypes && { hasCombinedTypes: true }),
       ...(field.hasTypeConflict && { hasTypeConflict: true }),
       ...(field.array && { isArrayBranch: true }),
       ...(field.hasChildLayout && { hasChildLayout: true }),

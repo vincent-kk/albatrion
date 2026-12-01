@@ -12,8 +12,7 @@ export function bindProjectedSchema(
   return {
     ...field,
     get schema() {
-      const { template, declarations, selected, types } = field;
-      return readHandlerSchema(template, declarations, selected, types);
+      return readHandlerSchema(field.effective);
     },
   };
 }

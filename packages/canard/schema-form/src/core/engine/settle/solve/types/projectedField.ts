@@ -66,8 +66,6 @@ export interface ProjectedField {
   readonly types: readonly SchemaTypeName[];
   /** Empty intersection falls back to the static types. */
   readonly hasTypeConflict: boolean;
-  /** Whether `types` intersects the selected declarations of more than one template of the address. */
-  readonly hasCombinedTypes: boolean;
   /** Held raw source of the currently selected container or item kind, before any formula. */
   readonly held: ModelValue;
   /** Admitted input before interpretation and composition. */

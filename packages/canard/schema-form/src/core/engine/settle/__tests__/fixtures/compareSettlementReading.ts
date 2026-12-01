@@ -16,6 +16,7 @@ import { compareItemFoldSources } from './compareItemFoldSources';
 import { compareOperationReports } from './compareOperationReports';
 import { compareSelectedSettings } from './compareSelectedSettings';
 import { indexReferenceDeclarations } from './indexReferenceDeclarations';
+import { readComparedSource } from './readComparedSource';
 
 /**
  * Compare a completed operation from each interpreter without sharing their state; an address
@@ -85,22 +86,9 @@ export function compareSettlementReading(
         field.settings?.derived,
         path + ' published derived settings',
       ).toBe(declarations.get(formula));
-    const source =
-      field?.slot === undefined ? undefined : state.sources.get(field.slot);
-    const template = source && state.blueprint.nodes[source.template];
-    expect(
-      source?.rawContainer === 'object'
-        ? source.object
-        : source &&
-            template &&
-            readInstalledSource(
-              state.sources,
-              template,
-              source,
-              readStorageTemplates(state.blueprint.root, source.path),
-            ),
-      path + ' live source',
-    ).toEqual(reading.keptSource);
+    expect(readComparedSource(state, field), path + ' live source').toEqual(
+      reading.keptSource,
+    );
   }
   const livePaths = new Map(
     live.map(([path, reading]) => [reading.instance, path]),

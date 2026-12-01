@@ -84,7 +84,13 @@ export function establishSolve(
       continue;
     }
     const { source, demands, writeOrdinals } = advance.instance;
-    sources.set(source.slot, source);
+    const supplied = sources.get(source.slot);
+    sources.set(
+      source.slot,
+      supplied
+        ? { ...supplied, instance: source.instance, parent: source.parent }
+        : source,
+    );
     const inherited = new Map<string, number>();
     const causes = [
       ...demands.map((rule) =>
