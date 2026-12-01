@@ -305,25 +305,6 @@ exports[`same-value admission declines and the general path settles > a detached
 }
 `;
 
-exports[`same-value admission declines and the general path settles > a load, a multi-write batch and a visit walk with two writes 1`] = `
-{
-  "digest": {
-    "length": 5905,
-    "sha256": "f058af4a77cffb8b67187798246115ed4f015b91a66d67873c194ef620170ef1",
-  },
-  "probes": {
-    "counts": {
-      "history": 3,
-      "reference": 2,
-    },
-    "final": "{"result":"[undefined]","delivered":[{"path":"","event":{"type":4,"payload":{"4":{"previous":{"value":{"h":{"flag":true,"key":1,"field":2},"s":"t","rows":[[1],[… (1786 characters)",
-    "first": {
-      "reference": "{"compared":6,"outside":"[undefined]"}",
-    },
-  },
-}
-`;
-
 exports[`same-value admission declines and the general path settles > a misfit under the written host declines; a misfit outside it does not 1`] = `
 {
   "history": [

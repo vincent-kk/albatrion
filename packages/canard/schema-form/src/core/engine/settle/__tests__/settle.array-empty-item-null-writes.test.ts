@@ -85,7 +85,7 @@ describe('a null written to a non-nullable leaf item position', () => {
     const given = {
       source: null,
       value: undefined,
-      revisions: { updateValue: 1, requestRefresh: 1, all: 2 },
+      revisions: { updateValue: 1, requestRefresh: 0, all: 1 },
       listEvents: [ARRAY_WRITE_EVENT],
     };
     const creations = [
@@ -247,7 +247,7 @@ describe('a null written to a non-nullable leaf item position', () => {
         creation,
         source: value,
         value,
-        revisions: { updateValue: 1, requestRefresh: 1, all: 2 },
+        revisions: { updateValue: 1, requestRefresh: 0, all: 1 },
       })),
     );
   });

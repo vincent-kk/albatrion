@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createDispatchTree } from '../../__tests__/fixtures/createDispatchTree';
 import type { DispatchTestNode } from '../../__tests__/fixtures/createDispatchTree';
 import type { BlueprintSchema } from '../../blueprint';
+import { FieldNodeEventType } from '../../record';
 import { WriteOption } from '../../types/value';
 import {
   dispatchBatch,
@@ -11,6 +12,8 @@ import {
   dispatchPush,
   dispatchSetValue,
   dispatchVisitSubtree,
+  readFieldNodeRevision,
+  subscribeFieldNode,
 } from '../../write';
 import { replaySameValueWrites } from './fixtures/replaySameValueWrites';
 import { runOnStepReference } from './fixtures/runOnStepReference';
@@ -153,21 +156,46 @@ describe('same-value admission declines and the general path settles', () => {
     ]);
   });
 
-  it('a load, a multi-write batch and a visit walk with two writes', async () => {
-    await replaySameValueWrites(hostWith({}), INPUT, [
-      (root) => dispatchMount(root, root.__outputValue__),
-      (root) =>
-        dispatchBatch(root, () => {
-          dispatchSetValue(hostOf(root), hostOf(root).__outputValue__);
-          dispatchSetValue(root.__childrenByName__!.s, 't');
-        }),
-      (root) =>
-        dispatchVisitSubtree(root, (node) => {
-          if (node !== root) return;
-          dispatchSetValue(hostOf(root), hostOf(root).__outputValue__);
-          dispatchSetValue(root.__childrenByName__!.s, 'u');
-        }),
-    ]);
+  it('keeps same-value records through load, batch, and a visit with writes', () => {
+    const schema = hostWith({});
+    runOnStepReference(schema, () => {
+      const { root } = createDispatchTree(schema);
+      dispatchMount(root, INPUT);
+      const host = hostOf(root);
+      const sibling = root.__childrenByName__!.s;
+      const hostValue = host.__outputValue__;
+      const delivered: [string, number][] = [];
+      dispatchVisitSubtree(root, (node) => {
+        subscribeFieldNode(node, ({ type }) =>
+          delivered.push([node.path, type]),
+        );
+      });
+      dispatchMount(root, root.__outputValue__);
+      expect(hostOf(root)).toBe(host);
+      expect(root.__childrenByName__!.s).toBe(sibling);
+      expect(root.__outputValue__).toEqual(INPUT);
+      expect(delivered).toEqual([]);
+
+      const revision = readFieldNodeRevision(host);
+      const repeatHostAndWrite = (value: string) => {
+        dispatchSetValue(host, host.__outputValue__);
+        dispatchSetValue(sibling, value);
+      };
+      const valueAndRefresh =
+        FieldNodeEventType.UpdateValue | FieldNodeEventType.RequestRefresh;
+      const changedPaths = [['', valueAndRefresh], ['/s', valueAndRefresh]];
+
+      dispatchBatch(root, () => repeatHostAndWrite('t'));
+      expect(delivered.splice(0)).toEqual(changedPaths);
+      expect(root.__outputValue__).toEqual({ ...INPUT, s: 't' });
+      dispatchVisitSubtree(root, (node) => {
+        if (node === root) repeatHostAndWrite('u');
+      });
+      expect(delivered).toEqual(changedPaths);
+      expect(root.__outputValue__).toEqual({ ...INPUT, s: 'u' });
+      expect(host.__outputValue__).toEqual(hostValue);
+      expect(readFieldNodeRevision(host)).toBe(revision);
+    });
   });
 
   it('a detached host and a changed key set', async () => {

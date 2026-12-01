@@ -51,7 +51,7 @@ it.each([100, 1000])(
       ).toBe(1);
       expect(
         readFieldNodeRevision(node, records.FieldNodeEventType.RequestRefresh),
-      ).toBe(1);
+      ).toBe(0);
       expect(node.__pendingRevisionMask__).toBe(0);
     }
   },

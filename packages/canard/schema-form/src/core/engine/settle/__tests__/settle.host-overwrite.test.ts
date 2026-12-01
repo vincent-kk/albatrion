@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createDispatchTree } from '../../__tests__/fixtures/createDispatchTree';
 import type { DispatchTestNode } from '../../__tests__/fixtures/createDispatchTree';
 import type { BlueprintSchema } from '../../blueprint';
+import { FieldNodeEventType } from '../../record';
 import { WriteOption } from '../../types/value';
 import {
   dispatchMount,
@@ -10,7 +11,6 @@ import {
   readFieldNodeRevision,
   subscribeFieldNode,
 } from '../../write';
-import { pinPresentReadings } from './fixtures/pinPresentReadings';
 import { runOnStepReference } from './fixtures/runOnStepReference';
 
 afterEach(() => vi.restoreAllMocks());
@@ -78,23 +78,67 @@ describe('whole writes over a root or a host', () => {
       const { root } = createDispatchTree(schema);
       dispatchMount(root, undefined);
       const nodes = nodesOf(root);
-      const log: unknown[] = [];
-      for (const node of nodes)
-        subscribeFieldNode(node, (event) => log.push([node.path, event]));
-      const next = changed(root.__outputValue__);
-      dispatchSetValue(root, next);
-      dispatchSetValue(root, root.__outputValue__);
-      const branch = root.children![1];
-      dispatchSetValue(branch, changed(branch.__outputValue__));
-      pinPresentReadings({
-        log,
-        value: root.__value__,
-        outputValue: root.__outputValue__,
-        revisions: nodes.map((node) => [
+      const events: unknown[] = [];
+      for (const node of nodes) {
+        expect(readFieldNodeRevision(node)).toBe(1);
+        expect(
+          readFieldNodeRevision(node, FieldNodeEventType.RequestRefresh),
+        ).toBe(0);
+        subscribeFieldNode(node, (event) => events.push([node.path, event]));
+      }
+
+      const writeEvent = (
+        node: DispatchTestNode,
+        current = changed(node.__value__),
+      ) => {
+        const previous = node.__value__;
+        return [
           node.path,
-          readFieldNodeRevision(node),
-        ]),
-      });
+          {
+            type:
+              FieldNodeEventType.UpdateValue | FieldNodeEventType.RequestRefresh,
+            payload: {
+              [FieldNodeEventType.UpdateValue]:
+                node.behavior.strategy === 'branch'
+                  ? {
+                      previous: { value: previous, outputValue: previous },
+                      current: { value: current, outputValue: current },
+                    }
+                  : { previous, current },
+            },
+            options: {
+              [FieldNodeEventType.UpdateValue]: { source: 'callerReplace' },
+            },
+          },
+        ];
+      };
+
+      const next = changed(root.__outputValue__);
+      const firstWrite = nodes.map((node) => writeEvent(node));
+      dispatchSetValue(root, next);
+      expect(events.splice(0)).toEqual(firstWrite);
+      expect(root.__value__).toEqual(next);
+      expect(root.__outputValue__).toEqual(next);
+
+      dispatchSetValue(root, root.__outputValue__);
+      expect(events).toEqual([]);
+
+      const branch = root.children![1];
+      const subtree = nodesOf(branch);
+      const branchValue = changed(branch.__outputValue__);
+      const finalValue = Object.assign({}, next, { n1: branchValue });
+      const secondWrite = [
+        writeEvent(root, finalValue),
+        ...subtree.map((node) => writeEvent(node)),
+      ];
+      dispatchSetValue(branch, branchValue);
+      expect(events).toEqual(secondWrite);
+      expect(root.__value__).toEqual(finalValue);
+      expect(root.__outputValue__).toEqual(finalValue);
+      for (const node of nodes)
+        expect(readFieldNodeRevision(node)).toBe(
+          node === root || subtree.includes(node) ? 5 : 3,
+        );
     });
   });
 

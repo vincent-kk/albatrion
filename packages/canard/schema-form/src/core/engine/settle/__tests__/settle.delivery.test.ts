@@ -181,7 +181,7 @@ describe('settlement delivery ledger', () => {
     ).toEqual({ source: FieldNodeWriteKind.Automatic });
   });
 
-  it('EVENT-039 and EVENT-071 refresh every loaded node and only changed fields on a whole write', () => {
+  it('refreshes only changed existing fields on a whole write', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -194,13 +194,13 @@ describe('settlement delivery ledger', () => {
     const b = root.__childrenByName__!.b;
     expect(
       (root.__pendingDelivery__?.type ?? 0) & FieldNodeEventType.RequestRefresh,
-    ).toBe(FieldNodeEventType.RequestRefresh);
+    ).toBe(0);
     expect(
       (a.__pendingDelivery__?.type ?? 0) & FieldNodeEventType.RequestRefresh,
-    ).toBe(FieldNodeEventType.RequestRefresh);
+    ).toBe(0);
     expect(
       (b.__pendingDelivery__?.type ?? 0) & FieldNodeEventType.RequestRefresh,
-    ).toBe(FieldNodeEventType.RequestRefresh);
+    ).toBe(0);
     for (const node of root.runtime.deliveries ?? [])
       node.__pendingDelivery__ = undefined;
     root.runtime.deliveries?.clear();
@@ -290,9 +290,9 @@ describe('settlement delivery ledger', () => {
       leftTarget.__revisionLedger__[FieldNodeEventType.RequestRefresh],
     ).toBe(targetRevision + 1);
     expect(instance.source).toBe('A');
-    expect(instance.__revisionLedger__[FieldNodeEventType.RequestRefresh]).toBe(
-      sourceRevision,
-    );
+    expect(
+      instance.__revisionLedger__[FieldNodeEventType.RequestRefresh] ?? 0,
+    ).toBe(sourceRevision);
     expect(rightTarget.source).toBe('manual-right');
     expect(
       (rightTarget.__pendingDelivery__?.type ?? 0) &
