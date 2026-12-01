@@ -5,10 +5,7 @@ import type { Dictionary, Fn, Nullable, Optional } from '@aileron/declare';
 import { BIT_MASK_NONE } from '@/schema-form/constants/bitmask';
 import type { PointerSegment } from '@/schema-form/helpers/jsonPointer';
 
-import type {
-  BlueprintNode,
-  EffectiveSchema,
-} from '../../engine';
+import type { BlueprintNode, EffectiveSchema } from '../../engine';
 import {
   dispatchBatch,
   dispatchClear,
@@ -151,8 +148,8 @@ export class FieldNode implements FieldNodeRecord<FieldNode> {
   __pendingNonSettleDelivery__: FieldNodeRecord<FieldNode>['__pendingNonSettleDelivery__'];
 
   /** Backing field for `behavior`. */
-  private readonly __behavior__: Behavior<FieldNode>;
-  /** Backing field for `blueprintNode`; publication rebinds it to the selected alternative of the same behavior row. */
+  private __behavior__: Behavior<FieldNode>;
+  /** Backing field for `blueprintNode`; publication binds the selected alternative. */
   __blueprintNode__: BlueprintNode;
   /** Backing field for `rootNode`. */
   private readonly __rootNode__: FieldNode;
@@ -267,6 +264,10 @@ export class FieldNode implements FieldNodeRecord<FieldNode> {
   /** Shared calculation row selected for this node kind and strategy. */
   get behavior() {
     return this.__behavior__;
+  }
+  /** Install the row of the selected layout. @param value - Shared row chosen by publication. */
+  set behavior(value: Behavior<FieldNode>) {
+    this.__behavior__ = value;
   }
   /** Analysis template of the alternative the last committed solution selected for this occurrence. */
   get blueprintNode() {

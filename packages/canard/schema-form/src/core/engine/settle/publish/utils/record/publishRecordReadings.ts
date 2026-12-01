@@ -5,18 +5,18 @@ import {
   updateFieldNodeNameAndPath,
 } from '../../../../record';
 import type { FieldNodeRecord } from '../../../../record';
-import type { InstanceId } from '../../../types/address';
 import type { Publication } from '../../../../record';
+import type { InstanceId } from '../../../types/address';
 import type { SettlementState } from '../../../types/settlementState';
 import type { PublishedReadings } from '../../../types/solvedState';
+import { indexLiveRecords } from '../../../utils/readings/indexLiveRecords';
 import { bindSelectedTemplate } from './bindSelectedTemplate';
 import { createPublishedChild } from './createPublishedChild';
-import { retirePublishedChild } from './retirePublishedChild';
-import { indexLiveRecords } from '../../../utils/readings/indexLiveRecords';
 import { publishRecordChildren } from './publishRecordChildren';
 import { publishRecordField } from './publishRecordField';
 import { recordBinding } from './recordBinding';
 import { relocateRetiredRecords } from './relocateRetiredRecords';
+import { retirePublishedChild } from './retirePublishedChild';
 import { reusePublishedValue } from './reusePublishedValue';
 
 /**
@@ -42,6 +42,7 @@ export function publishRecordReadings<Self extends FieldNodeRecord<Self>>(
   const prior = indexLiveRecords(root);
   const survivors = new Map<InstanceId, Self>();
   const children = new Map<Self, Self[]>();
+  const branches = new Set<Self>();
   const replacements = isWholeLoad
     ? new Map(
         [...published.fields.values()].map(({ slot, instance }) => [
@@ -59,7 +60,8 @@ export function publishRecordReadings<Self extends FieldNodeRecord<Self>>(
       : published.fields.has(instance)
         ? instance
         : undefined;
-    const selected = next === undefined ? undefined : published.fields.get(next);
+    const selected =
+      next === undefined ? undefined : published.fields.get(next);
     if (
       selected &&
       (node === root ||
@@ -80,7 +82,7 @@ export function publishRecordReadings<Self extends FieldNodeRecord<Self>>(
     const parent =
       field.parent === undefined ? undefined : survivors.get(field.parent);
     const retained = survivors.get(instance);
-    const binding = !retained && parent && recordBinding(parent, field, state);
+    const binding = !retained && parent && recordBinding(field);
     const node = !field.path.length
       ? root
       : (retained ??
@@ -117,12 +119,18 @@ export function publishRecordReadings<Self extends FieldNodeRecord<Self>>(
       else children.set(parent, [node]);
     }
     survivors.set(instance, node);
+    if (field.hasChildLayout) branches.add(node);
     publishRecordField(node, field, state, context);
   }
   if (retired.length && !isWholeLoad) relocateRetiredRecords(retired);
   for (const node of survivors.values())
     if (node.behavior.type !== 'virtual')
-      publishRecordChildren(node, children.get(node) ?? [], context);
+      publishRecordChildren(
+        node,
+        children.get(node) ?? [],
+        context,
+        branches.has(node),
+      );
   for (const node of survivors.values())
     if (node.behavior.type === 'virtual') {
       const host = node.__parent__;
@@ -142,7 +150,10 @@ export function publishRecordReadings<Self extends FieldNodeRecord<Self>>(
     root.__outputValue__ = captureFieldNodeChange(
       root,
       '__outputValue__',
-      reusePublishedValue([root.__outputValue__, root.__value__], published.output),
+      reusePublishedValue(
+        [root.__outputValue__, root.__value__],
+        published.output,
+      ),
     );
     publishRecordChildren(root, [], context);
     context.changedNodes.add(root);

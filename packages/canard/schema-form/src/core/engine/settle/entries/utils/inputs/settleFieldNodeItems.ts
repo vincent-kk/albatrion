@@ -1,7 +1,9 @@
+import { rejectArrayOperation } from '../../../../behaviors';
 import type { ArrayOperation, FieldNodeRecord } from '../../../../record';
 import { FieldNodeWriteKind, WriteOption } from '../../../../types/value';
 import { readArrayLength } from '../../../publish';
-import { readHeldWriteTarget } from './readHeldWriteTarget';
+import { attachRecordSettlement } from '../state/attachRecordSettlement';
+import { readRecordWriteTarget } from './readRecordWriteTarget';
 import { runRecordOperation } from './runRecordOperation';
 
 /**
@@ -15,19 +17,25 @@ export function settleFieldNodeItems<Self extends FieldNodeRecord<Self>>(
   edit: ArrayOperation,
 ): unknown {
   const returnsLength = edit.kind === 'push' || edit.kind === 'insert';
-  const { item, prefixItems, strategy } = node.blueprintNode;
+  const record = attachRecordSettlement(node.rootNode);
+  const instance = record.instances.get(node);
+  const published = record.state.diagnostic ?? record.state.baseline;
+  const field =
+    instance === undefined ? undefined : published.fields.get(instance);
   if (
-    node.behavior.type !== 'array' &&
-    !(strategy === 'branch' && (item !== undefined || prefixItems !== undefined))
-  ) {
-    node.behavior.arrange(node, edit);
-    return;
-  }
+    field
+      ? !field.canEditArray
+      : instance === undefined && node.behavior.type !== 'array'
+  )
+    return rejectArrayOperation(node, edit);
   const outcome = runRecordOperation(
     node,
     {
       kind: 'array',
-      target: readHeldWriteTarget(node),
+      target:
+        instance === undefined
+          ? readRecordWriteTarget(node.path)
+          : { instance },
       operation: edit,
       option: WriteOption.Overwrite,
     },

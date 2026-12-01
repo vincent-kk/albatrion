@@ -9,9 +9,4 @@ import type { FieldNodeRecord } from '../../../../record';
  */
 export const readArrayLength = <Self extends FieldNodeRecord<Self>>(
   node: FieldNodeRecord<Self>,
-): number =>
-  node.behavior.strategy === 'branch'
-    ? node.__itemCount__
-    : isArray(node.source)
-      ? node.source.length
-      : 0;
+): number => (isArray(node.source) ? node.source.length : node.__itemCount__);

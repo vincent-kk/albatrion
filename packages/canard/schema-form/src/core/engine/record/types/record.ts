@@ -45,7 +45,7 @@ export interface FieldNodeDelivery {
 /** The fixed node layout implemented by every node kind. */
 export interface FieldNodeRecord<Self> {
   /** Shared calculation row selected for this node's kind and strategy. */
-  readonly behavior: Behavior<Self>;
+  behavior: Behavior<Self>;
   /** Per-tree services and settlement records. */
   readonly runtime: FieldNodeRuntime<Self>;
   /** Analysis template of the alternative the last committed solution selected for this occurrence. */
