@@ -43,7 +43,7 @@ import { isAutomaticDisabled } from './utils/inputs/isAutomaticDisabled';
 import { prepareOperation } from './utils/inputs/prepareOperation';
 import { readDetachedOutcome } from './utils/inputs/readDetachedOutcome';
 import { readInputAddress } from './utils/inputs/readInputAddress';
-import { alignWrittenArraySnapshot } from './utils/load/alignWrittenArraySnapshot';
+import { alignWrittenArrayOrigins } from './utils/load/alignWrittenArrayOrigins';
 import { recordLastAutomaticWrite } from './utils/publication/recordLastAutomaticWrite';
 import { applyFiringWrites } from './utils/writes/applyFiringWrites';
 import { applyStepWrite } from './utils/writes/applyStepWrite';
@@ -413,15 +413,19 @@ export function operation(
   const chosen = budget
     ? first
     : current && { sources, memory, completed, view: current, nextInstance };
-  const alignedSnapshot =
-    input.kind === 'write' || input.kind === 'update'
-      ? alignWrittenArraySnapshot(
+  const originalLayout =
+    input.kind === 'write' ||
+    input.kind === 'update' ||
+    input.kind === 'context' ||
+    (input.kind === 'array' && input.operation.kind === 'update')
+      ? alignWrittenArrayOrigins(
           loadSnapshot,
+          prepared.originalLayout,
           state.sources,
           chosen?.sources ?? callerSources,
           chosen?.view ?? diagnostic ?? baseline,
         )
-      : loadSnapshot;
+      : prepared.originalLayout;
   const result = chosen
     ? commit(
         {
@@ -452,7 +456,8 @@ export function operation(
           closeSettlement(state, changes, {
             ...chosen,
             context,
-            loadSnapshot: alignedSnapshot,
+            loadSnapshot,
+            originalLayout,
             services,
           });
         },
@@ -472,7 +477,8 @@ export function operation(
             sources: callerSources,
             nextInstance: startingInstance,
             context,
-            loadSnapshot: alignedSnapshot,
+            loadSnapshot,
+            originalLayout,
             services,
           });
         },

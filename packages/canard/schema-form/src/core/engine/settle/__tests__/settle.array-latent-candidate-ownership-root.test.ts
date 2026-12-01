@@ -175,10 +175,7 @@ describe('moving tuple slot-root candidate sources', () => {
     });
     await dispatchValidate(root);
     expect(validationInputs.at(-1)).toEqual(expected);
-    expect(readFieldNodeDefaultValue(root)).toEqual({
-      ...initialInput,
-      list: operation === 'insert' ? [inserted, initial] : [initial],
-    });
+    expect(readFieldNodeDefaultValue(root)).toEqual(initialInput);
     if (mode === 'single')
       expect(readFieldNodeInactiveValues(root).length).toBe(0);
     if (mode !== 'retained') return;

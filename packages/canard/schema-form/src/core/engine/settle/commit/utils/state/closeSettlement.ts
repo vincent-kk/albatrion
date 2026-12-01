@@ -2,6 +2,7 @@ import type { InstanceId } from '../../../types/address';
 import type { CommitChanges } from '../../../types/commit';
 import type { FieldMemory } from '../../../types/fieldMemory';
 import type { FormContext, ModelValue } from '../../../types/modelData';
+import type { OriginalLayout } from '../../../types/originalLayout';
 import type {
   OperationServices,
   SettlementState,
@@ -23,6 +24,7 @@ export function closeSettlement(
     readonly nextInstance: InstanceId;
     readonly context: FormContext;
     readonly loadSnapshot: ModelValue;
+    readonly originalLayout?: OriginalLayout;
     readonly services: OperationServices;
   },
 ): void {
@@ -36,6 +38,7 @@ export function closeSettlement(
   state.nextInstance = checkpoint.nextInstance;
   state.context = checkpoint.context;
   state.loadSnapshot = checkpoint.loadSnapshot;
+  state.originalLayout = checkpoint.originalLayout;
   if (changes.kind === 'firstSolveFailed') {
     state.diagnostic = changes.diagnostic;
     return;

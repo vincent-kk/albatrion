@@ -1,10 +1,8 @@
-import { readMountedLoadSnapshot } from './readMountedLoadSnapshot';
 import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
 
 import type { FieldNodeRecord } from '../../../../record';
-import { getLoadValue } from './getLoadValue';
 import { readLoadProperty } from './readLoadProperty';
-import { readLoadSegments } from './readLoadSegments';
+import { readMountedLoadOriginal } from './readMountedLoadOriginal';
 
 /**
  * Project a live virtual group's constituent load sources, keeping the previous tuple while it still matches.
@@ -18,10 +16,7 @@ export const readVirtualDefaultValue = <Self extends FieldNodeRecord<Self>>(
 ): readonly unknown[] => {
   const parent = node.__parent__;
   if (!parent) return EMPTY_ARRAY;
-  const snapshot = readMountedLoadSnapshot(node);
-  const host = parent.path
-    ? getLoadValue(snapshot, parent.path, readLoadSegments(parent))
-    : snapshot;
+  const host = readMountedLoadOriginal(parent);
   const fields = node.blueprintNode.fields ?? EMPTY_ARRAY;
   const previous = node.__virtualDefaultValue__;
   if (previous && matchesProjection(previous, host, fields)) return previous;

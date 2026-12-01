@@ -22,8 +22,8 @@ exports[`static middle remove and insert through the splice path match the gener
 exports[`static middle remove and insert through the splice path match the general path > inserts number items, undefined and -0 at 0, 1, N/2 and N-2, leaves N to push, and declines after a misfit NaN 1`] = `
 {
   "digest": {
-    "length": 38010,
-    "sha256": "81429b18b224d45240c80d370247a3c6f8ef0b693cea39c6005f83e17f8ff126",
+    "length": 37915,
+    "sha256": "95f7b5de8f82ae81a32ade0c766aad20fb59120a0d3470819e0b2c04a3689ddc",
   },
   "probes": {
     "counts": {
@@ -41,8 +41,8 @@ exports[`static middle remove and insert through the splice path match the gener
 exports[`static middle remove and insert through the splice path match the general path > keeps the removed node detached with frozen reads and ignores its later write 1`] = `
 {
   "digest": {
-    "length": 31523,
-    "sha256": "4955e7d22fc00b52143340a1ca79cb9e6f9bc7d582f6279eee9205b2a43dbe65",
+    "length": 31719,
+    "sha256": "99e6fdd3bee1145f1c18721c44cd3b837a743345584f82bf677a0943e58128d4",
   },
   "probes": {
     "counts": {
@@ -60,8 +60,8 @@ exports[`static middle remove and insert through the splice path match the gener
 exports[`static middle remove and insert through the splice path match the general path > moves nested object items with their descendants and fills an inserted item default 1`] = `
 {
   "digest": {
-    "length": 163641,
-    "sha256": "fe2125574a49dfc4ebde3fd6623cb646df81baee071a1e33c3f6136759b71aff",
+    "length": 163988,
+    "sha256": "b793d707048aee5a5baeb284d479fbd1de80c90b7b7e0d3c95fec184b10699d8",
   },
   "probes": {
     "counts": {
@@ -79,8 +79,8 @@ exports[`static middle remove and insert through the splice path match the gener
 exports[`static middle remove and insert through the splice path match the general path > removes number items at 0, 1, N/2 and N-2, then leaves N-1 to pop 1`] = `
 {
   "digest": {
-    "length": 24984,
-    "sha256": "30c3aa57dca7941767be7ad0f6bc13cff3fd53b990d2cd740003fbbd1e6591a8",
+    "length": 25014,
+    "sha256": "d0f06743c287ac643216c1970bf7128423f84b0a7b90ebb8520a0e7847c6824e",
   },
   "probes": {
     "counts": {

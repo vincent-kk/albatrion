@@ -151,7 +151,7 @@ export const batchedWriteScenes: readonly BoundaryScene[] = [
     modes: ['sequential', 'batch'],
     state: 'expected',
     expected: {
-      'value /list': ['a'],
+      'value /list': ['a', 'b'],
       'detached item1': true,
       reports: [DETACHED_WRITE],
     },
@@ -159,7 +159,7 @@ export const batchedWriteScenes: readonly BoundaryScene[] = [
   {
     id: 'batched-writes/reset-barrier-loads-the-cut-snapshot',
     origin:
-      'batch evaluation G3 (base defect): a subtree reset loads the snapshot tail an earlier write cut',
+      'a subtree reset reloads the original membership before a later append',
     schema: listOfStrings({ type: 'string' }),
     load: { list: ['a', 'b'], a: 'a0' },
     steps: [
@@ -172,12 +172,12 @@ export const batchedWriteScenes: readonly BoundaryScene[] = [
     probes: ['value /list', 'updater'],
     modes: ['sequential', 'batch'],
     state: 'expected',
-    expected: { 'value /list': ['a', 'r'], updater: [['a']] },
+    expected: { 'value /list': ['a', 'b', 'r'], updater: [['a', 'b']] },
   },
   {
     id: 'batched-writes/regrown-list-aligns-the-load-snapshot',
     origin:
-      'batch design open point 6 (base defect): a batch aligns the load snapshot to the net item count, not to each write',
+      'a subtree reset reloads the original membership after a batch shrinks and regrows the array',
     schema: listOfStrings({ type: 'string' }),
     load: { list: ['a', 'b'] },
     steps: [
@@ -189,7 +189,7 @@ export const batchedWriteScenes: readonly BoundaryScene[] = [
     probes: ['value /list'],
     modes: ['sequential', 'batch'],
     state: 'expected',
-    expected: { 'value /list': ['a', null, null] },
+    expected: { 'value /list': ['a', 'b'] },
   },
   {
     id: 'batched-writes/merge-replaces-an-array-of-objects',

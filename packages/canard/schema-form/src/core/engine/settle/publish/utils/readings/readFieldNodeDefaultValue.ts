@@ -1,7 +1,5 @@
-import { readMountedLoadSnapshot } from './readMountedLoadSnapshot';
 import type { FieldNodeRecord } from '../../../../record';
-import { getLoadValue } from './getLoadValue';
-import { readLoadSegments } from './readLoadSegments';
+import { readMountedLoadOriginal } from './readMountedLoadOriginal';
 import { readVirtualDefaultValue } from './readVirtualDefaultValue';
 
 /**
@@ -15,9 +13,5 @@ export const readFieldNodeDefaultValue = <Self extends FieldNodeRecord<Self>>(
 ): unknown => {
   if (node.isDetached) return node.__detachedReads__?.defaultValue;
   if (node.behavior.type === 'virtual') return readVirtualDefaultValue(node);
-  return getLoadValue(
-    readMountedLoadSnapshot(node),
-    node.path,
-    readLoadSegments(node),
-  );
+  return readMountedLoadOriginal(node);
 };

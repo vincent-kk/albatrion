@@ -7,9 +7,7 @@ exports[`static push through the append path matches the general path > appends 
       "defaults": [
         [
           "",
-          [
-            "a",
-          ],
+          [],
         ],
         [
           "/0",
@@ -181,10 +179,7 @@ exports[`static push through the append path matches the general path > appends 
       "defaults": [
         [
           "",
-          [
-            "a",
-            "b",
-          ],
+          [],
         ],
         [
           "/0",
@@ -409,8 +404,8 @@ exports[`static push through the append path matches the general path > appends 
 exports[`static push through the append path matches the general path > appends numbers, undefined and an absent value, then a leaf edit, -0 and NaN 1`] = `
 {
   "digest": {
-    "length": 21760,
-    "sha256": "25af93fa369d2a17439f80e83eba7331b3eabddfb9a19185cc22fa106dcd06d1",
+    "length": 21701,
+    "sha256": "3d511bd6e919427fa00dbcd685392690bebfebd2324fd4c010ec03f25ee5f38d",
   },
   "probes": {
     "counts": {
@@ -428,8 +423,8 @@ exports[`static push through the append path matches the general path > appends 
 exports[`static push through the append path matches the general path > appends to a non-root array without changing its sibling 1`] = `
 {
   "digest": {
-    "length": 7845,
-    "sha256": "33660f071eb6da3e0fc239b369934c597579f2e87b09711c3119aa19afaac33d",
+    "length": 7833,
+    "sha256": "015eacf4af37489b3f466474268def4c62efef47a13b69360e0210c87dd5ed94",
   },
   "probes": {
     "counts": {
@@ -447,8 +442,8 @@ exports[`static push through the append path matches the general path > appends 
 exports[`static push through the append path matches the general path > creates nested object items eagerly and fills only their missing literal defaults 1`] = `
 {
   "digest": {
-    "length": 33418,
-    "sha256": "8a2c32ab6fc7ff582e659b98ec46406e66a82e6d0f2f345bb852a2d099251952",
+    "length": 33274,
+    "sha256": "77e82f40d5322b986caebbc071dc7c728f714a43efab2539bdc2359a50862182",
   },
   "probes": {
     "counts": {
@@ -458,44 +453,6 @@ exports[`static push through the append path matches the general path > creates 
     "final": "[{"name":"old","fill":7,"nested":[{"leaf":"x"},{"leaf":"x"}]},{"name":"new","fill":7,"nested":[{"leaf":"y"}]},{"fill":7},{"fill":7}]",
     "first": {
       "reference": "{"compared":4,"outside":"[undefined]"}",
-    },
-  },
-}
-`;
-
-exports[`static push through the append path matches the general path > densifies a sparse and a short load snapshot on an admitted push without changing them 1`] = `
-{
-  "digest": {
-    "length": 4820,
-    "sha256": "d0c267e952944de6c7f68a378d6b4031a3dd4c1cd1ce5537ac8ed8d23771a09f",
-  },
-  "probes": {
-    "counts": {
-      "history": 2,
-      "reference": 2,
-    },
-    "final": "["a","b","c","d"]",
-    "first": {
-      "reference": "{"compared":2,"outside":"[undefined]"}",
-    },
-  },
-}
-`;
-
-exports[`static push through the append path matches the general path > densifies a sparse and a short load snapshot on an admitted push without changing them 2`] = `
-{
-  "digest": {
-    "length": 4778,
-    "sha256": "7bad5e08b367aaf42aaf98b2417015b840e38315695b2ec0e8fcd86294801580",
-  },
-  "probes": {
-    "counts": {
-      "history": 2,
-      "reference": 2,
-    },
-    "final": "["a","b","c","d"]",
-    "first": {
-      "reference": "{"compared":2,"outside":"[undefined]"}",
     },
   },
 }
@@ -520,11 +477,49 @@ exports[`static push through the append path matches the general path > keeps lo
 }
 `;
 
+exports[`static push through the append path matches the general path > keeps sparse and short load snapshots unchanged on an admitted push 1`] = `
+{
+  "digest": {
+    "length": 4806,
+    "sha256": "06ede0f71ad06a719f2cbc6428e24cd3d8b0bdab9e328da0197a67f7a02eea4b",
+  },
+  "probes": {
+    "counts": {
+      "history": 2,
+      "reference": 2,
+    },
+    "final": "["a","b","c","d"]",
+    "first": {
+      "reference": "{"compared":2,"outside":"[undefined]"}",
+    },
+  },
+}
+`;
+
+exports[`static push through the append path matches the general path > keeps sparse and short load snapshots unchanged on an admitted push 2`] = `
+{
+  "digest": {
+    "length": 4750,
+    "sha256": "d50e11818f9291fd5eb3eac88d1f7e4f3068525dd69790eccc5c2801b0684c5f",
+  },
+  "probes": {
+    "counts": {
+      "history": 2,
+      "reference": 2,
+    },
+    "final": "["a","b","c","d"]",
+    "first": {
+      "reference": "{"compared":2,"outside":"[undefined]"}",
+    },
+  },
+}
+`;
+
 exports[`static push through the append path matches the general path > repeats pushes on a 1000-item array with the same history 1`] = `
 {
   "digest": {
-    "length": 813731,
-    "sha256": "ad511b5ca44ea3d7aff670e84ac32380b32c219fd5c56c6596ee970d766b4cf0",
+    "length": 813716,
+    "sha256": "8d5f6e7c1a5def5b7058e559bbc5e13c997f80df6b1ba0acafed863892f059fd",
   },
   "probes": {
     "counts": {
@@ -542,8 +537,8 @@ exports[`static push through the append path matches the general path > repeats 
 exports[`static push through the append path matches the general path > repeats pushes on a 8000-item array with the same history 1`] = `
 {
   "digest": {
-    "length": 6763731,
-    "sha256": "3c5f52de2331147bfc35e7741497b8f7bea609b6754cbe67e65c621c666582f1",
+    "length": 6763716,
+    "sha256": "d9df8fc6457a059cc85aa2ebaa1ba413bc61dc21e31107a5f208660392afedaf",
   },
   "probes": {
     "counts": {

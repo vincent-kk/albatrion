@@ -8,6 +8,7 @@ import type { Field } from './types';
  */
 export function readOriginAddress(field: Field): string {
   if (!field.parent) return '';
-  const token = field.itemIndex === undefined ? 's' + field.name : 'n' + field.itemIndex;
+  const token =
+    field.itemIndex === undefined ? 's' + field.name : 'n' + field.itemIndex;
   return append(readOriginAddress(field.parent), token);
 }

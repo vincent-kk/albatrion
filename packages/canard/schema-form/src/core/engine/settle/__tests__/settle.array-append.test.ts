@@ -15,7 +15,7 @@ afterEach(() => vi.restoreAllMocks());
 
 // filid:contract settle-array-append
 describe('static push through the append path matches the general path', () => {
-  it('densifies a sparse and a short load snapshot on an admitted push without changing them', () => {
+  it('keeps sparse and short load snapshots unchanged on an admitted push', () => {
     const sparse: (string | undefined)[] = [];
     sparse.length = 3;
     sparse[1] = 'snapshot';
@@ -49,30 +49,8 @@ describe('static push through the append path matches the general path', () => {
 
     const sparseSnapshot = attachRecordSettlement(fromSparse).state.loadSnapshot;
     const shortSnapshot = attachRecordSettlement(fromShort).state.loadSnapshot;
-    expect(Object.keys(Object(sparseSnapshot))).toEqual([
-      '0',
-      '1',
-      '2',
-      '3',
-    ]);
-    expect(sparseSnapshot).toEqual([
-      undefined,
-      'snapshot',
-      undefined,
-      'd',
-    ]);
-    expect(Object.keys(Object(shortSnapshot))).toEqual([
-      '0',
-      '1',
-      '2',
-      '3',
-    ]);
-    expect(shortSnapshot).toEqual([
-      'x',
-      undefined,
-      undefined,
-      'd',
-    ]);
+    expect(sparseSnapshot).toBe(sparse);
+    expect(shortSnapshot).toBe(short);
     expect(Object.keys(sparse)).toEqual(['1']);
     expect(short).toEqual(['x']);
   });
@@ -190,7 +168,7 @@ describe('static push through the append path matches the general path', () => {
         { apply: (root) => dispatchPush(root, { v: 3 }), append: true },
       ],
     );
-    expect(candidate.children).toHaveLength(4);
+    expect(candidate.children).toHaveLength(3);
   });
 
   it.each([1000, 8000])(

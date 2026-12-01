@@ -1,272 +1,5 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`extras-only static array appends > keeps dense append snapshots equivalent when the old snapshot is sparse 1`] = `
-{
-  "history": [
-    {
-      "defaults": [
-        [
-          "",
-          [
-            "hole",
-            "saved",
-            "hole",
-          ],
-        ],
-      ],
-      "delivered": [],
-      "outputValue": [
-        1,
-        2,
-        3,
-      ],
-      "owners": [],
-      "result": undefined,
-      "settlement": {
-        "commit": 1,
-        "counts": [],
-        "declarations": [],
-        "deliveryOrder": [],
-        "diagnostics": {
-          "status": "stable",
-        },
-        "globalState": {},
-        "inactive": [],
-        "inactiveMemo": [],
-        "latent": [],
-        "misfits": [],
-        "misfitsMemo": [
-          [
-            "",
-            {
-              "commit": 1,
-              "paths": [],
-            },
-          ],
-        ],
-        "nodes": [
-          {
-            "count": 3,
-            "delivery": undefined,
-            "extras": [
-              1,
-              2,
-              3,
-            ],
-            "isActive": true,
-            "isDetached": false,
-            "isDisabled": false,
-            "isReadOnly": false,
-            "isRequired": false,
-            "isVisible": true,
-            "key": null,
-            "name": "",
-            "nextKey": 0,
-            "output": [
-              1,
-              2,
-              3,
-            ],
-            "path": "",
-            "revisions": {
-              "counts": [
-                ,
-                ,
-                1,
-              ],
-            },
-            "schema": {
-              "type": "array",
-            },
-            "source": [
-              1,
-              2,
-              3,
-            ],
-            "state": {},
-            "value": [
-              1,
-              2,
-              3,
-            ],
-          },
-        ],
-        "snapshot": undefined,
-        "warningRecords": [],
-        "warnings": [],
-      },
-      "value": [
-        1,
-        2,
-        3,
-      ],
-    },
-    {
-      "defaults": [
-        [
-          "",
-          [
-            "undefined",
-            "saved",
-            "undefined",
-            4,
-          ],
-        ],
-      ],
-      "delivered": [
-        {
-          "event": {
-            "options": {
-              "4": {
-                "source": "callerReplace",
-              },
-            },
-            "payload": {
-              "4": {
-                "current": {
-                  "outputValue": [
-                    1,
-                    2,
-                    3,
-                    4,
-                  ],
-                  "value": [
-                    1,
-                    2,
-                    3,
-                    4,
-                  ],
-                },
-                "previous": {
-                  "outputValue": [
-                    1,
-                    2,
-                    3,
-                  ],
-                  "value": [
-                    1,
-                    2,
-                    3,
-                  ],
-                },
-              },
-            },
-            "type": 8196,
-          },
-          "path": "",
-        },
-      ],
-      "outputValue": [
-        1,
-        2,
-        3,
-        4,
-      ],
-      "owners": [],
-      "result": 4,
-      "settlement": {
-        "commit": 2,
-        "counts": [],
-        "declarations": [],
-        "deliveryOrder": [],
-        "diagnostics": {
-          "status": "stable",
-        },
-        "globalState": {},
-        "inactive": [],
-        "inactiveMemo": [],
-        "latent": [],
-        "misfits": [],
-        "misfitsMemo": [
-          [
-            "",
-            {
-              "commit": 1,
-              "paths": [],
-            },
-          ],
-        ],
-        "nodes": [
-          {
-            "count": 4,
-            "delivery": undefined,
-            "extras": [
-              1,
-              2,
-              3,
-              4,
-            ],
-            "isActive": true,
-            "isDetached": false,
-            "isDisabled": false,
-            "isReadOnly": false,
-            "isRequired": false,
-            "isVisible": true,
-            "key": null,
-            "name": "",
-            "nextKey": 0,
-            "output": [
-              1,
-              2,
-              3,
-              4,
-            ],
-            "path": "",
-            "revisions": {
-              "counts": [
-                ,
-                ,
-                2,
-                ,
-                ,
-                ,
-                ,
-                ,
-                ,
-                ,
-                ,
-                ,
-                ,
-                1,
-              ],
-            },
-            "schema": {
-              "type": "array",
-            },
-            "source": [
-              1,
-              2,
-              3,
-              4,
-            ],
-            "state": {},
-            "value": [
-              1,
-              2,
-              3,
-              4,
-            ],
-          },
-        ],
-        "snapshot": undefined,
-        "warningRecords": [],
-        "warnings": [],
-      },
-      "value": [
-        1,
-        2,
-        3,
-        4,
-      ],
-    },
-  ],
-  "reference": {
-    "compared": 1,
-    "outside": "push",
-  },
-}
-`;
-
 exports[`extras-only static array appends > matches all general-path deliveries from an empty source 1`] = `
 {
   "history": [
@@ -274,14 +7,7 @@ exports[`extras-only static array appends > matches all general-path deliveries 
       "defaults": [
         [
           "",
-          [
-            {
-              "untouched": [
-                3,
-                4,
-              ],
-            },
-          ],
+          [],
         ],
       ],
       "delivered": [
@@ -442,15 +168,7 @@ exports[`extras-only static array appends > matches all general-path deliveries 
       "defaults": [
         [
           "",
-          [
-            {
-              "untouched": [
-                3,
-                4,
-              ],
-            },
-            "undefined",
-          ],
+          [],
         ],
       ],
       "delivered": [
@@ -633,16 +351,7 @@ exports[`extras-only static array appends > matches all general-path deliveries 
       "defaults": [
         [
           "",
-          [
-            {
-              "untouched": [
-                3,
-                4,
-              ],
-            },
-            "undefined",
-            9,
-          ],
+          [],
         ],
       ],
       "delivered": [
@@ -842,8 +551,8 @@ exports[`extras-only static array appends > matches all general-path deliveries 
 exports[`extras-only static array appends > matches all general-path deliveries from an sparse source 1`] = `
 {
   "digest": {
-    "length": 4779,
-    "sha256": "caf8e88e759b34f5da837abe1ae5ddc23f02ac140f34cf96603db7605df01e27",
+    "length": 4678,
+    "sha256": "a32023e8bfdbfda8bca56e598b23c95d378a43f5ef8827bfd4678a586f084ece",
   },
   "probes": {
     "counts": {
@@ -861,8 +570,8 @@ exports[`extras-only static array appends > matches all general-path deliveries 
 exports[`extras-only static array appends > matches all general-path deliveries from an undefined and NaN source 1`] = `
 {
   "digest": {
-    "length": 4779,
-    "sha256": "caf8e88e759b34f5da837abe1ae5ddc23f02ac140f34cf96603db7605df01e27",
+    "length": 4693,
+    "sha256": "6775ed1b26500199e681fa2b8e45c324b3fd723600e3873ebeebaaa04921aee6",
   },
   "probes": {
     "counts": {
@@ -888,7 +597,6 @@ exports[`extras-only static array appends > matches host and ancestor deliveries
             "list": [
               1,
               2,
-              3,
             ],
           },
         ],
@@ -897,7 +605,6 @@ exports[`extras-only static array appends > matches host and ancestor deliveries
           [
             1,
             2,
-            3,
           ],
         ],
       ],
@@ -1147,8 +854,6 @@ exports[`extras-only static array appends > matches host and ancestor deliveries
             "list": [
               1,
               2,
-              3,
-              4,
             ],
           },
         ],
@@ -1157,8 +862,6 @@ exports[`extras-only static array appends > matches host and ancestor deliveries
           [
             1,
             2,
-            3,
-            4,
           ],
         ],
       ],
@@ -1424,6 +1127,272 @@ exports[`extras-only static array appends > matches host and ancestor deliveries
 }
 `;
 
+exports[`extras-only static array appends > preserves sparse load data when appending an extra 1`] = `
+{
+  "history": [
+    {
+      "defaults": [
+        [
+          "",
+          [
+            "hole",
+            "saved",
+            "hole",
+          ],
+        ],
+      ],
+      "delivered": [],
+      "outputValue": [
+        1,
+        2,
+        3,
+      ],
+      "owners": [],
+      "result": undefined,
+      "settlement": {
+        "commit": 1,
+        "counts": [],
+        "declarations": [],
+        "deliveryOrder": [],
+        "diagnostics": {
+          "status": "stable",
+        },
+        "globalState": {},
+        "inactive": [],
+        "inactiveMemo": [],
+        "latent": [],
+        "misfits": [],
+        "misfitsMemo": [
+          [
+            "",
+            {
+              "commit": 1,
+              "paths": [],
+            },
+          ],
+        ],
+        "nodes": [
+          {
+            "count": 3,
+            "delivery": undefined,
+            "extras": [
+              1,
+              2,
+              3,
+            ],
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": null,
+            "name": "",
+            "nextKey": 0,
+            "output": [
+              1,
+              2,
+              3,
+            ],
+            "path": "",
+            "revisions": {
+              "counts": [
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "type": "array",
+            },
+            "source": [
+              1,
+              2,
+              3,
+            ],
+            "state": {},
+            "value": [
+              1,
+              2,
+              3,
+            ],
+          },
+        ],
+        "snapshot": undefined,
+        "warningRecords": [],
+        "warnings": [],
+      },
+      "value": [
+        1,
+        2,
+        3,
+      ],
+    },
+    {
+      "defaults": [
+        [
+          "",
+          [
+            "hole",
+            "saved",
+            "hole",
+          ],
+        ],
+      ],
+      "delivered": [
+        {
+          "event": {
+            "options": {
+              "4": {
+                "source": "callerReplace",
+              },
+            },
+            "payload": {
+              "4": {
+                "current": {
+                  "outputValue": [
+                    1,
+                    2,
+                    3,
+                    4,
+                  ],
+                  "value": [
+                    1,
+                    2,
+                    3,
+                    4,
+                  ],
+                },
+                "previous": {
+                  "outputValue": [
+                    1,
+                    2,
+                    3,
+                  ],
+                  "value": [
+                    1,
+                    2,
+                    3,
+                  ],
+                },
+              },
+            },
+            "type": 8196,
+          },
+          "path": "",
+        },
+      ],
+      "outputValue": [
+        1,
+        2,
+        3,
+        4,
+      ],
+      "owners": [],
+      "result": 4,
+      "settlement": {
+        "commit": 2,
+        "counts": [],
+        "declarations": [],
+        "deliveryOrder": [],
+        "diagnostics": {
+          "status": "stable",
+        },
+        "globalState": {},
+        "inactive": [],
+        "inactiveMemo": [],
+        "latent": [],
+        "misfits": [],
+        "misfitsMemo": [
+          [
+            "",
+            {
+              "commit": 1,
+              "paths": [],
+            },
+          ],
+        ],
+        "nodes": [
+          {
+            "count": 4,
+            "delivery": undefined,
+            "extras": [
+              1,
+              2,
+              3,
+              4,
+            ],
+            "isActive": true,
+            "isDetached": false,
+            "isDisabled": false,
+            "isReadOnly": false,
+            "isRequired": false,
+            "isVisible": true,
+            "key": null,
+            "name": "",
+            "nextKey": 0,
+            "output": [
+              1,
+              2,
+              3,
+              4,
+            ],
+            "path": "",
+            "revisions": {
+              "counts": [
+                ,
+                ,
+                2,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                ,
+                1,
+              ],
+            },
+            "schema": {
+              "type": "array",
+            },
+            "source": [
+              1,
+              2,
+              3,
+              4,
+            ],
+            "state": {},
+            "value": [
+              1,
+              2,
+              3,
+              4,
+            ],
+          },
+        ],
+        "snapshot": undefined,
+        "warningRecords": [],
+        "warnings": [],
+      },
+      "value": [
+        1,
+        2,
+        3,
+        4,
+      ],
+    },
+  ],
+  "reference": {
+    "compared": 1,
+    "outside": "push",
+  },
+}
+`;
+
 exports[`extras-only static array appends > retains gates and does not widen pop admission 1`] = `
 {
   "history": [
@@ -1435,7 +1404,6 @@ exports[`extras-only static array appends > retains gates and does not widen pop
             "flag": true,
             "list": [
               1,
-              2,
             ],
           },
         ],
@@ -1447,7 +1415,6 @@ exports[`extras-only static array appends > retains gates and does not widen pop
           "/list",
           [
             1,
-            2,
           ],
         ],
       ],
@@ -1729,7 +1696,9 @@ exports[`extras-only static array appends > retains gates and does not widen pop
       "defaults": [
         [
           "",
-          [],
+          [
+            1,
+          ],
         ],
       ],
       "delivered": [
@@ -1851,7 +1820,6 @@ exports[`extras-only static array appends > retains the batch exclusion 1`] = `
           "",
           [
             1,
-            2,
           ],
         ],
       ],
@@ -2145,7 +2113,6 @@ exports[`extras-only static array appends > retains the omitTrailingEmpty exclus
           "",
           [
             1,
-            2,
           ],
         ],
       ],
@@ -2295,7 +2262,6 @@ exports[`extras-only static array appends > retains the tuple tail exclusion 1`]
           "",
           [
             1,
-            2,
           ],
         ],
         [
@@ -2479,9 +2445,7 @@ exports[`extras-only static array appends > retains the whole source exclusion 1
       "defaults": [
         [
           "",
-          [
-            2,
-          ],
+          "source",
         ],
       ],
       "delivered": [

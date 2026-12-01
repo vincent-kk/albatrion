@@ -1,41 +1,43 @@
-import { isArray } from '@winglet/common-utils/filter';
-
 import type { ModelValue } from '../../../types/modelData';
+import type { OriginalLayout } from '../../../types/originalLayout';
 import type { PublishedReadings } from '../../../types/solvedState';
 import type { FieldSource } from '../../../types/sourceState';
-import { readPathValue } from '../../../utils/readings/readPathValue';
 import type { StoreOverlay } from '../../../utils/sources/StoreOverlay';
-import { writePath } from '../writes/writePath';
+import { remapArrayOrigins } from './remapArrayOrigins';
 
 /**
- * Align snapshot lengths of the live arrays changed by the selected operation.
- * An array that is not live at the checkpoint, such as one beneath an ancestor written `null`, keeps its snapshot.
- * @param snapshot - Aligned load data before this whole write.
+ * Update origins for live arrays resized at the chosen checkpoint.
+ * @param data - Original load data.
+ * @param layout - Positional alignment before the whole write.
  * @param before - Installed sources when the caller entered.
  * @param chosen - Source edits of the operation's selected checkpoint.
  * @param readings - Live readings of the same checkpoint, the diagnostic sweep when the first solve failed.
- * @returns Snapshot retaining the original values at every surviving index.
+ * @returns Alignment retaining original values at surviving positions and absence at new ones.
  */
-export function alignWrittenArraySnapshot(
-  snapshot: ModelValue,
+export function alignWrittenArrayOrigins(
+  data: ModelValue,
+  layout: OriginalLayout | undefined,
   before: ReadonlyMap<string, FieldSource>,
   chosen: StoreOverlay<string, FieldSource>,
   readings: PublishedReadings,
-): ModelValue {
+): OriginalLayout | undefined {
   const edits = new Map<string, FieldSource | undefined>();
   chosen.flushThrough((slot, source) => edits.set(slot, source));
   const resized = [...edits.values()]
-    .filter((source) => source !== undefined && (source.array?.length ?? 0) !== (before.get(source.slot)?.array?.length ?? 0))
+    .filter(
+      (source) =>
+        source !== undefined &&
+        (source.array?.length ?? 0) !==
+          (before.get(source.slot)?.array?.length ?? 0),
+    )
     .sort((a, b) => (a?.path.length ?? 0) - (b?.path.length ?? 0));
   for (const source of resized) {
     if (!source || !isLive(source, readings)) continue;
-    const previous = readPathValue(snapshot, source.path);
     const length = source.array?.length ?? 0;
-    if ((isArray(previous) && previous.length === length) || (!isArray(previous) && length === 0)) continue;
-    const aligned = Array.from({ length }, (_, index) => isArray(previous) ? previous[index] : undefined);
-    snapshot = writePath(snapshot, source.path, aligned);
+    const positions = Array.from({ length }, (_, index) => index);
+    layout = remapArrayOrigins(data, layout, source.path, positions);
   }
-  return snapshot;
+  return layout;
 }
 
 /**

@@ -163,7 +163,7 @@ describe('array item fold selection', () => {
       dispatchPush(list, 6);
       expect(list.__value__).toEqual([4, 5, 6]);
       dispatchResetSubtree(list);
-      expect(list.__value__).toEqual([1, 2, 6]);
+      expect(list.__value__).toEqual([1, 2]);
       dispatchMount(root, { open: true, list: [7, 8] });
       expect(root.__childrenByName__!.list.__value__).toEqual([7, 8]);
     },

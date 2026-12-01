@@ -48,7 +48,7 @@ it.each([['clear'], ['replace'], ['load'], ['reset']] as const)(
     }
     expect(readFieldNodeInactiveValues(root)).toEqual([]);
     expect(list.__value__).toEqual(
-      operation === 'reset' ? [{}, { v: 'old' }] : [],
+      operation === 'reset' ? [{ v: 'old' }] : [],
     );
   },
 );

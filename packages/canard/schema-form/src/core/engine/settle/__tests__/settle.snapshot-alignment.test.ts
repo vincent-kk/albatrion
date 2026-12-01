@@ -7,8 +7,8 @@ import { WriteOption } from '@/schema-form/core/engine/types/value';
 
 import { settleFieldNodeMount as loadFieldNodeAtMount } from '../entries';
 
-describe('49C-01 snapshot alignment matches sequential writes', () => {
-  it('fills sparse default slots when a later child alignment reuses the array', () => {
+describe('original load data during whole-array writes', () => {
+  it('retains sparse load slots when nested arrays resize', () => {
     const { root } = makeFieldNodeTree({
       type: 'object',
       properties: {
@@ -34,12 +34,12 @@ describe('49C-01 snapshot alignment matches sequential writes', () => {
     );
     root.setValue({ a: [{ x: [] }, { x: ['1', '2'] }] });
     expect(Object.keys(root.find('/a')!.defaultValue as unknown[])).toEqual([
-      '0',
       '1',
+      '2',
     ]);
   });
 
-  it('keeps resized child arrays in settlement registration order', () => {
+  it('keeps a newly written item and its arrays absent in the load data', () => {
     const { root } = makeFieldNodeTree({
       type: 'array',
       items: {
@@ -53,12 +53,11 @@ describe('49C-01 snapshot alignment matches sequential writes', () => {
     if (!isTestFieldNode(root)) throw new Error('Expected a runtime FieldNode');
     loadFieldNodeAtMount<TestFieldNode>(root, [], WriteOption.Overwrite);
     root.setValue([{ tags: ['x'], sub: ['y', 'z'] }]);
-    expect(
-      Object.keys((root.defaultValue as Record<string, unknown>[])[0]),
-    ).toEqual(['tags', 'sub']);
+    expect(root.defaultValue).toEqual([]);
+    expect(root.find('/0')?.defaultValue).toBeUndefined();
   });
 
-  it('retains an array default under a named path in an array snapshot', () => {
+  it('keeps an unprovided array absent after writes begin using its named path', () => {
     const { root } = makeFieldNodeTree({
       type: 'object',
       properties: {
@@ -78,10 +77,11 @@ describe('49C-01 snapshot alignment matches sequential writes', () => {
     loadFieldNodeAtMount<TestFieldNode>(root, [], WriteOption.Overwrite);
     root.setValue({ rows: [{ list: ['a'] }, { list: [] }] });
     root.setValue({ rows: [{ list: ['a', 'b'] }, { list: ['c'] }] });
-    expect(Array.isArray(root.find('/rows')!.defaultValue)).toBe(true);
+    expect(root.find('/rows')!.defaultValue).toBeUndefined();
+    expect(root.find('/rows/0/list')?.defaultValue).toBeUndefined();
   });
 
-  it('keeps the earlier named array snapshot when the next sibling is aligned', () => {
+  it('keeps sibling arrays absent in the load data after a whole write', () => {
     const { root } = makeFieldNodeTree({
       type: 'object',
       properties: {
@@ -92,6 +92,7 @@ describe('49C-01 snapshot alignment matches sequential writes', () => {
     if (!isTestFieldNode(root)) throw new Error('Expected a runtime FieldNode');
     loadFieldNodeAtMount<TestFieldNode>(root, [], WriteOption.Overwrite);
     root.setValue({ rows: ['x'], xa: ['y', 'z'] });
-    expect(root.find('/rows')!.defaultValue).toEqual([undefined]);
+    expect(root.find('/rows')!.defaultValue).toBeUndefined();
+    expect(root.find('/xa')!.defaultValue).toBeUndefined();
   });
 });

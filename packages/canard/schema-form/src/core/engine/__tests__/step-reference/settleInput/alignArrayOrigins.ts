@@ -19,11 +19,15 @@ export function alignArrayOrigins(
   inserted?: Value,
 ): void {
   const address = readOriginAddress(array);
-  const previous = origins.get(address) ?? readResetValue(array, snapshot, origins);
+  const previous =
+    origins.get(address) ?? readResetValue(array, snapshot, origins);
   const destinations = new Map<string, string>();
   for (const [index, prior] of positions.entries())
     if (prior !== undefined)
-      destinations.set(append(address, 'n' + prior), append(address, 'n' + index));
+      destinations.set(
+        append(address, 'n' + prior),
+        append(address, 'n' + index),
+      );
   const moved: [string, readonly Value[]][] = [];
   for (const [key, entries] of origins) {
     if (!key.startsWith(address + '/n')) continue;
@@ -35,7 +39,14 @@ export function alignArrayOrigins(
       moved.push([destination + key.slice(prefix.length), entries]);
   }
   for (const [key, entries] of moved) origins.set(key, entries);
-  origins.set(address, positions.map((prior) =>
-    prior === undefined ? inserted : Array.isArray(previous) ? previous[prior] : undefined,
-  ));
+  origins.set(
+    address,
+    positions.map((prior) =>
+      prior === undefined
+        ? inserted
+        : Array.isArray(previous)
+          ? previous[prior]
+          : undefined,
+    ),
+  );
 }

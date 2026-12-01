@@ -23,5 +23,7 @@ export function readResetValue(
     const items = origins?.get(readOriginAddress(parent)) ?? value;
     return Array.isArray(items) ? items[itemIndex] : undefined;
   }
-  return isRecord(value) && hasOwnProperty(value, name) ? value[name] : undefined;
+  return isRecord(value) && hasOwnProperty(value, name)
+    ? value[name]
+    : undefined;
 }

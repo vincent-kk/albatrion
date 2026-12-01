@@ -57,7 +57,7 @@ describe('extras-only static array appends', () => {
     );
   });
 
-  it('reuses empty children and publishes changed extras and snapshot', () => {
+  it('reuses empty children and publishes changed extras with the original load data', () => {
     const { root } = createDispatchTree({ type: 'array' });
     dispatchMount(root, [1, 2]);
     const children = root.children;
@@ -74,7 +74,7 @@ describe('extras-only static array appends', () => {
     expect(root.children).toEqual([]);
     expect(root.extras).not.toBe(extras);
     expect(root.__value__).not.toBe(value);
-    expect(state.loadSnapshot).not.toBe(snapshot);
+    expect(state.loadSnapshot).toBe(snapshot);
     expect(children).toEqual([]);
     expect(extras).toEqual([1, 2]);
     expect(value).toEqual([1, 2]);
@@ -90,7 +90,7 @@ describe('extras-only static array appends', () => {
     ).toBe(revision);
   });
 
-  it('keeps dense append snapshots equivalent when the old snapshot is sparse', () => {
+  it('preserves sparse load data when appending an extra', () => {
     const snapshot = new Array<string | undefined>(3);
     snapshot[1] = 'saved';
     const { candidate } = compareArrayAppend(
@@ -106,12 +106,7 @@ describe('extras-only static array appends', () => {
         { apply: (root) => dispatchPush(root, 4), append: true },
       ],
     );
-    expect(attachRecordSettlement(candidate).state.loadSnapshot).toStrictEqual([
-      undefined,
-      'saved',
-      undefined,
-      4,
-    ]);
+    expect(attachRecordSettlement(candidate).state.loadSnapshot).toBe(snapshot);
     expect(Object.keys(snapshot)).toEqual(['1']);
   });
 

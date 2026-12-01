@@ -40,7 +40,7 @@ export function runRecordOperation<Self extends FieldNodeRecord<Self>>(
     normalized.kind === 'load' ? normalized : undefined,
   );
   const { state } = record;
-  const { baseline, diagnostic, loadSnapshot } = state;
+  const { baseline, diagnostic, loadSnapshot, originalLayout } = state;
   const outcome = operation(
     state,
     normalized,
@@ -52,7 +52,7 @@ export function runRecordOperation<Self extends FieldNodeRecord<Self>>(
       node,
       state,
       record.instances,
-      { baseline, diagnostic, loadSnapshot },
+      { baseline, diagnostic, loadSnapshot, originalLayout },
       outcome,
       kind,
       normalized,

@@ -68,7 +68,7 @@ export type SettlementInput =
       readonly option: WriteOption;
     }
   | {
-      /** Reload one subtree or the members of a virtual target from the aligned snapshot. */
+      /** Reload one subtree or the members of a virtual target from their originals. */
       readonly kind: 'reset';
       /** Address or live lifetime, including a virtual group or the root. */
       readonly target: WriteTarget;

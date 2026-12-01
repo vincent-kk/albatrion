@@ -149,7 +149,7 @@ describe('static pop through the truncation path matches the general path', () =
     expect(candidate.__childrenByName__!.sibling.__outputValue__).toBe('same');
   });
 
-  it('densifies a sparse and a short load snapshot on an admitted pop without changing them', () => {
+  it('keeps sparse and short load snapshots unchanged on an admitted pop', () => {
     const sparse: (string | undefined)[] = [];
     sparse.length = 4;
     sparse[1] = 'snapshot';
@@ -171,16 +171,8 @@ describe('static pop through the truncation path matches the general path', () =
         ).candidate,
     );
 
-    expect(slotsOf(attachRecordSettlement(runs[0]).state.loadSnapshot)).toEqual([
-      'undefined',
-      'snapshot',
-      'undefined',
-    ]);
-    expect(slotsOf(attachRecordSettlement(runs[1]).state.loadSnapshot)).toEqual([
-      'x',
-      'undefined',
-      'undefined',
-    ]);
+    expect(attachRecordSettlement(runs[0]).state.loadSnapshot).toBe(sparse);
+    expect(attachRecordSettlement(runs[1]).state.loadSnapshot).toBe(short);
     expect(Object.keys(sparse)).toEqual(['1']);
     expect(short).toEqual(['x']);
   });

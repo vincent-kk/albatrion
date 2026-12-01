@@ -125,6 +125,7 @@ describe('array verbs at the tail of a root array', () => {
     expect(Object.keys(Object(readFormState(actual).loadSnapshot))).toEqual([
       '0',
       '1',
+      '2',
     ]);
   });
 

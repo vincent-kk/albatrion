@@ -86,7 +86,7 @@ describe('array verbs with item folds', () => {
         expect(list.__childrenByName__!['0'].source).toBe(updated);
         expect(list.__value__).toEqual([updated]);
         expect(readFormState(root).loadSnapshot).toMatchObject({
-          list: [first],
+          list: [],
         });
       });
     },

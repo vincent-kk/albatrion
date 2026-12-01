@@ -87,6 +87,7 @@ describe('array structural verbs', () => {
     expect(second.state).toMatchObject({ edited: true, touched: true });
     expect(root.value).toEqual([{ name: 'b' }, { name: 'c' }]);
     expect(root.defaultValue).toEqual([
+      { name: 's0' },
       { name: 's1' },
       { name: 's2' },
     ]);
@@ -277,7 +278,7 @@ describe('array structural verbs', () => {
     expect(first.isDetached).toBe(true);
     expect(third.isDetached).toBe(true);
     expect(root.children).toEqual([]);
-    expect(root.defaultValue).toEqual([]);
+    expect(root.defaultValue).toBeUndefined();
   });
 
   it('35C-06 47C-02 pushes on terminal null and undefined while other verbs are no-ops', () => {

@@ -27,12 +27,14 @@ export function resizeArrayOrigins(
     const reading = readings.get(path);
     const before = counts.get(slot.id) ?? 0;
     const count = slot.itemCount ?? 0;
-    if (!isArrayTemplate(field.template) || !reading?.isLive ||
-        reading.instance !== slot.instance || count === before)
+    if (
+      !isArrayTemplate(field.template) ||
+      !reading?.isLive ||
+      reading.instance !== slot.instance ||
+      count === before
+    )
       continue;
-    const positions = Array.from({ length: count }, (_, index) =>
-      index < before ? index : undefined,
-    );
+    const positions = Array.from({ length: count }, (_, index) => index);
     alignArrayOrigins(next, data, field, positions);
   }
   return next;

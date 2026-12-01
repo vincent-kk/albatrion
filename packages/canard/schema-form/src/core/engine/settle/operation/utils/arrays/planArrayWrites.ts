@@ -64,8 +64,8 @@ export function planArrayWrites(
   | 'hasCallerSourceEdits'
   | 'installedValue'
   | 'writtenPaths'
-> &
-  Partial<Pick<PreparedOperation, 'loadSnapshot'>> {
+  | 'originalLayout'
+> {
   const baseline = state.baseline;
   const read = (path: readonly (string | number)[]) =>
     readPathValue(baseline.output, path);

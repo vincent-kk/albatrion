@@ -357,9 +357,17 @@ export function settleInput(
           (_, index) => index,
         );
         if (edit.kind === 'remove') positions.splice(edit.index, 1);
-        else positions.splice(edit.kind === 'push' ? previousCount : edit.index, 0, undefined);
+        else
+          positions.splice(
+            edit.kind === 'push' ? previousCount : edit.index,
+            0,
+            undefined,
+          );
         alignArrayOrigins(
-          arrayOrigins, loadSnapshot, array, positions,
+          arrayOrigins,
+          loadSnapshot,
+          array,
+          positions,
           edit.kind === 'remove' ? undefined : edit.value,
         );
         snapshotCounts.set(array.slot.id, array.slot.itemCount ?? 0);
@@ -392,9 +400,16 @@ export function settleInput(
       failedReadings: first.projection.readings,
       context,
       loadSnapshot,
-      arrayOrigins: loadInitial ? arrayOrigins : resizeArrayOrigins(
-        template, loadSnapshot, arrayOrigins, snapshotCounts, callerSources, first.projection.readings,
-      ),
+      arrayOrigins: loadInitial
+        ? arrayOrigins
+        : resizeArrayOrigins(
+            template,
+            loadSnapshot,
+            arrayOrigins,
+            snapshotCounts,
+            callerSources,
+            first.projection.readings,
+          ),
       disableAutomaticWrites,
     };
     return {
@@ -418,9 +433,16 @@ export function settleInput(
     departureSettings: readDepartureSettings(work.fields, first.projection),
     context,
     loadSnapshot,
-    arrayOrigins: loadInitial ? arrayOrigins : resizeArrayOrigins(
-      template, loadSnapshot, arrayOrigins, snapshotCounts, sources, first.projection.readings,
-    ),
+    arrayOrigins: loadInitial
+      ? arrayOrigins
+      : resizeArrayOrigins(
+          template,
+          loadSnapshot,
+          arrayOrigins,
+          snapshotCounts,
+          sources,
+          first.projection.readings,
+        ),
     disableAutomaticWrites,
   });
 
@@ -566,9 +588,16 @@ export function settleInput(
     departureSettings: readDepartureSettings(work.fields, last.projection),
     context,
     loadSnapshot,
-    arrayOrigins: loadInitial ? arrayOrigins : resizeArrayOrigins(
-      template, loadSnapshot, arrayOrigins, snapshotCounts, sources, committed,
-    ),
+    arrayOrigins: loadInitial
+      ? arrayOrigins
+      : resizeArrayOrigins(
+          template,
+          loadSnapshot,
+          arrayOrigins,
+          snapshotCounts,
+          sources,
+          committed,
+        ),
     disableAutomaticWrites,
   };
   return finishInteractionCommit(

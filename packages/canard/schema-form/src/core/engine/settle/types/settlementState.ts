@@ -3,6 +3,7 @@ import type { FieldPath, InstanceId } from './address';
 import type { ExitResolver } from './commit';
 import type { FieldMemory } from './fieldMemory';
 import type { FormContext, ModelValue } from './modelData';
+import type { OriginalLayout } from './originalLayout';
 import type { SolveInput } from './solve';
 import type { PublishedReadings, SolvedBaseline } from './solvedState';
 import type { FieldSource } from './sourceState';
@@ -32,8 +33,10 @@ export interface SettlementState {
   readonly declarationOrder: readonly string[];
   /** Current caller context, even while the diagnostic view differs from the baseline. */
   context: FormContext;
-  /** Loaded raw data aligned by array membership edits. */
+  /** Raw data of the latest load, unaffected by array edits. */
   loadSnapshot: ModelValue;
+  /** Edited positions aligned to their original data. */
+  originalLayout?: OriginalLayout;
   /** Raw values at stable bindings. */
   readonly sources: Map<string, FieldSource>;
   /** Lifetime-owned persistent comparison and interaction state. */

@@ -16,7 +16,7 @@ import { slotsOf } from './slotsOf';
  * @param input - Root array source mounted before the write
  * @param index - Insert position under test
  * @param value - Value of the inserted item
- * @returns The insert run, the whole-write run, the observations both must share, the insert tree's default sources and the resulting array
+ * @returns The insert run, the whole-write run, their shared observations and the insert tree's original sources
  * @remarks Default sources are not shared: a whole write keeps the snapshot (WRITE-085) while insert snapshots its creation value (WRITE-099).
  */
 export const compareArrayInsert = (
@@ -44,6 +44,5 @@ export const compareArrayInsert = (
     whole,
     observe,
     defaults: defaultsOf(inserted.root),
-    next,
   };
 };

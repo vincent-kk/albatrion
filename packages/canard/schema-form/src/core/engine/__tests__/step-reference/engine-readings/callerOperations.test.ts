@@ -16,8 +16,8 @@ it.each([
   [
     'reset-barrier-loads-the-cut-snapshot',
     {
-      'value /list': ['a', 'r'],
-      updater: [['a']],
+      'value /list': ['a', 'b', 'r'],
+      updater: [['a', 'b']],
     },
   ],
   [

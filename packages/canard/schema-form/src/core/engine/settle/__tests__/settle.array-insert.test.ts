@@ -90,7 +90,7 @@ describe('array insert', () => {
       );
       expectInsertIdentity(inserted, 1);
       expect(defaults).toEqual([
-        ['', ['a', 'x', 'b', 'c']],
+        ['', ['a', 'b', 'c']],
         ['/0', 'a'],
         ['/1', 'x'],
         ['/2', 'b'],
@@ -116,7 +116,7 @@ describe('array insert', () => {
         { n: 'a', tags: ['t'] },
         { n: 'b', tags: [] },
       ];
-      const { inserted, whole, observe, defaults, next } = compareArrayInsert(
+      const { inserted, whole, observe, defaults } = compareArrayInsert(
         OBJECTS,
         input,
         0,
@@ -131,7 +131,7 @@ describe('array insert', () => {
         whole.root.__revisionLedger__,
       );
       expectInsertIdentity(inserted, 0);
-      expect(defaults[0]).toEqual(['', next]);
+      expect(defaults[0]).toEqual(['', input]);
       grandchildren.forEach((grandchild, position) => {
         expect(
           inserted.root.children![position + 1].__childrenByName__?.['n'],
@@ -348,12 +348,7 @@ describe('array insert', () => {
         dispatchInsert(root, 1, 'x'),
       );
       expect(run.snapshot).toEqual(['a', 'b', 'c']);
-      expect(readFieldNodeDefaultValue(run.root)).toEqual([
-        'a',
-        'x',
-        'b',
-        'c',
-      ]);
+      expect(readFieldNodeDefaultValue(run.root)).toEqual(['a', 'b', 'c']);
       const items = run.root.children!;
       expect(items.map((item) => readFieldNodeDefaultValue(item))).toEqual([
         'a',
@@ -375,11 +370,8 @@ describe('array insert', () => {
       );
       expect(run.result).toBe(3);
       expect(run.root.__value__).toEqual(['a', 'd', 'b']);
-      expect(readFieldNodeDefaultValue(run.root)).toEqual([
-        'a',
-        undefined,
-        'b',
-      ]);
+      expect(readFieldNodeDefaultValue(run.root)).toEqual(['a', 'b']);
+      expect(readFieldNodeDefaultValue(run.root.children![1])).toBeUndefined();
       expect(run.snapshot).toEqual(['a', 'b']);
     });
   });

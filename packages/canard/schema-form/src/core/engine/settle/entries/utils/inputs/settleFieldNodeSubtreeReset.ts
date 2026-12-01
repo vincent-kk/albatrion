@@ -5,7 +5,7 @@ import { readHeldWriteTarget } from './readHeldWriteTarget';
 import { runRecordOperation } from './runRecordOperation';
 
 /**
- * Reset a live subtree from the aligned load snapshot; the operation refuses a retired scope.
+ * Reset a live subtree from its load original; the operation refuses a retired scope.
  * @param node - Scope selected by the public reset boundary, addressed by its lifetime
  * @param option - Automatic-write mode of this scoped load
  */

@@ -10,7 +10,7 @@ import { operationInput } from '../../__tests__/fixtures/operationInput';
 
 it.each([
   {
-    title: 'truncates the load snapshot of a list cleared by an ancestor write',
+    title: 'restores a list below an ancestor write that cleared it',
     schema: {
       type: 'object',
       properties: {
@@ -34,7 +34,7 @@ it.each([
     ],
   },
   {
-    title: 'truncates the load snapshot of a list cleared by its own write',
+    title: 'restores a list after writes that clear it or change its kind',
     schema: {
       type: 'object',
       properties: { list: { type: 'array', items: { type: 'string' } } },

@@ -4,6 +4,7 @@ import type { SettlementInput } from '../../../types/operation';
 import type { PreparedOperation } from '../../../types/preparedOperation';
 import type { SettlementState } from '../../../types/settlementState';
 import type { LoadProtection } from '../../../types/sourceState';
+import { readLoadOrigin } from '../../../utils/load/readLoadOrigin';
 import { isModelValue } from '../../../utils/readings/isModelValue';
 import { isWithinPath } from '../../../utils/readings/isWithinPath';
 import { readPathValue } from '../../../utils/readings/readPathValue';
@@ -14,6 +15,7 @@ import { callerWrite } from '../../../utils/writes/callerWrite';
 import { copyCallerInput } from '../../../utils/writes/copyCallerInput';
 import { planArrayWrites } from '../arrays/planArrayWrites';
 import { boundSuppliedInput } from '../budget/boundSuppliedInput';
+import { replaceOriginalLayout } from '../load/replaceOriginalLayout';
 import { resolveWritePath } from '../writes/resolveWritePath';
 
 /**
@@ -43,6 +45,7 @@ export function prepareOperation(
     context,
     baseline: state.baseline,
     loadSnapshot: state.loadSnapshot,
+    originalLayout: state.originalLayout,
     writes: [],
   };
   if (input.kind === 'write') return { ...plan, writes: [input.write] };
@@ -89,6 +92,7 @@ export function prepareOperation(
       : undefined;
   let scopes: readonly FieldPath[] = [[]];
   let values = [bounded?.value];
+  let originalLayout = plan.originalLayout;
   if (input.kind === 'reset') {
     const binding = resolveWritePath(
       state.blueprint,
@@ -111,8 +115,12 @@ export function prepareOperation(
             field,
           ])
         : [path];
-    values = scopes.map((scope) => readPathValue(state.loadSnapshot, scope));
+    values = scopes.map((scope) =>
+      readLoadOrigin(state.loadSnapshot, state.originalLayout, scope).value,
+    );
   }
+  for (const scope of scopes)
+    originalLayout = replaceOriginalLayout(originalLayout, scope, undefined);
   for (const source of state.sources.values()) {
     if (!scopes.some((scope) => isWithinPath(scope, source.path))) continue;
     if (input.kind === 'load' || source.instance === undefined) {
@@ -155,6 +163,7 @@ export function prepareOperation(
     load,
     recursiveInputRefusal: bounded?.refusedPath,
     loadSnapshot: input.kind === 'load' ? values[0] : plan.loadSnapshot,
+    originalLayout,
     writes: scopes.map((path, index) =>
       callerWrite({ path }, values[index], option, FieldNodeWriteKind.Load),
     ),

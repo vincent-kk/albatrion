@@ -3,8 +3,8 @@
 exports[`append admission declines and the general path settles > a detached array write is inert and the next live operation is admitted 1`] = `
 {
   "digest": {
-    "length": 6480,
-    "sha256": "bc70b62878100f03487e850256cafad20ee30a4833e0f616ddb4dd556bccff0e",
+    "length": 6488,
+    "sha256": "f768930d281f78df121ea368baca64b7b2d85ac5af9c5c1eccc027b6b35cb238",
   },
   "probes": {
     "counts": {
@@ -22,8 +22,8 @@ exports[`append admission declines and the general path settles > a detached arr
 exports[`append admission declines and the general path settles > a non-root empty array whose output value is omitted, until it holds an item 1`] = `
 {
   "digest": {
-    "length": 5195,
-    "sha256": "f6e33741fe3131014826354c91b84a2edf0ede6cb9b3e86e98cb676a21750d84",
+    "length": 5187,
+    "sha256": "87022dfdeba662fd6c6e41b77871d6ef06dd91a32ec7b7ea03979b417bf47857",
   },
   "probes": {
     "counts": {
@@ -41,8 +41,8 @@ exports[`append admission declines and the general path settles > a non-root emp
 exports[`append admission declines and the general path settles > a push at the tuple prefix length takes the append path and one beyond it stays on it 1`] = `
 {
   "digest": {
-    "length": 5293,
-    "sha256": "b851a44d1109e918f54ff33e3b58f5ae0699b3a51f457e45f3eb6fd99b9b077c",
+    "length": 5277,
+    "sha256": "0c4d52639daaf241acb18e758b86b80386db41cbb93b3b15ced7dfc531f0b986",
   },
   "probes": {
     "counts": {
@@ -57,11 +57,30 @@ exports[`append admission declines and the general path settles > a push at the 
 }
 `;
 
+exports[`append admission declines and the general path settles > a retained misfit and a wrong-kind host source 1`] = `
+{
+  "digest": {
+    "length": 7161,
+    "sha256": "b91bb2df90bd5f42ee9c47da3084f93171f7173897ef3d8d21a670ab27816fb1",
+  },
+  "probes": {
+    "counts": {
+      "history": 4,
+      "reference": 2,
+    },
+    "final": "[3]",
+    "first": {
+      "reference": "{"compared":5,"outside":"[undefined]"}",
+    },
+  },
+}
+`;
+
 exports[`append admission declines and the general path settles > an array inside a anyOf branch schema 1`] = `
 {
   "digest": {
-    "length": 7056,
-    "sha256": "433c06e59b728d259d83df659f0a9f3d3af81b9f230afe1868af7015e0d8f9c6",
+    "length": 7031,
+    "sha256": "a3f5592776083512f2c8de1b5418ed724d0d038b03f20ac6fb39ca27ec44be35",
   },
   "probes": {
     "counts": {
@@ -79,8 +98,8 @@ exports[`append admission declines and the general path settles > an array insid
 exports[`append admission declines and the general path settles > an array inside a if then branch schema 1`] = `
 {
   "digest": {
-    "length": 6392,
-    "sha256": "be4ce4e99f00404882b76957593b9f2e138fab035a1e9b9db17c41c71aadb16a",
+    "length": 6367,
+    "sha256": "4a10200da941d50e99e23fa5d72cef097ef82e73f7c75364fdcab9b0ba05d662",
   },
   "probes": {
     "counts": {
@@ -117,8 +136,8 @@ exports[`append admission declines and the general path settles > an array insid
 exports[`append admission declines and the general path settles > batch and visit walks keep marking the push 1`] = `
 {
   "digest": {
-    "length": 6928,
-    "sha256": "434b6f43af3b81b7e0a36cb3e07d690a61bead308cbdce90f965de4e7a509436",
+    "length": 6916,
+    "sha256": "2d94236bebe57ce5a9bca1900525531de3d8588aa97ca1c6922429ef064e3a40",
   },
   "probes": {
     "counts": {
@@ -136,8 +155,8 @@ exports[`append admission declines and the general path settles > batch and visi
 exports[`append admission declines and the general path settles > derive 1`] = `
 {
   "digest": {
-    "length": 9860,
-    "sha256": "0b3c44ad337401e940781ea6e2c58d461f27db98733131465f8402e48c6f14cc",
+    "length": 9844,
+    "sha256": "4ae1f707458bde732cc3d065e54f6a79b44a0bb54b3e9a2334ef9a5d4a5c3f68",
   },
   "probes": {
     "counts": {
@@ -155,8 +174,8 @@ exports[`append admission declines and the general path settles > derive 1`] = `
 exports[`append admission declines and the general path settles > expression 1`] = `
 {
   "digest": {
-    "length": 9320,
-    "sha256": "5b8a1669369eaaa6ee936190c11fb9f95fc3f986c4c005b77e344ecae174e7f9",
+    "length": 9326,
+    "sha256": "45ea9d110c2178c50c201f669766fa582342dc645e8d4374d20ed492a440afe6",
   },
   "probes": {
     "counts": {
@@ -174,8 +193,8 @@ exports[`append admission declines and the general path settles > expression 1`]
 exports[`append admission declines and the general path settles > gate 1`] = `
 {
   "digest": {
-    "length": 9241,
-    "sha256": "79d4d6469ecbddc889e20b428f7d95d0cebf0e148353c0ff618668e07c9b3ab7",
+    "length": 9247,
+    "sha256": "e8cf8db6f1ae8ab60d182d789035604366499afbf63fd56f7a8bb5698e92ac16",
   },
   "probes": {
     "counts": {
@@ -193,8 +212,8 @@ exports[`append admission declines and the general path settles > gate 1`] = `
 exports[`append admission declines and the general path settles > omitTrailingEmpty 1`] = `
 {
   "digest": {
-    "length": 5376,
-    "sha256": "c588d3f1e48d5ae11108987597a28a407cced946ac74e8783aad9af6c1a58902",
+    "length": 5235,
+    "sha256": "572f32c8136fedf7e30f28ba0e0a2511ddd29e5840b05919bd256ba0cc4d06c7",
   },
   "probes": {
     "counts": {
@@ -486,8 +505,8 @@ exports[`append admission declines and the general path settles > terminal array
 exports[`append admission declines and the general path settles > tuple position 1`] = `
 {
   "digest": {
-    "length": 4102,
-    "sha256": "3f019bf24af7f0890c49af0118f83174345acf29af925ea353b364a14c4a96bb",
+    "length": 4097,
+    "sha256": "e593bee977710e6be28d1be95a52310c466a56dbd5a586e25abae7fcde713164",
   },
   "probes": {
     "counts": {
@@ -511,7 +530,6 @@ exports[`append admission declines and the general path settles > untemplated po
           "",
           [
             "a",
-            2,
           ],
         ],
         [
@@ -686,8 +704,6 @@ exports[`append admission declines and the general path settles > untemplated po
           "",
           [
             "a",
-            2,
-            "undefined",
           ],
         ],
         [
@@ -877,8 +893,8 @@ exports[`append admission declines and the general path settles > untemplated po
 exports[`append admission declines and the general path settles > watch 1`] = `
 {
   "digest": {
-    "length": 9279,
-    "sha256": "344e8eb8ae98a2e7873babecc3fed7a1893bb4978c851661c26bf4edf19ac9c9",
+    "length": 9285,
+    "sha256": "9ec30679c9405c9cc16dffaf4fbeb11a34bf06d44f5a3499a345e4e2d27f4cc0",
   },
   "probes": {
     "counts": {

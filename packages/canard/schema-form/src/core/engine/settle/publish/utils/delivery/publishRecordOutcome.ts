@@ -12,6 +12,7 @@ import { FieldNodeWriteKind } from '../../../../types/value';
 import type { SettlementInput, SettlementOutcome } from '../../../types/operation';
 import type { SettlementState } from '../../../types/settlementState';
 import type { FieldReading } from '../../../types/solvedState';
+import { PublishedLoadData } from '../readings/PublishedLoadData';
 import { publishInactiveRecords } from '../record/publishInactiveRecords';
 import { publishRecordReadings } from '../record/publishRecordReadings';
 import { publishArrayValidationMoves } from '../validation/publishArrayValidationMoves';
@@ -30,7 +31,7 @@ import { throwUnclaimedOperationFailures } from './throwUnclaimedOperationFailur
  * @param node - Input address in the public tree.
  * @param state - Committed sources and interaction memory for this endpoint.
  * @param instances - Bindings of public records to their current semantic lifetimes.
- * @param before - Published and committed readings and the aligned load snapshot before the operation.
+ * @param before - Published and committed readings, load data and original alignment before the operation.
  * @param outcome - Selected endpoint and reports for this member.
  * @param kind - Caller transport for event provenance.
  * @param input - Operation whose channel determines publication metadata.
@@ -40,7 +41,7 @@ export function publishRecordOutcome<Self extends FieldNodeRecord<Self>>(
   node: Self,
   state: SettlementState,
   instances: WeakMap<object, InstanceId>,
-  before: Pick<SettlementState, 'baseline' | 'diagnostic' | 'loadSnapshot'>,
+  before: Pick<SettlementState, 'baseline' | 'diagnostic' | 'loadSnapshot' | 'originalLayout'>,
   outcome: Extract<SettlementOutcome, { kind: 'settled' }>,
   kind: FieldNodeWriteKind,
   input: SettlementInput,
@@ -85,7 +86,12 @@ export function publishRecordOutcome<Self extends FieldNodeRecord<Self>>(
     input.kind === 'load' && state.diagnostic === undefined
       ? before.baseline
       : undefined,
-    before.loadSnapshot,
+    new PublishedLoadData(
+      before.loadSnapshot,
+      before.originalLayout,
+      before.baseline,
+      before.diagnostic,
+    ),
     screen,
   );
   const readings = new Map<Self, FieldReading>();
