@@ -7,10 +7,12 @@ import {
 } from '@/schema-form/core/engine/types/value';
 import {
   dispatchInsert,
+  dispatchMount,
   dispatchPop,
   dispatchPush,
   dispatchRemove,
   dispatchSetValue,
+  readFieldNodeRevision,
 } from '@/schema-form/core/engine/write';
 import { FormErrorCode } from '@/schema-form/errors';
 
@@ -19,6 +21,7 @@ import { createTestTree } from '../../__tests__/fixtures/createTestTree';
 import * as records from '../../record';
 import { settleFieldNodeItems } from '../entries';
 import { compareArraySelection } from './fixtures/compareArraySelection';
+import { runOnStepReference } from './fixtures/runOnStepReference';
 import { writeSettlementFixture } from '../../__tests__/fixtures/writeSettlementFixture';
 
 afterEach(() => vi.restoreAllMocks());
@@ -252,27 +255,60 @@ describe('static array selection matches the full route', () => {
     ]);
   });
 
-  it('preserves a throwing gate record and uses full selection', () => {
-    compareArraySelection(
-      {
-        type: 'array',
-        items: {
-          type: 'object',
-          properties: {
-            show: { type: 'boolean' },
-            value: {
-              type: 'string',
-              controls: {
-                active: '(() => { throw new Error("selection failure"); })()',
-              },
+  it('reports the throwing gate at each item when a push settles the array', () => {
+    const schema: BlueprintSchema = {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          show: { type: 'boolean' },
+          value: {
+            type: 'string',
+            controls: {
+              active: '(() => { throw new Error("selection failure"); })()',
             },
           },
         },
       },
-      [{ show: true }],
-      [{ apply: (node) => dispatchPush(node, { show: false }), reuse: false }],
-      FormErrorCode.ExpressionThrew,
-    );
+    };
+    runOnStepReference(schema, () => {
+      const { root } = createTestTree(schema);
+      const report = vi.fn();
+      root.runtime.errorReporter = { hasConsumer: () => true, report };
+      const schemaPath = '#/items/properties/value/controls/active';
+      const gateReport = (path: string) =>
+        expect.objectContaining({
+          path,
+          code: FormErrorCode.ExpressionThrew,
+          error: expect.objectContaining({
+            details: expect.objectContaining({ path, schemaPath }),
+          }),
+        });
+
+      expect(() => dispatchMount(root, [{ show: true }])).toThrow(
+        expect.objectContaining({ code: FormErrorCode.ExpressionThrew }),
+      );
+      expect(report.mock.calls.map(([record]) => record)).toEqual([
+        gateReport('/0/value'),
+      ]);
+      const first = root.children![0];
+      report.mockClear();
+      expect(() => dispatchPush(root, { show: false })).toThrow(
+        expect.objectContaining({ code: FormErrorCode.MultipleErrors }),
+      );
+      expect(report.mock.calls.map(([record]) => record)).toEqual([
+        gateReport('/0/value'),
+        gateReport('/1/value'),
+      ]);
+      expect(root.children?.[0]).toBe(first);
+      expect(root.__outputValue__).toEqual([{ show: true }, { show: false }]);
+      expect(
+        readFieldNodeRevision(
+          root.children![1],
+          records.FieldNodeEventType.RequestRefresh,
+        ),
+      ).toBe(0);
+    });
   });
 
   it('eliminates every retained item selection body and leaves dirty tail computation intact', () => {

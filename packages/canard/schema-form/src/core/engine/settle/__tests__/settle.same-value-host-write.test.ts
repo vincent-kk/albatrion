@@ -1,10 +1,18 @@
-import { afterEach, describe, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { createDispatchTree } from '../../__tests__/fixtures/createDispatchTree';
 import type { DispatchTestNode } from '../../__tests__/fixtures/createDispatchTree';
 import type { BlueprintSchema } from '../../blueprint';
+import { FieldNodeEventType } from '../../record';
 import { WriteOption } from '../../types/value';
-import { dispatchSetValue, dispatchWriteInput } from '../../write';
+import {
+  dispatchMount,
+  dispatchSetValue,
+  dispatchWriteInput,
+  subscribeFieldNode,
+} from '../../write';
 import { replaySameValueWrites } from './fixtures/replaySameValueWrites';
+import { runOnStepReference } from './fixtures/runOnStepReference';
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -114,12 +122,49 @@ describe('whole and merge writes that repeat or change values of a host or the r
     ]);
   });
 
-  it('falls back when keys are removed, then skips again on the reduced key set', async () => {
-    await replaySameValueWrites(SCHEMA, INPUT, [
-      (root) => dispatchSetValue(at(root, 'h'), { a: 1, b: 'b' }),
-      (root) => dispatchSetValue(at(root, 'h'), at(root, 'h').__outputValue__),
-      (root) => dispatchSetValue(at(root, 'h'), { ...INPUT.h, n: { x: 1 } }),
-    ]);
+  it('keeps the reduced host by reference and refreshes only on a changed output', () => {
+    runOnStepReference(SCHEMA, () => {
+      const { root } = createDispatchTree(SCHEMA);
+      dispatchMount(root, INPUT);
+      const host = at(root, 'h');
+      const small = { ...INPUT, h: { a: 1, b: 'b' } };
+      const larger = { ...INPUT, h: { ...INPUT.h, n: { x: 1 } } };
+      const changes: unknown[] = [];
+      const valueAndRefresh =
+        FieldNodeEventType.UpdateValue | FieldNodeEventType.RequestRefresh;
+      subscribeFieldNode(root, (event) => {
+        if (event.type & valueAndRefresh) changes.push(event);
+      });
+
+      dispatchSetValue(host, small.h);
+      const value = host.__value__;
+      expect(root.__outputValue__).toEqual(small);
+      dispatchSetValue(host, host.__outputValue__);
+      expect(host.__value__).toBe(value);
+      expect(changes).toHaveLength(1);
+      dispatchSetValue(host, larger.h);
+      expect(root.__outputValue__).toEqual(larger);
+      expect(changes).toEqual([
+        expect.objectContaining({
+          type: valueAndRefresh,
+          payload: {
+            [FieldNodeEventType.UpdateValue]: {
+              previous: { value: INPUT, outputValue: INPUT },
+              current: { value: small, outputValue: small },
+            },
+          },
+        }),
+        expect.objectContaining({
+          type: valueAndRefresh,
+          payload: {
+            [FieldNodeEventType.UpdateValue]: {
+              previous: { value: small, outputValue: small },
+              current: { value: larger, outputValue: larger },
+            },
+          },
+        }),
+      ]);
+    });
   });
 
   it('falls back on an explicit undefined and on an undeclared key', async () => {

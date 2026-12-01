@@ -57,25 +57,6 @@ exports[`append admission declines and the general path settles > a push at the 
 }
 `;
 
-exports[`append admission declines and the general path settles > a retained misfit and a wrong-kind host source 1`] = `
-{
-  "digest": {
-    "length": 7161,
-    "sha256": "b91bb2df90bd5f42ee9c47da3084f93171f7173897ef3d8d21a670ab27816fb1",
-  },
-  "probes": {
-    "counts": {
-      "history": 4,
-      "reference": 2,
-    },
-    "final": "[3]",
-    "first": {
-      "reference": "{"compared":5,"outside":"[undefined]"}",
-    },
-  },
-}
-`;
-
 exports[`append admission declines and the general path settles > an array inside a anyOf branch schema 1`] = `
 {
   "digest": {

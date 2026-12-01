@@ -2,15 +2,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { DispatchTestNode } from '../../__tests__/fixtures/createDispatchTree';
 import type { BlueprintSchema } from '../../blueprint';
-import { WriteOption } from '../../types/value';
 import {
   dispatchBatch,
   dispatchPop,
   dispatchPush,
-  dispatchSetValue,
   dispatchVisitSubtree,
 } from '../../write';
 import { compareArrayAppend } from './fixtures/compareArrayAppend';
+import { expectWrongKindArrayEdits } from './fixtures/expectWrongKindArrayEdits';
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -96,23 +95,17 @@ describe('append admission declines and the general path settles', () => {
     );
   });
 
-  it('a retained misfit and a wrong-kind host source', () => {
-    compareArrayAppend(
-      { type: 'array', items: { type: 'number' } },
+  it('keeps a misfit through an array edit until a whole write replaces it', () => {
+    expectWrongKindArrayEdits(
       [1],
-      [
-        {
-          apply: (root) =>
-            dispatchSetValue(root.children![0], 'text', WriteOption.Overwrite),
-          append: false,
-        },
-        { apply: (root) => dispatchPush(root, 2), append: false },
-        {
-          apply: (root) => dispatchSetValue(root, null, WriteOption.Overwrite),
-          append: false,
-        },
-        { apply: (root) => dispatchPush(root, 3), append: false },
-      ],
+      (root) => {
+        expect(dispatchPush(root, 2)).toBe(2);
+        expect(root.__outputValue__).toEqual(['text', 2]);
+      },
+      (root) => {
+        expect(dispatchPush(root, 3)).toBe(1);
+        expect(root.__outputValue__).toEqual([3]);
+      },
     );
   });
 

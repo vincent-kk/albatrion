@@ -3,6 +3,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createDispatchTree } from '../../__tests__/fixtures/createDispatchTree';
 import type { DispatchTestNode } from '../../__tests__/fixtures/createDispatchTree';
 import type { BlueprintSchema } from '../../blueprint';
+import { find } from '../../navigation';
+import { FieldNodeEventType } from '../../record';
 import { WriteOption } from '../../types/value';
 import {
   dispatchBatch,
@@ -12,9 +14,11 @@ import {
   dispatchRemove,
   dispatchSetValue,
   dispatchVisitSubtree,
+  readFieldNodeRevision,
 } from '../../write';
 import { compareArraySplice } from './fixtures/compareArraySplice';
 import type { SpliceStep } from './fixtures/compareArraySplice';
+import { expectWrongKindArrayEdits } from './fixtures/expectWrongKindArrayEdits';
 import { runOnStepReference } from './fixtures/runOnStepReference';
 
 afterEach(() => vi.restoreAllMocks());
@@ -61,6 +65,57 @@ const mounted = (schema: BlueprintSchema, input: unknown): DispatchTestNode => {
 };
 
 describe('splice admission declines and the general path settles', () => {
+  /** Array item with a virtual tuple over two separately stored members. */
+  const virtualSchema: BlueprintSchema = {
+    type: 'array',
+    items: {
+      type: 'object',
+      properties: { from: { type: 'string' }, to: { type: 'string' } },
+      options: { virtual: { span: { fields: ['from', 'to'] } } },
+    },
+  };
+
+  it('moves item and virtual-group identities and recomputes positions after a splice', () => {
+    runOnStepReference(virtualSchema, () => {
+      const root = mounted(virtualSchema, [
+        { from: 'a' },
+        { to: 'b' },
+        { from: 'c', to: 'd' },
+      ]);
+      const [first, second, third] = root.children!;
+      const secondSpan = find(root, '/1/span')!;
+      const thirdSpan = find(root, '/2/span')!;
+
+      expect(dispatchRemove(root, 0)).toEqual({ from: 'a' });
+      expect(first.isDetached).toBe(true);
+      expect(find(root, '/0/span')).toBe(secondSpan);
+      expect(find(root, '/1/span')).toBe(thirdSpan);
+      expect(secondSpan.__value__).toEqual([undefined, 'b']);
+      expect(thirdSpan.__value__).toEqual(['c', 'd']);
+
+      expect(dispatchInsert(root, 1, { from: 'z' })).toBe(3);
+      const inserted = find(root, '/1/span')!;
+      expect(inserted.__value__).toEqual(['z', undefined]);
+      expect(
+        readFieldNodeRevision(inserted, FieldNodeEventType.RequestRefresh),
+      ).toBe(0);
+      expect(find(root, '/2/span')).toBe(thirdSpan);
+      expect(dispatchRemove(root, 1)).toEqual({ from: 'z' });
+      expect(inserted.isDetached).toBe(true);
+
+      expect(dispatchInsert(root, 0, { from: 'z' })).toBe(3);
+      expect(find(root, '/0/span')).not.toBe(inserted);
+      expect(find(root, '/1/span')).toBe(secondSpan);
+      expect(find(root, '/2/span')).toBe(thirdSpan);
+      expect(root.children?.slice(1)).toEqual([second, third]);
+      expect(root.__outputValue__).toEqual([
+        { from: 'z' },
+        { to: 'b' },
+        { from: 'c', to: 'd' },
+      ]);
+    });
+  });
+
   it.each<[string, BlueprintSchema, unknown, unknown]>([
     [
       'gate',
@@ -97,19 +152,6 @@ describe('splice admission declines and the general path settles', () => {
       itemsWith({ injectTo: (value: unknown) => ({ '../key': value }) }),
       [{ field: 1 }, { field: 2 }, { field: 3 }],
       { field: 9 },
-    ],
-    [
-      'virtual',
-      {
-        type: 'array',
-        items: {
-          type: 'object',
-          properties: { from: { type: 'string' }, to: { type: 'string' } },
-          options: { virtual: { span: { fields: ['from', 'to'] } } },
-        },
-      },
-      [{ from: 'a' }, { to: 'b' }, { from: 'c', to: 'd' }],
-      { from: 'z' },
     ],
     [
       'omitTrailingEmpty',
@@ -260,24 +302,21 @@ describe('splice admission declines and the general path settles', () => {
     );
   });
 
-  it('a retained misfit and a wrong-kind host source', () => {
-    compareArraySplice(
-      { type: 'array', items: { type: 'number' } },
+  it('keeps a misfit through an array edit until a whole write replaces it', () => {
+    expectWrongKindArrayEdits(
       [1, 2, 3],
-      [
-        {
-          apply: (root) =>
-            dispatchSetValue(root.children![0], 'text', WriteOption.Overwrite),
-          splice: false,
-        },
-        remove(1),
-        {
-          apply: (root) => dispatchSetValue(root, null, WriteOption.Overwrite),
-          splice: false,
-        },
-        remove(0),
-        insert(0, 1),
-      ],
+      (root) => {
+        const tail = root.children![2];
+        expect(dispatchRemove(root, 1)).toBe(2);
+        expect(root.children?.[1]).toBe(tail);
+        expect(root.__outputValue__).toEqual(['text', 3]);
+      },
+      (root) => {
+        expect(dispatchRemove(root, 0)).toBeUndefined();
+        expect(root.__outputValue__).toBeNull();
+        expect(dispatchInsert(root, 0, 1)).toBe(1);
+        expect(root.__outputValue__).toEqual([1]);
+      },
     );
   });
 

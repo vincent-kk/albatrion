@@ -564,25 +564,6 @@ exports[`whole and merge writes that repeat or change values of a host or the ro
 }
 `;
 
-exports[`whole and merge writes that repeat or change values of a host or the root > falls back when keys are removed, then skips again on the reduced key set 1`] = `
-{
-  "digest": {
-    "length": 7825,
-    "sha256": "0da8b4918554ff649c7684a6db210d5270c047d1f458026ae3b5f508d9e65b16",
-  },
-  "probes": {
-    "counts": {
-      "history": 3,
-      "reference": 2,
-    },
-    "final": "{"result":"[undefined]","delivered":[{"path":"","event":{"type":4,"payload":{"4":{"previous":{"value":{"h":{"a":1,"b":"b"},"s":"s"},"outputValue":{"h":{"a":1,"b… (3542 characters)",
-    "first": {
-      "reference": "{"compared":4,"outside":"[undefined]"}",
-    },
-  },
-}
-`;
-
 exports[`whole and merge writes that repeat or change values of a host or the root > gives a nested object the same content in a new reference 1`] = `
 {
   "history": [

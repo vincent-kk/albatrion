@@ -38,25 +38,6 @@ exports[`static array selection matches the full route > keeps wrong-kind child 
 }
 `;
 
-exports[`static array selection matches the full route > preserves a throwing gate record and uses full selection 1`] = `
-{
-  "digest": {
-    "length": 24164,
-    "sha256": "7d39838bfa3c051181918449a813e0fb9826ffb9a75af92a802a708809b8a4f5",
-  },
-  "probes": {
-    "counts": {
-      "history": 1,
-      "reference": 2,
-    },
-    "final": "{"result":{"name":"SCHEMA_FORM_ERROR","message":"Multiple dispatch errors","stack":"SCHEMA_FORM_ERROR: Multiple dispatch errors\\n    at bundleChainErrors (/User… (24099 characters)",
-    "first": {
-      "reference": "{"compared":2,"outside":"[undefined]"}",
-    },
-  },
-}
-`;
-
 exports[`static array selection matches the full route > preserves tuple extras, dense undefined slots and projection on append and pop 1`] = `
 {
   "history": [

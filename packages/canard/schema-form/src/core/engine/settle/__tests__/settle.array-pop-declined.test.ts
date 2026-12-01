@@ -3,16 +3,18 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createDispatchTree } from '../../__tests__/fixtures/createDispatchTree';
 import type { DispatchTestNode } from '../../__tests__/fixtures/createDispatchTree';
 import type { BlueprintSchema } from '../../blueprint';
+import { find } from '../../navigation';
 import { WriteOption } from '../../types/value';
 import {
   dispatchBatch,
   dispatchMount,
   dispatchPop,
   dispatchRemove,
-  dispatchSetValue,
   dispatchVisitSubtree,
 } from '../../write';
 import { compareArrayPop } from './fixtures/compareArrayPop';
+import { expectWrongKindArrayEdits } from './fixtures/expectWrongKindArrayEdits';
+import { runOnStepReference } from './fixtures/runOnStepReference';
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -34,6 +36,38 @@ const listOf = (root: DispatchTestNode): DispatchTestNode =>
   root.children!.find((child) => child.name === 'list')!;
 
 describe('pop admission declines and the general path settles', () => {
+  /** Array item with a virtual tuple over two separately stored members. */
+  const virtualSchema: BlueprintSchema = {
+    type: 'array',
+    items: {
+      type: 'object',
+      properties: { from: { type: 'string' }, to: { type: 'string' } },
+      options: { virtual: { span: { fields: ['from', 'to'] } } },
+    },
+  };
+
+  it('pops object items with virtual members and retires their tuples', () => {
+    runOnStepReference(virtualSchema, () => {
+      const { root } = createDispatchTree(virtualSchema);
+      dispatchMount(root, [{ from: 'a' }, { to: 'b' }]);
+      const first = root.children![0];
+      const second = root.children![1];
+      const secondSpan = find(root, '/1/span')!;
+      const firstSpan = find(root, '/0/span')!;
+      expect(secondSpan.__value__).toEqual([undefined, 'b']);
+      expect(dispatchPop(root)).toEqual({ to: 'b' });
+      expect(root.children).toEqual([first]);
+      expect(second.isDetached).toBe(true);
+      expect(secondSpan.isDetached).toBe(true);
+      expect(secondSpan.__value__).toEqual([undefined, 'b']);
+      expect(find(root, '/0/span')).toBe(firstSpan);
+      expect(firstSpan.__value__).toEqual(['a', undefined]);
+      expect(dispatchPop(root)).toEqual({ from: 'a' });
+      expect(firstSpan.isDetached).toBe(true);
+      expect(root.__outputValue__).toEqual([]);
+    });
+  });
+
   it.each<[string, BlueprintSchema, unknown]>([
     [
       'gate',
@@ -48,18 +82,6 @@ describe('pop admission declines and the general path settles', () => {
       'injectTo',
       itemsWith({ injectTo: (value: unknown) => ({ '../key': value }) }),
       [{ field: 1 }, { field: 2 }],
-    ],
-    [
-      'virtual',
-      {
-        type: 'array',
-        items: {
-          type: 'object',
-          properties: { from: { type: 'string' }, to: { type: 'string' } },
-          options: { virtual: { span: { fields: ['from', 'to'] } } },
-        },
-      },
-      [{ from: 'a' }, { to: 'b' }],
     ],
     [
       'omitTrailingEmpty',
@@ -194,23 +216,17 @@ describe('pop admission declines and the general path settles', () => {
     );
   });
 
-  it('a retained misfit and a wrong-kind host source', () => {
-    compareArrayPop(
-      { type: 'array', items: { type: 'number' } },
+  it('keeps a misfit through an array edit until a whole write replaces it', () => {
+    expectWrongKindArrayEdits(
       [1, 2, 3],
-      [
-        {
-          apply: (root) =>
-            dispatchSetValue(root.children![0], 'text', WriteOption.Overwrite),
-          pop: false,
-        },
-        { apply: (root) => dispatchPop(root), pop: false },
-        {
-          apply: (root) => dispatchSetValue(root, null, WriteOption.Overwrite),
-          pop: false,
-        },
-        { apply: (root) => dispatchPop(root), pop: false },
-      ],
+      (root) => {
+        expect(dispatchPop(root)).toBe(3);
+        expect(root.__outputValue__).toEqual(['text', 2]);
+      },
+      (root) => {
+        expect(dispatchPop(root)).toBeUndefined();
+        expect(root.__outputValue__).toBeNull();
+      },
     );
   });
 
