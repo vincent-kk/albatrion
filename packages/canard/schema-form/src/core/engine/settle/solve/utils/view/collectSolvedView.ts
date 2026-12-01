@@ -211,7 +211,11 @@ export const collectSolvedView = (
       rank: field.rank,
       selectedDeclarationIds: field.selected.map(({ id }) => id),
       ...(activeGatedBranches && { activeGatedBranches }),
-      settings: readFieldSettings(field),
+      settings: readFieldSettings(
+        field,
+        solution.computed.get(source.slot),
+        input.memory.get(instance)?.derivedKey,
+      ),
       value: field.value,
       localOutput: field.output,
       flags: field.isLive

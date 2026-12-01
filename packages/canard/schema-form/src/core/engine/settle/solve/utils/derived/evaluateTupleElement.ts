@@ -18,10 +18,10 @@ import type { ProjectionState } from '../../types/projectionState';
 export const evaluateTupleElement = (
   state: ProjectionState,
   rule: BoundDerived,
-  { index, length }: TupleElement,
+  { groupPointer, index, length }: TupleElement,
   inputs: readonly unknown[],
 ): unknown => {
-  const key = JSON.stringify([rule.expression.schemaPath, rule.arguments]);
+  const key = JSON.stringify([groupPointer, rule.expression.schemaPath]);
   let evaluation = state.tupleEvaluations.get(key);
   if (!evaluation || !equals(evaluation.inputs, inputs)) {
     try {

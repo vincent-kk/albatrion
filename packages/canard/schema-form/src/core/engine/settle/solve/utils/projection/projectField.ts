@@ -78,8 +78,12 @@ export const projectField = (
       ? effective.schema.required
       : undefined;
   const choices = readSelectedOptions(facets);
-  const derivedChoice = readSelectedControl(facets, 'derived');
-  const defaultRule = readSelectedDefault(facets);
+  const derivedChoice =
+    template.kind === 'virtual'
+      ? undefined
+      : readSelectedControl(facets, 'derived');
+  const defaultRule =
+    template.kind === 'virtual' ? undefined : readSelectedDefault(facets);
   const defaultTarget =
     defaultRule && declarations.find(({ role }) => role === 'declaration');
   const computed = state.computed.get(source.slot);

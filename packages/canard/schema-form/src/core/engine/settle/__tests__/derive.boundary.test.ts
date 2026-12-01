@@ -98,7 +98,7 @@ describe('derive expression failures', () => {
     expect(() =>
       loadFieldNodeAtMount(root, { source: 'A' }, WriteOption.Overwrite),
     ).toThrow();
-    expect(root.runtime.diagnostics.cause).toBe('writeShape');
+    expect(root.runtime.diagnostics.cause).toBe('expression');
     expect(root.__childrenByName__?.['source']?.source).toBe('A');
   });
 });

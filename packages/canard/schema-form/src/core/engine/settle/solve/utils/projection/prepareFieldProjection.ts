@@ -59,7 +59,7 @@ export function prepareFieldProjection(
     ...(parent?.groups?.length && typeof name === 'string'
       ? readVirtualMemberDeclarations(
           parent.groups,
-          parent.pointer,
+          parent,
           own,
           name,
           gateFrame,

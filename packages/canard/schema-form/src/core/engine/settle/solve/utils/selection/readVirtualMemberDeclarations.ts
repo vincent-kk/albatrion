@@ -8,14 +8,16 @@ import type {
   PropertyDeclaration,
 } from '../../../../blueprint';
 import type { BoundDeclaration, GateFrame } from '../../types/boundDeclaration';
+import type { ProjectionParent } from '../../types/projectionParent';
 import { childControlContribution } from './childControlContribution';
+import { readChildControlDeclarations } from './readChildControlDeclarations';
 
 /**
  * Bind what the owner's virtual groups declare for one member, as declarations of that member.
  * A group's `default` contributes its element at the member's position; its `derived` is kept
  * whole and the member takes its element when the formula is evaluated.
  * @param entries - The owner's virtual group edges; any other edge is skipped
- * @param host - Bound owner pointer in the current layout
+ * @param owner - Bound owner and its declarations, including fields controls applied to the group
  * @param target - The member's own declarations; the first supplies its address
  * @param name - The member's property name
  * @param frame - Member's normal field frame before the group edge is attached.
@@ -23,7 +25,7 @@ import { childControlContribution } from './childControlContribution';
  */
 export const readVirtualMemberDeclarations = (
   entries: readonly BlueprintChildEntry[],
-  host: string,
+  owner: Pick<ProjectionParent, 'pointer' | 'declarations'>,
   target: readonly PropertyDeclaration[],
   name: string,
   frame: GateFrame,
@@ -35,12 +37,29 @@ export const readVirtualMemberDeclarations = (
     const fields = node.kind === 'virtual' ? node.fields : undefined;
     const index = fields?.indexOf(name) ?? -1;
     if (!fields || index < 0) continue;
-    const pointer = appendSegment(host, group);
+    const pointer = appendSegment(owner.pointer, group);
+    const groupFrame = { pointer, parent: frame.parent };
     const memberFrame = {
       pointer: frame.pointer,
-      parent: { pointer, parent: frame.parent },
+      parent: groupFrame,
     };
-    for (const declaration of declarations) {
+    const addressed = readChildControlDeclarations(
+      owner.declarations,
+      owner.pointer,
+      declarations,
+      group,
+      groupFrame,
+      'virtual',
+    );
+    const sources = declarations.flatMap((declaration) => [
+      { ...declaration, controlHost: pointer },
+      ...addressed.map((source) => ({
+        ...source,
+        controlHost: owner.pointer,
+        gates: [...declaration.gates, ...source.gates],
+      })),
+    ]);
+    for (const declaration of sources) {
       const { schema } = declaration;
       if (typeof schema !== 'object' || !isPlainObject(schema.controls))
         continue;
@@ -57,12 +76,12 @@ export const readVirtualMemberDeclarations = (
         ...childControlContribution(
           declaration,
           first,
-          pointer,
+          declaration.controlHost,
           declaration.schemaPath,
           member,
           { frame: memberFrame, edge: 'virtual-member' },
         ),
-        tupleElement: { index, length: fields.length },
+        tupleElement: { groupPointer: pointer, index, length: fields.length },
       });
     }
   }

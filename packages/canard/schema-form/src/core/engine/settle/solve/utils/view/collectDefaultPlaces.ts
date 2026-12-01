@@ -34,6 +34,7 @@ export const collectDefaultPlaces = (
   const pending = [root];
   for (const field of pending) {
     pending.push(...field.children);
+    if (field.template.kind === 'virtual') continue;
     const { slot, path, parentSlot } = field.source;
     const index = path.at(-1);
     const itemPosition =

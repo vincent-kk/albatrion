@@ -10,6 +10,8 @@ export interface GateFrame {
 
 /** A member's position in the tuple of a virtual group that declares its controls. */
 export interface TupleElement {
+  /** Group address at which an evaluation failure is reported. */
+  readonly groupPointer: string;
   /** Position of the member in the group's `fields`. */
   readonly index: number;
   /** Number of members, the length a group `derived` result must have. */
