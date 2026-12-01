@@ -84,12 +84,14 @@ Vectors compare lexicographically, a prefix first; equal vectors compare by sche
 1. the authored schema, options, effective form defaults (the automatic-write default included), pure providers, the mount’s pure per-declaration terminal verdicts and ordered resolver registrations;
 2. the form context, which may contain pure functions in plain acyclic data;
 3. the immutable load data and the alignment of array item slots with their originals;
-4. the instance tree: mount-local identities with node type, aligned positions, the next identity, source presence, object extras, array extent and ordered raw extras, and conditionally inactive sources with their owner and node type;
+4. the instance tree: mount-local identities with node type, aligned positions, the next identity, source presence, object extras, array extent and ordered raw extras, and conditionally inactive sources with their owner, node type and the strategy they last committed;
 5. the memory `M`: comparison keys `K`, default marks, Edited and Touched, and the previous decision of each attached `resetInteraction` predicate per lifetime;
 6. the last successful commit `x₀`: liveness, node types, accepted types, strategies, values, outputs, attachments, and the departure settings selected for each instance then live, including whether it had one;
 7. the diagnostic readings of the last complete sweep, when the first `Solve` failed.
 
 `S₀` and `M₀` are the incoming store and memory. No decision of a condition is part of `σ`, and no exception record is; the departure settings of `x₀` are the settings the last commit selected, not a remembered decision of the gate that removes the field. The operation also holds working memory that expires at its boundary: the previous solution `P`, the injection baseline `x_seen`, the set `L` of instances live in any completed solution of this operation, load protection, write provenance, per-declaration reaction counts and pending reports. Between calls, an operation is a function of `σ` and its input, and a change of the form context is an operation.
+
+The key membership or ordered extent of a terminal payload is part of its source in `S`, including when stored in split slots. `P` provides working readings inside an operation. For a continuously live field, compare its working strategy with `x₀`. On readmission of the same node type with a kept source, compare with the strategy stored with that source. The readmitted field receives a new lifetime under Field instances and sources. A never-held portion supplies input without a previous strategy.
 
 **Purity.** Declarations, resolvers, predicates and interpretation terminate and depend only on their supplied inputs. A declaration returns normally or throws.
 
@@ -124,7 +126,9 @@ out(p)  = read(p) composed as below, or ⊥ when p is not live
 
 The fixed scalar conversion table applies the number conversion to both `number` and `integer`. A narrowing leaves the stored source intact. A rejected container source reads as an absent source at that field. A live branch composes its live children's outputs and omits absent object properties. An empty composed object or list reads `{}` or `[]`. An accepted `null` or non-plain object reads as itself. A terminal publishes its accepted whole reading with ordinary field-level omission. A branch admitting no children because read(p) is an accepted scalar, null or non-plain object has that local value. By default `omitEmpty` omits empty strings and empty containers from the parent's output; a field's own effective `omitEmpty: false` keeps its empty value, and the root keeps its empty container. `omitTrailingEmpty` removes a suffix of `null` and empty entries. A surviving templated array position whose child output is absent publishes the placeholder of its kind: `null` for a leaf (an omitted empty string included), `{}` for an object and `[]` for an array; where no item candidate is selected, the first authored candidate's kind decides. Untemplated tuple extras contribute their ordered raw values. An explicitly supplied empty object keeps its source presence even when its output equals that of an absent source. `outputProjection.test.ts` and `inactiveItemPlaceholders.test.ts` check these outputs:
 
-A placeholder contributes output only; it supplies no value to an entering instance.
+On a same-type close, compose recursively from the children admitted in the host's working branch Solve, including in the revival Solve for a kept branch source. Carry each child's accepted local reading, including an empty string, before output omission. A nested terminal contributes its accepted whole reading. Preserve opaque extras and omit object properties without a reading. Fill every unread position in the branch's held array extent with its branch placeholder, preserving indices and extent without trimming the terminal payload. An effective whole replacement for the closing boundary supplies its own payload as written. Evaluate acceptance and whole-field omission on that source.
+
+A placeholder in ordinary branch output supplies no value to an entering instance.
 
 ```
 properties: { text: { type: 'string' } },        load { text: '' }  →  out = {}
@@ -293,6 +297,8 @@ A budget error selects a checkpoint. When the first `Solve` succeeded, the commi
 ### The commit
 
 The `inactiveValues` reading enumerates retained sources of surviving owners.
+
+Apply node-type replacement first. At the outermost same-type closure of the chosen commit checkpoint, install exactly the terminal payload's key membership or ordered extent. Retire every old descendant, including retained and unread sources and their inactive listings. Neither inactive restoration nor a departure resolver applies to this transfer.
 
 The commit stores `K`, marks and sources; marks and `K` of fields that are not live are forgotten. Then, in this order:
 
