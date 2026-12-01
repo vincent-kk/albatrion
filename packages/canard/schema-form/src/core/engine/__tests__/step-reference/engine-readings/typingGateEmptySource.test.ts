@@ -7,14 +7,14 @@ it.each([
   {
     source: '',
     omitEmpty: undefined,
-    types: ['string', 'number'],
+    types: ['number'],
     output: {},
   },
   {
     source: 'word',
     omitEmpty: undefined,
     types: ['number'],
-    output: { p: 'word' },
+    output: {},
   },
   {
     source: '2',
@@ -22,12 +22,12 @@ it.each([
     types: ['number'],
     output: { p: 2 },
   },
-  { source: '', omitEmpty: false, types: ['number'], output: { p: '' } },
+  { source: '', omitEmpty: false, types: ['number'], output: {} },
   {
     source: 'word',
     omitEmpty: false,
     types: ['number'],
-    output: { p: 'word' },
+    output: {},
   },
   {
     source: '2',

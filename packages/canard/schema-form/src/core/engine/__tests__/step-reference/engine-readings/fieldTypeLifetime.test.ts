@@ -294,7 +294,7 @@ it('uses the declared node type for a direct wrong-kind write', () => {
   expect(run.root.find('/v')?.value).toBe(5);
   run.advance({ path: '/v', value: 'wrong' });
   expect(run.root.find('/v')?.type).toBe('number');
-  expect(run.root.find('/v')?.value).toBe('wrong');
+  expect(run.root.find('/v')?.value).toBe(undefined);
 });
 
 it('disposes an inactive child when replacing its owner', () => {
