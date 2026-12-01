@@ -1,5 +1,7 @@
 import { expect } from 'vitest';
 
+import { hasOwnProperty } from '@winglet/common-utils/lib';
+
 import type { Reading, State } from '../../../__tests__/step-reference/types';
 import type { FieldReading } from '../../types/solvedState';
 
@@ -24,7 +26,7 @@ export function compareSelectedSettings(
   ).toEqual([reading.omitEmpty ?? true, reading.omitTrailingEmpty ?? false]);
   if (state.committed.get(path) !== reading) return;
   const schema = state.committedCallbacks?.schemas.get(path)?.jsonSchema;
-  if (typeof schema === 'object' && Object.hasOwn(schema, 'default'))
+  if (typeof schema === 'object' && hasOwnProperty(schema, 'default'))
     expect(field.settings?.default?.value, path + ' selected default').toEqual(
       schema.default,
     );
