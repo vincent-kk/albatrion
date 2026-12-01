@@ -99,7 +99,9 @@ it.each(histories)(
           .filter(([, reading]) => reading.isLive)
           .map(([path]) => path),
       );
-      expect.soft(live, `live paths after operation ${index}`).toEqual(expected);
+      expect
+        .soft(live, `live paths after operation ${index}`)
+        .toEqual(expected);
       expect
         .soft(analysis.nodes.length, `template count after operation ${index}`)
         .toBe(mountedTemplates);

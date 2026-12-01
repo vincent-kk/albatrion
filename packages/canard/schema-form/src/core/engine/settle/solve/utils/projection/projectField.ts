@@ -25,6 +25,7 @@ import { readRecursiveDemand } from './readRecursiveDemand';
 import { readVirtualTuples } from './readVirtualTuples';
 import { solvePositionField } from './solvePositionField';
 import { bindProjectedSchema } from './utils/bindProjectedSchema';
+import { hasInstalledChildren } from './utils/hasInstalledChildren';
 
 /**
  * Read a field and assemble its children without modifying any store slot.
@@ -136,21 +137,30 @@ export const projectField = (
   // A property shape repeats when its referring holder repeats, as the model compiles a reference per holder.
   const shapeKey = entry?.declarations[0]?.schemaPath ?? template.schemaPath;
   const isRecursive = parent?.ancestors.has(shapeKey) === true;
-  const wasLive =
-    source.instance !== undefined &&
-    state.input.previouslyLiveInstances.has(source.instance);
   const isDeferred =
     isRecursive &&
-    !wasLive &&
     !hasSuppliedShape &&
     !state.recursivePositions.has(source.slot) &&
     !wasSupplied(state.input.provenance, path);
+  const demand =
+    isDeferred && isLive && (isObjectBranch || isArrayBranch)
+      ? readRecursiveDemand(source, selected, origin)
+      : undefined;
+  const canReuseChildren =
+    demand !== undefined &&
+    hasInstalledChildren(
+      state.input,
+      template,
+      source,
+      isObjectBranch ? 'object' : 'array',
+      boundLength,
+    );
   const ancestors = new Set(parent?.ancestors).add(shapeKey);
   const rank = parent?.rank ?? EMPTY_ARRAY;
   const discoverChildren =
     template.strategy === 'branch' &&
     template.kind !== 'virtual' &&
-    !isDeferred &&
+    (!isDeferred || canReuseChildren) &&
     (state.input.suppliedDepthLimit === undefined ||
       path.length < state.input.suppliedDepthLimit);
   if (discoverChildren) template.materializeChildren?.();
@@ -258,10 +268,7 @@ export const projectField = (
     template,
     origin,
     fold: prepared.bindsFold === false ? undefined : parent?.fold,
-    recursion:
-      isLive && isDeferred && (isObjectBranch || isArrayBranch)
-        ? readRecursiveDemand(source, selected, origin)
-        : undefined,
+    recursion: canReuseChildren ? undefined : demand,
     array:
       isLive && isArrayBranch
         ? { boundLength, requestedLength, origin }
