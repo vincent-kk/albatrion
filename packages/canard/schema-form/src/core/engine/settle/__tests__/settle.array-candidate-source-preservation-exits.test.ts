@@ -11,12 +11,15 @@ import {
 import { createCandidateSourceRecord } from './fixtures/createCandidateSourceRecord';
 import { getDispatchNode } from './fixtures/getDispatchNode';
 import { readRetainedSlotSource } from './fixtures/readRetainedSlotSource';
+import { runOnStepReference } from './fixtures/runOnStepReference';
 
 it.each(['destination', 'nested', 'direct-control'] as const)(
-  'preserves candidate sources when the %s array exits during its move settlement',
+  'discards the prior kind when the %s array exits during its move settlement',
   (scene) => {
     const gate =
-      scene === 'nested' ? '../../../list/length < 2' : '../../list/length < 2';
+      scene === 'nested'
+        ? '(../../../list)?.length < 2'
+        : '(../../list)?.length < 2';
     const path = scene === 'nested' ? '../../../../kind' : '../../../kind';
     const array: BlueprintSchema =
       scene === 'direct-control'
@@ -49,39 +52,48 @@ it.each(['destination', 'nested', 'direct-control'] as const)(
         : scene === 'nested'
           ? { values: [{ v: 'live' }] }
           : [{ v: 'live' }];
-    const { root, runtime } = createDispatchTree({
+    const schema: BlueprintSchema = {
       type: 'object',
       properties: {
         kind: { type: 'string' },
         list: { type: 'array', prefixItems: [item, item] },
       },
-    });
-    dispatchMount(root, { kind: 'string', list: [initial] });
-    dispatchSetValue(getDispatchNode(root, 'kind'), 'number');
-    dispatchSetValue(getDispatchNode(root, 'kind'), 'string');
-    runtime.disableAutomaticWrites = true;
-    const list = getDispatchNode(root, 'list');
-    dispatchInsert(list, 0, scene === 'nested' ? {} : []);
-    const suffix =
-      scene === 'direct-control'
-        ? '/0'
-        : scene === 'nested'
-          ? '/values/0/v'
-          : '/0/v';
-    const pathAtExit = '/list/1' + suffix;
-    expect(readRetainedSlotSource(root, pathAtExit, 'number')).toBe(37);
-    expect(readRetainedSlotSource(root, pathAtExit, 'string')).toBe('live');
+    };
+    runOnStepReference(schema, () => {
+      const { root } = createDispatchTree(schema);
+      dispatchMount(root, { kind: 'string', list: [initial] });
+      const expected =
+        scene === 'direct-control'
+          ? [37]
+          : scene === 'nested'
+            ? { values: [{ v: 37 }] }
+            : [{ v: 37 }];
+      const kind = getDispatchNode(root, 'kind');
+      const list = getDispatchNode(root, 'list');
+      dispatchSetValue(kind, 'number');
+      expect(list.__outputValue__).toEqual([expected]);
+      dispatchSetValue(kind, 'string');
+      dispatchInsert(list, 0, scene === 'nested' ? {} : []);
+      const suffix =
+        scene === 'direct-control'
+          ? '/0'
+          : scene === 'nested'
+            ? '/values/0/v'
+            : '/0/v';
+      const pathAtExit = '/list/1' + suffix;
+      expect(
+        readRetainedSlotSource(root, pathAtExit, 'number'),
+      ).toBeUndefined();
+      expect(readRetainedSlotSource(root, pathAtExit, 'string')).toBe(
+        scene === 'direct-control' ? null : undefined,
+      );
 
-    dispatchRemove(list, 0);
-    dispatchSetValue(getDispatchNode(root, 'kind'), 'number');
-    const expected =
-      scene === 'direct-control'
-        ? [37]
-        : scene === 'nested'
-          ? { values: [{ v: 37 }] }
-          : [{ v: 37 }];
-    expect(list.__outputValue__).toEqual([expected]);
-    dispatchSetValue(getDispatchNode(root, 'kind'), 'string');
-    expect(list.__outputValue__).toEqual([initial]);
+      dispatchRemove(list, 0);
+      dispatchSetValue(kind, 'number');
+      expect(list.__outputValue__).toEqual([expected]);
+      dispatchSetValue(kind, 'string');
+      const names = suffix.slice(1).split('/');
+      expect(getDispatchNode(list, '0', ...names).__value__).toBeUndefined();
+    });
   },
 );

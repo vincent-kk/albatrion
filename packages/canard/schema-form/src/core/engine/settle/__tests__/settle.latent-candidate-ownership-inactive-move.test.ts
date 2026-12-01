@@ -2,7 +2,6 @@ import { expect, it } from 'vitest';
 
 import { createDispatchTree } from '../../__tests__/fixtures/createDispatchTree';
 import type { BlueprintSchema } from '../../blueprint';
-import { PathKeyedMap } from '../../utils/pathIndex/PathKeyedMap';
 import {
   dispatchInsert,
   dispatchMount,
@@ -10,20 +9,21 @@ import {
   dispatchRemove,
   dispatchSetValue,
 } from '../../write';
+import { compareOwnedSources } from './fixtures/compareOwnedSources';
 import { getDispatchNode } from './fixtures/getDispatchNode';
-import { readRetainedSlotEntry } from './fixtures/readRetainedSlotSource';
 import { readRetainedSlotSource } from './fixtures/readRetainedSlotSource';
+import { runOnStepReference } from './fixtures/runOnStepReference';
 
 it.each(['insert', 'remove'] as const)(
-  'V2 %s preserves all candidate stores when destination slots become inactive',
+  '%s moves the last committed source into an inactive tuple tail position',
   (operation) => {
     const item: BlueprintSchema = {
       type: 'object',
       controls: {
         active:
           operation === 'remove'
-            ? '../../list/length > 2'
-            : '../../list/length < 4',
+            ? '(../../list)?.length > 3'
+            : '(../../list)?.length < 5',
       },
       allOf: [
         {
@@ -36,64 +36,58 @@ it.each(['insert', 'remove'] as const)(
         },
       ],
     };
-    const { root, runtime } = createDispatchTree({
+    const schema: BlueprintSchema = {
       type: 'object',
       properties: {
         kind: { type: 'string' },
-        list: { type: 'array', prefixItems: [item, item, item, item] },
+        list: { type: 'array', prefixItems: [{ type: 'null' }], items: item },
       },
-    });
-    const values = ['first', 'second', 'third'];
-    dispatchMount(root, {
-      kind: 'string',
-      list: [{ v: 'first' }, { v: 'second' }, { v: 'third' }],
-    });
-    dispatchSetValue(getDispatchNode(root, 'kind'), 'number');
-    dispatchSetValue(getDispatchNode(root, 'kind'), 'none');
-    const declarations = (runtime.committedDeclarationIds ??= new PathKeyedMap(
-      'pair',
-    ));
-    const metadata = values.map((_, index) => ({
-      string: readRetainedSlotEntry(root, `/list/${index}/v`, 'string'),
-      number: readRetainedSlotEntry(root, `/list/${index}/v`, 'number'),
-    }));
-    for (let index = 0; index < values.length; index++) {
-      const path = `/list/${index}/v`;
-      declarations.set(JSON.stringify([path, 'string']), [101 + index]);
-      runtime.misfitPaths.add(`/list/${index}/probe`);
-    }
-    runtime.disableAutomaticWrites = true;
-    const list = getDispatchNode(root, 'list');
-    if (operation === 'insert') dispatchInsert(list, 0, {});
-    else dispatchRemove(list, 0);
-    for (
-      let source = operation === 'insert' ? 0 : 1;
-      source < values.length;
-      source++
-    ) {
-      const destination = operation === 'insert' ? source + 1 : source - 1;
-      const path = `/list/${destination}/v`;
-      const stringKey = JSON.stringify([path, 'string']);
-      expect(list.__childrenByName__?.['' + destination]).toBeUndefined();
-      expect(readRetainedSlotSource(root, path, 'string')).toBe(values[source]);
-      expect(readRetainedSlotSource(root, path, 'number')).toBe(37);
-      const stringMetadata = metadata[source].string;
-      const numberMetadata = metadata[source].number;
-      if (!stringMetadata || !numberMetadata)
-        throw new Error('Expected both source candidate classifications');
-      expect(declarations.get(stringKey)).toEqual([101 + source]);
-      expect(runtime.misfitPaths.has(`/list/${destination}/probe`)).toBe(true);
-    }
-    if (operation === 'insert') dispatchRemove(list, 0);
-    else dispatchPush(list, {});
-    dispatchSetValue(getDispatchNode(root, 'kind'), 'string');
-    const retained = operation === 'insert' ? values : values.slice(1);
-    for (let index = 0; index < retained.length; index++)
-      expect(getDispatchNode(list, '' + index, 'v').source).toBe(
-        retained[index],
+    };
+    runOnStepReference(schema, () => {
+      const { root, runtime } = createDispatchTree(schema);
+      dispatchMount(root, {
+        kind: 'string',
+        list: [null, { v: 'first' }, { v: 'second' }, { v: 'third' }],
+      });
+      const list = getDispatchNode(root, 'list');
+      const kind = getDispatchNode(root, 'kind');
+      const sourceAt = (index: number) =>
+        getDispatchNode(list, String(index), 'v');
+      expect([1, 2, 3].map((index) => sourceAt(index).source)).toEqual([
+        'first',
+        'second',
+        'third',
+      ]);
+      dispatchSetValue(kind, 'number');
+      expect([1, 2, 3].map((index) => sourceAt(index).source)).toEqual([
+        37, 37, 37,
+      ]);
+      dispatchSetValue(kind, 'none');
+      if (operation === 'insert') dispatchInsert(list, 1, {});
+      else dispatchRemove(list, 1);
+      const destinations = operation === 'insert' ? [2, 3, 4] : [1, 2];
+      for (const index of destinations) {
+        const path = `/list/${index}/v`;
+        expect(
+          list.__childrenByName__?.[String(index)]?.__path__,
+        ).toBeUndefined();
+        expect(readRetainedSlotSource(root, path, 'number')).toBe(37);
+        expect(readRetainedSlotSource(root, path, 'string')).toBeUndefined();
+      }
+      const state = runtime.settlementState?.state;
+      if (!state) throw new Error('Expected a mounted settlement');
+      compareOwnedSources(state);
+      if (operation === 'insert') dispatchRemove(list, 1);
+      else dispatchPush(list, {});
+      const restored = operation === 'insert' ? [1, 2, 3] : [1, 2];
+      dispatchSetValue(kind, 'string');
+      expect(restored.map((index) => sourceAt(index).source)).toEqual(
+        restored.map(() => undefined),
       );
-    dispatchSetValue(getDispatchNode(root, 'kind'), 'number');
-    for (let index = 0; index < retained.length; index++)
-      expect(getDispatchNode(list, '' + index, 'v').source).toBe(37);
+      dispatchSetValue(kind, 'number');
+      expect(restored.map((index) => sourceAt(index).source)).toEqual(
+        restored.map(() => 37),
+      );
+    });
   },
 );
