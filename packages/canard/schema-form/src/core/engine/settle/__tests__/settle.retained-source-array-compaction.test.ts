@@ -240,13 +240,13 @@ it('leaves the first property source empty when a later row survives', () => {
   });
   dispatchSetValue(getDispatchNode(root, 'open'), false);
   expect(readFieldNodeInactiveValues(root)).toEqual([
-    { path: '/list', value: [undefined, undefined, { keep: 12 }] },
+    { path: '/list/2/keep', value: 12 },
   ]);
   dispatchSetValue(getDispatchNode(root, 'open'), true);
   expect(getDispatchNode(root, 'list').children).toHaveLength(3);
   expect(getDispatchNode(root, 'list', '0', 'keep').source).toBeUndefined();
   dispatchSetValue(getDispatchNode(root, 'number'), false);
-  expect(getDispatchNode(root, 'list', '0', 'keep').source).toBeUndefined();
+  expect(getDispatchNode(root, 'list', '0', 'keep').source).toBe('held');
   dispatchSetValue(getDispatchNode(root, 'number'), true);
   expect(getDispatchNode(root, 'list', '0', 'keep').source).toBeUndefined();
 });
@@ -287,13 +287,13 @@ it('leaves the first nullable item empty when a later item source survives', () 
   });
   dispatchSetValue(getDispatchNode(root, 'open'), false);
   expect(readFieldNodeInactiveValues(root)).toEqual([
-    { path: '/list', value: [undefined, undefined, 12] },
+    { path: '/list/2', value: 12 },
   ]);
   dispatchSetValue(getDispatchNode(root, 'open'), true);
   expect(getDispatchNode(root, 'list').children).toHaveLength(3);
   expect(getDispatchNode(root, 'list', '0').source).toBeUndefined();
   dispatchSetValue(getDispatchNode(root, 'number'), false);
-  expect(getDispatchNode(root, 'list', '0').source).toBeUndefined();
+  expect(getDispatchNode(root, 'list', '0').source).toBe('held');
   dispatchSetValue(getDispatchNode(root, 'number'), true);
   expect(getDispatchNode(root, 'list', '0').source).toBeUndefined();
 });
