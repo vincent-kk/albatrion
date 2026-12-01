@@ -260,8 +260,8 @@ describe('92C-03 첫 평가와 게이트 뒤집힘의 라운드', () => {
       status: 'degraded',
       cause: 'budget',
       exceededBudget: 'default',
-      iterations: 3,
     });
+    expect(root.runtime.diagnostics).not.toHaveProperty('iterations');
   });
 
   it('게이트 없는 배열 D의 아이템 자손은 전이 1회에 채운다', () => {
