@@ -18,8 +18,8 @@ export function readPaths(root: FieldNode) {
   >();
   for (const node of collectFieldNodes(root)) {
     if (!node.isActive) continue;
-    const schemaType =
-      typeof node.jsonSchema === 'object' ? node.jsonSchema.type : undefined;
+    const schema = node.jsonSchema;
+    const schemaType = typeof schema === 'object' ? schema.type : undefined;
     const type =
       schemaType ?? (node.type === 'virtual' ? 'array' : node.schemaType);
     const types: readonly unknown[] = isArray(type)
@@ -31,7 +31,11 @@ export function readPaths(root: FieldNode) {
       node,
       children: node.children?.map(({ path }) => path) ?? [],
       types:
-        node.isNullable && !types.includes('null') ? [...types, 'null'] : types,
+        typeof schema === 'object' &&
+        schema.nullable === true &&
+        !types.includes('null')
+          ? [...types, 'null']
+          : types,
       output: clone(node.outputValue),
       value: clone(node.value),
     });
