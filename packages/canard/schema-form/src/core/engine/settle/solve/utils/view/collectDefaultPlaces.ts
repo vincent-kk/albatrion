@@ -11,6 +11,10 @@ import type {
 } from '../../../types/sourceState';
 import { fillProtectedValue } from '../../../utils/loadProtection/fillProtectedValue';
 import { isLoadScope } from '../../../utils/loadProtection/isLoadScope';
+import {
+  type InitialPortions,
+  readInitialPortions,
+} from '../../../utils/loadProtection/readInitialPortions';
 import { readProtectedValue } from '../../../utils/loadProtection/readProtectedValue';
 import { isModelValue } from '../../../utils/readings/isModelValue';
 import { readOutput } from '../../../utils/readings/readOutput';
@@ -41,13 +45,21 @@ export const collectDefaultPlaces = (
   const potential = new Map<string, LatentDefaultPlace>();
   const heldLoadFormulaSlots = new Set<string>();
   const seen = new Set<string>();
-  const pending = [root];
-  for (const field of pending) {
-    pending.push(...field.children);
-    if (field.template.kind === 'virtual') continue;
+  const pending: { field: ProjectedField; carried?: InitialPortions }[] = [
+    { field: root },
+  ];
+  for (const { field, carried } of pending) {
     const { slot, path } = field.source;
+    const isVirtual = field.template.kind === 'virtual';
+    const isLoading = !isVirtual && load !== undefined && isLoadScope(load, path);
+    const initial = isLoading
+      ? readInitialPortions(load, path, readTypes, carried)
+      : undefined;
+    for (const child of field.children)
+      pending.push({ field: child, carried: isVirtual ? carried : initial });
+    if (isVirtual) continue;
     if (
-      isLoadScope(load, path) &&
+      isLoading &&
       (field.defaultChoice?.rule.value !== undefined ||
         (field.derivedChoice?.value !== undefined &&
           readProtectedValue(load, path, readTypes) !== undefined))
@@ -69,7 +81,6 @@ export const collectDefaultPlaces = (
     const { rule: choice, target: candidate } = field.defaultChoice;
     if (choice.value === undefined || !isModelValue(choice.value)) continue;
     const schemaPath = choice.schemaPath;
-    const isLoading = load !== undefined && isLoadScope(load, path);
     const fill = isLoading
       ? fillProtectedValue(
           load,
@@ -80,6 +91,7 @@ export const collectDefaultPlaces = (
           {
             readCurrent: () => readProjectedRawSource(field),
           },
+          initial,
         )
       : { value: choice.value };
     const published = readOutput(root.output, field.pointer);

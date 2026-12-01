@@ -101,7 +101,7 @@ it('bounds load default work on a flat form to quadratic growth', () => {
     const properties = Object.fromEntries(
       Array.from({ length: count }, (_, index) => [
         `v${index}`,
-        { type: 'number', default: 1 },
+        { type: 'number', default: 1 } as const,
       ]),
     );
     return measureLoad({ type: 'object', properties }, {}, count);

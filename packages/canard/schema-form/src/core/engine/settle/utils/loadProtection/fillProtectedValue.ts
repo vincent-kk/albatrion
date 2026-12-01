@@ -25,6 +25,7 @@ interface DefaultFill {
  * @param template - Layout supplying declared properties and fixed positions
  * @param readTypes - Selected kinds in the current solution
  * @param defaultFill - Present when only the default's new entries are supplied
+ * @param initial - Both raw channels already read at this address in the same solution
  * @returns Permitted installation and, for a default, its own contribution
  */
 export const fillProtectedValue = (
@@ -34,6 +35,7 @@ export const fillProtectedValue = (
   template: BlueprintNode | undefined,
   readTypes: ReadProtectionTypes,
   defaultFill?: DefaultFill,
+  initial?: { readonly input: ModelValue; readonly fallback: ModelValue },
 ): {
   readonly value: ModelValue;
   readonly supplied?: ModelValue;
@@ -42,8 +44,12 @@ export const fillProtectedValue = (
   const accepts = (path: FieldPath, value: ModelValue) =>
     acceptsInitialValue(readTypes, path, value);
   const extent = (path: FieldPath) => readProtectedValue(load, path, readTypes);
-  const input = readInitialPortion(load, path, readTypes, 'input');
-  const fallback = readInitialPortion(load, path, readTypes, 'default');
+  const input = initial
+    ? initial.input
+    : readInitialPortion(load, path, readTypes, 'input');
+  const fallback = initial
+    ? initial.fallback
+    : readInitialPortion(load, path, readTypes, 'default');
   const held = mergeLoadValues(input, fallback, path, template, { accepts });
   if (!defaultFill) {
     const value = mergeLoadValues(held, proposed, path, template, {
