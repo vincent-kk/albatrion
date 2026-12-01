@@ -412,8 +412,8 @@ A change to a definition in the right column means the theorem on the left is to
 | T4 | Objects: templates, field instances, membership edits; Derivation: order of evaluation and loops; Reactions: defaults, `injectTo`, how a write is judged, the budget with lineage; Settlement: the loop, the budget error; T11; Derivation: selection and facets |
 | T5 | Objects: field instances, membership edits, whole state; Derivation: a declaration that throws; Settlement: the budget error, the commit, interaction, resets |
 | T6 | Derivation: selection and facets, output, the read rule, order of evaluation and loops; T1 |
-| T7a | Objects: values, field instances and sources; Derivation: output; Reactions: how a write is judged; Settlement: the commit, a load; `acceptanceFills.test.ts`; `generatedRejectedSources.test.ts` |
-| T7b, T9′ | T7a; Derivation (all); Reactions: defaults, `injectTo`; Settlement: a load; `acceptanceFills.test.ts`; `generatedRejectedSources.test.ts` |
+| T7a | Objects: values, field instances and sources; Derivation: output; Reactions: how a write is judged; Settlement: the commit, a load |
+| T7b, T9′ | T7a; Derivation (all); Reactions: defaults, `injectTo`; Settlement: a load |
 | T8 | Derivation: selection and facets, virtual groups; Reactions: defaults, how a write is judged; Settlement: the budget error, the commit, a load, resets |
 | T9 | Objects: declaration order, field instances; Derivation: selection and facets, virtual groups, output, loops, a declaration that throws; Reactions: defaults, `injectTo` (handler context), merge, the budget with lineage; Settlement: the commit |
 | T10 | Derivation: selection and facets, virtual groups; Reactions: defaults; Settlement: the commit, a load |
