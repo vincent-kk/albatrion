@@ -44,9 +44,9 @@ export function publishInactiveRecords<Self extends FieldNodeRecord<Self>>(
   for (const source of state.sources.values()) {
     if (source.parentSlot === undefined || live.has(source.slot)) continue;
     const host = findInactiveSourceOwner(
-      state.blueprint,
       state.sources,
       live,
+      occupied,
       source,
     );
     if (!host) continue;
