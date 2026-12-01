@@ -55,7 +55,11 @@ export const expectReferenceState = (
   expect(projection.output, label + ' published output').toEqual(
     solution.projection.readings.get('')?.output,
   );
-  const expected = observeReferenceFields(after, solution.projection, state.memory);
+  const expected = observeReferenceFields(
+    after,
+    solution.projection,
+    input.memory,
+  );
   expect(projection.fields.size, label + ' live lifetime count').toBe(
     Object.keys(expected).length,
   );
