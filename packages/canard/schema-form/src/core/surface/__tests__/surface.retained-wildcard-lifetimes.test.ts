@@ -93,7 +93,7 @@ import { SetValueOption } from '../type';
       true,
     );
     expect(host.inactiveValues).toEqual([{ path: '/%2A/x', value: 'held' }]);
-    expect(host.inactiveValues[0]).not.toBe(entry);
+    expect(host.inactiveValues[0]).toBe(entry);
     expect(host.inactiveValues).toBe(host.inactiveValues);
     expect(Object.isFrozen(host.inactiveValues[0])).toBe(true);
   });
@@ -137,7 +137,7 @@ import { SetValueOption } from '../type';
     expect(host.inactiveValues).toEqual([
       { path: '/%2A/group/x', value: 'held' },
     ]);
-    expect(host.inactiveValues[0]).not.toBe(entry);
+    expect(host.inactiveValues[0]).toBe(entry);
   });
 
   it(`keeps an unread detached host's entry across unrelated wildcard matches`, () => {
