@@ -38,10 +38,7 @@ export function readDefaultPlace(
           keptSource(slot, true, selectedContainer(reading.types)),
         )
     : value;
-  const isEffective =
-    proposal !== undefined &&
-    !same(reading.output, proposal) &&
-    !same(keptSource(slot, true), proposal);
+  const isEffective = proposal !== undefined && !same(reading.output, proposal);
   return {
     rule: {
       instance: slot.instance,
