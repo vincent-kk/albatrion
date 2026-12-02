@@ -1,0 +1,233 @@
+import { mountFieldNode } from '@/schema-form/core/surface';
+import type { FieldNode } from '@/schema-form/core/surface';
+import { isJSONSchemaError } from '@/schema-form/errors';
+
+import { applyAction } from '../../../../differential-probe/engine/applyAction';
+import { createEngine } from '../../../../differential-probe/engine/createEngine';
+import { readPaths } from '../../../../differential-probe/engine/readPaths';
+import { spySettlement } from '../../../../differential-probe/engine/spySettlement';
+import { compareHandlerCounts } from './compareHandlerCounts';
+import { compareStrategyObservations } from './compareStrategyObservations';
+import { isStrategyBatch } from './isStrategyBatch';
+import { readEngineStrategy } from './readEngineStrategy';
+import { readStrategyDelivery } from './readStrategyDelivery';
+import { readStrategyWarnings } from './readStrategyWarnings';
+import { replayReferenceStrategy } from './replayReferenceStrategy';
+import type { StrategyDifference, StrategyHistory } from './types';
+
+/**
+ * Compare production with the complete reference history and collect exact differences.
+ * @param form - Shared authored input, with the expected boundary count pinned.
+ * @returns Differences and the number of reference and engine boundaries actually observed.
+ */
+export function compareStrategyHistory(form: StrategyHistory) {
+  const reference = replayReferenceStrategy(form);
+  const referenceCount = reference.reduce(
+    (count, { steps, operation }) =>
+      count + steps.length + Number(isStrategyBatch(operation)),
+    0,
+  );
+  let engine: ReturnType<typeof createEngine>;
+  try {
+    engine = createEngine(form);
+  } catch (error) {
+    if (!isJSONSchemaError(error)) throw error;
+    return {
+      referenceCount,
+      comparedCount: 1,
+      differences: compareStrategyObservations(
+        form.name,
+        'construction',
+        new Map([
+          [
+            String(error.details.schemaPath ?? '#'),
+            {
+              construction: {
+                code: error.code,
+                message: error.message,
+                details: error.details,
+              },
+            },
+          ],
+        ]),
+        new Map([
+          [
+            String(error.details.schemaPath ?? '#'),
+            { construction: 'mounted' },
+          ],
+        ]),
+      ),
+    };
+  }
+  const differences: StrategyDifference[] = [];
+  const spies = spySettlement();
+  let comparedCount = 0;
+  let identities = new Map<FieldNode, string>();
+  let interactionEpochs = new Map<FieldNode, number>();
+  try {
+    for (const [
+      index,
+      { operation, entry, steps, final, delivered },
+    ] of reference.entries()) {
+      const before = index === 0 ? new Map() : readPaths(engine.root);
+      const entryIdentities = identities;
+      const entryEpochs = interactionEpochs;
+      engine.deliveries.length =
+        engine.reports.length =
+        engine.changes.length =
+          0;
+      engine.watch(engine.root);
+      for (const { node } of before.values()) engine.watch(node);
+      const isBatch = isStrategyBatch(operation);
+      const label =
+        index +
+        ' ' +
+        ('kind' in operation ? operation.kind : 'write') +
+        ('path' in operation ? ' ' + operation.path : '');
+      let error: unknown;
+      if (isBatch) {
+        engine.root.batch(() => {
+          for (const [prefix, action] of operation.writes.entries()) {
+            spies.begin();
+            applyAction(engine.root, action);
+            const actual = readEngineStrategy(
+              engine.root,
+              identities,
+              interactionEpochs,
+              form.metadataPaths,
+            );
+            identities = actual.identities;
+            interactionEpochs = actual.interactionEpochs;
+            const expected = steps[prefix];
+            const member =
+              label +
+              ' member ' +
+              (prefix + 1) +
+              ('kind' in action ? ' ' + action.kind : ' write') +
+              ('path' in action ? ' ' + action.path : '');
+            differences.push(
+              ...compareStrategyObservations(
+                form.name,
+                member,
+                actual.observations,
+                expected.observations,
+              ),
+              ...compareHandlerCounts(
+                form.name,
+                member,
+                spies.read().handlers,
+                expected.result,
+              ),
+              ...compareStrategyObservations(
+                form.name,
+                member,
+                new Map([
+                  [
+                    '',
+                    {
+                      deliveries: [
+                        engine.deliveries.length,
+                        engine.changes.length,
+                        engine.reports.length,
+                      ],
+                      callArguments: form.takeCalls?.() ?? [],
+                    },
+                  ],
+                ]),
+                new Map([
+                  [
+                    '',
+                    {
+                      deliveries: [0, 0, 0],
+                      callArguments: expected.callArguments,
+                    },
+                  ],
+                ]),
+              ),
+            );
+            comparedCount++;
+          }
+        });
+      } else {
+        spies.begin();
+        try {
+          if (index === 0)
+            mountFieldNode(engine.root, undefined, undefined, {
+              deferValidation: true,
+            });
+          else applyAction(engine.root, operation);
+        } catch (cause) {
+          error = cause;
+        }
+        differences.push(
+          ...compareHandlerCounts(
+            form.name,
+            label,
+            spies.read().handlers,
+            final,
+          ),
+        );
+        differences.push(
+          ...compareStrategyObservations(
+            form.name,
+            label,
+            new Map([['', { callArguments: form.takeCalls?.() ?? [] }]]),
+            new Map([['', { callArguments: steps[0].callArguments }]]),
+          ),
+        );
+      }
+      const after = readEngineStrategy(
+        engine.root,
+        isBatch ? entryIdentities : identities,
+        isBatch ? entryEpochs : interactionEpochs,
+        form.metadataPaths,
+      );
+      if (!isBatch) identities = after.identities;
+      for (const [path, { node }] of after.paths) identities.set(node, path);
+      interactionEpochs = after.interactionEpochs;
+      differences.push(
+        ...compareStrategyObservations(
+          form.name,
+          label,
+          after.observations,
+          delivered.observations,
+        ),
+      );
+      const delivery = readStrategyDelivery(
+        engine,
+        before,
+        after.paths,
+        entry,
+        final,
+        error,
+      );
+      const warnings = readStrategyWarnings(
+        engine.reports,
+        entry,
+        final,
+        operation,
+      ).engine;
+      differences.push(
+        ...compareStrategyObservations(
+          form.name,
+          label + ' delivery',
+          new Map([['', { ...delivery.engine, warnings }]]),
+          new Map([
+            [
+              '',
+              {
+                ...delivery.reference,
+                warnings: steps.flatMap((member) => member.warnings),
+              },
+            ],
+          ]),
+        ),
+      );
+      comparedCount++;
+    }
+  } finally {
+    spies.restore();
+    for (const unwatch of engine.listeners.values()) unwatch();
+  }
+  return { referenceCount, comparedCount, differences };
+}

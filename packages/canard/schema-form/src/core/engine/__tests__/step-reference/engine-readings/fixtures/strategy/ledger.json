@@ -1,0 +1,1678 @@
+{
+  "unit": [
+    {
+      "form": "close replace open in a batch",
+      "operation": "construction",
+      "path": "#/allOf/0/properties/p",
+      "channel": "construction",
+      "engine": "{ code: 'JSON_SCHEMA_ERROR.TERMINAL_STRATEGY_MISMATCH', details: { schemaPath: '#/allOf/0/properties/p', type: 'object' }, message: 'TERMINAL_STRATEGY_MISMATCH at #/allOf/0/properties/p; check the authored schema' }",
+      "reference": "'mounted'",
+      "suite": "operations",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "handler layer writes close and child, child first false",
+      "operation": "construction",
+      "path": "#/allOf/0/properties/p",
+      "channel": "construction",
+      "engine": "{ code: 'JSON_SCHEMA_ERROR.TERMINAL_STRATEGY_MISMATCH', details: { schemaPath: '#/allOf/0/properties/p', type: 'object' }, message: 'TERMINAL_STRATEGY_MISMATCH at #/allOf/0/properties/p; check the authored schema' }",
+      "reference": "'mounted'",
+      "suite": "operations",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "handler layer writes close and child, child first true",
+      "operation": "construction",
+      "path": "#/allOf/0/properties/p",
+      "channel": "construction",
+      "engine": "{ code: 'JSON_SCHEMA_ERROR.TERMINAL_STRATEGY_MISMATCH', details: { schemaPath: '#/allOf/0/properties/p', type: 'object' }, message: 'TERMINAL_STRATEGY_MISMATCH at #/allOf/0/properties/p; check the authored schema' }",
+      "reference": "'mounted'",
+      "suite": "operations",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "provisional close and reopen",
+      "operation": "construction",
+      "path": "#/allOf/0/properties/p",
+      "channel": "construction",
+      "engine": "{ code: 'JSON_SCHEMA_ERROR.TERMINAL_STRATEGY_MISMATCH', details: { schemaPath: '#/allOf/0/properties/p', type: 'object' }, message: 'TERMINAL_STRATEGY_MISMATCH at #/allOf/0/properties/p; check the authored schema' }",
+      "reference": "'mounted'",
+      "suite": "operations",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "opaque target and reset barrier",
+      "operation": "construction",
+      "path": "#/allOf/0/properties/p",
+      "channel": "construction",
+      "engine": "{ code: 'JSON_SCHEMA_ERROR.TERMINAL_STRATEGY_MISMATCH', details: { schemaPath: '#/allOf/0/properties/p', type: 'object' }, message: 'TERMINAL_STRATEGY_MISMATCH at #/allOf/0/properties/p; check the authored schema' }",
+      "reference": "'mounted'",
+      "suite": "operations",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "strategy on an aligned row",
+      "operation": "construction",
+      "path": "#/items/allOf/0/properties/p",
+      "channel": "construction",
+      "engine": "{ code: 'JSON_SCHEMA_ERROR.TERMINAL_STRATEGY_MISMATCH', details: { schemaPath: '#/items/allOf/0/properties/p', type: 'object' }, message: 'TERMINAL_STRATEGY_MISMATCH at #/items/allOf/0/properties/p; check the authored schema' }",
+      "reference": "'mounted'",
+      "suite": "operations",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "strategy on list item",
+      "operation": "construction",
+      "path": "#/properties/items/allOf/0/items",
+      "channel": "construction",
+      "engine": "{ code: 'JSON_SCHEMA_ERROR.TERMINAL_STRATEGY_MISMATCH', details: { schemaPath: '#/properties/items/allOf/0/items', type: 'object' }, message: 'TERMINAL_STRATEGY_MISMATCH at #/properties/items/allOf/0/items; check the authored schema' }",
+      "reference": "'mounted'",
+      "suite": "operations",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "opaque descendant feedback",
+      "operation": "construction",
+      "path": "#/allOf/0/properties/p",
+      "channel": "construction",
+      "engine": "{ code: 'JSON_SCHEMA_ERROR.TERMINAL_STRATEGY_MISMATCH', details: { schemaPath: '#/allOf/0/properties/p', type: 'object' }, message: 'TERMINAL_STRATEGY_MISMATCH at #/allOf/0/properties/p; check the authored schema' }",
+      "reference": "'mounted'",
+      "suite": "operations",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "opaque virtual tuple",
+      "operation": "construction",
+      "path": "#/allOf/0/properties/p",
+      "channel": "construction",
+      "engine": "{ code: 'JSON_SCHEMA_ERROR.TERMINAL_STRATEGY_MISMATCH', details: { schemaPath: '#/allOf/0/properties/p', type: 'object' }, message: 'TERMINAL_STRATEGY_MISMATCH at #/allOf/0/properties/p; check the authored schema' }",
+      "reference": "'mounted'",
+      "suite": "operations",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "terminal array verb alignment",
+      "operation": "construction",
+      "path": "#/allOf/0/properties/p",
+      "channel": "construction",
+      "engine": "{ code: 'JSON_SCHEMA_ERROR.TERMINAL_STRATEGY_MISMATCH', details: { schemaPath: '#/allOf/0/properties/p', type: 'array' }, message: 'TERMINAL_STRATEGY_MISMATCH at #/allOf/0/properties/p; check the authored schema' }",
+      "reference": "'mounted'",
+      "suite": "operations",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "close consumes hidden ownership",
+      "operation": "construction",
+      "path": "#/allOf/0/properties/p",
+      "channel": "construction",
+      "engine": "{ code: 'JSON_SCHEMA_ERROR.TERMINAL_STRATEGY_MISMATCH', details: { schemaPath: '#/allOf/0/properties/p', type: 'object' }, message: 'TERMINAL_STRATEGY_MISMATCH at #/allOf/0/properties/p; check the authored schema' }",
+      "reference": "'mounted'",
+      "suite": "transitions",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "whole replacement during close",
+      "operation": "construction",
+      "path": "#/allOf/0/properties/p",
+      "channel": "construction",
+      "engine": "{ code: 'JSON_SCHEMA_ERROR.TERMINAL_STRATEGY_MISMATCH', details: { schemaPath: '#/allOf/0/properties/p', type: 'object' }, message: 'TERMINAL_STRATEGY_MISMATCH at #/allOf/0/properties/p; check the authored schema' }",
+      "reference": "'mounted'",
+      "suite": "transitions",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "entry protection with default undefined",
+      "operation": "construction",
+      "path": "#/allOf/0/properties/p",
+      "channel": "construction",
+      "engine": "{ code: 'JSON_SCHEMA_ERROR.TERMINAL_STRATEGY_MISMATCH', details: { schemaPath: '#/allOf/0/properties/p', type: 'object' }, message: 'TERMINAL_STRATEGY_MISMATCH at #/allOf/0/properties/p; check the authored schema' }",
+      "reference": "'mounted'",
+      "suite": "transitions",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "entry protection with default 7",
+      "operation": "construction",
+      "path": "#/allOf/0/properties/p",
+      "channel": "construction",
+      "engine": "{ code: 'JSON_SCHEMA_ERROR.TERMINAL_STRATEGY_MISMATCH', details: { schemaPath: '#/allOf/0/properties/p', type: 'object' }, message: 'TERMINAL_STRATEGY_MISMATCH at #/allOf/0/properties/p; check the authored schema' }",
+      "reference": "'mounted'",
+      "suite": "transitions",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "opening host default with child undefined",
+      "operation": "construction",
+      "path": "#/allOf/0/properties/p",
+      "channel": "construction",
+      "engine": "{ code: 'JSON_SCHEMA_ERROR.TERMINAL_STRATEGY_MISMATCH', details: { schemaPath: '#/allOf/0/properties/p', type: 'object' }, message: 'TERMINAL_STRATEGY_MISMATCH at #/allOf/0/properties/p; check the authored schema' }",
+      "reference": "'mounted'",
+      "suite": "transitions",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "opening host default with child 7",
+      "operation": "construction",
+      "path": "#/allOf/0/properties/p",
+      "channel": "construction",
+      "engine": "{ code: 'JSON_SCHEMA_ERROR.TERMINAL_STRATEGY_MISMATCH', details: { schemaPath: '#/allOf/0/properties/p', type: 'object' }, message: 'TERMINAL_STRATEGY_MISMATCH at #/allOf/0/properties/p; check the authored schema' }",
+      "reference": "'mounted'",
+      "suite": "transitions",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "accepted atomic null",
+      "operation": "construction",
+      "path": "#/allOf/0/properties/p",
+      "channel": "construction",
+      "engine": "{ code: 'JSON_SCHEMA_ERROR.TERMINAL_STRATEGY_MISMATCH', details: { schemaPath: '#/allOf/0/properties/p', type: 'union' }, message: 'TERMINAL_STRATEGY_MISMATCH at #/allOf/0/properties/p; check the authored schema' }",
+      "reference": "'mounted'",
+      "suite": "transitions",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "accepted atomic Date",
+      "operation": "construction",
+      "path": "#/allOf/0/properties/p",
+      "channel": "construction",
+      "engine": "{ code: 'JSON_SCHEMA_ERROR.TERMINAL_STRATEGY_MISMATCH', details: { schemaPath: '#/allOf/0/properties/p', type: 'union' }, message: 'TERMINAL_STRATEGY_MISMATCH at #/allOf/0/properties/p; check the authored schema' }",
+      "reference": "'mounted'",
+      "suite": "transitions",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "accepted atomic word",
+      "operation": "construction",
+      "path": "#/allOf/0/properties/p",
+      "channel": "construction",
+      "engine": "{ code: 'JSON_SCHEMA_ERROR.TERMINAL_STRATEGY_MISMATCH', details: { schemaPath: '#/allOf/0/properties/p', type: 'union' }, message: 'TERMINAL_STRATEGY_MISMATCH at #/allOf/0/properties/p; check the authored schema' }",
+      "reference": "'mounted'",
+      "suite": "transitions",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "opening converted host",
+      "operation": "construction",
+      "path": "#/allOf/0/properties/p",
+      "channel": "construction",
+      "engine": "{ code: 'JSON_SCHEMA_ERROR.TERMINAL_STRATEGY_MISMATCH', details: { schemaPath: '#/allOf/0/properties/p', type: 'union' }, message: 'TERMINAL_STRATEGY_MISMATCH at #/allOf/0/properties/p; check the authored schema' }",
+      "reference": "'mounted'",
+      "suite": "transitions",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "rejected host closes then opens",
+      "operation": "construction",
+      "path": "#/allOf/0/properties/p",
+      "channel": "construction",
+      "engine": "{ code: 'JSON_SCHEMA_ERROR.TERMINAL_STRATEGY_MISMATCH', details: { schemaPath: '#/allOf/0/properties/p', type: 'object' }, message: 'TERMINAL_STRATEGY_MISMATCH at #/allOf/0/properties/p; check the authored schema' }",
+      "reference": "'mounted'",
+      "suite": "transitions",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "root closes over omitted text",
+      "operation": "construction",
+      "path": "#/allOf/0",
+      "channel": "construction",
+      "engine": "{ code: 'JSON_SCHEMA_ERROR.TERMINAL_STRATEGY_MISMATCH', details: { schemaPath: '#/allOf/0', type: 'object' }, message: 'TERMINAL_STRATEGY_MISMATCH at #/allOf/0; check the authored schema' }",
+      "reference": "'mounted'",
+      "suite": "transitions",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "list closes over omitted text",
+      "operation": "construction",
+      "path": "#/allOf/0/properties/p",
+      "channel": "construction",
+      "engine": "{ code: 'JSON_SCHEMA_ERROR.TERMINAL_STRATEGY_MISMATCH', details: { schemaPath: '#/allOf/0/properties/p', type: 'array' }, message: 'TERMINAL_STRATEGY_MISMATCH at #/allOf/0/properties/p; check the authored schema' }",
+      "reference": "'mounted'",
+      "suite": "transitions",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "terminal array placeholder nullable false",
+      "operation": "construction",
+      "path": "#/allOf/0/properties/p",
+      "channel": "construction",
+      "engine": "{ code: 'JSON_SCHEMA_ERROR.TERMINAL_STRATEGY_MISMATCH', details: { schemaPath: '#/allOf/0/properties/p', type: 'array' }, message: 'TERMINAL_STRATEGY_MISMATCH at #/allOf/0/properties/p; check the authored schema' }",
+      "reference": "'mounted'",
+      "suite": "transitions",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "terminal array placeholder nullable true",
+      "operation": "construction",
+      "path": "#/allOf/0/properties/p",
+      "channel": "construction",
+      "engine": "{ code: 'JSON_SCHEMA_ERROR.TERMINAL_STRATEGY_MISMATCH', details: { schemaPath: '#/allOf/0/properties/p', type: 'array' }, message: 'TERMINAL_STRATEGY_MISMATCH at #/allOf/0/properties/p; check the authored schema' }",
+      "reference": "'mounted'",
+      "suite": "transitions",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "closing tuple with an unread position",
+      "operation": "construction",
+      "path": "#/allOf/0/properties/p",
+      "channel": "construction",
+      "engine": "{ code: 'JSON_SCHEMA_ERROR.TERMINAL_STRATEGY_MISMATCH', details: { schemaPath: '#/allOf/0/properties/p', type: 'array' }, message: 'TERMINAL_STRATEGY_MISMATCH at #/allOf/0/properties/p; check the authored schema' }",
+      "reference": "'mounted'",
+      "suite": "transitions",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "revived host opens false",
+      "operation": "construction",
+      "path": "#/properties/q/allOf/0/properties/p",
+      "channel": "construction",
+      "engine": "{ code: 'JSON_SCHEMA_ERROR.TERMINAL_STRATEGY_MISMATCH', details: { schemaPath: '#/properties/q/allOf/0/properties/p', type: 'object' }, message: 'TERMINAL_STRATEGY_MISMATCH at #/properties/q/allOf/0/properties/p; check the authored schema' }",
+      "reference": "'mounted'",
+      "suite": "transitions",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "revived host opens true",
+      "operation": "construction",
+      "path": "#/properties/q/allOf/0/properties/p",
+      "channel": "construction",
+      "engine": "{ code: 'JSON_SCHEMA_ERROR.TERMINAL_STRATEGY_MISMATCH', details: { schemaPath: '#/properties/q/allOf/0/properties/p', type: 'object' }, message: 'TERMINAL_STRATEGY_MISMATCH at #/properties/q/allOf/0/properties/p; check the authored schema' }",
+      "reference": "'mounted'",
+      "suite": "transitions",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "opaque children acquire formula and handler on entry",
+      "operation": "construction",
+      "path": "#/allOf/0/properties/p",
+      "channel": "construction",
+      "engine": "{ code: 'JSON_SCHEMA_ERROR.TERMINAL_STRATEGY_MISMATCH', details: { schemaPath: '#/allOf/0/properties/p', type: 'object' }, message: 'TERMINAL_STRATEGY_MISMATCH at #/allOf/0/properties/p; check the authored schema' }",
+      "reference": "'mounted'",
+      "suite": "transitions",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "narrowing and reappearance default opportunity",
+      "operation": "construction",
+      "path": "#/allOf/0/properties/p",
+      "channel": "construction",
+      "engine": "{ code: 'JSON_SCHEMA_ERROR.TERMINAL_STRATEGY_MISMATCH', details: { schemaPath: '#/allOf/0/properties/p', type: 'object' }, message: 'TERMINAL_STRATEGY_MISMATCH at #/allOf/0/properties/p; check the authored schema' }",
+      "reference": "'mounted'",
+      "suite": "transitions",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "rejected whole payload supplied at closure",
+      "operation": "construction",
+      "path": "#/allOf/0/properties/p",
+      "channel": "construction",
+      "engine": "{ code: 'JSON_SCHEMA_ERROR.TERMINAL_STRATEGY_MISMATCH', details: { schemaPath: '#/allOf/0/properties/p', type: 'object' }, message: 'TERMINAL_STRATEGY_MISMATCH at #/allOf/0/properties/p; check the authored schema' }",
+      "reference": "'mounted'",
+      "suite": "transitions",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "opaque first load and initialized closure",
+      "operation": "construction",
+      "path": "#/allOf/0/properties/p",
+      "channel": "construction",
+      "engine": "{ code: 'JSON_SCHEMA_ERROR.TERMINAL_STRATEGY_MISMATCH', details: { schemaPath: '#/allOf/0/properties/p', type: 'object' }, message: 'TERMINAL_STRATEGY_MISMATCH at #/allOf/0/properties/p; check the authored schema' }",
+      "reference": "'mounted'",
+      "suite": "transitions",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "abstaining property",
+      "operation": "construction",
+      "path": "#/allOf/0/properties/p",
+      "channel": "construction",
+      "engine": "{ code: 'JSON_SCHEMA_ERROR.TERMINAL_STRATEGY_MISMATCH', details: { schemaPath: '#/allOf/0/properties/p', type: 'object' }, message: 'TERMINAL_STRATEGY_MISMATCH at #/allOf/0/properties/p; check the authored schema' }",
+      "reference": "'mounted'",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "discriminator object arms",
+      "operation": "construction",
+      "path": "#/oneOf/0/properties/p",
+      "channel": "construction",
+      "engine": "{ code: 'JSON_SCHEMA_ERROR.TERMINAL_STRATEGY_MISMATCH', details: { schemaPath: '#/oneOf/0/properties/p', type: 'object' }, message: 'TERMINAL_STRATEGY_MISMATCH at #/oneOf/0/properties/p; check the authored schema' }",
+      "reference": "'mounted'",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "independent anyOf contributions",
+      "operation": "construction",
+      "path": "#/anyOf/0/properties/p",
+      "channel": "construction",
+      "engine": "{ code: 'JSON_SCHEMA_ERROR.TERMINAL_STRATEGY_MISMATCH', details: { schemaPath: '#/anyOf/0/properties/p', type: 'object' }, message: 'TERMINAL_STRATEGY_MISMATCH at #/anyOf/0/properties/p; check the authored schema' }",
+      "reference": "'mounted'",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "independent allOf contributions",
+      "operation": "construction",
+      "path": "#/allOf/0/properties/p",
+      "channel": "construction",
+      "engine": "{ code: 'JSON_SCHEMA_ERROR.TERMINAL_STRATEGY_MISMATCH', details: { schemaPath: '#/allOf/0/properties/p', type: 'object' }, message: 'TERMINAL_STRATEGY_MISMATCH at #/allOf/0/properties/p; check the authored schema' }",
+      "reference": "'mounted'",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "field-local overlay",
+      "operation": "construction",
+      "path": "#/properties/p/allOf/0",
+      "channel": "construction",
+      "engine": "{ code: 'JSON_SCHEMA_ERROR.TERMINAL_STRATEGY_MISMATCH', details: { schemaPath: '#/properties/p/allOf/0', type: 'object' }, message: 'TERMINAL_STRATEGY_MISMATCH at #/properties/p/allOf/0; check the authored schema' }",
+      "reference": "'mounted'",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "overlapping root flags ending true",
+      "operation": "0 load",
+      "path": "",
+      "channel": "children",
+      "engine": "[]",
+      "reference": "[ '/x' ]",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "overlapping root flags ending true",
+      "operation": "0 load",
+      "path": "",
+      "channel": "output",
+      "engine": "{ x: '2' }",
+      "reference": "{ x: 2 }",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "overlapping root flags ending true",
+      "operation": "0 load",
+      "path": "",
+      "channel": "pathOutput",
+      "engine": "{ x: '2' }",
+      "reference": "{ x: 2 }",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "overlapping root flags ending true",
+      "operation": "0 load",
+      "path": "",
+      "channel": "source",
+      "engine": "{ x: '2' }",
+      "reference": "{}",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "overlapping root flags ending true",
+      "operation": "0 load",
+      "path": "",
+      "channel": "strategy",
+      "engine": "'terminal'",
+      "reference": "'branch'",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "overlapping root flags ending true",
+      "operation": "0 load",
+      "path": "",
+      "channel": "value",
+      "engine": "{ x: '2' }",
+      "reference": "{ x: 2 }",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "overlapping root flags ending true",
+      "operation": "0 load",
+      "path": "/x",
+      "channel": "attachments",
+      "engine": "Symbol(missing observation)",
+      "reference": "[]",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "overlapping root flags ending true",
+      "operation": "0 load",
+      "path": "/x",
+      "channel": "children",
+      "engine": "Symbol(missing observation)",
+      "reference": "[]",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "overlapping root flags ending true",
+      "operation": "0 load",
+      "path": "/x",
+      "channel": "hasTakenDefault",
+      "engine": "Symbol(missing observation)",
+      "reference": "false",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "overlapping root flags ending true",
+      "operation": "0 load",
+      "path": "/x",
+      "channel": "isLive",
+      "engine": "Symbol(missing observation)",
+      "reference": "true",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "overlapping root flags ending true",
+      "operation": "0 load",
+      "path": "/x",
+      "channel": "isMisfit",
+      "engine": "Symbol(missing observation)",
+      "reference": "false",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "overlapping root flags ending true",
+      "operation": "0 load",
+      "path": "/x",
+      "channel": "nodeType",
+      "engine": "Symbol(missing observation)",
+      "reference": "'number'",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "overlapping root flags ending true",
+      "operation": "0 load",
+      "path": "/x",
+      "channel": "output",
+      "engine": "Symbol(missing observation)",
+      "reference": "2",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "overlapping root flags ending true",
+      "operation": "0 load",
+      "path": "/x",
+      "channel": "pathOutput",
+      "engine": "Symbol(missing observation)",
+      "reference": "2",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "overlapping root flags ending true",
+      "operation": "0 load",
+      "path": "/x",
+      "channel": "previousPath",
+      "engine": "Symbol(missing observation)",
+      "reference": "undefined",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "overlapping root flags ending true",
+      "operation": "0 load",
+      "path": "/x",
+      "channel": "source",
+      "engine": "Symbol(missing observation)",
+      "reference": "'2'",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "overlapping root flags ending true",
+      "operation": "0 load",
+      "path": "/x",
+      "channel": "strategy",
+      "engine": "Symbol(missing observation)",
+      "reference": "'terminal'",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "overlapping root flags ending true",
+      "operation": "0 load",
+      "path": "/x",
+      "channel": "types",
+      "engine": "Symbol(missing observation)",
+      "reference": "[ 'number' ]",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "overlapping root flags ending true",
+      "operation": "0 load",
+      "path": "/x",
+      "channel": "value",
+      "engine": "Symbol(missing observation)",
+      "reference": "2",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "overlapping root flags ending true",
+      "operation": "0 load delivery",
+      "path": "",
+      "channel": "changes",
+      "engine": "[ { x: '2' } ]",
+      "reference": "[ { x: 2 } ]",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "overlapping root flags ending true",
+      "operation": "0 load delivery",
+      "path": "",
+      "channel": "warnings",
+      "engine": "[ { code: 'SCHEMA_FORM_WARNING.TERMINAL_SUBTREE_KEY_IGNORED_FOR_FORM', path: undefined } ]",
+      "reference": "[]",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "overlapping root flags ending true",
+      "operation": "1 write /x",
+      "path": "",
+      "channel": "children",
+      "engine": "[]",
+      "reference": "[ '/x' ]",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "overlapping root flags ending true",
+      "operation": "1 write /x",
+      "path": "",
+      "channel": "output",
+      "engine": "{ x: '2' }",
+      "reference": "{ x: 3 }",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "overlapping root flags ending true",
+      "operation": "1 write /x",
+      "path": "",
+      "channel": "pathOutput",
+      "engine": "{ x: '2' }",
+      "reference": "{ x: 3 }",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "overlapping root flags ending true",
+      "operation": "1 write /x",
+      "path": "",
+      "channel": "source",
+      "engine": "{ x: '2' }",
+      "reference": "{}",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "overlapping root flags ending true",
+      "operation": "1 write /x",
+      "path": "",
+      "channel": "strategy",
+      "engine": "'terminal'",
+      "reference": "'branch'",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "overlapping root flags ending true",
+      "operation": "1 write /x",
+      "path": "",
+      "channel": "value",
+      "engine": "{ x: '2' }",
+      "reference": "{ x: 3 }",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "overlapping root flags ending true",
+      "operation": "1 write /x",
+      "path": "/x",
+      "channel": "attachments",
+      "engine": "Symbol(missing observation)",
+      "reference": "[]",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "overlapping root flags ending true",
+      "operation": "1 write /x",
+      "path": "/x",
+      "channel": "children",
+      "engine": "Symbol(missing observation)",
+      "reference": "[]",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "overlapping root flags ending true",
+      "operation": "1 write /x",
+      "path": "/x",
+      "channel": "hasTakenDefault",
+      "engine": "Symbol(missing observation)",
+      "reference": "false",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "overlapping root flags ending true",
+      "operation": "1 write /x",
+      "path": "/x",
+      "channel": "isLive",
+      "engine": "Symbol(missing observation)",
+      "reference": "true",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "overlapping root flags ending true",
+      "operation": "1 write /x",
+      "path": "/x",
+      "channel": "isMisfit",
+      "engine": "Symbol(missing observation)",
+      "reference": "false",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "overlapping root flags ending true",
+      "operation": "1 write /x",
+      "path": "/x",
+      "channel": "nodeType",
+      "engine": "Symbol(missing observation)",
+      "reference": "'number'",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "overlapping root flags ending true",
+      "operation": "1 write /x",
+      "path": "/x",
+      "channel": "output",
+      "engine": "Symbol(missing observation)",
+      "reference": "3",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "overlapping root flags ending true",
+      "operation": "1 write /x",
+      "path": "/x",
+      "channel": "pathOutput",
+      "engine": "Symbol(missing observation)",
+      "reference": "3",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "overlapping root flags ending true",
+      "operation": "1 write /x",
+      "path": "/x",
+      "channel": "previousPath",
+      "engine": "Symbol(missing observation)",
+      "reference": "'/x'",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "overlapping root flags ending true",
+      "operation": "1 write /x",
+      "path": "/x",
+      "channel": "source",
+      "engine": "Symbol(missing observation)",
+      "reference": "3",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "overlapping root flags ending true",
+      "operation": "1 write /x",
+      "path": "/x",
+      "channel": "strategy",
+      "engine": "Symbol(missing observation)",
+      "reference": "'terminal'",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "overlapping root flags ending true",
+      "operation": "1 write /x",
+      "path": "/x",
+      "channel": "types",
+      "engine": "Symbol(missing observation)",
+      "reference": "[ 'number' ]",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "overlapping root flags ending true",
+      "operation": "1 write /x",
+      "path": "/x",
+      "channel": "value",
+      "engine": "Symbol(missing observation)",
+      "reference": "3",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "overlapping root flags ending true",
+      "operation": "1 write /x delivery",
+      "path": "",
+      "channel": "changes",
+      "engine": "[]",
+      "reference": "[ { x: 3 } ]",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "overlapping root flags ending true",
+      "operation": "1 write /x delivery",
+      "path": "",
+      "channel": "values",
+      "engine": "[]",
+      "reference": "[ '' ]",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "reference holder veto",
+      "operation": "0 load",
+      "path": "",
+      "channel": "output",
+      "engine": "{ p: { x: '2' } }",
+      "reference": "{ p: { x: 2 } }",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "reference holder veto",
+      "operation": "0 load",
+      "path": "",
+      "channel": "pathOutput",
+      "engine": "{ p: { x: '2' } }",
+      "reference": "{ p: { x: 2 } }",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "reference holder veto",
+      "operation": "0 load",
+      "path": "",
+      "channel": "value",
+      "engine": "{ p: { x: '2' } }",
+      "reference": "{ p: { x: 2 } }",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "reference holder veto",
+      "operation": "0 load",
+      "path": "/p",
+      "channel": "children",
+      "engine": "[]",
+      "reference": "[ '/p/x' ]",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "reference holder veto",
+      "operation": "0 load",
+      "path": "/p",
+      "channel": "output",
+      "engine": "{ x: '2' }",
+      "reference": "{ x: 2 }",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "reference holder veto",
+      "operation": "0 load",
+      "path": "/p",
+      "channel": "pathOutput",
+      "engine": "{ x: '2' }",
+      "reference": "{ x: 2 }",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "reference holder veto",
+      "operation": "0 load",
+      "path": "/p",
+      "channel": "source",
+      "engine": "{ x: '2' }",
+      "reference": "{}",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "reference holder veto",
+      "operation": "0 load",
+      "path": "/p",
+      "channel": "strategy",
+      "engine": "'terminal'",
+      "reference": "'branch'",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "reference holder veto",
+      "operation": "0 load",
+      "path": "/p",
+      "channel": "value",
+      "engine": "{ x: '2' }",
+      "reference": "{ x: 2 }",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "reference holder veto",
+      "operation": "0 load",
+      "path": "/p/x",
+      "channel": "attachments",
+      "engine": "Symbol(missing observation)",
+      "reference": "[]",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "reference holder veto",
+      "operation": "0 load",
+      "path": "/p/x",
+      "channel": "children",
+      "engine": "Symbol(missing observation)",
+      "reference": "[]",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "reference holder veto",
+      "operation": "0 load",
+      "path": "/p/x",
+      "channel": "hasTakenDefault",
+      "engine": "Symbol(missing observation)",
+      "reference": "false",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "reference holder veto",
+      "operation": "0 load",
+      "path": "/p/x",
+      "channel": "isLive",
+      "engine": "Symbol(missing observation)",
+      "reference": "true",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "reference holder veto",
+      "operation": "0 load",
+      "path": "/p/x",
+      "channel": "isMisfit",
+      "engine": "Symbol(missing observation)",
+      "reference": "false",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "reference holder veto",
+      "operation": "0 load",
+      "path": "/p/x",
+      "channel": "nodeType",
+      "engine": "Symbol(missing observation)",
+      "reference": "'number'",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "reference holder veto",
+      "operation": "0 load",
+      "path": "/p/x",
+      "channel": "output",
+      "engine": "Symbol(missing observation)",
+      "reference": "2",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "reference holder veto",
+      "operation": "0 load",
+      "path": "/p/x",
+      "channel": "pathOutput",
+      "engine": "Symbol(missing observation)",
+      "reference": "2",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "reference holder veto",
+      "operation": "0 load",
+      "path": "/p/x",
+      "channel": "previousPath",
+      "engine": "Symbol(missing observation)",
+      "reference": "undefined",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "reference holder veto",
+      "operation": "0 load",
+      "path": "/p/x",
+      "channel": "source",
+      "engine": "Symbol(missing observation)",
+      "reference": "'2'",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "reference holder veto",
+      "operation": "0 load",
+      "path": "/p/x",
+      "channel": "strategy",
+      "engine": "Symbol(missing observation)",
+      "reference": "'terminal'",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "reference holder veto",
+      "operation": "0 load",
+      "path": "/p/x",
+      "channel": "types",
+      "engine": "Symbol(missing observation)",
+      "reference": "[ 'number' ]",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "reference holder veto",
+      "operation": "0 load",
+      "path": "/p/x",
+      "channel": "value",
+      "engine": "Symbol(missing observation)",
+      "reference": "2",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "reference holder veto",
+      "operation": "0 load delivery",
+      "path": "",
+      "channel": "changes",
+      "engine": "[ { p: { x: '2' } } ]",
+      "reference": "[ { p: { x: 2 } } ]",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "reference holder veto",
+      "operation": "1 write /p/x",
+      "path": "",
+      "channel": "output",
+      "engine": "{ p: { x: '2' } }",
+      "reference": "{ p: { x: 3 } }",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "reference holder veto",
+      "operation": "1 write /p/x",
+      "path": "",
+      "channel": "pathOutput",
+      "engine": "{ p: { x: '2' } }",
+      "reference": "{ p: { x: 3 } }",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "reference holder veto",
+      "operation": "1 write /p/x",
+      "path": "",
+      "channel": "value",
+      "engine": "{ p: { x: '2' } }",
+      "reference": "{ p: { x: 3 } }",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "reference holder veto",
+      "operation": "1 write /p/x",
+      "path": "/p",
+      "channel": "children",
+      "engine": "[]",
+      "reference": "[ '/p/x' ]",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "reference holder veto",
+      "operation": "1 write /p/x",
+      "path": "/p",
+      "channel": "output",
+      "engine": "{ x: '2' }",
+      "reference": "{ x: 3 }",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "reference holder veto",
+      "operation": "1 write /p/x",
+      "path": "/p",
+      "channel": "pathOutput",
+      "engine": "{ x: '2' }",
+      "reference": "{ x: 3 }",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "reference holder veto",
+      "operation": "1 write /p/x",
+      "path": "/p",
+      "channel": "source",
+      "engine": "{ x: '2' }",
+      "reference": "{}",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "reference holder veto",
+      "operation": "1 write /p/x",
+      "path": "/p",
+      "channel": "strategy",
+      "engine": "'terminal'",
+      "reference": "'branch'",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "reference holder veto",
+      "operation": "1 write /p/x",
+      "path": "/p",
+      "channel": "value",
+      "engine": "{ x: '2' }",
+      "reference": "{ x: 3 }",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "reference holder veto",
+      "operation": "1 write /p/x",
+      "path": "/p/x",
+      "channel": "attachments",
+      "engine": "Symbol(missing observation)",
+      "reference": "[]",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "reference holder veto",
+      "operation": "1 write /p/x",
+      "path": "/p/x",
+      "channel": "children",
+      "engine": "Symbol(missing observation)",
+      "reference": "[]",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "reference holder veto",
+      "operation": "1 write /p/x",
+      "path": "/p/x",
+      "channel": "hasTakenDefault",
+      "engine": "Symbol(missing observation)",
+      "reference": "false",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "reference holder veto",
+      "operation": "1 write /p/x",
+      "path": "/p/x",
+      "channel": "isLive",
+      "engine": "Symbol(missing observation)",
+      "reference": "true",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "reference holder veto",
+      "operation": "1 write /p/x",
+      "path": "/p/x",
+      "channel": "isMisfit",
+      "engine": "Symbol(missing observation)",
+      "reference": "false",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "reference holder veto",
+      "operation": "1 write /p/x",
+      "path": "/p/x",
+      "channel": "nodeType",
+      "engine": "Symbol(missing observation)",
+      "reference": "'number'",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "reference holder veto",
+      "operation": "1 write /p/x",
+      "path": "/p/x",
+      "channel": "output",
+      "engine": "Symbol(missing observation)",
+      "reference": "3",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "reference holder veto",
+      "operation": "1 write /p/x",
+      "path": "/p/x",
+      "channel": "pathOutput",
+      "engine": "Symbol(missing observation)",
+      "reference": "3",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "reference holder veto",
+      "operation": "1 write /p/x",
+      "path": "/p/x",
+      "channel": "previousPath",
+      "engine": "Symbol(missing observation)",
+      "reference": "'/p/x'",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "reference holder veto",
+      "operation": "1 write /p/x",
+      "path": "/p/x",
+      "channel": "source",
+      "engine": "Symbol(missing observation)",
+      "reference": "3",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "reference holder veto",
+      "operation": "1 write /p/x",
+      "path": "/p/x",
+      "channel": "strategy",
+      "engine": "Symbol(missing observation)",
+      "reference": "'terminal'",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "reference holder veto",
+      "operation": "1 write /p/x",
+      "path": "/p/x",
+      "channel": "types",
+      "engine": "Symbol(missing observation)",
+      "reference": "[ 'number' ]",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "reference holder veto",
+      "operation": "1 write /p/x",
+      "path": "/p/x",
+      "channel": "value",
+      "engine": "Symbol(missing observation)",
+      "reference": "3",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "reference holder veto",
+      "operation": "1 write /p/x delivery",
+      "path": "",
+      "channel": "changes",
+      "engine": "[]",
+      "reference": "[ { p: { x: 3 } } ]",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "reference holder veto",
+      "operation": "1 write /p/x delivery",
+      "path": "",
+      "channel": "values",
+      "engine": "[]",
+      "reference": "[ '', '/p' ]",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "deciding row at property",
+      "operation": "0 load",
+      "path": "/p",
+      "channel": "source",
+      "engine": "{}",
+      "reference": "{ x: '2' }",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "deciding row at property",
+      "operation": "0 load",
+      "path": "/p/x",
+      "channel": "isLive",
+      "engine": "false",
+      "reference": "Symbol(missing observation)",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "deciding row at property",
+      "operation": "0 load",
+      "path": "/p/x",
+      "channel": "keptSource",
+      "engine": "'2'",
+      "reference": "Symbol(missing observation)",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "deciding row at items",
+      "operation": "0 load",
+      "path": "/p/0",
+      "channel": "source",
+      "engine": "{}",
+      "reference": "{ x: '2' }",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "deciding row at items",
+      "operation": "0 load",
+      "path": "/p/0/x",
+      "channel": "isLive",
+      "engine": "false",
+      "reference": "Symbol(missing observation)",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "deciding row at items",
+      "operation": "0 load",
+      "path": "/p/0/x",
+      "channel": "keptSource",
+      "engine": "'2'",
+      "reference": "Symbol(missing observation)",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "deciding row at prefixItems",
+      "operation": "0 load",
+      "path": "/p/0",
+      "channel": "source",
+      "engine": "{}",
+      "reference": "{ x: '2' }",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "deciding row at prefixItems",
+      "operation": "0 load",
+      "path": "/p/0/x",
+      "channel": "isLive",
+      "engine": "false",
+      "reference": "Symbol(missing observation)",
+      "suite": "votes",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "deciding row at prefixItems",
+      "operation": "0 load",
+      "path": "/p/0/x",
+      "channel": "keptSource",
+      "engine": "'2'",
+      "reference": "Symbol(missing observation)",
+      "suite": "votes",
+      "closingSlice": "4b"
+    }
+  ],
+  "render": [
+    {
+      "form": "named host render controlled false",
+      "operation": "construction",
+      "path": "#/allOf/0/properties/p",
+      "channel": "construction",
+      "engine": "{ errors: [ { code: 'JSON_SCHEMA_ERROR.TERMINAL_STRATEGY_MISMATCH', details: { schemaPath: '#/allOf/0/properties/p', type: 'object' }, message: 'TERMINAL_STRATEGY_MISMATCH at #/allOf/0/properties/p; check the authored schema', origin: 'load' } ], mounted: false }",
+      "reference": "{ errors: [], mounted: true }",
+      "suite": "render",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "named host render controlled true",
+      "operation": "construction",
+      "path": "#/allOf/0/properties/p",
+      "channel": "construction",
+      "engine": "{ errors: [ { code: 'JSON_SCHEMA_ERROR.TERMINAL_STRATEGY_MISMATCH', details: { schemaPath: '#/allOf/0/properties/p', type: 'object' }, message: 'TERMINAL_STRATEGY_MISMATCH at #/allOf/0/properties/p; check the authored schema', origin: 'load' } ], mounted: false }",
+      "reference": "{ errors: [], mounted: true }",
+      "suite": "render",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "root mapped editor",
+      "operation": "construction",
+      "path": "#/allOf/0",
+      "channel": "construction",
+      "engine": "{ errors: [ { code: 'JSON_SCHEMA_ERROR.TERMINAL_STRATEGY_MISMATCH', details: { schemaPath: '#/allOf/0', type: 'object' }, message: 'TERMINAL_STRATEGY_MISMATCH at #/allOf/0; check the authored schema', origin: 'load' } ], mounted: false }",
+      "reference": "{ errors: [], mounted: true }",
+      "suite": "render",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "inline editor branch veto",
+      "operation": "construction",
+      "path": "#/allOf/0/properties/p",
+      "channel": "construction",
+      "engine": "{ errors: [ { code: 'JSON_SCHEMA_ERROR.TERMINAL_STRATEGY_MISMATCH', details: { schemaPath: '#/allOf/0/properties/p', type: 'object' }, message: 'TERMINAL_STRATEGY_MISMATCH at #/allOf/0/properties/p; check the authored schema', origin: 'load' } ], mounted: false }",
+      "reference": "{ errors: [], mounted: true }",
+      "suite": "render",
+      "closingSlice": "4b"
+    }
+  ],
+  "baseline": [
+    {
+      "form": "keeps U outside D7, D and S1 import-model edges at zero",
+      "operation": "unit",
+      "path": "src/__tests__/importModel.test.ts",
+      "channel": "diagnostic",
+      "engine": "AssertionError: Import model: U=296 (D7=296, asserted=0), D=16, S1=2",
+      "reference": "zero forbidden imports",
+      "suite": "baseline",
+      "closingSlice": "pre-existing"
+    },
+    {
+      "form": "keeps U outside D7, D and S1 import-model edges at zero",
+      "operation": "unit",
+      "path": "src/__tests__/importModel.test.ts",
+      "channel": "dependency edge",
+      "engine": "__tests__/e2e/diagnostic-record-recovery.render.test.tsx:10 -> core/engine/settle/publish/__tests__/fixtures/diagnosticRecordForm.ts [D]",
+      "reference": "edge absent",
+      "suite": "baseline",
+      "closingSlice": "pre-existing"
+    },
+    {
+      "form": "keeps U outside D7, D and S1 import-model edges at zero",
+      "operation": "unit",
+      "path": "src/__tests__/importModel.test.ts",
+      "channel": "dependency edge",
+      "engine": "__tests__/e2e/item-record-lifetime.render.test.tsx:15 -> core/engine/__tests__/step-reference/step.ts [D]",
+      "reference": "edge absent",
+      "suite": "baseline",
+      "closingSlice": "pre-existing"
+    },
+    {
+      "form": "keeps U outside D7, D and S1 import-model edges at zero",
+      "operation": "unit",
+      "path": "src/__tests__/importModel.test.ts",
+      "channel": "dependency edge",
+      "engine": "core/__tests__/scenarios/differential.spec.ts:10 -> core/engine/settle/index.ts [D]",
+      "reference": "edge absent",
+      "suite": "baseline",
+      "closingSlice": "pre-existing"
+    },
+    {
+      "form": "keeps U outside D7, D and S1 import-model edges at zero",
+      "operation": "unit",
+      "path": "src/__tests__/importModel.test.ts",
+      "channel": "dependency edge",
+      "engine": "core/__tests__/scenarios/utils/createCoreScenarioAdapter.ts:10 -> core/engine/settle/index.ts [D]",
+      "reference": "edge absent",
+      "suite": "baseline",
+      "closingSlice": "pre-existing"
+    },
+    {
+      "form": "keeps U outside D7, D and S1 import-model edges at zero",
+      "operation": "unit",
+      "path": "src/__tests__/importModel.test.ts",
+      "channel": "dependency edge",
+      "engine": "core/__tests__/scenarios/utils/createObservedCoreScenarioAdapter.ts:11 -> core/engine/settle/index.ts [D]",
+      "reference": "edge absent",
+      "suite": "baseline",
+      "closingSlice": "pre-existing"
+    },
+    {
+      "form": "keeps U outside D7, D and S1 import-model edges at zero",
+      "operation": "unit",
+      "path": "src/__tests__/importModel.test.ts",
+      "channel": "dependency edge",
+      "engine": "core/__tests__/scenarios/utils/executeCoreScenarioStep.ts:6 -> core/engine/settle/index.ts [D]",
+      "reference": "edge absent",
+      "suite": "baseline",
+      "closingSlice": "pre-existing"
+    },
+    {
+      "form": "keeps U outside D7, D and S1 import-model edges at zero",
+      "operation": "unit",
+      "path": "src/__tests__/importModel.test.ts",
+      "channel": "dependency edge",
+      "engine": "core/engine/__tests__/differential-probe/engine/spySettlement.ts:3 -> core/engine/settle/react/utils/injects/invokeInject.ts [D]",
+      "reference": "edge absent",
+      "suite": "baseline",
+      "closingSlice": "pre-existing"
+    },
+    {
+      "form": "keeps U outside D7, D and S1 import-model edges at zero",
+      "operation": "unit",
+      "path": "src/__tests__/importModel.test.ts",
+      "channel": "dependency edge",
+      "engine": "core/engine/__tests__/differential-probe/engine/spySettlement.ts:4 -> core/engine/settle/solve/utils/derived/evaluateDerived.ts [D]",
+      "reference": "edge absent",
+      "suite": "baseline",
+      "closingSlice": "pre-existing"
+    },
+    {
+      "form": "keeps U outside D7, D and S1 import-model edges at zero",
+      "operation": "unit",
+      "path": "src/__tests__/importModel.test.ts",
+      "channel": "dependency edge",
+      "engine": "core/engine/__tests__/differential-probe/engine/spySettlement.ts:5 -> core/engine/settle/solve/utils/selection/evaluateCondition.ts [D]",
+      "reference": "edge absent",
+      "suite": "baseline",
+      "closingSlice": "pre-existing"
+    },
+    {
+      "form": "keeps U outside D7, D and S1 import-model edges at zero",
+      "operation": "unit",
+      "path": "src/__tests__/importModel.test.ts",
+      "channel": "dependency edge",
+      "engine": "core/engine/__tests__/step-reference/engine-readings/destroyedArrayOrigins.test.ts:7 -> core/engine/settle/__tests__/fixtures/runOnStepReference.ts [D]",
+      "reference": "edge absent",
+      "suite": "baseline",
+      "closingSlice": "pre-existing"
+    },
+    {
+      "form": "keeps U outside D7, D and S1 import-model edges at zero",
+      "operation": "unit",
+      "path": "src/__tests__/importModel.test.ts",
+      "channel": "dependency edge",
+      "engine": "core/engine/__tests__/step-reference/engine-readings/resetFromLoadData.test.ts:11 -> core/engine/settle/__tests__/fixtures/runOnStepReference.ts [D]",
+      "reference": "edge absent",
+      "suite": "baseline",
+      "closingSlice": "pre-existing"
+    },
+    {
+      "form": "keeps U outside D7, D and S1 import-model edges at zero",
+      "operation": "unit",
+      "path": "src/__tests__/importModel.test.ts",
+      "channel": "dependency edge",
+      "engine": "core/engine/settle/__tests__/fixtures/countOperationVisits.ts:4 -> core/engine/settle/publish/utils/record/publishRecordField.ts [D]",
+      "reference": "edge absent",
+      "suite": "baseline",
+      "closingSlice": "pre-existing"
+    },
+    {
+      "form": "keeps U outside D7, D and S1 import-model edges at zero",
+      "operation": "unit",
+      "path": "src/__tests__/importModel.test.ts",
+      "channel": "dependency edge",
+      "engine": "core/engine/settle/__tests__/settle.array-append.test.ts:11 -> core/engine/settle/entries/utils/state/attachRecordSettlement.ts [D]",
+      "reference": "edge absent",
+      "suite": "baseline",
+      "closingSlice": "pre-existing"
+    },
+    {
+      "form": "keeps U outside D7, D and S1 import-model edges at zero",
+      "operation": "unit",
+      "path": "src/__tests__/importModel.test.ts",
+      "channel": "dependency edge",
+      "engine": "core/engine/settle/__tests__/settle.array-extras-append.test.ts:15 -> core/engine/settle/entries/utils/state/attachRecordSettlement.ts [D]",
+      "reference": "edge absent",
+      "suite": "baseline",
+      "closingSlice": "pre-existing"
+    },
+    {
+      "form": "keeps U outside D7, D and S1 import-model edges at zero",
+      "operation": "unit",
+      "path": "src/__tests__/importModel.test.ts",
+      "channel": "dependency edge",
+      "engine": "core/engine/settle/__tests__/settle.array-pop.test.ts:14 -> core/engine/settle/entries/utils/state/attachRecordSettlement.ts [D]",
+      "reference": "edge absent",
+      "suite": "baseline",
+      "closingSlice": "pre-existing"
+    },
+    {
+      "form": "keeps U outside D7, D and S1 import-model edges at zero",
+      "operation": "unit",
+      "path": "src/__tests__/importModel.test.ts",
+      "channel": "dependency edge",
+      "engine": "core/engine/settle/__tests__/settle.conflict-item-authoring.test.ts:8 -> core/engine/blueprint/blueprint.ts [S1]",
+      "reference": "edge absent",
+      "suite": "baseline",
+      "closingSlice": "pre-existing"
+    },
+    {
+      "form": "keeps U outside D7, D and S1 import-model edges at zero",
+      "operation": "unit",
+      "path": "src/__tests__/importModel.test.ts",
+      "channel": "dependency edge",
+      "engine": "core/engine/settle/__tests__/settle.fragment-selection.test.ts:8 -> core/engine/settle/operation/utils/state/createSettlementState.ts [D]",
+      "reference": "edge absent",
+      "suite": "baseline",
+      "closingSlice": "pre-existing"
+    },
+    {
+      "form": "keeps U outside D7, D and S1 import-model edges at zero",
+      "operation": "unit",
+      "path": "src/__tests__/importModel.test.ts",
+      "channel": "dependency edge",
+      "engine": "core/engine/settle/operation/__tests__/fixtures/observeOperation.ts:3 -> core/engine/settle/react/utils/injects/invokeInjectLayer.ts [S1]",
+      "reference": "edge absent",
+      "suite": "baseline",
+      "closingSlice": "pre-existing"
+    },
+    {
+      "form": "uses the last overlapping explicit terminal flag when it is true",
+      "operation": "unit",
+      "path": "src/core/engine/__tests__/step-reference/engine-readings/terminalStrategyOrder.test.ts:36:42",
+      "channel": "diagnostic",
+      "engine": "AssertionError: expected true to be false // Object.is equality",
+      "reference": "comparison passes",
+      "suite": "baseline",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "rejects explicit settings that would change strategy across gate cases",
+      "operation": "unit",
+      "path": "src/core/engine/__tests__/step-reference/engine-readings/terminalStrategyOrder.test.ts:51:40",
+      "channel": "diagnostic",
+      "engine": "AssertionError: expected function to throw an error, but it didn't",
+      "reference": "comparison passes",
+      "suite": "baseline",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "uses the later reference target terminal flag when it is true",
+      "operation": "unit",
+      "path": "src/core/engine/__tests__/step-reference/engine-readings/terminalStrategyOrder.test.ts:78:46",
+      "channel": "diagnostic",
+      "engine": "AssertionError: expected true to be false // Object.is equality",
+      "reference": "comparison passes",
+      "suite": "baseline",
+      "closingSlice": "4b"
+    },
+    {
+      "form": "schema-form lint",
+      "operation": "lint",
+      "path": "src/components/FieldProxy/components/FieldInputBridge/__benchmarks__/childCacheRetention.tsx:38:7",
+      "channel": "warning",
+      "engine": "Fast refresh only works when a file has exports. Move your component(s) to a separate file  react-refresh/only-export-components",
+      "reference": "diagnostic absent",
+      "suite": "baseline",
+      "closingSlice": "pre-existing"
+    },
+    {
+      "form": "schema-form lint",
+      "operation": "lint",
+      "path": "src/components/FieldProxy/components/FieldInputBridge/__benchmarks__/childCacheRetention.tsx:41:10",
+      "channel": "warning",
+      "engine": "Fast refresh only works when a file has exports. Move your component(s) to a separate file  react-refresh/only-export-components",
+      "reference": "diagnostic absent",
+      "suite": "baseline",
+      "closingSlice": "pre-existing"
+    },
+    {
+      "form": "schema-form lint",
+      "operation": "lint",
+      "path": "src/components/Form/__tests__/fixtures/mountNativeSubmitForm.tsx:21:7",
+      "channel": "warning",
+      "engine": "Fast refresh only works when a file only exports components. Move your component(s) to a separate file  react-refresh/only-export-components",
+      "reference": "diagnostic absent",
+      "suite": "baseline",
+      "closingSlice": "pre-existing"
+    },
+    {
+      "form": "schema-form lint",
+      "operation": "lint",
+      "path": "src/components/Form/__tests__/fixtures/mountNativeSubmitForm.tsx:36:7",
+      "channel": "warning",
+      "engine": "Fast refresh only works when a file only exports components. Move your component(s) to a separate file  react-refresh/only-export-components",
+      "reference": "diagnostic absent",
+      "suite": "baseline",
+      "closingSlice": "pre-existing"
+    },
+    {
+      "form": "ERROR-202 reports the first terminal child read again after a retained-root reset starts a new load",
+      "operation": "render",
+      "path": "src/components/FieldProxy/components/FieldInputBridge/__tests__/terminalChildren.test.tsx:413:22",
+      "channel": "diagnostic",
+      "engine": "AssertionError: expected 1 to be 2 // Object.is equality",
+      "reference": "comparison passes",
+      "suite": "baseline",
+      "closingSlice": "4a-ii"
+    },
+    {
+      "form": "ERROR-202 reports the first terminal child read again after a retained-root reset starts a new load",
+      "operation": "react18",
+      "path": "src/components/FieldProxy/components/FieldInputBridge/__tests__/terminalChildren.test.tsx:413:22",
+      "channel": "diagnostic",
+      "engine": "AssertionError: expected 1 to be 2 // Object.is equality",
+      "reference": "comparison passes",
+      "suite": "baseline",
+      "closingSlice": "4a-ii"
+    }
+  ]
+}

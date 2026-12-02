@@ -1,0 +1,87 @@
+import { getValue } from '@winglet/json/pointer';
+
+import { isComparableSource } from '../../../../differential-probe/comparison/isComparableSource';
+import type { Result, Template } from '../../../types';
+import { readReferenceAttachments } from './readReferenceAttachments';
+import { readReferenceMarks } from './readReferenceMarks';
+import { readTerminalOption } from './readTerminalOption';
+
+/**
+ * Snapshot the reference tree and kept source listings at a completed member.
+ * @param result - Independent reference operation result.
+ * @param prior - Reference instance-to-address relationships from the preceding reading.
+ * @param template - Independent compilation of the same authored schema.
+ * @param metadataPaths - Addresses with a comparable selected schema in both mounts.
+ * @returns Comparable path rows and the current reference-only identity map.
+ */
+export function readReferenceStrategy(
+  result: Result,
+  prior: ReadonlyMap<number, string>,
+  template: Template,
+  metadataPaths: readonly string[] = [],
+) {
+  const identities = new Map(prior);
+  const observations = new Map<string, Record<string, unknown>>();
+  const marked = readReferenceMarks(result.state);
+  const attachments = readReferenceAttachments(template, result.state);
+  const output = result.readings.get('')?.output;
+  const inactive = new Map<string, unknown>();
+  const children = new Map<string, string[]>();
+  for (const [path, reading] of result.readings) {
+    if (!reading.isLive || path === '') continue;
+    const parent = path.slice(0, path.lastIndexOf('/'));
+    const siblings = children.get(parent) ?? [];
+    siblings.push(path);
+    children.set(parent, siblings);
+  }
+  for (const [path, reading] of result.readings) {
+    if (!reading.isLive) {
+      if (isComparableSource(path, inactive, result.readings)) {
+        observations.set(path, {
+          isLive: false,
+          keptSource: reading.keptSource,
+        });
+        inactive.set(path, reading.keptSource);
+      }
+      continue;
+    }
+    identities.set(reading.instance, path);
+    observations.set(path, {
+      isLive: true,
+      nodeType: reading.nodeType,
+      types: reading.nodeType === 'virtual' ? [] : reading.types,
+      strategy: reading.strategy,
+      ...(metadataPaths.includes(path) && {
+        terminalOption: readTerminalOption(
+          result.state.committedCallbacks?.schemas.get(path)?.jsonSchema,
+        ),
+      }),
+      children:
+        reading.nodeType === 'virtual'
+          ? undefined
+          : (children.get(path) ?? []).sort(),
+      source: reading.keptSource,
+      value: reading.value,
+      output: reading.output,
+      pathOutput: path === '' ? output : getValue(output, path),
+      isMisfit: reading.isMisfit === true,
+      previousPath: prior.get(reading.instance),
+      attachments: (reading.handlers ?? []).map((id) => {
+        const path = attachments.get(id);
+        if (path === undefined)
+          throw new Error('Missing reference handler declaration ' + id);
+        return path;
+      }),
+      hasTakenDefault: marked.has(reading.instance),
+    });
+  }
+  const cleared = new Set(result.interactionResets);
+  observations.set('', {
+    ...observations.get(''),
+    interactionResets: [...result.readings]
+      .filter(([, { isLive, instance }]) => isLive && cleared.has(instance))
+      .map(([path]) => path)
+      .sort(),
+  });
+  return { identities, observations };
+}

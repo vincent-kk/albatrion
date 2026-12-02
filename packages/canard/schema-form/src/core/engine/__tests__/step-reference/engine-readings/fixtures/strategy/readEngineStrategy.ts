@@ -1,0 +1,73 @@
+import { getValue } from '@winglet/json/pointer';
+
+import type { FieldNode } from '@/schema-form/core/surface';
+
+import { readPaths } from '../../../../differential-probe/engine/readPaths';
+import { readEngineCheckpoint } from './readEngineCheckpoint';
+import { readTerminalOption } from './readTerminalOption';
+
+/**
+ * Snapshot the live engine tree and retained values at a completed member.
+ * @param root - Engine root after the load or a member of a write chain.
+ * @param prior - Node-to-address relationships from the preceding reading.
+ * @param epochs - Interaction epochs of those same live engine nodes.
+ * @param metadataPaths - Addresses with a comparable selected schema in both mounts.
+ * @returns Comparable path rows and the current engine-only identity map.
+ */
+export function readEngineStrategy(
+  root: FieldNode,
+  prior: ReadonlyMap<FieldNode, string>,
+  epochs: ReadonlyMap<FieldNode, number>,
+  metadataPaths: readonly string[] = [],
+) {
+  const paths = readPaths(root);
+  const checkpoint = readEngineCheckpoint(root);
+  const identities = new Map(prior);
+  const interactionEpochs = new Map<FieldNode, number>();
+  const interactionResets: string[] = [];
+  const observations = new Map<string, Record<string, unknown>>();
+  const kept = new Map(
+    root.inactiveValues.map(({ path, value }) => [path, value]),
+  );
+  for (const [path, { node, value, types, children }] of paths) {
+    const solved = checkpoint.get(path);
+    if (!solved) throw new Error('Missing committed reading at ' + path);
+    if (
+      !('__interactionEpoch__' in node) ||
+      typeof node.__interactionEpoch__ !== 'number'
+    )
+      throw new Error('Missing interaction epoch at ' + path);
+    const previousEpoch = epochs.get(node) ?? 0;
+    if (node.__interactionEpoch__ < previousEpoch)
+      throw new Error('Interaction epoch decreased at ' + path);
+    if (node.__interactionEpoch__ > previousEpoch) interactionResets.push(path);
+    interactionEpochs.set(node, node.__interactionEpoch__);
+    identities.set(node, path);
+    observations.set(path, {
+      isLive: true,
+      nodeType: node.type,
+      types: node.type === 'virtual' ? [] : types,
+      strategy: node.strategy,
+      ...(metadataPaths.includes(path) && {
+        terminalOption: readTerminalOption(node.jsonSchema),
+      }),
+      children: node.type === 'virtual' ? undefined : [...children].sort(),
+      source: node.source,
+      value,
+      output: solved.output,
+      pathOutput:
+        path === '' ? root.outputValue : getValue(root.outputValue, path),
+      isMisfit: node.isMisfit === true,
+      previousPath: prior.get(node),
+      attachments: solved.attachments,
+      hasTakenDefault: solved.hasTakenDefault,
+    });
+  }
+  for (const [path, value] of kept)
+    observations.set(path, { isLive: false, keptSource: value });
+  observations.set('', {
+    ...observations.get(''),
+    interactionResets: interactionResets.sort(),
+  });
+  return { paths, identities, observations, interactionEpochs };
+}
