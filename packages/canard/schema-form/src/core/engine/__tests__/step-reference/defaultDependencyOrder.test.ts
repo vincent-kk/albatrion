@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 
+import { JSON_VALUE_TYPES } from './fixtures/jsonValueTypes';
 import { step } from './step';
 import type { Schema } from './types';
 
@@ -11,10 +12,13 @@ it('waits for a liveness input in either declaration order', () => {
     controls: { active: '../a !== true' },
   };
   const c = { type: 'number', controls: { derived: '../b' } };
-  for (const properties of [{ a, b, c }, { b, a, c }]) {
+  for (const properties of [
+    { a, b, c },
+    { b, a, c },
+  ]) {
     const chosen: string[] = [];
     const result = step(
-      { properties },
+      { type: 'object', properties },
       undefined,
       { kind: 'load', value: {} },
       {},
@@ -34,9 +38,9 @@ it('waits for a liveness input in either declaration order', () => {
 });
 
 it('a cyclic default group waits for an upstream group and then takes one member', () => {
-  const a = { default: 'A0' };
-  const b = { default: 'B0' };
-  const g = { default: true };
+  const a = { type: JSON_VALUE_TYPES, default: 'A0' };
+  const b = { type: JSON_VALUE_TYPES, default: 'B0' };
+  const g = { type: JSON_VALUE_TYPES, default: true };
   const allOf: Schema[] = [
     {
       controls: { active: './b === undefined && ./g === true' },
@@ -61,7 +65,7 @@ it('a cyclic default group waits for an upstream group and then takes one member
   ]) {
     const chosen: string[] = [];
     const result = step(
-      { properties, allOf },
+      { type: 'object', properties, allOf },
       undefined,
       { kind: 'load', value: {} },
       {},

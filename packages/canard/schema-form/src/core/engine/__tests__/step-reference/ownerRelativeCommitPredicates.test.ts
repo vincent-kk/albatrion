@@ -11,6 +11,7 @@ import type { Schema } from './types';
  * @returns Schema with the switches `show`, `drop` and `clear` beside `name`.
  */
 const fieldsForm = (controls: Schema): Schema => ({
+  type: 'object',
   properties: {
     show: { type: 'boolean' },
     drop: { type: 'boolean' },
@@ -28,7 +29,10 @@ describe('a commit predicate of a fields entry reads from the owner', () => {
     const back = step(schema, hidden.state, { path: '/show', value: true });
     expect(back.readings.get('/name')?.output).toBeUndefined();
     const kept = play(schema, { show: true, drop: false, name: 'x' });
-    const keptHidden = step(schema, kept.state, { path: '/show', value: false });
+    const keptHidden = step(schema, kept.state, {
+      path: '/show',
+      value: false,
+    });
     const keptBack = step(schema, keptHidden.state, {
       path: '/show',
       value: true,

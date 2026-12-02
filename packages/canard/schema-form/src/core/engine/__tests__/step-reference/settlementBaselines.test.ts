@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 
+import { JSON_VALUE_TYPES } from './fixtures/jsonValueTypes';
 import { step } from './step';
 import type { HandlerContext, Operation, Result, Schema } from './types';
 
@@ -321,10 +322,11 @@ it('keeps opaque caller sources when a first Solve cannot stabilize an opening',
 
 it('a failed first Solve preserves the successful comparison baseline', () => {
   const schema: Schema = {
+    type: 'object',
     properties: {
       go: { type: 'boolean' },
       p: { type: ['string', 'number'] },
-      copy: { controls: { derived: '../p' } },
+      copy: { type: JSON_VALUE_TYPES, controls: { derived: '../p' } },
       rate: { type: 'number' },
       manual: {
         type: 'number',
@@ -383,9 +385,11 @@ it('drops an equal whole write before invalidating its derived descendants', () 
     },
   };
   const schemaA: Schema = {
+    type: 'object',
     properties: { rate: { type: 'number' }, one, two, box },
   };
   const schemaB: Schema = {
+    type: 'object',
     properties: { rate: { type: 'number' }, two, one, box },
   };
   const ops: Operation[] = [
@@ -406,6 +410,7 @@ it('drops an equal whole write before invalidating its derived descendants', () 
 
 it('later whole writes compare against newly written gated items', () => {
   const schema: Schema = {
+    type: 'object',
     properties: {
       one: {
         type: 'number',
@@ -477,6 +482,7 @@ it('preserves sources of previously hidden descendants when their parent leaves'
     },
   ]) {
     const schema = {
+      type: 'object',
       properties: {
         ...structure.properties,
         box: {
@@ -536,7 +542,7 @@ it('a latent default dependency orders every sibling permutation', () => {
     { c, a, b },
     { c, b, a },
   ]) {
-    const result = step({ properties, allOf }, undefined, {
+    const result = step({ type: 'object', properties, allOf }, undefined, {
       kind: 'load',
       value: {},
     });

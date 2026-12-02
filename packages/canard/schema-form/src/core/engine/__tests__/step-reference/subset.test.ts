@@ -1,13 +1,15 @@
 import { expect, it } from 'vitest';
 
 import { OutsideReferenceError } from './OutsideReferenceError';
+import { JSON_VALUE_TYPES } from './fixtures/jsonValueTypes';
 import { play } from './play';
 import { step } from './step';
 
 it.each(['$ref', 'discriminator', 'virtual', 'context', 'reset'])(
   'rejects the schema keyword %s by name',
   (keyword) => {
-    const run = () => play({ properties: { p: { [keyword]: [] } } }, {});
+    const run = () =>
+      play({ type: 'object', properties: { p: { [keyword]: [] } } }, {});
     expect(run).toThrow(OutsideReferenceError);
     expect(run).toThrow('Outside the reference: ' + keyword);
   },
@@ -29,6 +31,7 @@ it.each(['oneOf', 'anyOf'])(
 
 it('ignores field validation and leaves an unavailable condition inactive', () => {
   const schema = {
+    type: 'object',
     required: ['missing'],
     properties: { p: { type: 'number', minimum: 5 } },
   };
@@ -38,7 +41,7 @@ it('ignores field validation and leaves an unavailable condition inactive', () =
     allOf: [
       {
         if: { properties: { p: { minimum: 5 } } },
-        then: { properties: { q: { default: 1 } } },
+        then: { properties: { q: { type: JSON_VALUE_TYPES, default: 1 } } },
       },
     ],
   };
@@ -46,15 +49,16 @@ it('ignores field validation and leaves an unavailable condition inactive', () =
 });
 
 it('rejects controls.unsetValue by name', () => {
-  expect(() => play({ controls: { unsetValue: 'true' } }, {})).toThrow(
-    new OutsideReferenceError('unsetValue'),
-  );
+  expect(() =>
+    play({ type: JSON_VALUE_TYPES, controls: { unsetValue: 'true' } }, {}),
+  ).toThrow(new OutsideReferenceError('unsetValue'));
 });
 
 it('checks nested if predicates and else branches on solved output', () => {
   const schema = {
+    type: 'object',
     properties: {
-      box: { properties: { kind: { default: 'pro' } } },
+      box: { properties: { kind: { type: JSON_VALUE_TYPES, default: 'pro' } } },
       p: { type: ['number', 'string'] },
     },
     allOf: [
@@ -90,6 +94,7 @@ it('checks nested if predicates and else branches on solved output', () => {
 
 it('accepts a gate authored before the structure it overlays', () => {
   const schema = {
+    type: 'object',
     allOf: [
       {
         controls: { active: './lock' },
@@ -99,10 +104,13 @@ it('accepts a gate authored before the structure it overlays', () => {
       },
     ],
     properties: {
-      lock: {},
-      n: {},
-      m: { controls: { injectTo: 'v => ({"../out": "base"})' } },
-      out: {},
+      lock: { type: JSON_VALUE_TYPES },
+      n: { type: JSON_VALUE_TYPES },
+      m: {
+        type: JSON_VALUE_TYPES,
+        controls: { injectTo: 'v => ({"../out": "base"})' },
+      },
+      out: { type: JSON_VALUE_TYPES },
     },
   };
   const result = play(
@@ -121,7 +129,10 @@ it('accepts a gate authored before the structure it overlays', () => {
 });
 
 it('treats escaped pointer tokens as single property names', () => {
-  const schema = { properties: { 'a/b': { properties: { '~': {} } } } };
+  const schema = {
+    type: 'object',
+    properties: { 'a/b': { properties: { '~': { type: JSON_VALUE_TYPES } } } },
+  };
   const result = play(
     schema,
     { 'a/b': { '~': 1 } },

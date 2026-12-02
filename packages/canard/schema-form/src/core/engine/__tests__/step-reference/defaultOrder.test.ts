@@ -22,9 +22,15 @@ it('chooses defaults after their selectors in the fill scenes', () => {
 
 it('fills the prerequisite, ancestor, and remaining child when the ancestor is authored first', () => {
   const schema = {
+    type: 'object',
     properties: {
-      o: { properties: { a: { default: 'C' }, b: { default: 'Q' } } },
-      g: { default: 'on' },
+      o: {
+        properties: {
+          a: { type: 'string', default: 'C' },
+          b: { type: 'string', default: 'Q' },
+        },
+      },
+      g: { type: 'string', default: 'on' },
     },
     allOf: [
       {
@@ -52,9 +58,9 @@ it('fills the prerequisite, ancestor, and remaining child when the ancestor is a
 });
 
 it('uses document order for a cycle of default selectors at different depths', () => {
-  const a = { default: 'A0' };
+  const a = { type: 'string', default: 'A0' };
   const box = {
-    properties: { b: { default: 'B0' } },
+    properties: { b: { type: 'string', default: 'B0' } },
     allOf: [
       {
         controls: { active: '../a === "A0"' },
@@ -68,8 +74,8 @@ it('uses document order for a cycle of default selectors at different depths', (
       properties: { a: { default: 'A1' } },
     },
   ];
-  const authored: Schema = { properties: { a, box }, allOf };
-  const reordered: Schema = { properties: { box, a }, allOf };
+  const authored: Schema = { type: 'object', properties: { a, box }, allOf };
+  const reordered: Schema = { type: 'object', properties: { box, a }, allOf };
   expect(
     step(authored, undefined, { kind: 'load', value: {} }).readings.get('')
       ?.output,

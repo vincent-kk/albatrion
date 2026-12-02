@@ -5,6 +5,7 @@ import { play } from './play';
 it('reads an output-trimmed position as absent in both gates and formulas', () => {
   const result = play(
     {
+      type: 'object',
       properties: {
         list: {
           type: 'array',
@@ -36,6 +37,7 @@ it('reads an output-trimmed position as absent in both gates and formulas', () =
 it('reads the same empty object position in a gate, formula and handler', () => {
   const result = play(
     {
+      type: 'object',
       properties: {
         list: {
           type: 'array',
@@ -71,6 +73,7 @@ it('reads the same empty object position in a gate, formula and handler', () => 
 it('composes empty containers without erasing the source presence of a supplied object', () => {
   const result = play(
     {
+      type: 'object',
       properties: {
         absent: { type: 'object' },
         supplied: { type: 'object' },

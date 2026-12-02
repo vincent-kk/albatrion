@@ -2,17 +2,19 @@ import { expect, it } from 'vitest';
 
 import { FormErrorCode } from '@/schema-form/errors';
 
+import { JSON_VALUE_TYPES } from './fixtures/jsonValueTypes';
 import { play } from './play';
 import { step } from './step';
 
 it('a container default supplies an initial value ahead of its derived child', () => {
   const schema = {
+    type: 'object',
     properties: {
       o: {
         default: { b: 2, d: 9 },
         properties: {
-          b: {},
-          d: { controls: { derived: '1' } },
+          b: { type: JSON_VALUE_TYPES },
+          d: { type: JSON_VALUE_TYPES, controls: { derived: '1' } },
         },
       },
     },
@@ -27,8 +29,9 @@ it('a container default supplies an initial value ahead of its derived child', (
 
 it('solves item declarations before handlers see a formula-provided array', () => {
   const schema = {
+    type: 'object',
     properties: {
-      n: {},
+      n: { type: JSON_VALUE_TYPES },
       rows: {
         controls: {
           derived:
@@ -36,8 +39,9 @@ it('solves item declarations before handlers see a formula-provided array', () =
         },
         items: {
           properties: {
-            qty: {},
+            qty: { type: JSON_VALUE_TYPES },
             total: {
+              type: JSON_VALUE_TYPES,
               controls: {
                 derived: '../qty * 3',
                 injectTo: 'v => ({"../../../seen": v})',
@@ -46,7 +50,7 @@ it('solves item declarations before handlers see a formula-provided array', () =
           },
         },
       },
-      seen: {},
+      seen: { type: JSON_VALUE_TYPES },
     },
   };
   const grown = play(schema, { n: 0 }, { path: '/n', value: 2 });
@@ -68,15 +72,16 @@ it('solves item declarations before handlers see a formula-provided array', () =
 
 it('uses the child formula over its derived object base', () => {
   const schema = {
+    type: 'object',
     properties: {
       o: {
         controls: { derived: '({a: 2, b: 9})' },
         properties: {
-          a: {},
-          b: { controls: { derived: '../a * 3' } },
+          a: { type: JSON_VALUE_TYPES },
+          b: { type: JSON_VALUE_TYPES, controls: { derived: '../a * 3' } },
         },
       },
-      summary: { controls: { derived: '../o/b' } },
+      summary: { type: JSON_VALUE_TYPES, controls: { derived: '../o/b' } },
     },
   };
   const result = play(schema, {});
@@ -86,8 +91,10 @@ it('uses the child formula over its derived object base', () => {
 
 it('rolls back inactive array contents written earlier in the same injection layer', () => {
   const schema = {
+    type: 'object',
     properties: {
       go: {
+        type: JSON_VALUE_TYPES,
         controls: {
           injectTo:
             'v => v ? ({"../box/rows": [99], "../box": {open: true}}) : ({})',
@@ -95,8 +102,11 @@ it('rolls back inactive array contents written earlier in the same injection lay
       },
       box: {
         properties: {
-          open: {},
-          rows: { items: {}, controls: { active: '../open' } },
+          open: { type: JSON_VALUE_TYPES },
+          rows: {
+            items: { type: JSON_VALUE_TYPES },
+            controls: { active: '../open' },
+          },
         },
       },
     },
@@ -114,9 +124,16 @@ it('rolls back inactive array contents written earlier in the same injection lay
 
 it('commits the first solved sources and readings after late budget exhaustion', () => {
   const schema = {
+    type: 'object',
     properties: {
-      o: { properties: { x: {}, p: { controls: { derived: '../x' } } } },
+      o: {
+        properties: {
+          x: { type: JSON_VALUE_TYPES },
+          p: { type: JSON_VALUE_TYPES, controls: { derived: '../x' } },
+        },
+      },
       cycle: {
+        type: JSON_VALUE_TYPES,
         controls: {
           injectTo: 'v => typeof v === "number" ? ({"../cycle": 1 - v}) : ({})',
         },
@@ -147,15 +164,19 @@ it('commits the first solved sources and readings after late budget exhaustion',
 
 it('refuses the shorter pointer to an undeclared array member', () => {
   const schema = {
+    type: 'object',
     properties: {
       rows: {
         items: {
           properties: {
-            v: { controls: { injectTo: 'x => ({"../../win": x})' } },
+            v: {
+              type: JSON_VALUE_TYPES,
+              controls: { injectTo: 'x => ({"../../win": x})' },
+            },
           },
         },
       },
-      win: {},
+      win: { type: JSON_VALUE_TYPES },
     },
   };
   const rows = [{ v: 'A' }, { v: 'B' }];

@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 
+import { JSON_VALUE_TYPES } from './fixtures/jsonValueTypes';
 import { isRecord } from './isRecord';
 import { playReload } from './playReload';
 import { step } from './step';
@@ -7,8 +8,10 @@ import type { HandlerContext, Schema } from './types';
 
 it('refills country and keeps the saved city even when the handler runs', () => {
   const schema: Schema = {
+    type: 'object',
     properties: {
       country: {
+        type: JSON_VALUE_TYPES,
         default: 'KR',
         controls: {
           injectTo: (country: unknown) => ({
@@ -16,7 +19,7 @@ it('refills country and keeps the saved city even when the handler runs', () => 
           }),
         },
       },
-      city: {},
+      city: { type: JSON_VALUE_TYPES },
     },
   };
   const run = playReload(schema, [
@@ -31,6 +34,7 @@ it('refills country and keeps the saved city even when the handler runs', () => 
 
 it('refills quantity and keeps a manually set total', () => {
   const schema: Schema = {
+    type: 'object',
     properties: {
       qty: { type: 'number', default: 1 },
       price: { type: 'number' },
@@ -52,7 +56,12 @@ it('refills quantity and keeps a manually set total', () => {
 
 it('keeps a saved output when a default attaches the handler again', () => {
   const schema: Schema = {
-    properties: { lock: { default: true }, n: { default: 5 }, out: {} },
+    type: 'object',
+    properties: {
+      lock: { type: JSON_VALUE_TYPES, default: true },
+      n: { type: JSON_VALUE_TYPES, default: 5 },
+      out: { type: JSON_VALUE_TYPES },
+    },
     allOf: [
       {
         controls: { active: './lock === true' },
@@ -72,6 +81,7 @@ it('keeps a saved output when a default attaches the handler again', () => {
 
 it('refills quantity and price and preserves the saved row and grand totals', () => {
   const schema: Schema = {
+    type: 'object',
     properties: {
       currency: { type: 'string', default: 'USD' },
       rows: {
@@ -85,7 +95,7 @@ it('refills quantity and price and preserves the saved row and grand totals', ()
               default: 1,
               controls: { injectTo: 'v => ({"../touched": v})' },
             },
-            touched: {},
+            touched: { type: JSON_VALUE_TYPES },
             lineTotal: {
               type: 'number',
               controls: { derived: '(../qty ?? 0) * (../price ?? 0)' },
@@ -144,6 +154,7 @@ it('refills quantity and price and preserves the saved row and grand totals', ()
 
 it('commits defaults despite a handler trying to increment its own initial value', () => {
   const schema: Schema = {
+    type: 'object',
     properties: {
       on: { type: 'boolean', default: true },
       n: {
@@ -177,6 +188,7 @@ it('commits defaults despite a handler trying to increment its own initial value
 
 it('retains the first Solve error and reloads its displayed values as supplied data', () => {
   const schema: Schema = {
+    type: 'object',
     properties: {
       on: { type: 'boolean' },
       a: {

@@ -7,6 +7,7 @@ it.each([true, false])(
   (usesNullable) => {
     const loaded = play(
       {
+        type: 'object',
         allOf: [
           {
             properties: {

@@ -1,14 +1,28 @@
 import { expect, it } from 'vitest';
 
+import { JSON_VALUE_TYPES } from './fixtures/jsonValueTypes';
 import { play } from './play';
 import { step } from './step';
 import type { HandlerContext } from './types';
 
 it('merges named object keys and replaces arrays by their complete supplied value', () => {
   const schema = {
+    type: 'object',
     properties: {
-      box: { properties: { x: {}, y: {} } },
-      list: { items: { properties: { x: {}, y: {} } } },
+      box: {
+        properties: {
+          x: { type: JSON_VALUE_TYPES },
+          y: { type: JSON_VALUE_TYPES },
+        },
+      },
+      list: {
+        items: {
+          properties: {
+            x: { type: JSON_VALUE_TYPES },
+            y: { type: JSON_VALUE_TYPES },
+          },
+        },
+      },
     },
   };
   const result = play(
@@ -50,8 +64,10 @@ it('accepts nullable and field validation keywords while projecting authored emp
 
 it('reads form context and callback data from the same settled layer', () => {
   const schema = {
+    type: 'object',
     properties: {
       key: {
+        type: JSON_VALUE_TYPES,
         controls: {
           derived: '@.number',
           injectTo: (value: unknown, input: HandlerContext) => ({
@@ -64,7 +80,7 @@ it('reads form context and callback data from the same settled layer', () => {
           }),
         },
       },
-      audit: {},
+      audit: { type: JSON_VALUE_TYPES },
     },
   };
   const loaded = step(schema, undefined, {
@@ -99,10 +115,15 @@ it('reads form context and callback data from the same settled layer', () => {
 
 it('resets defaults and attachments only inside the addressed subtree', () => {
   const schema = {
+    type: 'object',
     properties: {
-      child: { default: 1, controls: { injectTo: 'v => ({"../audit": v})' } },
-      other: { controls: { injectTo: 'v => ({})' } },
-      audit: {},
+      child: {
+        type: JSON_VALUE_TYPES,
+        default: 1,
+        controls: { injectTo: 'v => ({"../audit": v})' },
+      },
+      other: { type: JSON_VALUE_TYPES, controls: { injectTo: 'v => ({})' } },
+      audit: { type: JSON_VALUE_TYPES },
     },
   };
   const edited = play(schema, { other: 2 }, { path: '/other', value: 3 });
@@ -117,7 +138,12 @@ it('resets defaults and attachments only inside the addressed subtree', () => {
 
 it('keeps the committed output options during batch no-op comparison', () => {
   const schema = {
-    properties: { open: {}, label: { type: 'string' }, other: {} },
+    type: 'object',
+    properties: {
+      open: { type: JSON_VALUE_TYPES },
+      label: { type: 'string' },
+      other: { type: JSON_VALUE_TYPES },
+    },
     allOf: [
       {
         controls: { active: './open' },

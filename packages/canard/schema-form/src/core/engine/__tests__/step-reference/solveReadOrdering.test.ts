@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 
+import { JSON_VALUE_TYPES } from './fixtures/jsonValueTypes';
 import { play } from './play';
 import { step } from './step';
 import type { Schema } from './types';
@@ -7,6 +8,7 @@ import type { Schema } from './types';
 it('an object reader waits for a descendant admission gate', () => {
   for (const hasItemHandler of [true, false]) {
     const schema = {
+      type: 'object',
       properties: {
         flag: { type: 'boolean' },
         grp: {
@@ -53,21 +55,25 @@ it('an object reader waits for a descendant admission gate', () => {
 
 it('an undefined formula result reads held, not a provisional value', () => {
   const schema = {
+    type: 'object',
     properties: {
       trigger: { type: 'number', default: 0 },
       temp: {
+        type: JSON_VALUE_TYPES,
         controls: { derived: '../trigger > 0 && ../settled !== 1 ? 99 : 0' },
       },
       echo: {
+        type: JSON_VALUE_TYPES,
         controls: {
           derived: '../temp > 50 ? ../temp : undefined',
           injectTo: 'v => ({"../observed": v})',
         },
       },
       settled: {
+        type: JSON_VALUE_TYPES,
         controls: { derived: '../trigger > 0 || ../echo === 99 ? 1 : 0' },
       },
-      observed: {},
+      observed: { type: JSON_VALUE_TYPES },
     },
   };
   const result = play(schema, {}, { path: '/trigger', value: 1 });
@@ -81,15 +87,17 @@ it('an undefined formula result reads held, not a provisional value', () => {
 
 it('an unread source can loop through a derived copy used by its type selector', () => {
   const schema = {
+    type: 'object',
     properties: {
       u: { type: ['string', 'number'] },
       echo: {
+        type: JSON_VALUE_TYPES,
         controls: {
           derived: '../u !== undefined ? String(../u) : undefined',
           injectTo: 'v => ({"../observed": v})',
         },
       },
-      observed: {},
+      observed: { type: JSON_VALUE_TYPES },
     },
     allOf: [
       {
@@ -107,16 +115,23 @@ it('an unread source can loop through a derived copy used by its type selector',
 
 it('a provisional admission never clobbers a saved draft', () => {
   const definitions = {
-    trigger: { default: 0 },
-    reveal: { default: false },
-    tempGate: { controls: { derived: '../trigger > 0 && ../done !== true' } },
+    trigger: { type: JSON_VALUE_TYPES, default: 0 },
+    reveal: { type: JSON_VALUE_TYPES, default: false },
+    tempGate: {
+      type: JSON_VALUE_TYPES,
+      controls: { derived: '../trigger > 0 && ../done !== true' },
+    },
     draft: {
+      type: JSON_VALUE_TYPES,
       controls: {
         active: '../tempGate === true || ../reveal === true',
         derived: '../tempGate === true ? "CLOBBERED" : undefined',
       },
     },
-    done: { controls: { derived: '../trigger > 0 || ../draft === "NEVER"' } },
+    done: {
+      type: JSON_VALUE_TYPES,
+      controls: { derived: '../trigger > 0 || ../draft === "NEVER"' },
+    },
   };
   for (const properties of [
     definitions,
@@ -128,7 +143,7 @@ it('a provisional admission never clobbers a saved draft', () => {
       draft: definitions.draft,
     },
   ]) {
-    const schema = { properties };
+    const schema = { type: 'object', properties };
     const hidden = play(
       schema,
       { trigger: 0, reveal: true, draft: 'user-saved-note' },
@@ -147,10 +162,14 @@ it('a provisional admission never clobbers a saved draft', () => {
 
 it('keeping the current output preserves a narrowing source', () => {
   const schema = {
+    type: 'object',
     properties: {
-      mode: { default: 'str' },
+      mode: { type: JSON_VALUE_TYPES, default: 'str' },
       obj: {
-        properties: { a: { default: 1 }, u: { type: ['string', 'number'] } },
+        properties: {
+          a: { type: JSON_VALUE_TYPES, default: 1 },
+          u: { type: ['string', 'number'] },
+        },
         allOf: [
           {
             controls: { active: './a === 1 && ../mode === "num"' },
@@ -181,9 +200,10 @@ it('keeping the current output preserves a narrowing source', () => {
 
 it('a full Solve restarts a mutually exclusive admission loop', () => {
   const schema = {
+    type: 'object',
     properties: {
-      a: { controls: { active: '../b === undefined' } },
-      b: { controls: { active: '../a === undefined' } },
+      a: { type: JSON_VALUE_TYPES, controls: { active: '../b === undefined' } },
+      b: { type: JSON_VALUE_TYPES, controls: { active: '../a === undefined' } },
     },
   };
   const loaded = play(schema, { b: 1 });
@@ -195,6 +215,7 @@ it('a full Solve restarts a mutually exclusive admission loop', () => {
 
 it('interprets the shared allowed type and keeps the raw input', () => {
   const schema: Schema = {
+    type: 'object',
     properties: { p: { type: ['string', 'number'] } },
     allOf: [
       {
@@ -217,9 +238,10 @@ it('interprets the shared allowed type and keeps the raw input', () => {
 
 it('an indirect self-typing loop reports its last complete sweep', () => {
   const schema = {
+    type: 'object',
     properties: {
       p: { type: ['string', 'number'] },
-      copy: { controls: { derived: '../p' } },
+      copy: { type: JSON_VALUE_TYPES, controls: { derived: '../p' } },
     },
     allOf: [
       {
@@ -241,16 +263,18 @@ it('an indirect self-typing loop reports its last complete sweep', () => {
 
 it('tax and total are settled before the audit handler', () => {
   const schema = {
+    type: 'object',
     properties: {
-      price: {},
-      tax: { controls: { derived: '../price * 0.1' } },
+      price: { type: JSON_VALUE_TYPES },
+      tax: { type: JSON_VALUE_TYPES, controls: { derived: '../price * 0.1' } },
       total: {
+        type: JSON_VALUE_TYPES,
         controls: {
           derived: '../price + ../tax',
           injectTo: 'v => ({"../audit": v})',
         },
       },
-      audit: {},
+      audit: { type: JSON_VALUE_TYPES },
     },
   };
   const result = play(schema, { price: 10 }, { path: '/price', value: 100 });

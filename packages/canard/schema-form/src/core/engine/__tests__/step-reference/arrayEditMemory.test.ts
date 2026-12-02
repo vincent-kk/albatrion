@@ -1,15 +1,17 @@
 import { expect, it } from 'vitest';
 
+import { JSON_VALUE_TYPES } from './fixtures/jsonValueTypes';
 import { play } from './play';
 import { step } from './step';
 
 it('moves derived keys and default marks with the surviving item through both edits', () => {
   const schema = {
+    type: 'array',
     items: {
       properties: {
-        x: {},
-        d: { controls: { derived: '../x * 2' } },
-        label: { default: 'default' },
+        x: { type: JSON_VALUE_TYPES },
+        d: { type: JSON_VALUE_TYPES, controls: { derived: '../x * 2' } },
+        label: { type: JSON_VALUE_TYPES, default: 'default' },
       },
     },
   };

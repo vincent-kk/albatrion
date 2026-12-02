@@ -1,15 +1,20 @@
 import { describe, expect, it } from 'vitest';
 
+import { JSON_VALUE_TYPES } from './fixtures/jsonValueTypes';
 import { step } from './step';
 
 describe('rule reaction budgets', () => {
   it('80 independent items writing a shared field each have their own budget', () => {
     const schema = {
+      type: 'object',
       properties: {
         rows: {
-          items: { controls: { injectTo: 'v => ({"../../last": v})' } },
+          items: {
+            type: JSON_VALUE_TYPES,
+            controls: { injectTo: 'v => ({"../../last": v})' },
+          },
         },
-        last: {},
+        last: { type: JSON_VALUE_TYPES },
       },
     };
     const rows = Array.from({ length: 80 }, (_, index) => index + 1);
@@ -32,6 +37,7 @@ describe('rule reaction budgets', () => {
       Array.from({ length: 80 }, (_, index) => [
         'f' + (index + 1),
         {
+          type: JSON_VALUE_TYPES,
           controls: {
             injectTo: (value: unknown) =>
               typeof value === 'number' && index < 79
@@ -41,11 +47,14 @@ describe('rule reaction budgets', () => {
         },
       ]),
     );
-    const loaded = step({ properties }, undefined, { kind: 'load', value: {} });
+    const loaded = step({ type: 'object', properties }, undefined, {
+      kind: 'load',
+      value: {},
+    });
     expect(loaded.calls).toHaveLength(80);
     expect(loaded.calls.every(({ value }) => value === undefined)).toBe(true);
     expect(loaded.readings.get('')?.output).toEqual({});
-    const result = step({ properties }, loaded.state, {
+    const result = step({ type: 'object', properties }, loaded.state, {
       path: '/f1',
       value: 1,
     });
@@ -56,9 +65,11 @@ describe('rule reaction budgets', () => {
 
   it('unbounded item creation exhausts its declaration lineage', () => {
     const schema = {
+      type: 'object',
       properties: {
         rows: {
           items: {
+            type: JSON_VALUE_TYPES,
             controls: {
               injectTo: (value: unknown) =>
                 typeof value === 'number'
@@ -88,15 +99,22 @@ describe('rule reaction budgets', () => {
   it('a rule can create 80 independent item reactions in one write', () => {
     const rows = Array.from({ length: 80 }, (_, index) => index);
     const schema = {
+      type: 'object',
       properties: {
         start: {
+          type: JSON_VALUE_TYPES,
           controls: {
             injectTo: (value: unknown) =>
               value === true ? { '../rows': rows } : {},
           },
         },
-        rows: { items: { controls: { injectTo: 'v => ({"../../last": v})' } } },
-        last: {},
+        rows: {
+          items: {
+            type: JSON_VALUE_TYPES,
+            controls: { injectTo: 'v => ({"../../last": v})' },
+          },
+        },
+        last: { type: JSON_VALUE_TYPES },
       },
     };
     const loaded = step(schema, undefined, {
@@ -117,6 +135,7 @@ describe('rule reaction budgets', () => {
 
   it('a detached rule retains its count until the operation ends', () => {
     const schema = {
+      type: 'object',
       properties: { a: { type: 'number' } },
       allOf: [
         {

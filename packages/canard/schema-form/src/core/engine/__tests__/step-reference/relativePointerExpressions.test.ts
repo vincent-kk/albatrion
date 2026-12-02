@@ -2,20 +2,27 @@ import { expect, it } from 'vitest';
 
 import { OutsideReferenceError } from './OutsideReferenceError';
 import { compileExpression } from './compileExpression';
+import { JSON_VALUE_TYPES } from './fixtures/jsonValueTypes';
 import { step } from './step';
 
 it('standalone relative pointer operators address the current or parent node', () => {
   const schema = {
+    type: 'object',
     properties: {
       box: {
         properties: {
           x: { type: 'number' },
-          mirror: { controls: { derived: '(../)?.x ?? -1' } },
+          mirror: {
+            type: JSON_VALUE_TYPES,
+            controls: { derived: '(../)?.x ?? -1' },
+          },
         },
         allOf: [
           {
             controls: { active: '(./)?.x === 42' },
-            properties: { witness: { default: 'current' } },
+            properties: {
+              witness: { type: JSON_VALUE_TYPES, default: 'current' },
+            },
           },
         ],
       },

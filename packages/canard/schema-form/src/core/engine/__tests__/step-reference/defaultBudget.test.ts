@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 
+import { JSON_VALUE_TYPES } from './fixtures/jsonValueTypes';
 import { play } from './play';
 import { step } from './step';
 import type { HandlerContext, Operation, Result, Schema } from './types';
@@ -25,6 +26,7 @@ const growth: readonly {
   {
     name: 'self-reading array at load',
     schema: {
+      type: 'object',
       properties: {
         rows: { type: 'array', items: item, controls: { derived: appendRow } },
       },
@@ -36,8 +38,9 @@ const growth: readonly {
   {
     name: 'self-reading array after a caller write',
     schema: {
+      type: 'object',
       properties: {
-        go: {},
+        go: { type: JSON_VALUE_TYPES },
         rows: {
           type: 'array',
           items: item,
@@ -57,8 +60,10 @@ const growth: readonly {
   {
     name: 'mutual counter and array formulas',
     schema: {
+      type: 'object',
       properties: {
         n: {
+          type: JSON_VALUE_TYPES,
           controls: {
             derived: '(../rows ?? []).filter(r => r?.x === 1).length + 1',
           },
@@ -79,8 +84,10 @@ const growth: readonly {
   {
     name: 'mutual formulas that keep their array items',
     schema: {
+      type: 'object',
       properties: {
         n: {
+          type: JSON_VALUE_TYPES,
           controls: {
             derived: '(../rows ?? []).filter(r => r?.x === 1).length + 1',
           },
@@ -102,6 +109,7 @@ const growth: readonly {
   {
     name: 'self-reading array with a nested array default',
     schema: {
+      type: 'object',
       properties: {
         rows: {
           type: 'array',
@@ -145,7 +153,10 @@ it.each(growth)(
 );
 
 it('charges 80 loaded siblings independently', () => {
-  const schema = { properties: { rows: { type: 'array', items: item } } };
+  const schema = {
+    type: 'object',
+    properties: { rows: { type: 'array', items: item } },
+  };
   const loaded = play(schema, { rows: Array.from({ length: 80 }, () => ({})) });
   expect(loaded.error).toBeUndefined();
   expect(loaded.readings.get('/rows')?.output).toEqual(
@@ -155,8 +166,10 @@ it('charges 80 loaded siblings independently', () => {
 
 it('charges 200 siblings from one reaction independently', () => {
   const schema = {
+    type: 'object',
     properties: {
       go: {
+        type: JSON_VALUE_TYPES,
         controls: {
           injectTo:
             'v => v === true ? ({ "/rows": Array.from({ length: 200 }, () => ({})) }) : ({})',
@@ -174,13 +187,15 @@ it('charges 200 siblings from one reaction independently', () => {
 
 it('continues the lineage through dormant slots with newly admitted lifetimes', () => {
   const schema: Schema = {
+    type: 'object',
     properties: {
-      idx: {},
+      idx: { type: JSON_VALUE_TYPES },
       rows: {
         items: {
           properties: {
-            i: {},
+            i: { type: JSON_VALUE_TYPES },
             x: {
+              type: JSON_VALUE_TYPES,
               controls: {
                 active: '../i === ../../../idx',
                 injectTo: (value: unknown, context: HandlerContext) =>
@@ -205,7 +220,10 @@ it('continues the lineage through dormant slots with newly admitted lifetimes', 
 });
 
 it('charges 200 siblings from one caller write independently', () => {
-  const schema = { properties: { rows: { type: 'array', items: item } } };
+  const schema = {
+    type: 'object',
+    properties: { rows: { type: 'array', items: item } },
+  };
   const written = play(
     schema,
     { rows: [] },

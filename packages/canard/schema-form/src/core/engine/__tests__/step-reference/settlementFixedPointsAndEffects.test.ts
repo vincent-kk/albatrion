@@ -1,26 +1,37 @@
 import { expect, it } from 'vitest';
 
+import { JSON_VALUE_TYPES } from './fixtures/jsonValueTypes';
 import { play } from './play';
 import { step } from './step';
 
 it('two copied values converge to the first read value', () => {
-  const a = { controls: { derived: '../b' } };
-  const b = { controls: { derived: '../a' } };
+  const a = { type: JSON_VALUE_TYPES, controls: { derived: '../b' } };
+  const b = { type: JSON_VALUE_TYPES, controls: { derived: '../a' } };
   const write = { path: '', value: { a: 0, b: 1 } };
   expect(
-    play({ properties: { a, b } }, { a: 0, b: 0 }, write).readings.get('')
-      ?.output,
+    play(
+      { type: 'object', properties: { a, b } },
+      { a: 0, b: 0 },
+      write,
+    ).readings.get('')?.output,
   ).toEqual({ a: 1, b: 1 });
   expect(
-    play({ properties: { b, a } }, { a: 0, b: 0 }, write).readings.get('')
-      ?.output,
+    play(
+      { type: 'object', properties: { b, a } },
+      { a: 0, b: 0 },
+      write,
+    ).readings.get('')?.output,
   ).toEqual({ a: 0, b: 0 });
 });
 
 it('a unique fixed point does not ensure convergence from held', () => {
   const schema = {
+    type: 'object',
     properties: {
-      a: { controls: { derived: '../a === 2 ? 2 : ../a === 0 ? 1 : 0' } },
+      a: {
+        type: JSON_VALUE_TYPES,
+        controls: { derived: '../a === 2 ? 2 : ../a === 0 ? 1 : 0' },
+      },
     },
   };
   const failed = play(schema, { a: 2 }, { path: '/a', value: 0 });
@@ -31,7 +42,13 @@ it('a unique fixed point does not ensure convergence from held', () => {
 
 it('a manual override can be consistent with the last dependency key', () => {
   const result = play(
-    { properties: { d: {}, p: { controls: { derived: '../d' } } } },
+    {
+      type: 'object',
+      properties: {
+        d: { type: JSON_VALUE_TYPES },
+        p: { type: JSON_VALUE_TYPES, controls: { derived: '../d' } },
+      },
+    },
     { d: 1 },
     { path: '/p', value: 9 },
   );
@@ -43,7 +60,11 @@ it('a manual override can be consistent with the last dependency key', () => {
 
 it('load fills an unmarked, already live empty field', () => {
   const schema = {
-    properties: { s: {}, p: {} },
+    type: 'object',
+    properties: {
+      s: { type: JSON_VALUE_TYPES },
+      p: { type: JSON_VALUE_TYPES },
+    },
     allOf: [
       { controls: { active: './s == 1' }, properties: { p: { default: 7 } } },
     ],
@@ -56,7 +77,12 @@ it('load fills an unmarked, already live empty field', () => {
 });
 
 it('an absent formula result keeps an installed live source', () => {
-  const schema = { properties: { p: { controls: { derived: 'undefined' } } } };
+  const schema = {
+    type: 'object',
+    properties: {
+      p: { type: JSON_VALUE_TYPES, controls: { derived: 'undefined' } },
+    },
+  };
   expect(
     play(schema, {}, { path: '/p', value: 9 }).readings.get('/p')?.output,
   ).toBe(9);
@@ -65,7 +91,12 @@ it('an absent formula result keeps an installed live source', () => {
 
 it('an attached handler runs on load and fills only an empty destination', () => {
   const schema = {
-    properties: { n: {}, t: {}, lock: {} },
+    type: 'object',
+    properties: {
+      n: { type: JSON_VALUE_TYPES },
+      t: { type: JSON_VALUE_TYPES },
+      lock: { type: JSON_VALUE_TYPES },
+    },
     allOf: [
       {
         controls: { active: './lock === true' },
@@ -88,7 +119,10 @@ it('an attached handler runs on load and fills only an empty destination', () =>
 });
 
 it('equal output can carry different default marks', () => {
-  const schema = { properties: { p: { default: 1 } } };
+  const schema = {
+    type: 'object',
+    properties: { p: { type: JSON_VALUE_TYPES, default: 1 } },
+  };
   const filled = play(schema, {});
   const reloaded = play(schema, { p: 1 });
   expect(filled.readings.get('')?.output).toEqual(
@@ -100,7 +134,11 @@ it('equal output can carry different default marks', () => {
 
 it('a load recalculates a manually cleared empty derived field', () => {
   const schema = {
-    properties: { d: {}, p: { controls: { derived: '1 + 0 * ../d' } } },
+    type: 'object',
+    properties: {
+      d: { type: JSON_VALUE_TYPES },
+      p: { type: JSON_VALUE_TYPES, controls: { derived: '1 + 0 * ../d' } },
+    },
   };
   const edited = play(schema, { d: 1 }, { path: '/p', value: undefined });
   expect(edited.readings.get('/p')?.output).toBeUndefined();
@@ -110,9 +148,13 @@ it('a load recalculates a manually cleared empty derived field', () => {
 
 it('a zero-dependency formula recomputes on reappearance', () => {
   const schema = {
+    type: 'object',
     properties: {
-      on: {},
-      p: { controls: { active: '../on === true', derived: '1' } },
+      on: { type: JSON_VALUE_TYPES },
+      p: {
+        type: JSON_VALUE_TYPES,
+        controls: { active: '../on === true', derived: '1' },
+      },
     },
   };
   const result = play(
@@ -127,9 +169,13 @@ it('a zero-dependency formula recomputes on reappearance', () => {
 
 it('a transient handler call can leave the same final state', () => {
   const schema = {
+    type: 'object',
     properties: {
-      n: { controls: { injectTo: 'v => ({"../t": v})' } },
-      t: {},
+      n: {
+        type: JSON_VALUE_TYPES,
+        controls: { injectTo: 'v => ({"../t": v})' },
+      },
+      t: { type: JSON_VALUE_TYPES },
     },
   };
   const value = { n: 0, t: 0 };
@@ -150,7 +196,11 @@ it('a transient handler call can leave the same final state', () => {
 
 it('a returning batch dependency recomputes a manual override', () => {
   const schema = {
-    properties: { d: {}, p: { controls: { derived: '../d' } } },
+    type: 'object',
+    properties: {
+      d: { type: JSON_VALUE_TYPES },
+      p: { type: JSON_VALUE_TYPES, controls: { derived: '../d' } },
+    },
   };
   const value = { d: 0, p: 0 };
   const initial = { path: '/p', value: 9 };
@@ -167,10 +217,15 @@ it('a returning batch dependency recomputes a manual override', () => {
 
 it('a newly selected default can fill later in its appearance operation', () => {
   const schema = {
+    type: 'object',
     properties: {
-      n: { default: true, controls: { injectTo: 'v => ({"../gate": true})' } },
-      gate: {},
-      p: {},
+      n: {
+        type: JSON_VALUE_TYPES,
+        default: true,
+        controls: { injectTo: 'v => ({"../gate": true})' },
+      },
+      gate: { type: JSON_VALUE_TYPES },
+      p: { type: JSON_VALUE_TYPES },
     },
     allOf: [
       {
@@ -184,7 +239,13 @@ it('a newly selected default can fill later in its appearance operation', () => 
 
 it('a repeatedly reacting rule cannot retain its temporary writes', () => {
   const schema = {
-    properties: { n: { controls: { injectTo: 'v => ({"../n": 1 - v})' } } },
+    type: 'object',
+    properties: {
+      n: {
+        type: JSON_VALUE_TYPES,
+        controls: { injectTo: 'v => ({"../n": 1 - v})' },
+      },
+    },
   };
   const result = play(schema, {}, { path: '/n', value: 0 });
   expect(result.error?.members.map(({ path }) => path)).toEqual(['/n']);
@@ -194,9 +255,13 @@ it('a repeatedly reacting rule cannot retain its temporary writes', () => {
 
 it('appearance alone can call a handler with absence', () => {
   const schema = {
+    type: 'object',
     properties: {
-      on: {},
-      p: { controls: { active: '../on', injectTo: 'v => ({})' } },
+      on: { type: JSON_VALUE_TYPES },
+      p: {
+        type: JSON_VALUE_TYPES,
+        controls: { active: '../on', injectTo: 'v => ({})' },
+      },
     },
   };
   const result = play(schema, { on: false }, { path: '/on', value: true });

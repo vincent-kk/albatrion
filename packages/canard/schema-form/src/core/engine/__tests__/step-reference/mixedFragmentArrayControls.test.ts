@@ -12,14 +12,16 @@ import type { Schema } from './types';
  */
 function deriveList(list: Schema, values: string[]) {
   const schema: Schema = {
+    type: 'object',
     properties: {
       seed: { type: 'string' },
       list: { type: 'array', ...list },
     },
   };
   const loaded = play(schema, { seed: 'S', list: values });
-  return step(schema, loaded.state, { path: '/seed', value: 'T' }).readings
-    .get('/list')?.output;
+  return step(schema, loaded.state, { path: '/seed', value: 'T' }).readings.get(
+    '/list',
+  )?.output;
 }
 
 it('binds a homogeneous fragment control at another declaration’s fixed position', () => {

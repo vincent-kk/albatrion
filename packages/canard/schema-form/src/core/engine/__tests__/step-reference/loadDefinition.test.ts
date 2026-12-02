@@ -1,12 +1,15 @@
 import { expect, it } from 'vitest';
 
+import { JSON_VALUE_TYPES } from './fixtures/jsonValueTypes';
 import { step } from './step';
 
 it('keeps the commit baseline empty when a default hides a loaded field', () => {
   const schema = {
+    type: 'object',
     properties: {
-      closed: { default: true },
+      closed: { type: JSON_VALUE_TYPES, default: true },
       detail: {
+        type: JSON_VALUE_TYPES,
         controls: { active: '../closed !== true', unsetOnInactive: true },
       },
     },
@@ -23,15 +26,17 @@ it('keeps the commit baseline empty when a default hides a loaded field', () => 
 
 it('keeps a supplied formula value and stores the final dependency key', () => {
   const schema = {
+    type: 'object',
     properties: {
-      rate: { default: 3 },
+      rate: { type: JSON_VALUE_TYPES, default: 3 },
       amount: {
+        type: JSON_VALUE_TYPES,
         controls: {
           derived: 'Number(../rate ?? 0) * 2',
           injectTo: 'value => ({ "../audit": value })',
         },
       },
-      audit: {},
+      audit: { type: JSON_VALUE_TYPES },
     },
   };
   const loaded = step(schema, undefined, {

@@ -5,6 +5,7 @@ import { step } from './step';
 
 it('intersects every active type list while the later default decides', () => {
   const schema = {
+    type: 'object',
     properties: {
       first: { type: 'boolean' },
       second: { type: 'boolean' },

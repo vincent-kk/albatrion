@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 
+import { JSON_VALUE_TYPES } from './fixtures/jsonValueTypes';
 import { step } from './step';
 import type { Schema } from './types';
 
@@ -14,14 +15,25 @@ const decisions: readonly {
   {
     name: '60: replaces omitted unprotected compound entries',
     schema: {
+      type: 'object',
       properties: {
         a: {
+          type: JSON_VALUE_TYPES,
           controls: {
             injectTo: 'v => ({"../box": {owned:100,made:2,removed:3}})',
           },
         },
-        b: { controls: { injectTo: 'v => ({"../box": {owned:200,made:4}})' } },
-        box: { properties: { owned: {}, made: {}, removed: {} } },
+        b: {
+          type: JSON_VALUE_TYPES,
+          controls: { injectTo: 'v => ({"../box": {owned:200,made:4}})' },
+        },
+        box: {
+          properties: {
+            owned: { type: JSON_VALUE_TYPES },
+            made: { type: JSON_VALUE_TYPES },
+            removed: { type: JSON_VALUE_TYPES },
+          },
+        },
       },
     },
     data: { a: 1, b: 1, box: { owned: 7 } },
@@ -30,10 +42,17 @@ const decisions: readonly {
   {
     name: '61: a short array preserves an explicit null at its position',
     schema: {
+      type: 'object',
       properties: {
-        a: { controls: { injectTo: 'v => ({"../rows":[8,9]})' } },
-        b: { controls: { injectTo: 'v => ({"../rows":[6]})' } },
-        rows: { type: 'array', items: {} },
+        a: {
+          type: JSON_VALUE_TYPES,
+          controls: { injectTo: 'v => ({"../rows":[8,9]})' },
+        },
+        b: {
+          type: JSON_VALUE_TYPES,
+          controls: { injectTo: 'v => ({"../rows":[6]})' },
+        },
+        rows: { type: 'array', items: { type: JSON_VALUE_TYPES } },
       },
     },
     data: { a: 1, b: 1, rows: [undefined, null] },
@@ -42,11 +61,15 @@ const decisions: readonly {
   {
     name: '62: an explicitly empty container survives an incompatible replacement',
     schema: {
+      type: 'object',
       properties: {
-        a: { controls: { injectTo: 'v => ({"../box":null})' } },
+        a: {
+          type: JSON_VALUE_TYPES,
+          controls: { injectTo: 'v => ({"../box":null})' },
+        },
         box: {
           type: ['object', 'null'],
-          properties: { x: {} },
+          properties: { x: { type: JSON_VALUE_TYPES } },
           options: { omitEmpty: false },
         },
       },
@@ -57,9 +80,16 @@ const decisions: readonly {
   {
     name: '63: an incompatible initialized ancestor blocks a descendant write',
     schema: {
+      type: 'object',
       properties: {
-        a: { controls: { injectTo: 'v => ({"../box":null,"../box/n":3})' } },
-        box: { type: ['object', 'null'], properties: { n: {} } },
+        a: {
+          type: JSON_VALUE_TYPES,
+          controls: { injectTo: 'v => ({"../box":null,"../box/n":3})' },
+        },
+        box: {
+          type: ['object', 'null'],
+          properties: { n: { type: JSON_VALUE_TYPES } },
+        },
       },
     },
     data: { a: 1, box: null },
@@ -68,7 +98,11 @@ const decisions: readonly {
   {
     name: '64: a newly selected default replaces a provisional formula value',
     schema: {
-      properties: { g: { default: 'on' }, v: { controls: { derived: '3' } } },
+      type: 'object',
+      properties: {
+        g: { type: JSON_VALUE_TYPES, default: 'on' },
+        v: { type: JSON_VALUE_TYPES, controls: { derived: '3' } },
+      },
       allOf: [
         {
           controls: { active: './g === "on"' },
@@ -82,7 +116,8 @@ const decisions: readonly {
   {
     name: '65: a default selector and the formula it suspends use the Solve budget',
     schema: {
-      properties: { v: { controls: { derived: '4' } } },
+      type: 'object',
+      properties: { v: { type: JSON_VALUE_TYPES, controls: { derived: '4' } } },
       allOf: [
         {
           controls: { active: './v === 4' },
@@ -97,10 +132,14 @@ const decisions: readonly {
   {
     name: '66: a child default protects the child while a parent formula still computes',
     schema: {
+      type: 'object',
       properties: {
         box: {
           controls: { derived: '({y:9})' },
-          properties: { x: { default: 1 }, y: {} },
+          properties: {
+            x: { type: JSON_VALUE_TYPES, default: 1 },
+            y: { type: JSON_VALUE_TYPES },
+          },
         },
       },
     },
@@ -110,9 +149,13 @@ const decisions: readonly {
   {
     name: '67: an uninitialized formula observes ordinary staleness after a rule write',
     schema: {
+      type: 'object',
       properties: {
-        t: { controls: { injectTo: 'v => ({"../d":9})' } },
-        d: { controls: { derived: '3' } },
+        t: {
+          type: JSON_VALUE_TYPES,
+          controls: { injectTo: 'v => ({"../d":9})' },
+        },
+        d: { type: JSON_VALUE_TYPES, controls: { derived: '3' } },
       },
     },
     data: { t: 1 },

@@ -1,10 +1,11 @@
 import { expect, it } from 'vitest';
 
+import { JSON_VALUE_TYPES } from './fixtures/jsonValueTypes';
 import { play } from './play';
 import { step } from './step';
 
 it('resolves a held write by live identity and warns after retirement', () => {
-  const schema = { items: { type: 'string' } };
+  const schema = { type: 'array', items: { type: 'string' } };
   const before = play(schema, ['a', 'b']);
   const instance = before.readings.get('/1')?.instance;
   if (instance === undefined) throw new Error('expected held item');
@@ -31,7 +32,7 @@ it('resolves a held write by live identity and warns after retirement', () => {
 });
 
 it('runs an updater on the current field value in a batch', () => {
-  const schema = { items: { type: 'string' } };
+  const schema = { type: 'array', items: { type: 'string' } };
   const before = play(schema, ['a']);
   const after = step(schema, before.state, {
     kind: 'batch',
@@ -51,7 +52,12 @@ it('runs an updater on the current field value in a batch', () => {
 });
 
 it('reads declared non-enumerable own keys without adding non-enumerable extras', () => {
-  const schema = { properties: { known: { properties: { child: {} } } } };
+  const schema = {
+    type: 'object',
+    properties: {
+      known: { properties: { child: { type: JSON_VALUE_TYPES } } },
+    },
+  };
   const before = play(schema, { known: { child: 'old' }, extra: 1 });
   const hidden = Object.defineProperties(
     {},
@@ -73,9 +79,10 @@ it('reads declared non-enumerable own keys without adding non-enumerable extras'
 
 it('protects a declared hidden load input and restores it on reset', () => {
   const schema = {
+    type: 'object',
     properties: {
-      source: {},
-      target: { controls: { derived: '../source' } },
+      source: { type: JSON_VALUE_TYPES },
+      target: { type: JSON_VALUE_TYPES, controls: { derived: '../source' } },
     },
   };
   const input = Object.defineProperty({ source: 1 }, 'target', { value: 9 });

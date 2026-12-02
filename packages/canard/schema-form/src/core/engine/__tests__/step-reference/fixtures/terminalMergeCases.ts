@@ -1,4 +1,5 @@
 import type { Schema, Write } from '../types';
+import { JSON_VALUE_TYPES } from './jsonValueTypes';
 
 /** Branch declaration that also supports an opaque container strategy. */
 const object = {
@@ -46,8 +47,6 @@ interface TerminalMergeCase {
   expected: unknown;
   /** Whole replacement supplied after the merge. */
   whole?: unknown;
-  /** A bare schema can be interpreted by the reference but cannot mount. */
-  referenceOnly?: true;
 }
 
 /** Payload and write addressed to the root. */
@@ -86,15 +85,13 @@ export const terminalMergeCases: readonly TerminalMergeCase[] = [
   },
   {
     ...rootMerge,
-    name: 'root bare untyped field',
-    schema: {},
-    referenceOnly: true,
+    name: 'root unrestricted JSON union',
+    schema: { type: JSON_VALUE_TYPES },
   },
   {
     ...nestedMerge,
-    name: 'nested bare untyped field',
-    schema: { type: 'object', properties: { p: {} } },
-    referenceOnly: true,
+    name: 'nested unrestricted JSON union',
+    schema: { type: 'object', properties: { p: { type: JSON_VALUE_TYPES } } },
   },
   {
     ...rootMerge,

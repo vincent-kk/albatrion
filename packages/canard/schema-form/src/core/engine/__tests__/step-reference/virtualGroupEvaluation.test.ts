@@ -6,6 +6,7 @@ import type { Schema } from './types';
 it('reevaluates the shared tuple when a feedback loop changes its arguments', () => {
   const tuple = vi.fn((value: unknown) => [value, value]);
   const schema: Schema = {
+    type: 'object',
     properties: {
       src: {
         type: 'string',

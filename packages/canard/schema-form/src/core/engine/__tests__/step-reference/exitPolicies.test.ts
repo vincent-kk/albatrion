@@ -1,11 +1,13 @@
 import { expect, it } from 'vitest';
 
+import { JSON_VALUE_TYPES } from './fixtures/jsonValueTypes';
 import { play } from './play';
 import { step } from './step';
 import type { InactiveResolver } from './types';
 
 /** List whose admission can change while its stored positions survive. */
 const gatedList = {
+  type: 'object',
   properties: {
     flag: { type: 'boolean' },
     list: {
@@ -23,9 +25,13 @@ it('uses the last supplied resolver result from the departing instance', () => {
     rootValue,
   });
   const schema = {
+    type: 'object',
     properties: {
-      on: {},
-      old: { controls: { active: '../on === true', inactiveValue: scope } },
+      on: { type: JSON_VALUE_TYPES },
+      old: {
+        type: JSON_VALUE_TYPES,
+        controls: { active: '../on === true', inactiveValue: scope },
+      },
     },
   };
   const before = play(schema, { on: true, old: 'kept' });
@@ -50,7 +56,10 @@ it('uses the last supplied resolver result from the departing instance', () => {
 });
 
 it('stores a null placeholder until a fresh load fills the rejected position', () => {
-  const schema = { items: { type: 'string', default: 'default' } };
+  const schema = {
+    type: 'array',
+    items: { type: 'string', default: 'default' },
+  };
   const before = play(schema, ['kept'], {
     kind: 'push',
     path: '',
@@ -111,8 +120,14 @@ it('keeps a live null empty and fills a rejected null on readmission', () => {
     { flag: true, list: ['x', 'y'] },
     { path: '/list/1', value: null },
   );
-  const hidden = step(gatedList, written.state, { path: '/flag', value: false });
-  const reopened = step(gatedList, hidden.state, { path: '/flag', value: true });
+  const hidden = step(gatedList, written.state, {
+    path: '/flag',
+    value: false,
+  });
+  const reopened = step(gatedList, hidden.state, {
+    path: '/flag',
+    value: true,
+  });
   const loaded = play(
     gatedList,
     { flag: false, list: ['x', null] },
@@ -152,6 +167,7 @@ it('applies the last live fragment or branch policy on departure', () => {
   const secret = { type: 'string' };
   for (const schema of [
     {
+      type: 'object',
       properties: { shown },
       allOf: [
         {
@@ -161,6 +177,7 @@ it('applies the last live fragment or branch policy on departure', () => {
       ],
     },
     {
+      type: 'object',
       properties: { shown },
       if: { properties: { shown: { const: true } } },
       then: {

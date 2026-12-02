@@ -19,7 +19,7 @@ export function generateReactionForm(
       ...form.schema,
       properties: {
         ...(isRecord(properties) ? properties : {}),
-        readiness: { default: 'ready' },
+        readiness: { type: 'string', default: 'ready' },
         sensor: {
           type: 'string',
           controls: {
@@ -38,7 +38,7 @@ export function generateReactionForm(
         ...(isArray(allOf) ? allOf : []),
         {
           controls: { active: './readiness === "ready"' },
-          properties: { openedChoice: { default: seed } },
+          properties: { openedChoice: { type: 'number', default: seed } },
         },
       ],
     },

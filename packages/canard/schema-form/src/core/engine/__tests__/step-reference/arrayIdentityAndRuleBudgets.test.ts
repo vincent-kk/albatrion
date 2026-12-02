@@ -1,18 +1,26 @@
 import { expect, it } from 'vitest';
 
+import { JSON_VALUE_TYPES } from './fixtures/jsonValueTypes';
 import { play } from './play';
 import { step } from './step';
 
 const rowsSchema = {
+  type: 'object',
   properties: {
     rows: {
       items: {
         properties: {
-          cat: { controls: { injectTo: 'v => ({"../sub": v + "-default"})' } },
-          sub: {},
-          qty: {},
-          total: { controls: { derived: '../qty * 10' } },
-          note: { default: 'NEW' },
+          cat: {
+            type: JSON_VALUE_TYPES,
+            controls: { injectTo: 'v => ({"../sub": v + "-default"})' },
+          },
+          sub: { type: JSON_VALUE_TYPES },
+          qty: { type: JSON_VALUE_TYPES },
+          total: {
+            type: JSON_VALUE_TYPES,
+            controls: { derived: '../qty * 10' },
+          },
+          note: { type: JSON_VALUE_TYPES, default: 'NEW' },
         },
       },
     },
@@ -77,9 +85,13 @@ it('structural remove, push and insert preserve surviving item identities', () =
 
 it('generated same-declaration descendants exhaust lineage', () => {
   const schema = {
+    type: 'object',
     properties: {
       arr: {
-        items: { controls: { injectTo: 'v => ({["../" + (v + 1)]: v + 1})' } },
+        items: {
+          type: JSON_VALUE_TYPES,
+          controls: { injectTo: 'v => ({["../" + (v + 1)]: v + 1})' },
+        },
       },
     },
   };
@@ -90,12 +102,16 @@ it('generated same-declaration descendants exhaust lineage', () => {
 
 it('65 already-created item rules have separate budgets', () => {
   const schema = {
+    type: 'object',
     properties: {
       arr: {
         items: {
           properties: {
-            v: { controls: { injectTo: 'v => ({"../echo": v})' } },
-            echo: {},
+            v: {
+              type: JSON_VALUE_TYPES,
+              controls: { injectTo: 'v => ({"../echo": v})' },
+            },
+            echo: { type: JSON_VALUE_TYPES },
           },
         },
       },
@@ -113,8 +129,10 @@ it('65 already-created item rules have separate budgets', () => {
 
 it('a 69-step cursor still spends one rule instance budget', () => {
   const schema = {
+    type: 'object',
     properties: {
       idx: {
+        type: JSON_VALUE_TYPES,
         default: 0,
         controls: {
           injectTo:
@@ -122,7 +140,10 @@ it('a 69-step cursor still spends one rule instance budget', () => {
         },
       },
       ...Object.fromEntries(
-        Array.from({ length: 69 }, (_, index) => ['r' + index, {}]),
+        Array.from({ length: 69 }, (_, index) => [
+          'r' + index,
+          { type: JSON_VALUE_TYPES },
+        ]),
       ),
     },
   };
@@ -138,9 +159,16 @@ it('a 69-step cursor still spends one rule instance budget', () => {
 
 it('two rules that repeatedly change each other exhaust a rule budget', () => {
   const schema = {
+    type: 'object',
     properties: {
-      a: { controls: { injectTo: 'v => ({"../b": v + 1})' } },
-      b: { controls: { injectTo: 'v => ({"../a": v + 1})' } },
+      a: {
+        type: JSON_VALUE_TYPES,
+        controls: { injectTo: 'v => ({"../b": v + 1})' },
+      },
+      b: {
+        type: JSON_VALUE_TYPES,
+        controls: { injectTo: 'v => ({"../a": v + 1})' },
+      },
     },
   };
   const result = play(schema, {}, { path: '', value: { a: 0, b: 0 } });

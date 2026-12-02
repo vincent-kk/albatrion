@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 
 import { OutsideReferenceError } from './OutsideReferenceError';
+import { JSON_VALUE_TYPES } from './fixtures/jsonValueTypes';
 import { play } from './play';
 import { step } from './step';
 import type { Schema, Value } from './types';
@@ -19,6 +20,7 @@ const form = (
   controls: Record<string, Value>,
   extra: Record<string, Value> = {},
 ): Schema => ({
+  type: 'object',
   ...extra,
   properties,
   options: { virtual: { group: { fields, controls } } },
@@ -97,9 +99,9 @@ it('orders the group default between the member and the parent fragment', () => 
   const schema = form(
     {
       on: { type: 'boolean' },
-      a: { default: 'own' },
-      b: { default: 'own' },
-      c: { default: 'own' },
+      a: { type: JSON_VALUE_TYPES, default: 'own' },
+      b: { type: JSON_VALUE_TYPES, default: 'own' },
+      c: { type: JSON_VALUE_TYPES, default: 'own' },
     },
     ['a', 'b', 'c'],
     { active: '../on === true', default: ['group', undefined, 'group'] },

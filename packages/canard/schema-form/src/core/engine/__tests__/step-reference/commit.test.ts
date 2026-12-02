@@ -1,14 +1,20 @@
 import { expect, it } from 'vitest';
 
+import { JSON_VALUE_TYPES } from './fixtures/jsonValueTypes';
 import { play } from './play';
 import { step } from './step';
 
 it('applies departure source controls at the commit boundary', () => {
   const schema = {
+    type: 'object',
     properties: {
-      show: {},
-      p: { controls: { active: '../show', inactiveValue: 7 } },
+      show: { type: JSON_VALUE_TYPES },
+      p: {
+        type: JSON_VALUE_TYPES,
+        controls: { active: '../show', inactiveValue: 7 },
+      },
       q: {
+        type: JSON_VALUE_TYPES,
         controls: {
           active: '../show',
           inactiveValue: 'kept',
@@ -40,9 +46,10 @@ it('applies departure source controls at the commit boundary', () => {
 
 it('discards a default and its mark when its follow-up Solve fails', () => {
   const schema = {
+    type: 'object',
     properties: {
       p: { type: ['string', 'number'], default: '42' },
-      copy: { controls: { derived: '../p' } },
+      copy: { type: JSON_VALUE_TYPES, controls: { derived: '../p' } },
     },
     allOf: [
       {
@@ -62,10 +69,14 @@ it('discards a default and its mark when its follow-up Solve fails', () => {
 
 it('an injection changing the dependency is a new Solve', () => {
   const schema = {
+    type: 'object',
     properties: {
-      x: { default: 1 },
-      d: { controls: { derived: '../x * 10' } },
-      k: { controls: { injectTo: 'v => v === 1 ? ({"../x": 3}) : ({})' } },
+      x: { type: JSON_VALUE_TYPES, default: 1 },
+      d: { type: JSON_VALUE_TYPES, controls: { derived: '../x * 10' } },
+      k: {
+        type: JSON_VALUE_TYPES,
+        controls: { injectTo: 'v => v === 1 ? ({"../x": 3}) : ({})' },
+      },
     },
   };
   const result = play(
@@ -85,11 +96,16 @@ it('an injection changing the dependency is a new Solve', () => {
 
 it('discards transient defaults before the next appearance', () => {
   const schema = {
+    type: 'object',
     properties: {
       go: {
+        type: JSON_VALUE_TYPES,
         controls: { injectTo: 'v => v === "tmp" ? ({"../go": "end"}) : ({})' },
       },
-      tmp: { controls: { active: '../go === "tmp" || ../go === "next"' } },
+      tmp: {
+        type: JSON_VALUE_TYPES,
+        controls: { active: '../go === "tmp" || ../go === "next"' },
+      },
     },
     allOf: [
       {
@@ -110,7 +126,7 @@ it('discards transient defaults before the next appearance', () => {
 });
 
 it('restores loaded membership when the form is an array', () => {
-  const schema = { items: {} };
+  const schema = { type: 'array', items: { type: JSON_VALUE_TYPES } };
   const changed = play(
     schema,
     [1, 2],

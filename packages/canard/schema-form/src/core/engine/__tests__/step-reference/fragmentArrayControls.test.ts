@@ -17,6 +17,7 @@ const fragmentForm = (
   controls: Schema,
   base: Schema = {},
 ): Schema => ({
+  type: 'object',
   properties: {
     on: { type: 'boolean' },
     clear: { type: 'boolean' },

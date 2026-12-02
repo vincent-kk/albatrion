@@ -1,15 +1,20 @@
 import { expect, it } from 'vitest';
 
+import { JSON_VALUE_TYPES } from './fixtures/jsonValueTypes';
 import { observeEdge } from './observeEdge';
 import { play } from './play';
 import { step } from './step';
 
 it('clears interaction on a false-to-true commit without touching the value', () => {
   const schema = {
+    type: 'object',
     properties: {
-      clear: {},
-      target: { controls: { resetInteraction: '../clear === true' } },
-      other: {},
+      clear: { type: JSON_VALUE_TYPES },
+      target: {
+        type: JSON_VALUE_TYPES,
+        controls: { resetInteraction: '../clear === true' },
+      },
+      other: { type: JSON_VALUE_TYPES },
     },
   };
   const before = play(schema, { clear: false, target: 'held' });
@@ -32,14 +37,19 @@ it('clears interaction on a false-to-true commit without touching the value', ()
 
 it('tests only commits and retains a batch member’s interaction reset at the edge', () => {
   const schema = {
+    type: 'object',
     properties: {
-      clear: {},
+      clear: { type: JSON_VALUE_TYPES },
       replace: {
+        type: JSON_VALUE_TYPES,
         controls: {
           injectTo: 'v => ({ "../clear": v === true ? false : undefined })',
         },
       },
-      target: { controls: { resetInteraction: '../clear === true' } },
+      target: {
+        type: JSON_VALUE_TYPES,
+        controls: { resetInteraction: '../clear === true' },
+      },
     },
   };
   const before = play(schema, { clear: false, target: 'held' });
@@ -65,12 +75,14 @@ it('tests only commits and retains a batch member’s interaction reset at the e
 
 it('clears on a true rule at load and entry, and consumes a new attachment on a live target', () => {
   const schema = {
+    type: 'object',
     properties: {
-      open: {},
+      open: { type: JSON_VALUE_TYPES },
       target: {
+        type: JSON_VALUE_TYPES,
         controls: { active: '../open === true', resetInteraction: true },
       },
-      stable: {},
+      stable: { type: JSON_VALUE_TYPES },
     },
     allOf: [
       {

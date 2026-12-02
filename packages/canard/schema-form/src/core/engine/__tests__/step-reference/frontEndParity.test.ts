@@ -12,16 +12,23 @@ import { readReferenceDeclarations } from './front-end-parity/readReferenceDecla
 import { isRecord } from './isRecord';
 import { same } from './same';
 
-it('records the engine’s missing root kind for each unannotated reference generator seed', () => {
+it('refuses a missing root kind on both sides for each generator seed', () => {
   const forms = parityCases().filter(({ generated }) => generated);
   expect(forms).toHaveLength(800);
   for (const { name, schema } of forms) {
     if (!isRecord(schema)) throw new TypeError('Invalid fixture ' + name);
-    expect(() => compileSchema(schema), name).not.toThrow();
+    const untyped = { ...schema, type: undefined };
+    delete untyped.type;
+    expect(() => compileSchema(untyped), name).toThrow(
+      expect.objectContaining({
+        code: FormErrorCode.UnknownJsonSchema,
+        details: expect.objectContaining({ schemaPath: '#' }),
+      }),
+    );
     const diagnostics: BlueprintDiagnostic[] = [];
     expect(
       () =>
-        blueprint(schema, {
+        blueprint(untyped, {
           collect: (diagnostic) => diagnostics.push(diagnostic),
         }),
       name,

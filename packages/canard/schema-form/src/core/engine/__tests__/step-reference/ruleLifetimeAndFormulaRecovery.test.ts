@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 
+import { JSON_VALUE_TYPES } from './fixtures/jsonValueTypes';
 import { play } from './play';
 import { step } from './step';
 
@@ -12,6 +13,7 @@ it('recomputes a formula after sixty-five independent defaults without a reactio
   );
   const result = play(
     {
+      type: 'object',
       properties: {
         inputs: { type: 'object', properties },
         d: {
@@ -33,6 +35,7 @@ it('lineage does not charge a different declaration', () => {
       'a' + (index + 1),
       {
         items: {
+          type: JSON_VALUE_TYPES,
           controls: {
             injectTo: (v: unknown) =>
               typeof v !== 'number'
@@ -46,7 +49,10 @@ it('lineage does not charge a different declaration', () => {
     ]),
   );
   const result = play(
-    { properties: { ...properties, done: {} } },
+    {
+      type: 'object',
+      properties: { ...properties, done: { type: JSON_VALUE_TYPES } },
+    },
     { a1: [] },
     { path: '/a1', value: [1] },
   );
@@ -57,7 +63,8 @@ it('lineage does not charge a different declaration', () => {
 
 it('gate reattachment continues the existing budget', () => {
   const schema = {
-    properties: { a: { default: 0 } },
+    type: 'object',
+    properties: { a: { type: JSON_VALUE_TYPES, default: 0 } },
     allOf: [
       {
         controls: { active: './a % 2 === 0' },
@@ -81,9 +88,10 @@ it('gate reattachment continues the existing budget', () => {
 
 it('a caller write to a stale formula is recomputed', () => {
   const schema = {
+    type: 'object',
     properties: {
-      x: { default: 1 },
-      d: { controls: { derived: '../x * 10' } },
+      x: { type: JSON_VALUE_TYPES, default: 1 },
+      d: { type: JSON_VALUE_TYPES, controls: { derived: '../x * 10' } },
     },
   };
   const loaded = play(schema, {});
@@ -101,6 +109,7 @@ it('a caller write to a stale formula is recomputed', () => {
 
 it('self-typing can converge without rewriting its input', () => {
   const schema = {
+    type: 'object',
     properties: { p: { type: ['string', 'number'] } },
     allOf: [
       {
@@ -120,13 +129,18 @@ it('self-typing can converge without rewriting its input', () => {
 
 it('an intermediate field can leave a live audit write', () => {
   const schema = {
+    type: 'object',
     properties: {
-      go: { controls: { injectTo: 'v => v === 1 ? ({"../go": 2}) : ({})' } },
+      go: {
+        type: JSON_VALUE_TYPES,
+        controls: { injectTo: 'v => v === 1 ? ({"../go": 2}) : ({})' },
+      },
       tmp: {
+        type: JSON_VALUE_TYPES,
         default: 'X',
         controls: { active: '../go === 1', injectTo: 'v => ({"../audit": v})' },
       },
-      audit: {},
+      audit: { type: JSON_VALUE_TYPES },
     },
   };
   const loaded = play(schema, { go: 0 });
@@ -137,9 +151,10 @@ it('an intermediate field can leave a live audit write', () => {
 
 it('keeps the caller source and old memory when indirect typing fails', () => {
   const schema = {
+    type: 'object',
     properties: {
       p: { type: ['string', 'number'] },
-      copy: { controls: { derived: '../p' } },
+      copy: { type: JSON_VALUE_TYPES, controls: { derived: '../p' } },
     },
     allOf: [
       {
@@ -162,10 +177,14 @@ it('keeps the caller source and old memory when indirect typing fails', () => {
 
 it('keeps supplied derived values through defaults and recomputes after a caller edit', () => {
   const schema = {
+    type: 'object',
     properties: {
-      qty: { default: 2 },
-      price: { default: 50 },
-      total: { controls: { derived: '../qty * ../price' } },
+      qty: { type: JSON_VALUE_TYPES, default: 2 },
+      price: { type: JSON_VALUE_TYPES, default: 50 },
+      total: {
+        type: JSON_VALUE_TYPES,
+        controls: { derived: '../qty * ../price' },
+      },
     },
   };
   const direct = step(schema, undefined, {

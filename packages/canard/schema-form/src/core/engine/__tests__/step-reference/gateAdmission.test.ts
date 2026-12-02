@@ -1,12 +1,14 @@
 import { expect, it } from 'vitest';
 
+import { JSON_VALUE_TYPES } from './fixtures/jsonValueTypes';
 import { step } from './step';
 
 it('chooses a different survivor when undecided direct gates start live', () => {
   const schema = {
+    type: 'object',
     properties: {
-      a: { controls: { active: '../b === undefined' } },
-      b: { controls: { active: '../a === undefined' } },
+      a: { type: JSON_VALUE_TYPES, controls: { active: '../b === undefined' } },
+      b: { type: JSON_VALUE_TYPES, controls: { active: '../a === undefined' } },
     },
   };
   const load = { kind: 'load', value: { a: 'a', b: 'b' } } satisfies Parameters<

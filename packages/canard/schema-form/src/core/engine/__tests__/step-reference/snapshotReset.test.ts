@@ -1,26 +1,32 @@
 import { expect, it } from 'vitest';
 
+import { JSON_VALUE_TYPES } from './fixtures/jsonValueTypes';
 import { play } from './play';
 import { step } from './step';
 
 it('resets only the addressed subtree as a load and lets outside reactions write normally', () => {
   const schema = {
+    type: 'object',
     properties: {
       group: {
         properties: {
           source: {
+            type: JSON_VALUE_TYPES,
             controls: {
               injectTo:
                 'v => v === 1 ? ({ "../fixed": 8, "../list": [7,8], "../../audit": v }) : ({})',
             },
           },
-          fixed: {},
-          list: { items: {} },
-          fromDefault: { default: 'filled' },
-          calculated: { controls: { derived: '../source * 2' } },
+          fixed: { type: JSON_VALUE_TYPES },
+          list: { items: { type: JSON_VALUE_TYPES } },
+          fromDefault: { type: JSON_VALUE_TYPES, default: 'filled' },
+          calculated: {
+            type: JSON_VALUE_TYPES,
+            controls: { derived: '../source * 2' },
+          },
         },
       },
-      audit: {},
+      audit: { type: JSON_VALUE_TYPES },
     },
   };
   const edited = play(
@@ -44,7 +50,11 @@ it('resets only the addressed subtree as a load and lets outside reactions write
 
 it('keeps moved item originals and restores the loaded membership of containers', () => {
   const schema = {
-    properties: { list: { items: { type: 'string' } }, other: {} },
+    type: 'object',
+    properties: {
+      list: { items: { type: 'string' } },
+      other: { type: JSON_VALUE_TYPES },
+    },
   };
   const changed = play(
     schema,

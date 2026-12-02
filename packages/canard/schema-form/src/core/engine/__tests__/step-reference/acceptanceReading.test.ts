@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 
+import { JSON_VALUE_TYPES } from './fixtures/jsonValueTypes';
 import { play } from './play';
 import { step } from './step';
 import type { Schema } from './types';
@@ -89,7 +90,9 @@ it('infers object acceptance for a field with declared properties', () => {
   const result = play(
     {
       type: 'object',
-      properties: { box: { properties: { n: { default: 3 } } } },
+      properties: {
+        box: { properties: { n: { type: JSON_VALUE_TYPES, default: 3 } } },
+      },
     },
     { box: null },
   );

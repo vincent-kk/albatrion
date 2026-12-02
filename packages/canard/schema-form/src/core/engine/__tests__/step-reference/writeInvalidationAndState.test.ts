@@ -1,12 +1,19 @@
 import { expect, it } from 'vitest';
 
+import { JSON_VALUE_TYPES } from './fixtures/jsonValueTypes';
 import { play } from './play';
 import { step } from './step';
 
 it('an ancestor replacement invalidates an unchanged tuple', () => {
   const schema = {
+    type: 'object',
     properties: {
-      o: { properties: { p: { controls: { derived: '1' } }, q: {} } },
+      o: {
+        properties: {
+          p: { type: JSON_VALUE_TYPES, controls: { derived: '1' } },
+          q: { type: JSON_VALUE_TYPES },
+        },
+      },
     },
   };
   const start = play(schema, {}, { path: '/o/p', value: 9 });
@@ -24,10 +31,17 @@ it('an ancestor replacement invalidates an unchanged tuple', () => {
 
 it('the later write restores the original value', () => {
   const schema = {
+    type: 'object',
     properties: {
-      a: { controls: { injectTo: 'v => v ? ({"../t": 1}) : ({})' } },
-      b: { controls: { injectTo: 'v => v ? ({"../t": 0}) : ({})' } },
-      t: {},
+      a: {
+        type: JSON_VALUE_TYPES,
+        controls: { injectTo: 'v => v ? ({"../t": 1}) : ({})' },
+      },
+      b: {
+        type: JSON_VALUE_TYPES,
+        controls: { injectTo: 'v => v ? ({"../t": 0}) : ({})' },
+      },
+      t: { type: JSON_VALUE_TYPES },
     },
   };
   const result = play(
@@ -45,7 +59,10 @@ it('the later write restores the original value', () => {
 });
 
 it('equal-valued new array items have distinct lifetimes', () => {
-  const schema = { properties: { rows: { items: {} } } };
+  const schema = {
+    type: 'object',
+    properties: { rows: { items: { type: JSON_VALUE_TYPES } } },
+  };
   const first = play(
     schema,
     { rows: [] },
@@ -78,10 +95,19 @@ it('equal-valued new array items have distinct lifetimes', () => {
 
 it('reloading does not repeat an earlier whole write', () => {
   const schema = {
+    type: 'object',
     properties: {
-      n: { controls: { injectTo: 'v => ({"../o": {}})' } },
-      on: {},
-      o: { properties: { p: { controls: { active: '../../on' } }, q: {} } },
+      n: {
+        type: JSON_VALUE_TYPES,
+        controls: { injectTo: 'v => ({"../o": {}})' },
+      },
+      on: { type: JSON_VALUE_TYPES },
+      o: {
+        properties: {
+          p: { type: JSON_VALUE_TYPES, controls: { active: '../../on' } },
+          q: { type: JSON_VALUE_TYPES },
+        },
+      },
     },
   };
   const first = play(
@@ -102,11 +128,12 @@ it('reloading does not repeat an earlier whole write', () => {
 
 it('recomputes stale derived children in a direct batch or a whole parent write', () => {
   const schema = {
+    type: 'object',
     properties: {
       o: {
         properties: {
-          p: { controls: { derived: '../d' } },
-          d: {},
+          p: { type: JSON_VALUE_TYPES, controls: { derived: '../d' } },
+          d: { type: JSON_VALUE_TYPES },
         },
       },
     },
@@ -129,6 +156,7 @@ it('recomputes stale derived children in a direct batch or a whole parent write'
 
 it('a self-typing gate converges when both readings are identical', () => {
   const schema = {
+    type: 'object',
     properties: { p: { type: ['string', 'number'] } },
     allOf: [
       {

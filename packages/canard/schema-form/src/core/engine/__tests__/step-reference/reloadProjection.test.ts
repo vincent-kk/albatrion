@@ -8,6 +8,7 @@ import type { TraceEvent } from './traceTypes';
 
 it('a refilled controller hides a value without replacing its saved source', () => {
   const schema = {
+    type: 'object',
     properties: {
       a: { type: 'boolean', default: true },
       b: { type: 'number', controls: { active: '../a !== true' } },
@@ -52,6 +53,7 @@ it('a refilled controller hides a value without replacing its saved source', () 
 
 it('reloading the saved array preserves its length against an appearing handler', () => {
   const schema = {
+    type: 'object',
     properties: {
       t: {
         type: 'number',

@@ -1,11 +1,16 @@
 import { expect, it } from 'vitest';
 
+import { JSON_VALUE_TYPES } from './fixtures/jsonValueTypes';
 import { play } from './play';
 import { step } from './step';
 
 it('recomputes a caller override when its dependency changes in the same operation', () => {
   const schema = {
-    properties: { x: {}, d: { controls: { derived: '../x * 10' } } },
+    type: 'object',
+    properties: {
+      x: { type: JSON_VALUE_TYPES },
+      d: { type: JSON_VALUE_TYPES, controls: { derived: '../x * 10' } },
+    },
   };
   const loaded = play(schema, { x: 1 });
   const writes = [
@@ -25,11 +30,15 @@ it('recomputes a caller override when its dependency changes in the same operati
 
 it('omission uses the last solved liveness within one write; a batch reads like its sequence', () => {
   const schema = {
+    type: 'object',
     properties: {
-      show: {},
+      show: { type: JSON_VALUE_TYPES },
       obj: {
         controls: { active: '../show === true' },
-        properties: { a: {}, b: {} },
+        properties: {
+          a: { type: JSON_VALUE_TYPES },
+          b: { type: JSON_VALUE_TYPES },
+        },
       },
     },
   };
@@ -54,7 +63,11 @@ it('omission uses the last solved liveness within one write; a batch reads like 
 
 it('mode and quota defaults are both given', () => {
   const schema = {
-    properties: { mode: { default: 'pro' }, quota: {} },
+    type: 'object',
+    properties: {
+      mode: { type: JSON_VALUE_TYPES, default: 'pro' },
+      quota: { type: JSON_VALUE_TYPES },
+    },
     allOf: [
       {
         controls: { active: './mode !== "free"' },
@@ -70,7 +83,11 @@ it('mode and quota defaults are both given', () => {
 
 it('later selection alone does not turn an already live field into a default candidate', () => {
   const schema = {
-    properties: { mode: {}, quota: {} },
+    type: 'object',
+    properties: {
+      mode: { type: JSON_VALUE_TYPES },
+      quota: { type: JSON_VALUE_TYPES },
+    },
     allOf: [
       {
         controls: { active: './mode === "pro"' },
@@ -88,7 +105,11 @@ it('later selection alone does not turn an already live field into a default can
 
 it('two compatible defaults make progress in document order', () => {
   const schema = {
-    properties: { a: {}, b: {} },
+    type: 'object',
+    properties: {
+      a: { type: JSON_VALUE_TYPES },
+      b: { type: JSON_VALUE_TYPES },
+    },
     allOf: [
       {
         controls: { active: './b !== "X"' },
@@ -105,13 +126,17 @@ it('two compatible defaults make progress in document order', () => {
 
 it('overwriting a container recalculates its cleared formula', () => {
   const schema = {
+    type: 'object',
     properties: {
-      unitPrice: { default: 50 },
-      clearLine: { default: false },
+      unitPrice: { type: JSON_VALUE_TYPES, default: 50 },
+      clearLine: { type: JSON_VALUE_TYPES, default: false },
       line: {
         properties: {
-          qty: { default: 1 },
-          ConstantFee: { controls: { derived: '../../unitPrice * 0.1' } },
+          qty: { type: JSON_VALUE_TYPES, default: 1 },
+          ConstantFee: {
+            type: JSON_VALUE_TYPES,
+            controls: { derived: '../../unitPrice * 0.1' },
+          },
         },
       },
     },
@@ -125,8 +150,10 @@ it('overwriting a container recalculates its cleared formula', () => {
 
 it('a whole injection supersedes an earlier emission to its inactive child', () => {
   const schema = {
+    type: 'object',
     properties: {
       go: {
+        type: JSON_VALUE_TYPES,
         controls: {
           injectTo:
             'v => v ? ({"../box/secret": "LOW_PRIORITY_WINS", "../box": {open: true}}) : ({})',
@@ -134,8 +161,11 @@ it('a whole injection supersedes an earlier emission to its inactive child', () 
       },
       box: {
         properties: {
-          open: { default: false },
-          secret: { controls: { active: '../open === true' } },
+          open: { type: JSON_VALUE_TYPES, default: false },
+          secret: {
+            type: JSON_VALUE_TYPES,
+            controls: { active: '../open === true' },
+          },
         },
       },
     },
@@ -147,11 +177,16 @@ it('a whole injection supersedes an earlier emission to its inactive child', () 
 
 it('an appearance is compared with the previous Solve', () => {
   const schema = {
+    type: 'object',
     properties: {
-      show: { default: false },
-      x: { default: 5 },
-      d: { controls: { active: '../show === true', derived: '../x * 10' } },
+      show: { type: JSON_VALUE_TYPES, default: false },
+      x: { type: JSON_VALUE_TYPES, default: 5 },
+      d: {
+        type: JSON_VALUE_TYPES,
+        controls: { active: '../show === true', derived: '../x * 10' },
+      },
       overrideTrigger: {
+        type: JSON_VALUE_TYPES,
         controls: {
           active: '../show === true',
           injectTo: 'v => ({"../d": 999})',
@@ -185,10 +220,17 @@ it('an appearance is compared with the previous Solve', () => {
 
 it('later document-order injection wins', () => {
   const schema = {
+    type: 'object',
     properties: {
-      a: { controls: { injectTo: 'v => ({"../t": "A"})' } },
-      b: { controls: { injectTo: 'v => ({"../t": "B"})' } },
-      t: {},
+      a: {
+        type: JSON_VALUE_TYPES,
+        controls: { injectTo: 'v => ({"../t": "A"})' },
+      },
+      b: {
+        type: JSON_VALUE_TYPES,
+        controls: { injectTo: 'v => ({"../t": "B"})' },
+      },
+      t: { type: JSON_VALUE_TYPES },
     },
   };
   const result = play(
@@ -211,7 +253,15 @@ it('later document-order injection wins', () => {
 
 it('depth precedes the order that selects a default', () => {
   const schema = {
-    properties: { obj: { properties: { a: {}, b: { default: 20 } } } },
+    type: 'object',
+    properties: {
+      obj: {
+        properties: {
+          a: { type: JSON_VALUE_TYPES },
+          b: { type: JSON_VALUE_TYPES, default: 20 },
+        },
+      },
+    },
     allOf: [
       {
         controls: { active: true },
@@ -227,8 +277,15 @@ it('depth precedes the order that selects a default', () => {
 
 it('a child write creates an object and blocks its own default', () => {
   const schema = {
+    type: 'object',
     properties: {
-      obj: { default: { a: 1, b: 2 }, properties: { a: {}, b: {} } },
+      obj: {
+        default: { a: 1, b: 2 },
+        properties: {
+          a: { type: JSON_VALUE_TYPES },
+          b: { type: JSON_VALUE_TYPES },
+        },
+      },
     },
   };
   const result = step(schema, undefined, { path: '/obj/a', value: 99 });
@@ -237,9 +294,13 @@ it('a child write creates an object and blocks its own default', () => {
     output: { a: 99 },
   });
   expect(
-    play({ properties: { obj: { properties: { a: {} } } } }, {}).readings.get(
-      '/obj',
-    )?.output,
+    play(
+      {
+        type: 'object',
+        properties: { obj: { properties: { a: { type: JSON_VALUE_TYPES } } } },
+      },
+      {},
+    ).readings.get('/obj')?.output,
   ).toBeUndefined();
   expect(play(schema, { obj: {} }).readings.get('/obj')?.output).toEqual({
     a: 1,
@@ -252,9 +313,14 @@ it('a child write creates an object and blocks its own default', () => {
 
 it('a hide commit retires the default mark', () => {
   const schema = {
+    type: 'object',
     properties: {
-      show: { default: true },
-      note: { controls: { active: '../show === true' }, default: 'HI' },
+      show: { type: JSON_VALUE_TYPES, default: true },
+      note: {
+        type: JSON_VALUE_TYPES,
+        controls: { active: '../show === true' },
+        default: 'HI',
+      },
     },
   };
   const cleared = play(schema, {}, { path: '/note', value: undefined });
@@ -269,11 +335,14 @@ it('a hide commit retires the default mark', () => {
 
 it('a transient inactive value does not replace the kept source', () => {
   const schema = {
+    type: 'object',
     properties: {
       k: {
+        type: JSON_VALUE_TYPES,
         controls: { injectTo: 'v => v === "tmp" ? ({"../k": "end"}) : ({})' },
       },
       sec: {
+        type: JSON_VALUE_TYPES,
         default: 'D1',
         controls: { active: '../k === "tmp"', inactiveValue: 'LEFT' },
       },
@@ -291,15 +360,17 @@ it('a transient inactive value does not replace the kept source', () => {
 
 it('writing a province keeps a previously written state', () => {
   const schema = {
+    type: 'object',
     properties: {
       country: {
+        type: JSON_VALUE_TYPES,
         controls: {
           injectTo:
             'c => c === "US" ? ({"../state": "CA"}) : ({"../prov": "ON"})',
         },
       },
-      state: {},
-      prov: {},
+      state: { type: JSON_VALUE_TYPES },
+      prov: { type: JSON_VALUE_TYPES },
     },
   };
   const result = play(
@@ -321,12 +392,14 @@ it('same-output writes leave edited targets and handler calls alone', () => {
     { initial: 1, automatic: 1, manual: 2 },
   ]) {
     const schema = {
+      type: 'object',
       properties: {
         x: {
+          type: JSON_VALUE_TYPES,
           default: example.initial,
           controls: { injectTo: () => ({ '../y': example.automatic }) },
         },
-        y: {},
+        y: { type: JSON_VALUE_TYPES },
       },
     };
     const result = play(
@@ -342,16 +415,18 @@ it('same-output writes leave edited targets and handler calls alone', () => {
 
 it('a handler observes its own already-selected default', () => {
   const schema = {
+    type: 'object',
     properties: {
       country: {
+        type: JSON_VALUE_TYPES,
         default: 'KR',
         controls: {
           injectTo:
             'v => v === "KR" ? ({"../cur": "KRW"}) : ({"../err": true})',
         },
       },
-      cur: {},
-      err: {},
+      cur: { type: JSON_VALUE_TYPES },
+      err: { type: JSON_VALUE_TYPES },
     },
   };
   const result = play(schema, {});

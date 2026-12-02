@@ -12,6 +12,7 @@ it.each([512, 513])(
   'plays supplied recursive input whose innermost list is %i fields deep and reads it back',
   (depth) => {
     const schema = {
+      type: 'object',
       $defs: { list: { type: 'array', items: { $ref: '#/$defs/list' } } },
       properties: { list: { $ref: '#/$defs/list' } },
     };

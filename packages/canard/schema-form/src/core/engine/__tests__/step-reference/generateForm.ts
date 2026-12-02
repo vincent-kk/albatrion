@@ -53,7 +53,7 @@ export function generateForm(seed: number, gateInjectionTarget = false): Form {
     input: { type: 'number', default: 1 },
     mode: { type: 'boolean', default: false },
     selector: { type: 'number', default: 1 },
-    checkpoint: {},
+    checkpoint: { type: ['number', 'string'] },
     ...Object.fromEntries(
       names.map((name) => [
         name,
@@ -75,6 +75,7 @@ export function generateForm(seed: number, gateInjectionTarget = false): Form {
   for (let index = 0; index < chainDepth; index++) {
     const key = 'd' + index;
     properties[key] = {
+      type: 'number',
       controls: {
         derived: 'Number(../' + predecessor + ' ?? 0) + ' + (next(5) + 1),
       },
@@ -89,9 +90,14 @@ export function generateForm(seed: number, gateInjectionTarget = false): Form {
     properties.box = {
       type: ['object', 'null'],
       properties: {
-        child: { controls: { derived: 'Number(../../input ?? 0) * 3' } },
+        child: {
+          type: 'number',
+          controls: { derived: 'Number(../../input ?? 0) * 3' },
+        },
         // Leave some boxes without fills that could repair a missed first Solve.
-        ...(seed % 2 === 0 ? { label: { default: 'box' } } : {}),
+        ...(seed % 2 === 0
+          ? { label: { type: 'string', default: 'box' } }
+          : {}),
       },
       controls: { derived: '({child: ../input})' },
     };
@@ -100,6 +106,7 @@ export function generateForm(seed: number, gateInjectionTarget = false): Form {
   if (next(100) < 58) {
     features.push('gated derived');
     properties.gated = {
+      type: 'number',
       controls: {
         active: '../mode === true',
         derived: 'Number(../' + predecessor + ' ?? 0) * 2',
@@ -110,11 +117,13 @@ export function generateForm(seed: number, gateInjectionTarget = false): Form {
   if (next(100) < 61) {
     features.push('overlapping leaf and ancestor writes');
     properties.one = {
+      type: 'number',
       controls: {
         injectTo: 'v => ({ "../target": { leaf: Number(v ?? 0) + 1 } })',
       },
     };
     properties.two = {
+      type: 'number',
       controls: {
         injectTo: 'v => ({ "../target/leaf": Number(v ?? 0) + 10 })',
       },
@@ -122,8 +131,8 @@ export function generateForm(seed: number, gateInjectionTarget = false): Form {
     properties.target = {
       properties: {
         leaf: gateInjectionTarget
-          ? { controls: { active: '../../mode === true' } }
-          : {},
+          ? { type: 'number', controls: { active: '../../mode === true' } }
+          : { type: 'number' },
       },
     };
     load.one = next(9) + 1;
@@ -148,9 +157,11 @@ export function generateForm(seed: number, gateInjectionTarget = false): Form {
             controls: { injectTo: 'v => ({ "../../../checkpoint": v ?? 0 })' },
           },
           computed: {
+            type: 'number',
             controls: { derived: 'Number(../../../input ?? 0) + ' + next(5) },
           },
           note: {
+            type: 'string',
             default: 'new',
             controls: { active: '../../../mode === false' },
           },
@@ -169,15 +180,21 @@ export function generateForm(seed: number, gateInjectionTarget = false): Form {
   }
   if (next(100) < 12) {
     features.push('multi-member gate loop');
-    properties.mutualA = { controls: { active: '../mutualB === undefined' } };
-    properties.mutualB = { controls: { active: '../mutualA === undefined' } };
+    properties.mutualA = {
+      type: 'string',
+      controls: { active: '../mutualB === undefined' },
+    };
+    properties.mutualB = {
+      type: 'string',
+      controls: { active: '../mutualA === undefined' },
+    };
     load.mutualA = 'A';
     load.mutualB = 'B';
   }
   if (next(100) < 11) {
     features.push('multi-member derived loop');
-    properties.copyA = { controls: { derived: '../copyB' } };
-    properties.copyB = { controls: { derived: '../copyA' } };
+    properties.copyA = { type: 'number', controls: { derived: '../copyB' } };
+    properties.copyB = { type: 'number', controls: { derived: '../copyA' } };
     load.copyA = next(9) + 1;
     load.copyB = -next(9) - 1;
   }
@@ -185,6 +202,7 @@ export function generateForm(seed: number, gateInjectionTarget = false): Form {
   if (injectionBudget) {
     features.push('injection budget');
     properties.spin = {
+      type: 'number',
       controls: {
         injectTo: 'v => typeof v === "number" ? ({"../spin": 1 - v}) : ({})',
       },
@@ -198,7 +216,10 @@ export function generateForm(seed: number, gateInjectionTarget = false): Form {
   if (seed % 25 === 0) {
     features.push('Solve budget');
     properties.budgetInput = { type: ['string', 'number'] };
-    properties.budgetCopy = { controls: { derived: '../budgetInput' } };
+    properties.budgetCopy = {
+      type: ['string', 'number'],
+      controls: { derived: '../budgetInput' },
+    };
     allOf.push({
       controls: { active: './budgetCopy === "42"' },
       properties: { budgetInput: { type: 'number' } },
@@ -216,6 +237,7 @@ export function generateForm(seed: number, gateInjectionTarget = false): Form {
   };
   return {
     schema: {
+      type: 'object',
       properties: Object.fromEntries(shuffle(Object.entries(properties))),
       allOf: shuffle(allOf),
     },

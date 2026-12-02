@@ -1,11 +1,18 @@
 import { expect, it } from 'vitest';
 
+import { JSON_VALUE_TYPES } from './fixtures/jsonValueTypes';
 import { observeEdge } from './observeEdge';
 import { play } from './play';
 import { step } from './step';
 
 it('observes the net changed paths and root delivery of a batch', () => {
-  const schema = { properties: { a: {}, b: {} } };
+  const schema = {
+    type: 'object',
+    properties: {
+      a: { type: JSON_VALUE_TYPES },
+      b: { type: JSON_VALUE_TYPES },
+    },
+  };
   const before = play(schema, { a: 0, b: 0 });
   const after = step(schema, before.state, {
     kind: 'batch',
@@ -27,6 +34,7 @@ it('observes the net changed paths and root delivery of a batch', () => {
 
 it('delivers the diagnostic sweep as the published end of a batch', () => {
   const schema = {
+    type: 'object',
     properties: {
       p: { type: ['string', 'number'] },
       copy: { type: ['string', 'number'], controls: { derived: '../p' } },
@@ -71,13 +79,17 @@ it('delivers the diagnostic sweep as the published end of a batch', () => {
 
 it('observes liveness and type changes without a root output change', () => {
   const schema = {
+    type: 'object',
     properties: {
       box: {
         properties: { n: { type: ['string', 'number'] } },
         allOf: [
           {
             controls: { active: '@.open === true' },
-            properties: { n: { type: 'number' }, extra: {} },
+            properties: {
+              n: { type: 'number' },
+              extra: { type: JSON_VALUE_TYPES },
+            },
           },
         ],
       },
@@ -98,7 +110,13 @@ it('observes liveness and type changes without a root output change', () => {
 });
 
 it('observes the final output of a listener chain from its original boundary', () => {
-  const schema = { properties: { a: {}, b: {} } };
+  const schema = {
+    type: 'object',
+    properties: {
+      a: { type: JSON_VALUE_TYPES },
+      b: { type: JSON_VALUE_TYPES },
+    },
+  };
   const before = play(schema, { a: 0, b: 0 });
   const caller = step(schema, before.state, { path: '/a', value: 1 });
   expect(observeEdge(before.state, caller).values).toEqual(['', '/a']);

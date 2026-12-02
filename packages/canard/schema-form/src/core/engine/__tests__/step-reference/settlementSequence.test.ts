@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
+import { JSON_VALUE_TYPES } from './fixtures/jsonValueTypes';
 import { step } from './step';
 import type { Schema } from './types';
 
 describe('reference settlement sequence', () => {
   it('publishes only a fully solved dependency chain', () => {
     const schema = {
+      type: 'object',
       properties: {
         a: { type: 'number' },
         d1: { type: 'number', controls: { derived: '../a + 1' } },
@@ -35,9 +37,15 @@ describe('reference settlement sequence', () => {
 
   it('fills the gated ancestor default before descendant defaults', () => {
     const schema = {
+      type: 'object',
       properties: {
-        g: { default: 'on' },
-        o: { properties: { a: { default: 'C' }, b: { default: 'Q' } } },
+        g: { type: JSON_VALUE_TYPES, default: 'on' },
+        o: {
+          properties: {
+            a: { type: JSON_VALUE_TYPES, default: 'C' },
+            b: { type: JSON_VALUE_TYPES, default: 'Q' },
+          },
+        },
       },
       allOf: [
         {
@@ -55,7 +63,11 @@ describe('reference settlement sequence', () => {
 
   it('fills a default that remains selected after another default', () => {
     const schema = {
-      properties: { mode: { default: 'pro' }, quota: { type: 'number' } },
+      type: 'object',
+      properties: {
+        mode: { type: JSON_VALUE_TYPES, default: 'pro' },
+        quota: { type: 'number' },
+      },
       allOf: [
         {
           controls: { active: './mode !== "free"' },
@@ -72,8 +84,10 @@ describe('reference settlement sequence', () => {
 
   it('calls the country handler with the default once', () => {
     const schema = {
+      type: 'object',
       properties: {
         country: {
+          type: JSON_VALUE_TYPES,
           default: 'KR',
           controls: {
             injectTo: (value: unknown) =>
@@ -96,12 +110,14 @@ describe('reference settlement sequence', () => {
 
   it('advances the formula key before the injection layer', () => {
     const schema = {
+      type: 'object',
       properties: {
         x: {
+          type: JSON_VALUE_TYPES,
           default: 1,
           controls: { injectTo: 'v => v === 2 ? ({"../d": 999}) : ({})' },
         },
-        d: { controls: { derived: '../x * 10' } },
+        d: { type: JSON_VALUE_TYPES, controls: { derived: '../x * 10' } },
       },
     };
     const loaded = step(schema, undefined, { kind: 'load', value: {} });
@@ -111,15 +127,18 @@ describe('reference settlement sequence', () => {
 
   it('recomputes a formula when an intermediate dependency returns', () => {
     const schema = {
+      type: 'object',
       properties: {
-        a: { default: 1 },
-        t: { controls: { derived: '../a + 1' } },
+        a: { type: JSON_VALUE_TYPES, default: 1 },
+        t: { type: JSON_VALUE_TYPES, controls: { derived: '../a + 1' } },
         kick: {
+          type: JSON_VALUE_TYPES,
           controls: {
             injectTo: 'v => v === 1 ? ({"../a": 2, "../phase": 1}) : ({})',
           },
         },
         phase: {
+          type: JSON_VALUE_TYPES,
           controls: { injectTo: 'v => v === 1 ? ({"../a": 1}) : ({})' },
         },
       },
@@ -137,12 +156,16 @@ describe('reference settlement sequence', () => {
 
   it('recomputes a derived descendant when a container is replaced', () => {
     const schema = {
+      type: 'object',
       properties: {
-        unitPrice: { default: 50 },
+        unitPrice: { type: JSON_VALUE_TYPES, default: 50 },
         line: {
           properties: {
-            qty: { default: 1 },
-            fee: { controls: { derived: '../../unitPrice * 0.1' } },
+            qty: { type: JSON_VALUE_TYPES, default: 1 },
+            fee: {
+              type: JSON_VALUE_TYPES,
+              controls: { derived: '../../unitPrice * 0.1' },
+            },
           },
         },
       },
@@ -156,22 +179,33 @@ describe('reference settlement sequence', () => {
   });
 
   it('keeps both supplied values in a copy loop on load', () => {
-    const a = { controls: { derived: '../b' } };
-    const b = { controls: { derived: '../a' } };
+    const a = { type: JSON_VALUE_TYPES, controls: { derived: '../b' } };
+    const b = { type: JSON_VALUE_TYPES, controls: { derived: '../a' } };
     const load = { kind: 'load', value: { a: 0, b: 1 } } satisfies {
       kind: 'load';
       value: unknown;
     };
     expect(
-      step({ properties: { a, b } }, undefined, load).readings.get('')?.output,
+      step(
+        { type: 'object', properties: { a, b } },
+        undefined,
+        load,
+      ).readings.get('')?.output,
     ).toEqual({ a: 0, b: 1 });
     expect(
-      step({ properties: { b, a } }, undefined, load).readings.get('')?.output,
+      step(
+        { type: 'object', properties: { b, a } },
+        undefined,
+        load,
+      ).readings.get('')?.output,
     ).toEqual({ a: 0, b: 1 });
   });
 
   it('compares batch writes with the output after the preceding write', () => {
-    const schema = { properties: { a: { default: 1 } } };
+    const schema = {
+      type: 'object',
+      properties: { a: { type: JSON_VALUE_TYPES, default: 1 } },
+    };
     const loaded = step(schema, undefined, { kind: 'load', value: {} });
     const result = step(schema, loaded.state, {
       kind: 'batch',
@@ -185,7 +219,12 @@ describe('reference settlement sequence', () => {
 
   it('calls a newly attached handler with the unchanged value', () => {
     const schema = {
-      properties: { lock: { default: false }, n: { default: 5 }, out: {} },
+      type: 'object',
+      properties: {
+        lock: { type: JSON_VALUE_TYPES, default: false },
+        n: { type: JSON_VALUE_TYPES, default: 5 },
+        out: { type: JSON_VALUE_TYPES },
+      },
       allOf: [
         {
           controls: { active: './lock === true' },
@@ -203,6 +242,7 @@ describe('reference settlement sequence', () => {
 
   it('narrows a directly read union without rewriting its source', () => {
     const schema: Schema = {
+      type: 'object',
       properties: { p: { type: ['string', 'number'] } },
       allOf: [
         {

@@ -1,3 +1,4 @@
+import { JSON_VALUE_TYPES } from './fixtures/jsonValueTypes';
 import type { Operation, Schema } from './types';
 
 /** Generated array workload, with the selected mechanism available for counting. */
@@ -20,11 +21,15 @@ export function generateArrayForm(seed: number): ArrayForm {
   if (seed % 3 === 0)
     return {
       schema: {
+        type: 'object',
         properties: {
           rows: {
             default: [{ qty: 1 }],
             items: {
-              properties: { qty: { default: 5 }, price: { default: 10 } },
+              properties: {
+                qty: { type: JSON_VALUE_TYPES, default: 5 },
+                price: { type: JSON_VALUE_TYPES, default: 10 },
+              },
             },
           },
         },
@@ -44,6 +49,7 @@ export function generateArrayForm(seed: number): ArrayForm {
   if (seed % 3 === 1)
     return {
       schema: {
+        type: 'object',
         properties: {
           tup: {
             prefixItems: [
@@ -71,14 +77,17 @@ export function generateArrayForm(seed: number): ArrayForm {
     };
   return {
     schema: {
+      type: 'object',
       properties: {
         t: {
+          type: JSON_VALUE_TYPES,
           controls: {
             injectTo:
               'v => typeof v === "number" ? ({ "/rows": [v, v + 1] }) : ({})',
           },
         },
         u: {
+          type: JSON_VALUE_TYPES,
           controls: {
             injectTo:
               'v => typeof v === "number" ? ({ "/rows": [v, v + 2] }) : ({})',

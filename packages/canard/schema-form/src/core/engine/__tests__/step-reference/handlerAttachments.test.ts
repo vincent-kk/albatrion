@@ -1,18 +1,21 @@
 import { expect, it } from 'vitest';
 
+import { JSON_VALUE_TYPES } from './fixtures/jsonValueTypes';
 import { step } from './step';
 
 it('calls all attached declarations of a field and merges their writes by text order', () => {
   const schema = {
+    type: 'object',
     properties: {
-      gate: {},
+      gate: { type: JSON_VALUE_TYPES },
       a: {
+        type: JSON_VALUE_TYPES,
         controls: { injectTo: 'v => ({"../base": v, "../winner": "base"})' },
       },
-      base: {},
-      first: {},
-      last: {},
-      winner: {},
+      base: { type: JSON_VALUE_TYPES },
+      first: { type: JSON_VALUE_TYPES },
+      last: { type: JSON_VALUE_TYPES },
+      winner: { type: JSON_VALUE_TYPES },
     },
     allOf: [
       {

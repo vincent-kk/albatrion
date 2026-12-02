@@ -48,7 +48,7 @@ export function generateClaimForm(seed: number): ClaimForm {
             ],
           };
     return {
-      schema,
+      schema: { type: 'object', ...schema },
       reloadShape,
       operations: [
         {
@@ -88,17 +88,21 @@ export function generateClaimForm(seed: number): ClaimForm {
       mechanism = 'gate fill and empty sources';
       schema = {
         properties: {
-          on: { default: true },
+          on: { type: 'boolean', default: true },
           payload: {
+            type: 'string',
             controls: {
               active: '../on === true',
               injectTo: 'v => ({ "../audit": v ?? "missing" })',
             },
           },
-          audit: {},
-          marked: { default: number },
-          empty: { default: number + 1 },
-          calc: { controls: { derived: '../audit' } },
+          audit: { type: 'string' },
+          marked: { type: 'number', default: number },
+          empty: { type: ['number', 'string'], default: number + 1 },
+          calc: {
+            type: ['number', 'string'],
+            controls: { derived: '../audit' },
+          },
         },
       };
       value = {
@@ -119,8 +123,8 @@ export function generateClaimForm(seed: number): ClaimForm {
       mechanism = 'competing defaults and union conversion';
       schema = {
         properties: {
-          p: {},
-          secondary: {},
+          p: { type: 'number' },
+          secondary: { type: 'number' },
           unionValue: { type: ['string', 'number'] },
         },
         allOf: [
@@ -140,9 +144,9 @@ export function generateClaimForm(seed: number): ClaimForm {
       mechanism = 'mutually dependent defaults';
       schema = {
         properties: {
-          flag: { default: number },
+          flag: { type: 'number', default: number },
           box: {
-            properties: { selected: { default: 'A' } },
+            properties: { selected: { type: 'string', default: 'A' } },
             allOf: [
               {
                 controls: { active: '../flag === ' + number },
@@ -165,8 +169,8 @@ export function generateClaimForm(seed: number): ClaimForm {
       mechanism = 'derived loop';
       schema = {
         properties: {
-          a: { controls: { derived: '../b' } },
-          b: { controls: { derived: '../a' } },
+          a: { type: 'number', controls: { derived: '../b' } },
+          b: { type: 'number', controls: { derived: '../a' } },
         },
       };
       value = { a: number, b: -number };
@@ -177,10 +181,14 @@ export function generateClaimForm(seed: number): ClaimForm {
       schema = {
         properties: {
           first: {
+            type: 'number',
             controls: { injectTo: 'v => ({ "../box": { p: v ?? 0 } })' },
           },
-          second: { controls: { injectTo: 'v => ({ "../box/p": v ?? 1 })' } },
-          box: { properties: { p: {} } },
+          second: {
+            type: 'number',
+            controls: { injectTo: 'v => ({ "../box/p": v ?? 1 })' },
+          },
+          box: { properties: { p: { type: 'number' } } },
         },
       };
       value = { first: number, second: -number };
@@ -198,20 +206,28 @@ export function generateClaimForm(seed: number): ClaimForm {
       mechanism = 'independent defaults';
       schema = {
         properties: {
-          independent: { default: number },
-          input: {},
-          doubled: { controls: { derived: '../input * 2' } },
+          independent: { type: 'number', default: number },
+          input: { type: 'number' },
+          doubled: { type: 'number', controls: { derived: '../input * 2' } },
         },
         allOf: [
-          { if: true, then: { properties: { left: { default: number } } } },
-          { if: true, then: { properties: { right: { default: -number } } } },
+          {
+            if: true,
+            then: { properties: { left: { type: 'number', default: number } } },
+          },
+          {
+            if: true,
+            then: {
+              properties: { right: { type: 'number', default: -number } },
+            },
+          },
         ],
       };
       value = { input: number };
       operations = [set('/input', -number)];
   }
   return {
-    schema,
+    schema: { type: 'object', ...schema },
     features: [mechanism],
     operations: [{ kind: 'load', value }, ...operations],
   };

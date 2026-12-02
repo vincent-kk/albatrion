@@ -17,6 +17,7 @@ interface OpaqueObjectForm {
  */
 export function generateOpaqueObjectForm(seed: number): OpaqueObjectForm {
   const schema = {
+    type: 'object',
     properties: {
       t: {
         type: 'number',

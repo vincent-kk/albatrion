@@ -1,11 +1,13 @@
 import { expect, it } from 'vitest';
 
+import { JSON_VALUE_TYPES } from './fixtures/jsonValueTypes';
 import { tupleWithTemplatedTail } from './fixtures/tupleWithTemplatedTail';
 import { play } from './play';
 import { step } from './step';
 
 it('gives an absent tuple presence through its fixed defaults like an object', () => {
   const schema = {
+    type: 'object',
     properties: {
       tup: {
         prefixItems: [
@@ -13,7 +15,7 @@ it('gives an absent tuple presence through its fixed defaults like an object', (
           { type: 'number', default: 1 },
         ],
       },
-      object: { properties: { value: { default: 2 } } },
+      object: { properties: { value: { type: JSON_VALUE_TYPES, default: 2 } } },
       empty: { prefixItems: [{ type: 'number' }] },
     },
   };
@@ -38,8 +40,10 @@ it('gives an absent tuple presence through its fixed defaults like an object', (
 
 it('fills an empty fixed position without replacing a supplied fixed position', () => {
   const schema = {
+    type: 'object',
     properties: {
       t: {
+        type: JSON_VALUE_TYPES,
         controls: { injectTo: 'v => ({ "/tup/0": "replaced", "/tup/1": 8 })' },
       },
       tup: {
@@ -56,7 +60,15 @@ it('fills an empty fixed position without replacing a supplied fixed position', 
 
 it('keeps absent prefix places addressable and emits null for a hole before a value', () => {
   const schema = {
-    properties: { tup: { prefixItems: [{ type: 'string' }, { default: 1 }] } },
+    type: 'object',
+    properties: {
+      tup: {
+        prefixItems: [
+          { type: 'string' },
+          { type: JSON_VALUE_TYPES, default: 1 },
+        ],
+      },
+    },
   };
   const result = play(schema, {});
   expect(result.readings.get('/tup')?.output).toEqual([null, 1]);
@@ -69,6 +81,7 @@ it('keeps absent prefix places addressable and emits null for a hole before a va
 
 it('preserves fixed identities and allows edits in the declared homogeneous tail', () => {
   const schema = {
+    type: 'object',
     properties: {
       tup: {
         prefixItems: [{ type: 'string' }, { type: 'number' }],
@@ -139,6 +152,7 @@ it('rebinds a gate input that moves into a fixed position during removal', () =>
 
 it('resets fixed positions by their address in the last load', () => {
   const schema = {
+    type: 'object',
     properties: {
       tup: {
         prefixItems: [{ type: 'string' }, { type: 'number' }],
@@ -160,6 +174,7 @@ it('resets fixed positions by their address in the last load', () => {
 
 it('keeps raw extras beyond a tuple prefix without instantiating them', () => {
   const schema = {
+    type: 'object',
     properties: { tup: { prefixItems: [{ type: 'number' }], items: false } },
   };
   const loaded = play(schema, { tup: [1, { retained: 2 }, undefined, null] });
@@ -191,6 +206,7 @@ it('keeps raw extras beyond a tuple prefix without instantiating them', () => {
 
 it('rebinds a promoted extra to a fresh lifetime at its fixed position', () => {
   const schema = {
+    type: 'array',
     prefixItems: [{ type: 'string' }, { type: 'number' }],
     items: false,
   };
@@ -225,7 +241,7 @@ it('rebinds a promoted extra to a fresh lifetime at its fixed position', () => {
 });
 
 it('inserts into a raw tail in array order without allocating a field', () => {
-  const schema = { prefixItems: [{ type: 'number' }] };
+  const schema = { type: 'array', prefixItems: [{ type: 'number' }] };
   const before = play(schema, [1, 'second', 'last']);
   const inserted = step(schema, before.state, {
     kind: 'insert',

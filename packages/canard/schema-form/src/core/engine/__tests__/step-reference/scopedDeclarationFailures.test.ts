@@ -1,10 +1,12 @@
 import { expect, it } from 'vitest';
 
+import { JSON_VALUE_TYPES } from './fixtures/jsonValueTypes';
 import { step } from './step';
 import type { Schema } from './types';
 
 it('keeps the raw-target and ordinary failures of a self-typing gate', () => {
   const schema: Schema = {
+    type: 'object',
     properties: {
       p: { type: ['string', 'number'] },
       flag: { type: 'string' },
@@ -57,10 +59,14 @@ it('keeps the raw-target and ordinary failures of a self-typing gate', () => {
 it('reports one authored fragment condition when it throws for two targets', () => {
   const result = step(
     {
+      type: 'object',
       allOf: [
         {
           controls: { active: '@.boom()' },
-          properties: { p: { default: 'x' }, q: { default: 'y' } },
+          properties: {
+            p: { type: JSON_VALUE_TYPES, default: 'x' },
+            q: { type: JSON_VALUE_TYPES, default: 'y' },
+          },
         },
       ],
     },
@@ -88,6 +94,7 @@ it('reports one authored fragment condition when it throws for two targets', () 
 
 it('points a nested conjunction failure to the clause that threw', () => {
   const schema: Schema = {
+    type: 'object',
     properties: { enabled: { type: 'boolean' } },
     allOf: [
       {
@@ -123,6 +130,7 @@ it('points a nested conjunction failure to the clause that threw', () => {
 it('reports a child-directed formula at its authored control location', () => {
   const result = step(
     {
+      type: 'object',
       properties: { child: { type: 'string' } },
       controls: {
         fields: [{ targets: ['child'], controls: { derived: '@.compute()' } }],

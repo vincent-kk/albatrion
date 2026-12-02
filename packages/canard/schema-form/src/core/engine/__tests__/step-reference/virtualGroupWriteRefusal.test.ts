@@ -10,6 +10,7 @@ import type { Schema } from './types';
 
 /** Form with a virtual target between two ordinary entries in one handler return. */
 const schema: Schema = {
+  type: 'object',
   properties: {
     source: {
       type: 'string',

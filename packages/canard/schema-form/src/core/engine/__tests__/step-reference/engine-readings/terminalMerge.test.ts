@@ -1,7 +1,6 @@
 import { expect, it } from 'vitest';
 
 import { mountFieldNode } from '@/schema-form/core/surface';
-import { FormErrorCode } from '@/schema-form/errors';
 
 import { applyAction } from '../../differential-probe/engine/applyAction';
 import { createEngine } from '../../differential-probe/engine/createEngine';
@@ -13,15 +12,7 @@ import { replayReferenceStrategy } from './fixtures/strategy/replayReferenceStra
 
 it.each(terminalMergeCases)(
   'matches the reference merge and whole write at $name',
-  ({
-    name,
-    schema,
-    data,
-    merge,
-    path,
-    referenceOnly,
-    whole = terminalWholeValue,
-  }) => {
+  ({ name, schema, data, merge, path, whole = terminalWholeValue }) => {
     const form = {
       name,
       schema,
@@ -31,12 +22,6 @@ it.each(terminalMergeCases)(
     };
     const reference = replayReferenceStrategy(form);
     expect(reference).toHaveLength(3);
-    if (referenceOnly) {
-      expect(() => createEngine(form)).toThrow(
-        expect.objectContaining({ code: FormErrorCode.UnknownJsonSchema }),
-      );
-      return;
-    }
     const { root } = createEngine(form);
     mountFieldNode(root, undefined, undefined, { deferValidation: true });
 

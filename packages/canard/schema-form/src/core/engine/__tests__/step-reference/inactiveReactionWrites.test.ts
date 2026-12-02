@@ -11,16 +11,12 @@ import type { Switches } from './types';
 
 it('retains overlapping reaction writes to a hidden child in declaration order', () => {
   const { schema, initial, write } = hiddenOverlap;
-  const loaded = step(
-    schema,
-    undefined,
-    { kind: 'load', value: initial },
-  );
-  const result = step(
-    schema,
-    loaded.state,
-    { path: '', value: write, merge: true },
-  );
+  const loaded = step(schema, undefined, { kind: 'load', value: initial });
+  const result = step(schema, loaded.state, {
+    path: '',
+    value: write,
+    merge: true,
+  });
 
   expect(result.error).toBeUndefined();
   expect(result.readings.get('')?.output).toEqual({
@@ -36,16 +32,8 @@ it('retains overlapping reaction writes to a hidden child in declaration order',
 
 it('retains a whole reaction write to a descendant inactive throughout', () => {
   const { schema, initial } = inactiveNestedWrite;
-  const loaded = step(
-    schema,
-    undefined,
-    { kind: 'load', value: initial },
-  );
-  const result = step(
-    schema,
-    loaded.state,
-    { path: '/source', value: true },
-  );
+  const loaded = step(schema, undefined, { kind: 'load', value: initial });
+  const result = step(schema, loaded.state, { path: '/source', value: true });
 
   expect(result.error).toBeUndefined();
   expect(result.readings.get('')?.output).toEqual({
@@ -61,16 +49,8 @@ it('retains a whole reaction write to a descendant inactive throughout', () => {
 
 it('retains reaction writes to members of a virtual group under a hidden object', () => {
   const { schema, initial } = inactiveTupleWrite;
-  const loaded = step(
-    schema,
-    undefined,
-    { kind: 'load', value: initial },
-  );
-  const result = step(
-    schema,
-    loaded.state,
-    { path: '/source', value: true },
-  );
+  const loaded = step(schema, undefined, { kind: 'load', value: initial });
+  const result = step(schema, loaded.state, { path: '/source', value: true });
 
   expect(result.error).toBeUndefined();
   expect(result.readings.get('/box')?.isLive).toBe(false);
@@ -86,11 +66,7 @@ it('retains reaction writes to members of a virtual group under a hidden object'
 
 it('applies the final departure resolver to an instance live at the start', () => {
   const { schema, initial, write } = revivalThenDeparture;
-  const loaded = step(
-    schema,
-    undefined,
-    { kind: 'load', value: initial },
-  );
+  const loaded = step(schema, undefined, { kind: 'load', value: initial });
   const instance = loaded.readings.get('/o/y')?.instance;
   if (instance === undefined) throw new Error('Expected a live leaf');
   const resolver = vi.fn(() => 'resolved');
@@ -115,23 +91,15 @@ it('applies the final departure resolver to an instance live at the start', () =
 
 it('restores the caller source of a field live only in a completed middle Solve', () => {
   const { schema, initial } = revivalThenDeparture;
-  const loaded = step(
-    schema,
-    undefined,
-    {
-      kind: 'load',
-      value: { ...initial, on: false },
-    },
-  );
-  const result = step(
-    schema,
-    loaded.state,
-    {
-      path: '',
-      value: { source: true, o: { y: 'caller' } },
-      merge: true,
-    },
-  );
+  const loaded = step(schema, undefined, {
+    kind: 'load',
+    value: { ...initial, on: false },
+  });
+  const result = step(schema, loaded.state, {
+    path: '',
+    value: { source: true, o: { y: 'caller' } },
+    merge: true,
+  });
 
   expect(result.error).toBeUndefined();
   expect(result.readings.get('')?.output).toEqual({
@@ -172,6 +140,7 @@ it('does not count provisional admission before a direct condition is solved', (
 
 it('restores a transient array’s extent while settling retained item sources separately', () => {
   const schema = {
+    type: 'object',
     properties: {
       on: { type: 'boolean' },
       list: {
@@ -194,19 +163,11 @@ it('restores a transient array’s extent while settling retained item sources s
       },
     },
   };
-  const loaded = step(
-    schema,
-    undefined,
-    {
-      kind: 'load',
-      value: { on: false, list: ['initial'] },
-    },
-  );
-  const result = step(
-    schema,
-    loaded.state,
-    { path: '/source', value: true },
-  );
+  const loaded = step(schema, undefined, {
+    kind: 'load',
+    value: { on: false, list: ['initial'] },
+  });
+  const result = step(schema, loaded.state, { path: '/source', value: true });
 
   expect(result.error).toBeUndefined();
   expect(result.readings.get('')?.output).toEqual({
@@ -216,8 +177,6 @@ it('restores a transient array’s extent while settling retained item sources s
   expect(result.calls).toContainEqual(
     expect.objectContaining({ path: '/list', value: [null, null] }),
   );
-  expect(result.readings.get('/list')?.keptSource).toEqual([
-    'reaction',
-  ]);
+  expect(result.readings.get('/list')?.keptSource).toEqual(['reaction']);
   expect(result.readings.has('/list/1')).toBe(false);
 });

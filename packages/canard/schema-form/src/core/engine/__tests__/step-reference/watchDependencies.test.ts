@@ -11,6 +11,7 @@ it.each([
   'adds array watch $watch to the static dependency tuple',
   ({ watch, after }) => {
     const schema = {
+      type: 'object',
       properties: {
         source: { type: 'string' },
         watched: { type: 'number' },

@@ -1,5 +1,7 @@
 import { hasOwnProperty } from '@winglet/common-utils/lib';
 
+import { FormErrorCode, JSONSchemaError } from '@/schema-form/errors';
+
 import { OutsideReferenceError } from './OutsideReferenceError';
 import { append } from './append';
 import { comparePosition } from './comparePosition';
@@ -151,6 +153,22 @@ export function compileSchema(
         conditionProvider,
       ),
     );
+    const source = declarations.find((entry) => !entry.controlGroup);
+    if (!source) throw new OutsideReferenceError('properties');
+    if (
+      edges.at(-1) !== 'virtual' &&
+      !declarations.some(
+        ({ schema, controlGroup, fragment, conditions }) =>
+          !controlGroup &&
+          (depth > 0 || !fragment || conditions.length === 0) &&
+          readDeclarationTypes(schema, depth > 0)?.length,
+      )
+    )
+      throw new JSONSchemaError(
+        FormErrorCode.UnknownJsonSchema,
+        'UNKNOWN_JSON_SCHEMA at ' + source.schemaPath,
+        { schemaPath: source.schemaPath },
+      );
     const template: CompiledTemplate = {
       schema: inputs[0].schema,
       schemaPath: inputs[0].schemaPath,
@@ -187,8 +205,6 @@ export function compileSchema(
       numberAuthoredRules(orderAddress, slot);
     Object.defineProperty(template, 'recursionKey', { value: shape });
     if (recurring) isRecursive = true;
-    const source = declarations.find((entry) => !entry.controlGroup);
-    if (!source) throw new OutsideReferenceError('properties');
     template.schema = source.schema;
     template.schemaPath = source.schemaPath;
     numbered.push({
@@ -642,7 +658,7 @@ function childInput(
   child: Value,
 ): SchemaDeclaration {
   return {
-    schema: schemaRecord(child, keyword),
+    schema: child === false ? {} : schemaRecord(child, keyword),
     schemaPath: append(append(owner.schemaPath, keyword), key),
     rank: [...owner.rank, 0, index],
     conditions: owner.conditions,

@@ -5,6 +5,7 @@ import type { Settlement } from './types';
 
 it('consumes whole-write staleness when a derived expression throws', () => {
   const schema = {
+    type: 'object',
     properties: {
       group: {
         properties: {

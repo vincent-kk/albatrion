@@ -1,11 +1,16 @@
 import { expect, it } from 'vitest';
 
+import { JSON_VALUE_TYPES } from './fixtures/jsonValueTypes';
 import { play } from './play';
 import { step } from './step';
 
 it('mutually selected defaults take turns', () => {
   const schema = {
-    properties: { a: {}, b: {} },
+    type: 'object',
+    properties: {
+      a: { type: JSON_VALUE_TYPES },
+      b: { type: JSON_VALUE_TYPES },
+    },
     allOf: [
       {
         controls: { active: './b !== "X"' },
@@ -22,10 +27,14 @@ it('mutually selected defaults take turns', () => {
 
 it('a default selector sees the solved derived intermediary', () => {
   const schema = {
+    type: 'object',
     properties: {
-      a: { default: 10 },
-      d: { controls: { derived: '../a !== undefined ? ../a * 2 : undefined' } },
-      b: {},
+      a: { type: JSON_VALUE_TYPES, default: 10 },
+      d: {
+        type: JSON_VALUE_TYPES,
+        controls: { derived: '../a !== undefined ? ../a * 2 : undefined' },
+      },
+      b: { type: JSON_VALUE_TYPES },
     },
     allOf: [
       {
@@ -47,12 +56,16 @@ it('a default selector sees the solved derived intermediary', () => {
 
 it('an equal container write leaves a deliberately cleared formula absent', () => {
   const schema = {
+    type: 'object',
     properties: {
-      unitPrice: { default: 50 },
+      unitPrice: { type: JSON_VALUE_TYPES, default: 50 },
       line: {
         properties: {
-          qty: { default: 1 },
-          fee: { controls: { derived: '../../unitPrice * 0.1' } },
+          qty: { type: JSON_VALUE_TYPES, default: 1 },
+          fee: {
+            type: JSON_VALUE_TYPES,
+            controls: { derived: '../../unitPrice * 0.1' },
+          },
         },
       },
     },
@@ -69,11 +82,15 @@ it('an equal container write leaves a deliberately cleared formula absent', () =
 
 it('a caller batch keeps a written inactive child', () => {
   const schema = {
+    type: 'object',
     properties: {
       box: {
         properties: {
-          open: { default: false },
-          secret: { controls: { active: '../open === true' } },
+          open: { type: JSON_VALUE_TYPES, default: false },
+          secret: {
+            type: JSON_VALUE_TYPES,
+            controls: { active: '../open === true' },
+          },
         },
       },
     },
@@ -97,15 +114,19 @@ it('a caller batch keeps a written inactive child', () => {
 
 it('item positions order writes and identify whole-array replacements', () => {
   const schema = {
+    type: 'object',
     properties: {
       rows: {
         items: {
           properties: {
-            v: { controls: { injectTo: 'x => ({"../../../win": x})' } },
+            v: {
+              type: JSON_VALUE_TYPES,
+              controls: { injectTo: 'x => ({"../../../win": x})' },
+            },
           },
         },
       },
-      win: {},
+      win: { type: JSON_VALUE_TYPES },
     },
   };
   const written = play(
@@ -132,10 +153,17 @@ it('item positions order writes and identify whole-array replacements', () => {
 
 it('reloading preserves the winner of an earlier collision', () => {
   const schema = {
+    type: 'object',
     properties: {
-      a: { controls: { injectTo: 'v => ({"../t": "A"})' } },
-      b: { controls: { injectTo: 'v => v === 1 ? ({"../t": "B"}) : ({})' } },
-      t: {},
+      a: {
+        type: JSON_VALUE_TYPES,
+        controls: { injectTo: 'v => ({"../t": "A"})' },
+      },
+      b: {
+        type: JSON_VALUE_TYPES,
+        controls: { injectTo: 'v => v === 1 ? ({"../t": "B"}) : ({})' },
+      },
+      t: { type: JSON_VALUE_TYPES },
     },
   };
   const written = play(schema, {}, { path: '', value: { a: 1, b: 1 } });
@@ -152,9 +180,10 @@ it('reloading preserves the winner of an earlier collision', () => {
 
 it('an inactive source write restarts the exclusive gate loop', () => {
   const schema = {
+    type: 'object',
     properties: {
-      a: { controls: { active: '../b === undefined' } },
-      b: { controls: { active: '../a === undefined' } },
+      a: { type: JSON_VALUE_TYPES, controls: { active: '../b === undefined' } },
+      b: { type: JSON_VALUE_TYPES, controls: { active: '../a === undefined' } },
     },
   };
   expect(
@@ -164,12 +193,14 @@ it('an inactive source write restarts the exclusive gate loop', () => {
 
 it('an injection can override the just-computed value', () => {
   const schema = {
+    type: 'object',
     properties: {
       x: {
+        type: JSON_VALUE_TYPES,
         default: 1,
         controls: { injectTo: 'v => v === 2 ? ({"../d": 999}) : ({})' },
       },
-      d: { controls: { derived: '../x * 10' } },
+      d: { type: JSON_VALUE_TYPES, controls: { derived: '../x * 10' } },
     },
   };
   const result = play(schema, {}, { path: '/x', value: 2 });
@@ -181,9 +212,16 @@ it('an injection can override the just-computed value', () => {
 
 it('a loop begins with its held values', () => {
   const schema = {
+    type: 'object',
     properties: {
-      a: { controls: { derived: '../b !== undefined ? ../b : 1' } },
-      b: { controls: { derived: '../a !== undefined ? ../a : 2' } },
+      a: {
+        type: JSON_VALUE_TYPES,
+        controls: { derived: '../b !== undefined ? ../b : 1' },
+      },
+      b: {
+        type: JSON_VALUE_TYPES,
+        controls: { derived: '../a !== undefined ? ../a : 2' },
+      },
     },
   };
   expect(play(schema, { a: 99, b: 99 }).readings.get('')?.output).toEqual({
@@ -194,10 +232,14 @@ it('a loop begins with its held values', () => {
 
 it('writing the same hidden source retains it without another handler call', () => {
   const schema = {
+    type: 'object',
     properties: {
-      show: { default: false },
-      h: { controls: { active: '../show === true' } },
-      trig: { controls: { injectTo: 'v => ({"../h": 1})' } },
+      show: { type: JSON_VALUE_TYPES, default: false },
+      h: { type: JSON_VALUE_TYPES, controls: { active: '../show === true' } },
+      trig: {
+        type: JSON_VALUE_TYPES,
+        controls: { injectTo: 'v => ({"../h": 1})' },
+      },
     },
   };
   const result = play(schema, { h: 1 }, { path: '/trig', value: 1 });
@@ -212,12 +254,13 @@ it('writing the same hidden source retains it without another handler call', () 
 
 it('a derived object supplies its descendants', () => {
   const schema = {
+    type: 'object',
     properties: {
-      rate: { default: 2 },
+      rate: { type: JSON_VALUE_TYPES, default: 2 },
       obj: {
         type: 'object',
         controls: { derived: '({ a: ../rate * 10 })' },
-        properties: { a: {} },
+        properties: { a: { type: JSON_VALUE_TYPES } },
       },
     },
   };
@@ -234,7 +277,12 @@ it('a derived object supplies its descendants', () => {
 
 it('attaching a rule fires on an unchanged field', () => {
   const schema = {
-    properties: { lock: { default: false }, n: { default: 5 }, out: {} },
+    type: 'object',
+    properties: {
+      lock: { type: JSON_VALUE_TYPES, default: false },
+      n: { type: JSON_VALUE_TYPES, default: 5 },
+      out: { type: JSON_VALUE_TYPES },
+    },
     allOf: [
       {
         controls: { active: './lock === true' },
@@ -252,13 +300,16 @@ it('attaching a rule fires on an unchanged field', () => {
 it('a handler sees both load absence and a later default', () => {
   for (const overwrite of [false, true]) {
     const schema = {
+      type: 'object',
       properties: {
         s1: {
+          type: JSON_VALUE_TYPES,
           default: true,
           controls: { injectTo: 'v => ({"../gate": true})' },
         },
-        gate: {},
+        gate: { type: JSON_VALUE_TYPES },
         p: {
+          type: JSON_VALUE_TYPES,
           controls: {
             injectTo: (value: unknown) =>
               value === undefined || overwrite
@@ -266,7 +317,7 @@ it('a handler sees both load absence and a later default', () => {
                 : {},
           },
         },
-        err: {},
+        err: { type: JSON_VALUE_TYPES },
       },
       allOf: [
         {
@@ -288,11 +339,13 @@ it('a handler sees both load absence and a later default', () => {
 
 it('a stable newly attached rule uses the previous layer as baseline', () => {
   const schema = {
+    type: 'object',
     properties: {
-      lock: { default: false },
-      n: { default: 5 },
-      out: {},
+      lock: { type: JSON_VALUE_TYPES, default: false },
+      n: { type: JSON_VALUE_TYPES, default: 5 },
+      out: { type: JSON_VALUE_TYPES },
       cursor: {
+        type: JSON_VALUE_TYPES,
         controls: {
           injectTo: 'v => v >= 0 && v < 65 ? ({"../cursor": v + 1}) : ({})',
         },
@@ -321,12 +374,22 @@ it('a stable newly attached rule uses the previous layer as baseline', () => {
 
 it('the ancestor compares after an earlier child write', () => {
   const schema = {
+    type: 'object',
     properties: {
-      x: { controls: { injectTo: 'v => v === 1 ? ({"../box/a": 99}) : ({})' } },
+      x: {
+        type: JSON_VALUE_TYPES,
+        controls: { injectTo: 'v => v === 1 ? ({"../box/a": 99}) : ({})' },
+      },
       y: {
+        type: JSON_VALUE_TYPES,
         controls: { injectTo: 'v => v === 1 ? ({"../box": {b: 1}}) : ({})' },
       },
-      box: { properties: { a: {}, b: { default: 1 } } },
+      box: {
+        properties: {
+          a: { type: JSON_VALUE_TYPES },
+          b: { type: JSON_VALUE_TYPES, default: 1 },
+        },
+      },
     },
   };
   const result = play(
@@ -345,7 +408,10 @@ it('the ancestor compares after an earlier child write', () => {
 
 it('the second write compares with the first write', () => {
   const result = play(
-    { properties: { a: { default: 1 } } },
+    {
+      type: 'object',
+      properties: { a: { type: JSON_VALUE_TYPES, default: 1 } },
+    },
     {},
     {
       kind: 'batch',

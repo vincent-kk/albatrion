@@ -7,6 +7,7 @@ it.each([true, false])(
   (emitEqual) => {
     const result = play(
       {
+        type: 'object',
         properties: {
           open: { type: 'boolean' },
           value: {
@@ -39,6 +40,7 @@ it.each([true, false])(
 it('does not mark an empty default that equals the computed container output', () => {
   const result = play(
     {
+      type: 'object',
       properties: {
         box: { type: 'object', default: {}, options: { omitEmpty: false } },
       },

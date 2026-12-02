@@ -1,14 +1,21 @@
 import { expect, it } from 'vitest';
 
+import { JSON_VALUE_TYPES } from './fixtures/jsonValueTypes';
 import { play } from './play';
 import { step } from './step';
 
 it('fills an array default before the defaults of its existing item fields', () => {
   const schema = {
+    type: 'object',
     properties: {
       rows: {
         default: [{ qty: 1 }],
-        items: { properties: { qty: { default: 5 }, price: { default: 10 } } },
+        items: {
+          properties: {
+            qty: { type: JSON_VALUE_TYPES, default: 5 },
+            price: { type: JSON_VALUE_TYPES, default: 10 },
+          },
+        },
       },
     },
   };
@@ -35,6 +42,7 @@ it('fills an array default before the defaults of its existing item fields', () 
 
 it('still defaults a newly pushed empty item after loading a list', () => {
   const schema = {
+    type: 'object',
     properties: { rows: { items: { type: 'number', default: 1 } } },
   };
   const loaded = play(schema, { rows: [7] });
@@ -49,13 +57,15 @@ it('still defaults a newly pushed empty item after loading a list', () => {
 
 it('protects zero length installed by data or an array default against whole and direct writes', () => {
   for (const rows of [
-    { default: [7], items: {} },
-    { default: [], items: {} },
+    { default: [7], items: { type: JSON_VALUE_TYPES } },
+    { default: [], items: { type: JSON_VALUE_TYPES } },
   ]) {
     const schema = {
+      type: 'object',
       properties: {
         rows,
         t: {
+          type: JSON_VALUE_TYPES,
           controls: { injectTo: 'v => ({ "/rows": [1, 2], "/rows/0": 1 })' },
         },
       },
@@ -71,9 +81,13 @@ it('protects zero length installed by data or an array default against whole and
 
 it('a shortened handler payload keeps the original list length and its unfilled positions', () => {
   const schema = {
+    type: 'object',
     properties: {
-      rows: { items: {} },
-      t: { controls: { injectTo: 'v => ({ "/rows": [1] })' } },
+      rows: { items: { type: JSON_VALUE_TYPES } },
+      t: {
+        type: JSON_VALUE_TYPES,
+        controls: { injectTo: 'v => ({ "/rows": [1] })' },
+      },
     },
   };
   const loaded = play(schema, { t: true, rows: [undefined, 7, undefined] });
@@ -83,9 +97,16 @@ it('a shortened handler payload keeps the original list length and its unfilled 
 
 it('protects a nested list inside a compatible whole object write', () => {
   const schema = {
+    type: 'object',
     properties: {
-      box: { properties: { rows: { items: {} }, fill: {} } },
+      box: {
+        properties: {
+          rows: { items: { type: JSON_VALUE_TYPES } },
+          fill: { type: JSON_VALUE_TYPES },
+        },
+      },
       t: {
+        type: JSON_VALUE_TYPES,
         controls: { injectTo: 'v => ({ "/box": { rows: [1,2], fill: 7 } })' },
       },
     },
@@ -96,10 +117,14 @@ it('protects a nested list inside a compatible whole object write', () => {
 
 it('applies an object default before the defaults of its empty fields', () => {
   const schema = {
+    type: 'object',
     properties: {
       box: {
         default: { x: 1 },
-        properties: { x: { default: 5 }, y: { default: 10 } },
+        properties: {
+          x: { type: JSON_VALUE_TYPES, default: 5 },
+          y: { type: JSON_VALUE_TYPES, default: 10 },
+        },
       },
     },
   };
@@ -115,12 +140,16 @@ it('applies an object default before the defaults of its empty fields', () => {
 
 it('permits a whole write to fill fixed tuple holes within the locked tail', () => {
   const schema = {
+    type: 'object',
     properties: {
       tup: {
         prefixItems: [{ type: 'string' }, { type: 'number' }],
         items: { type: 'number' },
       },
-      t: { controls: { injectTo: 'v => ({ "/tup": ["no", 2, 3] })' } },
+      t: {
+        type: JSON_VALUE_TYPES,
+        controls: { injectTo: 'v => ({ "/tup": ["no", 2, 3] })' },
+      },
     },
   };
   expect(
@@ -133,6 +162,7 @@ it('permits a whole write to fill fixed tuple holes within the locked tail', () 
 
 it('a recomputed enclosing formula cannot extend its initialized descendant list', () => {
   const schema = {
+    type: 'object',
     properties: {
       box: {
         controls: {
@@ -140,7 +170,7 @@ it('a recomputed enclosing formula cannot extend its initialized descendant list
         },
         properties: { rows: { default: [], items: { type: 'number' } } },
       },
-      go: { default: true },
+      go: { type: JSON_VALUE_TYPES, default: true },
     },
   };
   const loaded = play(schema, {});
@@ -153,13 +183,22 @@ it('a recomputed enclosing formula cannot extend its initialized descendant list
 
 it('a load handler fills fields of an existing item without adding the next item', () => {
   const schema = {
+    type: 'object',
     properties: {
       t: {
+        type: JSON_VALUE_TYPES,
         controls: {
           injectTo: 'v => ({ "/rows": [{ qty: 9, price: 10 }, { qty: 2 }] })',
         },
       },
-      rows: { items: { properties: { qty: {}, price: {} } } },
+      rows: {
+        items: {
+          properties: {
+            qty: { type: JSON_VALUE_TYPES },
+            price: { type: JSON_VALUE_TYPES },
+          },
+        },
+      },
     },
   };
   const loaded = play(schema, { t: true, rows: [{ qty: 3 }] });

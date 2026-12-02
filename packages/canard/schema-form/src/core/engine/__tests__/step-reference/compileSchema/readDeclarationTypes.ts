@@ -6,9 +6,13 @@ import type { Kind, Schema } from '../types';
 /**
  * Extract a single declaration's types without following its branches.
  * @param schema - One authored field contribution.
+ * @param inferStructure - Whether container keywords determine a kind at this address.
  * @returns Its ordered types, or undefined when it contributes no kind.
  */
-export function readDeclarationTypes(schema: Schema): Kind[] | undefined {
+export function readDeclarationTypes(
+  schema: Schema,
+  inferStructure = true,
+): Kind[] | undefined {
   if (hasOwnProperty(schema, 'type')) {
     const declared = Array.isArray(schema.type) ? schema.type : [schema.type];
     const types = declared.map(toKind);
@@ -17,9 +21,13 @@ export function readDeclarationTypes(schema: Schema): Kind[] | undefined {
     if (schema.nullable === true && !types.includes('null')) types.push('null');
     return types;
   }
-  if (schema.items !== undefined || schema.prefixItems !== undefined)
-    return ['array'];
-  if (schema.properties !== undefined) return ['object'];
+  if (inferStructure) {
+    if (schema.items !== undefined || schema.prefixItems !== undefined)
+      return ['array'];
+    if (schema.properties !== undefined) return ['object'];
+  }
+  if (hasOwnProperty(schema, 'enum') && !Array.isArray(schema.enum))
+    return undefined;
   const values = Array.isArray(schema.enum) ? [...schema.enum] : [];
   if (hasOwnProperty(schema, 'const')) values.unshift(schema.const);
   const kinds: Kind[] = [];

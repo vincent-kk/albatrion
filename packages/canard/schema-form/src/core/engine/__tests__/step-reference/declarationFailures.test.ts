@@ -1,10 +1,12 @@
 import { expect, it } from 'vitest';
 
+import { JSON_VALUE_TYPES } from './fixtures/jsonValueTypes';
 import { step } from './step';
 import type { Schema } from './types';
 
 it('turns a throwing gate off and applies the ordinary departure policy', () => {
   const schema: Schema = {
+    type: 'object',
     properties: {
       gate: { type: 'string' },
       branch: {
@@ -68,7 +70,12 @@ it('turns a throwing gate off and applies the ordinary departure policy', () => 
 
 it('turns an undecided direct gate off when its first evaluation throws', () => {
   const result = step(
-    { properties: { branch: { controls: { active: '@.permit()' } } } },
+    {
+      type: 'object',
+      properties: {
+        branch: { type: JSON_VALUE_TYPES, controls: { active: '@.permit()' } },
+      },
+    },
     undefined,
     {
       kind: 'load',
@@ -96,6 +103,7 @@ it('turns an undecided direct gate off when its first evaluation throws', () => 
 
 it('keeps a failed formula and drops a failed callback while successful declarations decide', () => {
   const schema: Schema = {
+    type: 'object',
     properties: {
       input: {
         type: 'string',
@@ -111,7 +119,7 @@ it('keeps a failed formula and drops a failed callback while successful declarat
         controls: { derived: '@.calculate(../input)' },
       },
       log: { type: 'string' },
-      receipt: { controls: { derived: '../input' } },
+      receipt: { type: JSON_VALUE_TYPES, controls: { derived: '../input' } },
     },
   };
   const loaded = step(schema, undefined, {
@@ -156,10 +164,14 @@ it('keeps a failed formula and drops a failed callback while successful declarat
 
 it('clears the failure when later default steps let the same gate succeed', () => {
   const schema: Schema = {
+    type: 'object',
     properties: {
-      first: { default: 'a' },
-      second: { default: 'b' },
-      branch: { controls: { active: '@.permit((../first), ../second)' } },
+      first: { type: JSON_VALUE_TYPES, default: 'a' },
+      second: { type: JSON_VALUE_TYPES, default: 'b' },
+      branch: {
+        type: JSON_VALUE_TYPES,
+        controls: { active: '@.permit((../first), ../second)' },
+      },
     },
   };
   const result = step(schema, undefined, {
@@ -183,9 +195,13 @@ it('clears the failure when later default steps let the same gate succeed', () =
 it('reports the last cause of a declaration that fails again after a default', () => {
   const result = step(
     {
+      type: 'object',
       properties: {
-        input: { default: 'filled' },
-        branch: { controls: { active: '@.permit(../input)' } },
+        input: { type: JSON_VALUE_TYPES, default: 'filled' },
+        branch: {
+          type: JSON_VALUE_TYPES,
+          controls: { active: '@.permit(../input)' },
+        },
       },
     },
     undefined,

@@ -13,6 +13,7 @@ import {
   generateRejectedSourceForm,
   rejectedSourceSeeds,
 } from './fixtures/generateRejectedSourceForm';
+import { JSON_VALUE_TYPES } from './fixtures/jsonValueTypes';
 import { readInput } from './readInput';
 import { readScheduledOperation } from './readScheduledOperation';
 import { step } from './step';
@@ -179,8 +180,12 @@ it.each(rejectedSourceSeeds.filter((seed) => seed % 8 === 0))(
   },
 );
 
-it('covers declarations without inferred kinds in the reference', () => {
-  for (const field of [{}, { title: 'Metadata only' }, { enum: ['word', 7] }]) {
+it('loads values through explicit kinds on metadata and mixed-literal fields', () => {
+  for (const field of [
+    { type: JSON_VALUE_TYPES },
+    { type: JSON_VALUE_TYPES, title: 'Metadata only' },
+    { type: JSON_VALUE_TYPES, enum: ['word', 7] },
+  ]) {
     const schema = { type: 'object', properties: { focus: field } };
     const result = step(schema, undefined, {
       kind: 'load',

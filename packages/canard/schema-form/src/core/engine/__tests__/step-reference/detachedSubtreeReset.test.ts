@@ -5,6 +5,7 @@ import { step } from './step';
 
 /** An edited subtree with a snapshot value it would restore if reset while live. */
 const schema = {
+  type: 'object',
   properties: {
     on: { type: 'boolean' },
     target: {

@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 
+import { JSON_VALUE_TYPES } from './fixtures/jsonValueTypes';
 import { generateForm } from './generateForm';
 import { play } from './play';
 import { readScene } from './scene-comparison/readScene';
@@ -8,11 +9,13 @@ import { step } from './step';
 
 it('commits the reactions to an intermediate value that a later write restores', () => {
   const schema = {
+    type: 'object',
     properties: {
       a: {
+        type: JSON_VALUE_TYPES,
         controls: { injectTo: 'v => ({ "../b": v === 1 ? 7 : undefined })' },
       },
-      b: {},
+      b: { type: JSON_VALUE_TYPES },
     },
   };
   const result = play(
@@ -93,14 +96,16 @@ it('reads an edit to the newly pushed item inside a batch', () => {
 it('continues from budget fallback and keeps every settlement error for the edge', () => {
   const result = play(
     {
+      type: 'object',
       properties: {
         spin: {
+          type: JSON_VALUE_TYPES,
           controls: {
             injectTo:
               'v => ({ "../spin": v === undefined ? undefined : v + 1 })',
           },
         },
-        save: {},
+        save: { type: JSON_VALUE_TYPES },
       },
     },
     {},

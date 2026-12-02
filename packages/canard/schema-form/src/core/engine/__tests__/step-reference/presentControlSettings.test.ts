@@ -38,6 +38,7 @@ it('treats a present undefined default as the last default contribution', () => 
 
 it('treats a present undefined unset control as a keep on departure', () => {
   const schema = {
+    type: 'object',
     properties: {
       open: { type: 'boolean' },
       box: {
@@ -65,6 +66,7 @@ it('treats a present undefined unset control as a keep on departure', () => {
 
 it('restores the ordinary empty output rule when an authored option overrides with undefined', () => {
   const schema = {
+    type: 'object',
     properties: {
       omit: { type: 'boolean' },
       box: { type: 'object', options: { omitEmpty: false } },
@@ -88,6 +90,7 @@ it('restores the ordinary empty output rule when an authored option overrides wi
 
 it('detaches a formula when a later declaration supplies an undefined derived control', () => {
   const schema = {
+    type: 'object',
     properties: {
       off: { type: 'boolean' },
       from: { type: 'string' },

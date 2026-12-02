@@ -2,11 +2,13 @@ import { expect, it } from 'vitest';
 
 import { FormErrorCode } from '@/schema-form/errors';
 
+import { JSON_VALUE_TYPES } from './fixtures/jsonValueTypes';
 import { play } from './play';
 import { step } from './step';
 
 /** The proof witness: the handler always proposes the same opaque key. */
 const witness = {
+  type: 'object',
   properties: {
     t: {
       type: 'number',
@@ -47,9 +49,11 @@ it('a handler can create an absent object with opaque keys', () => {
 
 it('an object default installs opaque keys only when the container is absent', () => {
   const schema = {
+    type: 'object',
     properties: {
       box: { ...witness.properties.box, default: { k: 1, extra: 2 } },
       t: {
+        type: JSON_VALUE_TYPES,
         controls: {
           injectTo: 'v => ({ "../box": { k: 9, extra: 8, other: 4 } })',
         },
@@ -70,8 +74,10 @@ it('an object default installs opaque keys only when the container is absent', (
 
 it('nested whole writes fill declared holes while retaining opaque key sets', () => {
   const schema = {
+    type: 'object',
     properties: {
       t: {
+        type: JSON_VALUE_TYPES,
         controls: {
           injectTo:
             'v => ({ "../box": { k: 7, extra: { keep: 9, added: 8 }, other: 4 } })',
@@ -91,6 +97,7 @@ it('nested whole writes fill declared holes while retaining opaque key sets', ()
 
 it('an enclosing formula respects the opaque key set installed by a child default', () => {
   const schema = {
+    type: 'object',
     properties: {
       frame: {
         controls: {
@@ -100,7 +107,7 @@ it('an enclosing formula respects the opaque key set installed by a child defaul
           box: { ...witness.properties.box, default: { k: 1 } },
         },
       },
-      go: { default: true },
+      go: { type: JSON_VALUE_TYPES, default: true },
     },
   };
   const loaded = play(schema, {});
@@ -113,8 +120,12 @@ it('an enclosing formula respects the opaque key set installed by a child defaul
 
 it('a load injection to an opaque key discards its declared write too', () => {
   const schema = {
+    type: 'object',
     properties: {
-      t: { controls: { injectTo: 'v => ({ "/box/extra": 2, "/box/k": 1 })' } },
+      t: {
+        type: JSON_VALUE_TYPES,
+        controls: { injectTo: 'v => ({ "/box/extra": 2, "/box/k": 1 })' },
+      },
       box: witness.properties.box,
     },
   };

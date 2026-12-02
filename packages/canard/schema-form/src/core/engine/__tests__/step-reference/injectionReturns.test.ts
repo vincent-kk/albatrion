@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 
+import { JSON_VALUE_TYPES } from './fixtures/jsonValueTypes';
 import { step } from './step';
 
 it.each([
@@ -11,9 +12,13 @@ it.each([
   'fires without writing or reporting when a handler returns $name',
   ({ returned }) => {
     const schema = {
+      type: 'object',
       properties: {
-        source: { controls: { injectTo: () => returned } },
-        target: {},
+        source: {
+          type: JSON_VALUE_TYPES,
+          controls: { injectTo: () => returned },
+        },
+        target: { type: JSON_VALUE_TYPES },
       },
     };
     const loaded = step(schema, undefined, {
@@ -45,9 +50,11 @@ it.each([
 
 it('charges every firing of a handler that returns null', () => {
   const schema = {
+    type: 'object',
     properties: {
-      source: { controls: { injectTo: () => null } },
+      source: { type: JSON_VALUE_TYPES, controls: { injectTo: () => null } },
       driver: {
+        type: JSON_VALUE_TYPES,
         controls: {
           derived: '../source',
           injectTo: (value: unknown) =>

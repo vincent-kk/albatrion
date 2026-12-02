@@ -7,6 +7,7 @@ import type { Schema } from './types';
 it('reads a virtual address as absent in conditions, formulas, watches, and its own handler', () => {
   const receive = vi.fn((_value: unknown) => undefined);
   const schema: Schema = {
+    type: 'object',
     properties: {
       witness: {
         type: 'boolean',
@@ -72,6 +73,7 @@ it('reads a virtual address as absent in conditions, formulas, watches, and its 
 
 it('eliminates a whole virtual write when every member equals its working value', () => {
   const schema: Schema = {
+    type: 'object',
     properties: {
       left: { type: 'string' },
       right: { type: 'string' },
@@ -119,6 +121,7 @@ it('eliminates a whole virtual write when every member equals its working value'
 it('publishes a virtual tuple containing live empty values and absent inactive members', () => {
   const loaded = play(
     {
+      type: 'object',
       properties: {
         empty: { type: 'object' },
         dormant: { type: 'string', controls: { active: false } },

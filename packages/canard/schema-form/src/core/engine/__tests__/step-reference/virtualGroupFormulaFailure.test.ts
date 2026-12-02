@@ -6,6 +6,7 @@ import type { Schema } from './types';
 it('reports a failed tuple formula at its group and retains each member’s value and key', () => {
   const cause = new Error('failed tuple');
   const schema: Schema = {
+    type: 'object',
     properties: {
       src: { type: 'string' },
       a: { type: 'string' },

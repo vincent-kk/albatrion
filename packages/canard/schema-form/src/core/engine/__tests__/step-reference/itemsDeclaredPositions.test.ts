@@ -21,6 +21,7 @@ const minLengthAt = (result: Result, path: string): unknown => {
  * @returns Schema whose `seed` feeds any formula of `list`
  */
 const listForm = (list: Schema): Schema => ({
+  type: 'object',
   properties: { seed: { type: 'string' }, list: { type: 'array', ...list } },
 });
 
@@ -58,7 +59,11 @@ it('starts each declaration’s items after its own prefix when the prefixes dif
     allOf: [
       {
         controls: { derived: '../seed' },
-        prefixItems: [{ type: 'string' }, { type: 'string' }, { type: 'string' }],
+        prefixItems: [
+          { type: 'string' },
+          { type: 'string' },
+          { type: 'string' },
+        ],
         items: { type: 'string', minLength: 5 },
       },
     ],

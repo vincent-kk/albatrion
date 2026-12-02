@@ -1,25 +1,33 @@
 import { expect, it } from 'vitest';
 
 import { compileSchema } from './compileSchema';
+import { JSON_VALUE_TYPES } from './fixtures/jsonValueTypes';
 import { listFields } from './listFields';
 import { play } from './play';
 import { step } from './step';
 
 it('advances automatic rule memory without taking defaults, derived writes, injections, or exits', () => {
   const schema = {
+    type: 'object',
     properties: {
-      on: {},
+      on: { type: JSON_VALUE_TYPES },
       x: {
+        type: JSON_VALUE_TYPES,
         controls: { injectTo: 'v => ({ "../target": v * 10 })' },
       },
-      d: { controls: { derived: '../x * 2' } },
-      target: {},
+      d: { type: JSON_VALUE_TYPES, controls: { derived: '../x * 2' } },
+      target: { type: JSON_VALUE_TYPES },
       n: { type: ['string', 'number'] },
-      born: { default: 'default', controls: { active: '../on === true' } },
+      born: {
+        type: JSON_VALUE_TYPES,
+        default: 'default',
+        controls: { active: '../on === true' },
+      },
       leaving: {
+        type: JSON_VALUE_TYPES,
         controls: { active: '../on === false', unsetOnInactive: true },
       },
-      unrelated: {},
+      unrelated: { type: JSON_VALUE_TYPES },
     },
     allOf: [
       {
@@ -79,7 +87,11 @@ it('advances automatic rule memory without taking defaults, derived writes, inje
 
 it('takes the form default for each write unless that write overrides it', () => {
   const schema = {
-    properties: { x: {}, d: { controls: { derived: '../x * 2' } } },
+    type: 'object',
+    properties: {
+      x: { type: JSON_VALUE_TYPES },
+      d: { type: JSON_VALUE_TYPES, controls: { derived: '../x * 2' } },
+    },
   };
   const loaded = step(schema, undefined, {
     kind: 'load',

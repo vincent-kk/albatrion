@@ -2,6 +2,7 @@ import { expect, it } from 'vitest';
 
 import { FormErrorCode } from '@/schema-form/errors';
 
+import { JSON_VALUE_TYPES } from './fixtures/jsonValueTypes';
 import { observeEdge } from './observeEdge';
 import { readScene } from './scene-comparison/readScene';
 import { step } from './step';
@@ -66,11 +67,13 @@ it('keeps each member’s failures in call order and reports them at batch close
 
 it('starts a throwing gate off within a reset scope', () => {
   const schema = {
+    type: 'object',
     properties: {
       group: {
         properties: {
           input: { type: 'string' },
           field: {
+            type: JSON_VALUE_TYPES,
             controls: {
               active: '@.accept(../input)',
               inactiveValue: 'inactive',
@@ -105,9 +108,13 @@ it('starts a throwing gate off within a reset scope', () => {
 
 it('reports a throwing interaction predicate while keeping its prior decision', () => {
   const schema = {
+    type: 'object',
     properties: {
-      mode: {},
-      target: { controls: { resetInteraction: '@.reset(../mode)' } },
+      mode: { type: JSON_VALUE_TYPES },
+      target: {
+        type: JSON_VALUE_TYPES,
+        controls: { resetInteraction: '@.reset(../mode)' },
+      },
     },
   };
   const before = step(schema, undefined, {
@@ -138,9 +145,11 @@ it('reports a throwing interaction predicate while keeping its prior decision', 
 
 it('reports a throwing departure resolver after committing the held source', () => {
   const schema = {
+    type: 'object',
     properties: {
-      open: {},
+      open: { type: JSON_VALUE_TYPES },
       target: {
+        type: JSON_VALUE_TYPES,
         controls: {
           active: '../open === true',
           inactiveValue: () => {

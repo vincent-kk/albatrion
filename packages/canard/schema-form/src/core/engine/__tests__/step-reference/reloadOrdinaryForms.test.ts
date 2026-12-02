@@ -6,6 +6,7 @@ import type { HandlerContext, Schema } from './types';
 
 it('preserves a manually chosen dependent select', () => {
   const schema: Schema = {
+    type: 'object',
     properties: {
       country: {
         type: 'string',
@@ -31,6 +32,7 @@ it('preserves a manually chosen dependent select', () => {
 
 it('preserves an edited computed total', () => {
   const schema: Schema = {
+    type: 'object',
     properties: {
       qty: { type: 'number', default: 1 },
       unitPrice: { type: 'number', default: 100 },
@@ -52,6 +54,7 @@ it('preserves an edited computed total', () => {
 
 it('preserves repeating-row overrides and the grand total', () => {
   const schema: Schema = {
+    type: 'object',
     properties: {
       rows: {
         type: 'array',
@@ -104,6 +107,7 @@ it('preserves repeating-row overrides and the grand total', () => {
 
 it('keeps a converted currency amount', () => {
   const schema: Schema = {
+    type: 'object',
     properties: {
       currency: {
         type: 'string',
@@ -134,6 +138,7 @@ it('keeps a converted currency amount', () => {
 
 it('refills a cleared explanatory field on reload', () => {
   const schema: Schema = {
+    type: 'object',
     properties: {
       reason: { type: 'string', default: 'price' },
       otherText: {
