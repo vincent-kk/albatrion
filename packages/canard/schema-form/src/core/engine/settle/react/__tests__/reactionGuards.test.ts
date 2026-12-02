@@ -279,7 +279,7 @@ it('treats the same published value with reordered keys as an unchanged input', 
   expect(collectInjects(before, after).firings).toEqual([]);
 });
 
-it('preserves non-enumerable own keys when detaching a returned whole value', () => {
+it('copies declared non-enumerable keys as enumerable when detaching a returned whole value', () => {
   const returned = Object.defineProperty({}, 'declared', {
     value: { count: 1 },
     enumerable: false,
@@ -300,10 +300,10 @@ it('preserves non-enumerable own keys when detaching a returned whole value', ()
   ).collectWrites();
   const copy = objectAt(writes[0].value);
   expect(copy).not.toBe(returned);
-  expect(Object.keys(copy)).toEqual([]);
+  expect(Object.keys(copy)).toEqual(['declared']);
   expect(Object.getOwnPropertyDescriptor(copy, 'declared')).toMatchObject({
     value: { count: 1 },
-    enumerable: false,
+    enumerable: true,
   });
   expect(objectAt(copy, 'declared')).not.toBe(objectAt(returned, 'declared'));
 });

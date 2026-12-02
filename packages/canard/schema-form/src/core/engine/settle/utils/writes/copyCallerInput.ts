@@ -31,7 +31,7 @@ interface CopyFrame {
  * @param path - Typed address or decoded pointer names relative to the template; every authored candidate orders declared keys
  * @param state - Starting solution and installed sources for this write, if available
  * @returns A copy of plain objects and arrays with each key read once (see `readInputKeyOrder`),
- * its enumerability and the array holes kept; other values, opaque objects and a container repeated on its own
+ * enumerable object keys, and array enumerability and holes kept. Other values, opaque objects and a container repeated on its own
  * copy path (a cycle) are returned as given
  * @throws What a getter or an own-key trap of the input throws
  */
@@ -90,6 +90,7 @@ export function copyCallerInput(
       'value' in descriptor
         ? descriptor.value
         : descriptor.get?.call(frame.source);
+    const list = isArray(frame.copy);
     const parent = frame.binding;
     const child =
       parent &&
@@ -100,13 +101,13 @@ export function copyCallerInput(
         ? readSourceAt(
             state.sources,
             candidates[0],
-            [...parent.path, isArray(frame.copy) ? Number(key) : key],
+            [...parent.path, list ? Number(key) : key],
             parent,
           )
         : undefined;
     Object.defineProperty(frame.copy, key, {
       value: enter(read, candidates, child),
-      enumerable: descriptor.enumerable,
+      enumerable: !list || descriptor.enumerable,
       writable: true,
       configurable: true,
     });
