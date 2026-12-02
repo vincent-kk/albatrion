@@ -11,19 +11,23 @@ import { type FieldNode, FieldNodeEventType } from '@/schema-form/core';
  * @param node - Field whose input is keyed
  * @param controlled - `true` when the input draws from `value` alone; anything else remounts on Refresh
  * @param childValueRevision - External revision pinned when this input first renders a child proxy.
- * @returns A constant for a controlled input, otherwise the node's Refresh revision
+ * @returns An input key with the strategy in its low bit and the applied Refresh revision above it.
  */
 export const readFieldInputGeneration = (
   node: FieldNode,
   controlled: Optional<boolean>,
   childValueRevision?: number,
-): number =>
-  controlled === true
-    ? BIT_MASK_NONE
-    : (childValueRevision ?? 0) +
-      node.revision(
-        FieldNodeEventType.RequestRefresh |
-          (node.strategy === 'branch' && childValueRevision === undefined
-            ? EXTERNAL_VALUE_REVISION
-            : BIT_MASK_NONE),
-      );
+): number => {
+  const isBranch = node.strategy === 'branch';
+  const revision =
+    controlled === true
+      ? 0
+      : (isBranch ? (childValueRevision ?? 0) : 0) +
+        node.revision(
+          FieldNodeEventType.RequestRefresh |
+            (isBranch && childValueRevision === undefined
+              ? EXTERNAL_VALUE_REVISION
+              : BIT_MASK_NONE),
+        );
+  return 2 * revision + Number(isBranch);
+};

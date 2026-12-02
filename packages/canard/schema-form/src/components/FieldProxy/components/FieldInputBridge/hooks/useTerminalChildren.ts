@@ -1,4 +1,6 @@
-import { useMemo, useRef } from 'react';
+import { useCallback, useMemo, useSyncExternalStore } from 'react';
+
+import { NOOP_FUNCTION } from '@winglet/common-utils/constant';
 
 import type { Fn } from '@aileron/declare';
 
@@ -40,21 +42,32 @@ const UNDETECTED: TerminalChildren = Object.freeze([EMPTY_CHILDREN, () => {}]);
  * Detect terminal child-list reads; deferred warnings retain the read's load scope
  * and are dropped after the input's own root retires.
  * @param node - Live node whose terminal strategy has no child fields.
- * @returns A pair that stays the same object until the node or error reporter changes: a stable
- *          empty list (only development builds of an object or array made terminal by an inline
- *          input receive a read detector, round 180) and the commit marker that
+ * @returns A stable empty list, with a read detector for object and array terminals in
+ *          development, and the commit marker that
  *          the input's layout effect must call before any other work, in place of an effect of its own.
  */
 export const useTerminalChildren = (node: FieldNode): TerminalChildren => {
   const reporter = useFormErrorContext();
-  const accessed = useRef(BIT_MASK_NONE);
-  return useMemo(() => {
-    accessed.current = BIT_MASK_NONE;
-    if (
-      process.env.NODE_ENV !== 'production' &&
-      reporter &&
-      isDetectableTerminal(node)
-    ) {
+  const { strategy, type } = node;
+  const detectableType =
+    process.env.NODE_ENV !== 'production' &&
+    strategy === 'terminal' &&
+    (type === 'object' || type === 'array')
+      ? type
+      : null;
+  const subscribe = useCallback(
+    (listener: Fn) =>
+      (detectableType && reporter?.subscribeLoad?.(listener)) || NOOP_FUNCTION,
+    [detectableType, reporter],
+  );
+  const getLoadEpoch = useCallback(
+    () => (detectableType ? (reporter?.loadEpoch ?? 0) : 0),
+    [detectableType, reporter],
+  );
+  const loadEpoch = useSyncExternalStore(subscribe, getLoadEpoch, getLoadEpoch);
+  const detector = useMemo(() => {
+    if (detectableType && reporter) {
+      let accessed = BIT_MASK_NONE;
       let readLoad = reporter.loadEpoch;
       const get = (
         target: object,
@@ -63,16 +76,17 @@ export const useTerminalChildren = (node: FieldNode): TerminalChildren => {
       ): unknown => {
         if (readLoad !== reporter.loadEpoch) {
           readLoad = reporter.loadEpoch;
-          accessed.current &= CLEAR_ACCESSED_MASK;
+          accessed &= CLEAR_ACCESSED_MASK;
         }
         if (
-          !(accessed.current & ACCESSED) &&
+          node.strategy === 'terminal' &&
+          !(accessed & ACCESSED) &&
           (key === 'length' ||
             key === Symbol.iterator ||
             (typeof key === 'string' && NUMERIC_KEY.test(key)))
         ) {
-          accessed.current |= ACCESSED;
-          if (accessed.current & COMMITTED) {
+          accessed |= ACCESSED;
+          if (accessed & COMMITTED) {
             const scope = reporter.warningScope;
             queueMicrotask(() => {
               if (reporter.root !== node.rootNode) return;
@@ -92,8 +106,8 @@ export const useTerminalChildren = (node: FieldNode): TerminalChildren => {
         return Reflect.get(target, key, receiver);
       };
       const commit = () => {
-        accessed.current |= COMMITTED;
-        if (accessed.current & ACCESSED)
+        accessed |= COMMITTED;
+        if (accessed & ACCESSED)
           reporter.report({
             level: 'warning',
             origin: 'render',
@@ -102,21 +116,18 @@ export const useTerminalChildren = (node: FieldNode): TerminalChildren => {
             path: node.path,
           });
       };
-      return [
-        new Proxy<ChildField[]>(EMPTY_CHILDREN, { get }),
-        commit,
-      ] as const;
+      return (epoch: number): TerminalChildren => {
+        if (readLoad !== epoch) {
+          readLoad = epoch;
+          accessed &= CLEAR_ACCESSED_MASK;
+        }
+        return [new Proxy<ChildField[]>(EMPTY_CHILDREN, { get }), commit];
+      };
     }
-    return UNDETECTED;
-  }, [node, reporter]);
+  }, [node, reporter, detectableType]);
+  // Renew the list's identity without replacing the input's lifecycle marker.
+  return useMemo(
+    () => detector?.(loadEpoch) ?? UNDETECTED,
+    [detector, loadEpoch],
+  );
 };
-
-/**
- * Whether to warn about reading ChildFields on an object or array with terminal strategy.
- * A union input checks its child list to choose its layout, including on terminal unions.
- * @param node - Live node whose input receives ChildFields
- * @returns `true` for an object or array node rendered with the terminal strategy
- */
-const isDetectableTerminal = (node: FieldNode): boolean =>
-  node.strategy === 'terminal' &&
-  (node.type === 'object' || node.type === 'array');

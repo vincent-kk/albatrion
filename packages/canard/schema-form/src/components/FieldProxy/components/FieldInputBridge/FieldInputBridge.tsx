@@ -71,6 +71,7 @@ export const FieldInputBridge = memo(
       PreferredFieldInput ? undefined : selected?.controlled,
       presentation?.controlled,
     );
+    const strategy = node.strategy;
     const mountedChildren = useRef(0);
     const [terminalChildren, commitTerminalChildren] =
       useTerminalChildren(node);
@@ -81,13 +82,14 @@ export const FieldInputBridge = memo(
       childValueRevision,
     ] = useChildFields(node, NodeProxy, mountedChildren, terminalChildren);
     if (
-      node.strategy === 'branch' &&
-      (childValueRevision.node !== node ||
-        childValueRevision.input !== FieldInput ||
-        childValueRevision.frame !== Frame ||
-        childValueRevision.isControlled !== (controlled === true))
+      childValueRevision.node !== node ||
+      childValueRevision.strategy !== strategy ||
+      childValueRevision.input !== FieldInput ||
+      childValueRevision.frame !== Frame ||
+      childValueRevision.isControlled !== (controlled === true)
     ) {
       childValueRevision.node = node;
+      childValueRevision.strategy = strategy;
       childValueRevision.input = FieldInput;
       childValueRevision.frame = Frame;
       childValueRevision.isControlled = controlled === true;
@@ -144,6 +146,7 @@ export const FieldInputBridge = memo(
     const accepts = useCallback(
       () =>
         selection.active &&
+        strategy === node.strategy &&
         isLive() &&
         (mountedChildren.current > 0 ||
           generation ===
@@ -155,6 +158,7 @@ export const FieldInputBridge = memo(
       [
         node,
         generation,
+        strategy,
         isLive,
         selection,
         controlled,

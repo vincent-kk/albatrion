@@ -1,8 +1,11 @@
 import type { ReactElement } from 'react';
 import type { CSSProperties } from 'react';
+import { useCallback, useSyncExternalStore } from 'react';
 
+import { NOOP_FUNCTION } from '@winglet/common-utils/constant';
 import { isArraySchema } from '@winglet/json-schema/filter';
 
+import { FieldNodeEventType } from '@/schema-form/core';
 import type { FieldRendererProps } from '@/schema-form/types';
 
 /** Smaller text for the error message under a field. */
@@ -30,9 +33,23 @@ export const FieldRenderer = ({
   style,
   className,
 }: FieldRendererProps): ReactElement => {
+  const canSwitch =
+    depth !== 0 &&
+    (node.type === 'object' || node.type === 'array' || node.type === 'union');
+  const subscribe = useCallback(
+    (listener: () => void) =>
+      canSwitch
+        ? node.subscribe(({ type }) => {
+            if (type & FieldNodeEventType.UpdateChildren) listener();
+          })
+        : NOOP_FUNCTION,
+    [canSwitch, node],
+  );
+  const getStrategy = useCallback(() => node.strategy, [node]);
+  const strategy = useSyncExternalStore(subscribe, getStrategy, getStrategy);
   if (depth === 0) return <Input />;
 
-  if (node.strategy === 'branch') {
+  if (strategy === 'branch') {
     return (
       <fieldset
         style={{

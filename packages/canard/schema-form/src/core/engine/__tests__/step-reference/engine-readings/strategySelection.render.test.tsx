@@ -5,7 +5,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createRenderValidator } from '@/schema-form/__tests__/helpers/createRenderValidator';
 import { Form, type FormHandle } from '@/schema-form/components/Form';
+import { EXTERNAL_VALUE_REVISION } from '@/schema-form/constants/externalValueRevision';
 import { setContext } from '@/schema-form/core/surface';
+import { FormWarningCode } from '@/schema-form/errors';
 import { isRenderTerminal } from '@/schema-form/helpers/schemaIdentity';
 import type { FieldInputProps, JSONSchema } from '@/schema-form/types';
 
@@ -70,7 +72,9 @@ describe.each(['public', 'selected'] as const)('%s strategy', (mode) => {
           <>
             <input
               aria-label="host"
-              defaultValue={JSON.stringify(node.value)}
+              value={controlled ? JSON.stringify(node.value) : undefined}
+              defaultValue={controlled ? undefined : JSON.stringify(node.value)}
+              readOnly
             />
             {node.strategy === 'branch' &&
               ChildFields.map((Child) => <Child key={Child.key} />)}
@@ -98,6 +102,7 @@ describe.each(['public', 'selected'] as const)('%s strategy', (mode) => {
           p: {
             type: 'object',
             controls: { resetInteraction: true },
+            presentation: { controlled },
             properties: { x: { type: 'string', minLength: 3 } },
           },
         },
@@ -479,4 +484,95 @@ describe.each(['public', 'selected'] as const)('%s strategy', (mode) => {
     expect(host?.strategy).toBe(selected.readings.get('/p')?.strategy);
     expect(ref.current!.getValue()).toEqual(selected.readings.get('')?.output);
   });
+});
+
+it('switches the fallback label and child ownership with the delivered strategy', async () => {
+  fixture.mode = 'selected';
+  const ref = createRef<FormHandle>();
+  const mount = vi.fn();
+  const remove = vi.fn();
+  const onError = vi.fn();
+  const Mapped = ({ node, inputId, labelId, ChildFields }: FieldInputProps) => {
+    useEffect(() => {
+      mount();
+      return () => remove();
+    }, []);
+    return (
+      <>
+        <input
+          id={inputId}
+          aria-labelledby={node.strategy === 'branch' ? labelId : undefined}
+          data-child-count={ChildFields.length}
+        />
+        {node.strategy === 'branch' &&
+          ChildFields.map((Child) => <Child key={Child.key} />)}
+      </>
+    );
+  };
+  const view = render(
+    <Form
+      ref={ref}
+      jsonSchema={{
+        type: 'object',
+        properties: {
+          host: {
+            type: 'object',
+            properties: { child: { type: 'string' } },
+          },
+        },
+        allOf: [
+          {
+            controls: { active: '@.close' },
+            properties: {
+              host: { type: 'object', options: { terminal: true } },
+            },
+          },
+        ],
+      }}
+      context={{ close: false }}
+      defaultValue={{ host: { child: 'kept' } }}
+      fieldInputMap={{ '/host': Mapped }}
+      validationMode={ValidationMode.None}
+      onError={onError}
+    />,
+  );
+  const root = ref.current!.node!;
+  const host = root.find('/host')!;
+  const branch = inputAt(view, 'host');
+  const legend = view.getByText('host', { selector: 'legend' });
+  expect(branch.getAttribute('aria-labelledby')).toBe(legend.id);
+  expect(branch.dataset.childCount).toBe('1');
+  expect(mount).toHaveBeenCalledTimes(1);
+  const beforeEdits = host.revision(EXTERNAL_VALUE_REVISION);
+  act(() => root.find('/host/child')!.setValue('intermediate'));
+  act(() => root.find('/host/child')!.setValue('kept'));
+  const beforeClose = host.revision(EXTERNAL_VALUE_REVISION);
+  expect(beforeClose).toBeGreaterThan(beforeEdits);
+  expect(inputAt(view, 'host')).toBe(branch);
+
+  await act(async () => setContext(root, { close: true }));
+  const terminal = inputAt(view, 'host');
+  const label = view.getByText('host', { selector: 'label' });
+  expect(label.getAttribute('for')).toBe(terminal.id);
+  expect(terminal.id).toBe(branch.id);
+  expect(terminal).not.toBe(branch);
+  expect(terminal.dataset.childCount).toBe('0');
+  expect(root.find('/host/child')).toBeNull();
+  expect(host.revision(EXTERNAL_VALUE_REVISION)).toBe(beforeClose);
+  expect(mount).toHaveBeenCalledTimes(2);
+  expect(remove).toHaveBeenCalledTimes(1);
+  expect(onError.mock.calls.map(([record]) => record.code)).toContain(
+    FormWarningCode.ChildFieldsReadOnTerminal,
+  );
+
+  await act(async () => setContext(root, { close: false }));
+  const reopened = inputAt(view, 'host');
+  expect(reopened).not.toBe(terminal);
+  expect(reopened.getAttribute('aria-labelledby')).toBe(legend.id);
+  expect(reopened.dataset.childCount).toBe('1');
+  expect(root.find('/host')).toBe(host);
+  expect(root.find('/host/child')?.value).toBe('kept');
+  expect(host.revision(EXTERNAL_VALUE_REVISION)).toBe(beforeClose);
+  expect(mount).toHaveBeenCalledTimes(3);
+  expect(remove).toHaveBeenCalledTimes(2);
 });

@@ -49,6 +49,8 @@ export const REACTIVE_RERENDERING_EVENTS =
 export interface ChildInputOwnership {
   /** Field binding identity owning this record. */
   node?: FieldNode;
+  /** Delivered strategy that owns the pinned revision. */
+  strategy?: FieldNode['strategy'];
   /** External-value revision captured by the first child render. */
   externalValueRevision?: number;
   /** Raw input identity owning this record. */

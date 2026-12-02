@@ -74,11 +74,18 @@ export const useFieldInputControl = <Node extends FieldNode>(
     childValueRevision?.externalValueRevision,
   );
   const generation = useRef(refreshRevision);
+  const strategy = node.strategy;
+  const generationStrategy = useRef(strategy);
 
   const [, update] = useVersion();
   const ref = useRef<HTMLDivElement>(null);
   const refreshDeferral = useTruthyConstant(createRefreshDeferral);
   synchronizeMountedChildren(refreshDeferral, mountedChildren.current);
+  if (generationStrategy.current !== strategy) {
+    refreshDeferral.current = BIT_MASK_NONE;
+    generation.current = refreshRevision;
+    generationStrategy.current = strategy;
+  }
   const subscribe = useCallback(
     (onStoreChange: Fn) => {
       synchronizeMountedChildren(refreshDeferral, mountedChildren.current);
@@ -106,24 +113,29 @@ export const useFieldInputControl = <Node extends FieldNode>(
     [node, mountedChildren, refreshDeferral, controlled, childValueRevision],
   );
   const getRevision = useCallback(() => {
-    // revision(mask) sums per-bit delivery counts, so each undeferred read equals
-    // the Refresh-excluded revision plus the declaration's current generation.
-    if (refreshDeferral.current !== BIT_MASK_NONE)
+    // The low bit distinguishes strategy even when the external revision no longer applies.
+    const strategy = node.strategy;
+    if (
+      refreshDeferral.current !== BIT_MASK_NONE &&
+      strategy === generationStrategy.current
+    )
       return (
-        node.revision(INPUT_TRACKING_EVENTS_WITHOUT_REFRESH) +
+        2 * node.revision(INPUT_TRACKING_EVENTS_WITHOUT_REFRESH) +
         generation.current
       );
-    return (
-      node.revision(
-        controlled === true
-          ? INPUT_TRACKING_EVENTS_WITHOUT_REFRESH
-          : INPUT_TRACKING_EVENTS,
-      ) +
-      (controlled !== true && node.strategy === 'branch'
-        ? (childValueRevision?.externalValueRevision ??
-          node.revision(EXTERNAL_VALUE_REVISION))
-        : BIT_MASK_NONE)
+    const isBranch = strategy === 'branch';
+    const revision = node.revision(
+      controlled === true
+        ? INPUT_TRACKING_EVENTS_WITHOUT_REFRESH
+        : INPUT_TRACKING_EVENTS,
     );
+    const externalRevision =
+      controlled !== true && isBranch
+        ? ((childValueRevision?.strategy === strategy
+            ? childValueRevision.externalValueRevision
+            : undefined) ?? node.revision(EXTERNAL_VALUE_REVISION))
+        : 0;
+    return 2 * (revision + externalRevision) + Number(isBranch);
   }, [node, refreshDeferral, controlled, childValueRevision]);
   if (
     refreshDeferral.current === BIT_MASK_NONE &&
