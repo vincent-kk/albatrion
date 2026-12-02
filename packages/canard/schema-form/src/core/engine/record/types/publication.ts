@@ -2,6 +2,7 @@ import type { Dictionary } from '@aileron/declare';
 
 import type { SchemaFormError } from '@/schema-form/errors';
 
+import type { NodeStrategy } from '../../types/strategy';
 import type { FieldNodeWriteKind } from '../../types/value';
 import type { SettlementBudget, SettlementFailureCause } from './runtime';
 
@@ -21,6 +22,8 @@ export interface Publication<Self> {
   readonly pathChanges: { node: Self; previous: string; current: string }[];
   /** Live nodes that may have changed published data. */
   readonly changedNodes: Set<Self>;
+  /** Strategy before the first changed member, allocated only for records that switch. */
+  previousStrategies?: Map<Self, NodeStrategy>;
   /** Records that appeared in this boundary. */
   readonly enteredNodes: Set<Self>;
   /** Records retired in this boundary. */

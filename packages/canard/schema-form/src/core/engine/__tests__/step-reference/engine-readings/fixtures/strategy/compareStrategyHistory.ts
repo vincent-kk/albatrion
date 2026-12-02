@@ -244,6 +244,7 @@ export function compareStrategyHistory(
         entry,
         final,
         error,
+        mode,
       );
       const warnings = readStrategyWarnings(
         engine.reports,

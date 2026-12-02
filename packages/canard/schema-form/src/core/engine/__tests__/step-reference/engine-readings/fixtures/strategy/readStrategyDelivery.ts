@@ -8,16 +8,19 @@ import type { readPaths } from '../../../../differential-probe/engine/readPaths'
 import { observeEdge } from '../../../observeEdge';
 import type { Result, State } from '../../../types';
 import { readLivenessDeliveries } from './readLivenessDeliveries';
+import { insertInferredValueChanges } from './insertInferredValueChanges';
+import type { StrategyMode } from './types';
 
 /**
- * Keep callback order and multiplicity. Append net value and type changes
- * inferred from membership or movement after the directly subscribed events.
+ * Keep callback order and multiplicity. Supplement callbacks with net changes
+ * inferred from membership or movement.
  * @param engine - Mounted tree and its synchronous observers.
  * @param before - Paths observed at the start of this delivery window.
  * @param after - Paths observed at delivery.
  * @param previous - Reference state at the same window's entry.
  * @param result - Reference final commit and accumulated reports.
  * @param error - Escaped synchronous error, if present.
+ * @param mode - Whether this comparison uses selected endpoint delivery.
  * @returns Comparable engine and reference effect channels.
  */
 export function readStrategyDelivery(
@@ -27,6 +30,7 @@ export function readStrategyDelivery(
   previous: State | undefined,
   result: Result,
   error: unknown,
+  mode: StrategyMode,
 ) {
   const actual = readEdge(engine, before, after);
   const expected = observeEdge(previous, result);
@@ -39,8 +43,11 @@ export function readStrategyDelivery(
     if (type & FieldNodeEventType.UpdateJsonSchema && actual.types.has(path))
       types.push(path);
   }
-  for (const path of actual.values)
-    if (!values.includes(path)) values.push(path);
+  if (mode === 'selected')
+    insertInferredValueChanges(values, actual.values, before.keys());
+  else
+    for (const path of actual.values)
+      if (!values.includes(path)) values.push(path);
   for (const path of actual.types) if (!types.includes(path)) types.push(path);
   return {
     engine: {

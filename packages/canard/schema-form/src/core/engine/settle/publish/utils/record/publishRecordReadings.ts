@@ -119,6 +119,17 @@ export function publishRecordReadings<Self extends FieldNodeRecord<Self>>(
       throw new Error(
         `Live field ${joinPointer(field.path.map(String))} has no public node binding (template ${field.template})`,
       );
+    if (
+      retained &&
+      field.strategy !== undefined &&
+      field.strategy !== retained.behavior.strategy
+    ) {
+      (context.previousStrategies ??= new Map()).set(
+        node,
+        retained.behavior.strategy,
+      );
+      context.changedNodes.add(node);
+    }
     if (retained || field.selectedTemplate || field.strategy)
       bindSelectedTemplate(
         node,

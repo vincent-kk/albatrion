@@ -35,6 +35,11 @@ export function stagePublication<Self extends FieldNodeRecord<Self>>(
     edge.exceededBudget = member.exceededBudget;
     edge.iterations = member.iterations;
   }
+  if (member.previousStrategies) {
+    const previous = (edge.previousStrategies ??= new Map());
+    for (const [node, strategy] of member.previousStrategies)
+      if (!previous.has(node)) previous.set(node, strategy);
+  }
   for (const node of member.changedNodes) edge.changedNodes.add(node);
   for (const node of member.enteredNodes) edge.enteredNodes.add(node);
   for (const node of member.exitedNodes) edge.exitedNodes.add(node);

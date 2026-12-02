@@ -163,7 +163,9 @@ export const queuePublishedChanges = <Self extends FieldNodeRecord<Self>>(
       queueValueEvent(node, context, mark, silent, refreshInput);
       if (initialized) {
         queuePathEvent(node, mark, silent);
-        queueChildrenEvent(node, mark);
+        if (context.previousStrategies?.has(node))
+          mark(node, FieldNodeEventType.UpdateChildren);
+        else queueChildrenEvent(node, mark);
         queueStateEvent(node, mark);
         queueControlledPropertiesEvent(node, mark, watchChanged);
         queueSchemaEvent(node, mark, silent);

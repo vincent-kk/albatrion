@@ -64,12 +64,13 @@ export const useChildFields = (
   ChildInputOwnership,
 ] => {
   const children = node.children;
+  const isTerminal = isTerminalNode(node);
 
   const { manager: formManager } = useVirtualizationContext();
   const hydratedRef = useRef(false);
   const getSnapshot = useCallback(
-    () => (hydratedRef.current || isTerminalNode(node) ? null : formManager),
-    [node, formManager],
+    () => (hydratedRef.current || isTerminal ? null : formManager),
+    [isTerminal, formManager],
   );
   const snapshot = useSyncExternalStore(
     subscribeNever,
@@ -92,7 +93,7 @@ export const useChildFields = (
   }));
 
   const ChildFields = useMemo(() => {
-    if (isTerminalNode(node) || children === null) return terminalChildren;
+    if (isTerminal || children === null) return terminalChildren;
     const manager = snapshot ?? (hydratedRef.current ? formManager : null);
     const gateManager = manager?.forBranch(children.length) ?? null;
     const ChildFields: ChildField[] = [];
@@ -166,6 +167,7 @@ export const useChildFields = (
   }, [
     node,
     children,
+    isTerminal,
     NodeProxy,
     snapshot,
     formManager,
