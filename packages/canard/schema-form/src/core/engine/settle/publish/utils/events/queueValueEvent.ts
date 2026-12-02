@@ -1,5 +1,3 @@
-import { INPUT_VALUE_REVISION } from '@/schema-form/constants/externalValueRevision';
-
 import { FieldNodeEventType } from '../../../../record';
 import type { FieldNodeRecord, Publication } from '../../../../record';
 import { sameModelValue } from '../../../utils/readings/sameModelValue';
@@ -13,7 +11,6 @@ import { readPendingPrevious } from './readPendingPrevious';
  * @param context - Edge facts: changed records, write provenance and the caller transport
  * @param mark - Records the event; a silent record counts the bit without a payload
  * @param silent - Whether no listener needs this record's payload
- * @param refreshInput - Whether this edge replaces the input's displayed value
  */
 export function queueValueEvent<Self extends FieldNodeRecord<Self>>(
   node: Self,
@@ -25,10 +22,8 @@ export function queueValueEvent<Self extends FieldNodeRecord<Self>>(
     options?: unknown,
   ) => void,
   silent: boolean,
-  refreshInput: boolean,
 ): void {
-  const { strategy, type } = node.behavior;
-  const isBranch = strategy === 'branch';
+  const isBranch = node.behavior.strategy === 'branch';
   const source = context.sourceKinds.get(node.path);
   if (!node.__isDeliveryInitialized__) {
     if (!context.changedNodes.has(node)) return;
@@ -43,12 +38,6 @@ export function queueValueEvent<Self extends FieldNodeRecord<Self>>(
     )
       return;
   }
-  if (
-    isBranch
-      ? node.__isDeliveryInitialized__ && !refreshInput
-      : type === 'object' || type === 'array' || type === 'union'
-  )
-    node.__pendingRevisionMask__ |= INPUT_VALUE_REVISION;
   if (silent) {
     mark(node, FieldNodeEventType.UpdateValue);
     return;

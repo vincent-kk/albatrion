@@ -162,7 +162,7 @@ export const queuePublishedChanges = <Self extends FieldNodeRecord<Self>>(
       const refreshInput = shouldRequestInputRefresh(node, context, screen);
       const hasChangedStrategy =
         initialized && context.previousStrategies?.has(node);
-      queueValueEvent(node, context, mark, silent, refreshInput);
+      queueValueEvent(node, context, mark, silent);
       if (initialized) {
         queuePathEvent(node, mark, silent);
         if (hasChangedStrategy) mark(node, FieldNodeEventType.UpdateChildren);

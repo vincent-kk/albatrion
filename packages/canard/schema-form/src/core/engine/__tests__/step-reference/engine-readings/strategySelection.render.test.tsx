@@ -5,12 +5,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createRenderValidator } from '@/schema-form/__tests__/helpers/createRenderValidator';
 import { Form, type FormHandle } from '@/schema-form/components/Form';
-import { EXTERNAL_VALUE_REVISION } from '@/schema-form/constants/externalValueRevision';
 import { setContext } from '@/schema-form/core/surface';
 import { FormWarningCode } from '@/schema-form/errors';
 import { isRenderTerminal } from '@/schema-form/helpers/schemaIdentity';
 import type { FieldInputProps, JSONSchema } from '@/schema-form/types';
 
+import { FieldNodeEventType } from '../../../record';
 import { FieldNodeState, ValidationMode } from '../../../types/state';
 import { step } from '../step';
 import { createStrategyRenderJudge } from './fixtures/strategy/createStrategyRenderJudge';
@@ -518,11 +518,12 @@ it('switches the fallback label and child ownership with the delivered strategy'
   expect(branch.getAttribute('aria-labelledby')).toBe(legend.id);
   expect(branch.dataset.childCount).toBe('1');
   expect(mount).toHaveBeenCalledTimes(1);
-  const beforeEdits = host.revision(EXTERNAL_VALUE_REVISION);
+  const refresh = FieldNodeEventType.RequestRefresh;
+  const beforeEdits = host.revision(refresh);
   act(() => root.find('/host/child')!.setValue('intermediate'));
   act(() => root.find('/host/child')!.setValue('kept'));
-  const beforeClose = host.revision(EXTERNAL_VALUE_REVISION);
-  expect(beforeClose).toBeGreaterThan(beforeEdits);
+  const beforeClose = host.revision(refresh);
+  expect(beforeClose).toBe(beforeEdits + 2);
   expect(inputAt(view, 'host')).toBe(branch);
 
   await act(async () => setContext(root, { close: true }));
@@ -533,7 +534,7 @@ it('switches the fallback label and child ownership with the delivered strategy'
   expect(terminal).not.toBe(branch);
   expect(terminal.dataset.childCount).toBe('0');
   expect(root.find('/host/child')).toBeNull();
-  expect(host.revision(EXTERNAL_VALUE_REVISION)).toBe(beforeClose);
+  expect(host.revision(refresh)).toBe(beforeClose);
   expect(mount).toHaveBeenCalledTimes(2);
   expect(remove).toHaveBeenCalledTimes(1);
   expect(onError.mock.calls.map(([record]) => record.code)).toContain(
@@ -547,7 +548,7 @@ it('switches the fallback label and child ownership with the delivered strategy'
   expect(reopened.dataset.childCount).toBe('1');
   expect(root.find('/host')).toBe(host);
   expect(root.find('/host/child')?.value).toBe('kept');
-  expect(host.revision(EXTERNAL_VALUE_REVISION)).toBe(beforeClose);
+  expect(host.revision(refresh)).toBe(beforeClose);
   expect(mount).toHaveBeenCalledTimes(3);
   expect(remove).toHaveBeenCalledTimes(2);
 });

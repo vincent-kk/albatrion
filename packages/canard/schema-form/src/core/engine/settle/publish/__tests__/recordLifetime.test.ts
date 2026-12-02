@@ -1,13 +1,13 @@
 import { expect, it, vi } from 'vitest';
 
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
-import { EXTERNAL_VALUE_REVISION } from '@/schema-form/constants/externalValueRevision';
 import { buildFieldNodeTree, mountFieldNode } from '@/schema-form/core/surface';
 import { FormWarningCode } from '@/schema-form/errors';
 
 import { step } from '../../../__tests__/step-reference/step';
+import { FieldNodeEventType } from '../../../record';
 
-it('keeps earned external revisions when a surviving container closes', () => {
+it('keeps a surviving container and requests refresh for its changed reading', () => {
   const root = buildFieldNodeTree({
     jsonSchema: {
       type: 'object',
@@ -28,25 +28,27 @@ it('keeps earned external revisions when a surviving container closes', () => {
   const host = root.find('/p')!;
   const selector = root.find('/close')!;
   const sibling = root.find('/sibling')!;
-  const initial = host.revision(EXTERNAL_VALUE_REVISION);
+  const refresh = FieldNodeEventType.RequestRefresh;
+  const initial = host.revision(refresh);
   root.find('/p/x')!.setValue(2);
-  const branchRevision = host.revision(EXTERNAL_VALUE_REVISION);
+  const branchRevision = host.revision(refresh);
   expect(branchRevision).toBe(initial + 1);
 
   selector.setValue(true);
   expect(root.find('/p')).toBe(host);
   expect(host.strategy).toBe('terminal');
-  expect(host.revision(EXTERNAL_VALUE_REVISION)).toBe(branchRevision);
+  expect(host.revision(refresh)).toBe(branchRevision);
   host.setValue({ x: 3 });
-  expect(host.revision(EXTERNAL_VALUE_REVISION)).toBe(branchRevision);
+  expect(host.value).toEqual({ x: 3 });
+  const beforeReopening = host.revision(refresh);
 
   selector.setValue(false);
   expect(root.find('/p')).toBe(host);
   expect(root.find('/sibling')).toBe(sibling);
   expect(host.strategy).toBe('branch');
-  expect(host.revision(EXTERNAL_VALUE_REVISION)).toBe(branchRevision);
+  expect(host.revision(refresh)).toBe(beforeReopening);
   root.find('/p/x')!.setValue(4);
-  expect(host.revision(EXTERNAL_VALUE_REVISION)).toBe(branchRevision + 1);
+  expect(host.revision(refresh)).toBe(beforeReopening + 1);
 });
 
 it('keeps named, list and tuple records across compatible selections', () => {
