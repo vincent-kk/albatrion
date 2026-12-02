@@ -176,7 +176,7 @@ export interface Template {
   }[];
   /** Authored structural repetition detected independently of its relative guards. */
   recursionKey?: string;
-  /** Authored schema whose metadata is carried into solved readings. */
+  /** Authored schema locating the field and supplying its structural hints. */
   schema: Schema;
   /** Pointer fragment locating the field's authored schema. */
   schemaPath: string;

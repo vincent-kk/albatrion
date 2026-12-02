@@ -145,8 +145,8 @@ export function project(
   const admissions = new Map<number, MaterializationDemand>();
   for (const field of fields) {
     selected.set(field.slot.id, {
-      ...field.template.base,
       ...(field.template.isBase && { schema: field.template.schema }),
+      ...field.template.base,
     });
     const { base, baseOrder, schemaPath } = field.template;
     if (base.strategyStatement === 'terminal') terminalVotes.add(field.slot.id);

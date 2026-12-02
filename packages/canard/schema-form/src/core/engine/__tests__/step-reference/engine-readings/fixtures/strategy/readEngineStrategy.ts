@@ -4,7 +4,8 @@ import type { FieldNode } from '@/schema-form/core/surface';
 
 import { readPaths } from '../../../../differential-probe/engine/readPaths';
 import { readEngineCheckpoint } from './readEngineCheckpoint';
-import { readTerminalOption } from './readTerminalOption';
+import { readStrategyMetadata } from './readStrategyMetadata';
+import type { StrategyMetadataPath } from './types';
 
 /**
  * Snapshot the live engine tree and retained values at a completed member.
@@ -18,7 +19,7 @@ export function readEngineStrategy(
   root: FieldNode,
   prior: ReadonlyMap<FieldNode, string>,
   epochs: ReadonlyMap<FieldNode, number>,
-  metadataPaths: readonly string[] = [],
+  metadataPaths: readonly StrategyMetadataPath[] = [],
 ) {
   const paths = readPaths(root);
   const checkpoint = readEngineCheckpoint(root);
@@ -48,9 +49,7 @@ export function readEngineStrategy(
       nodeType: node.type,
       types: node.type === 'virtual' ? [] : types,
       strategy: node.strategy,
-      ...(metadataPaths.includes(path) && {
-        terminalOption: readTerminalOption(node.jsonSchema),
-      }),
+      ...readStrategyMetadata(path, node.jsonSchema, metadataPaths),
       children: node.type === 'virtual' ? undefined : [...children].sort(),
       source: node.source,
       value,

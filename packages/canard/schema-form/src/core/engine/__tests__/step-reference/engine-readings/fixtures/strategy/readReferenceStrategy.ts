@@ -4,7 +4,8 @@ import { isComparableSource } from '../../../../differential-probe/comparison/is
 import type { Result, Template } from '../../../types';
 import { readReferenceAttachments } from './readReferenceAttachments';
 import { readReferenceMarks } from './readReferenceMarks';
-import { readTerminalOption } from './readTerminalOption';
+import { readStrategyMetadata } from './readStrategyMetadata';
+import type { StrategyMetadataPath } from './types';
 
 /**
  * Snapshot the reference tree and kept source listings at a completed member.
@@ -18,7 +19,7 @@ export function readReferenceStrategy(
   result: Result,
   prior: ReadonlyMap<number, string>,
   template: Template,
-  metadataPaths: readonly string[] = [],
+  metadataPaths: readonly StrategyMetadataPath[] = [],
 ) {
   const identities = new Map(prior);
   const observations = new Map<string, Record<string, unknown>>();
@@ -51,11 +52,11 @@ export function readReferenceStrategy(
       nodeType: reading.nodeType,
       types: reading.nodeType === 'virtual' ? [] : reading.types,
       strategy: reading.strategy,
-      ...(metadataPaths.includes(path) && {
-        terminalOption: readTerminalOption(
-          result.state.committedCallbacks?.schemas.get(path)?.jsonSchema,
-        ),
-      }),
+      ...readStrategyMetadata(
+        path,
+        result.state.committedCallbacks?.schemas.get(path)?.jsonSchema,
+        metadataPaths,
+      ),
       children:
         reading.nodeType === 'virtual'
           ? undefined

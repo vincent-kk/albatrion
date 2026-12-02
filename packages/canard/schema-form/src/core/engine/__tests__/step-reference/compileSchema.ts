@@ -231,6 +231,7 @@ export function compileSchema(
           );
       return {
         ...entry,
+        hasSelectedFacets,
         strategyStatement: hasSelectedFacets ? strategyStatement : undefined,
         schema: entry.declarationOnly
           ? !entry.fragment && shapes.length === 1
@@ -277,6 +278,9 @@ export function compileSchema(
               numberEntry('facets'),
               append(entry.schemaPath, 'controls'),
             );
+            template.base.schema = entry.hasSelectedFacets
+              ? template.schema
+              : entry.schema;
             if (entry.strategyStatement)
               template.base.strategyStatement = entry.strategyStatement;
             if (template.base.types)

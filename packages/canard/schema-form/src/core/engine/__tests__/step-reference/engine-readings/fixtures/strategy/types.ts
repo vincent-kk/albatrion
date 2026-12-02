@@ -1,6 +1,11 @@
 import type { Action } from '../../../../differential-probe/types';
 import type { FormContext, Schema } from '../../../types';
 
+/** Compare the whole effective schema at an address or only its terminal annotation. */
+export type StrategyMetadataPath =
+  | string
+  | { readonly terminalOptionAt: string };
+
 /** An authored history played through independent mounted forms. */
 export interface StrategyHistory {
   /** Case identifier shared with the exact-difference ledger. */
@@ -15,8 +20,8 @@ export interface StrategyHistory {
   readonly operations: readonly StrategyOperation[];
   /** Number of expected load, member, and outer-batch reading comparisons. */
   readonly boundaries: number;
-  /** Addresses with selected contributions whose effective terminal metadata is compared. */
-  readonly metadataPaths?: readonly string[];
+  /** Effective schema observations to compare at live addresses. */
+  readonly metadataPaths?: readonly StrategyMetadataPath[];
   /** Ordered, drained handler arguments for forms with instrumented authored callbacks. */
   readonly takeCalls?: () => readonly StrategyHandlerCall[];
 }

@@ -3,12 +3,13 @@ import {
   HINT_CONTROL_KEYS,
 } from '@/schema-form/constants/reservedSchemaKeys';
 
+import { branchTypeHint } from './compileSchema/branchTypeHint';
 import { isRecord } from './isRecord';
 import type { Projection } from './project';
 import type { CallbackSchema, Field, Schema } from './types';
 
 /**
- * Combine the authored metadata with the declaration facets selected in a solution.
+ * Read the selected metadata or the structural type hint in a solution.
  * @param field - Occurrence whose authored schema address is visible to callbacks.
  * @param projection - Solution supplying selected metadata and type restrictions.
  * @returns The two schema channels exposed for this field.
@@ -17,8 +18,15 @@ export function readCallbackSchema(
   field: Field,
   projection: Projection,
 ): CallbackSchema {
-  const { schema: authored, schemaPath, virtualMembers } = field.template;
+  const {
+    schema: authored,
+    schemaPath,
+    isBase,
+    virtualMembers,
+  } = field.template;
   const facets = projection.selected.get(field.slot.id);
+  if (!isBase && !virtualMembers && facets?.schema === undefined)
+    return { schemaPath, jsonSchema: branchTypeHint(authored) };
   const types = projection.bySlot.get(field.slot.id)?.types;
   const type =
     typeof authored.type === 'string' && types?.[0] === authored.type

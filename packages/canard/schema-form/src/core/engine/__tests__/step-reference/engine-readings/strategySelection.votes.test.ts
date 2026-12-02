@@ -92,6 +92,7 @@ it.each(['oneOf', 'anyOf'] as const)(
   (keyword) => {
     expectStrategyHistory({
       name: 'shared ' + keyword + ' property',
+      metadataPaths: ['/p'],
       schema: {
         type: 'object',
         properties: { a: flag },
@@ -133,7 +134,7 @@ it.each([false, true])(
   (last) => {
     expectStrategyHistory({
       name: 'overlapping root flags ending ' + last,
-      metadataPaths: [''],
+      metadataPaths: [{ terminalOptionAt: '' }],
       schema: {
         ...branch,
         options: { terminal: !last },
@@ -153,7 +154,7 @@ it.each([false, true])(
 it('allows an abstaining metadata overlay on an opaque host', () => {
   expectStrategyHistory({
     name: 'terminal with title overlay',
-    metadataPaths: ['/p'],
+    metadataPaths: [{ terminalOptionAt: '/p' }],
     schema: {
       type: 'object',
       properties: { close: flag, p: terminal },
@@ -168,7 +169,7 @@ it('allows an abstaining metadata overlay on an opaque host', () => {
 it('lets the reference holder vote separately from the target', () => {
   expectStrategyHistory({
     name: 'reference holder veto',
-    metadataPaths: ['/p'],
+    metadataPaths: [{ terminalOptionAt: '/p' }],
     schema: {
       type: 'object',
       properties: { p: { $ref: '#/$defs/p', options: { terminal: false } } },
