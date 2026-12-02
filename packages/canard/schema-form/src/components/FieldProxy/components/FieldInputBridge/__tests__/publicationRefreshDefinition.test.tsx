@@ -32,7 +32,7 @@ type DefinitionInputs = {
   touched: boolean;
   inReset: boolean;
   lastGiven: unknown;
-  lastEmission?: { value: unknown; sourceHoldsIt: boolean };
+  lastEmission?: { reading: unknown; sourceHoldsIt: boolean };
   reading: unknown;
   kind: InputKind;
 };
@@ -54,7 +54,7 @@ function predict({
   const shown = lastEmission
     ? lastEmission.sourceHoldsIt
       ? reading
-      : lastEmission.value
+      : lastEmission.reading
     : lastGiven;
   const request =
     live && (inReset || (touched && !isDeepStrictEqual(reading, shown)));
@@ -311,7 +311,7 @@ it('implements the publication refresh definition and preserves the explicit com
               inReset,
               lastGiven: suppliedReading,
               lastEmission: emission && {
-                value: emission.value,
+                reading: emission.value,
                 sourceHoldsIt: isDeepStrictEqual(emission.value, field.source),
               },
               reading: field.value,
@@ -368,15 +368,27 @@ it('implements the publication refresh definition and preserves the explicit com
         touched: true,
         inReset: false,
         lastGiven: 1,
-        lastEmission: { value: '2', sourceHoldsIt: node.source === '2' },
+        lastEmission: { reading: 2, sourceHoldsIt: node.source === '2' },
         reading: node.value,
         kind: 'leaf',
       }),
     );
   converted.unmount();
   checkEmissionVariants();
+  checkConvertedTextEmissions();
+  checkObjectEmissions();
   checkStrategyChange();
 });
+
+/**
+ * Check one cell while allowing the remaining cells to run after a discrepancy.
+ * @param cell - Stable name of the observed form and operation.
+ * @param today - Request and identity observed at the end of the operation.
+ * @param definition - Request and identity predicted from the fixture's readings.
+ */
+function checkCell(cell: string, today: Result, definition: Result): void {
+  expect.soft(today, cell).toEqual(definition);
+}
 
 /** Exercise the admissible source, reading and emission relations on an equal write. */
 function checkEmissionVariants() {
@@ -387,14 +399,58 @@ function checkEmissionVariants() {
     'detached',
     'whole',
   ] as const) {
-    for (const { source, emission, held, equal, converted } of [
-      { source: 2, emission: 2, held: true, equal: true, converted: false },
-      { source: 2, emission: 3, held: false, equal: false, converted: false },
-      { source: '2', emission: '2', held: true, equal: false, converted: true },
-      { source: '2', emission: 2, held: false, equal: true, converted: true },
+    for (const {
+      source,
+      emission,
+      emissionReading,
+      held,
+      equal,
+      converted,
+    } of [
+      {
+        source: 2,
+        emission: 2,
+        emissionReading: 2,
+        held: true,
+        equal: true,
+        converted: false,
+      },
+      {
+        source: 2,
+        emission: 3,
+        emissionReading: 3,
+        held: false,
+        equal: false,
+        converted: false,
+      },
+      {
+        source: '2',
+        emission: '2',
+        emissionReading: 2,
+        held: true,
+        equal: false,
+        converted: true,
+      },
+      {
+        source: '2',
+        emission: 2,
+        emissionReading: 2,
+        held: false,
+        equal: true,
+        converted: true,
+      },
+      {
+        source: 2,
+        emission: '2',
+        emissionReading: 2,
+        held: false,
+        equal: false,
+        converted: true,
+      },
       {
         source: '2',
         emission: '3',
+        emissionReading: 3,
         held: false,
         equal: false,
         converted: true,
@@ -420,7 +476,10 @@ function checkEmissionVariants() {
         held ? 'held' : 'unheld',
         equal ? 'equal to reading' : 'unequal to reading',
         converted ? 'converted' : 'unconverted',
-      ].join(' / ');
+        source === 2 && emission === '2' ? 'numeric source' : '',
+      ]
+        .filter(Boolean)
+        .join(' / ');
       expect(field.source, cell).toEqual(wrap(source));
       expect(field.value, cell).toEqual(wrap(2));
       if (kind === 'detached') act(hideChildren);
@@ -440,30 +499,181 @@ function checkEmissionVariants() {
       expect(field.value, cell).toEqual(wrap(2));
       expect(isDeepStrictEqual(field.source, value), cell).toBe(held);
       expect(isDeepStrictEqual(field.value, value), cell).toBe(equal);
-      expect
-        .soft(
-          [
-            field.revision(FieldNodeEventType.RequestRefresh) > revision,
-            view.getByTestId('input') === input ? 'kept' : 'remounted',
-          ],
-          cell,
-        )
-        .toEqual(
-          predict({
-            live: true,
-            touched: true,
-            inReset: false,
-            lastGiven: suppliedReading,
-            lastEmission: {
-              value,
-              sourceHoldsIt: isDeepStrictEqual(field.source, value),
-            },
-            reading: field.value,
-            kind,
-          }),
-        );
+      checkCell(
+        cell,
+        [
+          field.revision(FieldNodeEventType.RequestRefresh) > revision,
+          view.getByTestId('input') === input ? 'kept' : 'remounted',
+        ],
+        predict({
+          live: true,
+          touched: true,
+          inReset: false,
+          lastGiven: suppliedReading,
+          lastEmission: {
+            reading: wrap(emissionReading),
+            sourceHoldsIt: held,
+          },
+          reading: field.value,
+          kind,
+        }),
+      );
       view.unmount();
     }
+  }
+}
+
+/** Compare native text, its known field reading and the request produced by a relay. */
+function checkConvertedTextEmissions() {
+  for (const { label, type, initial, steps, relay } of [
+    {
+      label: 'parent relays numeric text',
+      type: 'number',
+      initial: 0,
+      steps: [
+        { text: '2', reading: 2 },
+        { text: '25', reading: 25 },
+      ],
+      relay: true,
+    },
+    {
+      label: 'rejected numeric text then equal write',
+      type: 'number',
+      initial: 2,
+      steps: [{ text: '2', reading: 2 }],
+      relay: false,
+    },
+    {
+      label: 'rejected boolean text then equal write',
+      type: 'boolean',
+      initial: true,
+      steps: [{ text: 'true', reading: true }],
+      relay: false,
+    },
+    {
+      label: 'rejected decimal spelling then equal write',
+      type: 'number',
+      initial: 2,
+      steps: [{ text: '2.0', reading: 2 }],
+      relay: false,
+    },
+    {
+      label: 'rejected unreadable text then equal write',
+      type: 'number',
+      initial: 2,
+      steps: [{ text: 'x', reading: undefined }],
+      relay: false,
+    },
+  ] as const) {
+    const ref = createRef<FormHandle>();
+    const Text = ({ defaultValue, onChange }: FieldInputProps) => (
+      <input
+        defaultValue={String(defaultValue)}
+        onChange={(event) => onChange(event.currentTarget.value)}
+      />
+    );
+    const Relay = ({ Input }: FieldRendererProps) => (
+      <Input
+        onChange={(value) => {
+          if (relay && typeof value === 'string')
+            ref.current?.findNode('/target')?.setValue(Number(value));
+        }}
+      />
+    );
+    const view = render(
+      <Form
+        ref={ref}
+        jsonSchema={{ type: 'object', properties: { target: { type } } }}
+        defaultValue={{ target: initial }}
+        fieldInputMap={{ '/target': Text }}
+        validationMode={ValidationMode.None}
+      >
+        <Form.Field path="/target" FieldRenderer={Relay} />
+      </Form>,
+    );
+    const field = ref.current?.findNode('/target');
+    if (!field) throw Error('Expected the text input field');
+    for (const { text, reading } of steps) {
+      const input = view.getByRole('textbox');
+      if (!(input instanceof HTMLInputElement))
+        throw Error('Expected native input');
+      if (input.value === text) input.value = '';
+      input.focus();
+      const lastGiven = field.value;
+      const revision = field.revision(FieldNodeEventType.RequestRefresh);
+      fireEvent.change(input, { target: { value: text } });
+      if (!relay) act(() => field.setValue(initial));
+      expect(field.source).toBe(relay ? reading : initial);
+      const definition = predict({
+        live: true,
+        touched: true,
+        inReset: false,
+        lastGiven,
+        lastEmission: { reading, sourceHoldsIt: false },
+        reading: field.value,
+        kind: 'leaf',
+      });
+      const cell = label + ' / ' + text;
+      const shown = view.getByRole('textbox');
+      checkCell(
+        cell,
+        [
+          field.revision(FieldNodeEventType.RequestRefresh) > revision,
+          shown === input ? 'kept' : 'remounted',
+        ],
+        definition,
+      );
+      expect
+        .soft(shown, cell)
+        .toHaveProperty('value', definition[0] ? String(initial) : text);
+      if (!definition[0]) expect.soft(document.activeElement, cell).toBe(input);
+    }
+    view.unmount();
+  }
+}
+
+/** Object emission readings traverse live child positions and leave opaque data alone. */
+function checkObjectEmissions() {
+  const schema = {
+    type: 'object',
+    properties: {
+      target: {
+        type: 'object',
+        properties: {
+          amount: { type: 'number' },
+          opaque: { type: 'object', options: { terminal: true } },
+        },
+      },
+    },
+  } satisfies JSONSchema;
+  for (const opaque of [{ inner: '3' }, { inner: 3 }]) {
+    const source = { amount: 2, opaque: { inner: '3' }, extra: '4' };
+    const { view, find, emit } = mountTarget('whole', schema, {
+      target: source,
+    });
+    const field = find('/target');
+    const input = view.getByTestId('input');
+    const revision = field.revision(FieldNodeEventType.RequestRefresh);
+    act(() => emit({ ...source, opaque, amount: '2' }));
+    act(() => field.setValue(source));
+    expect(field.value).toEqual(source);
+    checkCell(
+      'object emission / opaque ' + typeof opaque.inner,
+      [
+        field.revision(FieldNodeEventType.RequestRefresh) > revision,
+        view.getByTestId('input') === input ? 'kept' : 'remounted',
+      ],
+      predict({
+        live: true,
+        touched: true,
+        inReset: false,
+        lastGiven: source,
+        lastEmission: { reading: { ...source, opaque }, sourceHoldsIt: false },
+        reading: field.value,
+        kind: 'whole',
+      }),
+    );
+    view.unmount();
   }
 }
 

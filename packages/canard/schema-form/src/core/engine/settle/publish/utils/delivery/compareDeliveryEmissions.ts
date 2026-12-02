@@ -8,6 +8,7 @@ import type {
 import type { InstanceId } from '../../../types/address';
 import type { FieldReading } from '../../../types/solvedState';
 import { SettlementRecord } from '../../../utils/modelState/SettlementRecord';
+import { readInputEmission } from '../readings/readInputEmission';
 import { readStoredSource } from '../readings/readStoredSource';
 import { sameInputEmission } from '../readings/sameInputEmission';
 import { collectTouchedInputFields } from './collectTouchedInputFields';
@@ -136,7 +137,14 @@ export function compareDeliveryEmissions<Self extends FieldNodeRecord<Self>>(
       }
       if (previous) releaseHeldInputEmission(heldInputEmissions, previous);
       if (sameInputEmission(stored, value, EMPTY_ITEM_COMPARISON)) continue;
-      if (wasTouched && !sameInputEmission(node.__value__, value))
+      if (
+        wasTouched &&
+        !screen.readingDiffers &&
+        !sameInputEmission(
+          node.__value__,
+          readInputEmission(node, value, field, instances, published.fields),
+        )
+      )
         screen.readingDiffers = true;
       (screen.unheld ??= []).push(emission);
       const held = (runtime.heldInputEmissions ??= new Map());
