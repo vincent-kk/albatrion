@@ -5,22 +5,27 @@ import type { FieldReading } from '../../types/solvedState';
 
 /** Keys compared separately or represented differently in each interpreter. */
 const FACET_EXCLUSIONS = new Set([
+  // Each interpreter resolves document-local resources independently.
   '$ref',
   '$defs',
   'definitions',
+  // Schema encoding and the solved kinds have their own observations.
   'type',
   'nullable',
+  // The live tree and output observe the selected property and item layout.
   'properties',
   'required',
   'items',
   'prefixItems',
   'additionalItems',
+  // The selected facets and fields observe the outcome of branch selection.
   'allOf',
   'oneOf',
   'anyOf',
   'if',
   'then',
   'else',
+  // Settings and default marks observe authored controls and options independently.
   'controls',
   'options',
   'default',
@@ -49,15 +54,7 @@ export function compareEffectiveSchema(
     return;
   }
   const types = schemaTypes(actual);
-  const expectedTypes =
-    expected.type === 'virtual'
-      ? ['virtual']
-      : actual.nullable === true
-        ? [
-            ...reading.types.filter((type) => type !== 'null'),
-            ...(reading.types.includes('null') ? ['null'] : []),
-          ]
-        : reading.types;
+  const expectedTypes = schemaTypes(expected);
   expect(types, path + ' effective schema types').toStrictEqual(expectedTypes);
   expect(
     schemaTypes(field.context.jsonSchema),
@@ -75,9 +72,7 @@ export function compareEffectiveSchema(
  */
 function facets(schema: Schema): Schema {
   return Object.fromEntries(
-    Object.entries(schema).filter(
-      ([key, value]) => value !== undefined && !FACET_EXCLUSIONS.has(key),
-    ),
+    Object.entries(schema).filter(([key]) => !FACET_EXCLUSIONS.has(key)),
   );
 }
 

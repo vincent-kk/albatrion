@@ -36,6 +36,10 @@ export function compareSettlementReading(
     reference.readings.get('')?.output,
   );
   compareOperationReports(actual, reference);
+  const isDiagnostic = state.diagnostic !== undefined;
+  expect(isDiagnostic, 'diagnostic endpoint').toBe(
+    reference.state.failedReadings !== undefined,
+  );
   const paths = [...actual.published.fields.values()].map(
     ({ context }) => context.dataPath,
   );
@@ -74,23 +78,14 @@ export function compareSettlementReading(
     expect(field.hasTypeConflict, path + ' type conflict').toStrictEqual(
       reading.hasTypeConflict,
     );
-    compareSelectedSettings(field, reading, reference.state);
-    const schema = reference.state.committedCallbacks?.schemas.get(path);
-    if (schema && reference.state.committed.get(path) === reading)
-      compareEffectiveSchema(field, schema.jsonSchema, reading);
-    const slot = referenceSlots.get(reading.instance);
-    const formula =
-      slot === undefined
-        ? undefined
-        : reference.state.memory.keys.get(slot)?.declaration;
-    if (reference.state.committed.get(path) === reading)
-      expect(
-        field.settings?.derived,
-        path + ' published derived settings',
-      ).toBe(formula === undefined ? undefined : declarations.get(formula));
+    compareSelectedSettings(
+      field,
+      reading,
+      isDiagnostic ? undefined : reference.state,
+    );
     const installed =
       field.slot === undefined ? undefined : state.sources.get(field.slot);
-    if (state.baseline.fields.has(field.instance) && installed)
+    if (!isDiagnostic && installed)
       expect(installed.nodeType, path + ' source owner type').toBe(
         reading.nodeType,
       );
@@ -113,14 +108,28 @@ export function compareSettlementReading(
       .map((instance) => livePaths.get(instance))
       .sort(),
   );
+  const baseline = new Map(
+    [...state.baseline.fields.values()].map((field) => [
+      field.context.dataPath,
+      field,
+    ]),
+  );
   for (const [path, reading] of reference.state.committed) {
     if (!reading.isLive) continue;
-    const field = [...state.baseline.fields.values()].find(
-      (candidate) => candidate.context.dataPath === path,
-    );
+    const field = baseline.get(path);
     if (!field) throw Error('No committed engine binding at ' + path);
+    if (isDiagnostic) compareSelectedSettings(field, reading, reference.state);
+    const callback = reference.state.committedCallbacks?.schemas.get(path);
+    if (callback) compareEffectiveSchema(field, callback.jsonSchema, reading);
     const memory = state.memory.get(field.instance);
     const slot = referenceSlots.get(reading.instance);
+    const formula =
+      slot === undefined
+        ? undefined
+        : reference.state.memory.keys.get(slot)?.declaration;
+    expect(field.settings?.derived, path + ' published derived settings').toBe(
+      formula === undefined ? undefined : declarations.get(formula),
+    );
     if (slot === undefined) continue;
     expect(memory?.hasTakenDefault === true, path).toBe(
       reference.state.memory.marks.has(slot),

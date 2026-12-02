@@ -128,7 +128,9 @@ AuthoredSchema의 options는 알려진 옵션 형에 소비자 Options 제네릭
 
 최초 로드와 각 구성원 뒤 값 구조의 own key와 배열 길이·인덱스 존재를 비교합니다. `undefined` 키와 배열 구멍은 각각 생략된 키와 명시적인 배열 원소와 구별합니다.
 
-정착 비교는 성공한 구성원 끝에 양쪽이 독립적으로 게시한 콜백 스키마의 제약을 읽고, `enum`의 키 존재와 값 순서를 함께 확인합니다.
+정착 비교는 구성원 직후 양쪽이 선택한 저장 경로에서 원본을 읽고, 투영 선택이 없을 때 `omitEmpty`는 true, `omitTrailingEmpty`는 false로 읽습니다. 첫 Solve 실패 뒤에도 이탈·파생 설정과 콜백 스키마의 facet은 각자의 마지막 성공 기준에서 읽습니다.
+
+콜백 스키마의 facet 비교는 `enum`의 키 존재와 순서를 유지합니다. `$ref`·`$defs`·`definitions`는 각 해석기의 리소스 해석 방식에 속하고, `properties`·`required`·`items`·`prefixItems`·`additionalItems`는 활성 구조와 투영으로 관측합니다. `allOf`·`oneOf`·`anyOf`·`if`·`then`·`else`는 선택에 사용하는 선언이므로 선택 결과를 비교합니다. `type`·`nullable`은 스키마 인코딩과 수용 타입에서 별도로 관측합니다. `controls`·`options`·`default`는 콜백 스키마에 표현하는 방식이 달라 선택 설정과 기본값 표식으로 확인합니다. `settle.observed-settings.test.ts`는 이탈 설정·투영과 스키마의 메타데이터를 각각 확인합니다.
 
 비활성 보유 원본은 그것을 보유하는 경로에서 관측합니다. 터미널 페이로드는 두 구현 모두 터미널의 경로 하나에서 통째로 관측하고, 분기의 객체 내용은 원본을 보유한 하위 경로에서 관측합니다.
 

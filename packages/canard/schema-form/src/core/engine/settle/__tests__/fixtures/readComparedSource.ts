@@ -1,5 +1,6 @@
 import type { SettlementState } from '../../types/settlementState';
 import type { FieldReading } from '../../types/solvedState';
+import type { FieldSource } from '../../types/sourceState';
 import { readInstalledSource } from '../../utils/sources/readInstalledSource';
 import { readStorageTemplates } from '../../utils/sources/readStorageTemplates';
 
@@ -7,7 +8,7 @@ import { readStorageTemplates } from '../../utils/sources/readStorageTemplates';
  * Read the installed source, retaining a union's raw portion across narrowing.
  * @param state - Engine store after its operation
  * @param field - Published reading selecting the portion of a split address
- * @returns Raw source comparable to the reference's kept source
+ * @returns Raw field source from the engine's independently selected layout
  */
 export function readComparedSource(
   state: SettlementState,
@@ -29,9 +30,9 @@ export function readComparedSource(
     if (isObjectOnly) return source.object;
     if (isArrayOnly && source.array === undefined) return undefined;
   }
-  const stored =
+  const stored: FieldSource =
     selectsSplitLayout && isArrayOnly
-      ? { ...source, rawContainer: 'array' as const }
+      ? { ...source, rawContainer: 'array' }
       : source;
   return stored.rawContainer === 'object'
     ? stored.object
