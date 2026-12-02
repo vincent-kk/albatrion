@@ -36,18 +36,35 @@ it('compares the stored array source through its selected layout', () => {
   const schema: Schema = {
     type: 'object',
     properties: {
+      objectOnly: { type: 'boolean' },
       p: {
         type: ['object', 'array'],
         properties: { x: { type: 'number' } },
         items: { type: 'number' },
       },
     },
+    allOf: [
+      {
+        controls: { active: './objectOnly' },
+        properties: { p: { type: 'object' } },
+      },
+    ],
   };
-  const load = { kind: 'load', value: { p: [1, 'bad'] } } as const;
+  const load = {
+    kind: 'load',
+    value: { objectOnly: false, p: [1, 'bad'] },
+  } as const;
   const result = step(schema, undefined, load);
   expect(result.readings.get('/p')?.keptSource).toStrictEqual([1, 'bad']);
   expect(result.readings.get('/p')?.output).toStrictEqual([1, null]);
-  compareSelectedFieldHistory(schema, [load]);
+  const narrow = { path: '/objectOnly', value: true };
+  const reopen = { path: '/objectOnly', value: false };
+  const narrowed = step(schema, result.state, narrow);
+  expect(narrowed.readings.get('/p')?.types).toStrictEqual(['object']);
+  const restored = step(schema, narrowed.state, reopen);
+  expect(restored.readings.get('/p')?.keptSource).toStrictEqual([1, 'bad']);
+  expect(restored.readings.get('/p')?.output).toStrictEqual([1, null]);
+  compareSelectedFieldHistory(schema, [load, narrow, reopen]);
 });
 
 it('compares callback facets at the last commit after a failed first solve', () => {

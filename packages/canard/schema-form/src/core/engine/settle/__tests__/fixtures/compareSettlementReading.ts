@@ -108,8 +108,11 @@ export function compareSettlementReading(
       .map((instance) => livePaths.get(instance))
       .sort(),
   );
+  const committedFields = isDiagnostic
+    ? state.baseline.fields
+    : actual.published.fields;
   const baseline = new Map(
-    [...state.baseline.fields.values()].map((field) => [
+    [...committedFields.values()].map((field) => [
       field.context.dataPath,
       field,
     ]),
@@ -118,7 +121,12 @@ export function compareSettlementReading(
     if (!reading.isLive) continue;
     const field = baseline.get(path);
     if (!field) throw Error('No committed engine binding at ' + path);
-    if (isDiagnostic) compareSelectedSettings(field, reading, reference.state);
+    if (isDiagnostic) {
+      expect(field.types, path + ' committed types').toStrictEqual(
+        reading.types,
+      );
+      compareSelectedSettings(field, reading, reference.state);
+    }
     const callback = reference.state.committedCallbacks?.schemas.get(path);
     if (callback) compareEffectiveSchema(field, callback.jsonSchema, reading);
     const memory = state.memory.get(field.instance);

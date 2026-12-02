@@ -54,7 +54,8 @@ export function compareEffectiveSchema(
     return;
   }
   const types = schemaTypes(actual);
-  const expectedTypes = schemaTypes(expected);
+  const expectedTypes =
+    reading.nodeType === 'virtual' ? ['virtual'] : field.types;
   expect(types, path + ' effective schema types').toStrictEqual(expectedTypes);
   expect(
     schemaTypes(field.context.jsonSchema),
