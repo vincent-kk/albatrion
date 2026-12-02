@@ -1,6 +1,6 @@
 import type { FormScenario } from '../types';
 
-/** The first descendant write promotes a null host and admits its other children. */
+/** Writing an object to a null host admits children and fills missing defaults. */
 export const nullPromotionScenarios = [
   {
     name: 'VALUE-036 loaded null leaves children unfilled until input promotion',
@@ -8,7 +8,7 @@ export const nullPromotionScenarios = [
     initialValue: null,
     steps: [
       { action: 'batch', steps: [], expect: { outputValue: null, shape: { '/first': 'absent', '/second': 'absent' } } },
-      { action: 'setValue', path: '/first', value: 'typed', expect: { outputValue: { first: 'typed', second: 'sibling' }, values: { '/second': 'sibling' } } },
+      { action: 'setValue', path: '', value: { first: 'typed' }, expect: { outputValue: { first: 'typed', second: 'sibling' }, values: { '/second': 'sibling' } } },
     ],
   },
   {
@@ -17,7 +17,7 @@ export const nullPromotionScenarios = [
     initialValue: { first: 'loaded', second: 'loaded' },
     steps: [
       { action: 'setValue', path: '', value: null, expect: { outputValue: null, shape: { '/first': 'absent', '/second': 'absent' } } },
-      { action: 'setValue', path: '/first', value: 'typed', expect: { outputValue: { first: 'typed', second: 'second' }, values: { '/second': 'second' } } },
+      { action: 'setValue', path: '', value: { first: 'typed' }, expect: { outputValue: { first: 'typed', second: 'second' }, values: { '/second': 'second' } } },
       { action: 'reset', expect: { outputValue: { first: 'loaded', second: 'loaded' }, defaultValues: { '/first': 'loaded', '/second': 'loaded' } } },
     ],
   },
