@@ -1,34 +1,22 @@
-import { hasOwnProperty } from '@winglet/common-utils/lib';
-
 import type { SchemaDeclaration } from './compiledTemplate';
 import { inferKindEvidence } from './inferKindEvidence';
 import type { localReferences } from './localReferences';
-import { readDeclarationTypes } from './readDeclarationTypes';
 import { unknownKind } from './unknownKind';
 
 /**
- * Check the kind of an address while the reference constructs its template.
- * @param source - First authoring declaration of the slot.
- * @param declarations - Resolved declarations reaching the same address.
- * @param depth - Property or item depth from the form root.
+ * Require kind evidence from a declaration that authors this slot.
+ * @param source - First authoring declaration, used to report a missing kind.
+ * @param inputs - Slot declarations before expansion into in-field fragments.
+ * @param declarations - Expanded contributions carrying the discriminator gates.
  * @param resolve - Local reference resolver shared with the rest of compilation.
+ * @throws JSONSchemaError when the address has no kind or its evidence is invalid.
  */
 export function assertKindEvidence(
   source: SchemaDeclaration,
+  inputs: readonly SchemaDeclaration[],
   declarations: readonly SchemaDeclaration[],
-  depth: number,
   resolve: ReturnType<typeof localReferences>,
 ): void {
-  if (
-    declarations.some(
-      ({ schema, conditions, controlGroup, declarationOnly }) =>
-        !controlGroup &&
-        !declarationOnly &&
-        conditions.length === 0 &&
-        hasOwnProperty(schema, 'type'),
-    )
-  )
-    return;
   const discriminated = new Set(
     declarations.flatMap(({ conditions }) =>
       conditions
@@ -36,14 +24,11 @@ export function assertKindEvidence(
         .map(({ schemaPath }) => schemaPath),
     ),
   );
-  if (inferKindEvidence(source, resolve, discriminated)?.length) return;
-  if (
-    depth > 0 &&
-    declarations.some(
-      ({ schema, controlGroup }) =>
-        !controlGroup && readDeclarationTypes(schema)?.length,
-    )
-  )
-    return;
-  unknownKind(source.schemaPath);
+  let hasKind = false;
+  for (const input of inputs) {
+    if (input.controlGroup) continue;
+    if (inferKindEvidence(input, resolve, discriminated)?.length)
+      hasKind = true;
+  }
+  if (!hasKind) unknownKind(source.schemaPath);
 }

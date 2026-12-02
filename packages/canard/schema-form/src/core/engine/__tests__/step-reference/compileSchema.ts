@@ -155,7 +155,7 @@ export function compileSchema(
     const source = declarations.find((entry) => !entry.controlGroup);
     if (!source) throw new OutsideReferenceError('properties');
     if (edges.at(-1) !== 'virtual')
-      assertKindEvidence(source, declarations, depth, resolveReference);
+      assertKindEvidence(source, inputs, declarations, resolveReference);
     const template: CompiledTemplate = {
       schema: inputs[0].schema,
       schemaPath: inputs[0].schemaPath,

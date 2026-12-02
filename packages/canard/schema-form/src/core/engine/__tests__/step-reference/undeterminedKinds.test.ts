@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { expect, it } from 'vitest';
 
 import { FormErrorCode } from '@/schema-form/errors';
 
@@ -144,6 +144,18 @@ it('accepts structural evidence at a nested address as an object', () => {
 
 it.each([
   {
+    name: 'a gated alternative only',
+    field: rootShapes.gated,
+    path: '#/properties/f',
+  },
+  {
+    name: 'a string alternative gated by a sibling',
+    field: {
+      oneOf: [{ type: 'string', controls: { active: '../m === 1' } }],
+    },
+    path: '#/properties/f',
+  },
+  {
     name: 'a container mixed with a primitive',
     field: rootShapes.mixed,
     path: '#/properties/f',
@@ -166,38 +178,4 @@ it.each([
   });
   expect(() => blueprint(schema)).toThrow(failure);
   expect(() => compileSchema(schema)).toThrow(failure);
-});
-
-describe('pending decision A75b: kinds from alternatives', () => {
-  // Remove these rows with the unit that settles A75b.
-  it.each([
-    {
-      name: 'the root comparison shape at a property',
-      field: rootShapes.gated,
-      value: { on: true },
-      kind: 'object',
-    },
-    {
-      name: 'a string alternative gated by a sibling',
-      field: {
-        oneOf: [{ type: 'string', controls: { active: '../m === 1' } }],
-      },
-      value: 'ready',
-      kind: 'string',
-    },
-  ])('records both readings for $name', ({ field, value, kind }) => {
-    const schema = nestedSchema(field);
-    expect(() => blueprint(schema)).toThrow(
-      expect.objectContaining({
-        code: FormErrorCode.UnknownJsonSchema,
-        details: expect.objectContaining({ schemaPath: '#/properties/f' }),
-      }),
-    );
-    const reference = step(schema, undefined, {
-      kind: 'load',
-      value: { m: 1, f: value },
-    }).readings.get('/f');
-    expect(reference?.isLive).toBe(true);
-    expect(reference?.types).toStrictEqual([kind]);
-  });
 });
