@@ -8,7 +8,12 @@ import { createDispatchTree } from '../../../__tests__/fixtures/createDispatchTr
 import { copyState } from '../../../__tests__/step-reference/copyState';
 import { step } from '../../../__tests__/step-reference/step';
 import type { BlueprintSchema } from '../../../blueprint';
-import { dispatchMount, dispatchPush, dispatchSetValue } from '../../../write';
+import {
+  dispatchMount,
+  dispatchPush,
+  dispatchSetValue,
+  dispatchUpdate,
+} from '../../../write';
 import { namedAlternatives } from '../../__tests__/fixtures/namedAlternatives';
 
 /** Compare independent authoring orders against the same single declaration. */
@@ -116,7 +121,7 @@ it.each(orders)(
 );
 
 it.each(orders)(
-  'keeps the first authored row and compares push outcomes after a conflicting load (%s order)',
+  'keeps the first authored row and compares array verb outcomes after a conflicting load (%s order)',
   (order) => {
     const schema =
       order === 'original'
@@ -139,12 +144,24 @@ it.each(orders)(
     if (order === 'original') {
       const priorEngineOutput = root.__outputValue__;
       const priorReferenceState = copyState(reference.state);
-      const refusal = expect.objectContaining({
-        code: FormErrorCode.ArrayMethodOnNonArray,
-        details: expect.objectContaining({ path: '/shared', method: 'push' }),
-      });
-      expect(() => dispatchPush(shared, 2)).toThrow(refusal);
-      expect(() => step(schema, reference.state, edit)).toThrow(refusal);
+      const refusal = (method: 'push' | 'update') =>
+        expect.objectContaining({
+          code: FormErrorCode.ArrayMethodOnNonArray,
+          details: expect.objectContaining({ path: '/shared', method }),
+        });
+      expect(() => dispatchPush(shared, 2)).toThrow(refusal('push'));
+      expect(() => step(schema, reference.state, edit)).toThrow(
+        refusal('push'),
+      );
+      expect(() => dispatchUpdate(shared, 0, 2)).toThrow(refusal('update'));
+      expect(() =>
+        step(schema, reference.state, {
+          kind: 'updateItem',
+          path: '/shared',
+          index: 0,
+          value: 2,
+        }),
+      ).toThrow(refusal('update'));
       expect(root.__outputValue__).toBe(priorEngineOutput);
       expect(reference.state).toEqual(priorReferenceState);
       expect(reference.readings.get('/shared')?.output).toEqual(output);

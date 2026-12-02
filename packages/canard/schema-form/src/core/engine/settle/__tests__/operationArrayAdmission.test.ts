@@ -1,5 +1,7 @@
 import { expect, it } from 'vitest';
 
+import { FormErrorCode } from '@/schema-form/errors';
+
 import { createDispatchTree } from '../../__tests__/fixtures/createDispatchTree';
 import { OutsideReferenceError } from '../../__tests__/step-reference/OutsideReferenceError';
 import { step } from '../../__tests__/step-reference/step';
@@ -64,11 +66,16 @@ it('declines a push when a gate selects the scalar type of a terminal union', ()
   dispatchSetValue(root.__childrenByName__!.scalar, true);
   const narrowed = step(schema, loaded.state, { path: '/scalar', value: true });
   expect(root.__outputValue__).toEqual(narrowed.readings.get('')?.output);
+  const refusal = expect.objectContaining({
+    code: FormErrorCode.ArrayMethodOnNonArray,
+    message: 'Cannot push non-array node at /items',
+    details: expect.objectContaining({ path: '/items', method: 'push' }),
+  });
   expect(() =>
     step(schema, narrowed.state, { kind: 'push', path: '/items', value: 5 }),
-  ).toThrow(OutsideReferenceError);
+  ).toThrow(refusal);
   expect(() => dispatchPush(root.__childrenByName__!.items, 5)).toThrow(
-    'Cannot push non-array node',
+    refusal,
   );
   expect(root.__outputValue__).toEqual(narrowed.readings.get('')?.output);
 });

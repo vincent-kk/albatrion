@@ -332,12 +332,15 @@ export function settleInput(
     const root = work.fields[0];
     if (!array || !root) throw new OutsideReferenceError(operation.kind);
     const reading = (baseline?.failedReadings ?? start).get(path);
-    if (reading?.isLive && !reading.types.includes('array'))
+    if (reading?.isLive && !reading.types.includes('array')) {
+      const method =
+        operation.kind === 'updateItem' ? 'update' : operation.kind;
       throw new SchemaFormError(
         FormErrorCode.ArrayMethodOnNonArray,
-        `Cannot ${operation.kind} non-array node at ${path}`,
-        { path, method: operation.kind },
+        `Cannot ${method} non-array node at ${path}`,
+        { path, method },
       );
+    }
     const extent = Math.max(
       array.slot.itemCount ?? 0,
       array.slot.retainedItemCount ?? 0,
