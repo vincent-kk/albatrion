@@ -1,4 +1,7 @@
-import type { ProjectedField } from '../../../types/projectedField';
+import type {
+  ProjectedField,
+  UnboundProjectedField,
+} from '../../../types/projectedField';
 import { readHandlerSchema } from '../readHandlerSchema';
 
 /**
@@ -7,7 +10,7 @@ import { readHandlerSchema } from '../readHandlerSchema';
  * @returns Projected field with metadata available to a consumer that reads it
  */
 export function bindProjectedSchema(
-  field: Omit<ProjectedField, 'schema'>,
+  field: UnboundProjectedField,
 ): ProjectedField {
   return {
     ...field,

@@ -14,14 +14,12 @@ import type { BoundDeclaration } from './boundDeclaration';
 import type { RecursiveDemand } from './recursiveDemand';
 import type { SelectedControl } from './selectedControl';
 
-/** An admitted field and the results of reading its subtree. */
-export interface ProjectedField {
+/** Data shared by admitted and latent field projections. */
+interface ProjectedFieldData {
   /** Canonical pointer for condition and publication reads. */
   readonly pointer: string;
   /** Blueprint used for this candidate's shape and placeholder kind. */
   readonly template: BlueprintNode;
-  /** Behavior strategy chosen by the solved declaration votes. */
-  readonly strategy?: BlueprintNode['strategy'];
   /** Exact opaque payload pending commit for this field. */
   readonly terminalSource?: { readonly value: ModelValue };
   /** Accepted local value assembled recursively for a closing ancestor. */
@@ -52,8 +50,6 @@ export interface ProjectedField {
   readonly origin?: FormulaOrigin;
   /** Deferred recursive expansion requested by an admitted declaration. */
   readonly recursion?: RecursiveDemand;
-  /** Whether this binding is admitted in the working projection. */
-  readonly isLive: boolean;
   /** An address seen solely through alternate layouts that the owner did not select. */
   readonly isDormantLayout?: boolean;
   /** Whether the parent object's selected `required` list names this property. */
@@ -107,3 +103,15 @@ export interface ProjectedField {
   /** Admitted direct children in authored order. */
   readonly children: readonly ProjectedField[];
 }
+
+/** Admission pairs a live reading with the strategy selected by its declarations. */
+export type FieldAdmission =
+  | { readonly isLive: true; readonly strategy: BlueprintNode['strategy'] }
+  | { readonly isLive: false; readonly strategy?: never };
+
+/** Projection data before lazy schema metadata is bound. */
+export type UnboundProjectedField = Omit<ProjectedFieldData, 'schema'> &
+  FieldAdmission;
+
+/** Provisional field and its subtree, including latent candidates for discovery. */
+export type ProjectedField = ProjectedFieldData & FieldAdmission;

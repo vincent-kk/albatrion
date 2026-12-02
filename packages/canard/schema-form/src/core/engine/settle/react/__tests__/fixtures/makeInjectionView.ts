@@ -56,6 +56,7 @@ export function makeInjectionView(
     instance: 1,
     // Reactions never read the selected template; publication does.
     template: 0,
+    strategy: 'branch',
     path,
     rank: path.map((_token, index) => index),
     types: ['object'],

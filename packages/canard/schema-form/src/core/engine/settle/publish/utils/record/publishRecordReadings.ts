@@ -119,24 +119,19 @@ export function publishRecordReadings<Self extends FieldNodeRecord<Self>>(
       throw new Error(
         `Live field ${joinPointer(field.path.map(String))} has no public node binding (template ${field.template})`,
       );
-    if (
-      retained &&
-      field.strategy !== undefined &&
-      field.strategy !== retained.behavior.strategy
-    ) {
+    if (retained && field.strategy !== retained.behavior.strategy) {
       (context.previousStrategies ??= new Map()).set(
         node,
         retained.behavior.strategy,
       );
       context.changedNodes.add(node);
     }
-    if (retained || field.selectedTemplate || field.strategy)
-      bindSelectedTemplate(
-        node,
-        field.selectedTemplate ?? state.blueprint.nodes[field.template],
-        typeof field.path.at(-1) === 'number',
-        field.strategy,
-      );
+    bindSelectedTemplate(
+      node,
+      field.selectedTemplate ?? state.blueprint.nodes[field.template],
+      typeof field.path.at(-1) === 'number',
+      field.strategy,
+    );
     if (!retained || (isWholeLoad && !previous.fields.has(instance)))
       context.enteredNodes.add(node);
     const name = String(field.path.at(-1) ?? '');

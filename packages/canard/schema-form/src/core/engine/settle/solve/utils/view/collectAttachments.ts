@@ -17,7 +17,7 @@ import { readInjectHandler } from './readInjectHandler';
  */
 export const collectAttachments = (
   field: ProjectedField,
-  reading: FieldReading,
+  reading: Pick<FieldReading, 'instance' | 'context'>,
   expressions: ReadonlyMap<string, BlueprintExpression>,
 ): { injects: InjectAttachment[]; resets: SolvedView['resetInteraction'] } => {
   const injects: InjectAttachment[] = [];

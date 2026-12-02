@@ -57,9 +57,7 @@ export const collectSolvedView = (
   const { root, demands } = solution;
   const fields = new Map<InstanceId, FieldReading>();
   let loadTypes = load && new Map<string, FieldReading['types']>();
-  let loadStrategies:
-    | Map<string, NonNullable<FieldReading['strategy']>>
-    | undefined;
+  let loadStrategies: Map<string, FieldReading['strategy']> | undefined;
   let strategyOpenings: StrategyOpening[] | undefined;
   let activeOpeningLoads: Set<LoadProtection> | undefined;
   let terminalSources:
@@ -83,7 +81,7 @@ export const collectSolvedView = (
   );
   const pending: {
     field: ProjectedField;
-    parent?: FieldReading;
+    parent?: Omit<FieldReading, 'strategy'>;
     inheritedDemands: readonly RuleInstance[];
     followsMaterialization?: boolean;
     canAllocate: boolean;
@@ -108,7 +106,7 @@ export const collectSolvedView = (
       (field.isLive || !loadTypes.has(field.pointer))
     ) {
       loadTypes.set(field.pointer, field.types);
-      if (field.strategy)
+      if (field.isLive)
         (loadStrategies ??= new Map()).set(field.pointer, field.strategy);
     }
     const existing = source.instance ?? instancesBySlot.get(source.slot);
@@ -226,14 +224,13 @@ export const collectSolvedView = (
             ({ id, controlHost }) =>
               id === conflictDeclaration && controlHost === undefined,
           )?.schemaPath;
-    const reading: FieldReading = {
+    const reading: Omit<FieldReading, 'strategy'> = {
       instance,
       slot: source.slot,
       template: field.template.id,
       ...(field.template !== input.blueprint.nodes[field.template.id] && {
         selectedTemplate: field.template,
       }),
-      ...(field.strategy && { strategy: field.strategy }),
       ...(field.terminalSource && { terminalSource: field.terminalSource }),
       entry: field.entry,
       effectiveSchema: field.effective,
@@ -292,7 +289,10 @@ export const collectSolvedView = (
       },
     };
     if (field.isLive) {
-      fields.set(instance, reading);
+      fields.set(
+        instance,
+        Object.assign(reading, { strategy: field.strategy }),
+      );
       readAttachments.push(getAttachments);
     }
     const canAllocate =

@@ -8,14 +8,14 @@ import { clearFieldNodeMemos } from './clearFieldNodeMemos';
  * @param node - Record of a lifetime live in both readings
  * @param template - Template of the alternative the new reading selected
  * @param isArrayItem - Whether the solved address is an array position
- * @param strategy - Strategy from the solved endpoint, or the template fallback for an unprojected binding
+ * @param strategy - Strategy selected at the solved endpoint
  * @throws Error when the selected template has no behavior row
  */
 export const bindSelectedTemplate = <Self extends FieldNodeRecord<Self>>(
   node: Self,
   template: BlueprintNode,
   isArrayItem: boolean,
-  strategy = template.strategy,
+  strategy: BlueprintNode['strategy'],
 ): void => {
   if (node.blueprintNode === template && node.behavior.strategy === strategy)
     return;

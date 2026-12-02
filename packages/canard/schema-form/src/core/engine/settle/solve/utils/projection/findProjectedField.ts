@@ -11,7 +11,7 @@ import type { ProjectedField } from '../../types/projectedField';
 export const findProjectedField = (
   root: ProjectedField,
   pointer: string,
-): ProjectedField | undefined => {
+): Extract<ProjectedField, { isLive: true }> | undefined => {
   const pending = [root];
   while (pending.length > 0) {
     const field = pending.pop();

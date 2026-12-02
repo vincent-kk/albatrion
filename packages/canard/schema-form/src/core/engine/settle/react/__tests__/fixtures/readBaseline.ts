@@ -24,10 +24,13 @@ export function readBaseline(
     const { instance } = field.slot;
     const reading = readings.get(instance);
     if (!reading?.isLive) continue;
+    if (reading.strategy === undefined) throw new Error('Expected a live strategy');
+
     live.set(instance, {
       instance,
       // Reactions never read the selected template; publication does.
       template: 0,
+      strategy: reading.strategy,
       parent: field.parent?.slot.instance,
       path: readFieldPath(field),
       // The reference lists fields in layout preorder, so its index orders like the engine's rank.

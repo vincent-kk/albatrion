@@ -49,8 +49,8 @@ export const evaluateDerived = (
     inputs: rule.reads.map(read),
   };
   const instance = field.source.instance;
-  const strategy = field.strategy && { strategy: field.strategy };
-  const held = { key, value: field.held, isFormula: false, ...strategy };
+  const { strategy } = field;
+  const held = { key, value: field.held, isFormula: false, strategy };
   const stale =
     instance === undefined ||
     !input.previouslyLiveInstances.has(instance) ||
@@ -102,7 +102,7 @@ export const evaluateDerived = (
           : proposal
         : undefined;
     return value !== undefined
-      ? { key, value, isFormula: true, evaluation: {}, ...strategy }
+      ? { key, value, isFormula: true, evaluation: {}, strategy }
       : { ...held, evaluation: {} };
   } catch (cause) {
     return {

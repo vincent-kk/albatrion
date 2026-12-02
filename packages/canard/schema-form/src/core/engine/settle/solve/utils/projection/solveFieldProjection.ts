@@ -1,9 +1,9 @@
 import {
-  type BlueprintNode,
   mergeEffectiveSchema,
   selectFacetDeclarations,
 } from '../../../../blueprint';
 import type { BoundDeclaration } from '../../types/boundDeclaration';
+import type { FieldAdmission } from '../../types/projectedField';
 import type { ProjectionState } from '../../types/projectionState';
 import { isTypeless } from '../selection/isTypeless';
 import { readSelectedTypes } from '../selection/readSelectedTypes';
@@ -92,16 +92,17 @@ export function solveFieldProjection(
     selected.some(givesType),
   );
   const { hasTypeConflict } = merged;
-  let strategy: BlueprintNode['strategy'] | undefined;
+  let admission: FieldAdmission = { isLive: false };
   if (isLive) {
     let rows = state.strategyMemo?.get(merged);
     if (!rows && state.strategyMemo) {
       rows = new WeakMap();
       state.strategyMemo.set(merged, rows);
     }
-    strategy =
+    const strategy =
       rows?.get(template) ?? readSelectedStrategy(template, schemaFacets);
     rows?.set(template, strategy);
+    admission = { isLive: true, strategy };
   }
   return {
     ...chosen,
@@ -110,10 +111,9 @@ export function solveFieldProjection(
     selected,
     facets,
     effective: readSolvedTypeSchema(merged, types, selected),
-    isLive,
+    ...admission,
     types,
     hasTypeConflict,
-    strategy,
     layouts: projections,
   };
 }

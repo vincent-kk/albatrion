@@ -236,9 +236,7 @@ export const projectField = (
         (strategyVote === 'terminal' && gates.length > 0),
     );
   const discoverChildren =
-    (isLive
-      ? hasBranch || hasLatentBranch
-      : layouts.some(({ template }) => template.strategy === 'branch')) &&
+    (hasBranch || hasLatentBranch) &&
     template.kind !== 'virtual' &&
     (!isDeferred || canReuseChildren) &&
     (state.input.suppliedDepthLimit === undefined ||
@@ -372,7 +370,9 @@ export const projectField = (
     pointer,
     template,
     inactiveKind: layouts[0].template.kind,
-    ...(isLive && strategy && { strategy }),
+    ...(isLive && prepared.isLive
+      ? { isLive: true, strategy: prepared.strategy }
+      : { isLive: false }),
     ...((hasLatentBranch || isClosing) &&
       children.length > 0 && {
         equationChildren: children,
@@ -403,7 +403,6 @@ export const projectField = (
             ),
           }
         : undefined,
-    isLive,
     isDormantLayout: layouts.every((layout) => layout.isDormantLayout),
     rank,
     isRequired:

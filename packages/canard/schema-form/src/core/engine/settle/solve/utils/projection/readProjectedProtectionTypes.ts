@@ -20,7 +20,6 @@ export const readProjectedProtectionTypes = (
     return field;
   };
   const readTypes: ReadProtectionTypes = (path) => readField(path)?.types;
-  if (root.strategy)
-    readTypes.readStrategy = (path) => readField(path)?.strategy;
+  readTypes.readStrategy = (path) => readField(path)?.strategy;
   return readTypes;
 };

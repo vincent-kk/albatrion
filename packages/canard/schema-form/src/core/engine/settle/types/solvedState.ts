@@ -99,7 +99,7 @@ export interface FieldReading {
   /** Declaration-specific behavior row when it differs from the template's default. */
   readonly selectedTemplate?: BlueprintNode;
   /** Behavior strategy chosen by the solved declaration votes. */
-  readonly strategy?: BlueprintNode['strategy'];
+  readonly strategy: BlueprintNode['strategy'];
   /** Exact opaque payload to install if this terminal representation commits. */
   readonly terminalSource?: { readonly value: ModelValue };
   /** Solved child binding used to construct a record, absent at the root. */
@@ -277,11 +277,8 @@ export interface SolvedView extends SolvedBaseline {
   readonly loadProtection?: LoadProtection;
   /** Selected kinds by canonical pointer, available during scoped initialization. */
   readonly loadTypes?: ReadonlyMap<string, FieldReading['types']>;
-  /** Selected strategies by canonical pointer for opted-in scoped initialization. */
-  readonly loadStrategies?: ReadonlyMap<
-    string,
-    NonNullable<FieldReading['strategy']>
-  >;
+  /** Live strategies by canonical pointer during scoped initialization. */
+  readonly loadStrategies?: ReadonlyMap<string, FieldReading['strategy']>;
   /** Defaults with fillable places under this solution's load protection. */
   readonly defaultPlaces: readonly DefaultPlace[];
   /** Places whose base or any selector can supply a default, including inactive places. */

@@ -13,7 +13,7 @@ export function planStrategySources(
 ): StoreOverlay<string, FieldSource> {
   const sources = new StoreOverlay(input.sources);
   for (const field of input.solved.fields.values()) {
-    if (field.slot === undefined || !field.strategy) continue;
+    if (field.slot === undefined) continue;
     const source = sources.get(field.slot);
     if (!source) continue;
     if (!field.terminalSource) {

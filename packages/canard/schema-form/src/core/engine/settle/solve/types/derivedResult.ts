@@ -9,7 +9,7 @@ export interface DerivedResult {
   /** Occurrence key and published dependency tuple for this value. */
   readonly key: DerivedKey;
   /** Working strategy for which this value and its protection were evaluated. */
-  readonly strategy?: BlueprintNode['strategy'];
+  readonly strategy: BlueprintNode['strategy'];
   /** Proposed value or retained raw source when no defined proposal applies. */
   readonly value: ModelValue;
   /** Whether the formula supplies a new base for its descendants. */
