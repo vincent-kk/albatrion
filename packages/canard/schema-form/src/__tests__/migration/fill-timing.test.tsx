@@ -8,7 +8,7 @@ import { type FormHarness, renderForm } from '../renderForm';
 let form: FormHarness;
 afterEach(() => form?.unmount());
 
-it('LANDING-200 child input restores a null object without refilling its sibling', async () => {
+it('LANDING-200 child input restores an object after rejected null without refilling its sibling', async () => {
   form = await renderForm({
     type: 'object',
     properties: {
@@ -24,8 +24,8 @@ it('LANDING-200 child input restores a null object without refilling its sibling
   expect(form.value('/o/a')).toBe('x');
   const child = form.node('/o/a');
   await act(async () => form.node('/o')!.setValue(null));
-  expect(form.getValue()).toEqual({ o: null });
-  expect(form.node('/o/a')).toBeNull();
+  expect(form.getValue()).toEqual({});
+  expect(form.node('/o/a')).toBe(child);
   expect(child?.value).toBeUndefined();
   expect(form.value('/o/a')).toBe('');
   await form.type('/o/c', '3');
