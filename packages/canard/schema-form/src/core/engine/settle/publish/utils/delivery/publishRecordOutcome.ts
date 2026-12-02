@@ -64,6 +64,14 @@ export function publishRecordOutcome<Self extends FieldNodeRecord<Self>>(
   const effects = outcome.memberEffects;
   if (kind === FieldNodeWriteKind.Input && effects?.emission)
     recordInputEmission(node, effects.emission.value, lifetime);
+  const inputInstance =
+    lifetime && kind === FieldNodeWriteKind.Input && effects?.emission
+      ? instances.get(node)
+      : undefined;
+  const emitter =
+    lifetime && inputInstance !== undefined
+      ? { instance: inputInstance, lifetime }
+      : undefined;
   const observesInput =
     runtime.batchDepth ||
     runtime.heldInputEmissions?.size ||
@@ -79,14 +87,16 @@ export function publishRecordOutcome<Self extends FieldNodeRecord<Self>>(
     )
       stagePublication(
         createRecordDelivery(node, kind),
-        recordsTouch ? createInputScreenMember(effects) : undefined,
+        recordsTouch ? createInputScreenMember(effects, emitter) : undefined,
       );
     else if (!runtime.batchDepth) publishSettlementEvents(node.rootNode);
     return;
   }
   const delivery = createRecordDelivery(node, kind);
   const screen =
-    effects && observesInput ? createInputScreenMember(effects) : undefined;
+    effects && observesInput
+      ? createInputScreenMember(effects, emitter)
+      : undefined;
   if (kind === FieldNodeWriteKind.Load) delivery.loadScopes.add(node);
   if (
     outcome.checkpoint !== 'callerOnly' &&

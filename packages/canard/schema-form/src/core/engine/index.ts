@@ -51,6 +51,7 @@ export {
   EMPTY_REVISION_LEDGER,
   FieldNodeEventType,
   FieldNodeRequestType,
+  readFieldNodeRefreshCause,
 } from './record';
 export {
   readFieldNodeDefaultValue,

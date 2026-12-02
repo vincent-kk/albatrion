@@ -1,3 +1,4 @@
+import type { FieldNodeInputLifetime } from '../../../../record';
 import type { InstanceId } from '../../../types/address';
 import type { SettlementState } from '../../../types/settlementState';
 import { StoreOverlay } from '../../../utils/sources/StoreOverlay';
@@ -15,21 +16,27 @@ import { addressesInputField } from './addressesInputField';
  * @param finalFields - Final field bindings for the same checkpoint.
  * @param members - Completed members in caller order.
  * @param candidates - Surviving input lifetimes with an emission to examine.
- * @returns Candidates touched by an explicit address or a changed reading.
+ * @returns Touched candidates and their sole input lifetime, or null if any cause is foreign.
  */
-export function collectTouchedInputFields(
+export function collectInputRefreshCauses(
   state: SettlementState,
   finalFields: ReadonlyMap<InstanceId, InputSourceBinding>,
   members: readonly InputScreenMember[],
   candidates: Iterable<InstanceId>,
-): ReadonlySet<InstanceId> {
+): ReadonlyMap<InstanceId, FieldNodeInputLifetime | null> {
   const pending = new Set(candidates);
-  const touched = new Set<InstanceId>();
+  const causes = new Map<InstanceId, FieldNodeInputLifetime | null>();
   const sources = new StoreOverlay(state.sources);
   const fields = new StoreOverlay(finalFields);
   for (let index = members.length - 1; index >= 0 && pending.size; index--) {
-    const { previousFields, previousSources, changedValues, addressedWrites } =
-      members[index];
+    const {
+      previousFields,
+      previousSources,
+      changedValues,
+      addressedWrites,
+      emitter,
+      foreignReactionWrites,
+    } = members[index];
     const earlierSources = new StoreOverlay(sources);
     const earlierFields = new StoreOverlay(fields);
     for (const [slot, source] of previousSources ?? [])
@@ -55,12 +62,19 @@ export function collectTouchedInputFields(
             readStoredSource(state.blueprint, sources, fields, end),
           ))
       ) {
-        pending.delete(instance);
-        touched.add(instance);
+        const cause =
+          emitter?.instance === instance &&
+          !addressesInputField(state.blueprint, end, foreignReactionWrites)
+            ? emitter.lifetime
+            : null;
+        const later = causes.get(instance);
+        const combined = later === undefined || later === cause ? cause : null;
+        causes.set(instance, combined);
+        if (combined === null) pending.delete(instance);
       }
     }
     earlierSources.flush((slot, source) => sources.set(slot, source));
     earlierFields.flush((instance, field) => fields.set(instance, field));
   }
-  return touched;
+  return causes;
 }

@@ -13,6 +13,7 @@ import {
   clearFieldNodeChanges,
   engineRefreshRevisions,
   markFieldNodeEvent,
+  recordFieldNodeRefreshCause,
 } from '../../../../record';
 import type { FieldNodeRecord, Publication } from '../../../../record';
 import { collectWatchAffectedPaths } from '../events/collectWatchAffectedPaths';
@@ -180,7 +181,22 @@ export const queuePublishedChanges = <Self extends FieldNodeRecord<Self>>(
             node,
             (engineRefreshRevisions.get(node) ?? 0) + 1,
           );
-        mark(node, FieldNodeEventType.RequestRefresh);
+        const refresh = FieldNodeEventType.RequestRefresh;
+        const hasPreviousRequest = !!(
+          (node.__pendingDelivery__?.type ?? 0) & refresh
+        );
+        mark(node, refresh);
+        const event = node.__pendingDelivery__;
+        if (event) {
+          const isOther =
+            context.resetNodes?.has(node) ||
+            !!((node.__pendingNonSettleDelivery__?.type ?? 0) & refresh);
+          recordFieldNodeRefreshCause(
+            event,
+            isOther ? null : (screen?.cause ?? null),
+            hasPreviousRequest,
+          );
+        }
       }
       node.__isDeliveryInitialized__ = true;
       if (hasWatch) node.__deliveryWatchValues__ = watched;

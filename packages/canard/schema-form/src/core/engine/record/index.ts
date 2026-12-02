@@ -16,6 +16,10 @@ export { EMPTY_REVISION_LEDGER } from './constants/emptyRevisionLedger';
 export { FieldNodeRevisionLedger } from './utils/FieldNodeRevisionLedger';
 export { advanceFieldNodeRevision } from './utils/advanceFieldNodeRevision';
 export { engineRefreshRevisions } from './utils/engineRefreshRevisions';
+export {
+  readFieldNodeRefreshCause,
+  recordFieldNodeRefreshCause,
+} from './utils/fieldNodeRefreshCause';
 export { canOmitFieldNodePayload } from './utils/canOmitFieldNodePayload';
 export { FieldNodeEventType } from './constants/FieldNodeEventType';
 export { FieldNodeRequestType } from './constants/FieldNodeRequestType';

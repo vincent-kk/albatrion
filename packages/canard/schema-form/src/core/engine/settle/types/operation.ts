@@ -148,6 +148,8 @@ export type SettlementOutcome =
         readonly writtenPaths: ReadonlySet<string>;
         /** Address scopes this member wrote; true includes all descendants. */
         readonly addressedWrites?: ReadonlyMap<string, boolean>;
+        /** Applied reaction scopes supplied by a field other than the direct emitter. */
+        readonly foreignReactionWrites?: ReadonlyMap<string, boolean>;
         /** Previous bindings for source slots whose raw data this member could change. */
         readonly previousSources?: ReadonlyMap<string, FieldSource | undefined>;
         /** Input source captured after the caller write and before the first Solve. */

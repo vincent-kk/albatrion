@@ -57,6 +57,7 @@ import { remapArrayOrigins } from './utils/load/remapArrayOrigins';
 import { recordLastAutomaticWrite } from './utils/publication/recordLastAutomaticWrite';
 import { applyFiringWrites } from './utils/writes/applyFiringWrites';
 import { applyStepWrite } from './utils/writes/applyStepWrite';
+import { collectForeignReactionWrites } from './utils/writes/collectForeignReactionWrites';
 import { readInputEmission } from './utils/writes/readInputEmission';
 import { readPreviousSourceBindings } from './utils/writes/readPreviousSourceBindings';
 
@@ -205,6 +206,9 @@ export function operation(
     prepared.writes[0]
       ? readInputEmission(caller, prepared.writes[0].target)
       : undefined;
+  const inputInstance =
+    emission && target && 'instance' in target ? target.instance : undefined;
+  let foreignReactionWrites: Map<string, boolean> | undefined;
   const automaticWrites = new Map<string, AutomaticWriteKind>();
   let recursiveError: SchemaFormError | undefined;
   let isCallerDepthRefused = false;
@@ -396,6 +400,12 @@ export function operation(
         }));
         marks.add(origin.rule.instance);
         keepDefaultMark(memory, origin.rule.instance);
+        if (inputInstance !== undefined)
+          foreignReactionWrites = collectForeignReactionWrites(
+            writes,
+            inputInstance,
+            foreignReactionWrites,
+          );
         for (const { path, writtenPaths: applied } of writes) {
           for (const address of applied) reactionPaths.add(address);
           recordLastAutomaticWrite(
@@ -463,6 +473,12 @@ export function operation(
     recordEvaluations(failures, returned.evaluations);
     if (writes.length === 0) break;
     step.sources.flush((slot, source) => sources.set(slot, source));
+    if (inputInstance !== undefined)
+      foreignReactionWrites = collectForeignReactionWrites(
+        writes,
+        inputInstance,
+        foreignReactionWrites,
+      );
     for (const { path, writtenPaths: applied } of writes) {
       for (const address of applied) reactionPaths.add(address);
       recordLastAutomaticWrite(
@@ -608,7 +624,14 @@ export function operation(
     published: result.published,
     clearedInteractions: result.clearedInteractions,
     arrayResult: readArrayResult(state, prepared),
-    memberEffects: { writtenPaths, addressedWrites, previousSources, emission },
+    memberEffects: {
+      writtenPaths,
+      addressedWrites,
+      previousSources,
+      emission,
+      foreignReactionWrites:
+        checkpoint === 'final' ? foreignReactionWrites : undefined,
+    },
     ...(checkpoint === 'final' &&
       automaticWrites.size > 0 && { automaticWrites }),
   };

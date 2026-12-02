@@ -1,4 +1,5 @@
 export type { FieldNodeInputLifetime } from './engine';
+export { readFieldNodeRefreshCause } from './engine';
 
 export {
   applyFieldNodeFormErrors,

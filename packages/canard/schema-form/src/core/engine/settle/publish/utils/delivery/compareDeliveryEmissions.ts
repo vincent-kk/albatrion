@@ -11,7 +11,7 @@ import { SettlementRecord } from '../../../utils/modelState/SettlementRecord';
 import { readInputEmission } from '../readings/readInputEmission';
 import { readStoredSource } from '../readings/readStoredSource';
 import { sameInputEmission } from '../readings/sameInputEmission';
-import { collectTouchedInputFields } from './collectTouchedInputFields';
+import { collectInputRefreshCauses } from './collectInputRefreshCauses';
 import { inputScreenMembers } from './inputScreenMembers';
 import { releaseHeldInputEmission } from './releaseHeldInputEmission';
 import {
@@ -23,6 +23,8 @@ import {
 export interface DeliveryInputScreen<Self> {
   /** Whether the chain addressed this field or changed one of its readings. */
   touched: boolean;
+  /** Sole mounted emitter when every touch that contributed belongs to it. */
+  cause: FieldNodeInputLifetime | null;
   /** Whether an unheld emission shows something different from the final reading. */
   readingDiffers: boolean;
   /** Emissions to release if publication replaces the shown reading. */
@@ -91,9 +93,9 @@ export function compareDeliveryEmissions<Self extends FieldNodeRecord<Self>>(
     runtime.heldInputEmissions = undefined;
     return undefined;
   }
-  const touched =
+  const causes =
     members &&
-    collectTouchedInputFields(
+    collectInputRefreshCauses(
       state,
       published.fields,
       members,
@@ -101,7 +103,8 @@ export function compareDeliveryEmissions<Self extends FieldNodeRecord<Self>>(
     );
   const screens = new Map<Self, DeliveryInputScreen<Self>>();
   for (const [instance, { field, emissions }] of candidates) {
-    const wasTouched = touched?.has(instance) === true;
+    const cause = causes?.get(instance);
+    const wasTouched = cause !== undefined;
     const stored =
       wasTouched ||
       emissions.some(
@@ -128,7 +131,11 @@ export function compareDeliveryEmissions<Self extends FieldNodeRecord<Self>>(
       const previous = heldInputEmissions?.get(key);
       let screen = screens.get(node);
       if (!screen) {
-        screen = { touched: wasTouched, readingDiffers: false };
+        screen = {
+          touched: wasTouched,
+          cause: cause ?? null,
+          readingDiffers: false,
+        };
         screens.set(node, screen);
       }
       if (!wasTouched && previous === emission) {
