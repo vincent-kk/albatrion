@@ -98,8 +98,8 @@ exports[`splice admission declines and the general path settles > an array insid
 exports[`splice admission declines and the general path settles > an array inside a oneOf branch schema 1`] = `
 {
   "digest": {
-    "length": 21290,
-    "sha256": "d93c4eeae6809b4441229ce354c7361e579c74f5b6024a0b08d708d743d97859",
+    "length": 18736,
+    "sha256": "9b20c611dc7c9ebf3e068f91d0e69a10b89fed87f2e453e5af958dc7dd529dd4",
   },
   "probes": {
     "counts": {
