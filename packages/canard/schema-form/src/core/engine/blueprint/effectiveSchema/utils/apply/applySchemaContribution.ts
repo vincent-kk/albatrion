@@ -52,6 +52,7 @@ export const applySchemaContribution = (
       CONSTRAINT_KEYS.indexOf(key) !== -1
     )
       continue;
+    // Grouped hints and accumulated constraints survive an undefined contribution.
     if (value === undefined) {
       if (
         !hasStaticTypeAnchor &&

@@ -29,7 +29,7 @@ import { valueDifferences } from './valueDifferences';
  * @param result - Current reference result.
  * @param intermediate - Reference output and misfit read across batch member boundaries.
  * @param handlerCounts - Actual handler invocations grouped by addressed path.
- * @param form - Requested identity and misfit observations.
+ * @param form - Form requesting identity observations.
  * @returns Observed differences, including named failures.
  */
 export function compareBoundary(
@@ -43,7 +43,7 @@ export function compareBoundary(
   result: Result,
   intermediate: readonly BatchMemberReading[],
   handlerCounts: Readonly<Record<string, number>>,
-  form: Pick<ProbeForm, 'identityPaths' | 'compareSource'>,
+  form: Pick<ProbeForm, 'identityPaths'>,
 ): Difference[] {
   // The reference allocates fresh bookkeeping IDs on a root load.
   const compareIdentity =
@@ -112,8 +112,7 @@ export function compareBoundary(
       if (actual.node.type !== 'virtual')
         compare('types', path, actual.types, expected.types);
       compare('misfit', path, actual.node.isMisfit, expected.isMisfit === true);
-      if (form.compareSource)
-        compare('source', path, clone(actual.node.source), expected.keptSource);
+      compare('source', path, clone(actual.node.source), expected.keptSource);
       if (compareIdentity && form.identityPaths?.includes(path)) {
         const priorEngine = before.get(path);
         const priorModel = (

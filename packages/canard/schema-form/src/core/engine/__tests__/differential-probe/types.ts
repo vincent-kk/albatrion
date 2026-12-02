@@ -33,8 +33,6 @@ export interface ProbeForm {
   operations?: readonly ProbeOperation[];
   /** Addresses whose lifetime is observable across consecutive live boundaries. */
   identityPaths?: readonly string[];
-  /** Whether this form also compares stored sources at live addresses. */
-  compareSource?: boolean;
   /** Judge reload against the model when its projection allows a new fill. */
   compareReloadToReference?: boolean;
   /** Resolver registered on the addressed live occurrence after mounting. */
