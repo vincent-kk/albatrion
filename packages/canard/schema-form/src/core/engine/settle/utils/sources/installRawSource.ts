@@ -20,33 +20,31 @@ import { splitSource } from './splitSource';
 
 /**
  * Install one already authorized raw payload at a known binding.
- * @param context - Working store and write extent; a merge keeps the unnamed keys of objects
+ * @param installation - Working store and write extent; a merge keeps the unnamed keys of objects
  * only, so an array or a non-object value it names replaces that place whole
  * @param selected - Template admitting the binding before this write
  * @param target - Slot receiving the payload
- * @param value - Raw value to install, possibly an explicit clear
+ * @param input - Raw value to install, possibly an explicit clear
  * @param host - Enclosing layout that describes the alternatives of a named target
  * @param layouts - Every authored shape that may own child slots at the target
  */
 export function installRawSource(
-  context: SourceInstall,
+  installation: SourceInstall,
   selected: BlueprintNode,
   target: FieldSource,
-  value: ModelValue,
+  input: ModelValue,
   host?: BlueprintNode,
   layouts: readonly BlueprintNode[] = [selected],
 ): void {
   if (selected.kind === 'virtual') return;
-  const { sources, baseline } = context;
   const merged =
-    context.mode === 'merge'
-      ? context.mergedTerminals?.get(target.slot)
+    installation.mode === 'merge'
+      ? installation.mergedTerminals?.get(target.slot)
       : undefined;
-  if (merged !== undefined) {
-    value = merged;
-    context = { ...context, mode: 'replace' };
-  }
-  const { mode } = context;
+  const value = merged ?? input;
+  const context: SourceInstall =
+    merged === undefined ? installation : { ...installation, mode: 'replace' };
+  const { sources, baseline, mode } = context;
   const previous =
     target.instance === undefined
       ? undefined
