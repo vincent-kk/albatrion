@@ -3,6 +3,7 @@ import type { FieldPath } from '../../../types/address';
 import type { ModelValue } from '../../../types/modelData';
 import type { SolveInput } from '../../../types/solve';
 import type { FieldSource } from '../../../types/sourceState';
+import { allocateSourceMembership } from '../../../utils/sources/allocateSourceMembership';
 
 /**
  * Bind a field at its current address to a retained slot or a proposed new slot.
@@ -30,6 +31,7 @@ export const readFieldSource = (
       parentSlot: parent?.slot,
       path,
       template: template.id,
+      ...allocateSourceMembership(path, parent),
       value: supplied,
     }
   );

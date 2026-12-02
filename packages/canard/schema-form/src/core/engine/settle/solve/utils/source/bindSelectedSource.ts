@@ -2,6 +2,7 @@ import type { BlueprintNode } from '../../../../blueprint';
 import type { SolveInput } from '../../../types/solve';
 import type { SourceTransition } from '../../../types/sourceCandidate';
 import type { FieldSource } from '../../../types/sourceState';
+import { readInstanceSource } from '../../../utils/sources/readInstanceSource';
 import { sourceCandidateKey } from '../../../utils/sources/sourceCandidateKey';
 import { readSuppliedPortion } from './readSuppliedPortion';
 
@@ -34,7 +35,7 @@ export function bindSelectedSource(
   const installed = current.nodeType;
   const kind = isLive
     ? template.kind
-    : input.callerSources?.get(current.slot)?.nodeType;
+    : readInstanceSource(input.callerSources, current)?.nodeType;
   if (installed === undefined || kind === undefined || installed === kind)
     return { source: current, sources };
 
@@ -53,6 +54,7 @@ export function bindSelectedSource(
       slot: current.slot,
       parentSlot: current.parentSlot,
       parent: current.parent,
+      ...(current.itemMembership && { itemMembership: current.itemMembership }),
       path: current.path,
       template: template.id,
       nodeType: kind,

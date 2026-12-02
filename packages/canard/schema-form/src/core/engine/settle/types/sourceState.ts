@@ -15,6 +15,8 @@ interface FieldSourceBinding {
   readonly parent?: InstanceId;
   /** Lifetime when allocated. An unmaterialized slot can already hold input. */
   readonly instance?: InstanceId;
+  /** Identity of the nearest array member, established before a field instance is admitted. */
+  readonly itemMembership?: readonly [];
   /** Template identity within this form's analysis. */
   readonly template: BlueprintNode['id'];
   /** Node type of the most recent lifetime to hold the source. */

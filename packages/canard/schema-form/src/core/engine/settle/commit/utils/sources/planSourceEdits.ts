@@ -7,6 +7,7 @@ import { compareFieldPaths } from '../../../utils/order/compareFieldPaths';
 import { readPathValue } from '../../../utils/readings/readPathValue';
 import { StoreOverlay } from '../../../utils/sources/StoreOverlay';
 import { installRawSource } from '../../../utils/sources/installRawSource';
+import { readInstanceSource } from '../../../utils/sources/readInstanceSource';
 import { readStorageTemplates } from '../../../utils/sources/readStorageTemplates';
 import { withOwnSource } from '../../../utils/sources/withOwnSource';
 import { readDeparture } from '../controls/readDeparture';
@@ -31,7 +32,7 @@ export function planSourceEdits(
     const { instance, slot } = source;
     if (instance !== undefined) sources.set(instance, source);
     if (shouldRestoreCallerSource(input, source)) {
-      const caller = input.callerSources.get(slot);
+      const caller = readInstanceSource(input.callerSources, source);
       const before =
         caller?.nodeType === source.nodeType || caller?.nodeType === undefined
           ? caller
@@ -42,6 +43,9 @@ export function planSourceEdits(
           template: source.template,
           path: source.path,
           parentSlot: source.parentSlot,
+          ...(source.itemMembership && {
+            itemMembership: source.itemMembership,
+          }),
           value: undefined,
         };
         edits.set(slot, {

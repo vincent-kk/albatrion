@@ -1,6 +1,7 @@
 import type { BlueprintNode } from '../../../blueprint';
 import type { FieldPath } from '../../types/address';
 import type { FieldSource } from '../../types/sourceState';
+import { allocateSourceMembership } from './allocateSourceMembership';
 import { sourceSlot } from './sourceSlot';
 
 /**
@@ -25,6 +26,7 @@ export function readSourceAt(
       template: template.id,
       parentSlot: parent?.slot,
       parent: parent?.instance,
+      ...allocateSourceMembership(path, parent),
       value: undefined,
     }
   );
