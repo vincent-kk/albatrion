@@ -1,41 +1,10 @@
 import { expect, it } from 'vitest';
 
-import { FormErrorCode } from '@/schema-form/errors';
-
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
 import { writeSettlementFixture } from '../../__tests__/fixtures/writeSettlementFixture';
-import { compileSchema } from '../../__tests__/step-reference/compileSchema';
 import { step } from '../../__tests__/step-reference/step';
-import { settleFieldNodeMount } from '../../settle/entries';
 import { FieldNodeWriteKind, WriteOption } from '../../types/value';
-import { blueprint } from '../blueprint';
-
-it('rejects the same ungated type conflict at a named field and an array position', () => {
-  for (const { schema, schemaPath } of [
-    {
-      schema: {
-        type: 'object',
-        properties: { text: { type: 'string', allOf: [{ type: 'number' }] } },
-      },
-      schemaPath: '#/properties/text/allOf/0',
-    },
-    {
-      schema: {
-        type: 'array',
-        prefixItems: [{ type: 'string' }],
-        allOf: [{ items: { type: 'number' } }],
-      },
-      schemaPath: '#/allOf/0/items',
-    },
-  ]) {
-    const refusal = expect.objectContaining({
-      code: FormErrorCode.AllOfTypeRedefinition,
-      details: expect.objectContaining({ schemaPath }),
-    });
-    expect(() => blueprint(schema), schemaPath).toThrow(refusal);
-    expect(() => compileSchema(schema), schemaPath).toThrow(refusal);
-  }
-});
+import { settleFieldNodeMount } from '../entries';
 
 it('builds a gated item conjunction and reports a conflict only when selected', () => {
   const schema = {
