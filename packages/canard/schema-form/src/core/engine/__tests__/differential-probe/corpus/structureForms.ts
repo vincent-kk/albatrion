@@ -28,6 +28,7 @@ export function structureForms(seed: number): ProbeForm[] {
   return [
     {
       name: 'typing-gate-reads-its-own-source',
+      compareReloadToReference: true,
       schema: {
         type: 'object',
         properties: { p: { type: ['string', 'number'] } },

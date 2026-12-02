@@ -2,6 +2,7 @@ import { writeFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 
 import { generateCorpus } from './corpus/generateCorpus';
+import { structureForms } from './corpus/structureForms';
 import {
   differenceRegistry,
   outsideReferenceRegistry,
@@ -39,6 +40,16 @@ function replay(expanded: boolean, progress: string) {
     clear();
   }
 }
+
+it('typing gate reload agrees with the reference', () => {
+  const form = structureForms(1).find(
+    ({ name }) => name === 'typing-gate-reads-its-own-source',
+  )!;
+  const result = summarizeProbe([form]);
+  expect(result.operations).toBe(3);
+  expect(result.rejections).toStrictEqual([]);
+  expect(result.observations).toStrictEqual([]);
+});
 
 it(
   pinnedTitle,
