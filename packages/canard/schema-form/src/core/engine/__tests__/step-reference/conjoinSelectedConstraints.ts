@@ -1,5 +1,6 @@
 import { lcm } from '@winglet/common-utils/math';
 
+import { isRecord } from './isRecord';
 import { same } from './same';
 import type { Schema } from './types';
 
@@ -15,6 +16,12 @@ const bounds = [
   ['maxItems', Math.min],
   ['minProperties', Math.max],
   ['maxProperties', Math.min],
+] as const;
+
+/** Legacy exclusivity travels with the bound declared alongside it. */
+const legacyBounds = [
+  ['exclusiveMinimum', 'minimum'],
+  ['exclusiveMaximum', 'maximum'],
 ] as const;
 
 /**
@@ -37,23 +44,36 @@ export function conjoinSelectedConstraints(
     if (typeof left === 'number')
       merged[key] = typeof right === 'number' ? intersect(left, right) : left;
   }
-  const bound = [
-    ['exclusiveMinimum', 'minimum'],
-    ['exclusiveMaximum', 'maximum'],
-  ] as const;
-  for (const [exclusive, inclusive] of bound) {
-    if (typeof next[exclusive] !== 'boolean') continue;
+  const previousClauses =
+    Array.isArray(earlier?.allOf) && merged.allOf !== earlier.allOf
+      ? earlier.allOf.filter(
+          (clause) =>
+            isRecord(clause) &&
+            legacyBounds.some(([key]) => typeof clause[key] === 'boolean'),
+        )
+      : [];
+  const boundClauses = [earlier, next].flatMap((schema) =>
+    legacyBounds.flatMap(([exclusive, inclusive]) =>
+      typeof schema?.[exclusive] === 'boolean'
+        ? [
+            {
+              [exclusive]: schema[exclusive],
+              ...(schema[inclusive] !== undefined && {
+                [inclusive]: schema[inclusive],
+              }),
+            },
+          ]
+        : [],
+    ),
+  );
+  for (const [exclusive] of legacyBounds)
+    if (typeof merged[exclusive] === 'boolean') delete merged[exclusive];
+  if (previousClauses.length || boundClauses.length)
     merged.allOf = [
+      ...previousClauses,
       ...(Array.isArray(merged.allOf) ? merged.allOf : []),
-      {
-        [exclusive]: next[exclusive],
-        ...(next[inclusive] !== undefined && {
-          [inclusive]: next[inclusive],
-        }),
-      },
+      ...boundClauses,
     ];
-    if (typeof earlier?.[exclusive] !== 'number') delete merged[exclusive];
-  }
   const leftMultiple = earlier?.multipleOf;
   const rightMultiple = next.multipleOf;
   if (typeof leftMultiple === 'number' && Number.isFinite(leftMultiple))

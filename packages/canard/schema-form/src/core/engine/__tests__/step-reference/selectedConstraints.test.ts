@@ -64,3 +64,41 @@ it('intersects conflicting constants independently of enum', () => {
   expect(selected).toHaveProperty('enum', []);
   expect(selected).not.toHaveProperty('const');
 });
+
+it('keeps both declarations of legacy boolean exclusive bounds', () => {
+  const schema: Schema = {
+    type: 'object',
+    properties: {
+      x: {
+        type: 'number',
+        minimum: 3,
+        exclusiveMinimum: true,
+        maximum: 6,
+        exclusiveMaximum: false,
+      },
+    },
+    allOf: [
+      {
+        properties: {
+          x: {
+            minimum: 4,
+            exclusiveMinimum: false,
+            maximum: 7,
+            exclusiveMaximum: true,
+          },
+        },
+      },
+    ],
+  };
+  const result = step(schema, undefined, { kind: 'load', value: { x: 5 } });
+  const selected =
+    result.state.committedCallbacks?.schemas.get('/x')?.jsonSchema;
+  expect(selected).toHaveProperty('minimum', 4);
+  expect(selected).toHaveProperty('maximum', 6);
+  expect(selected).toHaveProperty('allOf', [
+    { minimum: 3, exclusiveMinimum: true },
+    { maximum: 6, exclusiveMaximum: false },
+    { minimum: 4, exclusiveMinimum: false },
+    { maximum: 7, exclusiveMaximum: true },
+  ]);
+});
