@@ -51,8 +51,8 @@ export interface ChildInputOwnership {
   node?: FieldNode;
   /** Delivered strategy that owns the pinned revision. */
   strategy?: FieldNode['strategy'];
-  /** External-value revision captured by the first child render. */
-  externalValueRevision?: number;
+  /** Engine refresh revision captured by the first child render. */
+  engineRefreshRevision?: number;
   /** Raw input identity owning this record. */
   input?: unknown;
   /** Input frame identity owning this record. */

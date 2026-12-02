@@ -41,6 +41,10 @@ export function stagePublication<Self extends FieldNodeRecord<Self>>(
       if (!previous.has(node)) previous.set(node, strategy);
   }
   for (const node of member.changedNodes) edge.changedNodes.add(node);
+  if (member.resetNodes) {
+    if (!edge.resetNodes) edge.resetNodes = member.resetNodes;
+    else for (const node of member.resetNodes) edge.resetNodes.add(node);
+  }
   for (const node of member.enteredNodes) edge.enteredNodes.add(node);
   for (const node of member.exitedNodes) edge.exitedNodes.add(node);
   for (const path of member.changedSource) edge.changedSource.add(path);

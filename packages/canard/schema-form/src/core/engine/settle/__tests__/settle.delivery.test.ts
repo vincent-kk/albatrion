@@ -13,11 +13,11 @@ import {
 } from '@/schema-form/core/engine/types/value';
 
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
+import { writeSettlementFixture as writeFieldNode } from '../../__tests__/fixtures/writeSettlementFixture';
 import {
   settleFieldNodeMount as loadFieldNodeAtMount,
   settleFieldNodeSubtreeReset as resetFieldNodeSubtree,
 } from '../entries';
-import { writeSettlementFixture as writeFieldNode } from '../../__tests__/fixtures/writeSettlementFixture';
 
 // filid:contract settle-delivery
 describe('settlement delivery ledger', () => {
@@ -292,7 +292,7 @@ describe('settlement delivery ledger', () => {
     expect(instance.source).toBe('A');
     expect(
       instance.__revisionLedger__[FieldNodeEventType.RequestRefresh] ?? 0,
-    ).toBe(sourceRevision);
+    ).toBe(sourceRevision + 1);
     expect(rightTarget.source).toBe('manual-right');
     expect(
       (rightTarget.__pendingDelivery__?.type ?? 0) &

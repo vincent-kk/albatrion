@@ -1,3 +1,4 @@
+import { ENGINE_REFRESH_REVISION } from '@/schema-form/constants/engineRefreshRevision';
 import {
   EXTERNAL_VALUE_REVISION,
   INPUT_VALUE_REVISION,
@@ -7,6 +8,7 @@ import {
   EMPTY_REVISION_LEDGER,
   FieldNodeEventType,
   FieldNodeRevisionLedger,
+  engineRefreshRevisions,
 } from '../../../record';
 import type { FieldNodeRecord } from '../../../record';
 
@@ -21,6 +23,8 @@ export const readFieldNodeRevision = <Self extends FieldNodeRecord<Self>>(
   mask = (FieldNodeEventType.UpdateUnboundError << 1) - 1,
 ): number => {
   node.runtime.isRevisionObserved = true;
+  if (mask === ENGINE_REFRESH_REVISION)
+    return engineRefreshRevisions.get(node) ?? 0;
   const ledger = node.__revisionLedger__;
   if (ledger === EMPTY_REVISION_LEDGER) return 0;
   let revision = 0;

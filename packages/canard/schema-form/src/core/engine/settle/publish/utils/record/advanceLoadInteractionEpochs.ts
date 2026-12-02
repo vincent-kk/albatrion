@@ -8,11 +8,9 @@ import { clearFieldNodeMemos } from './clearFieldNodeMemos';
  * @param clearMemos - Whether this form load replaces all presentation memos.
  * @param delivery - Public state changes captured before resetting display flags.
  */
-export function advanceLoadInteractionEpochs<Self extends FieldNodeRecord<Self>>(
-  node: Self,
-  clearMemos: boolean,
-  delivery: Publication<Self>,
-): void {
+export function advanceLoadInteractionEpochs<
+  Self extends FieldNodeRecord<Self>,
+>(node: Self, clearMemos: boolean, delivery: Publication<Self>): void {
   const pending = new Set([node]);
   for (const current of pending) {
     advanceRecordEpoch(current, clearMemos, delivery);
@@ -39,4 +37,5 @@ function advanceRecordEpoch<Self extends FieldNodeRecord<Self>>(
   node.__interactionEpoch__ += 1;
   node.__state__ = captureFieldNodeChange(node, '__state__', {});
   delivery.changedNodes.add(node);
+  (delivery.resetNodes ??= new Set()).add(node);
 }

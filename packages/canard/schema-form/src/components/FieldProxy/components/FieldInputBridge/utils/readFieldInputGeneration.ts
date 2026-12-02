@@ -1,33 +1,35 @@
 import type { Optional } from '@aileron/declare';
 
 import { BIT_MASK_NONE } from '@/schema-form/constants/bitmask';
-import { EXTERNAL_VALUE_REVISION } from '@/schema-form/constants/externalValueRevision';
+import { ENGINE_REFRESH_REVISION } from '@/schema-form/constants/engineRefreshRevision';
 import { type FieldNode, FieldNodeEventType } from '@/schema-form/core';
 
+import type { ChildInputOwnership } from '../type';
+
 /**
- * Read the Refresh generation that keys an input, by its combined `controlled` declaration.
- * Render, composition end and callback admission read through here; the undeferred snapshot in
- * `useFieldInputControl` reads the matching revision mask and must change with it.
+ * Read the applied refresh generation and optionally combine it with tracked input properties.
  * @param node - Field whose input is keyed
- * @param controlled - `true` when the input draws from `value` alone; anything else remounts on Refresh
- * @param childValueRevision - External revision pinned when this input first renders a child proxy.
- * @returns An input key with the strategy in its low bit and the applied Refresh revision above it.
+ * @param controlled - `true` when the input draws from `value` alone
+ * @param ownership - Current child ownership and the last engine revision that may affect this key
+ * @param tracking - Property and child-list revisions to include in a snapshot
+ * @returns Combined revision with the strategy in its low bit.
  */
 export const readFieldInputGeneration = (
   node: FieldNode,
   controlled: Optional<boolean>,
-  childValueRevision?: number,
+  ownership?: ChildInputOwnership,
+  tracking = BIT_MASK_NONE,
 ): number => {
-  const isBranch = node.strategy === 'branch';
-  const revision =
-    controlled === true
-      ? 0
-      : (isBranch ? (childValueRevision ?? 0) : 0) +
-        node.revision(
-          FieldNodeEventType.RequestRefresh |
-            (isBranch && childValueRevision === undefined
-              ? EXTERNAL_VALUE_REVISION
-              : BIT_MASK_NONE),
-        );
+  const strategy = node.strategy;
+  const isBranch = strategy === 'branch';
+  if (controlled === true)
+    return 2 * (tracking ? node.revision(tracking) : 0) + Number(isBranch);
+  let revision = node.revision(tracking | FieldNodeEventType.RequestRefresh);
+  const pinned =
+    isBranch && ownership?.strategy === strategy
+      ? ownership.engineRefreshRevision
+      : undefined;
+  if (pinned !== undefined)
+    revision -= node.revision(ENGINE_REFRESH_REVISION) - pinned;
   return 2 * revision + Number(isBranch);
 };

@@ -93,7 +93,7 @@ export const FieldInputBridge = memo(
       childValueRevision.input = FieldInput;
       childValueRevision.frame = Frame;
       childValueRevision.isControlled = controlled === true;
-      childValueRevision.externalValueRevision = undefined;
+      childValueRevision.engineRefreshRevision = undefined;
     }
     const { attachedFilesMap, context, formId, inputPositions } =
       useWorkspaceContext();
@@ -161,11 +161,7 @@ export const FieldInputBridge = memo(
         isLive() &&
         (mountedChildren.current > 0 ||
           generation ===
-            readFieldInputGeneration(
-              node,
-              controlled,
-              childValueRevision.externalValueRevision,
-            )),
+            readFieldInputGeneration(node, controlled, childValueRevision)),
       [
         node,
         generation,

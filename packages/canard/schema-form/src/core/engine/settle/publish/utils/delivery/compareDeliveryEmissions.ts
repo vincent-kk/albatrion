@@ -12,19 +12,30 @@ import { readStoredSource } from '../readings/readStoredSource';
 import { sameInputEmission } from '../readings/sameInputEmission';
 import { collectTouchedInputFields } from './collectTouchedInputFields';
 import { inputScreenMembers } from './inputScreenMembers';
+import { releaseHeldInputEmission } from './releaseHeldInputEmission';
 import {
   EMPTY_ITEM_COMPARISON,
   readInputComparisonLeaf,
 } from './utils/readInputComparisonLeaf';
 
+/** Observations of mounted inputs with an emission before or during a chain. */
+export interface DeliveryInputScreen<Self> {
+  /** Whether the chain addressed this field or changed one of its readings. */
+  touched: boolean;
+  /** Whether an unheld emission shows something different from the final reading. */
+  readingDiffers: boolean;
+  /** Emissions to release if publication replaces the shown reading. */
+  unheld?: FieldNodeInputEmission<Self>[];
+}
+
 /**
- * Close the emission ledger and decide only for inputs touched by the chain.
+ * Compare recent emissions with the source and reading at the delivery endpoint.
  * @param context - The completed chain and its live root.
- * @returns Overrides to endpoint comparison for inputs showing an emission.
+ * @returns The touched and shown-reading facts for fields with a recent emission.
  */
 export function compareDeliveryEmissions<Self extends FieldNodeRecord<Self>>(
   context: Publication<Self>,
-): ReadonlyMap<Self, boolean> | undefined {
+): ReadonlyMap<Self, DeliveryInputScreen<Self>> | undefined {
   const { root } = context;
   const runtime = root.runtime;
   const { inputEmissions, heldInputEmissions, settlementState } = runtime;
@@ -44,7 +55,7 @@ export function compareDeliveryEmissions<Self extends FieldNodeRecord<Self>>(
   >();
   for (const [key, emission] of heldInputEmissions ?? []) {
     if (context.enteredNodes.has(emission.node))
-      releaseHeldEmission(heldInputEmissions, emission);
+      releaseHeldInputEmission(heldInputEmissions, emission);
     else last.set(key, emission);
   }
   for (const emission of inputEmissions ?? [])
@@ -67,7 +78,7 @@ export function compareDeliveryEmissions<Self extends FieldNodeRecord<Self>>(
       find(root, field.context.dataPath) !== emission.node
     ) {
       const previous = heldInputEmissions?.get(key);
-      if (previous) releaseHeldEmission(heldInputEmissions, previous);
+      if (previous) releaseHeldInputEmission(heldInputEmissions, previous);
       continue;
     }
     const sharing = candidates.get(instance);
@@ -87,7 +98,7 @@ export function compareDeliveryEmissions<Self extends FieldNodeRecord<Self>>(
       members,
       candidates.keys(),
     );
-  const refresh = new Map<Self, boolean>();
+  const screens = new Map<Self, DeliveryInputScreen<Self>>();
   for (const [instance, { field, emissions }] of candidates) {
     const wasTouched = touched?.has(instance) === true;
     const stored =
@@ -114,19 +125,25 @@ export function compareDeliveryEmissions<Self extends FieldNodeRecord<Self>>(
       const { node, value, lifetime } = emission;
       const key = lifetime ?? node;
       const previous = heldInputEmissions?.get(key);
+      let screen = screens.get(node);
+      if (!screen) {
+        screen = { touched: wasTouched, readingDiffers: false };
+        screens.set(node, screen);
+      }
       if (!wasTouched && previous === emission) {
-        if (!refresh.has(node)) refresh.set(node, false);
+        (screen.unheld ??= []).push(emission);
         continue;
       }
-      if (previous) releaseHeldEmission(heldInputEmissions, previous);
-      const isHeld = !sameInputEmission(stored, value, EMPTY_ITEM_COMPARISON);
-      refresh.set(node, refresh.get(node) === true || (wasTouched && isHeld));
-      if (!isHeld || wasTouched) continue;
+      if (previous) releaseHeldInputEmission(heldInputEmissions, previous);
+      if (sameInputEmission(stored, value, EMPTY_ITEM_COMPARISON)) continue;
+      if (wasTouched && !sameInputEmission(node.__value__, value))
+        screen.readingDiffers = true;
+      (screen.unheld ??= []).push(emission);
       const held = (runtime.heldInputEmissions ??= new Map());
       held.set(key, emission);
       if (lifetime)
         lifetime.releaseHeldEmission = () => {
-          releaseHeldEmission(held, emission);
+          releaseHeldInputEmission(held, emission);
           if (held.size === 0 && runtime.heldInputEmissions === held)
             runtime.heldInputEmissions = undefined;
         };
@@ -134,22 +151,5 @@ export function compareDeliveryEmissions<Self extends FieldNodeRecord<Self>>(
   }
   if (runtime.heldInputEmissions?.size === 0)
     runtime.heldInputEmissions = undefined;
-  return refresh;
-}
-
-/**
- * Remove an emission only while it is the one the input shows.
- * @param held - Publication ledger that may still hold the emission.
- * @param emission - Record and exact emission to remove.
- */
-function releaseHeldEmission<Self>(
-  held:
-    | Map<Self | FieldNodeInputLifetime, FieldNodeInputEmission<Self>>
-    | undefined,
-  emission: FieldNodeInputEmission<Self>,
-): void {
-  const key = emission.lifetime ?? emission.node;
-  if (held?.get(key) !== emission) return;
-  held.delete(key);
-  if (emission.lifetime) emission.lifetime.releaseHeldEmission = undefined;
+  return screens;
 }

@@ -26,6 +26,8 @@ export interface Publication<Self> {
   previousStrategies?: Map<Self, NodeStrategy>;
   /** Records that appeared in this boundary. */
   readonly enteredNodes: Set<Self>;
+  /** Existing records visited by an applied reset in this boundary. */
+  resetNodes?: Set<Self>;
   /** Records retired in this boundary. */
   readonly exitedNodes: Set<Self>;
   /** Paths whose installed source changed and their write provenance. */

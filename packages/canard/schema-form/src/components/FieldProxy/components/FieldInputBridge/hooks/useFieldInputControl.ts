@@ -14,7 +14,6 @@ import {
   BIT_FLAG_01,
   BIT_MASK_NONE,
 } from '@/schema-form/constants/bitmask';
-import { EXTERNAL_VALUE_REVISION } from '@/schema-form/constants/externalValueRevision';
 import { type FieldNode, FieldNodeEventType } from '@/schema-form/core';
 
 import type { ChildInputOwnership } from '../type';
@@ -35,7 +34,7 @@ const INPUT_TRACKING_EVENTS_WITHOUT_REFRESH =
 const COMPOSING = BIT_FLAG_00;
 /** Mask that clears the composing bit from the refresh deferral state. */
 const CLEAR_COMPOSING_MASK = ~COMPOSING;
-/** Refresh waits for the child ownership observed by render, subscribe or delivery. */
+/** Caller refresh waits while child proxies remain attached. */
 const MOUNTED_CHILDREN = BIT_FLAG_01;
 
 /**
@@ -50,7 +49,7 @@ const MOUNTED_CHILDREN = BIT_FLAG_01;
  *
  * Design Note:
  * - Input-origin writes exclude their own Refresh through the core binding.
- * - A container with mounted child proxies preserves its input instance.
+ * - A container that has drawn child proxies ignores the engine's request.
  * - Layout disconnection ends composition so reconnect can apply missed Refresh
  *   without waiting for a compositionend event from a hidden input.
  * - Each subscription checks the snapshot on attach, including Activity reconnects
@@ -59,7 +58,7 @@ const MOUNTED_CHILDREN = BIT_FLAG_01;
  * @param node - The FieldNode instance to subscribe to for events
  * @param mountedChildren - Count of committed child proxies owned by the input
  * @param controlled - Combined declaration; only `true` stops Refresh from replacing the input
- * @param childValueRevision - Sticky external revision owned by the selected raw input.
+ * @param childValueRevision - Sticky engine revision owned by the selected raw input.
  * @returns Container ref, input key, composition handlers, stable re-render dispatch and composition cleanup
  */
 export const useFieldInputControl = <Node extends FieldNode>(
@@ -71,7 +70,7 @@ export const useFieldInputControl = <Node extends FieldNode>(
   let refreshRevision = readFieldInputGeneration(
     node,
     controlled,
-    childValueRevision?.externalValueRevision,
+    childValueRevision,
   );
   const generation = useRef(refreshRevision);
   const strategy = node.strategy;
@@ -97,11 +96,7 @@ export const useFieldInputControl = <Node extends FieldNode>(
             (FieldNodeEventType.UpdateError | FieldNodeEventType.UpdateState)
           ) ||
             generation.current ===
-              readFieldInputGeneration(
-                node,
-                controlled,
-                childValueRevision?.externalValueRevision,
-              ))
+              readFieldInputGeneration(node, controlled, childValueRevision))
         )
           return;
         synchronizeMountedChildren(refreshDeferral, mountedChildren.current);
@@ -113,36 +108,27 @@ export const useFieldInputControl = <Node extends FieldNode>(
     [node, mountedChildren, refreshDeferral, controlled, childValueRevision],
   );
   const getRevision = useCallback(() => {
-    // The low bit distinguishes strategy even when the external revision no longer applies.
-    const strategy = node.strategy;
     if (
       refreshDeferral.current !== BIT_MASK_NONE &&
-      strategy === generationStrategy.current
+      node.strategy === generationStrategy.current
     )
       return (
         2 * node.revision(INPUT_TRACKING_EVENTS_WITHOUT_REFRESH) +
         generation.current
       );
-    const isBranch = strategy === 'branch';
-    const revision = node.revision(
-      controlled === true
-        ? INPUT_TRACKING_EVENTS_WITHOUT_REFRESH
-        : INPUT_TRACKING_EVENTS,
+    return readFieldInputGeneration(
+      node,
+      controlled,
+      childValueRevision,
+      INPUT_TRACKING_EVENTS_WITHOUT_REFRESH,
     );
-    const externalRevision =
-      controlled !== true && isBranch
-        ? ((childValueRevision?.strategy === strategy
-            ? childValueRevision.externalValueRevision
-            : undefined) ?? node.revision(EXTERNAL_VALUE_REVISION))
-        : 0;
-    return 2 * (revision + externalRevision) + Number(isBranch);
   }, [node, refreshDeferral, controlled, childValueRevision]);
   if (
     refreshDeferral.current === BIT_MASK_NONE &&
     generation.current !== refreshRevision &&
-    childValueRevision?.externalValueRevision !== undefined
+    childValueRevision?.engineRefreshRevision !== undefined
   ) {
-    childValueRevision.externalValueRevision = undefined;
+    childValueRevision.engineRefreshRevision = undefined;
     refreshRevision = readFieldInputGeneration(node, controlled);
   }
   useSyncExternalStore(subscribe, getRevision, getRevision);
@@ -156,11 +142,7 @@ export const useFieldInputControl = <Node extends FieldNode>(
     if (
       mountedChildren.current === 0 &&
       generation.current !==
-        readFieldInputGeneration(
-          node,
-          controlled,
-          childValueRevision?.externalValueRevision,
-        )
+        readFieldInputGeneration(node, controlled, childValueRevision)
     )
       update();
   }, [

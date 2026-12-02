@@ -11,6 +11,7 @@ import {
   advanceFieldNodeRevision,
   canOmitFieldNodePayload,
   clearFieldNodeChanges,
+  engineRefreshRevisions,
   markFieldNodeEvent,
 } from '../../../../record';
 import type { FieldNodeRecord, Publication } from '../../../../record';
@@ -24,10 +25,12 @@ import { queueValueEvent } from '../events/queueValueEvent';
 import { releaseDepartedRecords } from '../events/releaseDepartedRecords';
 import { createWatchDeliveryIndex } from '../readings/createWatchDeliveryIndex';
 import { getWatchDeliveryPaths } from '../readings/getWatchDeliveryPaths';
-import { hasChangedEndpointValue } from '../readings/hasChangedEndpointValue';
 import { isSameDeliveryValue } from '../readings/isSameDeliveryValue';
 import { readFieldNodeWatchValues } from '../readings/readFieldNodeWatchValues';
 import { collectGlobalStateDeltas } from './collectGlobalStateDeltas';
+import type { DeliveryInputScreen } from './compareDeliveryEmissions';
+import { releaseHeldInputEmission } from './releaseHeldInputEmission';
+import { shouldRequestInputRefresh } from './shouldRequestInputRefresh';
 
 /**
  * Compare every candidate record of the outer edge between its first and last public reading,
@@ -39,7 +42,7 @@ import { collectGlobalStateDeltas } from './collectGlobalStateDeltas';
  */
 export const queuePublishedChanges = <Self extends FieldNodeRecord<Self>>(
   context: Publication<Self>,
-  emittingInputs: ReadonlyMap<Self, boolean> | undefined,
+  emittingInputs: ReadonlyMap<Self, DeliveryInputScreen<Self>> | undefined,
 ): void => {
   const runtime = context.root.runtime;
   runtime.deliveries ??= new Set();
@@ -155,11 +158,8 @@ export const queuePublishedChanges = <Self extends FieldNodeRecord<Self>>(
       const silent = canOmitFieldNodePayload(node);
       mark = silent ? markSilent : markFieldNodeEvent;
       silentMask = BIT_MASK_NONE;
-      const refreshInput =
-        emittingInputs?.get(node) ??
-        (initialized &&
-          changedNodes.has(node) &&
-          hasChangedEndpointValue(node));
+      const screen = emittingInputs?.get(node);
+      const refreshInput = shouldRequestInputRefresh(node, context, screen);
       const hasChangedStrategy =
         initialized && context.previousStrategies?.has(node);
       queueValueEvent(node, context, mark, silent, refreshInput);
@@ -171,8 +171,17 @@ export const queuePublishedChanges = <Self extends FieldNodeRecord<Self>>(
         queueControlledPropertiesEvent(node, mark, watchChanged);
         queueSchemaEvent(node, mark, silent);
       }
-      if (refreshInput || hasChangedStrategy)
+      if (refreshInput) {
+        if (screen?.unheld)
+          for (const emission of screen.unheld)
+            releaseHeldInputEmission(runtime.heldInputEmissions, emission);
+        if (node.behavior.strategy === 'branch')
+          engineRefreshRevisions.set(
+            node,
+            (engineRefreshRevisions.get(node) ?? 0) + 1,
+          );
         mark(node, FieldNodeEventType.RequestRefresh);
+      }
       node.__isDeliveryInitialized__ = true;
       if (hasWatch) node.__deliveryWatchValues__ = watched;
       clearFieldNodeChanges(node);
@@ -189,6 +198,8 @@ export const queuePublishedChanges = <Self extends FieldNodeRecord<Self>>(
       }
     }
     globalState.finish();
+    if (runtime.heldInputEmissions?.size === 0)
+      runtime.heldInputEmissions = undefined;
     runtime.revisionNodes?.clear();
     releaseDepartedRecords(context);
     runtime.deliveredContext = runtime.context;

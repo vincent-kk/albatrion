@@ -411,7 +411,7 @@ it('ERROR-202 reports the first terminal child read again after a retained-root 
     await Promise.resolve();
   });
   expect(ref.current!.node).toBe(root);
-  expect(view.container.querySelector('input')).toBe(input);
+  expect(view.container.querySelector('input')).not.toBe(input);
   expect(warnings()).toBe(2);
   act(() => ref.current!.setValue('next'));
   await act(async () => {

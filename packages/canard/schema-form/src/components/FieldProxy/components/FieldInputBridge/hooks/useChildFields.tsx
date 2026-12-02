@@ -16,7 +16,7 @@ import { useLazyConstant, useReference } from '@winglet/react-utils/hook';
 
 import { DeferredFieldProxy } from '@/schema-form/components/FieldProxy/components/DeferredFieldProxy';
 import type { FieldProxyProps } from '@/schema-form/components/FieldProxy/type';
-import { EXTERNAL_VALUE_REVISION } from '@/schema-form/constants/externalValueRevision';
+import { ENGINE_REFRESH_REVISION } from '@/schema-form/constants/engineRefreshRevision';
 import { type FieldNode, isTerminalNode } from '@/schema-form/core';
 import type { VirtualizationManager } from '@/schema-form/helpers/virtualization';
 import { useVirtualizationContext } from '@/schema-form/providers';
@@ -89,7 +89,7 @@ export const useChildFields = (
     input: undefined,
     frame: undefined,
     isControlled: undefined,
-    externalValueRevision: undefined,
+    engineRefreshRevision: undefined,
   }));
 
   const ChildFields = useMemo(() => {
@@ -118,9 +118,9 @@ export const useChildFields = (
             onFileAttach,
             ...restProps
           }: ChildFieldProps): ReactElement => {
-            if (cache.externalValueRevision === undefined)
-              cache.externalValueRevision = branch.revision(
-                EXTERNAL_VALUE_REVISION,
+            if (cache.engineRefreshRevision === undefined)
+              cache.engineRefreshRevision = branch.revision(
+                ENGINE_REFRESH_REVISION,
               );
             useLayoutEffect(() => {
               mountedChildren.current++;
