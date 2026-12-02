@@ -189,6 +189,10 @@ it('writes back the published value over a rejected replacement array', () => {
       .map(({ path }) => path),
   ).toStrictEqual(['/p', '/p']);
 
+  const keptItems = [{ path: '/p/0', value: 3 }];
+  expect(field.inactiveValues).toStrictEqual(keptItems);
+  expect(root.inactiveValues).toStrictEqual(keptItems);
+
   field.setValue(field.value);
   expect([field.source, field.isMisfit, field.value]).toStrictEqual([
     {},
