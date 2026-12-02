@@ -61,57 +61,82 @@ const deepestDepth = (root: FieldNode): number => {
   return deepest;
 };
 
+const recursiveListDefinitions = {
+  list: { type: 'array', items: { $ref: '#/$defs/list' } },
+} as const;
+
+const gatedRecursiveList = {
+  $defs: recursiveListDefinitions,
+  type: 'object',
+  properties: {
+    on: { type: 'boolean' },
+    list: {
+      $ref: '#/$defs/list',
+      controls: { active: '../on === true' },
+    },
+  },
+} as const;
+
 it.each([
   ['loads', 512, undefined],
   ['loads', 513, FormErrorCode.RecursiveShapeDiverged],
   ['activates', 512, undefined],
-  ['activates', 513, FormErrorCode.RecursiveShapeDiverged],
 ] as const)(
   '%s a value whose deepest node would sit %i levels below the root with error %s',
   (path, deepest, code) => {
     const onError = vi.fn();
     vi.stubGlobal('reportError', vi.fn());
-    const $defs = {
-      list: { type: 'array', items: { $ref: '#/$defs/list' } },
-    } as const;
     const root =
       path === 'loads'
         ? mountEngineForm({
-            jsonSchema: { $defs, $ref: '#/$defs/list' },
+            jsonSchema: {
+              $defs: recursiveListDefinitions,
+              $ref: '#/$defs/list',
+            },
             defaultValue: nestedLists(deepest + 1),
             onError,
           })
         : mountEngineForm({
-            jsonSchema: {
-              $defs,
-              type: 'object',
-              properties: {
-                on: { type: 'boolean' },
-                list: {
-                  $ref: '#/$defs/list',
-                  controls: { active: '../on === true' },
-                },
-              },
-            },
+            jsonSchema: gatedRecursiveList,
             defaultValue: { on: false, list: nestedLists(deepest) },
             onError,
           });
     if (path === 'activates') {
       expect(root.find('/list')).toBeNull();
-      let thrown: unknown;
-      try {
-        act(() => root.find('/on')!.setValue(true));
-      } catch (error) {
-        thrown = error;
-      }
-      expect(thrown).toEqual(
-        code ? expect.objectContaining({ code }) : undefined,
-      );
+      const switchNode = root.find('/on');
+      if (!switchNode) throw new Error('Expected the list switch');
+      expect(() => act(() => switchNode.setValue(true))).not.toThrow();
     }
     expect(onError.mock.calls.map(([record]) => record.code)).toEqual(
       code ? [code] : [],
     );
     expect(deepestDepth(root)).toBe(code ? deepest - 1 : deepest);
+  },
+);
+
+it.each([513, 600])(
+  'activating a retained deep list creates no node below depth 512 (input depth %i)',
+  (depth) => {
+    const onError = vi.fn();
+    vi.stubGlobal('reportError', vi.fn());
+    const root = mountEngineForm({
+      jsonSchema: gatedRecursiveList,
+      defaultValue: { on: false, list: nestedLists(depth) },
+      onError,
+    });
+    expect(root.find('/list')).toBeNull();
+    expect(onError.mock.calls.map(([record]) => record.code)).toEqual([
+      FormErrorCode.RecursiveShapeDiverged,
+    ]);
+    onError.mockClear();
+    const switchNode = root.find('/on');
+    if (!switchNode) throw new Error('Expected the list switch');
+
+    expect(() => act(() => switchNode.setValue(true))).not.toThrow();
+
+    expect(onError).not.toHaveBeenCalled();
+    expect(root.diagnostics.status).toBe('stable');
+    expect(deepestDepth(root)).toBe(512);
   },
 );
 

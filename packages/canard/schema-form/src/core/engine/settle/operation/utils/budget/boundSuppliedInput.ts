@@ -5,7 +5,7 @@ import { getItemEntries } from '../../../../blueprint';
 import type { BlueprintNode } from '../../../../blueprint';
 import type { FieldPath } from '../../../types/address';
 import type { ModelValue } from '../../../types/modelData';
-import { SUPPLIED_RECURSIVE_DEPTH } from '../../../utils/loadProtection/suppliedRecursiveDepth';
+import { isSuppliedDepthAdmitted } from '../../../utils/loadProtection/suppliedRecursiveDepth';
 import { isPlainValueObject } from '../../../utils/readings/isPlainValueObject';
 
 /** Caller data after suppressing input that would expand a declared recursive shape too far. */
@@ -28,7 +28,7 @@ export function boundSuppliedInput(
   value: ModelValue,
   path: FieldPath = [],
 ): BoundedInput {
-  if (path.length > SUPPLIED_RECURSIVE_DEPTH)
+  if (!isSuppliedDepthAdmitted(path.length))
     return { value: undefined, refusedPath: path };
   if (
     !template.materializeChildren &&

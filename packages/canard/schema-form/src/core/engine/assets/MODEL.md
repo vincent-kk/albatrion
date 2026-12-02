@@ -489,7 +489,7 @@ What an implementation must guarantee for each proof to apply:
 - A handler can return its `schemaPath` or another schema metadata value. Moving its otherwise unopposed declaration to another `allOf` position then changes the field's value; the order guarantee of T9 does not cover such a handler.
 - Ready defaults differ by order only inside a group of mutually reachable places or when a non-default rule observes the intermediate solved state between incomparable defaults (`defaultReadiness.test.ts`).
 - A rule instance that inherits a count of 64 fails at its first firing.
-- Supplied input is followed through a recursive template to a parent depth of 512; deeper input ends the operation with `RECURSIVE_SHAPE_DIVERGED`. This bounds the depth of recursive data and is separate from the budget, which counts repetition (`engine-readings/recursiveLoadDepth.test.ts`).
+- Recursive templates admit fields through depth 512 for every source, including stored data that is later activated. The load or write that supplies deeper data reports `RECURSIVE_SHAPE_DIVERGED` and retains only data admitted by the bound. Activating the retained prefix creates fields through the same depth without a new report. This bound is separate from the budget, which counts repetition (`engine-readings/recursiveLoadDepth.test.ts`).
 - The read relation is extracted from expression paths; a computed read such as `(../sub)[(../k)]` reads the whole container. A read the expression does not show (a path built inside a function call, an outside variable) is outside every guarantee above and is not rejected.
 
 <!-- MODEL:change-permissions -->

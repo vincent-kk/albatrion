@@ -6,6 +6,7 @@ import type { BlueprintChildEntry, BlueprintNode } from '../../../../blueprint';
 import type { FieldPath } from '../../../types/address';
 import type { ModelValue } from '../../../types/modelData';
 import { isLoadScope } from '../../../utils/loadProtection/isLoadScope';
+import { isSuppliedDepthAdmitted } from '../../../utils/loadProtection/suppliedRecursiveDepth';
 import { isMisfitSource } from '../../../utils/readings/isMisfitSource';
 import { isPlainValueObject } from '../../../utils/readings/isPlainValueObject';
 import { readSlotStrategy } from '../../../utils/sources/readSlotStrategy';
@@ -236,8 +237,7 @@ export const projectField = (
     (hasBranch || hasLatentBranch) &&
     template.kind !== 'virtual' &&
     (!isDeferred || canReuseChildren) &&
-    (state.input.suppliedDepthLimit === undefined ||
-      path.length < state.input.suppliedDepthLimit);
+    isSuppliedDepthAdmitted(path.length + 1);
   const { named, items, load }: ReturnType<typeof groupChildProjections> =
     discoverChildren
       ? groupChildProjections(

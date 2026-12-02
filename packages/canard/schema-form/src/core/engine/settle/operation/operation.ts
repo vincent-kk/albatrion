@@ -32,7 +32,6 @@ import type {
 import type { AppliedWrite, WriteStep } from '../types/writeStep';
 import { createProtectionTypeReader } from '../utils/loadProtection/createProtectionTypeReader';
 import { isLoadScope } from '../utils/loadProtection/isLoadScope';
-import { SUPPLIED_RECURSIVE_DEPTH } from '../utils/loadProtection/suppliedRecursiveDepth';
 import { sameModelValue } from '../utils/readings/sameModelValue';
 import { StoreOverlay } from '../utils/sources/StoreOverlay';
 import { sourceSlot } from '../utils/sources/sourceSlot';
@@ -292,7 +291,6 @@ export function operation(
       provenance,
       ...(callerProvenance && { callerProvenance }),
       disableAutomaticWrites: automaticOff,
-      suppliedDepthLimit: recursiveInputRefusal && SUPPLIED_RECURSIVE_DEPTH,
       predicate: state.predicate,
     });
     recordEvaluations(failures, result.evaluations);
