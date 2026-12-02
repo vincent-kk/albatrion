@@ -250,8 +250,8 @@ exports[`splice admission declines and the general path settles > state 1`] = `
 exports[`splice admission declines and the general path settles > terminal array 1`] = `
 {
   "digest": {
-    "length": 4720,
-    "sha256": "6f557446c3d7a322b3a862a9b8133433d450c3dc9e4b4068b799c1ed0a2e8c03",
+    "length": 4432,
+    "sha256": "1b914d2617e08d8c1f9d7c47d1af39f19e1595ba8674540bffaffe2b739422a2",
   },
   "probes": {
     "counts": {
