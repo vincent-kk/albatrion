@@ -1,4 +1,5 @@
 import type { PropertyDeclaration } from '../../../types/node';
+import { copyDeclarationEvidence } from '../../../utils/declarations/copyDeclarationEvidence';
 
 /**
  * Give a virtual binding its own records and memberships while borrowing graph links.
@@ -16,8 +17,7 @@ export const copyBlueprintDeclarations = (
       order: [...declaration.order],
       gates: [...declaration.gates],
     };
-    if (declaration.ownTypes !== undefined)
-      Object.defineProperty(copy, 'ownTypes', { value: declaration.ownTypes });
+    copyDeclarationEvidence(declaration, copy);
     if (process.env.NODE_ENV !== 'production') {
       Object.freeze(copy.order);
       Object.freeze(copy.gates);

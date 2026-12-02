@@ -105,13 +105,16 @@ export const buildNodes = (
         group.declarations,
         bindUnionChildren,
       ),
-      ...(kind === 'union' && { hasUnionLayoutChildren: bindUnionChildren }),
       declarations:
         process.env.NODE_ENV !== 'production'
           ? Object.freeze(ownedDeclarations)
           : ownedDeclarations,
       childEntries: [],
     };
+    if (kind === 'union')
+      Object.defineProperty(node, 'hasUnionLayoutChildren', {
+        value: bindUnionChildren,
+      });
     installDeclarationRows(context, node, bindUnionChildren);
     context.nodes.push(node);
     const effective = mergeSchemaContributions(

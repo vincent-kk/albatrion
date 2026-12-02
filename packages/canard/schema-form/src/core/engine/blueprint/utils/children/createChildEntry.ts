@@ -3,6 +3,7 @@ import type {
   BlueprintNode,
   PropertyDeclaration,
 } from '../../types/node';
+import { copyDeclarationEvidence } from '../declarations/copyDeclarationEvidence';
 
 /**
  * Bind one template to a named or positional edge, keeping its relative gates.
@@ -35,10 +36,7 @@ export const createChildEntry = (
           : declaration.schemaPath,
       gates: [...declaration.gates],
     };
-    if (declaration.ownTypes !== undefined)
-      Object.defineProperty(binding, 'ownTypes', {
-        value: declaration.ownTypes,
-      });
+    copyDeclarationEvidence(declaration, binding);
     if (process.env.NODE_ENV !== 'production') {
       Object.freeze(binding.order);
       Object.freeze(binding.gates);

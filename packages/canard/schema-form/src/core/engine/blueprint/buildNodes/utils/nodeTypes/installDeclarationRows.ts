@@ -47,7 +47,9 @@ export function installDeclarationRows(
           );
     const variant: BlueprintNode = Object.assign(Object.create(node), row, {
       strategy,
-      hasUnionLayoutChildren,
+    });
+    Object.defineProperty(variant, 'hasUnionLayoutChildren', {
+      value: hasUnionLayoutChildren,
     });
     (rows ??= new Map()).set(id, Object.freeze(variant));
   }

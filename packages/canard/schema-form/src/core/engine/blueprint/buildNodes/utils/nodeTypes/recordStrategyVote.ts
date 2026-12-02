@@ -31,6 +31,5 @@ export function recordStrategyVote(
   if (vote !== undefined)
     Object.defineProperty(declaration, 'strategyVote', {
       value: vote,
-      enumerable: true,
     });
 }
