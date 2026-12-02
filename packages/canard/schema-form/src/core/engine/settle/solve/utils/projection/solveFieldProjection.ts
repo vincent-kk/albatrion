@@ -17,7 +17,7 @@ type FieldProjection = ReturnType<typeof prepareFieldProjection>;
 
 /**
  * Solve the selections that reach one address before projecting any of its descendants.
- * @param state - Blueprint schema policy and optional Solve-local strategy memo
+ * @param state - Blueprint schema policy
  * @param projections - At least one bound edge, in authored layout order
  * @returns Merged field reading and all the routes that can contribute child layout
  */
@@ -80,26 +80,9 @@ export function solveFieldProjection(
     merged,
     hasTypeConflict ? firstTyped?.ownTypes : fallback,
   );
-  let admission: FieldAdmission = { isLive: false };
-  if (isLive) {
-    let votesByRow = state.strategyMemo?.get(merged);
-    if (!votesByRow && state.strategyMemo) {
-      votesByRow = new WeakMap();
-      state.strategyMemo.set(merged, votesByRow);
-    }
-    let strategies = votesByRow?.get(template);
-    if (!strategies && votesByRow) {
-      strategies = new Map();
-      votesByRow.set(template, strategies);
-    }
-    const votes = strategies
-      ? schemaFacets.map(({ strategyVote }) => strategyVote).join(',')
-      : '';
-    const strategy =
-      strategies?.get(votes) ?? readSelectedStrategy(template, schemaFacets);
-    strategies?.set(votes, strategy);
-    admission = { isLive: true, strategy };
-  }
+  const admission: FieldAdmission = isLive
+    ? { isLive: true, strategy: readSelectedStrategy(template, schemaFacets) }
+    : { isLive: false };
   return {
     ...chosen,
     template,

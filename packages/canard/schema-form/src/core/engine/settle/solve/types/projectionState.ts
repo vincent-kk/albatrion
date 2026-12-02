@@ -1,10 +1,4 @@
-import type {
-  BlueprintExpression,
-  BlueprintGate,
-  BlueprintNode,
-  mergeEffectiveSchema,
-} from '../../../blueprint';
-import type { NodeStrategy } from '../../../types/strategy';
+import type { BlueprintExpression, BlueprintGate } from '../../../blueprint';
 import type { SolveInput } from '../../types/solve';
 import type { BoundGate } from './boundGate';
 import type { DerivedResult } from './derivedResult';
@@ -17,11 +11,6 @@ export interface ProjectionState {
   readonly input: SolveInput;
   /** Active expressions indexed by their authored locations. */
   readonly expressions: ReadonlyMap<string, BlueprintExpression>;
-  /** Strategies cached by merged facets, deciding type row and declaration votes. */
-  readonly strategyMemo?: WeakMap<
-    ReturnType<typeof mergeEffectiveSchema>,
-    WeakMap<BlueprintNode, Map<string, NodeStrategy>>
-  >;
   /** Include latent equation bindings under a terminal that can open in this Solve. */
   readonly isCollectingEquations?: true;
   /** Decided conditions, with missing or undefined decisions suppressing both branches. */

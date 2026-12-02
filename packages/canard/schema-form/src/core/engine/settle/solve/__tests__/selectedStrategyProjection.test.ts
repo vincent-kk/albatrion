@@ -39,7 +39,7 @@ it.each([false, true])(
   },
 );
 
-it('opens an initially opaque row with the same readings with and without a vote memo', () => {
+it('opens an initially opaque row in both dependency-compatible orders', () => {
   const schema = {
     type: 'object',
     properties: {
@@ -67,12 +67,11 @@ it('opens an initially opaque row with the same readings with and without a vote
       expression,
     ]),
   );
-  const read = (memoize: boolean) =>
+  const read = (reverseIndependent: boolean) =>
     settleLayout(
       {
         input,
         expressions,
-        ...(memoize && { strategyMemo: new WeakMap() }),
         arrayPositions: new Map(),
         recursivePositions: new Map(),
         decisions: new Map(),
@@ -80,13 +79,13 @@ it('opens an initially opaque row with the same readings with and without a vote
         tupleEvaluations: new Map(),
       },
       new Map(),
-      false,
+      reverseIndependent,
     );
-  const uncached = read(false);
-  expect(uncached.root.output).toEqual({ open: true, p: { x: 2 } });
-  const memoized = read(true);
-  expect(memoized).toEqual(uncached);
-  expect(memoized.root.effective.schema).toBe(uncached.root.effective.schema);
+  const forward = read(false);
+  expect(forward.root.output).toEqual({ open: true, p: { x: 2 } });
+  const reverse = read(true);
+  expect(reverse).toEqual(forward);
+  expect(reverse.root.effective.schema).toBe(forward.root.effective.schema);
   expect(check).toHaveBeenCalledTimes(2);
 });
 
