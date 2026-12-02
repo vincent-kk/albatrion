@@ -60,7 +60,9 @@ a pending child commit) and are included in the same baseline/compare run.
 From this package, run the scale table with the unit project. Set
 `SCHEMA_FORM_SCALE_TABLE` to export JSON. The PR profile runs sizes 64 and 256,
 and the full profile adds 1,024 and 4,096. A null growth exponent means one of
-the adjacent counts was zero. Each completed cell is measured twice.
+the adjacent counts was zero. Each completed cell is measured twice. The JSON
+records each scenario's growing and fixed dimensions and the limits of each
+work counter.
 
 ```bash
 export SCHEMA_FORM_SCALE_TABLE="$PWD/bench/.results/scale-table.json"
@@ -71,7 +73,8 @@ yarn test --run --project unit --testTimeout 120000 src/core/engine/__tests__/sc
 Use two or more built ESM bundles with the alternating harness. Pass each name
 and path with `--arm`. Use `--scenario name=size` to select workloads and set
 their sizes individually. By default all ten shared workloads run at size
-1,024 with 15 rounds and at least 50 ms of timed operations per arm slot.
+256 with 15 recorded rounds and at least 200 ms of timed operations per arm
+slot. One complete round warms the arms before recording starts.
 
 ```bash
 # Frozen bundles in a shared session
@@ -88,11 +91,16 @@ The harness cycles scenarios inside each round and times the arm order forwards
 then backwards. Each slot uses the same number of fresh forms. Slot times are
 summed by arm before division, so baseline / candidate above 1 means the
 candidate was faster. Compare the median and interquartile range with a
-same-bundle check under similar load. The check's spread around 1 is the
-session's noise floor. JSON records bundle hashes, size, rounds and timing
+same-bundle check under similar load. The two check arms import separate
+copies so that bundle-local compiled state stays independent. The check's
+spread around 1 is the session's noise floor. JSON records bundle hashes, size, rounds and timing
 guides. A missing capability is reported per arm as `not runnable`.
 
-Use `--expose-gc` to force collection between timed slots and to enable memory
-mode. Memory mode holds one fresh root through collection, subtracts the small
+Start Node with `--expose-gc`. Collection runs after untimed setup and before
+each timed execution. When a runnable arm requires deferred settlement, every
+arm times its operation plus the same event-loop turn and drains setup
+outside the timer. Synchronous comparisons time the operation alone.
+
+Memory mode holds one fresh root through collection, subtracts the small
 form's retained heap from the large form's and divides by the difference in
-field counts. It reports the median and quartiles over three repetitions.
+field counts. It reports the median and quartiles over at least seven repeats.

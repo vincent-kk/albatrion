@@ -9,6 +9,9 @@ import { parseCommand } from './utils/parseCommand';
 import { runComparison } from './utils/runComparison';
 
 const command = parseCommand(process.argv.slice(2));
+const collect = globalThis.gc;
+if (!collect)
+  throw new Error('Start Node with --expose-gc to enable forced collection');
 const arms = [];
 for (const input of command.inputs) arms.push(await loadArm(input));
 const bundleMetadata = arms.map(({ name, path, sha256 }) => ({
@@ -16,13 +19,8 @@ const bundleMetadata = arms.map(({ name, path, sha256 }) => ({
   path,
   sha256,
 }));
-const collect = globalThis.gc;
 let report: object;
 if (command.mode === 'memory') {
-  if (!collect)
-    throw new Error(
-      'Start Node with --expose-gc for retained heap measurement',
-    );
   const { small, large, repeats } = command;
   const memory = [];
   for (const arm of arms)
@@ -72,7 +70,8 @@ if (command.mode === 'memory') {
     arms: bundleMetadata,
     rounds,
     minMs,
-    forcedGc: Boolean(collect),
+    warmupRounds: 1,
+    forcedGc: true,
     guideCalibrationMs,
     comparisons,
   };

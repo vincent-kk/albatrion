@@ -8,7 +8,7 @@ import type { Arm } from './types';
  * @param arms - Two or more runnable arms in CLI order
  * @param minMs - Minimum total timed work in each accepted arm slot
  * @param initialOperations - Operations per slot estimated from warm-ups or the previous round
- * @param collect - Optional forced collection between slots
+ * @param collect - Forced collection before every timed execution
  * @returns Per-arm sums and the accepted common operation count per slot
  */
 export async function measureRound(
@@ -16,9 +16,10 @@ export async function measureRound(
   arms: readonly Arm[],
   minMs: number,
   initialOperations: number,
-  collect?: () => void,
+  collect: () => void,
 ) {
   const order = [...arms, ...[...arms].reverse()];
+  const settle = arms.find(({ engine }) => engine.settle)?.engine.settle;
   let operations = initialOperations;
   for (;;) {
     const durations = new Map<string, number>();
@@ -29,6 +30,7 @@ export async function measureRound(
         engine,
         operations,
         collect,
+        settle,
       );
       shortestMs = Math.min(shortestMs, durationMs);
       durations.set(name, (durations.get(name) ?? 0) + durationMs);

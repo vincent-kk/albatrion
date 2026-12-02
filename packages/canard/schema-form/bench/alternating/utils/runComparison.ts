@@ -64,7 +64,7 @@ function summarizeComparison({
  * @param selection - Scenario-size pairs in command order
  * @param rounds - Positive number of accepted observations per runnable pair
  * @param minMs - Minimum timed duration per arm slot
- * @param collect - Optional forced collection between slots
+ * @param collect - Forced collection before every timed execution
  * @returns Scenario tables and per-arm capability failures
  */
 export async function runComparison(
@@ -72,12 +72,12 @@ export async function runComparison(
   selection: readonly Selection[],
   rounds: number,
   minMs: number,
-  collect?: () => void,
+  collect: () => void,
 ) {
   const comparisons: Comparison[] = [];
   for (const row of selection)
-    comparisons.push(await prepareComparison(row, arms, minMs));
-  for (let round = 0; round < rounds; round++)
+    comparisons.push(await prepareComparison(row, arms, minMs, collect));
+  for (let round = -1; round < rounds; round++)
     for (const entry of comparisons) {
       if (entry.runnable.length < 2) continue;
       const sample = await measureRound(
@@ -87,7 +87,7 @@ export async function runComparison(
         entry.operations,
         collect,
       );
-      entry.samples.push(sample);
+      if (round >= 0) entry.samples.push(sample);
       entry.operations = sample.operations;
     }
   return comparisons.map(summarizeComparison);

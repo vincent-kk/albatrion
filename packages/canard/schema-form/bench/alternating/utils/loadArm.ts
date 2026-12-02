@@ -1,5 +1,7 @@
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { type CurrentBundle, adaptCurrentBundle } from './adaptCurrentBundle';
 import { type LegacyBundle, adaptLegacyBundle } from './adaptLegacyBundle';
@@ -25,17 +27,22 @@ export const __measurementBindings = {
 export async function loadArm(input: ArmInput): Promise<Arm> {
   const bytes = readFileSync(input.path);
   const sha256 = createHash('sha256').update(bytes).digest('hex');
-  const directory = new URL(
-    '../../.results/alternating-bundles/',
-    import.meta.url,
+  const directory = fileURLToPath(
+    new URL('../../.results/alternating-bundles/', import.meta.url),
   );
-  const bundle = new URL(`${sha256}.mjs`, directory);
-  const temporary = new URL(`${sha256}-${process.pid}.tmp`, directory);
+  const armName = encodeURIComponent(input.name).slice(0, 64);
+  // The digest also distinguishes names on case-insensitive file systems.
+  const armDigest = createHash('sha256')
+    .update(input.name)
+    .digest('hex')
+    .slice(0, 12);
+  const bundle = join(directory, `${sha256}-${armName}-${armDigest}.mjs`);
+  const temporary = `${bundle}-${process.pid}.tmp`;
   mkdirSync(directory, { recursive: true });
   writeFileSync(temporary, Buffer.concat([bytes, Buffer.from(`\n${probe}\n`)]));
   renameSync(temporary, bundle);
   const { __measurementBindings: bindings, ValidationMode } = (await import(
-    bundle.href
+    pathToFileURL(bundle).href
   )) as {
     __measurementBindings: Partial<CurrentBundle & LegacyBundle>;
     ValidationMode: { None: number };

@@ -34,13 +34,13 @@ export function parseCommand(args: string[]) {
       arm: { type: 'string', multiple: true, default: [] },
       bundle: { type: 'string', default: 'dist/index.mjs' },
       scenario: { type: 'string', multiple: true, default: [] },
-      size: { type: 'string', default: '1024' },
+      size: { type: 'string', default: '256' },
       rounds: { type: 'string', default: '15' },
-      'min-ms': { type: 'string', default: '50' },
+      'min-ms': { type: 'string', default: '200' },
       output: { type: 'string', default: 'bench/.results/alternating.json' },
       small: { type: 'string', default: '256' },
       large: { type: 'string', default: '1024' },
-      repeats: { type: 'string', default: '3' },
+      repeats: { type: 'string', default: '7' },
     },
   });
   const [mode = 'run'] = positionals;
@@ -73,13 +73,16 @@ export function parseCommand(args: string[]) {
     const small = readPositiveInteger(values.small, '--small');
     const large = readPositiveInteger(values.large, '--large');
     if (small >= large) throw new Error('--large must exceed --small');
+    const repeats = readPositiveInteger(values.repeats, '--repeats');
+    if (repeats < 7)
+      throw new Error('Memory mode requires at least seven repeats');
     return {
       mode,
       inputs,
       output,
       small,
       large,
-      repeats: readPositiveInteger(values.repeats, '--repeats'),
+      repeats,
     } as const;
   }
 

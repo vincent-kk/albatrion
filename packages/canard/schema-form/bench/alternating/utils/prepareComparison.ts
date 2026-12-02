@@ -10,28 +10,32 @@ import type { Arm, Selection } from './types';
  * @param selection - Shared scenario and positive input size
  * @param arms - Frozen engine adapters in command order
  * @param minMs - Desired elapsed duration of a measured slot
+ * @param collect - Forced collection before the timing estimate
  * @returns Runnable arms, capability failures and the initial common sample size
  */
 export async function prepareComparison(
   selection: Selection,
   arms: readonly Arm[],
   minMs: number,
+  collect: () => void,
 ) {
   const workload = scenarios[selection.scenario](selection.size);
   const runnable: Arm[] = [];
   const unavailable: { arm: string; status: 'not runnable'; reason: string }[] =
     [];
   let fastestMs = Infinity;
+  const settle = arms.find(({ engine }) => engine.settle)?.engine.settle;
   for (const arm of arms) {
     try {
       const { expectedDeliveries = 0 } = workload;
       let deliveries = 0;
       const run = prepareScenario(workload, arm.engine, () => deliveries++);
-      if (arm.engine.settle) await arm.engine.settle();
+      if (settle) await settle();
       deliveries = 0;
+      collect();
       const start = performance.now();
       run();
-      if (arm.engine.settle) await arm.engine.settle();
+      if (settle) await settle();
       const elapsedMs = performance.now() - start;
       if (deliveries < expectedDeliveries)
         throw new Error(
