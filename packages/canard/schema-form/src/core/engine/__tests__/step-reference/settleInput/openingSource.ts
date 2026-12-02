@@ -1,5 +1,5 @@
 import { createSlot } from '../createSlot';
-import type { Field, Reading, Value } from '../types';
+import type { Field, Reading, Slot, Value } from '../types';
 import { writeSource } from '../writeSource';
 
 /** The terminal input distributed once to an operation-local branch. */
@@ -19,12 +19,14 @@ export interface OpeningSource {
  * @param field - Opaque host whose candidate has the same node type.
  * @param reading - Working branch reading used to choose the storage layout.
  * @param allocate - Allocates the appearing child slots.
+ * @param openingSources - Exact portions given to the entering child slots
  * @returns The original opaque source used for protection and rollback.
  */
 export function openingSource(
   field: Field,
   reading: Reading,
   allocate: () => number,
+  openingSources: WeakMap<Slot, Value>,
 ): OpeningSource {
   const { path, slot, template } = field;
   const source = slot.raw;
@@ -34,7 +36,12 @@ export function openingSource(
     slot,
     template,
     { path: '', value: source },
-    { before: new Map([['', reading]]), allocate, lineage: slot.lineage },
+    {
+      before: new Map([['', reading]]),
+      allocate,
+      lineage: slot.lineage,
+      openingSources,
+    },
   );
   return { path, instance: slot.instance, source, terminalSource: source };
 }

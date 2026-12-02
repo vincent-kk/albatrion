@@ -33,6 +33,8 @@ export interface WriteContext {
   replacesOpaqueMembership?: true;
   /** Departure handles established descendants with their own settings. */
   preserveChildSources?: true;
+  /** Whole portions distributed by an opening, available to its entering terminals. */
+  openingSources?: WeakMap<Slot, Value>;
   /** Supplied portions available to a candidate admitted by the next Solve. */
   supplied?: WeakMap<Slot, 'whole' | 'descendant'>;
 }
@@ -138,6 +140,7 @@ function replace(
   )
     return;
   context.supplied?.set(slot, 'whole');
+  context.openingSources?.set(slot, value);
   if (template.isTerminal || slot.isOpaque) {
     if (context.isMerge && isRecord(value)) {
       const types = context.before.get(path)?.types;

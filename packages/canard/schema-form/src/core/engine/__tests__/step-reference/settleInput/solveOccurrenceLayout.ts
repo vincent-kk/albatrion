@@ -43,11 +43,16 @@ export function solveOccurrenceLayout(
     loopBudget: new Map(),
     tupleEvaluations: new Map(),
   };
+  const openingSources = openings && new WeakMap<Slot, Value>();
+  const solveContext =
+    openingSources && context.closing
+      ? { ...context, closing: { ...context.closing, openingSources } }
+      : context;
   for (;;) {
     const result = solveLayout(
       template,
       root,
-      context,
+      solveContext,
       allocate,
       lineage,
       counts,
@@ -107,12 +112,15 @@ export function solveOccurrenceLayout(
     }
     if (replaced.size > 0) continue;
     let hasOpened = false;
-    if (openings)
+    if (openings && openingSources)
       for (const field of fields) {
         const { slot } = field;
         const reading = result.projection.bySlot.get(slot.id);
         if (!slot.isOpaque || reading?.strategy !== 'branch') continue;
-        openings.set(slot.id, openingSource(field, reading, allocate));
+        openings.set(
+          slot.id,
+          openingSource(field, reading, allocate, openingSources),
+        );
         hasOpened = true;
       }
     if (hasOpened) continue;

@@ -94,6 +94,8 @@ export interface ClosingInputs {
   supplied: WeakMap<Slot, 'whole' | 'descendant'>;
   /** The write layer's exact payloads before split storage interpretation. */
   replacements?: WeakMap<Slot, Value>;
+  /** Whole portions distributed in this Solve, before splitting into child slots. */
+  openingSources?: WeakMap<Slot, Value>;
   /** Terminal payloads chosen by the preceding successful Solve, if any. */
   previous?: ReadonlyMap<number, Value>;
   /** Terminal sources whose working branch has been distributed. */
@@ -367,6 +369,8 @@ export function project(
       !field.template.isTerminal &&
       !field.slot.isOpaque &&
       (canBranch || field.slot.lastStrategy === 'branch');
+    const hasEntrySource =
+      stagesTerminal && closing?.openingSources?.has(field.slot);
     const hasWholeWrite =
       stagesTerminal &&
       (closing?.replacements?.has(field.slot) ??
@@ -375,6 +379,7 @@ export function project(
       stagesTerminal && !hasWholeWrite && closing?.previous?.has(id);
     const isClosing =
       stagesTerminal &&
+      !hasEntrySource &&
       !hasWholeWrite &&
       !reusesPayload &&
       field.slot.nodeType === nodeType &&
@@ -390,11 +395,13 @@ export function project(
         ? closing.replacements
           ? closing.replacements.get(field.slot)
           : readSuppliedSource(field.slot, closing.supplied)
-        : reusesPayload
-          ? closing?.previous?.get(id)
-          : opening && (isTerminal || !isLive)
-            ? opening.terminalSource
-            : keptSource(field.slot, isTerminal && !isClosing, kind);
+        : hasEntrySource
+          ? closing?.openingSources?.get(field.slot)
+          : reusesPayload
+            ? closing?.previous?.get(id)
+            : opening && (isTerminal || !isLive)
+              ? opening.terminalSource
+              : keptSource(field.slot, isTerminal && !isClosing, kind);
     const base = inherited ? inherited.value : held;
     projection.base.set(id, base);
     const derived = isLive ? projection.computed.get(id) : undefined;
