@@ -14,6 +14,7 @@ import { unknownKind } from './unknownKind';
  * @param source - Declaration whose constrained kind is being inferred.
  * @param resolve - Local reference resolver for nested alternatives.
  * @param discriminated - Alternatives excluded by discriminator gates.
+ * @param unusableLiteral - First authored location of an unusable literal pool.
  * @param visiting - Fixed declarations on the current inference path.
  * @returns Inferred kinds, no evidence, or an empty result for a cut recursive route.
  * @throws JSONSchemaError for a branch or literal that cannot establish its kind.
@@ -22,6 +23,7 @@ export function inferKindEvidence(
   source: ReferenceTarget,
   resolve: ReturnType<typeof localReferences>,
   discriminated: ReadonlySet<string>,
+  unusableLiteral: { schemaPath?: string },
   visiting: readonly string[] = [],
 ): readonly Kind[] | undefined {
   if (visiting.includes(source.schemaPath)) return [];
@@ -57,6 +59,7 @@ export function inferKindEvidence(
           { schema, schemaPath: path },
           resolve,
           discriminated,
+          unusableLiteral,
           stack,
         );
         if (options === undefined) unknownKind(path);
@@ -93,14 +96,17 @@ export function inferKindEvidence(
     }
     if (hasOwnProperty(schema, 'enum')) {
       hasLiteral = true;
-      if (!Array.isArray(schema.enum)) unknownKind(schemaPath);
+      if (!Array.isArray(schema.enum)) {
+        unusableLiteral.schemaPath ??= schemaPath;
+        return undefined;
+      }
       literals.push(...schema.enum);
     }
   }
   if (!hasLiteral) return undefined;
-  return (
-    readDeclarationTypes({ enum: literals }) ?? unknownKind(source.schemaPath)
-  );
+  const kinds = readDeclarationTypes({ enum: literals });
+  if (!kinds) unusableLiteral.schemaPath ??= source.schemaPath;
+  return kinds;
 }
 
 /** Intersect branch evidence with integer as a subset of number. */

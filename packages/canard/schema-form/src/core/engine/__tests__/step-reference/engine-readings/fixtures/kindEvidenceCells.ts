@@ -41,6 +41,8 @@ interface KindEvidenceCell {
   schema: Schema;
   /** Engine location of a static const conflict reserved for A120. */
   constConflictPath?: string;
+  /** A gated parent gives the slot a kind independently of the literal. */
+  hasGatedKind?: true;
 }
 
 /**
@@ -90,10 +92,12 @@ export function kindEvidenceCells(): KindEvidenceCell[] {
             cells.push({
               name: name + '/unusable-first',
               schema: authorSlot(position, [unusableEntry, deciding]),
+              ...(decider === 'parent-gated' && { hasGatedKind: true }),
             });
           cells.push({
             name: name + '/decider-first',
             schema: authorSlot(position, entries),
+            ...(decider === 'parent-gated' && { hasGatedKind: true }),
             ...(isConstConflict && placement === 'parent-fixed'
               ? { constConflictPath: parentConflictPath(position) }
               : {}),

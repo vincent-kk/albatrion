@@ -38,16 +38,20 @@ export function assertKindEvidence(
         .map(({ schemaPath }) => schemaPath),
     ),
   );
-  if (
-    firstFixed &&
-    inferKindEvidence(firstFixed, resolve, discriminated)?.length
-  )
-    return;
+  const unusableLiteral: { schemaPath?: string } = {};
+  for (const declaration of fixed) {
+    if (declaration.fragment || declaration.reference) continue;
+    if (
+      inferKindEvidence(declaration, resolve, discriminated, unusableLiteral)
+        ?.length
+    )
+      return;
+  }
   let hasKind = false;
   for (const input of inputs) {
     if (input.controlGroup) continue;
-    if (inferKindEvidence(input, resolve, discriminated)?.length)
+    if (inferKindEvidence(input, resolve, discriminated, unusableLiteral)?.length)
       hasKind = true;
   }
-  if (!hasKind) unknownKind(source.schemaPath);
+  if (!hasKind) unknownKind(unusableLiteral.schemaPath ?? source.schemaPath);
 }

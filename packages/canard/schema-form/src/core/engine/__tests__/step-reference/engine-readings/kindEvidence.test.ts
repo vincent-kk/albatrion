@@ -64,7 +64,7 @@ it('compares each slot with an unusable literal beside its deciding evidence', (
   expect(new Set(slotCells.map(({ name }) => name)).size).toBe(
     slotCells.length,
   );
-  for (const { name, schema, constConflictPath } of slotCells) {
+  for (const { name, schema, constConflictPath, hasGatedKind } of slotCells) {
     if (constConflictPath !== undefined) continue;
     const engine = readConstruction(() => blueprint(schema));
     expect
@@ -72,7 +72,7 @@ it('compares each slot with an unusable literal beside its deciding evidence', (
         readConstruction(() => compileSchema(schema)),
         name,
       )
-      .toStrictEqual(engine);
+      .toStrictEqual(hasGatedKind ? { status: 'constructs' } : engine);
   }
 });
 
