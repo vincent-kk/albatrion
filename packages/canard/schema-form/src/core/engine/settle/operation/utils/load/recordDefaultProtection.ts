@@ -44,6 +44,7 @@ export const recordDefaultProtection = (
       {
         accepts: (path: FieldPath, value: ModelValue) =>
           acceptsInitialValue(readTypes, path, value),
+        readStrategy: readTypes.readStrategy,
       },
     ),
   );

@@ -79,6 +79,9 @@ export function applyStepWrite(
     );
   }
   const previous = readWorking(path);
+  const terminal =
+    source.instance !== undefined &&
+    step.baseline.fields.get(source.instance)?.strategy === 'terminal';
   const coversLoad = step.load?.scopes.some((scope) =>
     isWithinPath(path, scope),
   );
@@ -125,7 +128,11 @@ export function applyStepWrite(
   }
   const working =
     write.mode === 'merge'
-      ? mergeObjectValue(previous, proposed, target.layouts)
+      ? mergeObjectValue(
+          terminal ? readWorkingValue(step, path, source) : previous,
+          proposed,
+          target.layouts,
+        )
       : proposed;
   if (step.addressedWrites)
     recordAddressedWrite(step.addressedWrites, path, proposed, write.mode);
@@ -136,6 +143,8 @@ export function applyStepWrite(
   )
     return true;
   const writtenPaths: string[] = [];
+  const mode = terminal ? 'replace' : write.mode;
+  const suppliedValue = terminal ? working : proposed;
   /** Register the canonical pointer only when the installer writes its source. */
   const recordSourceWrite = (address: FieldPath): void => {
     writtenPaths.push(joinPointer(address.map(String)));
@@ -145,7 +154,7 @@ export function applyStepWrite(
     {
       sources: step.sources,
       baseline: step.baseline,
-      mode: write.mode,
+      mode,
       resetsScope: forceLoad,
       recordSourceWrite,
       wasSuppliedInStep: ({ path }) =>
@@ -158,16 +167,17 @@ export function applyStepWrite(
     },
     template,
     source,
-    proposed,
+    suppliedValue,
     chain.at(-2)?.template,
     target.layouts,
   );
   step.applied.push({
     write,
+    ...(mode !== write.mode && { installedMode: mode }),
     path,
     value: working,
-    suppliedValue: proposed,
-    suppliedPaths: collectSuppliedPaths(path, proposed),
+    suppliedValue,
+    suppliedPaths: collectSuppliedPaths(path, suppliedValue),
     writtenPaths,
     recursiveInputRefusal: bounded?.refusedPath,
     invalidatesDescendants:

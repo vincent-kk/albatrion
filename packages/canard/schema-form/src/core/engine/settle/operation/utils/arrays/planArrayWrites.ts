@@ -87,10 +87,13 @@ export function planArrayWrites(
       ? binding.template
       : state.blueprint.nodes[field.arrayTemplate];
   const previous = read(source.path);
+  const strategy = field?.strategy ?? template.strategy;
+  if (field?.strategy === 'terminal' && !field.canEditArray)
+    return { writes: [] };
   const own = isArray(source.value) ? source.value : previous;
   const length = source.array?.length ?? (isArray(own) ? own.length : 0);
   const operation = copyArrayPayload(request, template, length);
-  if (operation.kind !== 'update' && template.strategy === 'branch')
+  if (operation.kind !== 'update' && strategy === 'branch')
     return applyListEdit(
       state,
       sources,
@@ -111,7 +114,7 @@ export function planArrayWrites(
     const updatedPosition = { layouts, host: source, index: operation.index };
     if (!isModelValue(operation.value)) return { writes: [], updatedPosition };
     const path = [...source.path, operation.index];
-    if (template.strategy === 'branch') {
+    if (strategy === 'branch') {
       if (readStorageEntries(layouts, operation.index).length > 0)
         return {
           writes: [callerWrite({ path }, operation.value, option)],

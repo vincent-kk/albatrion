@@ -13,7 +13,6 @@ export function readStorageEntries(
 ): readonly BlueprintChildEntry[] {
   const entries = new Map<number, BlueprintChildEntry>();
   for (const template of templates) {
-    if (template.strategy !== 'branch') continue;
     template.materializeChildren?.();
     if (typeof token === 'number') {
       for (const entry of getItemEntries(template, token))

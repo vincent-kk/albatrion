@@ -32,6 +32,16 @@ export function alignWrittenArrayOrigins(
   for (const [slot, source] of edits) {
     if (source === undefined) continue;
     const previous = before.get(slot);
+    const selected =
+      source.instance === undefined
+        ? undefined
+        : readings.fields.get(source.instance);
+    if (
+      selected?.strategy === 'terminal' ||
+      (previous?.lastStrategy === 'terminal' &&
+        previous.nodeType === source.nodeType)
+    )
+      continue;
     const length = source.array?.length;
     const previousLength = previous?.array?.length;
     if (length === undefined && previousLength === undefined) continue;

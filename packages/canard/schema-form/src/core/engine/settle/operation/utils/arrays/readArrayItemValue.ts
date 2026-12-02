@@ -26,6 +26,12 @@ export function readArrayItemValue(
   index: number,
 ): ModelValue {
   const { sources, baseline } = state;
+  const field =
+    host.instance === undefined
+      ? undefined
+      : baseline.fields.get(host.instance);
+  if (field?.strategy === 'terminal')
+    return isArray(host.value) ? host.value[index] : undefined;
   const item = readPositionBinding(sources, layouts, host, index);
   if (item) {
     const child = item.source;

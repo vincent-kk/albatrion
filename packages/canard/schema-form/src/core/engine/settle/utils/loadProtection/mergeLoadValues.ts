@@ -13,6 +13,10 @@ interface LoadMergePolicy {
   readonly accepts?: (path: FieldPath, value: ModelValue) => boolean;
   /** Accepted owner of data-declared places, including only initial entries. */
   readonly extent?: (path: FieldPath) => ModelValue;
+  /** Working strategy when the form selects strategy from declarations. */
+  readonly readStrategy?: (
+    path: FieldPath,
+  ) => BlueprintNode['strategy'] | undefined;
   /** Keep only the entries the proposal itself supplies. */
   readonly onlySupplied?: boolean;
 }
@@ -40,7 +44,8 @@ export function mergeLoadValues(
       accepts?.(path, held) === false)
   )
     return proposed;
-  if (template?.strategy === 'terminal') return onlySupplied ? undefined : held;
+  if ((policy.readStrategy?.(path) ?? template?.strategy) === 'terminal')
+    return onlySupplied ? undefined : held;
   const owner = extent?.(path);
   if (isArray(held) && isArray(proposed)) {
     const limit = isArray(owner)

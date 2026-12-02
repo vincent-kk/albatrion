@@ -19,7 +19,9 @@ export const growArrayLayout = (
   let changed = false;
   const pending = [root];
   for (const field of pending) {
-    pending.push(...field.children);
+    pending.push(
+      ...(field.isClosing ? (field.equationChildren ?? []) : field.children),
+    );
     const { array, source } = field;
     if (!array?.hasRepeatedItems || array.requestedLength <= array.boundLength)
       continue;

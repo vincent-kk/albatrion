@@ -1,11 +1,14 @@
 import { isArray } from '@winglet/common-utils/filter';
 
-import { appendSegment } from '@/schema-form/helpers/jsonPointer';
-
 import type { InstanceId, RuleInstance } from '../../../types/address';
 import type { DeclarationEvaluation } from '../../../types/settlementFailure';
 import type { SolveInput, SolveResult } from '../../../types/solve';
 import type { FieldReading, SolvedView } from '../../../types/solvedState';
+import type {
+  LoadProtection,
+  StrategyOpening,
+} from '../../../types/sourceState';
+import { createProtectionTypeReader } from '../../../utils/loadProtection/createProtectionTypeReader';
 import { isWithinPath } from '../../../utils/readings/isWithinPath';
 import { readOutput } from '../../../utils/readings/readOutput';
 import type { EquationResult } from '../../types/equationResult';
@@ -53,7 +56,15 @@ export const collectSolvedView = (
   const { load } = input;
   const { root, demands } = solution;
   const fields = new Map<InstanceId, FieldReading>();
-  const loadTypes = load && new Map<string, FieldReading['types']>();
+  let loadTypes = load && new Map<string, FieldReading['types']>();
+  let loadStrategies:
+    | Map<string, NonNullable<FieldReading['strategy']>>
+    | undefined;
+  let strategyOpenings: StrategyOpening[] | undefined;
+  let activeOpeningLoads: Set<LoadProtection> | undefined;
+  let terminalSources:
+    | Map<string, NonNullable<FieldReading['terminalSource']>>
+    | undefined;
   const expressions = new Map(
     input.blueprint.expressions.map((expression) => [
       expression.schemaPath,
@@ -84,12 +95,22 @@ export const collectSolvedView = (
     if (!current) break;
     const { field, parent } = current;
     const { source } = field;
+    if (field.opening) loadTypes ??= new Map();
+    if (field.isLive && field.openingLoad) {
+      (activeOpeningLoads ??= new Set()).add(field.openingLoad);
+      loadTypes ??= new Map();
+    }
+    if (field.isLive && field.terminalSource)
+      (terminalSources ??= new Map()).set(source.slot, field.terminalSource);
     if (
       loadTypes &&
       field.template.kind !== 'virtual' &&
       (field.isLive || !loadTypes.has(field.pointer))
-    )
+    ) {
       loadTypes.set(field.pointer, field.types);
+      if (field.strategy)
+        (loadStrategies ??= new Map()).set(field.pointer, field.strategy);
+    }
     const existing = source.instance ?? instancesBySlot.get(source.slot);
     if (
       existing === undefined &&
@@ -155,6 +176,11 @@ export const collectSolvedView = (
         template: field.template.id,
       }),
     } satisfies typeof source;
+    if (field.opening)
+      (strategyOpenings ??= []).push({
+        ...field.opening,
+        source: selectedSource,
+      });
     if (field.transition)
       lineageAdvances.push({
         kind: 'transition',
@@ -208,6 +234,7 @@ export const collectSolvedView = (
         selectedTemplate: field.template,
       }),
       ...(field.strategy && { strategy: field.strategy }),
+      ...(field.terminalSource && { terminalSource: field.terminalSource }),
       entry: field.entry,
       effectiveSchema: field.effective,
       parent: parent?.instance,
@@ -216,7 +243,7 @@ export const collectSolvedView = (
       ...(field.isLive && field.isMisfit && { isMisfit: true }),
       ...(field.hasTypeConflict && { hasTypeConflict: true }),
       ...(typeConflictSchemaPath !== undefined && { typeConflictSchemaPath }),
-      ...(field.array && { isArrayBranch: true }),
+      ...(field.array && field.hasChildLayout && { isArrayBranch: true }),
       ...(field.hasChildLayout && { hasChildLayout: true }),
       ...(field.canEditArray && { canEditArray: true }),
       ...(field.arrayTemplate !== undefined && {
@@ -281,13 +308,31 @@ export const collectSolvedView = (
         canAllocate,
       });
   }
+  const loadProtection = activeOpeningLoads
+    ? {
+        scopes: [...activeOpeningLoads]
+          .flatMap(({ scopes }) => scopes)
+          .concat(load?.scopes ?? []),
+        defaults: [...activeOpeningLoads]
+          .flatMap(({ scopes, defaults }) =>
+            scopes.map((_, index) => defaults?.[index]),
+          )
+          .concat(load?.defaults ?? []),
+        anchors: [...activeOpeningLoads]
+          .flatMap(({ anchors }) => anchors)
+          .concat(load?.anchors ?? []),
+        enclosures: [...activeOpeningLoads].flatMap(
+          ({ enclosures }) => enclosures ?? [],
+        ),
+      }
+    : undefined;
   let defaults: ReturnType<typeof collectDefaultPlaces> | undefined;
   const getDefaults = () =>
     (defaults ??= collectDefaultPlaces(
       root,
       instancesBySlot,
-      (path) => loadTypes?.get(path.reduce<string>(appendSegment, '')),
-      load,
+      createProtectionTypeReader(loadTypes, loadStrategies),
+      loadProtection ?? load,
     ));
   return {
     view: {
@@ -295,6 +340,10 @@ export const collectSolvedView = (
       output: root.output,
       fields,
       ...(loadTypes && { loadTypes }),
+      ...(loadStrategies && { loadStrategies }),
+      ...(strategyOpenings && { strategyOpenings }),
+      ...(terminalSources && { terminalSources }),
+      ...(loadProtection && { loadProtection }),
       get defaultPlaces() {
         return getDefaults().selected;
       },

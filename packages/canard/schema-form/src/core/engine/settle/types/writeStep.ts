@@ -17,6 +17,8 @@ export interface AppliedWrite {
   readonly suppliedValue: ModelValue;
   /** Provenance within this step, including a clear or compound replacement. */
   readonly write: Write;
+  /** Whole installation used for a selected terminal's patch or load fill. */
+  readonly installedMode?: Write['mode'];
   /** Declared and raw places actually supplied by the payload. */
   readonly suppliedPaths: readonly FieldPath[];
   /** Canonical addresses where the write layer installed sources, including recursive children. */

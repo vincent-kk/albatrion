@@ -15,8 +15,10 @@ export function hasOpaqueAncestor(
   for (const field of pending) {
     if (!field.isLive || field.pointer === pointer) continue;
     if (!isAtOrBelow(field.pointer, pointer)) continue;
-    if (field.strategy === 'terminal') return true;
-    pending.push(...field.children);
+    if (field.strategy === 'terminal' && !field.isClosing) return true;
+    pending.push(
+      ...(field.isClosing ? (field.equationChildren ?? []) : field.children),
+    );
   }
   return false;
 }

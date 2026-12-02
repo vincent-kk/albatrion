@@ -4,6 +4,7 @@ import type { FieldSource } from '../../../types/sourceState';
 import type { WriteStep } from '../../../types/writeStep';
 import { hasSource } from '../../../utils/readings/hasSource';
 import { isMisfitSource } from '../../../utils/readings/isMisfitSource';
+import { isWithinPath } from '../../../utils/readings/isWithinPath';
 import { readSourceContainer } from '../../../utils/sources/readSourceContainer';
 
 /**
@@ -20,6 +21,11 @@ export function readWorkingMisfit(
   const field = step.baseline.fields.get(source.instance);
   if (field === undefined) return false;
   if (step.applied.length === 0) return field.isMisfit === true;
+  if (
+    field.terminalSource &&
+    !step.applied.some(({ path }) => isWithinPath(path, source.path))
+  )
+    return field.isMisfit === true;
 
   const raw = readOwnValue(source, field.hasSplitLayout ? field.types : []);
   return isMisfitSource(

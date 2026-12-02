@@ -21,7 +21,14 @@ export const readProtectedValue = (
   path: FieldPath,
   readTypes: ReadProtectionTypes,
 ): ModelValue => {
-  if (!load || !isLoadScope(load, path)) return undefined;
+  if (!load) return undefined;
+  if (!isLoadScope(load, path)) {
+    const value = load.enclosures?.find(
+      (source) =>
+        source.path.length === path.length && isWithinPath(path, source.path),
+    )?.value;
+    return acceptsInitialValue(readTypes, path, value) ? value : undefined;
+  }
   const input = readInitialPortion(load, path, readTypes, 'input');
   if (acceptsInitialValue(readTypes, path, input)) return input;
   const fallback = readInitialPortion(load, path, readTypes, 'default');

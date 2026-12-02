@@ -18,6 +18,7 @@ import type {
   RuleInstance,
 } from './address';
 import type { FormContext, ModelData, ModelValue } from './modelData';
+import type { LoadProtection, StrategyOpening } from './sourceState';
 
 /** Boolean schema or acyclic authored keywords with immutable values. */
 type ModelSchema = boolean | Readonly<Record<string, ModelData>>;
@@ -99,6 +100,8 @@ export interface FieldReading {
   readonly selectedTemplate?: BlueprintNode;
   /** Selected behavior strategy in the internal strategy mode. */
   readonly strategy?: BlueprintNode['strategy'];
+  /** Exact opaque payload to install if this terminal representation commits. */
+  readonly terminalSource?: { readonly value: ModelValue };
   /** Solved child binding used to construct a record, absent at the root. */
   readonly entry?: BlueprintChildEntry;
   /** Renderer metadata computed from this solution's complete field selection. */
@@ -261,8 +264,22 @@ export interface DefaultDependency {
  * records for writes, including when an authored handler throws.
  */
 export interface SolvedView extends SolvedBaseline {
-  /** Selected kinds by canonical pointer, available only during scoped initialization. */
+  /** Pending terminal payloads, indexed only where a transfer is working. */
+  readonly terminalSources?: ReadonlyMap<
+    string,
+    NonNullable<FieldReading['terminalSource']>
+  >;
+  /** New provisional opening inputs in the completed projection. */
+  readonly strategyOpenings?: readonly StrategyOpening[];
+  /** Load protection including the selected provisional opening scopes. */
+  readonly loadProtection?: LoadProtection;
+  /** Selected kinds by canonical pointer, available during scoped initialization. */
   readonly loadTypes?: ReadonlyMap<string, FieldReading['types']>;
+  /** Selected strategies by canonical pointer for opted-in scoped initialization. */
+  readonly loadStrategies?: ReadonlyMap<
+    string,
+    NonNullable<FieldReading['strategy']>
+  >;
   /** Defaults with fillable places under this solution's load protection. */
   readonly defaultPlaces: readonly DefaultPlace[];
   /** Places whose base or any selector can supply a default, including inactive places. */

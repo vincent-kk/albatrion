@@ -3,6 +3,7 @@ import type { DeclarationEvaluation } from '../types/settlementFailure';
 import { StoreOverlay } from '../utils/sources/StoreOverlay';
 import { evaluateInteraction } from './utils/controls/evaluateInteraction';
 import { planSourceEdits } from './utils/sources/planSourceEdits';
+import { planStrategySources } from './utils/sources/planStrategySources';
 
 /**
  * Publish the chosen settlement checkpoint and commit its permitted memory and source edits.
@@ -20,11 +21,23 @@ export const commit: Commit = (input, storeCommit) => {
     };
   }
   const evaluations: DeclarationEvaluation[] = [];
-  const sources = planSourceEdits(input, evaluations);
+  const strategySources = input.blueprint.useSelectedStrategy
+    ? planStrategySources(input)
+    : undefined;
+  const sources = planSourceEdits(
+    strategySources ? { ...input, sources: strategySources } : input,
+    evaluations,
+  );
   const memory = new StoreOverlay(input.memory);
   const clearedInteractions = evaluateInteraction(input, memory, evaluations);
   const { fields, context, output } = input.solved;
   const baseline = { fields, context, output };
-  storeCommit({ kind: 'solved', baseline, memory, sources });
+  storeCommit({
+    kind: 'solved',
+    baseline,
+    memory,
+    sources,
+    ...(strategySources && { strategySources }),
+  });
   return { published: baseline, clearedInteractions, evaluations };
 };

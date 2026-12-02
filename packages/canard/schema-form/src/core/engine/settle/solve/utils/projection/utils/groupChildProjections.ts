@@ -1,4 +1,6 @@
 import type { BlueprintChildEntry } from '../../../../../blueprint';
+import type { LoadProtection } from '../../../../types/sourceState';
+import { readPathValue } from '../../../../utils/readings/readPathValue';
 import type { ProjectionParent } from '../../../types/projectionParent';
 import { readArrayBindings } from '../readArrayBindings';
 import type { solveFieldProjection } from '../solveFieldProjection';
@@ -30,6 +32,10 @@ export function groupChildProjections(
     readonly isArrayBranch: boolean;
     readonly boundLength: number;
     readonly requestedLength: number;
+    /** Accepted terminal contents when the owner opens into this layout. */
+    readonly opening?: {
+      readonly value: import('../../../../types/modelData').ModelValue;
+    };
   },
 ) {
   const named = new Map<string, ChildProjection[]>();
@@ -82,5 +88,33 @@ export function groupChildProjections(
         });
     }
   }
-  return { named, items };
+  const opening = shape.opening;
+  const scopes =
+    opening &&
+    [...(shape.isObjectBranch ? named.keys() : items.keys())].map((token) => [
+      ...owner.source.path,
+      token,
+    ]);
+  const load: LoadProtection | undefined = opening &&
+    scopes && {
+      scopes,
+      enclosures: [
+        {
+          slot: owner.source.slot,
+          path: owner.source.path,
+          template: shape.template,
+          value: opening.value,
+        },
+      ],
+      anchors: scopes.map((path) => ({
+        source: {
+          slot: owner.source.slot,
+          path,
+          template: shape.template,
+          value: readPathValue(opening.value, path.slice(-1)),
+        },
+        origin: { kind: 'input' },
+      })),
+    };
+  return { named, items, load };
 }

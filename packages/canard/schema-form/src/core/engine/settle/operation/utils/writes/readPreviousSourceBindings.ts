@@ -16,8 +16,12 @@ export function readPreviousSourceBindings(
 ): ReadonlyMap<string, FieldSource | undefined> {
   const previous = new Map<string, FieldSource | undefined>();
   checkpoint.flushThrough((slot) => previous.set(slot, sources.get(slot)));
-  if (changes.kind !== 'firstSolveFailed')
+  if (changes.kind !== 'firstSolveFailed') {
+    changes.strategySources?.flush((slot) =>
+      previous.set(slot, sources.get(slot)),
+    );
     for (const { source } of changes.sources)
       previous.set(source.slot, sources.get(source.slot));
+  }
   return previous;
 }

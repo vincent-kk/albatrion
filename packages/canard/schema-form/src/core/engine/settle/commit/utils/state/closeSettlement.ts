@@ -43,6 +43,10 @@ export function closeSettlement(
     state.diagnostic = changes.diagnostic;
     return;
   }
+  changes.strategySources?.flush((slot, source) => {
+    if (source === undefined) state.sources.delete(slot);
+    else state.sources.set(slot, source);
+  });
   for (const { source } of changes.sources)
     state.sources.set(source.slot, source);
   for (const [instance, reading] of state.baseline.fields)

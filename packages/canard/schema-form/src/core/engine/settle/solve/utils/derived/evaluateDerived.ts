@@ -59,9 +59,11 @@ export const evaluateDerived = (
       const pointer = path.reduce<string>(appendSegment, '');
       return pointer !== field.pointer && isAtOrBelow(pointer, field.pointer);
     });
-  const load = isLoadScope(input.load, field.source.path)
-    ? input.load
-    : undefined;
+  const load = isLoadScope(field.openingLoad, field.source.path)
+    ? field.openingLoad
+    : isLoadScope(input.load, field.source.path)
+      ? input.load
+      : undefined;
   const readTypes = readProjectedProtectionTypes(root);
   const protectedValue = readProtectedValue(load, field.source.path, readTypes);
   const defersToDefault =

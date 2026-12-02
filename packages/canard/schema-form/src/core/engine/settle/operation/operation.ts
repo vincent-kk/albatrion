@@ -24,9 +24,10 @@ import type { SourceCandidate } from '../types/sourceCandidate';
 import type {
   FieldSource,
   LoadProtection,
-  ReadProtectionTypes,
+  StrategyOpening,
 } from '../types/sourceState';
 import type { AppliedWrite, WriteStep } from '../types/writeStep';
+import { createProtectionTypeReader } from '../utils/loadProtection/createProtectionTypeReader';
 import { isLoadScope } from '../utils/loadProtection/isLoadScope';
 import { SUPPLIED_RECURSIVE_DEPTH } from '../utils/loadProtection/suppliedRecursiveDepth';
 import { sameModelValue } from '../utils/readings/sameModelValue';
@@ -120,6 +121,9 @@ export function operation(
   let seen = baseline;
   let nextInstance = startingInstance;
   let load: LoadProtection | undefined = prepared.load;
+  const strategyOpenings = state.blueprint.useSelectedStrategy
+    ? new Map<string, StrategyOpening>()
+    : undefined;
   let sources = callerSources;
   let memory = new StoreOverlay(callerMemory);
   let completed = new Set<InstanceId>();
@@ -208,6 +212,7 @@ export function operation(
         readonly completed: ReadonlySet<InstanceId>;
         readonly view: SolvedView;
         readonly nextInstance: InstanceId;
+        readonly openings?: ReadonlyMap<string, StrategyOpening>;
       }
     | undefined;
   let budget: BudgetFailure | undefined;
@@ -247,6 +252,10 @@ export function operation(
       memory,
       resolveSourceSlot: sourceSlot,
       previouslyLiveInstances: new MapKeys(previous.fields),
+      ...(current?.terminalSources && {
+        terminalSources: current.terminalSources,
+      }),
+      ...(strategyOpenings && { strategyOpenings }),
       nextInstance,
       lineage,
       load,
@@ -279,12 +288,22 @@ export function operation(
       (path) => checkpointPaths.add(joinPointer(path.map(String))),
     );
     current = result.view;
+    for (const opening of current.strategyOpenings ?? [])
+      strategyOpenings?.set(opening.source.slot, opening);
+    const workingLoad = current.loadProtection ?? load;
     nextInstance = result.nextInstance;
     previous = current;
     for (const instance of current.fields.keys()) completed.add(instance);
     if (!first) {
       callerProvenance = provenance;
-      first = { sources, memory, completed, view: current, nextInstance };
+      first = {
+        sources,
+        memory,
+        completed,
+        view: current,
+        nextInstance,
+        ...(strategyOpenings?.size && { openings: new Map(strategyOpenings) }),
+      };
       sources = new StoreOverlay(sources);
       memory = new StoreOverlay(memory);
       completed = new Set(completed);
@@ -298,7 +317,7 @@ export function operation(
           current,
           baseline,
           marks,
-          load,
+          workingLoad,
           state.blueprint.root,
         );
         if (!pending) break;
@@ -308,23 +327,23 @@ export function operation(
       break;
     }
     writes = [];
-    const loadTypes = current.loadTypes;
-    const readProtectionTypes: ReadProtectionTypes | undefined =
-      loadTypes && ((path) => loadTypes.get(joinPointer(path.map(String))));
+    const readProtectionTypes =
+      current.loadTypes &&
+      createProtectionTypeReader(current.loadTypes, current.loadStrategies);
     const step: WriteStep = {
       blueprint: state.blueprint,
       sources,
       baseline: current,
       applied: writes,
       addressedWrites: reactionAddresses,
-      load,
+      load: workingLoad,
       readProtectionTypes,
     };
     const pending = selectDefault(
       current,
       baseline,
       marks,
-      load,
+      workingLoad,
       state.blueprint.root,
     );
     if (pending) {
@@ -357,19 +376,34 @@ export function operation(
             'default',
           );
         }
-        if (load && readProtectionTypes) {
+        if (workingLoad && readProtectionTypes) {
           const field = current.fields.get(origin.rule.instance);
           const template =
             field?.selectedTemplate ??
             (field && state.blueprint.nodes[field.template]);
-          for (const { path } of writes)
-            load = recordDefaultProtection(
-              load,
-              path,
-              origin,
-              template,
-              readProtectionTypes,
-            );
+          for (const { path } of writes) {
+            let recorded = false;
+            for (const [slot, opening] of strategyOpenings ?? []) {
+              if (!isLoadScope(opening.load, path)) continue;
+              const protectedLoad = recordDefaultProtection(
+                opening.load,
+                path,
+                origin,
+                template,
+                readProtectionTypes,
+              );
+              strategyOpenings?.set(slot, { ...opening, load: protectedLoad });
+              recorded = true;
+            }
+            if (!recorded && load)
+              load = recordDefaultProtection(
+                load,
+                path,
+                origin,
+                template,
+                readProtectionTypes,
+              );
+          }
         }
         continue;
       }
@@ -419,7 +453,14 @@ export function operation(
       : 'final';
   const chosen = budget
     ? first
-    : current && { sources, memory, completed, view: current, nextInstance };
+    : current && {
+        sources,
+        memory,
+        completed,
+        view: current,
+        nextInstance,
+        openings: strategyOpenings,
+      };
   let originalLayout =
     input.kind === 'write' ||
     input.kind === 'update' ||
@@ -444,13 +485,15 @@ export function operation(
           completedLiveInstances: chosen.completed,
           memory: chosen.memory,
           sources: chosen.sources,
+          ...(chosen.openings?.size && { strategyOpenings: chosen.openings }),
           callerSources,
           resolvers: services.resolvers,
           runResolver: (invoke) =>
             runGuardedCallback(state, invoke, (path) => {
               warnings.push({ kind: 'resolverWriteRefused', path });
             }),
-          loadScopes: prepared.load?.scopes ?? [],
+          loadScopes:
+            chosen.view.loadProtection?.scopes ?? prepared.load?.scopes ?? [],
           disableAutomaticWrites: automaticOff,
           unsetOnInactive: services.unsetOnInactive,
         },

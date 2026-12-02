@@ -9,8 +9,13 @@ import type { DerivedKey, MemoryByInstance } from './fieldMemory';
 import type { FormContext, ModelData, ModelValue } from './modelData';
 import type { BudgetFailure, DeclarationEvaluation } from './settlementFailure';
 import type { PublishedReadings, SolvedView } from './solvedState';
+import type { FieldReading } from './solvedState';
 import type { SourceCandidates, SourceTransition } from './sourceCandidate';
-import type { FieldSource, LoadProtection } from './sourceState';
+import type {
+  FieldSource,
+  LoadProtection,
+  StrategyOpening,
+} from './sourceState';
 
 /** One lifetime's inherited and spent counts by authored declaration key. */
 export type LineageCounts = ReadonlyMap<DeclarationKey, number>;
@@ -131,6 +136,13 @@ export interface SolveInput {
   readonly memory: MemoryByInstance;
   /** Lifetimes live in the preceding solution, empty on first mount or within a reset scope. */
   readonly previouslyLiveInstances: ReadonlySet<InstanceId>;
+  /** Exact working payloads of terminals in the preceding complete solution. */
+  readonly terminalSources?: ReadonlyMap<
+    string,
+    NonNullable<FieldReading['terminalSource']>
+  >;
+  /** Opening inputs already distributed during the operation. */
+  readonly strategyOpenings?: ReadonlyMap<string, StrategyOpening>;
   /** Next mount-local identity before discovery. */
   readonly nextInstance: InstanceId;
   /** Effective whole-write scopes that invalidate descendant formula keys. */

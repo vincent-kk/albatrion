@@ -6,10 +6,21 @@ import type { ProjectedField } from '../../types/projectedField';
  * @param root - Projection for the equation being evaluated
  * @returns Selected kinds at an address, with absence for opaque keys
  */
-export const readProjectedProtectionTypes =
-  (root: ProjectedField): ReadProtectionTypes =>
-  (path) => {
+export const readProjectedProtectionTypes = (
+  root: ProjectedField,
+): ReadProtectionTypes => {
+  const readField = (path: ProjectedField['source']['path']) => {
     let field: ProjectedField | undefined = root;
-    for (const token of path) field = field?.loadChildren?.get(token);
-    return field?.types;
+    for (const token of path)
+      field =
+        field?.loadChildren?.get(token) ??
+        field?.children.find(
+          ({ source, isLive }) => isLive && source.path.at(-1) === token,
+        );
+    return field;
   };
+  const readTypes: ReadProtectionTypes = (path) => readField(path)?.types;
+  if (root.strategy)
+    readTypes.readStrategy = (path) => readField(path)?.strategy;
+  return readTypes;
+};

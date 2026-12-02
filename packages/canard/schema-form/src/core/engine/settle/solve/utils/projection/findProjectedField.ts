@@ -18,7 +18,9 @@ export const findProjectedField = (
     if (!field?.isLive) continue;
     if (field.pointer === pointer) return field;
     if (isDescendantPath(pointer, field.pointer))
-      pending.push(...field.children);
+      pending.push(
+        ...(field.isClosing ? (field.equationChildren ?? []) : field.children),
+      );
   }
   return undefined;
 };

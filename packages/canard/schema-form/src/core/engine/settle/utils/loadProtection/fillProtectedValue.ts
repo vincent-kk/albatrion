@@ -50,17 +50,23 @@ export const fillProtectedValue = (
   const fallback = initial
     ? initial.fallback
     : readInitialPortion(load, path, readTypes, 'default');
-  const held = mergeLoadValues(input, fallback, path, template, { accepts });
+  const readStrategy = readTypes.readStrategy;
+  const held = mergeLoadValues(input, fallback, path, template, {
+    accepts,
+    readStrategy,
+  });
   if (!defaultFill) {
     const value = mergeLoadValues(held, proposed, path, template, {
       accepts,
       extent,
+      readStrategy,
     });
     return { value, isBlocked: value === held };
   }
   const supplied = mergeLoadValues(held, proposed, path, template, {
     accepts,
     extent,
+    readStrategy,
     onlySupplied: true,
   });
   if (supplied === undefined) return { value: undefined };
@@ -75,6 +81,7 @@ export const fillProtectedValue = (
       template,
       {
         extent: suppliedExtent,
+        readStrategy,
       },
     ),
   };

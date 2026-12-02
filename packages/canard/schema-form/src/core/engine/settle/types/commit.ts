@@ -1,5 +1,6 @@
 import type { Blueprint } from '../../blueprint';
 import type { InactiveValueResolver } from '../../types/controls';
+import type { StoreOverlay } from '../utils/sources/StoreOverlay';
 import type { FieldPath, InstanceId } from './address';
 import type { MemoryByInstance } from './fieldMemory';
 import type { DeclarationEvaluation } from './settlementFailure';
@@ -8,7 +9,7 @@ import type {
   SolvedBaseline,
   SolvedView,
 } from './solvedState';
-import type { FieldSource } from './sourceState';
+import type { FieldSource, StrategyOpening } from './sourceState';
 
 /** Departure resolver whose registration follows the field lifetime. */
 export interface ExitResolver {
@@ -59,6 +60,8 @@ export type CommitInput =
        * by slot. Reads can be frozen lazily over records without materialization.
        */
       readonly sources: ReadonlyMap<string, FieldSource>;
+      /** Openings distributed through the chosen checkpoint, for retained-source rollback. */
+      readonly strategyOpenings?: ReadonlyMap<string, StrategyOpening>;
       /**
        * Caller-only checkpoint by slot, before automatic rules. A lazy adapter
        * supplies frozen values from that version regardless of later record writes.
@@ -98,6 +101,8 @@ export type CommitChanges =
       readonly memory: MemoryByInstance;
       /** Exact store edits selected by the permitted commit rules. */
       readonly sources: readonly CommitSourceEdit[];
+      /** Committed strategy bindings and the tombstones of consumed descendants. */
+      readonly strategySources?: StoreOverlay<string, FieldSource>;
     }
   | {
       /** Publishes diagnostic readings while preserving the last successful baseline and memory. */

@@ -18,6 +18,8 @@ interface FieldSourceBinding {
   readonly template: BlueprintNode['id'];
   /** Node type of the most recent lifetime to hold the source. */
   readonly nodeType?: BlueprintNode['kind'];
+  /** Strategy at the last successful commit of this live or retained owner. */
+  readonly lastStrategy?: BlueprintNode['strategy'];
   /** The departure retains this slot for inactive publication by its own setting or as an already inactive array item. */
   readonly isRetainedOnDeparture?: true;
 }
@@ -73,12 +75,16 @@ export type FieldSource = FieldSourceBinding &
   );
 
 /** Selected kinds for the field at a typed data address, absent at opaque places. */
-export type ReadProtectionTypes = (
-  path: FieldPath,
-) => readonly SchemaTypeName[] | undefined;
+export interface ReadProtectionTypes {
+  (path: FieldPath): readonly SchemaTypeName[] | undefined;
+  /** Selected strategy when this solution can change a container's opacity. */
+  readStrategy?(path: FieldPath): BlueprintNode['strategy'] | undefined;
+}
 
 /** Initial data and schema default anchors for the current load, scoped by token ancestry. */
 export interface LoadProtection {
+  /** Surviving opening hosts constraining extent without a new appearance baseline. */
+  readonly enclosures?: readonly FieldSource[];
   /** Root, subtree or the constituent subtrees of one virtual group reset. */
   readonly scopes: readonly FieldPath[];
   /** Raw default entries overlaid within each corresponding load scope. */
@@ -100,4 +106,12 @@ export interface LoadProtection {
           readonly declaration: DeclarationKey;
         };
   }[];
+}
+
+/** The source and scoped initialization of an operation-local terminal opening. */
+export interface StrategyOpening {
+  /** The terminal source before distributing the child load. */
+  readonly source: FieldSource;
+  /** Accepted raw portions and the child subtrees that appeared. */
+  readonly load: LoadProtection;
 }

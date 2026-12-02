@@ -22,6 +22,16 @@ export interface ProjectedField {
   readonly template: BlueprintNode;
   /** Selected behavior strategy in the internal strategy mode. */
   readonly strategy?: BlueprintNode['strategy'];
+  /** Exact opaque payload pending commit for this field. */
+  readonly terminalSource?: { readonly value: ModelValue };
+  /** Accepted local value assembled recursively for a closing ancestor. */
+  readonly closureValue?: ModelValue;
+  /** Whether otherwise opaque descendants participate in a closing calculation. */
+  readonly isClosing?: true;
+  /** Terminal input distributed at this opening for the duration of the operation. */
+  readonly opening?: import('../../types/sourceState').StrategyOpening;
+  /** Load of the closest opening whose children include this field. */
+  readonly openingLoad?: import('../../types/sourceState').LoadProtection;
   /** Latent bindings for graph discovery, excluded from readings and publication. */
   readonly equationChildren?: readonly ProjectedField[];
   /** Authored edge selected for the record, when this is a child occurrence. */

@@ -5,6 +5,7 @@ import { hasOwnProperty } from '@winglet/common-utils/lib';
 import type { BlueprintChildEntry, BlueprintNode } from '../../../../blueprint';
 import type { FieldPath } from '../../../types/address';
 import type { ModelValue } from '../../../types/modelData';
+import { isLoadScope } from '../../../utils/loadProtection/isLoadScope';
 import { hasSource } from '../../../utils/readings/hasSource';
 import { isMisfitSource } from '../../../utils/readings/isMisfitSource';
 import { readSplitContainerLayout } from '../../../utils/sources/readSplitContainerLayout';
@@ -17,6 +18,7 @@ import { readSelectedDefault } from '../selection/readSelectedDefault';
 import { readSelectedOptions } from '../selection/readSelectedOptions';
 import { bindSelectedSource } from '../source/bindSelectedSource';
 import { readSelectedSourceValue } from '../source/readSelectedSourceValue';
+import { readTerminalReplacement } from '../source/readTerminalReplacement';
 import { wasSupplied } from '../source/wasSupplied';
 import { assembleArray } from './assembleArray';
 import { assembleObject } from './assembleObject';
@@ -114,14 +116,44 @@ export const projectField = (
   const hasSplitLayout =
     readSplitContainerLayout(template, path, parent?.host, templates) !==
     undefined;
-  const held = readSelectedSourceValue(
-    sourceInput,
-    source,
-    template,
-    hasSplitLayout ? types : [],
-    isLive && (strategy ?? template.strategy) === 'terminal',
-    templates,
-  );
+  const isOpaque = strategy === 'terminal' && isLive;
+  const priorOpening = input.strategyOpenings?.get(source.slot);
+  const opens =
+    !priorOpening &&
+    strategy === 'branch' &&
+    isLive &&
+    source.lastStrategy === 'terminal' &&
+    source.storage !== 'split';
+  const replacement =
+    isOpaque &&
+    (source.lastStrategy === 'branch' ||
+      source.storage === 'split' ||
+      priorOpening)
+      ? readTerminalReplacement(input.provenance, path)
+      : undefined;
+  const previousTerminal =
+    isOpaque && !transition && source.storage === 'split'
+      ? input.terminalSources?.get(source.slot)
+      : undefined;
+  const terminalInput =
+    replacement ??
+    previousTerminal ??
+    (isOpaque && priorOpening && source.storage === 'split'
+      ? { value: priorOpening.source.value }
+      : undefined);
+  const isClosing =
+    isOpaque && source.lastStrategy === 'branch' && !terminalInput;
+  const composesClosure = isClosing || parent?.composesClosure === true;
+  const held = terminalInput
+    ? terminalInput.value
+    : readSelectedSourceValue(
+        sourceInput,
+        source,
+        template,
+        hasSplitLayout ? types : [],
+        isLive && (strategy ?? template.strategy) === 'terminal' && !isClosing,
+        templates,
+      );
   const isSuppliedByFormula =
     applied !== undefined || parent?.origin !== undefined;
   const raw =
@@ -149,7 +181,7 @@ export const projectField = (
   );
   const requestedLength = array?.length ?? 0;
   const hasBranch = isLive
-    ? (strategy ?? template.strategy) === 'branch'
+    ? (strategy ?? template.strategy) === 'branch' || isClosing
     : layouts.some(({ template }) => template.strategy === 'branch');
   const isObjectBranch =
     hasBranch &&
@@ -195,7 +227,6 @@ export const projectField = (
   const ancestors = new Set(parent?.ancestors);
   for (const key of shapeKeys) ancestors.add(key);
   const rank = parent?.rank ?? EMPTY_ARRAY;
-  const isOpaque = strategy === 'terminal' && isLive;
   const hasLatentBranch =
     isOpaque &&
     state.isCollectingEquations &&
@@ -212,7 +243,7 @@ export const projectField = (
     (!isDeferred || canReuseChildren) &&
     (state.input.suppliedDepthLimit === undefined ||
       path.length < state.input.suppliedDepthLimit);
-  const { named, items }: ReturnType<typeof groupChildProjections> =
+  const { named, items, load }: ReturnType<typeof groupChildProjections> =
     discoverChildren
       ? groupChildProjections(
           layouts,
@@ -225,6 +256,8 @@ export const projectField = (
             sources,
             requiredNames: isObjectBranch ? requiredNames : undefined,
             rank,
+            ...(composesClosure && { composesClosure: true }),
+            openingLoad: priorOpening?.load ?? parent?.openingLoad,
           },
           {
             useSelectedStrategy: strategy !== undefined,
@@ -233,9 +266,13 @@ export const projectField = (
             isArrayBranch,
             boundLength,
             requestedLength,
+            ...(opens &&
+              !isLoadScope(input.load, path) && {
+                opening: { value: accepted },
+              }),
           },
         )
-      : { named: new Map(), items: new Map() };
+      : { named: new Map(), items: new Map(), load: undefined };
   const children: ProjectedField[] = [];
   for (const [childName, routes] of named) {
     const childPath = [...path, childName];
@@ -258,6 +295,7 @@ export const projectField = (
     );
     const childParent = {
       ...routes[0].parent,
+      openingLoad: load ?? routes[0].parent.openingLoad,
       rank: [...rank, children.length],
     };
     children.push(
@@ -290,6 +328,7 @@ export const projectField = (
     );
     const itemParent = {
       ...routes[0].parent,
+      openingLoad: load ?? routes[0].parent.openingLoad,
       rank: [...rank, named.size + position],
     };
     children.push(
@@ -304,16 +343,24 @@ export const projectField = (
       ),
     );
   }
-  const value = isObjectBranch
+  const branchValue = isObjectBranch
     ? assembleObject(
         layouts.flatMap(({ template }) => template.childEntries),
         children,
         choices.propertyOrder,
         object,
+        composesClosure,
       )
     : isArrayBranch
-      ? assembleArray(array, children)
+      ? assembleArray(array, children, composesClosure)
       : accepted;
+  const terminalSource =
+    isOpaque && (isClosing || terminalInput || source.storage === 'split')
+      ? { value: isClosing ? branchValue : raw }
+      : undefined;
+  const value = terminalSource
+    ? interpretValue(terminalSource.value, types)
+    : branchValue;
   const output = isLive
     ? projectValue(value, choices, path.length === 0)
     : undefined;
@@ -327,13 +374,21 @@ export const projectField = (
     template,
     inactiveKind: layouts[0].template.kind,
     ...(strategy && { strategy }),
-    ...(hasLatentBranch &&
+    ...((hasLatentBranch || isClosing) &&
       children.length > 0 && {
         equationChildren: children,
       }),
-    hasChildLayout: hasBranch,
+    ...(isClosing && { isClosing: true }),
+    ...(terminalSource && { terminalSource }),
+    ...(opens && {
+      opening: { source, load: load ?? { scopes: [], anchors: [] } },
+    }),
+    ...(parent?.openingLoad && { openingLoad: parent.openingLoad }),
+    ...(composesClosure && { closureValue: value }),
+    hasChildLayout: hasBranch && !isOpaque,
     canEditArray:
-      types.includes('array') && (hasBranch || !types.includes('object')),
+      types.includes('array') &&
+      ((hasBranch && !isOpaque) || !types.includes('object')),
     arrayTemplate,
     origin,
     transition,
@@ -369,11 +424,19 @@ export const projectField = (
     hasTypeConflict: prepared.hasTypeConflict,
     effective,
     ...(prepared.entry && { entry: prepared.entry }),
-    raw,
+    raw: terminalSource ? terminalSource.value : raw,
     isSuppliedByFormula,
     hasSplitLayout,
-    isMisfit: isMisfitSource(path, types, raw, accepted, isSourcePresent),
-    held,
+    isMisfit: terminalSource
+      ? isMisfitSource(
+          path,
+          types,
+          terminalSource.value,
+          value,
+          terminalSource.value !== undefined,
+        )
+      : isMisfitSource(path, types, raw, accepted, isSourcePresent),
+    held: terminalSource ? terminalSource.value : held,
     schemaPath: template.schemaPath,
     ...(input.load &&
       !isOpaque &&

@@ -52,7 +52,10 @@ export function resolveWritePath(
       source.instance === undefined
         ? undefined
         : baseline.fields.get(source.instance);
-    if (template.strategy === 'terminal' && !field?.hasChildLayout)
+    if (
+      field?.strategy === 'terminal' ||
+      (template.strategy === 'terminal' && !field?.hasChildLayout)
+    )
       return undefined;
     let token = name;
     if ('segments' in target) {

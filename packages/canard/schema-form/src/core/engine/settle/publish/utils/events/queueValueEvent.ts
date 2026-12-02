@@ -18,11 +18,17 @@ import { readPendingPrevious } from './readPendingPrevious';
 export function queueValueEvent<Self extends FieldNodeRecord<Self>>(
   node: Self,
   context: Publication<Self>,
-  mark: (node: Self, bit: FieldNodeEventType, payload?: unknown, options?: unknown) => void,
+  mark: (
+    node: Self,
+    bit: FieldNodeEventType,
+    payload?: unknown,
+    options?: unknown,
+  ) => void,
   silent: boolean,
   refreshInput: boolean,
 ): void {
   const isBranch = node.behavior.strategy === 'branch';
+  const usesSelectedStrategy = node.runtime.blueprint.useSelectedStrategy;
   const source = context.sourceKinds.get(node.path);
   if (!node.__isDeliveryInitialized__) {
     if (!context.changedNodes.has(node)) return;
@@ -36,9 +42,12 @@ export function queueValueEvent<Self extends FieldNodeRecord<Self>>(
         ))
     )
       return;
-    if (isBranch && !refreshInput)
-      node.__pendingRevisionMask__ |= INPUT_VALUE_REVISION;
   }
+  if (
+    (!isBranch && usesSelectedStrategy) ||
+    (isBranch && node.__isDeliveryInitialized__ && !refreshInput)
+  )
+    node.__pendingRevisionMask__ |= INPUT_VALUE_REVISION;
   if (silent) {
     mark(node, FieldNodeEventType.UpdateValue);
     return;
@@ -58,7 +67,12 @@ export function queueValueEvent<Self extends FieldNodeRecord<Self>>(
   const current = isBranch
     ? { value: node.__value__, outputValue: node.__outputValue__ }
     : node.__value__;
-  mark(node, FieldNodeEventType.UpdateValue, packEventPayload(previous, current), {
-    source: source ?? context.kind,
-  });
+  mark(
+    node,
+    FieldNodeEventType.UpdateValue,
+    packEventPayload(previous, current),
+    {
+      source: source ?? context.kind,
+    },
+  );
 }

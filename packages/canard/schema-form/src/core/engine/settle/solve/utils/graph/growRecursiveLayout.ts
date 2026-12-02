@@ -27,7 +27,9 @@ export const growRecursiveLayout = (
   const pending = [root];
   let changed = false;
   for (const field of pending) {
-    pending.push(...field.children);
+    pending.push(
+      ...(field.isClosing ? (field.equationChildren ?? []) : field.children),
+    );
     const { source } = field;
     const parent =
       source.parentSlot === undefined

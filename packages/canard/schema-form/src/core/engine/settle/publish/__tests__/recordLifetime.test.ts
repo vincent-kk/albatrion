@@ -1,9 +1,54 @@
 import { expect, it, vi } from 'vitest';
 
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
+import { EXTERNAL_VALUE_REVISION } from '@/schema-form/constants/externalValueRevision';
+import { buildFieldNodeTree, mountFieldNode } from '@/schema-form/core/surface';
 import { FormWarningCode } from '@/schema-form/errors';
 
 import { step } from '../../../__tests__/step-reference/step';
+
+it('keeps earned external revisions when a surviving container closes', () => {
+  const root = buildFieldNodeTree({
+    useSelectedStrategy: true,
+    jsonSchema: {
+      type: 'object',
+      properties: {
+        close: { type: 'boolean' },
+        p: {
+          type: 'object',
+          properties: { x: { type: 'number' } },
+          allOf: [
+            { controls: { active: '/close' }, options: { terminal: true } },
+          ],
+        },
+        sibling: { type: 'string' },
+      },
+    },
+  });
+  mountFieldNode(root, { close: false, p: { x: 1 }, sibling: 'unchanged' });
+  const host = root.find('/p')!;
+  const selector = root.find('/close')!;
+  const sibling = root.find('/sibling')!;
+  const initial = host.revision(EXTERNAL_VALUE_REVISION);
+  root.find('/p/x')!.setValue(2);
+  const branchRevision = host.revision(EXTERNAL_VALUE_REVISION);
+  expect(branchRevision).toBe(initial + 1);
+
+  selector.setValue(true);
+  expect(root.find('/p')).toBe(host);
+  expect(host.strategy).toBe('terminal');
+  expect(host.revision(EXTERNAL_VALUE_REVISION)).toBe(branchRevision);
+  host.setValue({ x: 3 });
+  expect(host.revision(EXTERNAL_VALUE_REVISION)).toBe(branchRevision);
+
+  selector.setValue(false);
+  expect(root.find('/p')).toBe(host);
+  expect(root.find('/sibling')).toBe(sibling);
+  expect(host.strategy).toBe('branch');
+  expect(host.revision(EXTERNAL_VALUE_REVISION)).toBe(branchRevision);
+  root.find('/p/x')!.setValue(4);
+  expect(host.revision(EXTERNAL_VALUE_REVISION)).toBe(branchRevision + 1);
+});
 
 it('keeps named, list and tuple records across compatible selections', () => {
   const union = { type: ['number', 'string', 'null'] } as const;

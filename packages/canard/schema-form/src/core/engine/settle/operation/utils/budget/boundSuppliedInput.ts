@@ -29,7 +29,14 @@ export function boundSuppliedInput(
 ): BoundedInput {
   if (path.length > SUPPLIED_RECURSIVE_DEPTH)
     return { value: undefined, refusedPath: path };
-  if (template.strategy === 'terminal') return { value };
+  if (
+    template.strategy === 'terminal' &&
+    !template.materializeChildren &&
+    template.childEntries.length === 0 &&
+    !template.item &&
+    !template.prefixItems
+  )
+    return { value };
   if (isArray(value)) {
     let bounded: ModelValue[] | undefined;
     let refusedPath: FieldPath | undefined;

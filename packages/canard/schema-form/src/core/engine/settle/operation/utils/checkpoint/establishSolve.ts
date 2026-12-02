@@ -39,6 +39,15 @@ export function establishSolve(
   writes: readonly AppliedWrite[],
   recordSourceWrite?: (path: FieldPath) => void,
 ): void {
+  for (const { source } of result.view.strategyOpenings ?? [])
+    installRawSource(
+      { sources, baseline: result.view, mode: 'replace' },
+      state.blueprint.nodes[source.template],
+      source,
+      source.value,
+      undefined,
+      readStorageTemplates(state.blueprint.root, source.path),
+    );
   for (const advance of result.lineageAdvances) {
     if (advance.kind === 'charged') {
       const { instance, declaration } = advance.demand;
