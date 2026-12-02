@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 
 import { mountFieldNode } from '@/schema-form/core/surface';
 
@@ -43,12 +43,16 @@ it.each([false, true])(
 );
 
 it('copies a declared hidden key as enumerable in a selected terminal payload', () => {
-  const value = Object.defineProperties(
-    { w: 1 },
-    {
-      x: { value: 5 },
-      z: { value: 9 },
-    },
+  const ownKeys = vi.fn(Reflect.ownKeys);
+  const value = new Proxy(
+    Object.defineProperties(
+      { w: 1 },
+      {
+        x: { value: 5 },
+        z: { value: 9 },
+      },
+    ),
+    { ownKeys },
   );
   const operation = { path: '/p', value };
   const form: StrategyHistory = {
@@ -61,13 +65,12 @@ it('copies a declared hidden key as enumerable in a selected terminal payload', 
   const { root } = createEngine(form);
   mountFieldNode(root, undefined, undefined, { deferValidation: true });
   applyAction(root, operation);
+  expect(ownKeys).toHaveBeenCalledOnce();
   const stored = root.find('/p')?.source;
-  expect
-    .soft(Object.getOwnPropertyDescriptor(stored ?? {}, 'x'))
-    .toMatchObject({
-      value: 5,
-      enumerable: true,
-    });
+  expect(Object.getOwnPropertyDescriptor(stored ?? {}, 'x')).toMatchObject({
+    value: 5,
+    enumerable: true,
+  });
   expect(Object.getOwnPropertyDescriptor(stored ?? {}, 'z')).toBeUndefined();
   expect(stored).toEqual({ w: 1, x: 5 });
   expect(compareStrategyHistory(form)).toEqual({

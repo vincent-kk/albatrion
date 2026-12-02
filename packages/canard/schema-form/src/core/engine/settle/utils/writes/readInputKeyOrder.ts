@@ -20,13 +20,14 @@ export function readInputKeyOrder(
   templates?: readonly BlueprintNode[],
   strategy?: BlueprintNode['strategy'],
 ): readonly (readonly [string, readonly BlueprintNode[] | undefined])[] {
-  if (!list) {
-    const declared = readObjectInputKeys(value, templates ?? EMPTY_ARRAY);
-    if (strategy !== 'terminal') return [...declared];
-    return Object.getOwnPropertyNames(value).flatMap((key) =>
-      declared.has(key) ? [[key, declared.get(key)] as const] : [],
-    );
-  }
+  if (!list)
+    return [
+      ...readObjectInputKeys(
+        value,
+        templates ?? EMPTY_ARRAY,
+        strategy === 'terminal',
+      ),
+    ];
   const own = Object.getOwnPropertyNames(value).filter(
     (key) => key !== 'length',
   );
@@ -49,7 +50,9 @@ export function readInputKeyOrder(
  */
 function readItemTemplates(template: BlueprintNode, index: number) {
   if (template.kind !== 'virtual')
-    return getItemEntries(template, index).map(({ node }) => node);
+    return template.item || template.prefixItems || template.materializeChildren
+      ? getItemEntries(template, index).map(({ node }) => node)
+      : EMPTY_ARRAY;
   const member = template.fields?.[index];
   return template.childEntries.flatMap(({ name, node }) =>
     name === member ? [node] : [],
