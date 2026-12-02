@@ -14,7 +14,10 @@ import type { PathReading } from '../types';
  */
 export function readPaths(
   root: FieldNode,
-  checkpoint = readEngineCheckpoint(root),
+  checkpoint: ReadonlyMap<
+    string,
+    { readonly types: readonly unknown[] }
+  > = readEngineCheckpoint(root),
 ) {
   const paths = new Map<
     string,
