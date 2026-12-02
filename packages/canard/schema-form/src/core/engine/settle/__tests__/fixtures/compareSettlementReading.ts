@@ -75,6 +75,9 @@ export function compareSettlementReading(
     expect(field.types, path).toStrictEqual(reading.types);
     expect(field.output, path).toStrictEqual(reading.output);
     expect(field.value, path + ' local reading').toStrictEqual(reading.value);
+    expect(field.isMisfit === true, path + ' misfit').toBe(
+      reading.isMisfit === true,
+    );
     expect(field.hasTypeConflict, path + ' type conflict').toStrictEqual(
       reading.hasTypeConflict,
     );
