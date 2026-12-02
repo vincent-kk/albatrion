@@ -57,6 +57,7 @@ export function settleFieldNodeValue<Self extends FieldNodeRecord<Self>>(
               input,
               path ? state.blueprint.root : node.blueprintNode,
               path,
+              path && state,
             ),
             option,
           ),

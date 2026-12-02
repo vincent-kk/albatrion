@@ -14,6 +14,7 @@ import { isDefaultPending } from './isDefaultPending';
  * @param defaultMarks - Lifetimes already filled in the operation.
  * @param load - Scope where even established lifetimes are initialized.
  * @param inputTemplate - Authored root supplying destination candidates.
+ * @param inputState - Starting solution and sources that the fill addresses.
  * @returns One fill, or undefined if no default would change the solution.
  */
 export const selectDefault: SelectDefault = (
@@ -22,6 +23,7 @@ export const selectDefault: SelectDefault = (
   defaultMarks,
   load,
   inputTemplate,
+  inputState,
 ) => {
   const proposals = view.defaultPlaces.filter((place) =>
     isDefaultPending(
@@ -57,7 +59,12 @@ export const selectDefault: SelectDefault = (
           ),
         );
   if (!place) return undefined;
-  const value = copyCallerInput(place.value, inputTemplate, place.path);
+  const value = copyCallerInput(
+    place.value,
+    inputTemplate,
+    place.path,
+    inputState,
+  );
   if (
     value === undefined ||
     !isModelValue(value, place.initial !== undefined, true)

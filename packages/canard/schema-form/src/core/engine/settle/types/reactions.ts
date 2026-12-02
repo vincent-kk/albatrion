@@ -2,6 +2,7 @@ import type { SchemaFormError } from '@/schema-form/errors';
 
 import type { BlueprintNode } from '../../blueprint';
 import type { InstanceId, RuleInstance } from './address';
+import type { InputCopyState } from './inputCopyState';
 import type { DeclarationEvaluation } from './settlementFailure';
 import type {
   InjectAttachment,
@@ -15,6 +16,8 @@ import type { Write } from './write';
 export type InjectFiring = InjectAttachment & {
   /** Destination template graph, absent in views constructed without a schema. */
   readonly inputTemplate?: BlueprintNode;
+  /** Starting solution and sources of the returned writes. */
+  readonly inputState?: InputCopyState;
 };
 
 /** One finished layer's normalized returns, in merge order. */
@@ -90,6 +93,7 @@ export interface InjectLayer {
  * @param defaultMarks - Lifetimes whose eligibility has already been consumed in this operation
  * @param load - Current load scopes and protected places, if any
  * @param inputTemplate - Root template of the authored destination candidates
+ * @param inputState - Starting solution and sources that the write addresses
  * @returns The next effective fill write, or undefined when no candidate is ready
  * @remarks An ineffective fill stays pending for dependency ordering, is excluded
  * from candidacy and leaves no mark. Add ancestor edges to Solve's prerequisites
@@ -101,6 +105,7 @@ export type SelectDefault = (
   defaultMarks: ReadonlySet<InstanceId>,
   load?: LoadProtection,
   inputTemplate?: BlueprintNode,
+  inputState?: InputCopyState,
 ) => (Write & { readonly origin: { readonly kind: 'default' } }) | undefined;
 
 /**
@@ -108,6 +113,7 @@ export type SelectDefault = (
  * @param seen - Layer's previous observation, scoped to the empty baseline on load
  * @param view - Complete current solution with every fit default already taken
  * @param inputTemplate - Root template used to copy returned values
+ * @param inputState - Starting solution and sources shared by this layer
  * @returns A firing set to charge before invoking the layer
  * @remarks "Handler mutations cannot change form readings" attempts to mutate
  * argument values, schemas, context and callable expandos, then compares the
@@ -120,4 +126,5 @@ export type CollectInjects = (
   seen: SolvedBaseline,
   view: SolvedView,
   inputTemplate?: BlueprintNode,
+  inputState?: InputCopyState,
 ) => InjectLayer;

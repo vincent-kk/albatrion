@@ -30,7 +30,6 @@ export function boundSuppliedInput(
   if (path.length > SUPPLIED_RECURSIVE_DEPTH)
     return { value: undefined, refusedPath: path };
   if (
-    template.strategy === 'terminal' &&
     !template.materializeChildren &&
     template.childEntries.length === 0 &&
     !template.item &&

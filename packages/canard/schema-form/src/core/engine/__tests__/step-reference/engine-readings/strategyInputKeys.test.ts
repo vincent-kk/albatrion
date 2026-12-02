@@ -15,14 +15,20 @@ it.each([false, true])(
   (isArray) => {
     const value = Object.defineProperty({ y: 7 }, 'x', { value: 5 });
     const form: StrategyHistory = {
-      name: isArray ? 'declared key in a branch array' : 'declared key in a branch object',
+      name: isArray
+        ? 'declared key in a branch array'
+        : 'declared key in a branch object',
       schema: {
         type: 'object',
         properties: {
           open: flag,
-          p: isArray ? { type: 'array', items: branch, options: { terminal: true } } : terminal,
+          p: isArray
+            ? { type: 'array', items: branch, options: { terminal: true } }
+            : terminal,
         },
-        allOf: [strategyPropertyOverlay('./open', { options: { terminal: false } })],
+        allOf: [
+          strategyPropertyOverlay('./open', { options: { terminal: false } }),
+        ],
       },
       data: { open: true, p: isArray ? [{ x: 2 }] : { x: 2 } },
       operations: [{ path: '/p', value: isArray ? [value] : value }],
@@ -37,10 +43,13 @@ it.each([false, true])(
 );
 
 it('copies a declared hidden key as enumerable in a selected terminal payload', () => {
-  const value = Object.defineProperties({ w: 1 }, {
-    x: { value: 5 },
-    z: { value: 9 },
-  });
+  const value = Object.defineProperties(
+    { w: 1 },
+    {
+      x: { value: 5 },
+      z: { value: 9 },
+    },
+  );
   const operation = { path: '/p', value };
   const form: StrategyHistory = {
     name: 'declared and unknown hidden keys in a terminal object',
@@ -53,10 +62,12 @@ it('copies a declared hidden key as enumerable in a selected terminal payload', 
   mountFieldNode(root, undefined, undefined, { deferValidation: true });
   applyAction(root, operation);
   const stored = root.find('/p')?.source;
-  expect.soft(Object.getOwnPropertyDescriptor(stored ?? {}, 'x')).toMatchObject({
-    value: 5,
-    enumerable: true,
-  });
+  expect
+    .soft(Object.getOwnPropertyDescriptor(stored ?? {}, 'x'))
+    .toMatchObject({
+      value: 5,
+      enumerable: true,
+    });
   expect(Object.getOwnPropertyDescriptor(stored ?? {}, 'z')).toBeUndefined();
   expect(stored).toEqual({ w: 1, x: 5 });
   expect(compareStrategyHistory(form)).toEqual({

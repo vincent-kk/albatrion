@@ -2,6 +2,10 @@ import { isArray, isPlainObject } from '@winglet/common-utils/filter';
 
 import type { BlueprintNode } from '../../../blueprint';
 import type { FieldPath } from '../../types/address';
+import type { InputCopyState } from '../../types/inputCopyState';
+import type { FieldSource } from '../../types/sourceState';
+import { readSourceAt } from '../sources/readSourceAt';
+import { readWriteStrategy } from '../sources/readWriteStrategy';
 import { readInputKeyOrder } from './readInputKeyOrder';
 import { readInputTemplates } from './readInputTemplates';
 
@@ -13,6 +17,8 @@ interface CopyFrame {
   readonly copy: object;
   /** Keys in the order the write recognizes them, each with all its child templates. */
   readonly keys: ReturnType<typeof readInputKeyOrder>;
+  /** Address supplying child slots when this input is split. */
+  readonly binding?: FieldSource;
   /** Next key to read. */
   index: number;
 }
@@ -23,6 +29,7 @@ interface CopyFrame {
  * @param value - Raw value at an engine input boundary
  * @param template - Template for the address, or the root when a path is supplied
  * @param path - Typed address or decoded pointer names relative to the template; every authored candidate orders declared keys
+ * @param state - Starting solution and installed sources for this write, if available
  * @returns A copy of plain objects and arrays with each key read once (see `readInputKeyOrder`),
  * its enumerability and the array holes kept; other values, opaque objects and a container repeated on its own
  * copy path (a cycle) are returned as given
@@ -32,12 +39,14 @@ export function copyCallerInput(
   value: unknown,
   template?: BlueprintNode,
   path?: FieldPath | { readonly segments: readonly string[] },
+  state?: InputCopyState,
 ): unknown {
   const active = new Set<object>();
   const frames: CopyFrame[] = [];
   const enter = (
     input: unknown,
     templates: readonly BlueprintNode[] | undefined,
+    source: FieldSource | undefined,
   ): unknown => {
     if (input === null || typeof input !== 'object' || active.has(input))
       return input;
@@ -45,23 +54,28 @@ export function copyCallerInput(
     if (!list && !isPlainObject(input)) return input;
     active.add(input);
     const copy: object = list ? new Array<unknown>(input.length) : {};
+    const strategy =
+      source && state && readWriteStrategy(source, state.baseline);
     frames.push({
       source: input,
+      binding: strategy === 'terminal' ? undefined : source,
       copy,
-      keys: readInputKeyOrder(input, list, templates),
+      keys: readInputKeyOrder(input, list, templates, strategy),
       index: 0,
     });
     return copy;
   };
-  const templates =
+  const fromPointer = path !== undefined && 'segments' in path;
+  const input =
     template && value !== null && typeof value === 'object'
-      ? path
-        ? 'segments' in path
-          ? readInputTemplates(template, path.segments, true)
-          : readInputTemplates(template, path)
-        : [template]
+      ? readInputTemplates(
+          template,
+          fromPointer ? path.segments : (path ?? []),
+          fromPointer,
+          state,
+        )
       : undefined;
-  const result = enter(value, templates);
+  const result = enter(value, input?.templates, input?.source);
   while (frames.length > 0) {
     const frame = frames[frames.length - 1];
     if (frame.index === frame.keys.length) {
@@ -76,8 +90,22 @@ export function copyCallerInput(
       'value' in descriptor
         ? descriptor.value
         : descriptor.get?.call(frame.source);
+    const parent = frame.binding;
+    const child =
+      parent &&
+      state &&
+      candidates?.[0] &&
+      read !== null &&
+      typeof read === 'object'
+        ? readSourceAt(
+            state.sources,
+            candidates[0],
+            [...parent.path, isArray(frame.copy) ? Number(key) : key],
+            parent,
+          )
+        : undefined;
     Object.defineProperty(frame.copy, key, {
-      value: enter(read, candidates),
+      value: enter(read, candidates, child),
       enumerable: descriptor.enumerable,
       writable: true,
       configurable: true,

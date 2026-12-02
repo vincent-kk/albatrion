@@ -321,6 +321,7 @@ export function operation(
           marks,
           workingLoad,
           state.blueprint.root,
+          { sources, baseline: current },
         );
         if (!pending) break;
         marks.add(pending.origin.rule.instance);
@@ -347,6 +348,7 @@ export function operation(
       marks,
       workingLoad,
       state.blueprint.root,
+      step,
     );
     if (pending) {
       const { origin } = pending;
@@ -410,7 +412,7 @@ export function operation(
         continue;
       }
     }
-    const layer = collectInjects(seen, current, state.blueprint.root);
+    const layer = collectInjects(seen, current, state.blueprint.root, step);
     budget = chargeLineage(lineage, layer.firings);
     if (budget) {
       budgetPhase = 'inject';

@@ -33,7 +33,7 @@ export function invokeInject(
   attachment: InjectFiring,
   value: ModelValue,
 ): InjectEvaluation {
-  const { context, handler, rule, inputTemplate } = attachment;
+  const { context, handler, rule, inputTemplate, inputState } = attachment;
   const { instance, declaration, schemaPath } = rule;
   const evaluation = { instance, declaration };
   try {
@@ -43,6 +43,7 @@ export function invokeInject(
       context.dataPath,
       rule,
       inputTemplate,
+      inputState,
     );
     return {
       writes,

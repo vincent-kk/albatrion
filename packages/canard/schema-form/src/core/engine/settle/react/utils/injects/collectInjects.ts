@@ -10,9 +10,15 @@ import { invokeInjectLayer } from './invokeInjectLayer';
  * @param seen - Baseline last observed by this layer, scoped for initialization.
  * @param view - Complete solution after the operation's current defaults.
  * @param inputTemplate - Authored root supplying destination candidates.
+ * @param inputState - Starting solution and sources shared by this layer.
  * @returns Ordered charge keys and an invocation for the authorized layer.
  */
-export const collectInjects: CollectInjects = (seen, view, inputTemplate) => {
+export const collectInjects: CollectInjects = (
+  seen,
+  view,
+  inputTemplate,
+  inputState,
+) => {
   const firing = view.injects
     .filter(({ rule }) => {
       const previous = seen.fields.get(rule.instance);
@@ -24,6 +30,7 @@ export const collectInjects: CollectInjects = (seen, view, inputTemplate) => {
     .map((attachment) => ({
       ...attachment,
       inputTemplate,
+      inputState,
       rank: view.fields.get(attachment.rule.instance)?.rank ?? EMPTY_ARRAY,
     }))
     .sort(compareReactionOrder);

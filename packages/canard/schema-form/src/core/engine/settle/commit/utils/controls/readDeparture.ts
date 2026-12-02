@@ -65,7 +65,12 @@ export function readDeparture(
       const value = invoke(() =>
         registration.resolver(cloneLite(field.output), cloneLite(context)),
       );
-      const copy = copyCallerInput(value, input.blueprint.root, field.path);
+      const copy = copyCallerInput(
+        value,
+        input.blueprint.root,
+        field.path,
+        input,
+      );
       if (copy !== undefined && isModelValue(copy, false, true)) result = copy;
       evaluations.push({ instance, declaration });
     } catch (cause) {
@@ -81,7 +86,12 @@ export function readDeparture(
       typeof fallback === 'function'
         ? invoke(() => fallback(cloneLite(field.output), cloneLite(context)))
         : fallback;
-    const copy = copyCallerInput(value, input.blueprint.root, field.path);
+    const copy = copyCallerInput(
+      value,
+      input.blueprint.root,
+      field.path,
+      input,
+    );
     if (typeof fallback === 'function')
       evaluations.push({ instance, declaration });
     if (copy !== undefined && isModelValue(copy, false, true))

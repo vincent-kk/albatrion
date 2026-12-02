@@ -4,9 +4,9 @@ import type { SettlementInput } from '../../../types/operation';
 import type { PreparedOperation } from '../../../types/preparedOperation';
 import type { SettlementState } from '../../../types/settlementState';
 import type { LoadProtection } from '../../../types/sourceState';
-import { readLoadOrigin } from '../../../utils/readings/readLoadOrigin';
 import { isModelValue } from '../../../utils/readings/isModelValue';
 import { isWithinPath } from '../../../utils/readings/isWithinPath';
+import { readLoadOrigin } from '../../../utils/readings/readLoadOrigin';
 import { readPathValue } from '../../../utils/readings/readPathValue';
 import { StoreOverlay } from '../../../utils/sources/StoreOverlay';
 import { callerWrite } from '../../../utils/writes/callerWrite';
@@ -77,6 +77,7 @@ export function prepareOperation(
             input.update(reading?.value),
             state.blueprint.root,
             source.path,
+            { sources, baseline: state.baseline },
           ),
           option,
         ),
@@ -113,8 +114,9 @@ export function prepareOperation(
             field,
           ])
         : [path];
-    values = scopes.map((scope) =>
-      readLoadOrigin(state.loadSnapshot, state.originalLayout, scope).value,
+    values = scopes.map(
+      (scope) =>
+        readLoadOrigin(state.loadSnapshot, state.originalLayout, scope).value,
     );
   }
   for (const scope of scopes)

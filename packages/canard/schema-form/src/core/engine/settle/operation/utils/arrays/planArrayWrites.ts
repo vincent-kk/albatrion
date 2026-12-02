@@ -3,9 +3,9 @@ import { stableEquals } from '@winglet/common-utils/object';
 
 import { joinPointer } from '@/schema-form/helpers/jsonPointer';
 
-import type { BlueprintNode } from '../../../../blueprint';
 import type { ArrayOperation } from '../../../../record';
 import type { WriteOption } from '../../../../types/value';
+import type { FieldPath } from '../../../types/address';
 import type { PreparedOperation } from '../../../types/preparedOperation';
 import type { SettlementState } from '../../../types/settlementState';
 import type { SourceEditor } from '../../../types/sourceInstall';
@@ -24,20 +24,27 @@ import { readArrayItemValue } from './readArrayItemValue';
 /**
  * Copy an array verb's value once against the item candidates of the position that receives it.
  * @param request - Caller verb; one without a value is returned as given
- * @param template - Array template whose position receives the value
+ * @param state - Mounted form whose resolved item strategy is read
+ * @param path - Absolute array address
  * @param length - Current extent, the position a push enters
  * @returns The verb with its value copied; a position outside `0..length` has no candidates to copy against
  */
 const copyArrayPayload = (
   request: Readonly<ArrayOperation>,
-  template: BlueprintNode,
+  state: SettlementState,
+  path: FieldPath,
   length: number,
 ): Readonly<ArrayOperation> => {
   if (!('value' in request)) return request;
   const index = request.kind === 'push' ? length : request.index;
   const isPosition = Number.isInteger(index) && index >= 0 && index <= length;
   const value = isPosition
-    ? copyCallerInput(request.value, template, [index])
+    ? copyCallerInput(
+        request.value,
+        state.blueprint.root,
+        [...path, index],
+        state,
+      )
     : copyCallerInput(request.value);
   return { ...request, value };
 };
@@ -93,7 +100,7 @@ export function planArrayWrites(
     return { writes: [] };
   const own = isArray(source.value) ? source.value : previous;
   const length = source.array?.length ?? (isArray(own) ? own.length : 0);
-  const operation = copyArrayPayload(request, template, length);
+  const operation = copyArrayPayload(request, state, source.path, length);
   if (operation.kind !== 'update' && strategy === 'branch')
     return applyListEdit(
       state,

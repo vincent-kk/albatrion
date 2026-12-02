@@ -8,7 +8,8 @@ import { readObjectInputKeys } from './readObjectInputKeys';
  * Order the own keys of one caller container the way the write recognizes them.
  * @param value - Plain object or array supplied by the caller
  * @param list - Whether the value is an array
- * @param templates - All templates this value can be written to, when known
+ * @param templates - Authored layout candidates at this address
+ * @param strategy - Strategy the write addresses at the aligned slot, when held
  * @returns Each recognized key once with all its candidate templates. Objects recognize
  * declared own keys and enumerable extras, including when no template declares any keys.
  * Arrays carry all item candidates at each own index.
@@ -17,15 +18,15 @@ export function readInputKeyOrder(
   value: object,
   list: boolean,
   templates?: readonly BlueprintNode[],
+  strategy?: BlueprintNode['strategy'],
 ): readonly (readonly [string, readonly BlueprintNode[] | undefined])[] {
-  if (!list)
-    return [
-      ...readObjectInputKeys(
-        value,
-        templates?.filter(({ strategy }) => strategy === 'branch') ??
-          EMPTY_ARRAY,
-      ),
-    ];
+  if (!list) {
+    const declared = readObjectInputKeys(value, templates ?? EMPTY_ARRAY);
+    if (strategy !== 'terminal') return [...declared];
+    return Object.getOwnPropertyNames(value).flatMap((key) =>
+      declared.has(key) ? [[key, declared.get(key)] as const] : [],
+    );
+  }
   const own = Object.getOwnPropertyNames(value).filter(
     (key) => key !== 'length',
   );
@@ -48,9 +49,7 @@ export function readInputKeyOrder(
  */
 function readItemTemplates(template: BlueprintNode, index: number) {
   if (template.kind !== 'virtual')
-    return template.strategy === 'branch'
-      ? getItemEntries(template, index).map(({ node }) => node)
-      : [];
+    return getItemEntries(template, index).map(({ node }) => node);
   const member = template.fields?.[index];
   return template.childEntries.flatMap(({ name, node }) =>
     name === member ? [node] : [],
