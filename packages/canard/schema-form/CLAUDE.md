@@ -78,7 +78,7 @@ User-injected render surfaces (FieldRenderer/FieldInput and virtualization Place
 - `node.outputValue` — Value refined by schema options. `FormHandle.getValue`/`submit`, root output value, and parent-side hydration snapshots read this value. `ArrayNode` applies `options.omitTrailingEmpty` trimming here (`omitEmpty` applies only to the parent propagation path).
 - `node.validate()` / `node.errors`
 - `node.subscribe()` — Subscribes to node events (returns a cleanup function). Events delivered before subscription are not replayed; state mirrors use the `onSubscribe` catch-up in `useFieldNodeSubscribe`.
-- `node.revision(mask?)` — Monotonic revision of delivered event batches (counted regardless of listeners to detect gaps for late subscribers; `useFieldNodeTracker` uses it as the useSyncExternalStore snapshot)
+- `node.revision(mask?)` — Monotonic sum of the selected event counters, each incremented once per delivery carrying its bit even without listeners (`useFieldNodeTracker` uses the revision as its useSyncExternalStore snapshot to detect gaps)
 - `virtualization` prop — deferred mounting for large forms. The node tree stays complete; branches at `threshold` defer children beyond `eagerCount` behind `[data-path][data-deferred]` placeholders until intersection, idle backfill, or Focus/Select reveals them once. `useChildFields` bakes gates and `VirtualizationManager` coordinates them. Style placeholders with `[data-deferred]` CSS or `Placeholder`; `estimateHeight` owns reserved space. SSR renders every field and hydrates unchanged; only branches and children added after hydration are gated. Hydration itself schedules no extra branch render, including custom branch inputs containing Suspense in React 18 and 19.
 
 ### FieldInput Priority (High → Low)
