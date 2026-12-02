@@ -11,7 +11,7 @@ import { FieldNodeWriteKind } from '../../../../types/value';
 import { sameValue } from '../../../../utils/compute/sameValue';
 import type { SettlementState } from '../../../types/settlementState';
 import type { FieldReading } from '../../../types/solvedState';
-import { readRecordSource } from './readRecordSource';
+import { readHeldSource } from '../../../utils/sources/readHeldSource';
 import { reusePublishedValue } from './reusePublishedValue';
 
 /**
@@ -54,7 +54,7 @@ export function publishRecordField<Self extends FieldNodeRecord<Self>>(
   );
   const source =
     field.slot === undefined ? undefined : state.sources.get(field.slot);
-  const value = readRecordSource(state, source, field.strategy === 'terminal');
+  const value = readHeldSource(source, state, field.strategy === 'terminal');
   const arrayEntries = source?.array?.rawExtras;
   const objectEntries = source?.object;
   const publishesArray = field.canEditArray === true;

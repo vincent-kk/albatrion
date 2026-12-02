@@ -6,7 +6,6 @@ import type { BlueprintChildEntry, BlueprintNode } from '../../../../blueprint';
 import type { FieldPath } from '../../../types/address';
 import type { ModelValue } from '../../../types/modelData';
 import { isLoadScope } from '../../../utils/loadProtection/isLoadScope';
-import { hasSource } from '../../../utils/readings/hasSource';
 import { isMisfitSource } from '../../../utils/readings/isMisfitSource';
 import { readSlotStrategy } from '../../../utils/sources/readSlotStrategy';
 import { readSplitContainerLayout } from '../../../utils/sources/readSplitContainerLayout';
@@ -164,12 +163,6 @@ export const projectField = (
           ? supplied
           : held;
   const accepted = interpretValue(raw, types);
-  const isSourcePresent = hasSource(
-    raw,
-    source.rawContainer,
-    template.kind === 'virtual',
-    isSuppliedByFormula,
-  );
   const object = isPlainObject<ModelObject>(accepted) ? accepted : undefined;
   const array = isArray(accepted) ? accepted : undefined;
   const installedLength =
@@ -422,15 +415,15 @@ export const projectField = (
     raw: terminalSource ? terminalSource.value : raw,
     isSuppliedByFormula,
     hasSplitLayout,
-    isMisfit: terminalSource
-      ? isMisfitSource(
-          path,
-          types,
-          terminalSource.value,
-          value,
-          terminalSource.value !== undefined,
-        )
-      : isMisfitSource(path, types, raw, accepted, isSourcePresent),
+    isMisfit:
+      isLive &&
+      template.kind !== 'virtual' &&
+      isMisfitSource(
+        path,
+        types,
+        source,
+        terminalSource ?? (isSuppliedByFormula ? { value: raw } : undefined),
+      ),
     held: terminalSource ? terminalSource.value : held,
     schemaPath: template.schemaPath,
     ...(input.load &&

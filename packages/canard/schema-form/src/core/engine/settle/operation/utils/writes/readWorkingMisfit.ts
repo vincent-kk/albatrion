@@ -1,11 +1,7 @@
-import { readAcceptedValue } from '../../../../behaviors';
-import type { ModelValue } from '../../../types/modelData';
 import type { FieldSource } from '../../../types/sourceState';
 import type { WriteStep } from '../../../types/writeStep';
-import { hasSource } from '../../../utils/readings/hasSource';
 import { isMisfitSource } from '../../../utils/readings/isMisfitSource';
 import { isWithinPath } from '../../../utils/readings/isWithinPath';
-import { readSourceContainer } from '../../../utils/sources/readSourceContainer';
 
 /**
  * Judge the bound working source under the step's fixed field selection.
@@ -27,29 +23,5 @@ export function readWorkingMisfit(
   )
     return field.isMisfit === true;
 
-  const raw = readOwnValue(source, field.hasSplitLayout ? field.types : []);
-  return isMisfitSource(
-    source.path,
-    field.types,
-    raw,
-    readAcceptedValue(raw, field.types),
-    hasSource(raw, source.rawContainer),
-  );
-}
-
-/**
- * Read only the source kind when checking acceptance of a split envelope.
- * @param source - Current source with its storage envelopes
- * @param types - Selected kinds when layouts have separate contents
- * @returns Raw scalar or representative of the stored container kind
- */
-function readOwnValue(
-  source: FieldSource,
-  types: Parameters<typeof readSourceContainer>[1],
-): ModelValue {
-  if (source.value !== undefined || source.storage !== 'split')
-    return source.value;
-  const kind = readSourceContainer(source, types);
-  if (kind === 'object') return source.object;
-  return kind === 'array' && source.array ? [] : undefined;
+  return isMisfitSource(source.path, field.types, source);
 }
