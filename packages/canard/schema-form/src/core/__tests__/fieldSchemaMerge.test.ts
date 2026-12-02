@@ -63,3 +63,23 @@ it.each(forms)(
     expect(before).toStrictEqual(root.jsonSchema);
   },
 );
+
+it('merges one declaration to the same static and solved schema', () => {
+  const { root } = blueprint({
+    type: 'string',
+    title: 't',
+    readOnly: false,
+    required: ['a', 'a'],
+    presentation: {},
+    controls: { visible: true },
+  });
+  const staticSchema = mergeEffectiveSchema(root, [], { mode: 'static' });
+  const solvedSchema = mergeEffectiveSchema(
+    root,
+    [],
+    { mode: 'runtime' },
+    undefined,
+    root.declarations,
+  );
+  expect(staticSchema).toStrictEqual(solvedSchema);
+});
