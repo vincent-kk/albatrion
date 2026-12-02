@@ -19,7 +19,7 @@ import type { Reading, Slot, Value, Write } from '../types';
 import { workingOutput } from '../workingOutput';
 import { writeSource } from '../writeSource';
 import type { SettlementWork } from './SettlementWork';
-import { copyWriteInput } from './copyWriteInput';
+import { CYCLIC_WRITE_INPUT, copyWriteInput } from './copyWriteInput';
 import { expandVirtualWrite } from './expandVirtualWrite';
 import { readWorkingMisfit } from './readWorkingMisfit';
 
@@ -81,6 +81,7 @@ export function applyInputWrites(
     const output = working.read(path);
     const targetTemplate = templateAtPath(template, path, before);
     const input = copyWriteInput(write.value, targetTemplate);
+    if (input === CYCLIC_WRITE_INPUT) continue;
     const value =
       origin === 'inject' && initial ? initial.fill(path, input) : input;
     if (origin === 'inject' && value === undefined) continue;

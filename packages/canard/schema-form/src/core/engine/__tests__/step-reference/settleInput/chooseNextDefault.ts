@@ -5,6 +5,7 @@ import { isEqualWrite } from '../isEqualWrite';
 import { keptSource } from '../keptSource';
 import type { Solved } from '../solve';
 import type { Field, Reading } from '../types';
+import { CYCLIC_WRITE_INPUT, copyWriteInput } from './copyWriteInput';
 import { pendingDefaults } from './pendingDefaults';
 
 /**
@@ -31,11 +32,12 @@ export function chooseNextDefault(
     marks,
     initial?.covers,
   );
-  const candidates = pending.filter(({ path, slot }) => {
+  const candidates = pending.filter(({ path, slot, template }) => {
     const reading = solved.projection.bySlot.get(slot.id);
     if (!reading?.isLive) return false;
     const value = solved.projection.selected.get(slot.id)?.defaultValue;
     if (value === undefined) return false;
+    if (copyWriteInput(value, template) === CYCLIC_WRITE_INPUT) return true;
     if (!initial?.covers(path))
       return !isEqualWrite(reading.output, value, reading.isMisfit === true);
     const supplied = initial.defaultEntries(path, value);

@@ -17,6 +17,10 @@ import { readFormOutput } from './readFormOutput';
 import { readProjection } from './readProjection';
 import { same } from './same';
 import {
+  CYCLIC_WRITE_INPUT,
+  copyWriteInput,
+} from './settleInput/copyWriteInput';
+import {
   type TupleEvaluations,
   evaluateTupleElement,
 } from './solve/evaluateTupleElement';
@@ -314,7 +318,10 @@ export function solve(
           });
         }
       }
-      const computed = ownsInitial ? undefined : formula;
+      const copied = ownsInitial
+        ? undefined
+        : copyWriteInput(formula, field.template);
+      const computed = copied === CYCLIC_WRITE_INPUT ? undefined : copied;
       const value =
         computed !== undefined && load
           ? load.combine(field.path, computed)

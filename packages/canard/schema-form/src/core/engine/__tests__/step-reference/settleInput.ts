@@ -39,7 +39,10 @@ import { alignArrayOrigins } from './settleInput/alignArrayOrigins';
 import { applyInputWrites } from './settleInput/applyInputWrites';
 import { chooseNextDefault } from './settleInput/chooseNextDefault';
 import { clearLineages } from './settleInput/clearLineages';
-import { copyWriteInput } from './settleInput/copyWriteInput';
+import {
+  CYCLIC_WRITE_INPUT,
+  copyWriteInput,
+} from './settleInput/copyWriteInput';
 import { createFailureTracker } from './settleInput/createFailureTracker';
 import { expandVirtualWrite } from './settleInput/expandVirtualWrite';
 import { finishInteractionCommit } from './settleInput/finishInteractionCommit';
@@ -156,9 +159,11 @@ export function settleInput(
         ? formContext(operation.context)
         : (previous?.context ?? {});
   const baseline = isLoad ? undefined : previous;
-  const loadSnapshot = isLoad
+  const copiedLoad = isLoad
     ? copyWriteInput(operation.value, template)
     : baseline?.loadSnapshot;
+  const loadSnapshot =
+    copiedLoad === CYCLIC_WRITE_INPUT ? undefined : copiedLoad;
   const arrayOrigins = new Map(baseline?.arrayOrigins);
   const resetTargets =
     resetPath === undefined
@@ -345,11 +350,28 @@ export function settleInput(
       array.slot.itemCount ?? 0,
       array.slot.retainedItemCount ?? 0,
     );
-    if (array.template.isTerminal || array.slot.isOpaque) {
+    const inserted =
+      operation.kind === 'push' || operation.kind === 'insert'
+        ? copyWriteInput(
+            operation.value,
+            arrayItemTemplate(
+              array.template,
+              operation.kind === 'insert' ? operation.index : extent,
+            ),
+          )
+        : undefined;
+    if (inserted === CYCLIC_WRITE_INPUT) {
+      isEffective = false;
+    } else if (array.template.isTerminal || array.slot.isOpaque) {
       const types = start.get(path)?.types ?? array.template.base.types;
       if (selectedContainer(types) !== 'array')
         throw new OutsideReferenceError(operation.kind);
-      const value = terminalArrayValue(array.slot.raw, operation);
+      const value = terminalArrayValue(
+        array.slot.raw,
+        operation.kind === 'push' || operation.kind === 'insert'
+          ? { ...operation, value: inserted }
+          : operation,
+      );
       isEffective =
         value !== undefined &&
         applyInputWrites(work, writeContext, [{ path, value }], 'caller');
@@ -375,16 +397,7 @@ export function settleInput(
           ? { kind: 'remove', path, index: extent - 1 }
           : operation.kind === 'remove'
             ? operation
-            : {
-                ...operation,
-                value: copyWriteInput(
-                  operation.value,
-                  arrayItemTemplate(
-                    array.template,
-                    operation.kind === 'insert' ? operation.index : extent,
-                  ),
-                ),
-              };
+            : { ...operation, value: inserted };
       const previousCount = editArray(
         root,
         array,
@@ -533,7 +546,17 @@ export function settleInput(
         continue;
       }
       const selected = last.projection.selected.get(field.slot.id);
-      const value = selected?.defaultValue;
+      const value = copyWriteInput(selected?.defaultValue, field.template);
+      if (value === CYCLIC_WRITE_INPUT) {
+        choice = chooseNextDefault(
+          work.fields,
+          last,
+          startByInstance,
+          memory.marks,
+          loadInitial,
+        );
+        continue;
+      }
       const declaration = selected?.defaultOrder ?? field.template.order;
       const charge = reactionCharge(field, declaration, counts);
       if (charge.count > CHARGE_BUDGET)

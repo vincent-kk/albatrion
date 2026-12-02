@@ -60,7 +60,9 @@ The code keeps the same roles, and each role imports in one direction only: `wri
 
 **Paths** are token sequences; ancestry is token prefix.
 
-**Values** range over JSON. JSON values compare structurally, ignoring object key order. A plain object has prototype `Object.prototype` or `null`. Absence `⊥` differs from `null` and from an empty container. An own key whose value is `undefined` is absent in a branch object: a load or whole write does not keep it, and a merge removes it.
+**Values** are copied on entry by one rule: recursively copy the recognized keys of arrays and plain objects (objects whose prototype is `Object.prototype` or `null`), compare containers structurally ignoring object key order, and keep other values as leaves by reference, comparing them by identity (a bigint by value). Absence `⊥` differs from `null` and from an empty container. An own key whose value is `undefined` is absent in a branch object: a load or whole write does not keep it, and a merge removes it.
+
+Refuse the entire addressed input and report one development `NON_JSON_WHOLE_VALUE` at its address if the copy encounters a container that is its own ancestor along recognized edges, after interpreting the call and without inspecting leaf interiors: repeated siblings are allowed, a refused load supplies no initialization input, a refused write keeps its prior sources, and a refused default consumes the appearance or scoped load opportunity at which it would be given.
 
 **Declaration order** is one total order over declarations, fixed before any evaluation. The root's rank is the empty vector. Each step down appends a pair:
 
@@ -131,7 +133,7 @@ Misfit is on exactly when the field is live, a stored source is present at its p
 | `object`            | A non-null JavaScript object other than an array. |
 | `null`              | The JavaScript value `null`.                      |
 
-An absent source has no reading, and a member of any selected kind reads as given. Otherwise, if `string` is selected, a finite number or boolean reads as `String(raw)`. At `number` and `integer`, the table reads whole JSON number spellings as finite numbers (plain integer spellings must be safe integers) and booleans as 1 or 0, and at `boolean` it reads the strings `'true'` and `'false'` and the numbers 1, 0 and -0. Every other source has no reading, and the selected kinds' order has no effect.
+An absent source has no reading, and a member of any selected kind reads as given. Otherwise, if `string` is selected, a finite number or boolean reads as `String(raw)`. At `number` and `integer`, the table reads whole JSON number spellings as finite numbers (plain integer spellings must be safe integers) and booleans as 1 or 0, and at `boolean` it reads the strings `'true'` and `'false'` and the numbers 1, 0 and -0. Every other source has no reading, and the selected kinds' order has no effect. An object leaf therefore reads under the object kind, and a function, bigint or symbol is an unread misfit at a typed field and ordinary payload data inside a terminal value or under an undeclared key.
 
 A narrowing leaves the stored source intact. A rejected container source reads as an absent source at that field. A live branch composes its live children's outputs and omits absent object properties. An empty composed object or list reads `{}` or `[]`. An accepted `null` or non-plain object reads as itself. A terminal publishes its accepted whole reading with ordinary field-level omission. A branch admitting no children because read(p) is an accepted scalar, null or non-plain object has that local value. By default `omitEmpty` omits empty strings and empty containers from the parent's output; a field's own effective `omitEmpty: false` keeps its empty value, and the root keeps its empty container. `omitTrailingEmpty` removes a suffix of `null` and empty entries. A surviving templated array position whose child output is absent publishes the placeholder of its kind: `null` for a leaf (an omitted empty string included), `{}` for an object and `[]` for an array; where no item candidate is selected, the first authored candidate's kind decides. Untemplated tuple extras contribute their ordered raw values. A branch array is assembled from every position of its extent, so a position without an own key reads as an own `undefined`. A terminal payload is kept as copied. An explicitly supplied empty object keeps its source presence even when its output equals that of an absent source. `outputProjection.test.ts` and `inactiveItemPlaceholders.test.ts` check these outputs:
 
@@ -402,6 +404,8 @@ Compare the live identity as well as the path: record listeners observe departur
 
 Listeners read published states only. A listener's write starts a new settlement after the commit, inside the same chain. When feedback finishes, the edge compares the initial and final root output and, if it changed, delivers one `onChange` and requests validation in the configured mode. Feedback is bounded by 25 waves and `onChange` nesting by 25 calls, independently of the budget inside a settlement. Explicit validation, closing the delivery boundary, callback scheduling, payload packing and diagnostic transport are outside the settlement.
 
+At publication, a terminal field whose object source changed during this operation reports `NON_JSON_WHOLE_VALUE` in development if that source holds non-JSON data, with no report on an equal write or unchanged source and no memory of previous reports.
+
 An optimized path (a static-first load, a scalar write, a skip, a memo) gives the full computation's observations for the same input, including fallbacks, budget errors and failure reports; reach counters and paired enabled and disabled probes test this. Validation mechanics and rendering are outside this model.
 
 <!-- MODEL:properties-and-proofs -->
@@ -471,7 +475,6 @@ What an implementation must guarantee for each proof to apply:
 
 ## Known limits
 
-- The copying and equality of non-plain objects are outside the model.
 - Reversing a trigger does not itself undo its reaction, in a batch or within one operation (see Batches). The target's source follows the commit rules. A derived field is writable, and a dependency that changes and comes back can still replace a manual value in the intermediate `Solve`.
 - Selecting a default for a live field can leave a rejected source in place. Reloading the same source gives the appearing field its selected default, a fill under T7b (`acceptanceFills.test.ts`). A value that must follow other fields is written as `derived`.
 - A loop that reaches an unchanged sweep is accepted. A loop can have several stable solutions; its sweeps start from held values and undecided gates, so reloading an output can select another solution than the one saved.
