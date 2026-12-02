@@ -1,14 +1,11 @@
 import { expect, it } from 'vitest';
 
+import { startSceneRun } from '@/schema-form/core/__tests__/boundary-scenes/fixtures/utils/startSceneRun';
+
 import { conflictSourceForms } from '../../__tests__/fixtures/conflictSourceForms';
 import { step } from '../../__tests__/step-reference/step';
 import type { Schema } from '../../__tests__/step-reference/types';
-import { blueprint } from '../../blueprint';
-import { createSettlementState, operation } from '../operation';
 import { compareSelectedFieldHistory } from './fixtures/compareSelectedFieldHistory';
-import { compareSettlementReading } from './fixtures/compareSettlementReading';
-import { operationInput } from './fixtures/operationInput';
-import { readComparedSource } from './fixtures/readComparedSource';
 
 it.each([
   { name: 'p then q', reverse: false, recover: false, loopOnP: true },
@@ -65,7 +62,13 @@ it.each([
   },
 );
 
-it('holds the split payload when an unrelated Solve failure interrupts a close', () => {
+it.each([
+  {
+    name: 'holds the split payload when an unrelated Solve failure interrupts a close',
+    loop: true,
+  },
+  { name: 'lists no descendants when the close succeeds', loop: false },
+])('$name', ({ loop }) => {
   const schema: Schema = {
     type: 'object',
     properties: {
@@ -97,6 +100,7 @@ it('holds the split payload when an unrelated Solve failure interrupts a close',
     kind: 'load',
     value: {
       force: true,
+      loop,
       t: false,
       h: false,
       r: { x: '2' },
@@ -108,44 +112,40 @@ it('holds the split payload when an unrelated Solve failure interrupts a close',
   const initial = step(schema, undefined, load);
   const failed = step(schema, initial.state, forceOff);
   const closing = step(schema, failed.state, close);
-  expect(closing.error?.kind).toBe('solve');
+  expect(closing.error?.kind).toBe(loop ? 'solve' : undefined);
+  const source = loop ? { x: 1, y: 2 } : { x: 1 };
   expect(closing.readings.get('/p')).toMatchObject({
     strategy: 'terminal',
-    keptSource: { x: 1, y: 2 },
+    keptSource: source,
     value: { x: 1 },
   });
-  const state = createSettlementState(blueprint(schema), {
-    disableAutomaticWrites: false,
-    unsetOnInactive: false,
-  });
-  compareSettlementReading(
-    state,
-    operation(state, operationInput(load)),
-    initial,
+  const { root, reports, thrownErrors } = startSceneRun({ schema }, load.value);
+  expect(thrownErrors).toEqual([]);
+  for (const { path, value } of [forceOff, close]) {
+    const target = root.find(path);
+    if (!target) throw Error('Missing target ' + path);
+    if (loop)
+      expect(() => target.setValue(value)).toThrow(
+        'Settlement budget exceeded',
+      );
+    else target.setValue(value);
+  }
+  const field = root.find('/p');
+  if (!field) throw Error('Missing terminal at /p');
+  expect([field.strategy, field.source, field.value]).toStrictEqual([
+    'terminal',
+    source,
+    { x: 1 },
+  ]);
+  const keptBelow = (path: string) => path.startsWith('/p/');
+  expect
+    .soft(root.inactiveValues.filter(({ path }) => keptBelow(path)))
+    .toStrictEqual([]);
+  expect.soft(field.inactiveValues).toStrictEqual([]);
+  expect(reports.filter(({ level }) => level === 'error')).toHaveLength(
+    loop ? 2 : 0,
   );
-  compareSettlementReading(
-    state,
-    operation(state, operationInput(forceOff)),
-    failed,
-  );
-  const actual = operation(state, operationInput(close));
-  if (actual.kind !== 'settled') throw Error('Expected a settled diagnostic');
-  expect(actual.checkpoint).toBe('callerOnly');
-  const field = [...actual.published.fields.values()].find(
-    ({ context }) => context.dataPath === '/p',
-  );
-  if (!field) throw Error('Missing terminal diagnostic at /p');
-  expect({
-    strategy: field.strategy,
-    keptSource: readComparedSource(state, field),
-    value: field.value,
-    isMisfit: field.isMisfit,
-  }).toStrictEqual({
-    strategy: 'terminal',
-    keptSource: { x: 1, y: 2 },
-    value: { x: 1 },
-    isMisfit: undefined,
-  });
+  compareSelectedFieldHistory(schema, [load, forceOff, close]);
 });
 
 it.each(conflictSourceForms)(

@@ -48,6 +48,7 @@ export function publishInactiveRecords<Self extends FieldNodeRecord<Self>>(
       live,
       occupied,
       source,
+      published,
     );
     if (!host) continue;
     const template = state.blueprint.nodes[source.template];

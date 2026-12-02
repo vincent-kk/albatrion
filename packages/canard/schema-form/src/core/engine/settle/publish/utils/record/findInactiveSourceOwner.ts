@@ -1,6 +1,8 @@
 import { joinPointer } from '@/schema-form/helpers/jsonPointer';
 
+import type { PublishedReadings } from '../../../types/solvedState';
 import type { FieldSource } from '../../../types/sourceState';
+import { isWithinTerminalSource } from '../../../utils/sources/isWithinTerminalSource';
 
 /**
  * Locate the live record whose inactive projection lists this source.
@@ -8,6 +10,7 @@ import type { FieldSource } from '../../../types/sourceState';
  * @param live - Published records keyed by live binding
  * @param occupied - Addresses already published by live records
  * @param source - Inactive source to publish
+ * @param view - Published endpoint used to determine slot ownership
  * @returns Owning record when the source has an individual entry in the inactive projection
  */
 export function findInactiveSourceOwner<Self>(
@@ -15,7 +18,9 @@ export function findInactiveSourceOwner<Self>(
   live: ReadonlyMap<string, Self>,
   occupied: ReadonlySet<string>,
   source: FieldSource,
+  view: PublishedReadings,
 ): Self | undefined {
+  if (isWithinTerminalSource(sources, source, view)) return undefined;
   let child = source;
   let slot = child.parentSlot;
   let owner: Self | undefined;
