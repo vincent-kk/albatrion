@@ -36,6 +36,7 @@ export function solveLayout(
   for (;;) {
     const fields = listFields(template, root);
     const result = solve(fields, context, registers);
+    if (result.needsLayout) continue;
     if (result.error) return result;
     let hasExpanded = false;
     for (const field of fields) {

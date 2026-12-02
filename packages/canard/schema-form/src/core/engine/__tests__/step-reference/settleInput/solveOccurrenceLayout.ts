@@ -2,14 +2,15 @@ import { CHARGE_BUDGET } from '../chargeBudget';
 import { createSlot } from '../createSlot';
 import { isRecord } from '../isRecord';
 import { listFields } from '../listFields';
+import type { Projection } from '../project';
 import type { SolveContext, SolveRegisters, Solved } from '../solve';
 import { solveLayout } from '../solveLayout';
 import { chargeMaterialization } from '../solveLayout/chargeMaterialization';
-import type { Lineage, Slot, Template, Value } from '../types';
-import { openingSource } from './openingSource';
+import type { Field, Lineage, Slot, Template, Value } from '../types';
 import type { OpeningSource } from './openingSource';
 import { bindCandidate } from './solveOccurrenceLayout/bindCandidate';
 import type { CandidatePosition } from './solveOccurrenceLayout/candidatePosition';
+import { openProjectedBranches } from './solveOccurrenceLayout/openProjectedBranches';
 
 /**
  * Discover admitted lifetimes and materialize their recursive descendants.
@@ -44,9 +45,29 @@ export function solveOccurrenceLayout(
     tupleEvaluations: new Map(),
   };
   const openingSources = openings && new WeakMap<Slot, Value>();
+  const openBranches =
+    openings && openingSources
+      ? (
+          fields: readonly Field[],
+          projection: Projection,
+          reads?: readonly string[],
+        ) =>
+          openProjectedBranches(
+            fields,
+            projection,
+            allocate,
+            openings,
+            openingSources,
+            reads,
+          )
+      : undefined;
   const solveContext =
     openingSources && context.closing
-      ? { ...context, closing: { ...context.closing, openingSources } }
+      ? {
+          ...context,
+          closing: { ...context.closing, openingSources },
+          openLoopInputs: openBranches,
+        }
       : context;
   for (;;) {
     const result = solveLayout(
@@ -111,19 +132,7 @@ export function solveOccurrenceLayout(
       replacements.set(position.anchor, count);
     }
     if (replaced.size > 0) continue;
-    let hasOpened = false;
-    if (openings && openingSources)
-      for (const field of fields) {
-        const { slot } = field;
-        const reading = result.projection.bySlot.get(slot.id);
-        if (!slot.isOpaque || reading?.strategy !== 'branch') continue;
-        openings.set(
-          slot.id,
-          openingSource(field, reading, allocate, openingSources),
-        );
-        hasOpened = true;
-      }
-    if (hasOpened) continue;
+    if (openBranches?.(fields, result.projection)) continue;
     let hasExpanded = false;
     for (const field of fields) {
       const { path, slot, parent } = field;

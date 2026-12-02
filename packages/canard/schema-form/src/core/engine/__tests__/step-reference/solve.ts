@@ -67,6 +67,18 @@ export interface SolveContext {
   shuffle: <T>(elements: readonly T[]) => T[];
   /** Whether a direct gate without a contribution starts live. */
   undecidedDirectStartsLive?: boolean;
+  /**
+   * Install branch sources a loop needs before reading and charging its next tuple.
+   * @param fields - Current layout to expand.
+   * @param projection - Working selections before any member of this sweep.
+   * @param reads - Addresses read by the component.
+   * @returns Whether the changed layout requires rebuilding the graph.
+   */
+  openLoopInputs?: (
+    fields: readonly Field[],
+    projection: Projection,
+    reads: readonly string[],
+  ) => boolean;
   /** Optional observation of the actual Solve graph and effects. */
   trace?: TraceListener;
 }
@@ -92,6 +104,8 @@ export interface Solved {
   rules: ReturnType<typeof declarations>;
   /** Direct Solve predecessors indexed by equation ordinal. */
   edges: ReturnType<typeof components>['edges'];
+  /** Whether a loop input opened a branch that needs another layout pass. */
+  needsLayout?: true;
   /** Members of the exhausted Solve loop, when applicable. */
   error?: Result['error'];
 }
@@ -147,6 +161,14 @@ export function solve(
         evaluate(ordinal, false);
       continue;
     }
+    if (
+      context.openLoopInputs?.(
+        fields,
+        projection,
+        component.members.flatMap((index) => rules[index].reads),
+      )
+    )
+      return { effects, projection, rules, edges, needsLayout: true };
     if (context.trace) swept.push(...component.members);
     if (!sweep(component.members)) {
       blocked.add(next);
