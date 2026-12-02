@@ -1,5 +1,3 @@
-import { cloneLite } from '@winglet/common-utils/object';
-
 import { FormErrorCode, SchemaFormError } from '@/schema-form/errors';
 
 import { OutsideReferenceError } from './OutsideReferenceError';
@@ -199,6 +197,7 @@ export function settleInput(
   const failureTracker = createFailureTracker();
   const { recordFailure, clearFailure } = failureTracker;
   const counts = new Map<string, number>();
+  const refusedDefaults = new Set<number>();
   const refreshed = new Set<number>();
   const work: SettlementWork = {
     fields: listFields(template, sources),
@@ -279,6 +278,7 @@ export function settleInput(
     openings,
     solveContext: {
       keys: memory.keys,
+      refusedDefaults,
       recordFailure,
       clearFailure,
       context,
@@ -313,7 +313,7 @@ export function settleInput(
     isEffective = applyInputWrites(
       work,
       writeContext,
-      [{ path, value: operation.update(cloneLite(currentValue)) }],
+      [{ path, value: operation.update(copyWriteInput(currentValue)) }],
       'caller',
     );
   } else if (resetWrites) {
@@ -548,6 +548,10 @@ export function settleInput(
       const selected = last.projection.selected.get(field.slot.id);
       const value = copyWriteInput(selected?.defaultValue, field.template);
       if (value === CYCLIC_WRITE_INPUT) {
+        refusedDefaults.add(field.slot.id);
+        memory.keys.delete(field.slot.id);
+        last = solveInputLayout(work, layoutContext);
+        if (last.error) return fallback(last.error);
         choice = chooseNextDefault(
           work.fields,
           last,

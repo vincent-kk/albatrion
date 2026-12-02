@@ -15,4 +15,6 @@ export interface EquationFact {
   readonly target?: string;
   /** Provider or expression failure, when the invocation threw. */
   readonly error?: SchemaFormError;
+  /** Refused result's data address when the value copy detected a back edge. */
+  readonly refusedValuePath?: string;
 }

@@ -1,4 +1,6 @@
+import type { BlueprintNode } from '../../../../blueprint';
 import type { InstanceId } from '../../../types/address';
+import type { InputCopyState } from '../../../types/inputCopyState';
 import type {
   DefaultPlace,
   LatentDefaultPlace,
@@ -16,6 +18,10 @@ import {
 import { readProtectedValue } from '../../../utils/loadProtection/readProtectedValue';
 import { isModelValue } from '../../../utils/readings/isModelValue';
 import { readOutput } from '../../../utils/readings/readOutput';
+import {
+  CYCLIC_INPUT,
+  copyCallerInput,
+} from '../../../utils/writes/copyCallerInput';
 import { isEqualWrite } from '../../../utils/writes/isEqualWrite';
 import type { ProjectedField } from '../../types/projectedField';
 import { readSelectedDefault } from '../selection/readSelectedDefault';
@@ -27,6 +33,8 @@ import { readProjectedRawSource } from './readProjectedRawSource';
  * @param root - Complete field layout, including latent alternatives
  * @param instances - Canonical lifetime bindings by stable slot
  * @param readTypes - Selected kinds at concrete field addresses
+ * @param inputTemplate - Authored root used to copy recognized default edges
+ * @param inputState - Published layouts and stored bindings for this solution
  * @param load - Optional protected scope for compound default fills
  * @returns Selected and latent places, and formulas held by load defaults or protection
  */
@@ -34,6 +42,8 @@ export const collectDefaultPlaces = (
   root: ProjectedField,
   instances: ReadonlyMap<string, InstanceId>,
   readTypes: ReadProtectionTypes,
+  inputTemplate: BlueprintNode,
+  inputState: InputCopyState,
   load?: LoadProtection,
 ): {
   selected: DefaultPlace[];
@@ -79,36 +89,67 @@ export const collectDefaultPlaces = (
       continue;
     if (!field.defaultChoice) continue;
     const { rule: choice, target: candidate } = field.defaultChoice;
-    if (choice.value === undefined || !isModelValue(choice.value)) continue;
+    if (choice.value === undefined) continue;
     const schemaPath = choice.schemaPath;
-    const fill = isLoading
-      ? fillProtectedValue(
-          load,
-          path,
-          choice.value,
-          field.template,
-          readTypes,
-          {
-            readCurrent: () => readProjectedRawSource(field),
-          },
-          initial,
-        )
-      : { value: choice.value };
-    const published = readOutput(root.output, field.pointer);
-    const isEffective =
-      fill.value !== undefined &&
-      !isEqualWrite(published, fill.value, field.isMisfit);
+    let prepared:
+      | Pick<DefaultPlace, 'value' | 'initial' | 'isEffective'>
+      | undefined;
+    const prepare = () => {
+      if (prepared) return prepared;
+      const value = copyCallerInput(
+        choice.value,
+        inputTemplate,
+        path,
+        inputState,
+      );
+      if (value === undefined || !isModelValue(value))
+        throw new TypeError('Expected a defined default value');
+      if (value === CYCLIC_INPUT)
+        return (prepared = {
+          value,
+          isEffective:
+            !isLoading ||
+            field.strategy !== 'terminal' ||
+            readProtectedValue(load, path, readTypes) === undefined,
+        });
+      const fill = isLoading
+        ? fillProtectedValue(
+            load,
+            path,
+            value,
+            field.template,
+            readTypes,
+            { readCurrent: () => readProjectedRawSource(field) },
+            initial,
+          )
+        : { value };
+      const published = readOutput(root.output, field.pointer);
+      return (prepared = {
+        value: fill.value === undefined ? value : fill.value,
+        initial: fill.supplied,
+        isEffective:
+          fill.value !== undefined &&
+          !isEqualWrite(published, fill.value, field.isMisfit),
+      });
+    };
     seen.add(slot);
     selected.push({
       rule: { instance, declaration: schemaPath, schemaPath },
       path,
       slot,
-      value: fill.value === undefined ? choice.value : fill.value,
-      initial: fill.supplied,
+      get value() {
+        return prepare().value;
+      },
+      isValueCopied: true,
+      get initial() {
+        return prepare().initial;
+      },
       order: candidate.order,
       preorder: candidate.id,
       arrayPositions: path.filter((token) => typeof token === 'number'),
-      isEffective,
+      get isEffective() {
+        return prepare().isEffective;
+      },
     });
   }
   return { selected, latent: [...potential.values()], heldLoadFormulaSlots };

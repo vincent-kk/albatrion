@@ -1,5 +1,4 @@
-import { cloneLite } from '@winglet/common-utils/object';
-
+import { copyWriteInput } from './settleInput/copyWriteInput';
 import type { State } from './types';
 
 /**
@@ -10,7 +9,10 @@ import type { State } from './types';
 export function copyMemory(memory: State['memory']): State['memory'] {
   return {
     keys: new Map(
-      Array.from(memory.keys, ([slot, key]) => [slot, cloneLite(key)]),
+      Array.from(memory.keys, ([slot, key]) => [
+        slot,
+        { ...key, inputs: key.inputs.map((value) => copyWriteInput(value)) },
+      ]),
     ),
     marks: new Set(memory.marks),
     ...(memory.interactionPredicates && {

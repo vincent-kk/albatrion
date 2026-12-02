@@ -1,5 +1,3 @@
-import { cloneLite } from '@winglet/common-utils/object';
-
 import { FormErrorCode } from '@/schema-form/errors';
 
 import { OutsideReferenceError } from './OutsideReferenceError';
@@ -13,6 +11,7 @@ import type { Projection } from './project';
 import { reactionCharge } from './reactionCharge';
 import { readProjection } from './readProjection';
 import { same } from './same';
+import { copyWriteInput } from './settleInput/copyWriteInput';
 import { hasTerminalAncestor } from './settleInput/hasTerminalAncestor';
 import { invalidVirtualWrite } from './settleInput/invalidVirtualWrite';
 import type { Emission } from './traceTypes';
@@ -117,11 +116,11 @@ export function inject(
     : firing.sort(compareAuthored);
   invoke: for (const { field, handler, charge, value } of invocation) {
     const lineage = charge.spend();
-    context.calls.push({ ...charge.member, value: cloneLite(value) });
+    context.calls.push({ ...charge.member, value: copyWriteInput(value) });
     let returned: Value;
     try {
       returned = handler.run(
-        cloneLite(value),
+        copyWriteInput(value),
         handlerContext(field, projection, context.context),
       );
     } catch (cause) {

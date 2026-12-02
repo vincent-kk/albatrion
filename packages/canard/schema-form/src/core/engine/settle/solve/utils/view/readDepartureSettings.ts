@@ -1,11 +1,7 @@
-import { isFunction } from '@winglet/common-utils/filter';
-
 import { rebasePointerReadToChild } from '@/schema-form/helpers/jsonPointer';
 
 import type { BlueprintExpression } from '../../../../blueprint';
-import type { InactiveValueResolver } from '../../../../types/controls';
 import type { DepartureSettings } from '../../../types/solvedState';
-import { isModelValue } from '../../../utils/readings/isModelValue';
 import type { ProjectedField } from '../../types/projectedField';
 import { readSelectedControl } from '../selection/readSelectedControl';
 
@@ -39,11 +35,7 @@ export const readDepartureSettings = (
     declaration: unset?.schemaPath ?? replace?.schemaPath ?? field.schemaPath,
     unsetOnInactive:
       typeof unset?.value === 'boolean' ? unset.value : boundPredicate,
-    inactiveValue:
-      (isModelValue(replacement) && typeof replacement !== 'function') ||
-      isFunction<InactiveValueResolver>(replacement)
-        ? replacement
-        : undefined,
+    inactiveValue: replacement,
     inactiveValueDeclaration: replace?.schemaPath,
   };
 };

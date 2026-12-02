@@ -2,6 +2,7 @@ import { clone, cloneLite } from '@winglet/common-utils/object';
 
 import { copyMemory } from './copyMemory';
 import { copySources } from './copySources';
+import { copyWriteInput } from './settleInput/copyWriteInput';
 import type { Reading, State } from './types';
 
 /**
@@ -25,10 +26,13 @@ export function copyState(state: State): State {
     memory: copyMemory(memory),
     committed: copyReadings(committed),
     ...(failedReadings && { failedReadings: copyReadings(failedReadings) }),
-    loadSnapshot: cloneLite(loadSnapshot),
+    loadSnapshot: copyWriteInput(loadSnapshot),
     ...(arrayOrigins && {
       arrayOrigins: new Map(
-        Array.from(arrayOrigins, ([path, values]) => [path, cloneLite(values)]),
+        Array.from(arrayOrigins, ([path, values]) => [
+          path,
+          values.map((value) => copyWriteInput(value)),
+        ]),
       ),
     }),
   };
@@ -41,6 +45,17 @@ export function copyState(state: State): State {
  */
 function copyReadings(readings: Map<string, Reading>): Map<string, Reading> {
   return new Map(
-    Array.from(readings, ([path, reading]) => [path, cloneLite(reading)]),
+    Array.from(
+      readings,
+      ([path, { value, output, keptSource, ...metadata }]) => [
+        path,
+        {
+          ...cloneLite(metadata),
+          value: copyWriteInput(value),
+          output: copyWriteInput(output),
+          keptSource: copyWriteInput(keptSource),
+        },
+      ],
+    ),
   );
 }

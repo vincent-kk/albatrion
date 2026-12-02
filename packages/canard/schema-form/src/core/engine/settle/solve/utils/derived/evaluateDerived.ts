@@ -11,7 +11,10 @@ import { readProtectedValue } from '../../../utils/loadProtection/readProtectedV
 import { isModelValue } from '../../../utils/readings/isModelValue';
 import { readOutput } from '../../../utils/readings/readOutput';
 import { sameModelValue } from '../../../utils/readings/sameModelValue';
-import { copyCallerInput } from '../../../utils/writes/copyCallerInput';
+import {
+  CYCLIC_INPUT,
+  copyCallerInput,
+} from '../../../utils/writes/copyCallerInput';
 import type { BoundDerived } from '../../types/boundDerived';
 import type { DerivedResult } from '../../types/derivedResult';
 import type { ProjectedField } from '../../types/projectedField';
@@ -70,6 +73,7 @@ export const evaluateDerived = (
     !input.disableAutomaticWrites &&
     load !== undefined &&
     protectedValue === undefined &&
+    (instance === undefined || !input.refusedDefaults?.has(instance)) &&
     field.defaultChoice?.rule.value !== undefined;
   if (defersToDefault)
     return {
@@ -93,6 +97,8 @@ export const evaluateDerived = (
       protectedValue === undefined
         ? copyCallerInput(returned, field.template)
         : undefined;
+    if (proposal === CYCLIC_INPUT)
+      return { ...held, evaluation: { refusedValuePath: field.pointer } };
     const value =
       protectedValue === undefined && isModelValue(proposal)
         ? load && proposal !== undefined

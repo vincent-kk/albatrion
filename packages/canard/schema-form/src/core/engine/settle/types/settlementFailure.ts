@@ -24,6 +24,8 @@ export interface DeclarationEvaluation {
   };
   /** Latest failure, or absent to clear the occurrence's previous failure. */
   readonly error?: SchemaFormError;
+  /** Data pointer of a declaration result refused by the shared copy. */
+  readonly refusedValuePath?: string;
 }
 
 /** Exhaustion before an attempted action. Published error vocabulary is mapped at the edge. */

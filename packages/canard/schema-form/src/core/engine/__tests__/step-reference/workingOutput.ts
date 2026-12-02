@@ -1,11 +1,11 @@
 import { hasOwnProperty } from '@winglet/common-utils/lib';
-import { cloneLite } from '@winglet/common-utils/object';
 
 import { arrayItemTemplate } from './arrayItemTemplate';
+import { decodeToken } from './decodeToken';
 import { isArrayTemplate } from './isArrayTemplate';
 import { isRecord } from './isRecord';
+import { copyWriteInput } from './settleInput/copyWriteInput';
 import type { Template, Value } from './types';
-import { decodeToken } from './decodeToken';
 
 /** A mutable comparison view for successive writes in one step. */
 interface WorkingOutput {
@@ -25,13 +25,13 @@ export function workingOutput(
   template: Template,
   output: Value,
 ): WorkingOutput {
-  let root = cloneLite(output);
+  let root = copyWriteInput(output);
   return {
     read: (path) => tokens(path).reduce(childValue, root),
     write(path, value) {
       const parts = tokens(path);
       if (parts.length === 0) {
-        root = cloneLite(value);
+        root = copyWriteInput(value);
         return;
       }
       root = container(root, template);
@@ -49,19 +49,14 @@ export function workingOutput(
       const key = parts[parts.length - 1];
       if (value === undefined && isRecord(parent))
         Reflect.deleteProperty(parent, key);
-      else Object.defineProperty(parent, key, entry(cloneLite(value)));
+      else Object.defineProperty(parent, key, entry(copyWriteInput(value)));
     },
   };
 }
 
 /** Decode an absolute pointer into its property and index names. */
 function tokens(path: string): string[] {
-  return path === ''
-    ? []
-    : path
-        .slice(1)
-        .split('/')
-        .map(decodeToken);
+  return path === '' ? [] : path.slice(1).split('/').map(decodeToken);
 }
 
 /** Read only an existing own output entry. */

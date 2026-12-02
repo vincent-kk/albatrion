@@ -1,5 +1,6 @@
 import { isArray } from '@winglet/common-utils/filter';
 import { hasOwnProperty } from '@winglet/common-utils/lib';
+import { setDataProperty } from '@winglet/common-utils/object';
 
 import { arrayItemTemplate } from '../arrayItemTemplate';
 import { isRecord } from '../isRecord';
@@ -17,38 +18,46 @@ export const CYCLIC_WRITE_INPUT = Symbol('cyclic write input');
  */
 export function copyWriteInput(
   value: Value,
-  template: Template | undefined,
-  active = new Set<object>(),
+  template?: Template,
+  active?: Set<object>,
 ): Value {
-  if (isArray(value)) {
-    if (active.has(value)) return CYCLIC_WRITE_INPUT;
-    active.add(value);
+  const list = isArray(value);
+  if (!list && !isRecord(value)) return value;
+  const ancestors = active ?? new Set<object>();
+  if (ancestors.has(value)) return CYCLIC_WRITE_INPUT;
+  ancestors.add(value);
+  if (list) {
     const copy = new Array<Value>(value.length);
     for (let index = 0; index < value.length; index++) {
       if (!hasOwnProperty(value, index)) continue;
       const item = copyWriteInput(
         value[index],
         template && arrayItemTemplate(template, index),
-        active,
+        ancestors,
       );
       if (item === CYCLIC_WRITE_INPUT) return item;
       copy[index] = item;
     }
-    active.delete(value);
+    ancestors.delete(value);
     return copy;
   }
-  if (!isRecord(value)) return value;
-  if (active.has(value)) return CYCLIC_WRITE_INPUT;
-  active.add(value);
-  const entries: [string, Value][] = [];
-  for (const name of Object.getOwnPropertyNames(value)) {
-    const property = Object.getOwnPropertyDescriptor(value, name);
+  const copy: Record<string, Value> = {};
+  const keys = template
+    ? Object.getOwnPropertyNames(value)
+    : Object.keys(value);
+  for (const name of keys) {
     const child = template?.properties.get(name);
-    if (!child && !property?.enumerable) continue;
-    const item = copyWriteInput(Reflect.get(value, name), child, active);
+    if (
+      template &&
+      !child &&
+      !Object.getOwnPropertyDescriptor(value, name)?.enumerable
+    )
+      continue;
+    const item = copyWriteInput(value[name], child, ancestors);
     if (item === CYCLIC_WRITE_INPUT) return item;
-    entries.push([name, item]);
+    if (name === '__proto__') setDataProperty(copy, name, item);
+    else copy[name] = item;
   }
-  active.delete(value);
-  return Object.fromEntries(entries);
+  ancestors.delete(value);
+  return copy;
 }

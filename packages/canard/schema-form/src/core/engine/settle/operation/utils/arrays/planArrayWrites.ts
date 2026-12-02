@@ -16,7 +16,10 @@ import { readSlotStrategy } from '../../../utils/sources/readSlotStrategy';
 import { readStorageEntries } from '../../../utils/sources/readStorageEntries';
 import { withOwnSource } from '../../../utils/sources/withOwnSource';
 import { callerWrite } from '../../../utils/writes/callerWrite';
-import { copyCallerInput } from '../../../utils/writes/copyCallerInput';
+import {
+  CYCLIC_INPUT,
+  copyCallerInput,
+} from '../../../utils/writes/copyCallerInput';
 import { resolveWritePath } from '../writes/resolveWritePath';
 import { applyListEdit } from './applyListEdit';
 import { readArrayItemValue } from './readArrayItemValue';
@@ -73,6 +76,7 @@ export function planArrayWrites(
   | 'installedValue'
   | 'writtenPaths'
   | 'originalLayout'
+  | 'refusedValuePath'
 > {
   const baseline = state.baseline;
   const read = (path: readonly (string | number)[]) =>
@@ -104,6 +108,25 @@ export function planArrayWrites(
     source.retainedItemCount ?? 0,
   );
   const operation = copyArrayPayload(request, state, source.path, length);
+  if ('value' in operation && operation.value === CYCLIC_INPUT) {
+    const index = operation.kind === 'push' ? length : operation.index;
+    const isUpdate = operation.kind === 'update';
+    const refusedValuePath =
+      Number.isInteger(index) &&
+      index >= 0 &&
+      index < length + Number(!isUpdate)
+        ? joinPointer([...source.path, index].map(String))
+        : undefined;
+    return {
+      writes: [],
+      refusedValuePath,
+      ...(!isUpdate && { arrayResult: length }),
+      ...(isUpdate &&
+        refusedValuePath !== undefined && {
+          updatedPosition: { layouts, host: source, index },
+        }),
+    };
+  }
   if (operation.kind !== 'update' && strategy === 'branch')
     return applyListEdit(
       state,

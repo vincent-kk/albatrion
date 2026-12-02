@@ -53,4 +53,6 @@ export interface WriteStep {
   readonly applied: AppliedWrite[];
   /** Address scopes explicitly reached by writes, including equal writes. */
   readonly addressedWrites?: Map<string, boolean>;
+  /** Collect addresses of cyclic inputs refused while resolving this step. */
+  readonly refuseValue?: (path: string) => void;
 }

@@ -11,7 +11,10 @@ import { readPathValue } from '../../../utils/readings/readPathValue';
 import { StoreOverlay } from '../../../utils/sources/StoreOverlay';
 import { withOwnSource } from '../../../utils/sources/withOwnSource';
 import { callerWrite } from '../../../utils/writes/callerWrite';
-import { copyCallerInput } from '../../../utils/writes/copyCallerInput';
+import {
+  CYCLIC_INPUT,
+  copyCallerInput,
+} from '../../../utils/writes/copyCallerInput';
 import { planArrayWrites } from '../arrays/planArrayWrites';
 import { boundSuppliedInput } from '../budget/boundSuppliedInput';
 import { replaceOriginalLayout } from '../load/replaceOriginalLayout';
@@ -86,8 +89,9 @@ export function prepareOperation(
     };
   }
   const root = state.blueprint.root;
+  const refusedLoad = input.kind === 'load' && input.value === CYCLIC_INPUT;
   const bounded =
-    input.kind === 'load' && isModelValue(input.value)
+    input.kind === 'load' && !refusedLoad && isModelValue(input.value)
       ? boundSuppliedInput(root, input.value)
       : undefined;
   let scopes: readonly FieldPath[] = [[]];
@@ -157,6 +161,7 @@ export function prepareOperation(
     ...plan,
     baseline,
     load,
+    ...(refusedLoad && { refusedValuePath: '' }),
     recursiveInputRefusal: bounded?.refusedPath,
     loadSnapshot: input.kind === 'load' ? values[0] : plan.loadSnapshot,
     originalLayout,

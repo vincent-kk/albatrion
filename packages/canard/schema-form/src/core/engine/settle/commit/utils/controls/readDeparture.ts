@@ -1,14 +1,19 @@
+import { isFunction } from '@winglet/common-utils/filter';
 import { cloneLite } from '@winglet/common-utils/object';
 
 import { FormErrorCode, SchemaFormError } from '@/schema-form/errors';
 import { appendSegment } from '@/schema-form/helpers/jsonPointer';
 
+import type { InactiveValueResolver } from '../../../../types/controls';
 import type { CommitInput } from '../../../types/commit';
 import type { ModelValue } from '../../../types/modelData';
 import type { DeclarationEvaluation } from '../../../types/settlementFailure';
 import type { FieldReading } from '../../../types/solvedState';
 import { isModelValue } from '../../../utils/readings/isModelValue';
-import { copyCallerInput } from '../../../utils/writes/copyCallerInput';
+import {
+  CYCLIC_INPUT,
+  copyCallerInput,
+} from '../../../utils/writes/copyCallerInput';
 import { evaluateCommitPredicate } from './evaluateCommitPredicate';
 
 /**
@@ -76,8 +81,16 @@ export function readDeparture(
         field.path,
         input,
       );
-      if (copy !== undefined && isModelValue(copy, true)) result = copy;
-      evaluations.push({ instance, declaration });
+      if (copy === CYCLIC_INPUT)
+        evaluations.push({
+          instance,
+          declaration,
+          refusedValuePath: context.dataPath,
+        });
+      else {
+        if (copy !== undefined && isModelValue(copy, true)) result = copy;
+        evaluations.push({ instance, declaration });
+      }
     } catch (cause) {
       record(declaration, cause, resolverFailed);
     }
@@ -87,18 +100,25 @@ export function readDeparture(
   const declaration =
     departure.inactiveValueDeclaration ?? departure.declaration;
   try {
-    const value =
-      typeof fallback === 'function'
-        ? invoke(() => fallback(copyCallerInput(field.output), copyContext()))
-        : fallback;
+    const isResolver = isFunction<InactiveValueResolver>(fallback);
+    const value = isResolver
+      ? invoke(() => fallback(copyCallerInput(field.output), copyContext()))
+      : fallback;
     const copy = copyCallerInput(
       value,
       input.blueprint.root,
       field.path,
       input,
     );
-    if (typeof fallback === 'function')
-      evaluations.push({ instance, declaration });
+    if (copy === CYCLIC_INPUT) {
+      evaluations.push({
+        instance,
+        declaration,
+        refusedValuePath: context.dataPath,
+      });
+      return null;
+    }
+    if (isResolver) evaluations.push({ instance, declaration });
     if (copy !== undefined && isModelValue(copy, true)) return { value: copy };
   } catch (cause) {
     record(declaration, cause, resolverFailed);

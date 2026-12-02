@@ -168,6 +168,8 @@ export interface SolveInput {
   readonly lineage: ReadonlyMap<InstanceId, LineageCounts>;
   /** Scoped load anchors, when this operation is a load. */
   readonly load?: LoadProtection;
+  /** Lifetimes whose selected default was refused and no longer holds a formula in this load. */
+  readonly refusedDefaults?: ReadonlySet<InstanceId>;
   /** Effective input mode, with comparison keys still advancing when writes are off. */
   readonly disableAutomaticWrites: boolean;
   /** Maximum expansion of a supplied source prefix that reached the depth guard. */

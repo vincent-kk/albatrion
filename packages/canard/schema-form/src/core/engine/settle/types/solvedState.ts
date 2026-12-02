@@ -6,10 +6,7 @@ import type {
   PropertyDeclaration,
   SchemaTypeName,
 } from '../../blueprint';
-import type {
-  InactiveValueResolver,
-  InjectToContext,
-} from '../../types/controls';
+import type { InjectToContext } from '../../types/controls';
 import type { StaticChoices } from '../../types/staticChoices';
 import type { NodeStrategy } from '../../types/strategy';
 import type {
@@ -18,12 +15,7 @@ import type {
   InstanceId,
   RuleInstance,
 } from './address';
-import type {
-  FormContext,
-  ModelCallable,
-  ModelData,
-  ModelValue,
-} from './modelData';
+import type { FormContext, ModelData, ModelValue } from './modelData';
 import type { LoadProtection, StrategyOpening } from './sourceState';
 
 /** Boolean schema or acyclic authored keywords with immutable values. */
@@ -73,9 +65,7 @@ export interface DepartureSettings {
   /** Selected unset control with reads expressed relative to the departing field. */
   readonly unsetOnInactive?: boolean | CommitExpression;
   /** Selected replacement value or compiled resolver. */
-  readonly inactiveValue?:
-    | Exclude<ModelValue, ModelCallable>
-    | InactiveValueResolver;
+  readonly inactiveValue?: unknown;
   /** Authored replacement key when its selected contribution differs from the setting anchor. */
   readonly inactiveValueDeclaration?: DeclarationKey;
 }
@@ -166,7 +156,7 @@ export interface FieldReading {
     /** Winning default, including a selected undefined that suppresses earlier values. */
     readonly default?: {
       readonly declaration: DeclarationKey;
-      readonly value: ModelValue;
+      readonly value: unknown;
     };
     /** Authored identity of the attached formula, when one is defined. */
     readonly derived?: DeclarationKey;
@@ -218,6 +208,8 @@ export interface DefaultPlace {
   readonly slot: string;
   /** Defined winning value. Presence without a value does not create a candidate. */
   readonly value: Exclude<ModelValue, undefined>;
+  /** True when the supplied value already belongs to the default proposal. */
+  readonly isValueCopied?: true;
   /** Raw entries supplied by this default alone when taking a load fill. */
   readonly initial?: ModelValue;
   /** Rank of the candidate field's own template. The supplier is identified by rule.declaration. */

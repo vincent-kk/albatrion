@@ -92,8 +92,6 @@ export interface InjectLayer {
  * @param baseline - Last successful commit of the mount
  * @param defaultMarks - Lifetimes whose eligibility has already been consumed in this operation
  * @param load - Current load scopes and protected places, if any
- * @param inputTemplate - Root template of the authored destination candidates
- * @param inputState - Starting solution and sources that the write addresses
  * @returns The next effective fill write, or undefined when no candidate is ready
  * @remarks An ineffective fill stays pending for dependency ordering, is excluded
  * from candidacy and leaves no mark. Add ancestor edges to Solve's prerequisites
@@ -104,8 +102,6 @@ export type SelectDefault = (
   baseline: SolvedBaseline,
   defaultMarks: ReadonlySet<InstanceId>,
   load?: LoadProtection,
-  inputTemplate?: BlueprintNode,
-  inputState?: InputCopyState,
 ) => (Write & { readonly origin: { readonly kind: 'default' } }) | undefined;
 
 /**

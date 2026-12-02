@@ -1,5 +1,3 @@
-import { cloneLite } from '@winglet/common-utils/object';
-
 import { atOrBelow } from '../atOrBelow';
 import type { CompiledTemplate } from '../compileSchema/compiledTemplate';
 import { copySources } from '../copySources';
@@ -129,7 +127,7 @@ export function applyInputWrites(
     writeSource(
       sources,
       template,
-      { path, value: cloneLite(value) },
+      { path, value: copyWriteInput(value) },
       {
         before,
         allocate,

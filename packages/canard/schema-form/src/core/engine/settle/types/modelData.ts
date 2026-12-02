@@ -2,7 +2,7 @@
 type ModelScalar = string | number | boolean | null | undefined;
 
 /** A callable value retained by identity. */
-export type ModelCallable = ModelFunctionSignature['invoke'];
+type ModelCallable = ModelFunctionSignature['invoke'];
 
 declare const opaqueValue: unique symbol;
 

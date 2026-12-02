@@ -1,7 +1,6 @@
 import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
 
 import type { SelectDefault } from '../../../types/reactions';
-import { isModelValue } from '../../../utils/readings/isModelValue';
 import { copyCallerInput } from '../../../utils/writes/copyCallerInput';
 import { buildDefaultWaits } from './buildDefaultWaits';
 import { chooseReadyDefault } from './chooseReadyDefault';
@@ -13,8 +12,6 @@ import { isDefaultPending } from './isDefaultPending';
  * @param baseline - Last commit at operation entry.
  * @param defaultMarks - Lifetimes already filled in the operation.
  * @param load - Scope where even established lifetimes are initialized.
- * @param inputTemplate - Authored root supplying destination candidates.
- * @param inputState - Starting solution and sources that the fill addresses.
  * @returns One fill, or undefined if no default would change the solution.
  */
 export const selectDefault: SelectDefault = (
@@ -22,12 +19,10 @@ export const selectDefault: SelectDefault = (
   baseline,
   defaultMarks,
   load,
-  inputTemplate,
-  inputState,
 ) => {
   const proposals = view.defaultPlaces.filter((place) =>
     isDefaultPending(
-      { ...place, instance: place.rule.instance },
+      { path: place.path, instance: place.rule.instance },
       baseline,
       defaultMarks,
       load,
@@ -59,14 +54,11 @@ export const selectDefault: SelectDefault = (
           ),
         );
   if (!place) return undefined;
-  const value = copyCallerInput(
-    place.value,
-    inputTemplate,
-    place.path,
-    inputState,
-  );
-  if (value === undefined || !isModelValue(value, true))
-    throw new TypeError('Expected a reaction write value');
+  const value = place.isValueCopied
+    ? place.value
+    : copyCallerInput(place.value);
+  if (value === undefined)
+    throw new TypeError('Expected a defined default value');
   return {
     target: { path: place.path },
     value,

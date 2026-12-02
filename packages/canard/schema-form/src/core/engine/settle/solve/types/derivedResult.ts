@@ -17,5 +17,9 @@ export interface DerivedResult {
   /** A selected load default holds the initial source until its reaction can run. */
   readonly isInitialHold?: true;
   /** Present when the call attempted this declaration. */
-  readonly evaluation?: { readonly error?: SchemaFormError };
+  readonly evaluation?: {
+    readonly error?: SchemaFormError;
+    /** Data path whose formula result contained a recognized back edge. */
+    readonly refusedValuePath?: string;
+  };
 }

@@ -61,12 +61,17 @@ it('REACT-033 retains invalid drafts until blur and clears nullable unions to un
 });
 
 it('REACT-033 marks container serialization failures without replacing them with an editable draft', () => {
-  const cyclic: Record<string, unknown> = {};
-  cyclic.self = cyclic;
+  class UnserializableMember {
+    /** Fail when the input serializes a retained container member. */
+    toJSON(): never {
+      throw new Error('Cannot serialize this member');
+    }
+  }
+  const value = { member: new UnserializableMember() };
   const view = render(
     <Form
       jsonSchema={{ type: ['object', 'string'] }}
-      defaultValue={cyclic}
+      defaultValue={value}
       validationMode={ValidationMode.None}
       onError={() => {}}
     />,

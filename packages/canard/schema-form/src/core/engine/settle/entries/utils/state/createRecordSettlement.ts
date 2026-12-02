@@ -3,6 +3,7 @@ import { readFieldNodeGuard } from '../../../../validation';
 import { createSettlementState } from '../../../operation';
 import { SettlementRecord } from '../../../utils/modelState/SettlementRecord';
 import { isModelValue } from '../../../utils/readings/isModelValue';
+import { CYCLIC_INPUT } from '../../../utils/writes/copyCallerInput';
 
 /**
  * Bind one root's authored configuration and predicate provider to settlement.
@@ -20,7 +21,10 @@ export function createRecordSettlement<Self extends FieldNodeRecord<Self>>(
       disableAutomaticWrites: runtime.disableAutomaticWrites === true,
       unsetOnInactive: runtime.unsetOnInactive === true,
       context: runtime.context ?? {},
-      loadSnapshot: isModelValue(snapshot) ? snapshot : undefined,
+      loadSnapshot:
+        snapshot !== CYCLIC_INPUT && isModelValue(snapshot)
+          ? snapshot
+          : undefined,
       ...(runtime.validator !== undefined && {
         predicate: (_condition, value, gate) => {
           const result: unknown = readFieldNodeGuard(runtime, gate)?.(value);

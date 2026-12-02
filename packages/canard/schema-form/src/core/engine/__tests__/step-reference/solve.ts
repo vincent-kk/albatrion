@@ -38,6 +38,8 @@ import type {
 
 /** Operation context held constant during a single Solve. */
 export interface SolveContext {
+  /** Default marks that release a protected load formula without installing data. */
+  readonly refusedDefaults?: ReadonlySet<number>;
   /** Previous solved readings indexed by lifetime. */
   previous: Map<number, Reading>;
   /** Report a thrown declaration, with the target lifetime for a gate clause. */
@@ -288,6 +290,7 @@ export function solve(
         context.automatic !== 'off' &&
         load &&
         !ownsInitial &&
+        !context.refusedDefaults?.has(instance) &&
         projection.selected.get(instance)?.defaultValue !== undefined;
       let formula: Value;
       let didThrow = false;

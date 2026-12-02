@@ -45,6 +45,18 @@ it('refuses a cyclic membership edit before adding an item', () => {
   expect(result.readings.get('/list')?.output).toEqual([{ n: 1 }]);
 });
 
+it('releases a load formula when its default is refused', () => {
+  const result = play(
+    {
+      type: 'number',
+      default: cycle,
+      controls: { derived: '42' },
+    },
+    undefined,
+  );
+  expect(result.readings.get('')?.output).toBe(42);
+});
+
 it('copies repeated siblings and preserves leaf identities', () => {
   const date = new Date(0);
   const callback = () => undefined;
@@ -61,4 +73,15 @@ it('copies repeated siblings and preserves leaf identities', () => {
   expect(first).not.toBe(second);
   expect(first.date).toBe(date);
   expect(first.callback).toBe(callback);
+});
+
+it('does not traverse the interior of an opaque leaf across successive writes', () => {
+  const prototype: object = Object.create(null);
+  const leaf: object = Object.create(prototype);
+  Object.defineProperty(leaf, 'self', { value: leaf, enumerable: true });
+  const result = play(schema, { field: { leaf } }, { path: '/keep', value: 1 });
+  const payload = result.readings.get('/field')?.output;
+  if (!payload || typeof payload !== 'object')
+    throw new Error('Expected a payload');
+  expect(Reflect.get(payload, 'leaf')).toBe(leaf);
 });

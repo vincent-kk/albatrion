@@ -1,5 +1,4 @@
-import { cloneLite } from '@winglet/common-utils/object';
-
+import { copyWriteInput } from './settleInput/copyWriteInput';
 import type { Slot } from './types';
 
 /**
@@ -10,7 +9,7 @@ import type { Slot } from './types';
 export function copySources(slot: Slot): Slot {
   const sources: Slot = {
     ...slot,
-    raw: cloneLite(slot.raw),
+    raw: copyWriteInput(slot.raw),
     children: copyChildren(slot.children),
     lineage: new Map(slot.lineage),
   };

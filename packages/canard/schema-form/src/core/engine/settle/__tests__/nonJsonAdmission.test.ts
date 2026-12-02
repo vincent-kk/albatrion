@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest';
 
-import type { FormErrorReporter } from '@/schema-form/errors';
+import { type FormErrorReporter, FormWarningCode } from '@/schema-form/errors';
 
 import {
   type DispatchTestNode,
@@ -220,4 +220,123 @@ it('keeps supported leaves on every input route', () => {
     }
   }
   expect(differences).toEqual([]);
+});
+
+it('refuses a cycle and reports the original input address on every route', () => {
+  const cycle: Record<string, unknown> = {};
+  cycle.self = cycle;
+  for (const site of sites) {
+    for (const value of [cycle, { cycle }]) {
+      const [source, reading, output, , reports, , error] = observe(
+        site,
+        value,
+      );
+      const load = site === 'mount' || site === 'reset';
+      const array = site.endsWith('push') || site.endsWith('insert');
+      const path = load ? '' : array ? '/field/0' : '/field';
+      const warning = [FormWarningCode.NonJsonWholeValue + '@' + path];
+      expect(
+        reports
+          .split(',')
+          .filter((record) =>
+            record.startsWith(FormWarningCode.NonJsonWholeValue),
+          ),
+        site,
+      ).toEqual(warning);
+      expect(error, site).toBe('-');
+      expect(source, site).toBe(site === 'derived' ? '0' : 'undefined');
+      expect(reading, site).toBe(
+        site === 'derived'
+          ? '0'
+          : site === 'undeclared'
+            ? '{}'
+            : site.startsWith('branch-')
+              ? '[]'
+              : 'undefined',
+      );
+      expect(output, site).toBe(
+        load
+          ? '{}'
+          : site === 'derived'
+            ? '{field:0,keep:"old"}'
+            : site === 'injectTo'
+              ? '{keep:"old",trigger:true}'
+              : '{keep:"old"}',
+      );
+    }
+  }
+});
+
+it('spends a cyclic default once until the next load', () => {
+  const cycle: Record<string, unknown> = {};
+  cycle.self = cycle;
+  const report = vi.fn<FormErrorReporter['report']>();
+  const { root } = createDispatchTree(
+    rootSchema({ ...terminal, default: cycle }),
+    undefined,
+    undefined,
+    { hasConsumer: () => true, report },
+  );
+  const warnings = () =>
+    report.mock.calls
+      .map(([record]) => record)
+      .filter(({ code }) => code === FormWarningCode.NonJsonWholeValue)
+      .map(({ path }) => path);
+
+  dispatchMount(root, {});
+  expect(warnings()).toEqual(['/field']);
+  const sibling = root.__childrenByName__?.keep;
+  if (!sibling) throw new Error('Expected the sibling');
+  dispatchSetValue(sibling, 'new');
+  expect(warnings()).toEqual(['/field']);
+  dispatchResetForm(root, {});
+  expect(warnings()).toEqual(['/field', '/field']);
+});
+
+it('releases a formula after refusing its selected load default', () => {
+  const cycle: Record<string, unknown> = {};
+  cycle.self = cycle;
+  const { root } = createDispatchTree(
+    rootSchema({
+      type: 'number',
+      default: cycle,
+      controls: { derived: '42' },
+    }),
+  );
+
+  dispatchMount(root, {});
+  expect(root.__outputValue__).toEqual({ field: 42 });
+});
+
+it('copies repeated siblings without inspecting ignored or opaque edges', () => {
+  const shared = { n: 1 };
+  const report = vi.fn<FormErrorReporter['report']>();
+  const { root } = createDispatchTree(
+    { type: 'object' },
+    undefined,
+    undefined,
+    { hasConsumer: () => true, report },
+  );
+  const opaquePrototype = Object.create(null);
+  const opaque = Object.create(opaquePrototype);
+  Object.defineProperty(opaque, 'self', { value: opaque, enumerable: true });
+  const value = { a: shared, b: shared, opaque };
+  Object.defineProperty(value, 'ignored', { value });
+  dispatchMount(root, value);
+  const output: unknown = root.__outputValue__;
+  if (!output || typeof output !== 'object')
+    throw new Error('Expected object data');
+  const first: unknown = Reflect.get(output, 'a');
+  const second: unknown = Reflect.get(output, 'b');
+  expect(first).toEqual(shared);
+  expect(second).toEqual(shared);
+  expect(first).not.toBe(shared);
+  expect(first).not.toBe(second);
+  expect(Reflect.get(output, 'opaque')).toBe(opaque);
+  expect(Reflect.has(output, 'ignored')).toBe(false);
+  expect(
+    report.mock.calls.filter(
+      ([{ code }]) => code === FormWarningCode.NonJsonWholeValue,
+    ),
+  ).toEqual([]);
 });

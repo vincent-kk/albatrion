@@ -1,5 +1,4 @@
 import type { FieldReading } from '../../../types/solvedState';
-import { isModelValue } from '../../../utils/readings/isModelValue';
 import type { DerivedResult } from '../../types/derivedResult';
 import type { ProjectedField } from '../../types/projectedField';
 import { readSelectedOptions } from '../selection/readSelectedOptions';
@@ -19,10 +18,10 @@ export const readFieldSettings = (
   const defaultChoice = field.defaultChoice?.rule;
   const derivedChoice = field.derivedChoice;
   return {
-    default:
-      defaultChoice && isModelValue(defaultChoice.value)
-        ? { declaration: defaultChoice.schemaPath, value: defaultChoice.value }
-        : undefined,
+    default: defaultChoice && {
+      declaration: defaultChoice.schemaPath,
+      value: defaultChoice.value,
+    },
     derived:
       typeof derivedChoice?.value === 'string' &&
       (computation?.key.declaration !== derivedChoice.schemaPath ||

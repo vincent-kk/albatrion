@@ -19,6 +19,7 @@ import { readPathValue } from '../../../utils/readings/readPathValue';
 import { sameModelValue } from '../../../utils/readings/sameModelValue';
 import { installRawSource } from '../../../utils/sources/installRawSource';
 import { readSlotStrategy } from '../../../utils/sources/readSlotStrategy';
+import { CYCLIC_INPUT } from '../../../utils/writes/copyCallerInput';
 import { isEqualWrite } from '../../../utils/writes/isEqualWrite';
 import { isOmittedInjectValue } from '../../../utils/writes/isOmittedInjectValue';
 import { boundSuppliedInput } from '../budget/boundSuppliedInput';
@@ -64,6 +65,10 @@ export function applyStepWrite(
   if (!chain || !target) return false;
   const { template, source } = target;
   const path = source.path;
+  if (incoming === CYCLIC_INPUT) {
+    step.refuseValue?.(joinPointer(path.map(String)));
+    return true;
+  }
   if (template.kind === 'virtual') {
     const fields = template.fields ?? [];
     if (

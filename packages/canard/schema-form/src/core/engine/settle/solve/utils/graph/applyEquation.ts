@@ -48,6 +48,7 @@ export const applyEquation = (
       pointer: rule.reportPointer,
       declaration: rule.expression.schemaPath,
       error: result.evaluation.error,
+      refusedValuePath: result.evaluation.refusedValuePath,
     },
   };
 };

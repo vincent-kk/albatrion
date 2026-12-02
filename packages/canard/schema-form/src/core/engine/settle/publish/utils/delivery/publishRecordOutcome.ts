@@ -1,25 +1,32 @@
-import { publishMisfitReadings } from './publishMisfitReadings';
-import type { InstanceId } from '../../../types/address';
-import { advanceLoadInteractionEpochs } from '../record/advanceLoadInteractionEpochs';
 import {
   captureFieldNodeChange,
   recordInputEmission,
   shallowPatch,
 } from '../../../../record';
-import type { FieldNodeInputLifetime, FieldNodeRecord } from '../../../../record';
+import type {
+  FieldNodeInputLifetime,
+  FieldNodeRecord,
+} from '../../../../record';
 import { FieldNodeState } from '../../../../types/state';
 import { FieldNodeWriteKind } from '../../../../types/value';
-import type { SettlementInput, SettlementOutcome } from '../../../types/operation';
+import type { InstanceId } from '../../../types/address';
+import type {
+  SettlementInput,
+  SettlementOutcome,
+} from '../../../types/operation';
 import type { SettlementState } from '../../../types/settlementState';
 import type { FieldReading } from '../../../types/solvedState';
 import { PublishedLoadData } from '../readings/PublishedLoadData';
+import { advanceLoadInteractionEpochs } from '../record/advanceLoadInteractionEpochs';
 import { publishInactiveRecords } from '../record/publishInactiveRecords';
 import { publishRecordReadings } from '../record/publishRecordReadings';
 import { publishArrayValidationMoves } from '../validation/publishArrayValidationMoves';
+import { queueWholeValueWarning } from '../warnings/queueWholeValueWarning';
 import { reportActiveGatedBranches } from '../warnings/reportActiveGatedBranches';
 import { createInputScreenMember } from './createInputScreenMember';
 import { createRecordDelivery } from './createRecordDelivery';
 import { markAutomaticSources } from './markAutomaticSources';
+import { publishMisfitReadings } from './publishMisfitReadings';
 import { publishSettlementEvents } from './publishSettlementEvents';
 import { readTypeConflicts } from './readTypeConflicts';
 import { recordOperationReports } from './recordOperationReports';
@@ -41,13 +48,18 @@ export function publishRecordOutcome<Self extends FieldNodeRecord<Self>>(
   node: Self,
   state: SettlementState,
   instances: WeakMap<object, InstanceId>,
-  before: Pick<SettlementState, 'baseline' | 'diagnostic' | 'loadSnapshot' | 'originalLayout'>,
+  before: Pick<
+    SettlementState,
+    'baseline' | 'diagnostic' | 'loadSnapshot' | 'originalLayout'
+  >,
   outcome: Extract<SettlementOutcome, { kind: 'settled' }>,
   kind: FieldNodeWriteKind,
   input: SettlementInput,
   lifetime?: FieldNodeInputLifetime,
 ): void {
   const runtime = node.rootNode.runtime;
+  for (const path of outcome.refusedValuePaths ?? [])
+    queueWholeValueWarning(runtime, path);
   const previous = before.diagnostic ?? before.baseline;
   const effects = outcome.memberEffects;
   if (kind === FieldNodeWriteKind.Input && effects?.emission)
@@ -76,7 +88,11 @@ export function publishRecordOutcome<Self extends FieldNodeRecord<Self>>(
   const screen =
     effects && observesInput ? createInputScreenMember(effects) : undefined;
   if (kind === FieldNodeWriteKind.Load) delivery.loadScopes.add(node);
-  if (outcome.checkpoint !== 'callerOnly' && (input.kind === 'reset' || (input.kind === 'load' && input.scope === 'formReset')))
+  if (
+    outcome.checkpoint !== 'callerOnly' &&
+    (input.kind === 'reset' ||
+      (input.kind === 'load' && input.scope === 'formReset'))
+  )
     advanceLoadInteractionEpochs(node, input.kind === 'load', delivery);
   const records = publishRecordReadings(
     state,

@@ -22,23 +22,26 @@ export const collectEquationEvaluations = (
     if (field.isLive || !targets.has(field.pointer))
       targets.set(field.pointer, field);
   }
-  return outcomes.flatMap(({ pointer, declaration, target, error }) => {
-    const instance = instances.get(pointer);
-    if (instance === undefined) return [];
-    const field = target === undefined ? undefined : targets.get(target);
-    return [
-      {
-        instance,
-        declaration,
-        error,
-        ...(field && {
-          target: {
-            path: field.source.path,
-            slot: field.source.slot,
-            instance: instances.get(field.pointer),
-          },
-        }),
-      },
-    ];
-  });
+  return outcomes.flatMap(
+    ({ pointer, declaration, target, error, refusedValuePath }) => {
+      const instance = instances.get(pointer);
+      if (instance === undefined) return [];
+      const field = target === undefined ? undefined : targets.get(target);
+      return [
+        {
+          instance,
+          declaration,
+          error,
+          ...(refusedValuePath !== undefined && { refusedValuePath }),
+          ...(field && {
+            target: {
+              path: field.source.path,
+              slot: field.source.slot,
+              instance: instances.get(field.pointer),
+            },
+          }),
+        },
+      ];
+    },
+  );
 };

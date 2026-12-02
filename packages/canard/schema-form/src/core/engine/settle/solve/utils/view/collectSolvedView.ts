@@ -332,6 +332,16 @@ export const collectSolvedView = (
       root,
       instancesBySlot,
       createProtectionTypeReader(loadTypes, loadStrategies),
+      input.blueprint.root,
+      {
+        sources: input.sources,
+        baseline: {
+          fields,
+          output: root.output,
+          context: input.context,
+          instancesBySlot,
+        },
+      },
       loadProtection ?? load,
     ));
   return {

@@ -49,6 +49,8 @@ export interface PreparedOperation {
   readonly hasCallerSourceEdits?: boolean;
   /** An inserted position must install supplied data even if the old occupant read equally. */
   readonly installedValue?: boolean;
+  /** Canonical input address when the recognized copied data has a back edge. */
+  readonly refusedValuePath?: string;
   /** First supplied field outside the implementation's recursive depth. */
   readonly recursiveInputRefusal?: FieldPath;
 }

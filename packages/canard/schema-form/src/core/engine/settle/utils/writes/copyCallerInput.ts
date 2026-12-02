@@ -11,6 +11,9 @@ import { readSourceAt } from '../sources/readSourceAt';
 import { readInputKeyOrder } from './readInputKeyOrder';
 import { readInputTemplates } from './readInputTemplates';
 
+/** Signals one back edge on the recognized input path without storing any of its containers. */
+export const CYCLIC_INPUT = Symbol('cyclic model input');
+
 /** One container being copied: the caller's original, its copy and the keys still to read. */
 interface CopyFrame {
   /** Caller's container, read once key by key. */
@@ -33,8 +36,8 @@ interface CopyFrame {
  * @param path - Typed address or decoded pointer names relative to the template; every authored candidate orders declared keys
  * @param state - Starting solution and installed sources for this write, if available
  * @returns A copy of plain objects and arrays with each key read once (see `readInputKeyOrder`),
- * enumerable object keys, and array enumerability and holes kept. Other values, opaque objects and a container repeated on its own
- * copy path (a cycle) are returned as given
+ * enumerable object keys, and array enumerability and holes kept. Leaves are returned as given.
+ * A recognized back edge returns `CYCLIC_INPUT` for the whole proposal.
  * @throws What a getter or an own-key trap of the input throws
  */
 export function copyCallerInput(value: ModelValue): ModelValue;
@@ -57,10 +60,11 @@ export function copyCallerInput(
     templates: readonly BlueprintNode[] | undefined,
     source: FieldSource | undefined,
   ): unknown => {
-    if (input === null || typeof input !== 'object' || active.has(input))
-      return input;
+    if (input === CYCLIC_INPUT) return CYCLIC_INPUT;
+    if (input === null || typeof input !== 'object') return input;
     const list = isArray(input);
     if (!list && !isPlainValueObject(input)) return input;
+    if (active.has(input)) return CYCLIC_INPUT;
     active.add(input);
     const copy: object = list ? new Array<unknown>(input.length) : {};
     const strategy =
@@ -85,6 +89,7 @@ export function copyCallerInput(
         )
       : undefined;
   const result = enter(value, input?.templates, input?.source);
+  if (result === CYCLIC_INPUT) return result;
   while (frames.length > 0) {
     const frame = frames[frames.length - 1];
     if (frame.index === frame.keys.length) {
@@ -114,8 +119,10 @@ export function copyCallerInput(
             parent,
           )
         : undefined;
+    const copied = enter(read, candidates, child);
+    if (copied === CYCLIC_INPUT) return copied;
     Object.defineProperty(frame.copy, key, {
-      value: enter(read, candidates, child),
+      value: copied,
       enumerable: !list || descriptor.enumerable,
       writable: true,
       configurable: true,

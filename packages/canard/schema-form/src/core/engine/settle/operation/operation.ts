@@ -13,7 +13,10 @@ import type {
   SettlementInput,
   SettlementOutcome,
 } from '../types/operation';
-import type { BudgetFailure } from '../types/settlementFailure';
+import type {
+  BudgetFailure,
+  DeclarationEvaluation,
+} from '../types/settlementFailure';
 import type {
   OperationServices,
   SettlementState,
@@ -33,6 +36,7 @@ import { SUPPLIED_RECURSIVE_DEPTH } from '../utils/loadProtection/suppliedRecurs
 import { sameModelValue } from '../utils/readings/sameModelValue';
 import { StoreOverlay } from '../utils/sources/StoreOverlay';
 import { sourceSlot } from '../utils/sources/sourceSlot';
+import { CYCLIC_INPUT } from '../utils/writes/copyCallerInput';
 import { readArrayResult } from './utils/arrays/readArrayResult';
 import { MapKeys } from './utils/budget/MapKeys';
 import { chargeLineage } from './utils/budget/chargeLineage';
@@ -108,6 +112,22 @@ export function operation(
   const lineage = new Map<InstanceId, LineageCounts>();
   const inheritedLineage = new Map<InstanceId, LineageCounts>();
   const failures = new Map<string, FailedEvaluation>();
+  const refusedValuePaths =
+    prepared.refusedValuePath === undefined ? [] : [prepared.refusedValuePath];
+  const refuseValue = (path: string) => {
+    refusedValuePaths.push(path);
+  };
+  const refusedDeclarations = new Set<string>();
+  const refusedDefaults = new Set<InstanceId>();
+  const recordRefusals = (evaluations: readonly DeclarationEvaluation[]) => {
+    for (const { instance, declaration, refusedValuePath } of evaluations) {
+      if (refusedValuePath === undefined) continue;
+      const key = JSON.stringify([instance, declaration, refusedValuePath]);
+      if (refusedDeclarations.has(key)) continue;
+      refusedDeclarations.add(key);
+      refuseValue(refusedValuePath);
+    }
+  };
   const warnings: Extract<
     SettlementOutcome,
     { kind: 'settled' }
@@ -165,6 +185,7 @@ export function operation(
     applied: writes,
     addressedWrites,
     load,
+    refuseValue,
   } satisfies WriteStep;
   for (const write of prepared.writes)
     applyStepWrite(
@@ -202,6 +223,7 @@ export function operation(
       checkpoint: 'final',
       published: state.diagnostic ?? state.baseline,
       reports: [],
+      ...(refusedValuePaths.length && { refusedValuePaths }),
       clearedInteractions: [],
       arrayResult: readArrayResult(state, prepared),
       ...(addressedWrites.size || emission
@@ -263,6 +285,7 @@ export function operation(
       nextInstance,
       lineage,
       load,
+      refusedDefaults,
       invalidatedAncestors: writes
         .filter(({ invalidatesDescendants }) => invalidatesDescendants)
         .map(({ path }) => path),
@@ -273,6 +296,7 @@ export function operation(
       predicate: state.predicate,
     });
     recordEvaluations(failures, result.evaluations);
+    recordRefusals(result.evaluations);
     if (result.kind === 'budget') {
       budget = result.failure;
       if (budget.kind === 'lineage') budgetPhase = 'materialize';
@@ -317,14 +341,7 @@ export function operation(
     if (recursivePath !== undefined) break;
     if (automaticOff) {
       for (;;) {
-        const pending = selectDefault(
-          current,
-          baseline,
-          marks,
-          workingLoad,
-          state.blueprint.root,
-          { sources, baseline: current },
-        );
+        const pending = selectDefault(current, baseline, marks, workingLoad);
         if (!pending) break;
         marks.add(pending.origin.rule.instance);
         keepDefaultMark(memory, pending.origin.rule.instance);
@@ -344,17 +361,21 @@ export function operation(
       addressedWrites: reactionAddresses,
       load: workingLoad,
       readProtectionTypes,
+      refuseValue,
     } satisfies WriteStep;
-    const pending = selectDefault(
-      current,
-      baseline,
-      marks,
-      workingLoad,
-      state.blueprint.root,
-      step,
-    );
+    const pending = selectDefault(current, baseline, marks, workingLoad);
     if (pending) {
       const { origin } = pending;
+      if (pending.value === CYCLIC_INPUT && 'path' in pending.target) {
+        refuseValue(joinPointer(pending.target.path.map(String)));
+        refusedDefaults.add(origin.rule.instance);
+        marks.add(origin.rule.instance);
+        keepDefaultMark(memory, origin.rule.instance);
+        const held = memory.get(origin.rule.instance);
+        if (held?.derivedKey !== undefined)
+          memory.set(origin.rule.instance, { ...held, derivedKey: undefined });
+        continue;
+      }
       applyStepWrite(step, pending, new Map());
       if (writes.length > 0) {
         budget = chargeLineage(lineage, [origin.rule]);
@@ -550,6 +571,7 @@ export function operation(
         },
       );
   recordEvaluations(failures, result.evaluations);
+  recordRefusals(result.evaluations);
   const reports: Extract<
     SettlementOutcome,
     { kind: 'settled' }
@@ -585,6 +607,7 @@ export function operation(
     kind: 'settled',
     checkpoint,
     reports: [...warnings, ...reports],
+    ...(refusedValuePaths.length && { refusedValuePaths }),
     published: result.published,
     clearedInteractions: result.clearedInteractions,
     arrayResult: readArrayResult(state, prepared),
