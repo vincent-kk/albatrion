@@ -63,9 +63,6 @@ export function copyCallerInput(
     source: FieldSource | undefined,
   ): ModelValue => {
     if (isModelLeaf(input)) return input;
-    // TypeScript still treats the complement of ModelLeaf as unknown.
-    if (input === null || typeof input !== 'object')
-      throw new TypeError('Expected an input container');
     const list = isArray(input);
     if (active.has(input)) return CYCLIC_INPUT;
     active.add(input);
