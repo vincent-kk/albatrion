@@ -6,15 +6,13 @@ import { describe, expect, it } from 'vitest';
 
 import { validationScenarios } from '@aileron/schema-form-scenarios';
 
-import {
-  type TestFieldNode,
-  isTestFieldNode,
-} from '@/schema-form/core/__tests__/fixtures/testFieldNode';
-import { makeFieldNodeTree } from '@/schema-form/core/__tests__/makeFieldNodeTree';
-import type { BlueprintSchema } from '@/schema-form/core/engine/blueprint';
+import type { BlueprintSchema } from '@/schema-form/core/engine';
 import { settleFieldNodeMount as loadFieldNodeAtMount } from '@/schema-form/core/engine/settle';
-import { ValidationMode } from '@/schema-form/core/engine/types/state';
+import { ValidationMode } from '@/schema-form/core/engine';
 import { SetValueOption } from '@/schema-form/core/surface';
+
+import { type TestFieldNode, isTestFieldNode } from '../fixtures/testFieldNode';
+import { makeFieldNodeTree } from '../makeFieldNodeTree';
 
 const uniquePaths = (paths: string[]): string[] =>
   paths.filter((path, index) => paths.indexOf(path) === index).sort();

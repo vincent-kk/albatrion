@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 
 import { arrayScenarios } from '@aileron/schema-form-scenarios';
 
-import { isTestFieldNode } from '@/schema-form/core/__tests__/fixtures/testFieldNode';
 import type { FormErrorRecord } from '@/schema-form/errors';
 
+import { isTestFieldNode } from '../fixtures/testFieldNode';
 import { createCoreScenarioAdapter } from './utils/createCoreScenarioAdapter';
 import { runScenario } from './utils/runScenario';
 
