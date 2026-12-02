@@ -1,5 +1,5 @@
 ---
-"@canard/schema-form": major
+'@canard/schema-form': major
 ---
 
 In this breaking change, fields publish only values their selected types can read, and schema defaults can replace unread data when a field appears.
@@ -7,6 +7,7 @@ In this breaking change, fields publish only values their selected types can rea
 - The same reading feeds `node.value` and a field input's `value`. After output filtering, it feeds `onChange`, `getValue()`, validation, conditions and formulas. An unread scalar is absent. The stored value can come back if the same field's type later widens to accept it. A condition that chooses a field's type and directly references that live field reads its stored value to make that choice.
 - A value of an accepted type is read as given. When none of the accepted types matches, a finite number or boolean is read as text wherever text is accepted. A number or integer field reads `true` as 1 and `false` as 0. Numeric text such as `'3'` still reads as 3, and a boolean field reads `'true'`, `'false'`, 1 and 0. A conversion preserves the stored value and leaves misfit off. Conversion has one result regardless of type order. Misfit warning details drop the `'ambiguous'` reason and its `candidates` list. An `integer` field reads finite fractions. Validation still applies the integer constraint and the rest of the schema.
 - The default input for a multi-type field stores readable text as typed. Form `onChange` receives the field's reading, including a number or boolean when the conversion rules read the text as one. The input sends no new edit when a condition changes its accepted types. If another field widens a numeric field to allow text and changes the reading from 2 to `'2'`, the input remounts once. If a field reads stored `'1'` as a number and narrows to booleans only, it becomes unread and reports misfit until numbers are accepted again.
+- Reset refreshes each live field in its scope. A container input that has drawn child fields stays mounted even while those children are hidden, and each child handles its own refresh. A container that copies its value into state can subscribe to the node or be remounted explicitly.
 - A field whose selected declarations supply no type reads using the types declared elsewhere for that field. A stored value those types cannot read is absent from the output and marks the field as misfit. The effective schema includes `nullable` only when those types accept `null`.
 - A mixed-type or empty `enum` or an object or array `const` without `type` can appear alongside another declaration that gives the same field its type. A field with no type evidence still fails to build.
 - `node.isMisfit` and the input's `misfit` prop flag an unread stored value. An effective write of an accepted value replaces it and clears the flag. A scalar array item holding `null` at a non-nullable position is the empty-item exception. Read `misfit` at every render because it can change while `value` stays the same.
@@ -83,6 +84,7 @@ Keep the draft in the component. This input uses `defaultValue` to initialize it
 
 ```tsx
 import { useState } from 'react';
+
 import type { FieldInputProps } from '@canard/schema-form';
 
 function QuantityInput({

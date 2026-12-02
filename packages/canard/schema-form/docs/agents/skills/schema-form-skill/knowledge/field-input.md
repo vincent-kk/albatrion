@@ -59,7 +59,7 @@ const SettingsInput = (props: FieldInputProps) =>
 
 ## Skip Remounts for a Controlled Input (`controlled`)
 
-A value the input did not write itself (`setValue`, reset, `refresh(path)`, `derived`, `injectTo`, array operations) remounts the input, which hands it a new `defaultValue`. That is correct for any component, and costs a mount each time. A component that draws from `value` on every render does not need the remount; declare `controlled: true` and it keeps its DOM, focus and local state and receives the new value through `value`.
+The form requests a refresh for live fields in a reset's scope and for a write that touches a field whose reading differs from what its input shows. An uncontrolled input that has drawn no child fields remounts with a new `defaultValue`. A container that has drawn child fields keeps its DOM even when the children are hidden. Each child handles its own refresh. A component declared `controlled: true` keeps its DOM, focus and local state and reads `value`. An explicit `refresh(path)` waits for attached children to detach before replacing an uncontrolled container.
 
 ```tsx
 const valueReading: FieldInputDefinition[] = [
@@ -159,8 +159,8 @@ A synchronous parent commit preserves the emitting child's DOM, focus and local 
 For an input without a controlled declaration, these limits apply:
 
 - **The parent transforms the value, or a `derived`/`injectTo` rule changes it:** the final value differs, so the child remounts to display it. Use an input that draws from `value` and declare `controlled: true` on its definition, or `presentation.controlled: true` on its schema ([controlled inputs](#skip-remounts-for-a-controlled-input-controlled)). The declaration alone does not make a `defaultValue` input controlled.
-- **The callback writes later, for example after a debounce:** that later write remounts the child. Commit the input value synchronously and debounce a separate side effect, or use a value-driven controlled input when delayed display is intentional.
-- **The parent copies an emitted object or array:** a new reference can remount the child even when its contents are equal. Preserve the emitted reference when no transformation is needed; otherwise use a controlled input.
+- **The callback writes later, for example after a debounce:** the later write remounts the child if it changes what the input shows. Commit the input value synchronously and debounce a separate side effect, or use a value-driven controlled input when delayed display is intentional.
+- **The parent copies an emitted object or array:** the refresh comparison checks the contents of plain objects and arrays. An equal copy keeps the input.
 - **The parent rejects the input by making no write:** the node keeps its previous value, but the undeclared input's typed draft stays on screen. Rejection alone does not restore the displayed value; explicitly refresh it if that is the desired behavior.
 
 `value` and `defaultValue` cannot be overridden: write values through `onChange`. The shared display-only `required` value comes from a boolean override on Child, Form.Input, Form.Render or Form.Field, then boolean `presentation.required`, then `node.isRequired`. False is respected; only non-booleans fall through. Parent-only changes after mount reach both renderer and input, including returning to undefined. `required` inside `presentation.FieldInputProps` or `presentation.FieldRendererProps` is binding-owned and has no effect. `readOnly` or `disabled` set to `true` by an override on Child, Form.Input, Form.Render or Form.Field, or inside `presentation.FieldInputProps`, sets the input's prop to `true`; `false` from either cannot lift a Form or field lock. Neither blocks `onChange` or `onFileAttach`: only the Form's locks and the field's own (`readOnly: true`, `controls.readOnly`, `controls.disabled`) make them ignore calls. A renderer author may override only its Input with a boolean required; undefined falls through without clearing the shared value. Validation and input selection hints still follow the schema required constraint. An input that forwards `required` to a native element can still affect browser validation.
@@ -262,7 +262,12 @@ const ChoiceGroup = ({ labelId, Input }: FieldRendererProps) => (
   </fieldset>
 );
 
-const ChoiceControl = ({ inputId, getInputId, value, onChange }: FieldInputProps<string>) => (
+const ChoiceControl = ({
+  inputId,
+  getInputId,
+  value,
+  onChange,
+}: FieldInputProps<string>) => (
   <>
     {['One', 'Two'].map((choice, index) => {
       const optionId = getInputId(index);
