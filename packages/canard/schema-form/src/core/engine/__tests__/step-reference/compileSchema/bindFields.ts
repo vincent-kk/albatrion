@@ -3,10 +3,25 @@ import { hasOwnProperty } from '@winglet/common-utils/lib';
 import { OutsideReferenceError } from '../OutsideReferenceError';
 import { append } from '../append';
 import { compileExpression } from '../compileExpression';
-import type { SchemaDeclaration } from './compiledTemplate';
+import type { SchemaDeclaration, ScopedCondition } from './compiledTemplate';
 import { controlGroup } from './controlGroup';
 import { schemaRecord } from './schemaRecord';
 import { validateChildControls } from './validateChildControls';
+
+/**
+ * Encode a condition for equality at a fixed occurrence.
+ * @param condition - Clause scoped to its authored host depth.
+ * @returns Its description, including any nested prerequisites.
+ */
+function describeCondition(condition: ScopedCondition): readonly unknown[] {
+  return [
+    condition.kind,
+    condition.schemaPath,
+    !!condition.isNegated,
+    condition.depth,
+    condition.appliesWhen?.map(describeCondition),
+  ];
+}
 
 /**
  * Bind fields entries to matching children and carry any scoped admissions.
@@ -43,6 +58,14 @@ export function bindFields(
       if (hasOwnProperty(values, 'active'))
         for (const child of inputs) {
           if (child.controlGroup) continue;
+          const earlier = new Set(
+            child.conditions.map((clause) =>
+              JSON.stringify(describeCondition(clause)),
+            ),
+          );
+          const appliesWhen = declaration.conditions.filter(
+            (clause) => !earlier.has(JSON.stringify(describeCondition(clause))),
+          );
           child.conditions = [
             ...child.conditions,
             {
@@ -50,7 +73,7 @@ export function bindFields(
               schemaPath: append(path, 'active'),
               depth,
               expression: compileExpression(values.active, 'active'),
-              appliesWhen: declaration.conditions,
+              ...(appliesWhen.length > 0 && { appliesWhen }),
             },
           ];
         }

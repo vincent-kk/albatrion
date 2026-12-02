@@ -1,7 +1,4 @@
-import {
-  filter as filterArray,
-  map as mapArray,
-} from '@winglet/common-utils/array';
+import { map as mapArray } from '@winglet/common-utils/array';
 import { isArray } from '@winglet/common-utils/filter';
 
 import type { Dictionary, Fn } from '@aileron/declare';
@@ -23,6 +20,7 @@ import type {
 import { readSchemaObject } from '../../../utils/analyze/readSchemaObject';
 import { descendGateHosts } from '../../../utils/children/descendGateHosts';
 import { throwBlueprintError } from '../../../utils/diagnostics/throwBlueprintError';
+import { appendGate } from '../gates/appendGate';
 import { appendChildEntries } from './appendChildEntries';
 import { assertAddressableName } from './assertAddressableName';
 import { hasLeafTemplate } from './hasLeafTemplate';
@@ -162,15 +160,11 @@ export const populateNodeChildren = (
           ),
           order: [...declaration.order, 0, index],
         };
-        const entryGates = mapArray(
-          filterArray(
-            fieldControls,
-            ({ entry, gate }) =>
-              entry.targets.includes(name) && gate !== undefined,
-          ),
-          ({ gate }) => gate!,
-        );
-        input.gates = [...input.gates, ...entryGates];
+        const gates = [...input.gates];
+        for (const { entry, gate } of fieldControls)
+          if (gate !== undefined && entry.targets.includes(name))
+            appendGate(gates, gate);
+        input.gates = gates;
         const discriminatorIndex = input.gates.findIndex(
           (gate) =>
             gate.kind === 'discriminator' &&

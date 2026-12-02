@@ -35,6 +35,81 @@ function recursiveSchema(active: string, hasBase = true) {
 /** Operation settings for the independent settlements. */
 const options = { disableAutomaticWrites: false, unsetOnInactive: false };
 
+it.each([
+  { ancestor: false, sibling: false },
+  { ancestor: true, sibling: false },
+  { ancestor: false, sibling: true },
+])(
+  'charges a recursive fields gate with ancestor and sibling settings %j',
+  ({ ancestor, sibling }) => {
+    const schema = {
+      ...(ancestor
+        ? {
+            type: 'object',
+            properties: { tree: { $ref: '#/$defs/node' } },
+            controls: { active: '@.ancestor' },
+          }
+        : { $ref: '#/$defs/node' }),
+      $defs: {
+        node: {
+          type: 'object',
+          properties: {
+            next: { $ref: '#/$defs/node' },
+            ...(sibling && { label: { type: 'string' } }),
+          },
+          controls: {
+            fields: [
+              {
+                targets: sibling ? ['label', 'next'] : ['next'],
+                controls: { active: '@.on' },
+              },
+            ],
+          },
+        },
+      },
+    };
+    const schemaPath = '#/$defs/node/controls/fields/0/controls/active';
+    for (const on of [false, true]) {
+      const load: Settlement = {
+        kind: 'load',
+        value: {},
+        context: { on, ancestor: true },
+      };
+      const reference = step(schema, undefined, load);
+      const result = settle(
+        createSettlementState(blueprint(schema), options),
+        operationInput(load),
+      );
+      if (on) {
+        expect(reference.error).toMatchObject({
+          kind: 'materialize',
+          members: [{ schemaPath }],
+        });
+        expect(result).toMatchObject({
+          checkpoint: 'callerOnly',
+          reports: [
+            {
+              kind: 'budget',
+              phase: 'materialize',
+              participants: [
+                { schemaPath: reference.error?.members[0].schemaPath },
+              ],
+            },
+          ],
+        });
+      } else {
+        expect(reference.error).toBeUndefined();
+        expect(reference.readings.get('')?.output).toEqual({});
+        expect(result).toMatchObject({
+          checkpoint: 'final',
+          reports: [],
+          published: { output: reference.readings.get('')?.output },
+        });
+      }
+    }
+  },
+);
+
 it('a facet-only overlay on a recursive base field demands no materialization', () => {
   const schema = recursiveSchema('@.on');
   const load: Settlement = { kind: 'load', value: {}, context: { on: true } };
