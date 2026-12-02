@@ -372,7 +372,7 @@ export const projectField = (
     pointer,
     template,
     inactiveKind: layouts[0].template.kind,
-    ...(strategy && { strategy }),
+    ...(isLive && strategy && { strategy }),
     ...((hasLatentBranch || isClosing) &&
       children.length > 0 && {
         equationChildren: children,

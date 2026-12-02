@@ -1,4 +1,5 @@
 import {
+  type BlueprintNode,
   mergeEffectiveSchema,
   selectFacetDeclarations,
 } from '../../../../blueprint';
@@ -91,14 +92,17 @@ export function solveFieldProjection(
     selected.some(givesType),
   );
   const { hasTypeConflict } = merged;
-  let rows = state.strategyMemo?.get(merged);
-  if (!rows && state.strategyMemo) {
-    rows = new WeakMap();
-    state.strategyMemo.set(merged, rows);
+  let strategy: BlueprintNode['strategy'] | undefined;
+  if (isLive) {
+    let rows = state.strategyMemo?.get(merged);
+    if (!rows && state.strategyMemo) {
+      rows = new WeakMap();
+      state.strategyMemo.set(merged, rows);
+    }
+    strategy =
+      rows?.get(template) ?? readSelectedStrategy(template, schemaFacets);
+    rows?.set(template, strategy);
   }
-  const strategy =
-    rows?.get(template) ?? readSelectedStrategy(template, schemaFacets);
-  rows?.set(template, strategy);
   return {
     ...chosen,
     template,

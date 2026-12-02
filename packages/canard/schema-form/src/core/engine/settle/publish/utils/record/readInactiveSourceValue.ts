@@ -7,9 +7,8 @@ import { readInstalledSource } from '../../../utils/sources/readInstalledSource'
 import { readStorageTemplates } from '../../../utils/sources/readStorageTemplates';
 
 /**
- * Read the value an inactive binding contributes to `inactiveValues`: a leaf's stored value
- * or a whole array. An object container contributes nothing of its own; its kept children are
- * listed instead, unless it stores a value that is not an object.
+ * Read the value an inactive binding contributes to `inactiveValues`.
+ * Whole values and array extents list at their own address. Split object envelopes list their children.
  * @param state - Committed store holding current position bindings
  * @param template - Template the binding was installed for
  * @param source - Inactive binding

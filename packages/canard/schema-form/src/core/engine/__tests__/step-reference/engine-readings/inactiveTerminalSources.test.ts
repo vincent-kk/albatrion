@@ -209,3 +209,37 @@ it('merges a never-live terminal object against its kept payload', () => {
   });
   expectEqualHistory(form);
 });
+
+it.each([
+  [
+    'a declaration-only overlay',
+    {
+      properties: {
+        show: flag,
+        p: {
+          ...gatedTerminal,
+          oneOf: [{ type: 'object', options: { terminal: false } }],
+        },
+      },
+    },
+  ],
+  [
+    'a sole disjunctive shape',
+    {
+      properties: { show: flag },
+      oneOf: [{ type: 'object', properties: { p: gatedTerminal } }],
+    },
+  ],
+] as const)('proves a constant terminal with %s', (variant, shape) => {
+  const form: StrategyHistory = {
+    name: 'constant terminal with ' + variant,
+    schema: { type: 'object', ...shape },
+    data: { show: false, p: { x: 'a' } },
+    operations: [{ path: '/show', value: true }],
+    boundaries: 2,
+  };
+  const { root } = createEngine(form);
+  mountFieldNode(root, undefined, undefined, { deferValidation: true });
+  expect.soft(root.inactiveValues).toEqual([{ path: '/p', value: { x: 'a' } }]);
+  expectEqualHistory(form);
+});

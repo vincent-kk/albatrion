@@ -18,8 +18,12 @@ export function readWriteStrategy(
   const strategy =
     readFieldAtSlot(baseline, source)?.strategy ?? source.lastStrategy;
   if (strategy !== undefined) return strategy;
-  return layouts.length > 0 &&
-    layouts.every(({ isTerminalByDeclaration }) => isTerminalByDeclaration)
-    ? 'terminal'
-    : undefined;
+  const hasGuaranteedVote =
+    layouts.length > 0 &&
+    layouts.every(
+      ({ terminalDeclarationProof }) =>
+        terminalDeclarationProof === 'conjunction' ||
+        (layouts.length === 1 && terminalDeclarationProof === 'sole'),
+    );
+  return hasGuaranteedVote ? 'terminal' : undefined;
 }

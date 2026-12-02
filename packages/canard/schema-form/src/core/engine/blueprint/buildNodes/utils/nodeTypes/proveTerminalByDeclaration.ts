@@ -1,20 +1,21 @@
-import type { PropertyDeclaration } from '../../../types/node';
+import type { BlueprintNode, PropertyDeclaration } from '../../../types/node';
 
 /**
  * Prove a terminal vote from gates shared by every declaration that admits the field.
  * @param declarations - Authored shapes and overlays at this template
- * @returns Whether the field always has a terminal vote and has no possible branch vote
+ * @returns Proof valid in any layout or only when the template is the sole layout
  */
-export function isTerminalByDeclaration(
+export function proveTerminalByDeclaration(
   declarations: readonly PropertyDeclaration[],
-): boolean {
+): BlueprintNode['terminalDeclarationProof'] {
   const eligible = declarations.filter(
-    ({ isValidationOnly }) => !isValidationOnly,
+    ({ isValidationOnly, context, role }) =>
+      !isValidationOnly &&
+      (context === 'conjunction' || role === 'declaration'),
   );
-  if (eligible.some(({ strategyVote }) => strategyVote === 'branch'))
-    return false;
+  if (eligible.some(({ strategyVote }) => strategyVote === 'branch')) return;
   const admitting = eligible.filter(({ role }) => role === 'declaration');
-  return (
+  if (
     admitting.length > 0 &&
     eligible.some(
       (declaration) =>
@@ -24,5 +25,8 @@ export function isTerminalByDeclaration(
           declaration.gates.every((gate) => shape.gates.includes(gate)),
         ),
     )
-  );
+  )
+    return 'conjunction';
+  if (admitting.length === 1 && admitting[0].strategyVote === 'terminal')
+    return 'sole';
 }
