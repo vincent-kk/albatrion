@@ -39,7 +39,7 @@ Knowledge base for `@canard/schema-form`. Answer questions, show usage examples,
 
 ### Node System
 
-- `StringNode`, `NumberNode`, `BooleanNode`, and `NullNode` are terminal. `ObjectNode`, `ArrayNode`, and `UnionNode` have a schema-selected strategy. Use `isBranchNode` before reading `children`. `VirtualNode` is a synthetic branch.
+- Scalars are terminal and virtual groups are branches. Objects, arrays and unions with container routes can switch between child fields and one whole-value input as gates select declarations. Recheck a held node with `isBranchNode` after a write. See [strategy and value transfer](knowledge/arrays-and-scale.md#terminal-vs-branch-strategy).
 - The JSON Schema is the contract; the node tree derives from it; the UI is a projection of the node tree.
 
 ### FieldInput Resolution Priority (highest → lowest)

@@ -151,7 +151,7 @@ const hybridSchema: JSONSchema = {
 };
 ```
 
-재정의된 자식 콜백은 갱신자 함수가 아닌 평가된 값을 받습니다. `input`을 그대로 저장하십시오. 부모 자신의 `onChange`에는 계속 함수 갱신자를 전달할 수 있습니다. 인라인 `presentation.FieldInput`을 지정한 객체나 배열은 스키마에 `options.terminal: false`가 없으면 말단이 됩니다.
+재정의된 자식 콜백은 갱신자 함수가 아닌 평가된 값을 받습니다. `input`을 그대로 저장하십시오. 부모 자신의 `onChange`에는 계속 함수 갱신자를 전달할 수 있습니다. 자식 필드를 렌더링하는 인라인 `presentation.FieldInput`에는 같은 선언에 `options.terminal: false`를 지정하십시오.
 
 부모가 동기적으로 커밋하고 자식의 최종 값이 내보낸 값과 정확히 같으면 입력 중인 자식의 DOM과 포커스가 유지됩니다. 원시 값은 값으로 비교하고 객체와 배열은 같은 참조를 유지해야 합니다. 형제 자식은 현재 부모 콜백을 사용합니다.
 

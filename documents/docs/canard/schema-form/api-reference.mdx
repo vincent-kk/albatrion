@@ -151,7 +151,7 @@ const hybridSchema: JSONSchema = {
 };
 ```
 
-The overridden child callback receives the evaluated value, never an updater function. Store `input` directly; the parent's own `onChange` can still receive an updater. An inline `presentation.FieldInput` makes an object or array terminal unless its schema sets `options.terminal: false`.
+The overridden child callback receives the evaluated value, never an updater function. Store `input` directly; the parent's own `onChange` can still receive an updater. For an inline `presentation.FieldInput` that renders children, set `options.terminal: false` on the same declaration.
 
 If the parent commits synchronously and the child's final value is exactly what it emitted, the typing child's DOM and focus are preserved. Primitive values compare by value; objects and arrays must retain the same reference. Sibling children use the current parent callback.
 

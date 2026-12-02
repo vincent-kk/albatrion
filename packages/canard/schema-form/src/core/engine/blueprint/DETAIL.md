@@ -10,7 +10,7 @@
 
 재사용·재귀 템플릿의 의존 표시는 active만 있는 경우도 포함합니다. 발생별 재예약은 게이트 평가 위치의 등록과 별개이므로 active의 정적 의존을 생략하면 두 번째 이후 호스트의 변경을 놓칩니다.
 
-분석은 컨테이너 선언의 작성 위치별로 주입된 터미널 판정을 한 번 기록하여 재사용되는 발생에 결합합니다. 판정에는 선언 자체의 스키마를 전달합니다. 내부 구성 옵션 `useSelectedStrategy`는 기본적으로 꺼져 있으며, 켜면 `TerminalStrategyMismatch`만 생략하고 선택 전략의 게시를 요청합니다. 선택 전략의 게시는 정착에서 수행합니다. 호출자가 제공하는 캐시의 사용 수명은 [app/cache](../../../app/cache/DETAIL.md)에, 경고 조사 범위는 [collectBlueprintWarnings](collectBlueprintWarnings/DETAIL.md)에 둡니다. 분석을 재사용해도 새 진단 소비자가 경고를 잃어서는 안 됩니다.
+분석은 컨테이너 선언의 작성 위치별로 주입된 터미널 판정을 한 번 기록하여 재사용되는 발생에 결합합니다. 판정에는 선언 자체의 스키마를 전달합니다. 서로 다른 전략을 선언할 수 있으며 정착이 선택된 선언의 표결로 행동 전략을 정합니다. 호출자가 제공하는 캐시의 사용 수명은 [app/cache](../../../app/cache/DETAIL.md)에, 경고 조사 범위는 [collectBlueprintWarnings](collectBlueprintWarnings/DETAIL.md)에 둡니다. 분석을 재사용해도 새 진단 소비자가 경고를 잃어서는 안 됩니다.
 
 ## Acceptance Criteria
 

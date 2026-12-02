@@ -115,7 +115,7 @@ const ObjectLayout: FC<FieldInputProps<Record<string, any>>> = ({
 );
 ```
 
-Register this input through `fieldInputMap` or a field input definition that matches the object schema. A `presentation.FieldInput` on an object or array schema makes the branch terminal unless the schema also sets `options.terminal: false`, and `ChildFields` is then empty.
+Register this input through `fieldInputMap` or a field input definition that matches the object schema. Pair an inline `presentation.FieldInput` with `options.terminal: false` when it needs to render child fields. Check the live `node.strategy` in inputs that support both layouts, since the strategy can change while the node handle survives.
 
 ## Hybrid parents: write child values through the parent
 

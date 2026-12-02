@@ -41,7 +41,9 @@ Rules of thumb:
 
 ## Terminal vs Branch Strategy
 
-An array uses the branch strategy by default, whatever its item type. An inline `presentation.FieldInput` component selects terminal strategy. An explicit `options.terminal` overrides either choice.
+Add a gated declaration with `options.terminal: true` to switch a container from its child fields to one whole-value input. A selected `options.terminal: false` declaration keeps the field a branch even when another selected declaration says true. A selected inline `presentation.FieldInput` votes terminal when that declaration leaves the option unspecified. An empty vote gives a branch.
+
+Closing takes the children's accepted values before output omission. An omitted empty string can therefore appear inside the whole-value input, and unread array positions keep their placeholders and indices. Opening supplies the terminal's accepted local value to the appearing children. Accepted portions are protected, while missing or rejected portions can take the children's defaults. A continuously live container keeps its handle and gets a new input when its delivered strategy changes.
 
 A terminal array reads the whole value according to the array field's selected types. It has no item fields, so item schemas can affect validation but do not govern per-item acceptance. A branch array reads each item separately and passes the composed `value` to its input. A multi-select or checkbox group selected through an input definition can render that branch as one widget. An unread scalar item is an empty position in the composed value and publishes `null` when the position survives output trimming.
 
@@ -111,7 +113,7 @@ const ArrayInput: FC<FieldInputProps<any[]>> = ({ node, ChildFields }) => (
 );
 ```
 
-Register this input through `fieldInputMap` or a field input definition. A `presentation.FieldInput` on the array schema makes the array terminal unless the schema also sets `options.terminal: false` (see Terminal vs Branch Strategy above), and `ChildFields` is then empty.
+Register this input through `fieldInputMap` or a field input definition. For inline `presentation.FieldInput`, pair the component with `options.terminal: false` when it needs to render item fields.
 
 ## Render-Level Virtualization (built-in)
 

@@ -23,3 +23,5 @@ A branch can own children when its selected type and value allow them. Use `type
 ## Nullable composition
 
 For a nullable `oneOf`, include one null branch and declare `type: 'object'` on the object branches so the validator can match exactly one branch for `null`. A `null` branch supplies validator shape only. Controls or properties on that branch do not create fields. See [conditional branches](expressions.md#conditional-branches-oneof--anyof--allof).
+
+A path inside a terminal editor has no field node. A live field with a rejected source still has a node and can report misfit. Recheck the strategy on a held node after a gate-changing write.
