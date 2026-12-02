@@ -151,8 +151,10 @@ export function operation(
     Map<NonNullable<FieldSource['nodeType']>, SourceCandidate>
   >();
   const addressedWrites = new Map<string, boolean>();
+  const coversArrayItems =
+    input.kind === 'array' && input.operation.kind !== 'update';
   for (const path of prepared.writtenPaths ?? [])
-    addressedWrites.set(path, false);
+    addressedWrites.set(path, coversArrayItems);
   const reactionAddresses = new Map<string, boolean>();
   let previousSources:
     | ReturnType<typeof readPreviousSourceBindings>

@@ -284,7 +284,7 @@ it.each(['draft', 'formula'] as const)(
   },
 );
 
-it('tracks a held input by its lifetime when insertion moves it', () => {
+it('refreshes the stale screen of the same item when insertion moves it', () => {
   const ref = createRef<FormHandle>();
   const Parent = ({ ChildFields }: FieldInputProps) => (
     <>
@@ -310,10 +310,16 @@ it('tracks a held input by its lifetime when insertion moves it', () => {
   const moved = readInput(view.getByLabelText('/1'));
   const list = ref.current!.node;
   if (!isArrayNode(list)) throw new Error('Expected an array');
+  const item = list.find('/1');
+  if (!item) throw new Error('Expected the item editor');
   type(moved, 'draft');
   expectKept(readInput(view.getByLabelText('/1')), moved, 'draft');
   act(() => list.insert(0, 'inserted'));
-  expectKept(readInput(view.getByLabelText('/2')), moved, 'draft');
-  act(() => ref.current!.findNode('/2')!.setValue('old'));
-  expectRefreshed(readInput(view.getByLabelText('/2')), moved, 'old');
+  expect(list.find('/2')).toBe(item);
+  const replaced = readInput(view.getByLabelText('/2'));
+  expectRefreshed(replaced, moved, 'old');
+  replaced.focus();
+  replaced.setSelectionRange(1, 2);
+  act(() => item.setValue('old'));
+  expectKept(readInput(view.getByLabelText('/2')), replaced, 'old');
 });
