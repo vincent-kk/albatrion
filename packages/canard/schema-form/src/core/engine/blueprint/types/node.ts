@@ -152,8 +152,6 @@ export interface BlueprintNode {
   readonly isNullable: boolean;
   /** Ordered authored kinds represented by this structural route. */
   readonly authoredTypes?: readonly SchemaTypeName[];
-  /** Kind evidence supplied by the address's fixed conjunction. */
-  readonly fixedTypes?: readonly SchemaTypeName[];
   /** Possible strategies independently of the values supplied at an occurrence. */
   readonly strategyCapability: StrategyCapability;
   /** Whether this union row has its own authored container routes. */

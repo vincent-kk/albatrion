@@ -22,17 +22,17 @@ const kinds: readonly SchemaTypeName[] = [
  * Read the accepted types serialized by the engine's effective-schema intersection.
  * @param templates - Every layout at the address, including inactive routes
  * @param effective - Immutable selected schema and conflict result
- * @param fallback - Static kinds already used to choose a row without a kind-supplying declaration
- * @returns Selected types, or the static address types if none apply or they conflict
+ * @param rowTypes - First selected kinds on conflict, or static kinds when none supply a kind
+ * @returns Kinds used for both source interpretation and publication
  */
 export const readSelectedTypes = (
   templates: readonly BlueprintNode[],
   effective: EffectiveSchema,
-  fallback?: readonly SchemaTypeName[],
+  rowTypes?: readonly SchemaTypeName[],
 ): readonly SchemaTypeName[] => {
-  if (fallback) return fallback;
-  if (effective.hasTypeConflict || typeof effective.schema === 'boolean')
-    return readStaticAddressTypes(templates, effective.hasTypeConflict);
+  if (rowTypes) return rowTypes;
+  if (typeof effective.schema === 'boolean')
+    return readStaticAddressTypes(templates);
   const { type, nullable } = effective.schema;
   if (type === undefined || type === 'virtual')
     return readStaticAddressTypes(templates);

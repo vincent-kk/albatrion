@@ -120,10 +120,6 @@ export const buildNodes = (
     Object.defineProperty(node, 'authoredTypes', {
       value: Object.freeze(group.allowed),
     });
-    if (group.fixedTypes)
-      Object.defineProperty(node, 'fixedTypes', {
-        value: Object.freeze(group.fixedTypes),
-      });
     if (kind === 'union')
       Object.defineProperty(node, 'hasUnionLayoutChildren', {
         value: bindUnionChildren,

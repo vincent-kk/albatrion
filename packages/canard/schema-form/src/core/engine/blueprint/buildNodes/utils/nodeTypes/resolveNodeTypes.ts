@@ -28,7 +28,6 @@ export const resolveNodeTypes = (
   declarations: readonly PropertyDeclaration[],
 ): {
   allowed: readonly SchemaTypeName[];
-  fixedTypes?: readonly SchemaTypeName[];
   declarations: readonly PropertyDeclaration[];
 }[] => {
   const fixed = context.capabilities.isBranchless
@@ -100,11 +99,9 @@ export const resolveNodeTypes = (
           context.options,
         );
     }
-    let fixedTypes = allowed;
     if (!allowed) {
-      fixedTypes = readKinds(fixed[0]);
       allowed =
-        fixedTypes ??
+        readKinds(fixed[0]) ??
         unionAllowedTypes(
           declarations.flatMap((declaration) => {
             if (declaration.role !== 'declaration') return [];
@@ -112,19 +109,9 @@ export const resolveNodeTypes = (
             return kinds ? [kinds] : [];
           }),
         );
-      if (!fixedTypes)
-        for (const declaration of fixed) {
-          if (declaration.role !== 'declaration') continue;
-          const kinds = readKinds(declaration);
-          if (kinds?.length) {
-            fixedTypes = kinds;
-            break;
-          }
-        }
     }
     if (allowed.length === 0) return rejectUndetermined();
-    if (context.capabilities.isBranchless)
-      return [{ allowed, fixedTypes, declarations }];
+    if (context.capabilities.isBranchless) return [{ allowed, declarations }];
     const mask = foldAllowedTypes(allowed);
     for (const declaration of declarations) {
       if (
@@ -145,7 +132,7 @@ export const resolveNodeTypes = (
           );
       }
     }
-    return [{ allowed, fixedTypes, declarations }];
+    return [{ allowed, declarations }];
   }
   const groups = new Map<
     number,

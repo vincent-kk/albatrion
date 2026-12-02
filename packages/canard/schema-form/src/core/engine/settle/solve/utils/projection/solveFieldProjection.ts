@@ -74,8 +74,12 @@ export function solveFieldProjection(
     state.schemaMemo,
     schemaFacets,
   );
-  const types = readSelectedTypes(templates, merged, fallback);
   const { hasTypeConflict } = merged;
+  const types = readSelectedTypes(
+    templates,
+    merged,
+    hasTypeConflict ? firstTyped?.ownTypes : fallback,
+  );
   let admission: FieldAdmission = { isLive: false };
   if (isLive) {
     let rows = state.strategyMemo?.get(merged);
