@@ -11,6 +11,7 @@ import {
 } from '@/schema-form/errors';
 
 import { conflictSourceForms } from '../../fixtures/conflictSourceForms';
+import { unionReplacementForm } from '../../fixtures/unionReplacementForm';
 import type { Schema, Write } from '../types';
 
 /** The engine's public readings and source replacements at a misfit address. */
@@ -166,3 +167,32 @@ it.each(witnesses)(
     }
   },
 );
+
+it('writes back the published value over a rejected replacement array', () => {
+  const { schema, data } = unionReplacementForm;
+  const { root, reports, thrownErrors } = startSceneRun({ schema }, data);
+  expect(thrownErrors).toEqual([]);
+  const field = root.find('/p');
+  const mode = root.find('/mode');
+  if (!field || !mode) throw Error('Missing union or its selection field');
+
+  field.setValue([3]);
+  mode.setValue('o');
+  expect([field.source, field.isMisfit, field.value]).toStrictEqual([
+    [3],
+    true,
+    { x: 2 },
+  ]);
+  expect(
+    reports
+      .filter(({ code }) => code === FormWarningCode.Misfit)
+      .map(({ path }) => path),
+  ).toStrictEqual(['/p', '/p']);
+
+  field.setValue(field.value);
+  expect([field.source, field.isMisfit, field.value]).toStrictEqual([
+    {},
+    false,
+    { x: 2 },
+  ]);
+});

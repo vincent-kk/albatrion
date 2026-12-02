@@ -6,6 +6,7 @@ import type {
 } from '../../../__tests__/step-reference/types';
 import { blueprint } from '../../../blueprint';
 import { createSettlementState, operation } from '../../operation';
+import type { SettlementState } from '../../types/settlementState';
 import { compareSettlementReading } from './compareSettlementReading';
 import { operationInput } from './operationInput';
 
@@ -13,11 +14,12 @@ import { operationInput } from './operationInput';
  * Settle and compare each prefix of an authored history with independent source stores.
  * @param schema - Form given to both interpreters
  * @param operations - Mount followed by addressed operations
+ * @returns Engine state after all boundaries agree
  */
 export function compareSelectedFieldHistory(
   schema: Schema,
   operations: readonly Settlement[],
-): void {
+): SettlementState {
   const state = createSettlementState(blueprint(schema), {
     disableAutomaticWrites: false,
     unsetOnInactive: false,
@@ -31,4 +33,5 @@ export function compareSelectedFieldHistory(
       reference,
     );
   }
+  return state;
 }

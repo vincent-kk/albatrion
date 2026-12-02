@@ -84,6 +84,9 @@ export function installRawSource(
     return;
   }
   const split = splitSource(source);
+  const replacesOwnSource =
+    mode !== 'fill' && !context.isDeparture && !merge?.object;
+  const retained = replacesOwnSource ? undefined : split;
   const clearOmissions = mode === 'replace';
   const terminalObject =
     previous &&
@@ -111,13 +114,13 @@ export function installRawSource(
       );
     const object =
       merge?.object?.stored ??
-      (clearOmissions ? extras : { ...split.object, ...extras });
+      (clearOmissions ? extras : { ...retained?.object, ...extras });
     sources.set(source.slot, {
       ...split,
       rawContainer: 'object',
       value: undefined,
       object,
-      array: layout && !clearsArray ? split.array : undefined,
+      array: layout && !clearsArray ? retained?.array : undefined,
     });
     if (context.isDeparture) return;
     if (!layout || clearsArray)
@@ -180,7 +183,7 @@ export function installRawSource(
       ...split,
       value: undefined,
       rawContainer: 'array',
-      object: layout && !clearsObject ? split.object : undefined,
+      object: layout && !clearsObject ? retained?.object : undefined,
       array: { length: value.length, rawExtras },
     });
     if (clearsObject && !context.isDeparture)
@@ -270,11 +273,11 @@ export function installRawSource(
     ...split,
     value,
     rawContainer: undefined,
-    object: kind === 'object' ? undefined : split.object,
+    object: kind === 'object' ? undefined : retained?.object,
     array:
-      clearsArray || kind === 'array' || !split.array
+      clearsArray || kind === 'array' || !retained?.array
         ? undefined
-        : { ...split.array, rawExtras: [] },
+        : { ...retained.array, rawExtras: [] },
   });
   if (context.isDeparture) return;
   if (clearsArray) discardItemSubtrees(context, branches, split, 0);
