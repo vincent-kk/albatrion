@@ -9,7 +9,7 @@ import { readConstruction } from './fixtures/readConstruction';
 /** Engine diagnostics and the reference construction behavior pending alignment. */
 const cases = [
   [
-    'branch compatibility control: dynamic-different-fold-ungated',
+    'pending ledger A136: dynamic-different-fold-ungated',
     {
       type: 'object',
       oneOf: [
@@ -24,7 +24,7 @@ const cases = [
     },
   ],
   [
-    'branch compatibility control: fixed-incompatible-ungated-alternative',
+    'pending ledger A136: fixed-incompatible-ungated-alternative',
     {
       type: 'object',
       properties: { x: { type: 'string' } },
