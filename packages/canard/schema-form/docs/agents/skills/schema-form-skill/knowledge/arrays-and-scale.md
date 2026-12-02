@@ -43,6 +43,27 @@ Rules of thumb:
 
 Add a gated declaration with `options.terminal: true` to switch a container from its child fields to one whole-value input. A selected `options.terminal: false` declaration keeps the field a branch even when another selected declaration says true. A selected inline `presentation.FieldInput` votes terminal when that declaration leaves the option unspecified. An empty vote gives a branch.
 
+```typescript
+const strategySchema = {
+  type: 'object',
+  properties: {
+    oneInput: { type: 'boolean' },
+    details: {
+      type: 'object',
+      properties: { quantity: { type: 'number' } },
+    },
+  },
+  allOf: [
+    {
+      controls: { active: './oneInput' },
+      properties: { details: { options: { terminal: true } } },
+    },
+  ],
+} satisfies JSONSchema;
+```
+
+Starting with `oneInput: false`, the quantity has its own field. Writing `true` to `/oneInput` keeps the details handle. Read its current `strategy` after the write before looking up the quantity field.
+
 Closing takes the children's accepted values before output omission. An omitted empty string can therefore appear inside the whole-value input, and unread array positions keep their placeholders and indices. Opening supplies the terminal's accepted local value to the appearing children. Accepted portions are protected, while missing or rejected portions can take the children's defaults. A continuously live container keeps its handle and gets a new input when its delivered strategy changes.
 
 A terminal array reads the whole value according to the array field's selected types. It has no item fields, so item schemas can affect validation but do not govern per-item acceptance. A branch array reads each item separately and passes the composed `value` to its input. A multi-select or checkbox group selected through an input definition can render that branch as one widget. An unread scalar item is an empty position in the composed value and publishes `null` when the position survives output trimming.
@@ -80,7 +101,7 @@ formRef.current
   ?.setValue(Array.from({ length: 100 }, (_, i) => createItem(i)));
 ```
 
-A parent Overwrite drops retained values for inactive branches that are omitted from the replacement. Writing the specific array node, as above, or using SetValueOption.Merge preserves unmentioned retained branch values. An updater receives the same projected value as getValue(); spreading it does not expose or retain hidden branch sources.
+A parent `Overwrite`, functional updater or `SetValueOption.Merge` preserves retained sources for children already inactive under `controls.active` or an unselected `oneOf` arm. The updater receives the current value without those children or live siblings whose sources fail acceptance. Spreading that value keeps any undeclared keys it contains. A whole write that omits a live sibling clears its unread source, and a whole write that omits an undeclared key removes it. A merge preserves both when the patch omits them.
 
 Every value write, array edit, and reset inside a batch settles at its call. Reads of values and children see the last completed call, and automatic defaults and injections run for each call. Nested batches share the outermost delivery boundary. At that boundary, subscriptions, onChange, and automatic validation use the first and last published readings. Completed calls remain applied when a callback throws.
 
