@@ -15,6 +15,7 @@ import { readAllowedTypes } from '../../../utils/allowedTypes/readAllowedTypes';
 import { unionAllowedTypes } from '../../../utils/allowedTypes/unionAllowedTypes';
 import { throwBlueprintError } from '../../../utils/diagnostics/throwBlueprintError';
 import { inferAllowedTypes } from './inferAllowedTypes';
+import type { UnusableLiteral } from './inferLiteralTypes';
 
 /**
  * Resolve the static restriction and dynamic-only kind groups for one property.
@@ -40,6 +41,10 @@ export const resolveNodeTypes = (
   let inferred:
     | Map<PropertyDeclaration, readonly SchemaTypeName[] | undefined>
     | undefined;
+  let unusableLiteral: UnusableLiteral | undefined;
+  const recordUnusable = (failure: UnusableLiteral) => {
+    unusableLiteral ??= failure;
+  };
   const readKinds = (declaration: PropertyDeclaration) => {
     inferred ??= new Map();
     if (!inferred.has(declaration))
@@ -49,7 +54,7 @@ export const resolveNodeTypes = (
           context,
           declaration.schema,
           declaration.schemaPath,
-          true,
+          recordUnusable,
         ),
       );
     return inferred.get(declaration);
@@ -57,9 +62,10 @@ export const resolveNodeTypes = (
   const rejectUndetermined = () =>
     throwBlueprintError(
       FormErrorCode.UnknownJsonSchema,
-      declarations[0].schemaPath,
+      unusableLiteral?.schemaPath ?? declarations[0].schemaPath,
       {
         guidance:
+          unusableLiteral?.guidance ??
           'Specify type explicitly; no nonempty branch union or primitive literal determines this slot.',
       },
       context.options,

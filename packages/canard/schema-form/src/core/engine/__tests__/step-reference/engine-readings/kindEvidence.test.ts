@@ -67,14 +67,34 @@ it('compares each slot with an unusable literal beside its deciding evidence', (
   for (const { name, schema, constConflictPath, hasGatedKind } of slotCells) {
     if (constConflictPath !== undefined) continue;
     const engine = readConstruction(() => blueprint(schema));
+    if (hasGatedKind)
+      expect.soft(engine, name).toStrictEqual({ status: 'constructs' });
     expect
       .soft(
         readConstruction(() => compileSchema(schema)),
         name,
       )
-      .toStrictEqual(hasGatedKind ? { status: 'constructs' } : engine);
+      .toStrictEqual(engine);
   }
 });
+
+it.each([
+  ['mixed enum', 'string', { enum: ['a', 1] }],
+  ['empty enum', 'string', { enum: [] }],
+  ['container const', 'object', { const: { a: 2 } }],
+] as const)(
+  'admits a fixed property beside an ungated alternative with a %s',
+  (_name, type, literal) => {
+    const schema = {
+      type: 'object',
+      properties: { x: { type } },
+      oneOf: [{ properties: { x: literal } }],
+    };
+    const engine = readConstruction(() => blueprint(schema));
+    expect(engine).toStrictEqual({ status: 'constructs' });
+    expect(readConstruction(() => compileSchema(schema))).toStrictEqual(engine);
+  },
+);
 
 it('pending ledger A120: generated static const conflicts', () => {
   const conflicts = slotCells.filter(

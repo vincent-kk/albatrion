@@ -76,7 +76,7 @@ export const collectDeclarations = (
     readAllowedTypes(input.schema, schemaPath, context.options) ??
     inferStructureTypes(input.schema) ??
     (schema.const !== undefined || schema.enum !== undefined
-      ? inferLiteralTypes(context, [input], schemaPath, true)
+      ? inferLiteralTypes([input], schemaPath)
       : undefined);
   if (!context.isPublished) {
     collectSchemaCapabilities(context, input.schema);

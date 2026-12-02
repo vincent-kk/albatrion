@@ -37,45 +37,6 @@ const cases = [
     },
   ],
   [
-    'pending ledger A121: fixed-type-ungated-alternative/mixed-enum',
-    {
-      type: 'object',
-      properties: { x: { type: 'string' } },
-      oneOf: [{ properties: { x: { enum: ['a', 1] } } }],
-    },
-    {
-      status: 'refuses',
-      code: FormErrorCode.UnknownJsonSchema,
-      schemaPath: '#/oneOf/0/properties/x',
-    },
-  ],
-  [
-    'pending ledger A121: fixed-type-ungated-alternative/empty-enum',
-    {
-      type: 'object',
-      properties: { x: { type: 'string' } },
-      oneOf: [{ properties: { x: { enum: [] } } }],
-    },
-    {
-      status: 'refuses',
-      code: FormErrorCode.UnknownJsonSchema,
-      schemaPath: '#/oneOf/0/properties/x',
-    },
-  ],
-  [
-    'pending ledger A121: fixed-type-ungated-alternative/container-const',
-    {
-      type: 'object',
-      properties: { x: { type: 'object' } },
-      oneOf: [{ properties: { x: { const: { a: 2 } } } }],
-    },
-    {
-      status: 'refuses',
-      code: FormErrorCode.UnknownJsonSchema,
-      schemaPath: '#/oneOf/0/properties/x',
-    },
-  ],
-  [
     'pending ledger A118: fixed-explicit-conflict',
     {
       type: 'object',
