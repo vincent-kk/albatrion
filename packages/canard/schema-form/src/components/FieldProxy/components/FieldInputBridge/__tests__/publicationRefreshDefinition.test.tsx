@@ -679,84 +679,90 @@ function checkObjectEmissions() {
   }
 }
 
-/** Track an existing item through an ancestor write that moves its position. */
+/** Check that a held draft follows its item until a write addresses that item. */
 function checkArrayMembership() {
   for (const command of ['remove', 'insert'] as const) {
-    for (const draft of ['x', 'b'] as const) {
-      const ref = createRef<FormHandle>();
-      const Text = ({ defaultValue, onChange, path }: FieldInputProps) => (
-        <input
-          aria-label={path}
-          defaultValue={String(defaultValue)}
-          onChange={(event) => onChange(event.currentTarget.value)}
-        />
-      );
-      const Parent = ({ ChildFields }: FieldInputProps) => (
-        <>
-          {ChildFields.map((Child) => (
-            <Child key={Child.key} onChange={() => undefined} />
-          ))}
-        </>
-      );
-      const view = render(
-        <Form
-          ref={ref}
-          jsonSchema={{
-            type: 'array',
-            options: { terminal: false },
-            items: { type: 'string' },
-          }}
-          defaultValue={['a', 'b']}
-          fieldInputMap={{ '': Parent }}
-          fieldInputDefinitions={[
-            { test: { type: 'string' }, Component: Text },
-          ]}
-          validationMode={ValidationMode.None}
-        />,
-      );
-      const list = ref.current?.node;
-      const field = list?.find('/1');
-      if (!isArrayNode(list) || !field)
-        throw Error('Expected a live array item');
-      const input = view.getByLabelText('/1');
-      if (!(input instanceof HTMLInputElement))
-        throw Error('Expected native input');
-      if (input.value === draft) input.value = '';
-      input.focus();
-      fireEvent.change(input, { target: { value: draft } });
-      expect(input.value).toBe(draft);
-      expect(document.activeElement).toBe(input);
-      const revision = field.revision(FieldNodeEventType.RequestRefresh);
-      act(() => {
-        if (command === 'remove') list.remove(0);
-        else list.insert(0, 'z');
-      });
-      const path = command === 'remove' ? '/0' : '/2';
-      expect(list.find(path)).toBe(field);
-      const definition = predict({
-        live: true,
-        touched: true,
-        inReset: false,
-        lastGiven: 'b',
-        lastEmission: { reading: draft, sourceHoldsIt: field.source === draft },
-        reading: field.value,
-        kind: 'leaf',
-      });
-      const label = command + ' / item showing ' + draft;
-      const shown = view.getByLabelText(path);
-      checkCell(
-        label,
-        [
-          field.revision(FieldNodeEventType.RequestRefresh) > revision,
-          input === shown ? 'kept' : 'remounted',
-        ],
-        definition,
-      );
-      expect.soft(shown, label).toHaveProperty('value', 'b');
-      if (!definition[0])
-        expect.soft(document.activeElement, label).toBe(input);
-      view.unmount();
-    }
+    const ref = createRef<FormHandle>();
+    const hold = vi.fn();
+    const Text = ({ defaultValue, onChange, path }: FieldInputProps) => (
+      <input
+        aria-label={path}
+        defaultValue={String(defaultValue)}
+        onChange={(event) => onChange(event.currentTarget.value)}
+      />
+    );
+    const Parent = ({ ChildFields }: FieldInputProps) => (
+      <>
+        {ChildFields.map((Child) => (
+          <Child key={Child.key} onChange={hold} />
+        ))}
+      </>
+    );
+    const view = render(
+      <Form
+        ref={ref}
+        jsonSchema={{
+          type: 'array',
+          options: { terminal: false },
+          items: { type: 'string' },
+        }}
+        defaultValue={['first', 'old']}
+        fieldInputMap={{ '': Parent }}
+        fieldInputDefinitions={[{ test: { type: 'string' }, Component: Text }]}
+        validationMode={ValidationMode.None}
+      />,
+    );
+    const list = ref.current?.node;
+    const field = list?.find('/1');
+    if (!isArrayNode(list) || !field) throw Error('Expected a live array item');
+    const input = view.getByLabelText('/1');
+    if (!(input instanceof HTMLInputElement)) throw Error('Expected native input');
+    input.focus();
+    fireEvent.change(input, { target: { value: 'draft' } });
+    expect(hold.mock.calls[0]?.[0]).toBe('draft');
+    expect(field.value).toBe('old');
+    expect(input.value).toBe('draft');
+    expect(document.activeElement).toBe(input);
+
+    const revision = field.revision(FieldNodeEventType.RequestRefresh);
+    act(() => {
+      if (command === 'remove') list.remove(0);
+      else list.insert(0, 'inserted');
+    });
+    const path = command === 'remove' ? '/0' : '/2';
+    expect(list.find(path)).toBe(field);
+    const shown = view.getByLabelText(path);
+    const facts = {
+      live: true,
+      inReset: false,
+      lastGiven: 'old',
+      lastEmission: { reading: 'draft', sourceHoldsIt: false },
+      reading: field.value,
+      kind: 'leaf' as const,
+    };
+    const moveLabel = command + ' / item with held draft';
+    const moveRevision = field.revision(FieldNodeEventType.RequestRefresh);
+    checkCell(
+      moveLabel,
+      [moveRevision > revision, shown === input ? 'kept' : 'remounted'],
+      predict({ ...facts, touched: false }),
+    );
+    expect.soft(moveRevision, moveLabel).toBe(revision);
+    expect.soft(shown, moveLabel).toHaveProperty('value', 'draft');
+    expect.soft(document.activeElement, moveLabel).toBe(input);
+
+    act(() => field.setValue('old'));
+    const afterWrite = view.getByLabelText(path);
+    const writeLabel = moveLabel + ' / addressed equal write';
+    const writeRevision = field.revision(FieldNodeEventType.RequestRefresh);
+    checkCell(
+      writeLabel,
+      [writeRevision > moveRevision, afterWrite === shown ? 'kept' : 'remounted'],
+      predict({ ...facts, touched: true }),
+    );
+    expect.soft(writeRevision, writeLabel).toBe(moveRevision + 1);
+    expect.soft(afterWrite, writeLabel).toHaveProperty('value', 'old');
+    view.unmount();
   }
 }
 
