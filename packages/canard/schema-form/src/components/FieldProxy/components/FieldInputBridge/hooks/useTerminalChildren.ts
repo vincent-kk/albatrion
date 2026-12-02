@@ -66,64 +66,63 @@ export const useTerminalChildren = (node: FieldNode): TerminalChildren => {
   );
   const loadEpoch = useSyncExternalStore(subscribe, getLoadEpoch, getLoadEpoch);
   const detector = useMemo(() => {
-    if (detectableType && reporter) {
-      let accessed = BIT_MASK_NONE;
-      let readLoad = reporter.loadEpoch;
-      const get = (
-        target: object,
-        key: string | symbol,
-        receiver?: unknown,
-      ): unknown => {
-        if (readLoad !== reporter.loadEpoch) {
-          readLoad = reporter.loadEpoch;
-          accessed &= CLEAR_ACCESSED_MASK;
-        }
-        if (
-          node.strategy === 'terminal' &&
-          !(accessed & ACCESSED) &&
-          (key === 'length' ||
-            key === Symbol.iterator ||
-            (typeof key === 'string' && NUMERIC_KEY.test(key)))
-        ) {
-          accessed |= ACCESSED;
-          if (accessed & COMMITTED) {
-            const scope = reporter.warningScope;
-            queueMicrotask(() => {
-              if (reporter.root !== node.rootNode) return;
-              reporter.reportInLoad(
-                {
-                  level: 'warning',
-                  origin: 'render',
-                  code: FormWarningCode.ChildFieldsReadOnTerminal,
-                  message: 'Terminal inputs have no child fields',
-                  path: node.path,
-                },
-                scope,
-              );
-            });
-          }
-        }
-        return Reflect.get(target, key, receiver);
-      };
-      const commit = () => {
-        accessed |= COMMITTED;
-        if (accessed & ACCESSED)
-          reporter.report({
-            level: 'warning',
-            origin: 'render',
-            code: FormWarningCode.ChildFieldsReadOnTerminal,
-            message: 'Terminal inputs have no child fields',
-            path: node.path,
+    if (!detectableType || !reporter) return undefined;
+    let accessed = BIT_MASK_NONE;
+    let readLoad = reporter.loadEpoch;
+    const get = (
+      target: object,
+      key: string | symbol,
+      receiver?: unknown,
+    ): unknown => {
+      if (readLoad !== reporter.loadEpoch) {
+        readLoad = reporter.loadEpoch;
+        accessed &= CLEAR_ACCESSED_MASK;
+      }
+      if (
+        node.strategy === 'terminal' &&
+        !(accessed & ACCESSED) &&
+        (key === 'length' ||
+          key === Symbol.iterator ||
+          (typeof key === 'string' && NUMERIC_KEY.test(key)))
+      ) {
+        accessed |= ACCESSED;
+        if (accessed & COMMITTED) {
+          const scope = reporter.warningScope;
+          queueMicrotask(() => {
+            if (reporter.root !== node.rootNode) return;
+            reporter.reportInLoad(
+              {
+                level: 'warning',
+                origin: 'render',
+                code: FormWarningCode.ChildFieldsReadOnTerminal,
+                message: 'Terminal inputs have no child fields',
+                path: node.path,
+              },
+              scope,
+            );
           });
-      };
-      return (epoch: number): TerminalChildren => {
-        if (readLoad !== epoch) {
-          readLoad = epoch;
-          accessed &= CLEAR_ACCESSED_MASK;
         }
-        return [new Proxy<ChildField[]>(EMPTY_CHILDREN, { get }), commit];
-      };
-    }
+      }
+      return Reflect.get(target, key, receiver);
+    };
+    const commit = () => {
+      accessed |= COMMITTED;
+      if (accessed & ACCESSED)
+        reporter.report({
+          level: 'warning',
+          origin: 'render',
+          code: FormWarningCode.ChildFieldsReadOnTerminal,
+          message: 'Terminal inputs have no child fields',
+          path: node.path,
+        });
+    };
+    return (epoch: number): TerminalChildren => {
+      if (readLoad !== epoch) {
+        readLoad = epoch;
+        accessed &= CLEAR_ACCESSED_MASK;
+      }
+      return [new Proxy<ChildField[]>(EMPTY_CHILDREN, { get }), commit];
+    };
   }, [node, reporter, detectableType]);
   // Renew the list's identity without replacing the input's lifecycle marker.
   return useMemo(

@@ -160,7 +160,8 @@ export const queuePublishedChanges = <Self extends FieldNodeRecord<Self>>(
         (initialized &&
           changedNodes.has(node) &&
           hasChangedEndpointValue(node));
-      const hasChangedStrategy = context.previousStrategies?.has(node);
+      const hasChangedStrategy =
+        initialized && context.previousStrategies?.has(node);
       queueValueEvent(node, context, mark, silent, refreshInput);
       if (initialized) {
         queuePathEvent(node, mark, silent);

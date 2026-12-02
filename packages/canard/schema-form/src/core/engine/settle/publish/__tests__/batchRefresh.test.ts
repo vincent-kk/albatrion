@@ -1,5 +1,7 @@
 import { expect, it, vi } from 'vitest';
 
+import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
+
 import { createDispatchTree } from '../../../__tests__/fixtures/createDispatchTree';
 import { FieldNodeEventType } from '../../../record';
 import { WriteOption } from '../../../types/value';
@@ -85,4 +87,37 @@ it('uses a same-value write before the first relay as a touch', () => {
   });
   expect(amount.__value__).toBe(0);
   expect(received).toEqual({ refresh: 1, value: 0 });
+});
+
+it('does not deliver a strategy refresh to a field that first entered inside the batch', () => {
+  const root = nodeFromJSONSchema({
+    useSelectedStrategy: true,
+    defaultValue: { show: false, close: false, p: { x: 2 } },
+    jsonSchema: {
+      type: 'object',
+      properties: { show: { type: 'boolean' }, close: { type: 'boolean' } },
+      allOf: [
+        {
+          controls: { active: './show' },
+          properties: {
+            p: { type: 'object', properties: { x: { type: 'number' } } },
+          },
+        },
+        {
+          controls: { active: './show && ./close' },
+          properties: { p: { type: 'object', options: { terminal: true } } },
+        },
+      ],
+    },
+  });
+  expect(root.find('/p')).toBeNull();
+  root.batch(() => {
+    root.find('/show')!.setValue(true);
+    const entered = root.find('/p')!;
+    expect(entered.strategy).toBe('branch');
+    root.find('/close')!.setValue(true);
+    expect(entered.strategy).toBe('terminal');
+    expect(root.find('/p')).toBe(entered);
+  });
+  expect(root.find('/p')!.revision(FieldNodeEventType.RequestRefresh)).toBe(0);
 });
