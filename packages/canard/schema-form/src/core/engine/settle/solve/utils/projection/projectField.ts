@@ -230,10 +230,8 @@ export const projectField = (
   const hasLatentBranch =
     isOpaque &&
     state.isCollectingEquations &&
-    declarations.some(
-      ({ gates, strategyVote }) =>
-        strategyVote === 'branch' ||
-        (strategyVote === 'terminal' && gates.length > 0),
+    layouts.some(
+      ({ template }) => template.strategyCapability.kind !== 'terminal',
     );
   const discoverChildren =
     (hasBranch || hasLatentBranch) &&

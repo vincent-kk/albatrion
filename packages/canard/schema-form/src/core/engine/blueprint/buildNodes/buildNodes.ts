@@ -12,11 +12,10 @@ import type { PropertyDeclaration } from '../types/node';
 import { deferNodeChildren } from './utils/children/deferNodeChildren';
 import { populateNodeChildren } from './utils/children/populateNodeChildren';
 import { collectDeclarations } from './utils/declarations/collectDeclarations';
-import { canCompileBranch } from './utils/nodeTypes/canCompileBranch';
 import { hasUnionChildren } from './utils/nodeTypes/hasUnionChildren';
 import { installDeclarationRows } from './utils/nodeTypes/installDeclarationRows';
-import { proveTerminalByDeclaration } from './utils/nodeTypes/proveTerminalByDeclaration';
 import { readNodeType } from './utils/nodeTypes/readNodeType';
+import { readStrategyCapability } from './utils/nodeTypes/readStrategyCapability';
 import { recordStrategyVote } from './utils/nodeTypes/recordStrategyVote';
 import { resolveNodeStrategy } from './utils/nodeTypes/resolveNodeStrategy';
 import { resolveNodeTypes } from './utils/nodeTypes/resolveNodeTypes';
@@ -106,21 +105,21 @@ export const buildNodes = (
         group.declarations,
         bindUnionChildren,
       ),
+      strategyCapability: readStrategyCapability({
+        kind,
+        hasUnionLayoutChildren: bindUnionChildren,
+        declarations: ownedDeclarations,
+      }),
       declarations:
         process.env.NODE_ENV !== 'production'
           ? Object.freeze(ownedDeclarations)
           : ownedDeclarations,
       childEntries: [],
     };
+    Object.defineProperty(node, 'strategyCapability', { enumerable: false });
     if (kind === 'union')
       Object.defineProperty(node, 'hasUnionLayoutChildren', {
         value: bindUnionChildren,
-      });
-    const terminalDeclarationProof =
-      proveTerminalByDeclaration(ownedDeclarations);
-    if (terminalDeclarationProof)
-      Object.defineProperty(node, 'terminalDeclarationProof', {
-        value: terminalDeclarationProof,
       });
     installDeclarationRows(context, node, bindUnionChildren);
     context.nodes.push(node);
@@ -167,7 +166,7 @@ export const buildNodes = (
   const ancestry = recurring ? new Map(constructing) : constructing;
   if (!recurring) ancestry.set(shape, nodes);
   for (const node of nodes) {
-    if (!canCompileBranch(node)) continue;
+    if (node.strategyCapability.kind === 'terminal') continue;
     const populate = (draft: MutableNode) => {
       populateNodeChildren(context, draft, (owner, entries, location) =>
         buildNodes(owner, entries, location, ancestry),

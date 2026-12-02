@@ -129,6 +129,11 @@ export interface SchemaFragment {
   readonly children: readonly number[];
 }
 
+/** Strategies the template's authored evidence permits when it admits a field. */
+export type StrategyCapability =
+  | { readonly kind: 'branch' | 'switchable' }
+  | { readonly kind: 'terminal'; readonly requiresSoleLayout?: true };
+
 /** A schema-location template, shared rather than expanded through recursive references. */
 export interface BlueprintNode {
   /** Root-local template identity. */
@@ -145,8 +150,8 @@ export interface BlueprintNode {
   readonly isNullable: boolean;
   /** Fixed branch or terminal strategy. */
   readonly strategy: NodeStrategy;
-  /** Whether a terminal vote is guaranteed by a conjunction or by the sole structural declaration. */
-  readonly terminalDeclarationProof?: 'conjunction' | 'sole';
+  /** Possible strategies independently of the values supplied at an occurrence. */
+  readonly strategyCapability: StrategyCapability;
   /** Whether this union row has its own authored container routes. */
   readonly hasUnionLayoutChildren?: boolean;
   /** Behavior rows that differ from the canonical storage and shape template. */

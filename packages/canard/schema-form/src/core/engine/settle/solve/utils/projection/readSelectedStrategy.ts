@@ -1,4 +1,6 @@
 import type { BlueprintNode } from '../../../../blueprint';
+import { hasBranchLayout } from '../../../../utils/nodeIdentity/hasBranchLayout';
+import { readStrategyVote } from '../../../../utils/nodeIdentity/readStrategyVote';
 import type { BoundDeclaration } from '../../types/boundDeclaration';
 
 /**
@@ -12,16 +14,7 @@ export function readSelectedStrategy(
   facets: readonly BoundDeclaration[],
 ): BlueprintNode['strategy'] {
   if (template.kind === 'virtual') return 'branch';
-  if (
-    template.kind !== 'object' &&
-    template.kind !== 'array' &&
-    !(template.kind === 'union' && template.hasUnionLayoutChildren)
-  )
-    return 'terminal';
-  let hasTerminalVote = false;
-  for (const { strategyVote } of facets) {
-    if (strategyVote === 'branch') return 'branch';
-    if (strategyVote === 'terminal') hasTerminalVote = true;
-  }
-  return hasTerminalVote ? 'terminal' : 'branch';
+  return hasBranchLayout(template.kind, template.hasUnionLayoutChildren)
+    ? readStrategyVote(facets)
+    : 'terminal';
 }

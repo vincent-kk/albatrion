@@ -20,6 +20,7 @@ export const createEffectiveFieldNode = (
   schemaType: 'string',
   isNullable: false,
   strategy: 'terminal',
+  strategyCapability: { kind: 'terminal' },
   childEntries: [],
   declarations: schemas.map((schema, id) => ({
     id,

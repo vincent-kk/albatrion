@@ -4,6 +4,7 @@ import type { AnalysisContext, MutableNode } from '../../../types/analysis';
 import type { BlueprintNode } from '../../../types/node';
 import { hasUnionChildren } from './hasUnionChildren';
 import { readNodeType } from './readNodeType';
+import { readStrategyCapability } from './readStrategyCapability';
 import { resolveNodeStrategy } from './resolveNodeStrategy';
 
 /**
@@ -46,7 +47,13 @@ export function installDeclarationRows(
           );
     const variant: BlueprintNode = Object.assign(Object.create(node), row, {
       strategy,
+      strategyCapability: readStrategyCapability({
+        kind: row.kind,
+        hasUnionLayoutChildren,
+        declarations: node.declarations,
+      }),
     });
+    Object.defineProperty(variant, 'strategyCapability', { enumerable: false });
     Object.defineProperty(variant, 'hasUnionLayoutChildren', {
       value: hasUnionLayoutChildren,
     });

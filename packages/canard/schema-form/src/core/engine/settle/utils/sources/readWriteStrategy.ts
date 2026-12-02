@@ -21,9 +21,9 @@ export function readWriteStrategy(
   const hasGuaranteedVote =
     layouts.length > 0 &&
     layouts.every(
-      ({ terminalDeclarationProof }) =>
-        terminalDeclarationProof === 'conjunction' ||
-        (layouts.length === 1 && terminalDeclarationProof === 'sole'),
+      ({ strategyCapability }) =>
+        strategyCapability.kind === 'terminal' &&
+        (!strategyCapability.requiresSoleLayout || layouts.length === 1),
     );
   return hasGuaranteedVote ? 'terminal' : undefined;
 }

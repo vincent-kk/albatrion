@@ -30,7 +30,8 @@ export function readAuthoredFallbackRow(
     return anchor;
   if (schemaType.length < 2) return anchor;
   const strategy = templates.some(
-    ({ kind, strategy }) => kind === 'union' && strategy === 'branch',
+    ({ kind, strategyCapability }) =>
+      kind === 'union' && strategyCapability.kind !== 'terminal',
   )
     ? 'branch'
     : 'terminal';
@@ -39,6 +40,7 @@ export function readAuthoredFallbackRow(
       kind: { value: 'union' },
       schemaType: { value: Object.freeze(schemaType) },
       strategy: { value: strategy },
+      strategyCapability: { value: anchor.strategyCapability },
       isNullable: { value: isNullable },
     }),
   );

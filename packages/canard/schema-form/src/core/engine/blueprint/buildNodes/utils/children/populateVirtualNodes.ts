@@ -203,6 +203,7 @@ export const populateVirtualNodes = (
       schemaType: undefined,
       isNullable: false,
       strategy: resolveNodeStrategy(context, 'virtual', group.declarations),
+      strategyCapability: { kind: 'branch' },
       declarations:
         process.env.NODE_ENV !== 'production'
           ? Object.freeze(group.declarations)
@@ -210,6 +211,7 @@ export const populateVirtualNodes = (
       childEntries,
       fields: group.fields,
     };
+    Object.defineProperty(node, 'strategyCapability', { enumerable: false });
     context.nodes.push(node);
     host.childEntries.push(
       createChildEntry(node, name, node.path, host.path, node.schemaPath),

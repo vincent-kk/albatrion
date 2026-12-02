@@ -44,9 +44,13 @@ controls.active·discriminator로 제어하는 분기에도 const·enum 및 requ
 
 FE 전용 조건부 필드는 단일 스키마의 properties와 controls.active로 표현합니다. 이미 같은 표현력이 있으므로 예약 그룹에 별도의 필드 선언 언어를 추가하지 않습니다. 이 필드의 검증은 해당 검증 스키마가 맡으며, Form의 단일 입구와 소비자 병합 책임은 [Form](../../../components/Form/DETAIL.md)에 둡니다.
 
+### strategy-capability — 선언이 허용하는 전략
+
+청사진은 작성 게이트가 허용하는 표의 결과를 단말, 분기 또는 전환 가능으로 요약합니다. 호환 여부를 알 수 없는 게이트는 독립적으로 취급합니다. 분기 표는 단말 표를 거부합니다. 유일한 선언에서만 성립하는 단말 증명은 다른 배치 후보를 함께 읽을 때 사용하지 않습니다. 이 요약은 조건을 평가하거나 렌더러에 다시 질의하지 않습니다.
+
 ### leaf-items-proof — 아이템 잎 자리의 부재 증명
 
-capabilities.hasLeafItems는 어떤 branch 배열이 정적 선언으로 nullable이 아닌 terminal 템플릿을 아이템이나 prefixItems 후보로 가지는지의 비열거·읽기 전용 생성 사실입니다. 템플릿을 만든 뒤에 아는 종류·전략·isNullable에서 정하므로, 작성된 위치마다 모으는 열거 가능한 capability와 달리 hasAliasedDependencies처럼 분석 끝에 붙입니다. 이 사실이 거짓이면 정착 끝의 빈 아이템 확정([settle의 empty-item-position](../settle/DETAIL.md#empty-item-position--아이템-자리는-값이거나-빈-자리입니다))이 순회하지 않아, 그런 자리가 없는 폼은 그 비용을 치르지 않습니다. 아이템 잎 행을 받지 않는 terminal object·array 아이템도 참으로 만드는 보수적 증명이며, 대상의 판정은 행 선택이 소유합니다. 대상 판정을 여기서 복제하면 두 정의가 갈라질 수 있습니다.
+capabilities.hasLeafItems는 어떤 branch 배열이 정적 선언으로 nullable이 아니고 단말이 될 수 있는 템플릿을 아이템이나 prefixItems 후보로 가지는지의 비열거·읽기 전용 생성 사실입니다. 템플릿을 만든 뒤에 아는 종류·전략 가능성·isNullable에서 정하므로, 작성된 위치마다 모으는 열거 가능한 capability와 달리 hasAliasedDependencies처럼 분석 끝에 붙입니다. 이 사실이 거짓이면 정착 끝의 빈 아이템 확정([settle의 empty-item-position](../settle/DETAIL.md#empty-item-position--아이템-자리는-값이거나-빈-자리입니다))이 순회하지 않아, 그런 자리가 없는 폼은 그 비용을 치르지 않습니다. 아이템 잎 행을 받지 않는 terminal object·array 아이템도 참으로 만드는 보수적 증명이며, 대상의 판정은 행 선택이 소유합니다. 대상 판정을 여기서 복제하면 두 정의가 갈라질 수 있습니다.
 
 ### shape-validation-equivalence — 하나의 유한 분석
 
