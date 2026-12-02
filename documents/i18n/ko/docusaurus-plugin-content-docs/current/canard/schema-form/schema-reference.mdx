@@ -72,7 +72,7 @@ object의 virtual 그룹은 `options.virtual: { groupName: { fields: ['first', '
 
 적용 가능한 항목 기본값이 있으면 `push(null)`, `insert(index, null)`, 배열 전체 쓰기에서 새 자리에 지정한 `null`, 로드 또는 reset으로 들어온 `null` 모두 기본값을 받습니다. 사용자가 비운 활성 항목은 활성 상태인 동안 빈 채로 남습니다. 비활성화 후 다시 나타나거나 저장한 `null`을 다시 로드하면 기본값이 채워질 수 있습니다. null을 허용하지 않는 객체 속성도 같은 규칙을 따르며 빈 자리는 출력에서 키를 생략합니다.
 
-현재 출력과 같은 값을 쓰면 저장 데이터가 유지됩니다. 예를 들어 비활성 자리에 있는 배열의 `null` 자리 표시자를 그대로 쓰면, 그 자리가 다시 나타날 때 보존된 값을 읽을 수 있습니다. 배열은 `SetValueOption.Merge`에서도 교체됩니다. 활성 배열을 생략한 부모 Overwrite는 배열을 비우고, 배열 키를 생략한 부모 Merge는 배열을 유지합니다. [쓰기 옵션](./api-reference#write-options)을 참조하십시오.
+쓰기 대상에 misfit이 없으면 현재 출력과 같은 값을 써도 저장 데이터가 유지됩니다. 비활성 배열 자리의 `null` 자리 표시자를 그대로 써도 그 자리의 값은 보존됩니다. 읽히지 않는 원본을 지우려면 misfit이 켜진 활성 필드에 직접 쓰십시오. 예를 들어 `'x'`를 저장한 숫자 필드에는 `undefined`를 쓰고, `'ab'`를 저장한 배열 필드에는 `[]`를 쓰십시오. 배열은 `SetValueOption.Merge`에서도 교체됩니다. 활성 배열을 생략한 부모 Overwrite는 배열을 비우고, 배열 키를 생략한 부모 Merge는 배열을 유지합니다. [쓰기 옵션](./api-reference#write-options)을 참조하십시오.
 
 ### 저장한 출력 다시 로드하기 {#loading-saved-output}
 

@@ -118,7 +118,7 @@ read(p) = raw(p)                               if raw(p) is a member of types(p)
 out(p)  = read(p) composed as below, or ⊥ when p is not live
 ```
 
-Misfit is on exactly while a stored source is present and the field does not read it, with a successful conversion counting as a reading and an empty array item exempt.
+Misfit is on exactly when the field is live, a stored source is present at its path and its selected type does not accept that source. A successful conversion counts as acceptance, and an empty array item has misfit off.
 
 | Selected kind | Membership of a source |
 | --- | --- |
@@ -222,7 +222,7 @@ For newly appearing children of an opening branch, decide emptiness before maski
 
 A replacement first receives any portion supplied by the current operation. In its absence the entering declaration supplies its own default and calculated values under the ordinary appearance rules. Only a load or reset supplies snapshot data.
 
-A live pending field with a defined selected default is a candidate only if its permitted proposal differs structurally from its solved output. In load scope an accepted compound source can receive default entries at empty places within its protected extent. If there are none, skip the field. Otherwise compare the supplied entries filled from the source of the current instance, within the permitted extent. Outside load scope compare the selected default itself.
+A live pending field with a defined selected default is a candidate only if its permitted proposal is effective under How a write is judged, using the solved output and source at that path. In load scope an accepted compound source can receive default entries at empty places within its protected extent. If there are none, skip the field. Otherwise compare the supplied entries filled from the source of the current instance, within the permitted extent. Outside load scope compare the selected default itself.
 
 Build the waiting relation on pending candidates and pending fields with a defined base default or a gate branch that supplies a default key. A pending field waits on every distinct pending field whose path contains its own or overlaps a read in the Solve dependency subgraph of its candidacy and permitted proposal, including transitive predecessors. Group mutually reachable fields. Inactive and equal-writing fields can carry a dependency through their group. A candidate is ready when no other reachable group contains a candidate. Choose the first ready field by declaration order, then nested array position. Mark it, charge its selected default, apply the write keeping descendants’ derived keys, protect its supplied entries in load scope, and solve again.
 
@@ -246,7 +246,7 @@ A firing handler receives that input and a context with `dataPath`, `schemaPath`
 
 The writes of one step (one caller input; one default; a layer's writes in merge order) are applied in order. A write to a virtual group expands into its ordered member writes first. Each write is compared with the working value of its path: the output of the solved state the step started from, overlaid with what the earlier writes of the step wrote, taken as written: no liveness is guessed for what a write created.
 
-- A write structurally equal to its working value is dropped before it changes a source, a retention record, a mark, an event or an invalidation. A merge compares the result of applying its named entries.
+At its addressed path (after virtual expansion and merge), a write is dropped as equal exactly when its value structurally equals the step's working value at the path and the target is not misfit there. Judge misfit against the working source at that address after the same earlier writes, with liveness and selected types from the complete solution that starts the step. An equal write leaves sources, retention records, marks, events and invalidations untouched.
 - A whole object input recognizes declared own keys even when non-enumerable, and only enumerable unknown keys. A merge writes named keys only.
 - An effective write to a descendant, by a caller, a returned handler entry or a merge naming that descendant, creates each missing or incompatible container on its path; the children the new container admits appear and can take defaults. Load protection applies to those writes. An accepted loaded `null` stays protected and admits no child (`initializationDecisions.test.ts`).
 - A whole write of an object sets the keys it names, recursively, clears the sources of live descendants it does not name, and keeps the sources of descendants that are not live. A whole write of any other value (a scalar, `null`, an array over an object, an object over an array) names none of the descendants that were live under the address: it clears their sources in the same way, so a later whole write does not bring them back; the sources of descendants that were not live are kept as before. An array's items are its membership: an item that the written value does not contain is removed with everything it owns, its inactive sources included.
@@ -436,12 +436,14 @@ A change to a definition in the right column means the theorem on the left is to
 | T11 | Objects: templates, field instances, membership edits; Derivation: order of evaluation and loops; Reactions: defaults, `injectTo`, the budget with lineage; Reactions: how a write is judged |
 | T12 | Settlement: the loop, automatic writes off, the budget error, the commit, interaction, resets; Edge: batches, the delivery |
 
+For T1, the solved output, source and selected types determine default candidacy in any compatible schedule. The addressed-path comparison preserves T2 because the merge order fixes both working inputs to equality. T3 still gives defaults and handlers complete solutions. T4 and T11 still bound default choices and handler firings: a default consumes a mark, and writing the same unread source again cannot by itself change the published input on which a handler fires. The working source and its selection are functions of the whole state and the ordered writes, so T5 needs no additional state. T7a and T8 still preserve accepted initial portions through the same load filter. For T7b and T9′, clearing a live misfit with `setValue(undefined)` removes a source that its output already omits, matching a fresh load of that output at the cleared field when the reload has no fill there. T9 uses the same six sources of order effects: writes that overlap can change each other's working sources, and defaults can affect another candidacy through its existing dependencies. T10 follows those dependencies and consumes the same per-slot marks. T12 still folds the same settlement over each write, with the comparison local to its step.
+
 What an implementation must guarantee for each proof to apply:
 
 | Proof | Obligation of the engine's code |
 | --- | --- |
 | T1 | Track every admission, selected shape, lifetime, raw source, acceptance, mask, placeholder, key-presence, watch and selection dependency, and keep the group tuple apart from the absent group address. Include the selected kinds that decide load protection in the formula’s inputs. Allocate identities and order reports canonically. |
-| T2 | Fix the schema preorder before scheduling, determine the firing set before calling handlers, and merge the sorted tagged returns of a frozen layer. Judge each write against the working output in merge order. |
+| T2 | Fix the schema preorder before scheduling, determine the firing set before calling handlers, and merge the sorted tagged returns of a frozen layer. Use the working output and misfit at the addressed path in merge order, with liveness and selected types fixed for that layer. |
 | T3 | Publish only complete solutions to reactions, with the mode, the failure fallback and protected initial values in their equations. |
 | T4 | Charge declaration-demanded recursion, and keep loop and array counts through all structural discovery of one `Solve`, changes of candidate identity included. |
 | T5 | Replay from the complete state, the retained hidden sources, the departure settings of `x₀` and the ordered raw extras included; keep the failed diagnostic view apart from the successful baseline and from per-operation reports. |

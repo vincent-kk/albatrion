@@ -1,6 +1,6 @@
 import type { initialSources } from '../../../../__tests__/step-reference/initialSources';
+import { isEqualWrite } from '../../../../__tests__/step-reference/isEqualWrite';
 import { keptSource } from '../../../../__tests__/step-reference/keptSource';
-import { same } from '../../../../__tests__/step-reference/same';
 import { selectedContainer } from '../../../../__tests__/step-reference/selectedContainer';
 import type { Solved } from '../../../../__tests__/step-reference/solve';
 import type { Field } from '../../../../__tests__/step-reference/types';
@@ -38,7 +38,9 @@ export function readDefaultPlace(
           keptSource(slot, true, selectedContainer(reading.types)),
         )
     : value;
-  const isEffective = proposal !== undefined && !same(reading.output, proposal);
+  const isEffective =
+    proposal !== undefined &&
+    !isEqualWrite(reading.output, proposal, reading.isMisfit === true);
   return {
     rule: {
       instance: slot.instance,

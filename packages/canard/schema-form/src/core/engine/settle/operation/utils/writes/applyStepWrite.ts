@@ -14,12 +14,14 @@ import { readProtectedValue } from '../../../utils/loadProtection/readProtectedV
 import { isModelValue } from '../../../utils/readings/isModelValue';
 import { isWithinPath } from '../../../utils/readings/isWithinPath';
 import { readPathValue } from '../../../utils/readings/readPathValue';
-import { sameModelValue as equalWorkingValue } from '../../../utils/readings/sameModelValue';
+import { sameModelValue } from '../../../utils/readings/sameModelValue';
 import { installRawSource } from '../../../utils/sources/installRawSource';
+import { isEqualWrite } from '../../../utils/writes/isEqualWrite';
 import { mergeObjectValue } from '../../../utils/writes/mergeObjectValue';
 import { boundSuppliedInput } from '../budget/boundSuppliedInput';
 import { collectSuppliedPaths } from '../budget/collectSuppliedPaths';
 import { ensureWriteAncestors } from './ensureWriteAncestors';
+import { readWorkingMisfit } from './readWorkingMisfit';
 import { readWorkingValue } from './readWorkingValue';
 import { recordAddressedWrite } from './recordAddressedWrite';
 import { resolveWritePath } from './resolveWritePath';
@@ -130,7 +132,7 @@ export function applyStepWrite(
   if (
     !forceLoad &&
     !bounded?.refusedPath &&
-    equalWorkingValue(previous, working)
+    isEqualWrite(previous, working, readWorkingMisfit(step, source))
   )
     return true;
   const writtenPaths: string[] = [];
@@ -170,7 +172,7 @@ export function applyStepWrite(
     recursiveInputRefusal: bounded?.refusedPath,
     invalidatesDescendants:
       write.mode === 'replace' &&
-      !equalWorkingValue(readPathValue(step.baseline.output, path), working),
+      !sameModelValue(readPathValue(step.baseline.output, path), working),
     inheritedCounts: lineage,
   });
   return true;

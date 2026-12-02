@@ -3,7 +3,7 @@ import { expect, it, vi } from 'vitest';
 import { mountPublicTree } from './fixtures/mountPublicTree';
 
 // MODEL.md, How a write is judged.
-it('A write structurally equal to its working value is dropped before it changes a source, a retention record, a mark, an event or an invalidation', () => {
+it('A write equal to the working value clears the source at an addressed misfit', () => {
   for (const [schema, rejected, reading, recovery] of [
     [{ type: 'array', items: { type: 'string' } }, 'ab', [], ['accepted']],
     [{ type: 'number' }, 'x', undefined, 7],
@@ -21,13 +21,13 @@ it('A write structurally equal to its working value is dropped before it changes
 
     root.setValue(reading);
     expect([root.source, root.value, root.outputValue, root.isMisfit]).toEqual([
-      rejected,
       reading,
       reading,
-      true,
+      reading,
+      false,
     ]);
-    expect(listener).not.toHaveBeenCalled();
-    expect(root.revision()).toBe(revision);
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(root.revision()).toBe(revision + 1);
 
     root.setValue(recovery);
     expect([root.source, root.value, root.outputValue, root.isMisfit]).toEqual([

@@ -7,6 +7,7 @@ import { fieldAtPath } from '../fieldAtPath';
 import type { initialSources } from '../initialSources';
 import type { ReactionWrite } from '../inject';
 import { isArrayTemplate } from '../isArrayTemplate';
+import { isEqualWrite } from '../isEqualWrite';
 import { keptSource } from '../keptSource';
 import { listFields } from '../listFields';
 import { mergeTargets } from '../mergeTargets';
@@ -20,6 +21,7 @@ import { writeSource } from '../writeSource';
 import type { SettlementWork } from './SettlementWork';
 import { copyWriteInput } from './copyWriteInput';
 import { expandVirtualWrite } from './expandVirtualWrite';
+import { readWorkingMisfit } from './readWorkingMisfit';
 
 /** Fixed write resources for a single settlement. */
 interface Input {
@@ -87,7 +89,14 @@ export function applyInputWrites(
       write.merge === true &&
       before.get(path)?.strategy !== 'terminal';
     const next = isMerge ? mergeValue(output, value, targetTemplate) : value;
-    if (origin !== 'reset' && same(output, next)) {
+    if (
+      origin !== 'reset' &&
+      isEqualWrite(
+        output,
+        next,
+        readWorkingMisfit(work.fields, path, presented.get(path)),
+      )
+    ) {
       const unapplied =
         !work.current && failedReadings
           ? fieldAtPath(work.fields, path, failedReadings.get(path))

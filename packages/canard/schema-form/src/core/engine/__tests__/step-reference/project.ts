@@ -4,8 +4,8 @@ import { append } from './append';
 import { arrayItemTemplate } from './arrayItemTemplate';
 import { canonicalValue } from './canonicalValue';
 import { hasUnionLayoutChildren } from './hasUnionLayoutChildren';
-import { isArrayLeaf } from './isArrayLeaf';
 import { isArrayTemplate } from './isArrayTemplate';
+import { isMisfitSource } from './isMisfitSource';
 import { isRecord } from './isRecord';
 import { keptSource } from './keptSource';
 import { projectOutput } from './projectOutput';
@@ -565,12 +565,11 @@ export function project(
     if (
       isLive &&
       !field.template.virtualMembers &&
-      misfitSource !== undefined &&
-      (stagesTerminal ? value : accepted) === undefined &&
-      !(
-        misfitSource === null &&
-        field.itemIndex !== undefined &&
-        isArrayLeaf(types)
+      isMisfitSource(
+        misfitSource,
+        stagesTerminal ? value : accepted,
+        types,
+        field.itemIndex !== undefined,
       )
     )
       reading.isMisfit = true;

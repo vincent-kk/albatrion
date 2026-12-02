@@ -3,6 +3,7 @@ import type { ModelValue } from '../../../types/modelData';
 import type { SolveInput } from '../../../types/solve';
 import type { FieldSource } from '../../../types/sourceState';
 import { groupNamedStorageEntries } from '../../../utils/sources/groupNamedStorageEntries';
+import { readSourceContainer } from '../../../utils/sources/readSourceContainer';
 import { readStorageEntries } from '../../../utils/sources/readStorageEntries';
 
 /**
@@ -25,13 +26,7 @@ export const readSelectedSourceValue = (
 ): ModelValue => {
   if (source.storage !== 'split' || source.value !== undefined)
     return source.value;
-  const kind = types.find((type) => type !== 'null');
-  const container =
-    (kind === 'object' || kind === 'array') &&
-    types.every((type) => type === kind || type === 'null')
-      ? kind
-      : (source.rawContainer ??
-        (source.array?.isExtentOnly ? 'array' : undefined));
+  const container = readSourceContainer(source, types);
   if (container === 'object') {
     if (!includeProperties || !source.object) return source.object;
     const entries = Object.entries(source.object);

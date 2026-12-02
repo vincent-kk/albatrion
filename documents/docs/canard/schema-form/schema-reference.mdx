@@ -72,7 +72,7 @@ In a branch array, a non-nullable scalar item holding `null` with no applicable 
 
 With an applicable item default, `push(null)`, `insert(index, null)`, a new position with `null` in a whole-array write, and a loaded or reset `null` all give the item its default. A live item that the user clears stays empty while it remains active. It can fill with its default when it reappears after deactivation or when the saved `null` is loaded. A non-nullable object property follows the same appearance rule and publishes its empty place as an omitted key.
 
-A write that equals the current output leaves the stored data alone. For example, writing back an array's `null` placeholder for an inactive position leaves its retained value available when the position reappears. Arrays are replaced even with `SetValueOption.Merge`. A parent Overwrite that omits a live array clears it, while a parent Merge that omits the key retains it. See [write options](./api-reference#write-options).
+A write equal to the current output leaves stored data intact when the addressed field has no misfit. This preserves retained data when a write echoes an inactive array position's `null` placeholder. To clear an unread source, write directly to the live field with misfit. For example, write `undefined` to a number field holding `'x'` or `[]` to an array field holding `'ab'`. Arrays are replaced even with `SetValueOption.Merge`. A parent Overwrite that omits a live array clears it, while a parent Merge that omits the key retains it. See [write options](./api-reference#write-options).
 
 ### Loading saved output {#loading-saved-output}
 

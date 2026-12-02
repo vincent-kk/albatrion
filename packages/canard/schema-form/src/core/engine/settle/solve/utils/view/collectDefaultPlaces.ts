@@ -1,5 +1,3 @@
-import { equals } from '@winglet/common-utils/object';
-
 import type { InstanceId } from '../../../types/address';
 import type {
   DefaultPlace,
@@ -18,6 +16,7 @@ import {
 import { readProtectedValue } from '../../../utils/loadProtection/readProtectedValue';
 import { isModelValue } from '../../../utils/readings/isModelValue';
 import { readOutput } from '../../../utils/readings/readOutput';
+import { isEqualWrite } from '../../../utils/writes/isEqualWrite';
 import type { ProjectedField } from '../../types/projectedField';
 import { readSelectedDefault } from '../selection/readSelectedDefault';
 import { isEmptyDefaultPlace } from './isEmptyDefaultPlace';
@@ -51,7 +50,8 @@ export const collectDefaultPlaces = (
   for (const { field, carried } of pending) {
     const { slot, path } = field.source;
     const isVirtual = field.template.kind === 'virtual';
-    const isLoading = !isVirtual && load !== undefined && isLoadScope(load, path);
+    const isLoading =
+      !isVirtual && load !== undefined && isLoadScope(load, path);
     const initial = isLoading
       ? readInitialPortions(load, path, readTypes, carried)
       : undefined;
@@ -96,7 +96,8 @@ export const collectDefaultPlaces = (
       : { value: choice.value };
     const published = readOutput(root.output, field.pointer);
     const isEffective =
-      fill.value !== undefined && !equals(fill.value, published);
+      fill.value !== undefined &&
+      !isEqualWrite(published, fill.value, field.isMisfit);
     seen.add(slot);
     selected.push({
       rule: { instance, declaration: schemaPath, schemaPath },

@@ -212,7 +212,7 @@ export interface DefaultPlace {
   /** Nested array position vector for repeated instances. */
   readonly arrayPositions: readonly number[];
   /**
-   * Whether the proposed fill changes the working value. Solve uses
+   * Whether the proposed fill is effective at its addressed field. Solve uses
    * SolveInput.load to compare the protected fill in the load scope.
    */
   readonly isEffective: boolean;

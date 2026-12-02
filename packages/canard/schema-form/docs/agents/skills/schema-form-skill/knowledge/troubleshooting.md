@@ -26,7 +26,7 @@ fieldInputMap: {
 
 ## Field Inputs
 
-**Misfit stays on after writing the current value** — writing `undefined` to a number field that holds `'x'` or `[]` to an array field that holds `'ab'` leaves its unread source intact, so write a different accepted value or reset with corrected data.
+**Clear an unread source** — write directly to the field with `misfit` on. For example, write `undefined` to a number field holding `'x'` or `[]` to an array field holding `'ab'`. Writing a parent's current output back to the parent can leave unread child sources in place because equality is judged at the address you write.
 
 **An input keeps its old draft after reset or `setValue`** — it declares `controlled: true` but copies the value into state. Remove the declaration, or draw from `value` alone ([field input](field-input.md#skip-remounts-for-a-controlled-input-controlled)).
 

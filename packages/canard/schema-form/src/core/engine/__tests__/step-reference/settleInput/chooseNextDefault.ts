@@ -1,8 +1,8 @@
 import { chooseDefault } from '../chooseDefault';
 import { defaultDependencies } from '../defaultDependencies';
 import type { initialSources } from '../initialSources';
+import { isEqualWrite } from '../isEqualWrite';
 import { keptSource } from '../keptSource';
-import { same } from '../same';
 import { selectedContainer } from '../selectedContainer';
 import type { Solved } from '../solve';
 import type { Field, Reading } from '../types';
@@ -37,7 +37,8 @@ export function chooseNextDefault(
     if (!reading?.isLive) return false;
     const value = solved.projection.selected.get(slot.id)?.defaultValue;
     if (value === undefined) return false;
-    if (!initial?.covers(path)) return !same(reading.output, value);
+    if (!initial?.covers(path))
+      return !isEqualWrite(reading.output, value, reading.isMisfit === true);
     const supplied = initial.defaultEntries(path, value);
     if (supplied === undefined) return false;
     const proposal = initial.defaultWrite(
@@ -45,7 +46,7 @@ export function chooseNextDefault(
       supplied,
       keptSource(slot, true, selectedContainer(reading.types)),
     );
-    return !same(reading.output, proposal);
+    return !isEqualWrite(reading.output, proposal, reading.isMisfit === true);
   });
   const selections =
     candidates.length > 1
