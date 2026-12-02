@@ -3,10 +3,13 @@ import { afterAll, expect, it } from 'vitest';
 
 import { buildGrowth } from './fixtures/buildGrowth';
 import './fixtures/counts/countCommitWork';
+import './fixtures/counts/countDeliveryWork';
 import './fixtures/counts/countPublicationWork';
 import './fixtures/counts/countSolverWork';
 import type { WorkCounts } from './fixtures/counts/counts';
+import { workNotes } from './fixtures/counts/workNotes';
 import { measureScenario } from './fixtures/measureScenario';
+import { requireNode } from './fixtures/scenarios/requireNode';
 import { scenarios } from './fixtures/scenarios/scenarios';
 
 /** Sizes used by the normal unit project and its bounded PR profile. */
@@ -72,7 +75,7 @@ afterAll(() => {
   if (output)
     writeFileSync(
       output,
-      `${JSON.stringify({ sizes, scenarios: tables }, null, 2)}\n`,
+      `${JSON.stringify({ sizes, notes: workNotes, scenarios: tables }, null, 2)}\n`,
     );
 });
 
@@ -102,8 +105,46 @@ it('counts the work of one changed record and one subscriber by hand', () => {
     publicationFieldVisits: 1,
     publicationVisits: 2,
     commitRecordVisits: 5,
+    deliveryQueueVisits: 1,
+    deliveryPendingVisits: 1,
+    deliverySiblingVisits: 0,
     deliveries,
   });
   expect(evaluations).toBe(1);
   expect(deliveries).toBe(1);
+});
+
+it('counts the delivery scan of two matching watchers among four siblings by hand', () => {
+  const watcher = {
+    type: 'number',
+    controls: { watch: ['../anchor'] },
+  } as const;
+  const observed = measureScenario({
+    description:
+      'Two matching watchers order against an anchor and one idle sibling.',
+    schema: {
+      type: 'object',
+      properties: {
+        anchor: { type: 'number' },
+        first: watcher,
+        second: watcher,
+        idle: { type: 'number' },
+      },
+    },
+    initialValue: { anchor: 0, first: 0, second: 0, idle: 0 },
+    prepare(root, _engine, listener) {
+      requireNode(root, '/first').subscribe(listener);
+      requireNode(root, '/second').subscribe(listener);
+      requireNode(root, '/idle').subscribe(listener);
+      const anchor = requireNode(root, '/anchor');
+      return () => anchor.setValue(1);
+    },
+  });
+  expect(observed).toMatchObject({
+    deliveryQueueVisits: 4,
+    // Active subscription payloads also queue the root and changed anchor.
+    deliveryPendingVisits: 4,
+    deliverySiblingVisits: 4,
+    deliveries: 2,
+  });
 });

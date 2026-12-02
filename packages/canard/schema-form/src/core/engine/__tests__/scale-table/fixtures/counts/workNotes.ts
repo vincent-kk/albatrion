@@ -1,0 +1,28 @@
+import type { WorkCounts } from './counts';
+
+/** Boundaries of the observed work units, including allocations with no counter. */
+export const workNotes = {
+  solves:
+    'Counts Solve entries, including retries. Work within one Solve is separate.',
+  equationEvaluations:
+    'Counts compiled evaluator execution and admitted non-expression tests. Memo hits and internal predicate work are excluded.',
+  sourceLookups:
+    'Counts logical source gets in Solve. Overlay delegation and source access outside Solve are excluded.',
+  publicationIndexVisits:
+    'Counts the pre-publication live-record index walk. Other publication passes are excluded.',
+  publicationFieldVisits:
+    'Counts calls publishing one field reading. Other publication passes are excluded.',
+  publicationVisits:
+    'Adds publication index and field visits. Ancillary publication passes are excluded.',
+  commitRecordVisits:
+    'Counts explicit instrumented commit scans. Nested materialization and local follow-up passes are excluded.',
+  deliveryQueueVisits:
+    'Counts live deduplicated publication candidates reaching value-event comparison. Watch-index traversal and earlier candidate collection are excluded.',
+  deliveryPendingVisits:
+    'Counts pending entries visited by the wave listener scan from both settlement and queued non-settlement events. Queue packing and listener iteration are excluded.',
+  deliverySiblingVisits:
+    'Counts sibling entries scanned to build document-order indexes for a wave. Comparisons and ancestor walks are excluded.',
+  deliveries: 'Counts listener calls only.',
+  allocations:
+    'No count. Published-field visits are the closest observation and include retained records.',
+} satisfies Record<keyof WorkCounts | 'allocations', string>;

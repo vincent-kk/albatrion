@@ -21,6 +21,9 @@ export function measureScenario(
     publicationFieldVisits: 0,
     publicationVisits: 0,
     commitRecordVisits: 0,
+    deliveryQueueVisits: 0,
+    deliveryPendingVisits: 0,
+    deliverySiblingVisits: 0,
     deliveries: 0,
   };
   const measure = () => {

@@ -14,6 +14,12 @@ export interface WorkCounts {
   publicationVisits: number;
   /** Records scanned in commit planning, interaction processing and installation. */
   commitRecordVisits: number;
+  /** Deduplicated publication candidates reaching the event queue. */
+  deliveryQueueVisits: number;
+  /** Pending entries examined by the delivery wave. */
+  deliveryPendingVisits: number;
+  /** Sibling positions scanned to order the wave's subscribers. */
+  deliverySiblingVisits: number;
   /** Calls of the scenario's subscribed listeners. */
   deliveries: number;
 }
