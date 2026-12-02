@@ -13,6 +13,7 @@ import {
   dispatchMount,
   dispatchPush,
   dispatchResetForm,
+  dispatchResetSubtree,
   dispatchSetValue,
 } from '../../write';
 
@@ -295,12 +296,23 @@ it('refuses a cycle and reports the original input address on every route', () =
   }
 });
 
-it('spends a cyclic default once until the next load', () => {
+it('spends a cyclic default once per field lifetime or load', () => {
   const cycle: Record<string, unknown> = {};
   cycle.self = cycle;
   const report = vi.fn<FormErrorReporter['report']>();
   const { root } = createDispatchTree(
-    rootSchema({ ...terminal, default: cycle }),
+    {
+      type: 'object',
+      properties: {
+        enabled: { type: 'boolean' },
+        keep: { type: 'string' },
+        field: {
+          ...terminal,
+          controls: { active: '../enabled === true' },
+          default: cycle,
+        },
+      },
+    },
     undefined,
     undefined,
     { hasConsumer: () => true, report },
@@ -311,14 +323,25 @@ it('spends a cyclic default once until the next load', () => {
       .filter(({ code }) => code === FormWarningCode.NonJsonWholeValue)
       .map(({ path }) => path);
 
-  dispatchMount(root, {});
+  dispatchMount(root, { enabled: true });
   expect(warnings()).toEqual(['/field']);
   const sibling = root.__childrenByName__?.keep;
-  if (!sibling) throw new Error('Expected the sibling');
+  const enabled = root.__childrenByName__?.enabled;
+  if (!sibling || !enabled) throw new Error('Expected the controlling fields');
   dispatchSetValue(sibling, 'new');
   expect(warnings()).toEqual(['/field']);
-  dispatchResetForm(root, {});
+  dispatchSetValue(enabled, false);
+  expect(warnings()).toEqual(['/field']);
+  dispatchSetValue(enabled, true);
   expect(warnings()).toEqual(['/field', '/field']);
+  const field = root.__childrenByName__?.field;
+  if (!field) throw new Error('Expected the returning field');
+  dispatchResetSubtree(field);
+  expect(warnings()).toEqual(['/field', '/field', '/field']);
+  dispatchResetForm(root, { enabled: true });
+  expect(warnings()).toEqual(['/field', '/field', '/field', '/field']);
+  dispatchSetValue(sibling, 'later');
+  expect(warnings()).toEqual(['/field', '/field', '/field', '/field']);
 });
 
 it('releases a formula after refusing its selected load default', () => {

@@ -8,7 +8,6 @@ import type {
   LoadProtection,
   StrategyOpening,
 } from '../../../types/sourceState';
-import { createProtectionTypeReader } from '../../../utils/loadProtection/createProtectionTypeReader';
 import { isWithinPath } from '../../../utils/readings/isWithinPath';
 import { readOutput } from '../../../utils/readings/readOutput';
 import { readSlotStrategy } from '../../../utils/sources/readSlotStrategy';
@@ -17,7 +16,7 @@ import type { ProjectedField } from '../../types/projectedField';
 import { canAllocateChildren } from './canAllocateChildren';
 import { collectAttachments } from './collectAttachments';
 import { collectDefaultDependencies } from './collectDefaultDependencies';
-import { collectDefaultPlaces } from './collectDefaultPlaces';
+import { createDefaultPlacesReader } from './createDefaultPlacesReader';
 import { createFlagEvaluator } from './createFlagEvaluator';
 import { readActiveGatedBranches } from './readActiveGatedBranches';
 import { readDepartureSettings } from './readDepartureSettings';
@@ -326,24 +325,25 @@ export const collectSolvedView = (
         ),
       }
     : undefined;
-  let defaults: ReturnType<typeof collectDefaultPlaces> | undefined;
-  const getDefaults = () =>
-    (defaults ??= collectDefaultPlaces(
-      root,
-      instancesBySlot,
-      createProtectionTypeReader(loadTypes, loadStrategies),
-      input.blueprint.root,
-      {
-        sources: input.sources,
-        baseline: {
-          fields,
-          output: root.output,
-          context: input.context,
-          instancesBySlot,
-        },
+  // Closures and getters created here must never reference input. The shared
+  // closure scope would let each field reading keep the previous solution alive.
+  const getDefaults = createDefaultPlacesReader(
+    root,
+    instancesBySlot,
+    loadTypes,
+    loadStrategies,
+    input.blueprint.root,
+    {
+      sources: input.sources,
+      baseline: {
+        fields,
+        output: root.output,
+        context: input.context,
+        instancesBySlot,
       },
-      loadProtection ?? load,
-    ));
+    },
+    loadProtection ?? load,
+  );
   return {
     view: {
       context: input.context,
