@@ -58,7 +58,7 @@ export function reactionCells(kind: InputKind): CellFixture[] {
             texts: { '/b': first },
             sameElements: { '/b': kind === 'controlled' },
           }),
-        observe('full form value after the first copy'),
+          observe('full form value after the first copy'),
           ...(isMiddle ? [{ step: 'caret', offset: 2 } as const] : []),
           { step: 'type', text: isMiddle ? 'y' : 'c' },
           checkpoint(
@@ -72,7 +72,7 @@ export function reactionCells(kind: InputKind): CellFixture[] {
           checkpoint('B displays the second reading', 'Input refresh', {
             texts: { '/b': second },
           }),
-        observe('full form value after the second copy'),
+          observe('full form value after the second copy'),
         ],
       );
     },
