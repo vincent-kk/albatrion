@@ -1396,58 +1396,7 @@
     ]
   },
   "selected": {
-    "unit": [
-      {
-        "form": "close consumes hidden ownership",
-        "operation": "1 write /show delivery",
-        "path": "",
-        "channel": "values",
-        "engine": "[ '', '/p', '/show', '/p/hidden' ]",
-        "reference": "[ '', '/p', '/p/hidden', '/show' ]",
-        "suite": "transitions",
-        "closingSlice": "4a-i"
-      },
-      {
-        "form": "handler layer writes close and child, child first false",
-        "operation": "1 write /start delivery",
-        "path": "",
-        "channel": "values",
-        "engine": "[ '', '/close', '/p', '/start', '/p/x' ]",
-        "reference": "[ '', '/close', '/p', '/p/x', '/start' ]",
-        "suite": "operations",
-        "closingSlice": "4a-i"
-      },
-      {
-        "form": "handler layer writes close and child, child first true",
-        "operation": "1 write /start delivery",
-        "path": "",
-        "channel": "values",
-        "engine": "[ '', '/close', '/p', '/start', '/p/x' ]",
-        "reference": "[ '', '/close', '/p', '/p/x', '/start' ]",
-        "suite": "operations",
-        "closingSlice": "4a-i"
-      },
-      {
-        "form": "opaque descendant feedback",
-        "operation": "1 write /enabled delivery",
-        "path": "",
-        "channel": "values",
-        "engine": "[ '', '/enabled', '/p/x' ]",
-        "reference": "[ '', '/p/x', '/enabled' ]",
-        "suite": "operations",
-        "closingSlice": "4a-i"
-      },
-      {
-        "form": "provisional close and reopen",
-        "operation": "1 write /show delivery",
-        "path": "",
-        "channel": "values",
-        "engine": "[ '', '/p', '/show', '/p/hidden' ]",
-        "reference": "[ '', '/p', '/p/hidden', '/show' ]",
-        "suite": "operations",
-        "closingSlice": "4a-i"
-      }
-    ],
+    "unit": [],
     "render": [
       {
         "form": "root mapped editor",
