@@ -42,3 +42,53 @@ it('publishes each multi-kind item schema as if its routes were solved alone', (
   expect(schema0).toMatchObject({ type: ['number'], maximum: 10 });
   expect(schema1).toMatchObject({ type: ['string', 'number'] });
 });
+
+it('computes each item kind when two positions share the same selected item facets', () => {
+  const base = {
+    type: ['array', 'boolean'],
+    anyOf: [{ items }],
+  } satisfies AuthoredSchema;
+  const mount = (includeOverlay: boolean) =>
+    nodeFromJSONSchema({
+      jsonSchema: {
+        type: 'object',
+        properties: { base: { type: 'boolean' }, overlay: { type: 'boolean' } },
+        allOf: [
+          { controls: { active: './base' }, properties: { list: base } },
+          ...(includeOverlay
+            ? ([
+                {
+                  controls: { active: './overlay' },
+                  properties: {
+                    list: {
+                      type: 'array',
+                      prefixItems: [
+                        {
+                          controls: { active: '/overlay' },
+                          type: ['number', 'array'],
+                        },
+                      ],
+                    },
+                  },
+                },
+              ] satisfies AuthoredSchema[])
+            : []),
+        ],
+      },
+      defaultValue: { base: true, overlay: false, list: [2, 'tail'] },
+    });
+  const both = mount(true);
+  const baseOnly = mount(false);
+  expect(both.find('/list/0')?.jsonSchema).toMatchObject({
+    type: ['object', 'array', 'string', 'number', 'integer', 'boolean'],
+    nullable: true,
+    title: 'Item',
+  });
+  expect(both.find('/list/1')?.jsonSchema).toStrictEqual(
+    baseOnly.find('/list/0')?.jsonSchema,
+  );
+  expect(both.find('/list/1')?.jsonSchema).toMatchObject({
+    type: ['string', 'number'],
+    title: 'Item',
+  });
+});
