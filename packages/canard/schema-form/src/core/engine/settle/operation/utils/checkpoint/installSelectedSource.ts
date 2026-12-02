@@ -64,7 +64,12 @@ export function installSelectedSource(
     const parent =
       source.parent === undefined ? undefined : view.fields.get(source.parent);
     installRawSource(
-      { sources, baseline: view, mode: 'replace' },
+      {
+        sources,
+        baseline: view,
+        useSelectedStrategy: blueprint.useSelectedStrategy,
+        mode: 'replace',
+      },
       template,
       source,
       source.value,

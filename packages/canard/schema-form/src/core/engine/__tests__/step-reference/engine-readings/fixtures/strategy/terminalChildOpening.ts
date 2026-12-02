@@ -8,9 +8,14 @@ export const terminalChildOpening: StrategyHistory = {
   schema: strategySwitchSchema(
     {
       type: 'object',
-      properties: { r: { type: 'object', properties: { x: { type: 'number' } } } },
+      properties: {
+        r: { type: 'object', properties: { x: { type: 'number' } } },
+      },
       allOf: [
-        { controls: { active: '/inner' }, properties: { r: { options: { terminal: true } } } },
+        {
+          controls: { active: '/inner' },
+          properties: { r: { options: { terminal: true } } },
+        },
       ],
     },
     { inner: flag },

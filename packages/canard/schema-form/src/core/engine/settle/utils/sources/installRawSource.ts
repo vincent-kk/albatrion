@@ -7,6 +7,7 @@ import type { SourceInstall } from '../../types/sourceInstall';
 import type { FieldSource } from '../../types/sourceState';
 import { mergeObjectValue } from '../writes/mergeObjectValue';
 import { readObjectInputKeys } from '../writes/readObjectInputKeys';
+import { collectSourceSubtree } from './collectSourceSubtree';
 import { discardItemSubtrees } from './discardItemSubtrees';
 import { findTemplate } from './findTemplate';
 import { groupNamedStorageEntries } from './groupNamedStorageEntries';
@@ -14,6 +15,7 @@ import { readContainerKind } from './readContainerKind';
 import { readSourceAt } from './readSourceAt';
 import { readSplitContainerLayout } from './readSplitContainerLayout';
 import { readStorageEntries } from './readStorageEntries';
+import { readWriteStrategy } from './readWriteStrategy';
 import { splitSource } from './splitSource';
 
 /**
@@ -35,31 +37,26 @@ export function installRawSource(
   layouts: readonly BlueprintNode[] = [selected],
 ): void {
   if (selected.kind === 'virtual') return;
-  const { sources, baseline, mode } = context;
+  const { sources, baseline } = context;
+  const merged =
+    context.mode === 'merge'
+      ? context.mergedTerminals?.get(target.slot)
+      : undefined;
+  if (merged !== undefined) {
+    value = merged;
+    context = { ...context, mode: 'replace' };
+  }
+  const { mode } = context;
   const previous =
     target.instance === undefined
       ? undefined
       : baseline.fields.get(target.instance);
-  const strategy = previous?.strategy ?? target.lastStrategy;
-  const isOpaqueWrite = strategy === 'terminal';
-  if (isOpaqueWrite && target.storage !== 'split') {
-    const {
-      object: _object,
-      array: _array,
-      rawContainer: _container,
-      ...binding
-    } = target;
-    context.recordSourceWrite?.(target.path);
-    sources.set(target.slot, {
-      ...binding,
-      storage: 'whole',
-      value:
-        mode === 'merge'
-          ? mergeObjectValue(previous?.value ?? target.value, value, layouts)
-          : value,
-    });
-    return;
-  }
+  const strategy = readWriteStrategy(
+    selected,
+    target,
+    baseline,
+    context.useSelectedStrategy,
+  );
   const layout = readSplitContainerLayout(selected, target.path, host, layouts);
   const isObject = isPlainObject<Readonly<Record<string, ModelValue>>>(value);
   const isArrayValue = isModelArray(value);
@@ -77,6 +74,34 @@ export function installRawSource(
       layout.prefixItems !== undefined ||
       (strategy === 'branch' && layout.id === selected.id),
   );
+  // Public mode keeps split routes for alternate declarations sharing this slot.
+  if (
+    strategy === 'terminal' &&
+    (context.useSelectedStrategy || branches.length === 0)
+  ) {
+    if (target.storage === 'split')
+      for (const descendant of collectSourceSubtree(
+        sources,
+        selected,
+        target.slot,
+        layouts,
+      ))
+        if (descendant.slot !== target.slot)
+          sources.set(descendant.slot, undefined);
+    const {
+      object: _object,
+      array: _array,
+      rawContainer: _container,
+      ...binding
+    } = target;
+    context.recordSourceWrite?.(target.path);
+    sources.set(target.slot, {
+      ...binding,
+      storage: 'whole',
+      value,
+    });
+    return;
+  }
   const source =
     target.template === template.id
       ? target
@@ -167,7 +192,7 @@ export function installRawSource(
         (wasLive ||
           (terminalObject && hasOwnProperty(terminalObject, name)) ||
           context.wasSuppliedInStep?.(child) ||
-          ((isOpaqueWrite || context.resetsScope) && sources.has(child.slot)))
+          (context.resetsScope && sources.has(child.slot)))
       )
         installRawSource(
           context,
@@ -209,8 +234,7 @@ export function installRawSource(
         if (
           (child.instance !== undefined &&
             baseline.fields.has(child.instance)) ||
-          (terminalObject && hasOwnProperty(terminalObject, name)) ||
-          (isOpaqueWrite && sources.has(child.slot))
+          (terminalObject && hasOwnProperty(terminalObject, name))
         )
           installRawSource(
             whole,
@@ -252,10 +276,7 @@ export function installRawSource(
           child.instance !== undefined && baseline.fields.has(child.instance);
         if (
           whole.mode === 'replace' &&
-          (wasLive ||
-            isOpaqueWrite ||
-            context.resetsScope ||
-            context.wasSuppliedInStep?.(child))
+          (wasLive || context.resetsScope || context.wasSuppliedInStep?.(child))
         )
           installRawSource(
             whole,
@@ -302,7 +323,7 @@ export function installRawSource(
       wasLive ||
       (terminalObject && hasOwnProperty(terminalObject, name)) ||
       context.wasSuppliedInStep?.(child) ||
-      ((isOpaqueWrite || context.resetsScope) && sources.has(child.slot))
+      (context.resetsScope && sources.has(child.slot))
     )
       installRawSource(
         context,

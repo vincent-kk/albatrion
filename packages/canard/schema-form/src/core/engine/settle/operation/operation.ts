@@ -153,6 +153,10 @@ export function operation(
       ? {
           ...baseline,
           ...previousDiagnostic,
+          instancesBySlot:
+            target && 'instance' in target
+              ? baseline.instancesBySlot
+              : undefined,
           fields:
             target && 'instance' in target
               ? baseline.fields

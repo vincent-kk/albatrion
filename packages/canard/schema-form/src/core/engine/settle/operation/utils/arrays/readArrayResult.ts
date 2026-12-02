@@ -10,7 +10,7 @@ import { readArrayItemValue } from './readArrayItemValue';
  * the result its plan read before the edit
  */
 export function readArrayResult(
-  state: Pick<SettlementState, 'sources' | 'baseline'>,
+  state: Pick<SettlementState, 'sources' | 'baseline' | 'blueprint'>,
   prepared: Pick<PreparedOperation, 'arrayResult' | 'updatedPosition'>,
 ): unknown {
   const position = prepared.updatedPosition;

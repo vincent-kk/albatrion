@@ -13,6 +13,7 @@ import type { WriteTarget } from '../../../types/write';
 import { isModelValue } from '../../../utils/readings/isModelValue';
 import { readPathValue } from '../../../utils/readings/readPathValue';
 import { readStorageEntries } from '../../../utils/sources/readStorageEntries';
+import { readWriteStrategy } from '../../../utils/sources/readWriteStrategy';
 import { splitSource } from '../../../utils/sources/splitSource';
 import { callerWrite } from '../../../utils/writes/callerWrite';
 import { copyCallerInput } from '../../../utils/writes/copyCallerInput';
@@ -87,8 +88,13 @@ export function planArrayWrites(
       ? binding.template
       : state.blueprint.nodes[field.arrayTemplate];
   const previous = read(source.path);
-  const strategy = field?.strategy ?? template.strategy;
-  if (field?.strategy === 'terminal' && !field.canEditArray)
+  const strategy = readWriteStrategy(
+    template,
+    source,
+    baseline,
+    state.blueprint.useSelectedStrategy,
+  );
+  if (strategy === 'terminal' && field && !field.canEditArray)
     return { writes: [] };
   const own = isArray(source.value) ? source.value : previous;
   const length = source.array?.length ?? (isArray(own) ? own.length : 0);

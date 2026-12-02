@@ -16,11 +16,12 @@ import { isWithinPath } from '../../../utils/readings/isWithinPath';
 import { readPathValue } from '../../../utils/readings/readPathValue';
 import { sameModelValue } from '../../../utils/readings/sameModelValue';
 import { installRawSource } from '../../../utils/sources/installRawSource';
+import { readWriteStrategy } from '../../../utils/sources/readWriteStrategy';
 import { isEqualWrite } from '../../../utils/writes/isEqualWrite';
-import { mergeObjectValue } from '../../../utils/writes/mergeObjectValue';
 import { boundSuppliedInput } from '../budget/boundSuppliedInput';
 import { collectSuppliedPaths } from '../budget/collectSuppliedPaths';
 import { ensureWriteAncestors } from './ensureWriteAncestors';
+import { mergeStepValue } from './mergeStepValue';
 import { readWorkingMisfit } from './readWorkingMisfit';
 import { readWorkingValue } from './readWorkingValue';
 import { recordAddressedWrite } from './recordAddressedWrite';
@@ -80,8 +81,12 @@ export function applyStepWrite(
   }
   const previous = readWorking(path);
   const terminal =
-    source.instance !== undefined &&
-    step.baseline.fields.get(source.instance)?.strategy === 'terminal';
+    readWriteStrategy(
+      template,
+      source,
+      step.baseline,
+      step.blueprint.useSelectedStrategy,
+    ) === 'terminal';
   const coversLoad = step.load?.scopes.some((scope) =>
     isWithinPath(path, scope),
   );
@@ -126,14 +131,13 @@ export function applyStepWrite(
     if (fill.isBlocked) return true;
     proposed = fill.value;
   }
-  const working =
+  const mergedTerminals =
     write.mode === 'merge'
-      ? mergeObjectValue(
-          terminal ? readWorkingValue(step, path, source) : previous,
-          proposed,
-          target.layouts,
-        )
-      : proposed;
+      ? new Map<string, Readonly<Record<string, ModelValue>>>()
+      : undefined;
+  const working = mergedTerminals
+    ? mergeStepValue(step, target, previous, proposed, mergedTerminals)
+    : proposed;
   if (step.addressedWrites)
     recordAddressedWrite(step.addressedWrites, path, proposed, write.mode);
   if (
@@ -154,6 +158,8 @@ export function applyStepWrite(
     {
       sources: step.sources,
       baseline: step.baseline,
+      useSelectedStrategy: step.blueprint.useSelectedStrategy,
+      mergedTerminals,
       mode,
       resetsScope: forceLoad,
       recordSourceWrite,

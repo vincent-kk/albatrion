@@ -41,7 +41,12 @@ export function establishSolve(
 ): void {
   for (const { source } of result.view.strategyOpenings ?? [])
     installRawSource(
-      { sources, baseline: result.view, mode: 'replace' },
+      {
+        sources,
+        baseline: result.view,
+        useSelectedStrategy: state.blueprint.useSelectedStrategy,
+        mode: 'replace',
+      },
       state.blueprint.nodes[source.template],
       source,
       source.value,
@@ -122,7 +127,13 @@ export function establishSolve(
         : result.view.fields.get(field.parent);
     if (template && source)
       installRawSource(
-        { sources, baseline: result.view, mode: 'replace', recordSourceWrite },
+        {
+          sources,
+          baseline: result.view,
+          useSelectedStrategy: state.blueprint.useSelectedStrategy,
+          mode: 'replace',
+          recordSourceWrite,
+        },
         template,
         source,
         value,

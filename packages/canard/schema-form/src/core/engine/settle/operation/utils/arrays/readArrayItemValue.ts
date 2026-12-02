@@ -8,6 +8,7 @@ import { readPathValue } from '../../../utils/readings/readPathValue';
 import { readInstalledSource } from '../../../utils/sources/readInstalledSource';
 import { readPositionBinding } from '../../../utils/sources/readPositionBinding';
 import { readStorageEntries } from '../../../utils/sources/readStorageEntries';
+import { readWriteStrategy } from '../../../utils/sources/readWriteStrategy';
 
 /**
  * Read the value an array verb returns for one position of its host, the one definition pop, remove and update share.
@@ -20,17 +21,21 @@ import { readStorageEntries } from '../../../utils/sources/readStorageEntries';
  * published or raw extra value
  */
 export function readArrayItemValue(
-  state: Pick<SettlementState, 'sources' | 'baseline'>,
+  state: Pick<SettlementState, 'sources' | 'baseline' | 'blueprint'>,
   layouts: readonly BlueprintNode[],
   host: FieldSource,
   index: number,
 ): ModelValue {
-  const { sources, baseline } = state;
-  const field =
-    host.instance === undefined
-      ? undefined
-      : baseline.fields.get(host.instance);
-  if (field?.strategy === 'terminal')
+  const { sources, baseline, blueprint } = state;
+  const template = blueprint.nodes[host.template];
+  if (
+    readWriteStrategy(
+      template,
+      host,
+      baseline,
+      blueprint.useSelectedStrategy,
+    ) === 'terminal'
+  )
     return isArray(host.value) ? host.value[index] : undefined;
   const item = readPositionBinding(sources, layouts, host, index);
   if (item) {

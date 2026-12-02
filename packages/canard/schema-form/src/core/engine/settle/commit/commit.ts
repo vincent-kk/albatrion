@@ -31,7 +31,14 @@ export const commit: Commit = (input, storeCommit) => {
   const memory = new StoreOverlay(input.memory);
   const clearedInteractions = evaluateInteraction(input, memory, evaluations);
   const { fields, context, output } = input.solved;
-  const baseline = { fields, context, output };
+  const baseline = {
+    fields,
+    context,
+    output,
+    ...(input.solved.instancesBySlot && {
+      instancesBySlot: input.solved.instancesBySlot,
+    }),
+  };
   storeCommit({
     kind: 'solved',
     baseline,

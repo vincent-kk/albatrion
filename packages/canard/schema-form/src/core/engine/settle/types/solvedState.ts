@@ -194,6 +194,8 @@ export interface PublishedReadings {
 
 /** Previous successful commit or the completed solution a layer last read. */
 export interface SolvedBaseline extends PublishedReadings {
+  /** Lookup of a reading by aligned storage slot, including before instance installation. */
+  readonly instancesBySlot?: ReadonlyMap<string, InstanceId>;
   /** Form context at this boundary, including the context of a field that later leaves. */
   readonly context: FormContext;
 }

@@ -56,32 +56,42 @@ it.each(terminalMergeCases)(
   },
 );
 
-it.each(['/p', ''])('merges a terminal array holding an unread object at %j', (path) => {
-  const form = {
-    name: 'terminal array holding an unread object',
-    schema: {
-      type: 'object' as const,
-      properties: {
-        p: { type: 'array' as const, options: { terminal: true }, items: { type: 'number' as const } },
+it.each(['/p', ''])(
+  'merges a terminal array holding an unread object at %j',
+  (path) => {
+    const form = {
+      name: 'terminal array holding an unread object',
+      schema: {
+        type: 'object' as const,
+        properties: {
+          p: {
+            type: 'array' as const,
+            options: { terminal: true },
+            items: { type: 'number' as const },
+          },
+        },
       },
-    },
-    data: { p: { k: 1 } },
-    operations: [{ j: 2 }, { k: 3 }].map((patch) => ({
-      path,
-      value: path === '' ? { p: patch } : patch,
-      merge: true,
-    })),
-    boundaries: 3,
-  };
-  const reference = replayReferenceStrategy(form, 'public');
-  const { root } = createEngine(form, 'public');
-  mountFieldNode(root, undefined, undefined, { deferValidation: true });
+      data: { p: { k: 1 } },
+      operations: [{ j: 2 }, { k: 3 }].map((patch) => ({
+        path,
+        value: path === '' ? { p: patch } : patch,
+        merge: true as const,
+      })),
+      boundaries: 3,
+    };
+    const reference = replayReferenceStrategy(form, 'public');
+    const { root } = createEngine(form, 'public');
+    mountFieldNode(root, undefined, undefined, { deferValidation: true });
 
-  expect(reference.map(({ final }) => final.readings.get('/p')?.keptSource))
-    .toEqual([{ k: 1 }, { j: 2 }, { k: 3 }]);
-  for (const [index, { final }] of reference.entries()) {
-    const operation = form.operations[index - 1];
-    if (operation) applyAction(root, operation);
-    expect(root.find('/p')?.source).toEqual(final.readings.get('/p')?.keptSource);
-  }
-});
+    expect(
+      reference.map(({ final }) => final.readings.get('/p')?.keptSource),
+    ).toEqual([{ k: 1 }, { j: 2 }, { k: 3 }]);
+    for (const [index, { final }] of reference.entries()) {
+      const operation = form.operations[index - 1];
+      if (operation) applyAction(root, operation);
+      expect(root.find('/p')?.source).toEqual(
+        final.readings.get('/p')?.keptSource,
+      );
+    }
+  },
+);

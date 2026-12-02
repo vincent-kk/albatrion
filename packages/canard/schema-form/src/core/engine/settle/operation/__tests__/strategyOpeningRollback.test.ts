@@ -66,7 +66,10 @@ it('retains the terminal payload when its provisional opening is followed by dep
 
 it('installs the payload of a terminal child whole when its host opens', () => {
   const { schema, data } = terminalChildOpening;
-  const root = buildFieldNodeTree({ useSelectedStrategy: true, jsonSchema: schema });
+  const root = buildFieldNodeTree({
+    useSelectedStrategy: true,
+    jsonSchema: schema,
+  });
   mountFieldNode(root, data);
 
   root.find('/close')!.setValue(false);

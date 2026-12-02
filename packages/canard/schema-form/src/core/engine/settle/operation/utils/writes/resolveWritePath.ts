@@ -9,6 +9,7 @@ import { findTemplate } from '../../../utils/sources/findTemplate';
 import { readContainerKind } from '../../../utils/sources/readContainerKind';
 import { readSourceAt } from '../../../utils/sources/readSourceAt';
 import { readStorageEntries } from '../../../utils/sources/readStorageEntries';
+import { readWriteStrategy } from '../../../utils/sources/readWriteStrategy';
 
 /** Resolved ancestors and target used by the source editor. */
 export type ResolvedWritePath = readonly {
@@ -48,13 +49,13 @@ export function resolveWritePath(
   let source = readSourceAt(sources, template, []);
   const chain = [{ template, source, layouts }];
   for (const name of names) {
-    const field =
-      source.instance === undefined
-        ? undefined
-        : baseline.fields.get(source.instance);
     if (
-      field?.strategy === 'terminal' ||
-      (template.strategy === 'terminal' && !field?.hasChildLayout)
+      readWriteStrategy(
+        template,
+        source,
+        baseline,
+        blueprint.useSelectedStrategy,
+      ) === 'terminal'
     )
       return undefined;
     let token = name;
