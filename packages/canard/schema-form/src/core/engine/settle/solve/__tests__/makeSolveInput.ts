@@ -1,5 +1,5 @@
 import { blueprint } from '../../../blueprint';
-import type { BlueprintSchema } from '../../../blueprint';
+import type { BlueprintOptions, BlueprintSchema } from '../../../blueprint';
 import type { ModelValue } from '../../types/modelData';
 import type { SolveInput } from '../../types/solve';
 
@@ -7,13 +7,15 @@ import type { SolveInput } from '../../types/solve';
  * Bind a plain root source to the current blueprint without mounting a form.
  * @param schema - Authored form schema supplied independently to both implementations
  * @param value - Raw caller value, including absence
+ * @param options - Internal blueprint options used by this Solve witness
  * @returns First-solve input with a root store and no preceding solution
  */
 export const makeSolveInput = (
   schema: BlueprintSchema,
   value: ModelValue,
+  options?: BlueprintOptions,
 ): SolveInput => {
-  const compiled = blueprint(schema);
+  const compiled = blueprint(schema, options);
   const rootSlot = 'root';
   return {
     blueprint: compiled,

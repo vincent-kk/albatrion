@@ -44,7 +44,10 @@ export function readStrategyWarnings(
       reference.push({ code: FormWarningCode.DetachedNodeWrite });
   }
   const engine = reports
-    .filter(({ level }) => level === 'warning')
+    .filter(
+      ({ level, code }) =>
+        level === 'warning' && code !== FormWarningCode.NonJsonWholeValue,
+    )
     .map(({ code, path }) => ({ code, path }));
   return { engine, reference };
 }

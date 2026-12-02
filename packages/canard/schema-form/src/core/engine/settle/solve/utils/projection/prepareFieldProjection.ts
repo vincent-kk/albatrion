@@ -62,6 +62,10 @@ export function prepareFieldProjection(
     ...own.map((declaration) => ({
       ...declaration,
       ownTypes: declaration.ownTypes,
+      ...(state.input.blueprint.useSelectedStrategy &&
+        declaration.strategyVote !== undefined && {
+          strategyVote: declaration.strategyVote,
+        }),
       ...(typeAnchor !== undefined && { typeAnchor }),
       gateFrame,
     })),

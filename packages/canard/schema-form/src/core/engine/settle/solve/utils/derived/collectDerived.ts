@@ -40,8 +40,15 @@ export const collectDerived = (
 ): BoundDerived[] => {
   const rules = new Map<string, BoundDerived>();
   const pending = [root];
-  for (const { children, declarations, pointer, source, template } of pending) {
-    pending.push(...children);
+  for (const {
+    children,
+    equationChildren,
+    declarations,
+    pointer,
+    source,
+    template,
+  } of pending) {
+    pending.push(...(equationChildren ?? children));
     if (template.kind === 'virtual') continue;
     const watches = readAuthoredWatches(declarations, pointer);
     for (const declaration of declarations) {

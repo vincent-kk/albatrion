@@ -71,6 +71,7 @@ export const projectField = (
     isLive: admitsField,
     types,
     layouts,
+    strategy,
   } = prepared;
   const { input } = state;
   const { source, sources, transition } = bindSelectedSource(
@@ -98,7 +99,9 @@ export const projectField = (
     defaultRule && declarations.find(({ role }) => role === 'declaration');
   const computed = state.computed.get(source.slot);
   const applied =
-    isLive && computed?.key.declaration === derivedChoice?.schemaPath
+    isLive &&
+    computed?.strategy === strategy &&
+    computed?.key.declaration === derivedChoice?.schemaPath
       ? computed
       : undefined;
   const origin = applied
@@ -115,7 +118,7 @@ export const projectField = (
     source,
     template,
     hasSplitLayout ? types : [],
-    isLive && template.strategy === 'terminal',
+    isLive && (strategy ?? template.strategy) === 'terminal',
     templates,
   );
   const isSuppliedByFormula =
@@ -144,7 +147,7 @@ export const projectField = (
   );
   const requestedLength = array?.length ?? 0;
   const hasBranch = isLive
-    ? template.strategy === 'branch'
+    ? (strategy ?? template.strategy) === 'branch'
     : layouts.some(({ template }) => template.strategy === 'branch');
   const isObjectBranch =
     hasBranch &&
@@ -190,8 +193,19 @@ export const projectField = (
   const ancestors = new Set(parent?.ancestors);
   for (const key of shapeKeys) ancestors.add(key);
   const rank = parent?.rank ?? EMPTY_ARRAY;
+  const isOpaque = strategy === 'terminal' && isLive;
+  const hasLatentBranch =
+    isOpaque &&
+    state.isCollectingEquations &&
+    declarations.some(
+      ({ gates, strategyVote }) =>
+        strategyVote === 'branch' ||
+        (strategyVote === 'terminal' && gates.length > 0),
+    );
   const discoverChildren =
-    layouts.some(({ template }) => template.strategy === 'branch') &&
+    (strategy !== undefined && isLive
+      ? hasBranch || hasLatentBranch
+      : layouts.some(({ template }) => template.strategy === 'branch')) &&
     template.kind !== 'virtual' &&
     (!isDeferred || canReuseChildren) &&
     (state.input.suppliedDepthLimit === undefined ||
@@ -211,6 +225,7 @@ export const projectField = (
             rank,
           },
           {
+            useSelectedStrategy: strategy !== undefined,
             template: isLive ? template.id : source.template,
             isObjectBranch,
             isArrayBranch,
@@ -309,6 +324,11 @@ export const projectField = (
     pointer,
     template,
     inactiveKind: layouts[0].template.kind,
+    ...(strategy && { strategy }),
+    ...(hasLatentBranch &&
+      children.length > 0 && {
+        equationChildren: children,
+      }),
     hasChildLayout: hasBranch,
     canEditArray:
       types.includes('array') && (hasBranch || !types.includes('object')),
@@ -354,6 +374,7 @@ export const projectField = (
     held,
     schemaPath: template.schemaPath,
     ...(input.load &&
+      !isOpaque &&
       input.blueprint.capabilities.hasDerive &&
       children.length && {
         loadChildren: new Map(
@@ -365,7 +386,11 @@ export const projectField = (
           }),
         ),
       }),
-    children: isObjectBranch ? readVirtualTuples(children) : children,
+    children: isOpaque
+      ? EMPTY_ARRAY
+      : isObjectBranch
+        ? readVirtualTuples(children)
+        : children,
     value,
     output,
   });

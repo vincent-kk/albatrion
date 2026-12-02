@@ -35,5 +35,7 @@ export const readEquationInputs = (
   const selected =
     field?.source.slot === rule.source.slot &&
     field.derivedChoice?.schemaPath === rule.expression.schemaPath;
-  return [selected, field?.held, inputs];
+  return field?.strategy
+    ? [selected, field.held, inputs, field.strategy]
+    : [selected, field?.held, inputs];
 };

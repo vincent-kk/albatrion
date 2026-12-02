@@ -20,6 +20,10 @@ export interface ProjectedField {
   readonly pointer: string;
   /** Blueprint used for this candidate's shape and placeholder kind. */
   readonly template: BlueprintNode;
+  /** Selected behavior strategy in the internal strategy mode. */
+  readonly strategy?: BlueprintNode['strategy'];
+  /** Latent bindings for graph discovery, excluded from readings and publication. */
+  readonly equationChildren?: readonly ProjectedField[];
   /** Authored edge selected for the record, when this is a child occurrence. */
   readonly entry?: BlueprintChildEntry;
   /** First authored item's kind when none of the position's declarations are selected. */

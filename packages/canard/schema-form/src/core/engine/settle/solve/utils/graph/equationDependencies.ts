@@ -46,14 +46,34 @@ export const equationDependencies = (
           undefined);
     return equations.flatMap((writer, index) => {
       if (
+        reader.kind === 'gate' &&
+        writer.kind === 'gate' &&
+        writer !== reader &&
+        writer.strategyTargets &&
+        [...writer.strategyTargets].some(
+          (target) =>
+            reader.targets.size > 0 &&
+            [...reader.targets].every(
+              (address) => address !== target && isAtOrBelow(target, address),
+            ),
+        )
+      )
+        return [index];
+      if (
         reader.kind === 'derived' &&
         writer.kind === 'gate' &&
         isLoading &&
         (writer.defaultTargets.has(reader.rule.pointer) ||
           (hasInitial &&
-            [...writer.typeTargets].some((target) =>
+            ([...writer.typeTargets].some((target) =>
               isAtOrBelow(target, reader.rule.pointer),
-            )))
+            ) ||
+              (writer.strategyTargets &&
+                [...writer.strategyTargets].some(
+                  (target) =>
+                    target !== reader.rule.pointer &&
+                    isAtOrBelow(target, reader.rule.pointer),
+                )))))
       )
         return [index];
       const outputTargets =
@@ -74,7 +94,9 @@ export const equationDependencies = (
                   (writer.kind === 'derived' ||
                     writer.rawTargets.has(target) ||
                     replacements.has(target) ||
-                    (target !== path && writer.typeTargets.has(target)))
+                    (target !== path &&
+                      (writer.typeTargets.has(target) ||
+                        writer.strategyTargets?.has(target))))
                 : isAtOrBelow(target, path) ||
                   isAtOrBelow(path, target) ||
                   hasTrailingReadInfluence(path, target, trimmed)),

@@ -1,6 +1,7 @@
 import type {
   BlueprintExpression,
   BlueprintGate,
+  BlueprintNode,
   mergeEffectiveSchema,
 } from '../../../blueprint';
 import type { SolveInput } from '../../types/solve';
@@ -17,6 +18,13 @@ export interface ProjectionState {
   readonly expressions: ReadonlyMap<string, BlueprintExpression>;
   /** Caller-owned hint memo, with no entries carried across Solve calls. */
   readonly schemaMemo: NonNullable<Parameters<typeof mergeEffectiveSchema>[3]>;
+  /** Votes cached by selected facets and the deciding type row in this Solve. */
+  readonly strategyMemo?: WeakMap<
+    ReturnType<typeof mergeEffectiveSchema>,
+    WeakMap<BlueprintNode, BlueprintNode['strategy']>
+  >;
+  /** Include latent equation bindings under a terminal that can open in this Solve. */
+  readonly isCollectingEquations?: true;
   /** Decided conditions, with missing or undefined decisions suppressing both branches. */
   readonly decisions: Map<string, boolean | undefined>;
   /** Pure bindings reused while decisions change within this layout. */

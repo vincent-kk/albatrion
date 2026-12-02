@@ -54,7 +54,7 @@ export function publishRecordField<Self extends FieldNodeRecord<Self>>(
   );
   const source =
     field.slot === undefined ? undefined : state.sources.get(field.slot);
-  const value = readRecordSource(state, source);
+  const value = readRecordSource(state, source, field.strategy === 'terminal');
   const arrayEntries = source?.array?.rawExtras;
   const objectEntries = source?.object;
   const publishesArray = field.canEditArray === true;

@@ -21,6 +21,8 @@ export interface GateTargets {
   readonly rawTargets: ReadonlySet<string>;
   /** Fields whose type can change access to a descendant. */
   readonly typeTargets: ReadonlySet<string>;
+  /** Targets whose selected votes can change descendant admission. */
+  readonly strategyTargets?: ReadonlySet<string>;
   /** Targets whose liveness, source interpretation or output can change. */
   readonly readingTargets: ReadonlySet<string>;
   /** Targets where this gate can change the selected default by key presence. */
@@ -45,6 +47,7 @@ export const collectGates = (
       targets: Set<string>;
       rawTargets: Set<string>;
       typeTargets: Set<string>;
+      strategyTargets?: Set<string>;
       readingTargets: Set<string>;
       defaultTargets: Set<string>;
       reportingDeclaration?: PropertyDeclaration;
@@ -52,11 +55,14 @@ export const collectGates = (
   >();
   const pending = [root];
   for (const field of pending) {
-    pending.push(...field.children);
+    pending.push(...(field.equationChildren ?? field.children));
     for (const declaration of field.declarations) {
       if (declaration.gates.length === 0) continue;
       const changesValue = hasValueFacet(declaration);
       const changesType = hasTypeEffect(declaration);
+      const changesStrategy =
+        state.input.blueprint.useSelectedStrategy === true &&
+        declaration.strategyVote !== undefined;
       const changesDefault = readSelectedDefault([declaration]) !== undefined;
       const visited = new Map<BoundGate, boolean>();
       for (const gate of bindDeclarationGates(
@@ -90,6 +96,7 @@ export const collectGates = (
             field.template.kind !== 'virtual' &&
             (declaration.role === 'declaration' ||
               changesValue ||
+              changesStrategy ||
               changesDefault)
           ) {
             entry.targets.add(field.pointer);
@@ -97,6 +104,7 @@ export const collectGates = (
               (field.pointer !== occurrence.host ||
                 declaration.scope === 'node' ||
                 changesValue ||
+                changesStrategy ||
                 changesDefault) &&
               (!entry.reportingDeclaration ||
                 compareDeclarations(declaration, entry.reportingDeclaration) <
@@ -105,7 +113,9 @@ export const collectGates = (
               entry.reportingDeclaration = declaration;
             if (changesRaw) entry.rawTargets.add(field.pointer);
             if (changesType) entry.typeTargets.add(field.pointer);
-            if (changesRaw || changesValue)
+            if (changesStrategy)
+              (entry.strategyTargets ??= new Set()).add(field.pointer);
+            if (changesRaw || changesValue || changesStrategy)
               entry.readingTargets.add(field.pointer);
             if (changesDefault) entry.defaultTargets.add(field.pointer);
           }

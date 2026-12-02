@@ -30,6 +30,9 @@ export const settleEquations = (
   const expansions = new Map<string, number>();
   const budget = new Map<string, LoopCharge>();
   const schemaMemo = new WeakMap();
+  const strategyMemo = input.blueprint.useSelectedStrategy
+    ? new WeakMap()
+    : undefined;
   const tupleEvaluations = new Map<string, TupleEvaluation>();
   const outcomes = new Map<string, EquationFact>();
   for (;;) {
@@ -38,6 +41,7 @@ export const settleEquations = (
         input,
         expressions,
         schemaMemo,
+        ...(strategyMemo && { strategyMemo }),
         arrayPositions,
         recursivePositions,
         decisions: new Map(),

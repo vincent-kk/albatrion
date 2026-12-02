@@ -65,6 +65,7 @@ function sameComputation(
 ): boolean {
   return (
     previous !== undefined &&
+    previous.strategy === result.strategy &&
     previous.isFormula === result.isFormula &&
     previous.isInitialHold === result.isInitialHold &&
     Boolean(previous.evaluation?.error) === Boolean(result.evaluation?.error) &&

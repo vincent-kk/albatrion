@@ -26,7 +26,10 @@ export const BEHAVIORS: Readonly<{
   number: Object.freeze({ terminal: numberBehavior }),
   boolean: Object.freeze({ terminal: booleanBehavior }),
   null: Object.freeze({ terminal: nullBehavior }),
-  union: Object.freeze({ branch: unionBranchBehavior, terminal: unionBehavior }),
+  union: Object.freeze({
+    branch: unionBranchBehavior,
+    terminal: unionBehavior,
+  }),
   virtual: Object.freeze({ branch: virtualBehavior }),
   object: objectBehavior,
   array: arrayBehavior,
@@ -46,18 +49,20 @@ const ITEM_LEAF_BEHAVIORS: Readonly<{
  * Select the row for an occurrence's current template.
  * @param template - Blueprint template of the node; its kind, strategy and static nullability decide
  * @param isArrayItem - Whether the occurrence occupies a solved array position
+ * @param strategy - Selected behavior strategy, defaulting to the fixed template strategy
  * @returns The item leaf row of a non-nullable string, number, boolean or union item, otherwise the
  * kind and strategy row; undefined for a pair without a row
  */
 export const selectBehavior = (
   template: BlueprintNode,
   isArrayItem: boolean,
+  strategy = template.strategy,
 ): Optional<Behavior> =>
   (isArrayItem &&
-    template.strategy === 'terminal' &&
+    strategy === 'terminal' &&
     !template.isNullable &&
     ITEM_LEAF_BEHAVIORS[template.kind]) ||
-  BEHAVIORS[template.kind]?.[template.strategy];
+  BEHAVIORS[template.kind]?.[strategy];
 
 /**
  * Tell whether a node's row is an item leaf row, the one way settlement recognizes an empty item position.

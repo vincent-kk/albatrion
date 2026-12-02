@@ -97,6 +97,8 @@ export interface FieldReading {
   readonly template: BlueprintNode['id'];
   /** Declaration-specific behavior row when it differs from the template's default. */
   readonly selectedTemplate?: BlueprintNode;
+  /** Selected behavior strategy in the internal strategy mode. */
+  readonly strategy?: BlueprintNode['strategy'];
   /** Solved child binding used to construct a record, absent at the root. */
   readonly entry?: BlueprintChildEntry;
   /** Renderer metadata computed from this solution's complete field selection. */

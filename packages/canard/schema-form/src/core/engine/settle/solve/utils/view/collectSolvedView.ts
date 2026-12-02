@@ -207,6 +207,7 @@ export const collectSolvedView = (
       ...(field.template !== input.blueprint.nodes[field.template.id] && {
         selectedTemplate: field.template,
       }),
+      ...(field.strategy && { strategy: field.strategy }),
       entry: field.entry,
       effectiveSchema: field.effective,
       parent: parent?.instance,

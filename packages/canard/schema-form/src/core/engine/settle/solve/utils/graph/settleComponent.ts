@@ -3,6 +3,7 @@ import type { EquationFact } from '../../types/equationFact';
 import type { LoopCharge } from '../../types/loopCharge';
 import type { ProjectedField } from '../../types/projectedField';
 import type { ProjectionState } from '../../types/projectionState';
+import { hasOpaqueAncestor } from '../projection/hasOpaqueAncestor';
 import { projectField } from '../projection/projectField';
 import { applyEquation } from './applyEquation';
 import { chargeLoopEvaluation } from './chargeLoopEvaluation';
@@ -35,6 +36,19 @@ export const settleComponent = (
     let changed = false;
     for (const member of members) {
       const { key } = member.rule;
+      if (
+        state.input.blueprint.useSelectedStrategy &&
+        member.targets.size > 0 &&
+        [...member.targets].every((target) =>
+          hasOpaqueAncestor(projected, target),
+        )
+      ) {
+        if (member.kind === 'gate' && state.decisions.get(key) !== undefined) {
+          state.decisions.delete(key);
+          changed = true;
+        }
+        continue;
+      }
       if (
         budget &&
         !chargeLoopEvaluation(

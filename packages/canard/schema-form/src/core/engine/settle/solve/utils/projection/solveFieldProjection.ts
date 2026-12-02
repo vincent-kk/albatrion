@@ -2,12 +2,14 @@ import {
   mergeEffectiveSchema,
   selectFacetDeclarations,
 } from '../../../../blueprint';
+import type { BlueprintNode } from '../../../../blueprint';
 import type { BoundDeclaration } from '../../types/boundDeclaration';
 import type { ProjectionState } from '../../types/projectionState';
 import { isTypeless } from '../selection/isTypeless';
 import { readSelectedTypes } from '../selection/readSelectedTypes';
 import { readSolvedTypeSchema } from '../selection/readSolvedTypeSchema';
 import type { prepareFieldProjection } from './prepareFieldProjection';
+import { readSelectedStrategy } from './readSelectedStrategy';
 import { mergeBoundDeclarations } from './utils/mergeBoundDeclarations';
 import { readAuthoredFallbackRow } from './utils/readAuthoredFallbackRow';
 
@@ -90,6 +92,17 @@ export function solveFieldProjection(
     selected.some(givesType),
   );
   const { hasTypeConflict } = merged;
+  let strategy: BlueprintNode['strategy'] | undefined;
+  if (state.input.blueprint.useSelectedStrategy) {
+    let rows = state.strategyMemo?.get(merged);
+    if (!rows && state.strategyMemo) {
+      rows = new WeakMap();
+      state.strategyMemo.set(merged, rows);
+    }
+    strategy =
+      rows?.get(template) ?? readSelectedStrategy(template, schemaFacets);
+    rows?.set(template, strategy);
+  }
   return {
     ...chosen,
     template,
@@ -100,6 +113,7 @@ export function solveFieldProjection(
     isLive,
     types,
     hasTypeConflict,
+    strategy,
     layouts: projections,
   };
 }

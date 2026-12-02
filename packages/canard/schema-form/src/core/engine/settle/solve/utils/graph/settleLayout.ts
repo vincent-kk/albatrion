@@ -21,10 +21,21 @@ export const settleLayout = (
   budget: Map<string, LoopCharge>,
   reverseIndependent: boolean,
 ): EquationResult => {
-  let root = projectField(state, state.input.blueprint.root, []);
+  let root = projectField(
+    state.input.blueprint.useSelectedStrategy
+      ? { ...state, isCollectingEquations: true }
+      : state,
+    state.input.blueprint.root,
+    [],
+  );
   const equations = collectEquations(state, root);
   const trimmed = collectTrimmedArrays(root);
-  const edges = equationDependencies(equations, root, trimmed, state.input.load);
+  const edges = equationDependencies(
+    equations,
+    root,
+    trimmed,
+    state.input.load,
+  );
   const facts = new Map<string, EquationFact>();
   const blocked = new Set<number>();
   const exhausted = new Set<number>();
