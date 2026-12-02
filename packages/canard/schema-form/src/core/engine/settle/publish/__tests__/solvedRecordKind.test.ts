@@ -5,6 +5,7 @@ import { FormErrorCode } from '@/schema-form/errors';
 import { buildFieldNodeTree, mountFieldNode } from '../../../../surface';
 import type { DispatchTestNode } from '../../../__tests__/fixtures/createDispatchTree';
 import { createDispatchTree } from '../../../__tests__/fixtures/createDispatchTree';
+import { copyState } from '../../../__tests__/step-reference/copyState';
 import { step } from '../../../__tests__/step-reference/step';
 import type { BlueprintSchema } from '../../../blueprint';
 import { dispatchMount, dispatchPush, dispatchSetValue } from '../../../write';
@@ -115,7 +116,7 @@ it.each(orders)(
 );
 
 it.each(orders)(
-  'keeps the first authored row through a conflicting load and push (%s order)',
+  'keeps the first authored row and compares push outcomes after a conflicting load (%s order)',
   (order) => {
     const schema =
       order === 'original'
@@ -136,12 +137,16 @@ it.each(orders)(
     const edit = { kind: 'push', path: '/shared', value: 2 } as const;
     const output = order === 'original' ? { x: 1 } : [2];
     if (order === 'original') {
-      expect(() => dispatchPush(shared, 2)).toThrow(
-        expect.objectContaining({ code: FormErrorCode.ArrayMethodOnNonArray }),
-      );
-      expect(() => step(schema, reference.state, edit)).toThrow(
-        'Outside the reference: push',
-      );
+      const priorEngineOutput = root.__outputValue__;
+      const priorReferenceState = copyState(reference.state);
+      const refusal = expect.objectContaining({
+        code: FormErrorCode.ArrayMethodOnNonArray,
+        details: expect.objectContaining({ path: '/shared', method: 'push' }),
+      });
+      expect(() => dispatchPush(shared, 2)).toThrow(refusal);
+      expect(() => step(schema, reference.state, edit)).toThrow(refusal);
+      expect(root.__outputValue__).toBe(priorEngineOutput);
+      expect(reference.state).toEqual(priorReferenceState);
       expect(reference.readings.get('/shared')?.output).toEqual(output);
     } else {
       expect(() => dispatchPush(shared, 2)).toThrow(

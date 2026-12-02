@@ -1,5 +1,7 @@
 import { cloneLite } from '@winglet/common-utils/object';
 
+import { FormErrorCode, SchemaFormError } from '@/schema-form/errors';
+
 import { OutsideReferenceError } from './OutsideReferenceError';
 import { append } from './append';
 import { arrayItemTemplate } from './arrayItemTemplate';
@@ -331,7 +333,11 @@ export function settleInput(
     if (!array || !root) throw new OutsideReferenceError(operation.kind);
     const reading = (baseline?.failedReadings ?? start).get(path);
     if (reading?.isLive && !reading.types.includes('array'))
-      throw new OutsideReferenceError(operation.kind);
+      throw new SchemaFormError(
+        FormErrorCode.ArrayMethodOnNonArray,
+        `Cannot ${operation.kind} non-array node at ${path}`,
+        { path, method: operation.kind },
+      );
     const extent = Math.max(
       array.slot.itemCount ?? 0,
       array.slot.retainedItemCount ?? 0,
