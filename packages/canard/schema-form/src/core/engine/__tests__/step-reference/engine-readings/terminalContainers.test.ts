@@ -11,7 +11,7 @@ import {
 
 it.each(terminalContainers)(
   'holds and resets a terminal $name as one node',
-  ({ field, child, initial, replacement }) => {
+  ({ field, child, initial, replacement, merged }) => {
     const schema = terminalWriteForm(field, child);
     const { root, reports, thrownErrors } = startSceneRun(
       { schema },
@@ -43,9 +43,9 @@ it.each(terminalContainers)(
     expect(terminal.source).toEqual(initial);
 
     root.setValue({ field: replacement }, SetValueOption.Merge);
-    expect(terminal.source).toEqual(replacement);
+    expect(terminal.source).toEqual(merged);
     expect(root.outputValue).toEqual({
-      field: replacement,
+      field: merged,
       sibling: 1,
       trigger: false,
     });
@@ -54,7 +54,7 @@ it.each(terminalContainers)(
       expect.objectContaining({ code: FormErrorCode.InjectTargetMissing }),
     );
     expect(root.outputValue).toEqual({
-      field: replacement,
+      field: merged,
       sibling: 1,
       trigger: true,
     });

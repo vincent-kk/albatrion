@@ -139,7 +139,11 @@ function replace(
     return;
   context.supplied?.set(slot, 'whole');
   if (template.isTerminal || slot.isOpaque) {
-    slot.raw = value;
+    if (context.isMerge && isRecord(value)) {
+      const types = context.before.get(path)?.types;
+      const base = acceptsSource(slot.raw, types) ? slot.raw : undefined;
+      slot.raw = mergeValue(base, value, template);
+    } else slot.raw = value;
     return;
   }
   if (context.before.get(path)?.strategy === 'terminal')

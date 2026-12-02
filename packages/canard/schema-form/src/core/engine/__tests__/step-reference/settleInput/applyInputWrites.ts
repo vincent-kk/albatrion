@@ -84,10 +84,7 @@ export function applyInputWrites(
     const value =
       origin === 'inject' && initial ? initial.fill(path, input) : input;
     if (origin === 'inject' && value === undefined) continue;
-    const isMerge =
-      'merge' in write &&
-      write.merge === true &&
-      before.get(path)?.strategy !== 'terminal';
+    const isMerge = 'merge' in write && write.merge === true;
     const next = isMerge ? mergeValue(output, value, targetTemplate) : value;
     if (
       origin !== 'reset' &&
@@ -106,10 +103,11 @@ export function applyInputWrites(
       if (same(raw, isMerge ? mergeValue(raw, value, targetTemplate) : value))
         continue;
     }
-    const targets = isMerge
+    const mergesChildren = isMerge && before.get(path)?.strategy !== 'terminal';
+    const targets = mergesChildren
       ? mergeTargets(path, value, targetTemplate)
       : [path];
-    const patch = isMerge ? workingOutput(template, value) : undefined;
+    const patch = mergesChildren ? workingOutput(template, value) : undefined;
     for (const target of targets) {
       const field = fieldAtPath(work.fields, target, before.get(target));
       const replacement = patch ? patch.read(target.slice(path.length)) : next;

@@ -15,6 +15,7 @@ export const terminalContainers = [
     child: 'retained',
     initial: { retained: '2', extra: [], discarded: 'before' },
     replacement: { retained: '3', extra: {} },
+    merged: { retained: '3', extra: {}, discarded: 'before' },
     supplied: { retained: undefined },
   },
   {
@@ -31,6 +32,7 @@ export const terminalContainers = [
     child: '0',
     initial: ['2'],
     replacement: ['3', {}],
+    merged: ['3', {}],
     supplied: ['2', undefined],
   },
 ] satisfies {
@@ -39,6 +41,7 @@ export const terminalContainers = [
   child: string;
   initial: unknown;
   replacement: unknown;
+  merged: unknown;
   supplied: unknown;
 }[];
 

@@ -12,7 +12,7 @@ type ModelObject = Readonly<Record<string, ModelValue>>;
  * @param previous - Base of the comparison or stored value
  * @param patch - Raw merge input with the explicitly supplied keys
  * @param layouts - Authored routes, when the object has a schema binding
- * @returns Merged value, or the patch itself for an atomic value
+ * @returns Merged object, or the patch itself when it is not a plain object
  */
 export function mergeObjectValue(
   previous: ModelValue,
@@ -30,11 +30,6 @@ export function mergeObjectValue(
   layouts?: readonly BlueprintNode[],
 ): ModelValue {
   if (!isPlainObject<ModelObject>(patch)) return patch;
-  if (
-    layouts?.every(({ strategy }) => strategy === 'terminal') &&
-    layouts.some(isAtomicObject)
-  )
-    return patch;
   const base = isPlainObject<ModelObject>(previous) ? previous : {};
   const branches = layouts?.filter(({ strategy }) => strategy === 'branch');
   for (const branch of branches ?? []) branch.materializeChildren?.();
@@ -57,21 +52,4 @@ export function mergeObjectValue(
   };
   for (const key of keys) if (merged[key] === undefined) delete merged[key];
   return merged;
-}
-
-/**
- * Recognize a terminal object with atomic merge semantics.
- * @param template - Terminal layout reached by the patch
- * @returns Whether the layout replaces the entire object on a merge
- */
-function isAtomicObject(template: BlueprintNode): boolean {
-  return (
-    template.kind === 'object' ||
-    template.declarations.some(
-      ({ schema }) =>
-        typeof schema === 'object' &&
-        isPlainObject(schema.options) &&
-        schema.options.terminal === true,
-    )
-  );
 }

@@ -5,7 +5,7 @@ import type { Template, Value } from './types';
  * Apply a partial object to the existing value. An array or scalar replaces its entire key.
  * @param previous - Value before the caller merge.
  * @param patch - Explicit keys from the caller.
- * @param template - Declaration marking whole terminal values within the patch.
+ * @param template - Declaration supplying child fields within the patch.
  * @returns Merged value without altering either input.
  */
 export function mergeValue(
@@ -13,7 +13,7 @@ export function mergeValue(
   patch: Value,
   template?: Template,
 ): Value {
-  if (template?.isTerminal || !isRecord(patch)) return patch;
+  if (!isRecord(patch)) return patch;
   const original = isRecord(previous) ? previous : {};
   const result = {
     ...original,

@@ -10,7 +10,7 @@ import { step } from './step';
 
 it.each(terminalContainers)(
   'keeps a terminal $name whole through load, write and subtree reset',
-  ({ field, child, initial, replacement }) => {
+  ({ field, child, initial, replacement, merged }) => {
     const schema = terminalWriteForm(field, child);
     const loaded = step(schema, undefined, {
       kind: 'load',
@@ -52,9 +52,9 @@ it.each(terminalContainers)(
       value: { field: replacement },
       merge: true,
     });
-    expect(written.readings.get('/field')?.keptSource).toEqual(replacement);
+    expect(written.readings.get('/field')?.keptSource).toEqual(merged);
     expect(written.readings.get('')?.output).toEqual({
-      field: replacement,
+      field: merged,
       sibling: 1,
       trigger: false,
     });
@@ -64,7 +64,7 @@ it.each(terminalContainers)(
       value: true,
     });
     expect(injected.readings.get('')?.output).toEqual({
-      field: replacement,
+      field: merged,
       sibling: 1,
       trigger: true,
     });
