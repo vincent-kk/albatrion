@@ -98,6 +98,8 @@ controls: {
 
 Branch membership is driven by a gate: `controls.active` placed **on the branch object**, not on a property, or `controls.discriminator: '<property>'` on the host with `const`/`enum` tags on that property in each branch (compared with `===` and AND-ed with the branch's `controls.active`). Without a gate, every branch is on: all branches' fields are present, and only the validator decides which branch matches. Inside a branch, `./x` resolves against the object that owns the branch.
 
+A conditional alternative inside a field does not give the field its type. Put `type` on the field to keep one field whose stored value is read under the selected types. Declare the property inside conditional fragments of its parent when the field should exist only while a declaring fragment is selected.
+
 ```typescript
 const schema = {
   type: 'object',

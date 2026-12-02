@@ -53,6 +53,8 @@ Enter submission follows the native form algorithm. Include a submit button when
 
 ## Error codes {#error-codes}
 
+Conditional alternatives inside a field do not supply its type, so the form reports `UNKNOWN_JSON_SCHEMA` when they are the field's only type evidence. Put `type` on the field to keep one field whose stored value is read under the selected types. Declare the property inside conditional fragments of its parent when the field should exist only while a declaring fragment is selected.
+
 | Constant                                     | Code                                                 | Occurrence condition                                                                                                                                        |
 | -------------------------------------------- | ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `FormErrorCode.UnknownJsonSchema`            | `JSON_SCHEMA_ERROR.UNKNOWN_JSON_SCHEMA`              | schema analysis cannot determine a supported shape.                                                                                                         |
