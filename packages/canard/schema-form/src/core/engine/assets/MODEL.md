@@ -118,7 +118,7 @@ read(p) = raw(p)                               if raw(p) is a member of types(p)
 out(p)  = read(p) composed as below, or ⊥ when p is not live
 ```
 
-Misfit is on exactly when the field is live, a stored source is present at its path and its selected type does not accept that source. A successful conversion counts as acceptance, and an empty array item has misfit off.
+Misfit is on exactly when the field is live, a stored source is present at its path and its selected type does not accept that source. A successful conversion counts as acceptance. Array-item handling follows the [empty-item rule in Output](#output).
 
 | Selected kind | Membership of a source |
 | --- | --- |
