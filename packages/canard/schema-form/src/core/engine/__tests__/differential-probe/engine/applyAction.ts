@@ -37,7 +37,10 @@ export function applyAction(root: FieldNode, action: Action): void {
   }
   const path = action.path;
   const node = path === '' ? root : root.find(path);
-  if (!node) return;
+  if (!node || !node.isActive) {
+    if ('kind' in action && action.kind === 'reset') return;
+    throw new Error('No live field at ' + path);
+  }
   if (!('kind' in action)) {
     node.setValue(
       action.value,

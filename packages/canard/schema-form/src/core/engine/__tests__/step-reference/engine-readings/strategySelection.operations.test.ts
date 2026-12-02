@@ -153,7 +153,7 @@ it('refuses an entire handler return that names an opaque descendant', () => {
     }),
     data: { close: true, other: 2, trigger: 0, p: { x: 3 } },
     operations: [
-      { path: '/p/x', value: 7 },
+      { path: '/p', value: { x: 7 } },
       { path: '/trigger', value: 1 },
       { path: '/p', value: { x: '6' } },
       { kind: 'reset', path: '/p/x' },

@@ -145,6 +145,7 @@ it.each([false, true])(
   'refuses writes below a declaration-terminal address (live: %s)',
   (show) => {
     const caller = { path: '/p/x', value: 'caller' };
+    const patch = { path: '', value: { p: { x: 'a' } }, merge: true } as const;
     const trigger = { path: '/trigger', value: 1 };
     const form: StrategyHistory = {
       name: 'path writes below a constant terminal, live ' + show,
@@ -163,14 +164,17 @@ it.each([false, true])(
         },
       },
       data: { show, p: { x: 'a' }, trigger: 0 },
-      operations: [caller, trigger],
+      operations: [patch, trigger],
       boundaries: 3,
     };
     const { root } = createEngine(form);
     mountFieldNode(root, undefined, undefined, { deferValidation: true });
     const before = root.outputValue;
     const inactive = root.inactiveValues;
-    applyAction(root, caller);
+    expect(() => applyAction(root, caller)).toThrow('No live field at /p/x');
+    expect(root.outputValue).toBe(before);
+    expect(root.inactiveValues).toBe(inactive);
+    applyAction(root, patch);
     expect(root.outputValue).toBe(before);
     expect(root.inactiveValues).toBe(inactive);
     expect
