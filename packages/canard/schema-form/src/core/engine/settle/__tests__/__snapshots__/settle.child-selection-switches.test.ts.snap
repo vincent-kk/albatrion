@@ -242,7 +242,6 @@ exports[`child selection through public writes > writes {}, null and undefined o
     "OpenAPI-3.1 two-level allOf inheritance (TypeSpec style, 추론): components",
     "89C-03-edge-28: options.unknown",
     "89C-03-edge-39: dependentSchemas",
-    "89C-03-edge-40: readOnly",
     "89C-03-edge-41: not",
   ],
   "rejected": [

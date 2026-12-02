@@ -33,6 +33,7 @@ const fieldKeywords = [
   'options',
   'presentation',
   'required',
+  'readOnly',
   'additionalProperties',
   'const',
   'enum',

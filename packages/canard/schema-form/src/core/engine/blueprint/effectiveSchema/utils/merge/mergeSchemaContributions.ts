@@ -10,7 +10,6 @@ import type { BlueprintNode, PropertyDeclaration } from '../../../types/node';
 import type { SchemaTypeName } from '../../../types/schema';
 import type { EffectiveSchemaState } from '../../types/state';
 import { applySchemaContribution } from '../apply/applySchemaContribution';
-import { applySolvedSchemaContribution } from '../apply/applySolvedSchemaContribution';
 import { finalizeEffectiveSchema } from '../finalize/finalizeEffectiveSchema';
 import { freezeEffectiveSchema } from '../finalize/freezeEffectiveSchema';
 import { mergeSingleStaticContribution } from './mergeSingleStaticContribution';
@@ -47,15 +46,12 @@ export const mergeSchemaContributions = (
         ? [...staticTypes, 'null']
         : staticTypes,
   };
-  const applyContribution = hasStaticTypeAnchor
-    ? applySchemaContribution
-    : applySolvedSchemaContribution;
   for (let index = 0; index < declarations.length; index++) {
     const declaration = declarations[index];
     if (declaration.schema === false)
       return freezeEffectiveSchema({ schema: false, hasTypeConflict: false });
     if (declaration.schema === true) continue;
-    applyContribution(state, declaration, options);
+    applySchemaContribution(state, declaration, options, hasStaticTypeAnchor);
   }
   return finalizeEffectiveSchema(state, node, !hasStaticTypeAnchor);
 };

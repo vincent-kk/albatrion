@@ -1,6 +1,5 @@
 import { lcm } from '@winglet/common-utils/math';
 
-import { isRecord } from './isRecord';
 import { same } from './same';
 import type { Schema } from './types';
 
@@ -25,83 +24,105 @@ const legacyBounds = [
 ] as const;
 
 /**
- * Apply the callback schema's constraint conjunction to the freshly merged metadata.
- * @param merged - Own schema record written by this fold.
- * @param earlier - Earlier selected callback schema, if any.
- * @param next - Current selected declaration's schema.
- * @param hasConstConflict - Whether an earlier pair made the const intersection empty.
- * @returns Whether the const intersection is empty after adding this declaration.
+ * State the selected conjunction on the callback's merged metadata.
+ * @param metadata - Per-key metadata supplied by the selected declarations.
+ * @param contributions - Selected authored schemas in declaration order.
+ * @returns The callback schema with its constraint clauses and bounds.
  */
 export function conjoinSelectedConstraints(
-  merged: Record<string, unknown>,
-  earlier: Schema | undefined,
-  next: Schema,
-  hasConstConflict: boolean,
-): boolean {
-  for (const [key, intersect] of bounds) {
-    const left = earlier?.[key];
-    const right = next[key];
-    if (typeof left === 'number')
-      merged[key] = typeof right === 'number' ? intersect(left, right) : left;
-  }
-  const previousClauses =
-    Array.isArray(earlier?.allOf) && merged.allOf !== earlier.allOf
-      ? earlier.allOf.filter(
-          (clause) =>
-            isRecord(clause) &&
-            legacyBounds.some(([key]) => typeof clause[key] === 'boolean'),
-        )
-      : [];
-  const boundClauses = [earlier, next].flatMap((schema) =>
-    legacyBounds.flatMap(([exclusive, inclusive]) =>
-      typeof schema?.[exclusive] === 'boolean'
-        ? [
-            {
-              [exclusive]: schema[exclusive],
-              ...(schema[inclusive] !== undefined && {
-                [inclusive]: schema[inclusive],
-              }),
-            },
-          ]
-        : [],
-    ),
-  );
-  for (const [exclusive] of legacyBounds)
-    if (typeof merged[exclusive] === 'boolean') delete merged[exclusive];
-  if (previousClauses.length || boundClauses.length)
-    merged.allOf = [
-      ...previousClauses,
-      ...(Array.isArray(merged.allOf) ? merged.allOf : []),
-      ...boundClauses,
-    ];
-  const leftMultiple = earlier?.multipleOf;
-  const rightMultiple = next.multipleOf;
-  if (typeof leftMultiple === 'number' && Number.isFinite(leftMultiple))
-    merged.multipleOf =
-      typeof rightMultiple === 'number' && Number.isFinite(rightMultiple)
-        ? lcm(leftMultiple, rightMultiple)
-        : leftMultiple;
-  const leftEnum = earlier?.enum;
-  const rightEnum = next.enum;
-  if (Array.isArray(leftEnum))
-    merged.enum = Array.isArray(rightEnum)
-      ? leftEnum.filter((value) =>
-          rightEnum.some((candidate) => same(value, candidate)),
-        )
-      : leftEnum;
+  metadata: Schema,
+  contributions: readonly Schema[],
+): Schema {
+  const schema = { ...metadata };
+  const clauses: unknown[] = [];
+  const required: unknown[] = [];
+  const patterns: string[] = [];
+  const selectedBounds = new Map<string, number>();
+  let hasClauses = false;
+  let hasRequired = false;
+  let readOnly: boolean | undefined;
+  let constant: unknown;
+  let hasConstConflict = false;
+  let multiple: number | undefined;
+  let enumeration: unknown[] | undefined;
 
-  const leftConst = earlier?.const;
-  const rightConst = next.const;
-  if (
-    hasConstConflict ||
-    (leftConst !== undefined &&
-      rightConst !== undefined &&
-      !same(leftConst, rightConst))
-  ) {
-    delete merged.const;
-    merged.enum = [];
-    return true;
+  for (const declaration of contributions) {
+    if (Array.isArray(declaration.allOf)) {
+      hasClauses = true;
+      clauses.push(...declaration.allOf);
+    }
+    for (const [exclusive, inclusive] of legacyBounds) {
+      if (typeof declaration[exclusive] !== 'boolean') continue;
+      hasClauses = true;
+      clauses.push({
+        [exclusive]: declaration[exclusive],
+        ...(declaration[inclusive] !== undefined && {
+          [inclusive]: declaration[inclusive],
+        }),
+      });
+    }
+    for (const [key, intersect] of bounds) {
+      const next = declaration[key];
+      if (typeof next !== 'number') continue;
+      const prior = selectedBounds.get(key);
+      selectedBounds.set(
+        key,
+        prior === undefined ? next : intersect(prior, next),
+      );
+    }
+    const nextMultiple = declaration.multipleOf;
+    if (typeof nextMultiple === 'number' && Number.isFinite(nextMultiple))
+      multiple =
+        multiple === undefined ? nextMultiple : lcm(multiple, nextMultiple);
+
+    const values = declaration.enum;
+    if (Array.isArray(values))
+      enumeration =
+        enumeration === undefined
+          ? values
+          : enumeration.filter((value) =>
+              values.some((candidate) => same(value, candidate)),
+            );
+    if (declaration.const !== undefined) {
+      if (constant !== undefined && !same(constant, declaration.const))
+        hasConstConflict = true;
+      constant = declaration.const;
+    }
+    if (Array.isArray(declaration.required)) {
+      hasRequired = true;
+      for (const key of declaration.required)
+        if (!required.includes(key)) required.push(key);
+    }
+    if (declaration.readOnly !== undefined)
+      readOnly = readOnly === true || declaration.readOnly === true;
+    if (
+      typeof declaration.pattern === 'string' &&
+      !patterns.includes(declaration.pattern)
+    )
+      patterns.push(declaration.pattern);
   }
-  if (leftConst !== undefined) merged.const = leftConst;
-  return false;
+
+  for (const [key] of bounds) {
+    const value = selectedBounds.get(key);
+    if (value === undefined) delete schema[key];
+    else schema[key] = value;
+  }
+  if (multiple !== undefined) schema.multipleOf = multiple;
+  if (hasConstConflict) {
+    delete schema.const;
+    schema.enum = [];
+  } else {
+    if (constant !== undefined) schema.const = constant;
+    if (enumeration !== undefined) schema.enum = enumeration;
+  }
+  if (hasRequired) schema.required = required;
+  if (readOnly !== undefined) schema.readOnly = readOnly;
+  const [pattern, ...additionalPatterns] = patterns;
+  if (pattern !== undefined) schema.pattern = pattern;
+  if (hasClauses || additionalPatterns.length > 0)
+    schema.allOf = [
+      ...clauses,
+      ...additionalPatterns.map((pattern) => ({ pattern })),
+    ];
+  return schema;
 }

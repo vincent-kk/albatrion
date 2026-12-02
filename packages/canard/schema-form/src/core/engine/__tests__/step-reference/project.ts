@@ -22,6 +22,7 @@ import type {
   Kind,
   MaterializationDemand,
   Reading,
+  Schema,
   Slot,
   Template,
   Value,
@@ -136,7 +137,7 @@ export function project(
   closing?: ClosingInputs,
 ): Projection {
   const selected = new Map<number, Facets>();
-  const constConflicts = new Set<number>();
+  const schemaContributions = new Map<number, [number, Schema][]>();
   const terminalStatements = new Set<number>();
   const branchStatements = new Set<number>();
   const templates = new Map(
@@ -218,6 +219,11 @@ export function project(
             : settings,
         );
         if (schema) {
+          const contributions =
+            schemaContributions.get(instance) ??
+            (target.schema ? [[template?.baseOrder ?? -1, target.schema]] : []);
+          contributions.push([order, schema]);
+          schemaContributions.set(instance, contributions);
           const controls = asRecord(schema.controls);
           const options = asRecord(schema.options);
           const merged = {
@@ -240,15 +246,6 @@ export function project(
                   },
                 }),
           };
-          if (
-            conjoinSelectedConstraints(
-              merged,
-              target.schema,
-              schema,
-              constConflicts.has(instance),
-            )
-          )
-            constConflicts.add(instance);
           target.schema = merged;
         }
         if (handlers)
@@ -262,6 +259,15 @@ export function project(
       if (isLive !== undefined) lives.set(instance, isLive);
       if (admission) admissions.set(instance, admission);
     }
+  }
+  for (const [instance, contributions] of schemaContributions) {
+    const facets = selected.get(instance);
+    if (!facets?.schema) continue;
+    const ordered = contributions.sort(([left], [right]) => left - right);
+    facets.schema = conjoinSelectedConstraints(
+      facets.schema,
+      ordered.map(([, schema]) => schema),
+    );
   }
   for (const [instance, contributions] of typeContributions) {
     const target = selected.get(instance);
