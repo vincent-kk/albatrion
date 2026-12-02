@@ -4,20 +4,20 @@ import { FormErrorCode } from '@/schema-form/errors';
 
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
 import { writeSettlementFixture } from '../../__tests__/fixtures/writeSettlementFixture';
+import { compileSchema } from '../../__tests__/step-reference/compileSchema';
 import { step } from '../../__tests__/step-reference/step';
 import { blueprint } from '../../blueprint/blueprint';
 import { FieldNodeWriteKind, WriteOption } from '../../types/value';
 import { settleFieldNodeMount } from '../entries';
 
 it('rejects the same ungated type conflict at a named field and an array position', () => {
-  for (const { schema, value, path } of [
+  for (const { schema, schemaPath } of [
     {
       schema: {
         type: 'object',
         properties: { text: { type: 'string', allOf: [{ type: 'number' }] } },
       },
-      value: { text: '7' },
-      path: '/text',
+      schemaPath: '#/properties/text/allOf/0',
     },
     {
       schema: {
@@ -25,19 +25,15 @@ it('rejects the same ungated type conflict at a named field and an array positio
         prefixItems: [{ type: 'string' }],
         allOf: [{ items: { type: 'number' } }],
       },
-      value: ['7'],
-      path: '/0',
+      schemaPath: '#/allOf/0/items',
     },
   ]) {
-    expect(() => blueprint(schema), path).toThrow(
-      expect.objectContaining({ code: FormErrorCode.AllOfTypeRedefinition }),
-    );
-    const reference = step(schema, undefined, { kind: 'load', value });
-    expect(reference.readings.get(path)).toMatchObject({
-      types: ['string'],
-      hasTypeConflict: true,
-      output: '7',
+    const refusal = expect.objectContaining({
+      code: FormErrorCode.AllOfTypeRedefinition,
+      details: expect.objectContaining({ schemaPath }),
     });
+    expect(() => blueprint(schema), schemaPath).toThrow(refusal);
+    expect(() => compileSchema(schema), schemaPath).toThrow(refusal);
   }
 });
 

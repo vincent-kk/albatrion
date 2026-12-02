@@ -24,6 +24,7 @@ export function assertStaticConflicts(
   declarations: readonly SchemaDeclaration[],
   resolve: ReturnType<typeof localReferences>,
 ): void {
+  if (declarations.length < 2) return;
   const fixed = declarations
     .filter(
       ({ conditions, controlGroup, declarationOnly }) =>
