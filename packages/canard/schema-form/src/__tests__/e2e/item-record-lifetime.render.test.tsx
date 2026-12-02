@@ -3,13 +3,16 @@ import { createRef } from 'react';
 import { act, cleanup, render } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 
-import { Form } from '@/schema-form/components/Form';
-import type { FormHandle } from '@/schema-form/components/Form';
-import { FormWarningCode } from '@/schema-form/errors';
-import type { FieldInputProps, JSONSchema } from '@/schema-form/types';
+import {
+  type FieldInputProps,
+  Form,
+  type FormHandle,
+  FormWarningCode,
+  type JSONSchema,
+  ValidationMode,
+} from '@/schema-form';
 
-import { ValidationMode } from '../../../types/state';
-import { step } from '../step';
+import { step } from '../../core/engine/__tests__/step-reference/step';
 
 afterEach(cleanup);
 
