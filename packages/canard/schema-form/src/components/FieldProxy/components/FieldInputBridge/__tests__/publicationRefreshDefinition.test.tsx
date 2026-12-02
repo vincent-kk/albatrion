@@ -716,7 +716,8 @@ function checkArrayMembership() {
     const field = list?.find('/1');
     if (!isArrayNode(list) || !field) throw Error('Expected a live array item');
     const input = view.getByLabelText('/1');
-    if (!(input instanceof HTMLInputElement)) throw Error('Expected native input');
+    if (!(input instanceof HTMLInputElement))
+      throw Error('Expected native input');
     input.focus();
     fireEvent.change(input, { target: { value: 'draft' } });
     expect(hold.mock.calls[0]?.[0]).toBe('draft');
@@ -757,7 +758,10 @@ function checkArrayMembership() {
     const writeRevision = field.revision(FieldNodeEventType.RequestRefresh);
     checkCell(
       writeLabel,
-      [writeRevision > moveRevision, afterWrite === shown ? 'kept' : 'remounted'],
+      [
+        writeRevision > moveRevision,
+        afterWrite === shown ? 'kept' : 'remounted',
+      ],
       predict({ ...facts, touched: true }),
     );
     expect.soft(writeRevision, writeLabel).toBe(moveRevision + 1);
