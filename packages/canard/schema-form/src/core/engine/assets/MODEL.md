@@ -58,7 +58,7 @@ The code keeps the same roles, and each role imports in one direction only: `wri
 
 **Paths** are token sequences; ancestry is token prefix.
 
-**Values** range over JSON. JSON values compare structurally, ignoring object key order. A plain object has prototype `Object.prototype` or `null`. Absence `⊥` differs from `null` and from an empty container.
+**Values** range over JSON. JSON values compare structurally, ignoring object key order. A plain object has prototype `Object.prototype` or `null`. Absence `⊥` differs from `null` and from an empty container. An own key whose value is `undefined` is absent in a branch object: a load or whole write does not keep it, and a merge removes it.
 
 **Declaration order** is one total order over declarations, fixed before any evaluation. The root's rank is the empty vector. Each step down appends a pair:
 

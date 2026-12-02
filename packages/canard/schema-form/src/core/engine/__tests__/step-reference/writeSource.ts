@@ -11,6 +11,7 @@ import { fillMissing } from './fillMissing';
 import { isArrayTemplate } from './isArrayTemplate';
 import { isRecord } from './isRecord';
 import { mergeValue } from './mergeValue';
+import { readNodeType } from './readNodeType';
 import { selectedContainer } from './selectedContainer';
 import type { Lineage, Reading, Slot, Template, Value, Write } from './types';
 import { clearArrayMembership } from './writeSource/clearArrayMembership';
@@ -245,12 +246,25 @@ function replace(
     return;
   }
   if (template.properties.size === 0) {
-    slot.raw = context.isMerge ? mergeValue(slot.raw, value) : value;
+    const nodeType =
+      reading?.nodeType ??
+      readNodeType(template.base.types ?? template.staticNodeTypes ?? []);
+    slot.raw = context.isMerge
+      ? mergeValue(slot.raw, value)
+      : nodeType === 'object' && isRecord(value)
+        ? Object.fromEntries(
+            Object.entries(value).filter(([, item]) => item !== undefined),
+          )
+        : value;
     return;
   }
   const keys = isRecord(value) ? value : {};
   const extras = Object.fromEntries(
-    Object.entries(keys).filter(([name]) => !template.properties.has(name)),
+    Object.entries(keys).filter(
+      ([name, item]) =>
+        !template.properties.has(name) &&
+        (item !== undefined || context.isMerge),
+    ),
   );
   const previous = slot.itemChildren ? slot.objectSource : slot.raw;
   slot.raw = isRecord(value)

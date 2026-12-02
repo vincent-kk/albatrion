@@ -58,21 +58,24 @@ export function fillMissing(
   return {
     ...Object.fromEntries(
       Object.entries(proposed).filter(
-        ([key]) => options?.allowsKey?.(path, key) ?? true,
+        ([key, value]) =>
+          value !== undefined && (options?.allowsKey?.(path, key) ?? true),
       ),
     ),
     ...Object.fromEntries(
-      Object.entries(held).map(([key, value]) => [
-        key,
-        options?.shallow
-          ? value
-          : fillMissing(
-              value,
-              hasOwnProperty(proposed, key) ? proposed[key] : undefined,
-              options,
-              append(path, key),
-            ),
-      ]),
+      Object.entries(held)
+        .filter(([, value]) => value !== undefined)
+        .map(([key, value]) => [
+          key,
+          options?.shallow
+            ? value
+            : fillMissing(
+                value,
+                hasOwnProperty(proposed, key) ? proposed[key] : undefined,
+                options,
+                append(path, key),
+              ),
+        ]),
     ),
   };
 }
