@@ -1438,16 +1438,6 @@
         "closingSlice": "4a-i"
       },
       {
-        "form": "opaque target and reset barrier",
-        "operation": "2 write /trigger delivery",
-        "path": "",
-        "channel": "diagnostics",
-        "engine": "[ { kind: 'SCHEMA_FORM_ERROR.INJECT_TARGET_MISSING', members: [ { path: '/p/x', schemaPath: '#/properties/trigger/controls/injectTo' } ] } ]",
-        "reference": "[ { kind: 'declaration', members: [ { path: '/p/x', schemaPath: '#/properties/trigger/controls/injectTo' } ] } ]",
-        "suite": "operations",
-        "closingSlice": "unassigned"
-      },
-      {
         "form": "provisional close and reopen",
         "operation": "1 write /show delivery",
         "path": "",

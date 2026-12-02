@@ -73,9 +73,9 @@ export function readStrategyDelivery(
             schemaPath,
           })),
         })),
-        ...(result.failures ?? []).map(({ path, schemaPath }) => ({
-          kind: 'declaration',
-          members: [{ path, schemaPath }],
+        ...(result.failures ?? []).map((failure) => ({
+          kind: 'code' in failure ? failure.code : 'declaration',
+          members: [{ path: failure.path, schemaPath: failure.schemaPath }],
         })),
       ],
       budget: budget.map(({ kind }) => kind),
