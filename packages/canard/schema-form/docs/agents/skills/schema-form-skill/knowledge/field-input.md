@@ -77,7 +77,7 @@ const valueReading: FieldInputDefinition[] = [
 
 ## Custom Input Contract
 
-The `value` prop follows the [field's current reading](value-acceptance.md). A text editor for a non-string field keeps incomplete text such as `1.` or `-` locally and emits an accepted value or `undefined` through `onChange`. Read `misfit` on every render. A mounted input receives a change to `misfit` even when its `value` stays the same. Include the flag in any custom props comparison.
+The `value` prop follows the [field's current reading](value-acceptance.md). A text editor for a non-string field keeps incomplete text such as `1.` or `-` locally and emits an accepted value or `undefined` through `onChange`. Read `misfit` on every render. A mounted input receives a change to `misfit` even when its `value` stays the same. Include the flag in any custom props comparison. At a field with `misfit`, emit the shown empty value (`undefined`, `[]` or `{}`) only on a user edit because emitting it clears the stored unread source.
 
 The built-in text and number inputs emit `undefined` through `onChange` when the user empties them. For an item in a branch array, this clear leaves a [`null` output placeholder](arrays-and-scale.md#array-output-filters-omittrailingempty--omitempty) if the position survives trimming.
 
