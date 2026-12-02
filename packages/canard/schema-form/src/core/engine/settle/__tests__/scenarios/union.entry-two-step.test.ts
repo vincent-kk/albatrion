@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { FormScenario } from '@aileron/schema-form-scenarios';
 
-import { runScenario } from '@/schema-form/core/__tests__/scenarios/utils/runScenario';
+import { runScenario } from '@/schema-form/core/engine/__tests__/scenarios/utils/runScenario';
 import type { BlueprintSchema } from '@/schema-form/core/engine/blueprint';
 import {
   FieldNodeWriteKind,

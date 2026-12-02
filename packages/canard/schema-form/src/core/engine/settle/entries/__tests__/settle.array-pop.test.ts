@@ -10,13 +10,13 @@ import {
   dispatchSetValue,
 } from '@/schema-form/core/engine/write';
 
-import type { DispatchTestNode } from '../../__tests__/fixtures/createDispatchTree';
-import { attachRecordSettlement } from '../entries/utils/state/attachRecordSettlement';
-import { compareArrayPop } from './fixtures/compareArrayPop';
-import { defaultsOf } from './fixtures/defaultsOf';
-import { runArrayWrite } from './fixtures/runArrayWrite';
-import type { ArrayWriteRun } from './fixtures/runArrayWrite';
-import { slotsOf } from './fixtures/slotsOf';
+import type { DispatchTestNode } from '../../../__tests__/fixtures/createDispatchTree';
+import { compareArrayPop } from '../../__tests__/fixtures/compareArrayPop';
+import { defaultsOf } from '../../__tests__/fixtures/defaultsOf';
+import { runArrayWrite } from '../../__tests__/fixtures/runArrayWrite';
+import type { ArrayWriteRun } from '../../__tests__/fixtures/runArrayWrite';
+import { slotsOf } from '../../__tests__/fixtures/slotsOf';
+import { attachRecordSettlement } from '../utils/state/attachRecordSettlement';
 
 afterEach(() => vi.restoreAllMocks());
 

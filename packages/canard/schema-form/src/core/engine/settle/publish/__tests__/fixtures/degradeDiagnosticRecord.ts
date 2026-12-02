@@ -3,11 +3,11 @@ import { expect, vi } from 'vitest';
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
 import { FormErrorCode } from '@/schema-form/errors';
 
-import { step } from '../../../../__tests__/step-reference/step';
 import {
   diagnosticRecordSchema as schema,
   diagnosticRecordValue as value,
-} from './diagnosticRecordForm';
+} from '../../../../../../__tests__/fixtures/diagnosticRecordForm';
+import { step } from '../../../../__tests__/step-reference/step';
 
 /** Publish a failed first Solve and return the earlier handles and oracle state. */
 export function degradeDiagnosticRecord() {

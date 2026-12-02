@@ -7,19 +7,19 @@ import type {
   ScenarioExpectation,
 } from '@aileron/schema-form-scenarios';
 
-import type { BlueprintSchema } from '@/schema-form/core/engine';
-import { settleFieldNodeMount as loadFieldNodeAtMount } from '@/schema-form/core/engine/settle';
-import { ValidationMode } from '@/schema-form/core/engine';
-import { FieldNodeEventType } from '@/schema-form/core/engine';
-import { SetValueOption } from '@/schema-form/core/surface';
-import type { FieldNode } from '@/schema-form/core/surface';
-
 import {
   type TestFieldNode,
   type TestPublicFieldNode,
   isTestFieldNode,
-} from '../../fixtures/testFieldNode';
-import { makeFieldNodeTree } from '../../makeFieldNodeTree';
+} from '@/schema-form/core/__tests__/fixtures/testFieldNode';
+import { makeFieldNodeTree } from '@/schema-form/core/__tests__/makeFieldNodeTree';
+import type { BlueprintSchema } from '@/schema-form/core/engine/blueprint';
+import { FieldNodeEventType } from '@/schema-form/core/engine/record';
+import { settleFieldNodeMount as loadFieldNodeAtMount } from '@/schema-form/core/engine/settle';
+import { ValidationMode } from '@/schema-form/core/engine/types/state';
+import { SetValueOption } from '@/schema-form/core/surface';
+import type { FieldNode } from '@/schema-form/core/surface';
+
 import { assertCoreScenarioExpectation } from './assertCoreScenarioExpectation';
 import { executeCoreScenarioStep } from './executeCoreScenarioStep';
 

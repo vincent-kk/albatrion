@@ -3,14 +3,13 @@ import type {
   FormScenarioStep,
 } from '@aileron/schema-form-scenarios';
 
-import { settleFieldNodeFormReset as resetFieldNodeForm } from '@/schema-form/core/engine/settle';
-import type { ArrayNode } from '@/schema-form/core/surface';
-import { SetValueOption } from '@/schema-form/core/surface';
-
 import type {
   TestFieldNode,
   TestPublicFieldNode,
-} from '../../fixtures/testFieldNode';
+} from '@/schema-form/core/__tests__/fixtures/testFieldNode';
+import { settleFieldNodeFormReset as resetFieldNodeForm } from '@/schema-form/core/engine/settle';
+import type { ArrayNode } from '@/schema-form/core/surface';
+import { SetValueOption } from '@/schema-form/core/surface';
 
 /**
  * Apply one core-observable action to the tree, including root form loads.

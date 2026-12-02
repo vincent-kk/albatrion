@@ -9,11 +9,11 @@ import {
 } from '@/schema-form/core/surface';
 import { FormErrorCode, FormWarningCode } from '@/schema-form/errors';
 
-import { step } from '../../../__tests__/step-reference/step';
 import {
   diagnosticRecordSchema,
   diagnosticRecordValue,
-} from './fixtures/diagnosticRecordForm';
+} from '../../../../../__tests__/fixtures/diagnosticRecordForm';
+import { step } from '../../../__tests__/step-reference/step';
 
 /** A failed Solve hides both a derived leaf and a stored leaf inside a branch. */
 const schema = {

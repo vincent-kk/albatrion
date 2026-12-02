@@ -7,12 +7,12 @@ import {
 } from '@/schema-form/core/surface';
 import { FormErrorCode, FormWarningCode } from '@/schema-form/errors';
 
-import { step } from '../../../__tests__/step-reference/step';
-import { degradeDiagnosticRecord } from './fixtures/degradeDiagnosticRecord';
 import {
   diagnosticRecordSchema as schema,
   diagnosticRecordValue as value,
-} from './fixtures/diagnosticRecordForm';
+} from '../../../../../__tests__/fixtures/diagnosticRecordForm';
+import { step } from '../../../__tests__/step-reference/step';
+import { degradeDiagnosticRecord } from './fixtures/degradeDiagnosticRecord';
 
 it('keeps records whose baseline instances are hidden by diagnostic publication', () => {
   const {

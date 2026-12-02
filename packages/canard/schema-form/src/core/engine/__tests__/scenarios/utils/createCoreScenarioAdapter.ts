@@ -5,17 +5,18 @@ import type {
   ScenarioAdapter,
 } from '@aileron/schema-form-scenarios';
 
-import type { BlueprintSchema } from '@/schema-form/core/engine';
-import { PathKeyedSet, blueprint } from '@/schema-form/core/engine';
-import { settleFieldNodeMount as loadFieldNodeAtMount } from '@/schema-form/core/engine/settle';
-import { SetValueOption, fieldNodeFactory } from '@/schema-form/core/surface';
-
-import { createTestValidator } from '../../fixtures/createTestValidator';
+import { createTestValidator } from '@/schema-form/core/__tests__/fixtures/createTestValidator';
 import type {
   TestFieldNode,
   TestPublicFieldNode,
-} from '../../fixtures/testFieldNode';
-import { isTestFieldNode } from '../../fixtures/testFieldNode';
+} from '@/schema-form/core/__tests__/fixtures/testFieldNode';
+import { isTestFieldNode } from '@/schema-form/core/__tests__/fixtures/testFieldNode';
+import type { BlueprintSchema } from '@/schema-form/core/engine/blueprint';
+import { blueprint } from '@/schema-form/core/engine/blueprint';
+import { settleFieldNodeMount as loadFieldNodeAtMount } from '@/schema-form/core/engine/settle';
+import { PathKeyedSet } from '@/schema-form/core/engine/utils/pathIndex/PathKeyedSet';
+import { SetValueOption, fieldNodeFactory } from '@/schema-form/core/surface';
+
 import { assertCoreScenarioExpectation } from './assertCoreScenarioExpectation';
 import { executeCoreScenarioStep } from './executeCoreScenarioStep';
 

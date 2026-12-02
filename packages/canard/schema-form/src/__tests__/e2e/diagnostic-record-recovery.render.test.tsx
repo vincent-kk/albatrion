@@ -10,7 +10,7 @@ import { FormErrorCode } from '@/schema-form/errors';
 import {
   diagnosticRecordSchema,
   diagnosticRecordValue,
-} from '../../core/engine/settle/publish/__tests__/fixtures/diagnosticRecordForm';
+} from '../fixtures/diagnosticRecordForm';
 
 afterEach(cleanup);
 

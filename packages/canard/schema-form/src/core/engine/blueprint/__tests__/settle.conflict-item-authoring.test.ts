@@ -6,9 +6,9 @@ import { createTestTree } from '../../__tests__/fixtures/createTestTree';
 import { writeSettlementFixture } from '../../__tests__/fixtures/writeSettlementFixture';
 import { compileSchema } from '../../__tests__/step-reference/compileSchema';
 import { step } from '../../__tests__/step-reference/step';
-import { blueprint } from '../../blueprint/blueprint';
+import { settleFieldNodeMount } from '../../settle/entries';
 import { FieldNodeWriteKind, WriteOption } from '../../types/value';
-import { settleFieldNodeMount } from '../entries';
+import { blueprint } from '../blueprint';
 
 it('rejects the same ungated type conflict at a named field and an array position', () => {
   for (const { schema, schemaPath } of [

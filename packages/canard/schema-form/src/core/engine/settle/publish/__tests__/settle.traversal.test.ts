@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
-import { createDispatchTree } from '../../__tests__/fixtures/createDispatchTree';
-import { FieldNodeEventType } from '../../record';
-import { FieldNodeWriteKind } from '../../types/value';
-import { dispatchMount, dispatchSetValue } from '../../write';
+import { createDispatchTree } from '../../../__tests__/fixtures/createDispatchTree';
+import { FieldNodeEventType } from '../../../record';
+import { FieldNodeWriteKind } from '../../../types/value';
+import { dispatchMount, dispatchSetValue } from '../../../write';
 import { countOperationVisits } from './fixtures/countOperationVisits';
 
 // filid:contract settle-write-traversal

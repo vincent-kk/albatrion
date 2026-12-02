@@ -1,8 +1,8 @@
 import { expect, it, vi } from 'vitest';
 
-import { createDispatchTree } from '../../__tests__/fixtures/createDispatchTree';
-import { dispatchClear, dispatchMount } from '../../write';
-import { SettlementRecord } from '../utils/modelState/SettlementRecord';
+import { createDispatchTree } from '../../../__tests__/fixtures/createDispatchTree';
+import { dispatchClear, dispatchMount } from '../../../write';
+import { SettlementRecord } from '../../utils/modelState/SettlementRecord';
 import { countOperationVisits } from './fixtures/countOperationVisits';
 
 /**

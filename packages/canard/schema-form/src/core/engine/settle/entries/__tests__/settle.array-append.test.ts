@@ -8,8 +8,8 @@ import {
   dispatchSetValue,
 } from '@/schema-form/core/engine/write';
 
-import { attachRecordSettlement } from '../entries/utils/state/attachRecordSettlement';
-import { compareArrayAppend } from './fixtures/compareArrayAppend';
+import { compareArrayAppend } from '../../__tests__/fixtures/compareArrayAppend';
+import { attachRecordSettlement } from '../utils/state/attachRecordSettlement';
 
 afterEach(() => vi.restoreAllMocks());
 

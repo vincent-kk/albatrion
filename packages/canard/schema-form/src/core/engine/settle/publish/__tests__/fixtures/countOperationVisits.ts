@@ -1,7 +1,7 @@
 import { vi } from 'vitest';
 
-import * as solving from '../../solve';
-import * as publication from '../../publish/utils/record/publishRecordField';
+import * as solving from '../../../solve';
+import * as publication from '../../utils/record/publishRecordField';
 
 /**
  * Count installed slot lookup and publication work on the actual operation path.

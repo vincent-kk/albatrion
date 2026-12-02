@@ -1,16 +1,16 @@
 import { it } from 'vitest';
 
-import { step } from '../../__tests__/step-reference/step';
-import { blueprint } from '../../blueprint';
-import type { BlueprintSchema } from '../../blueprint';
-import { WriteOption } from '../../types/value';
+import { step } from '../../../__tests__/step-reference/step';
+import { blueprint } from '../../../blueprint';
+import type { BlueprintSchema } from '../../../blueprint';
+import { WriteOption } from '../../../types/value';
+import { compareSettlementReading } from '../../__tests__/fixtures/compareSettlementReading';
+import { mountPublicTree } from '../../__tests__/fixtures/mountPublicTree';
+import { runOnStepReference } from '../../__tests__/fixtures/runOnStepReference';
+import { callerWrite } from '../../utils/writes/callerWrite';
+import { copyCallerInput } from '../../utils/writes/copyCallerInput';
 import { operation } from '../operation';
-import { createSettlementState } from '../operation/utils/state/createSettlementState';
-import { callerWrite } from '../utils/writes/callerWrite';
-import { copyCallerInput } from '../utils/writes/copyCallerInput';
-import { compareSettlementReading } from './fixtures/compareSettlementReading';
-import { mountPublicTree } from './fixtures/mountPublicTree';
-import { runOnStepReference } from './fixtures/runOnStepReference';
+import { createSettlementState } from '../utils/state/createSettlementState';
 
 it.each(['oneOf', 'anyOf'] as const)(
   'selects %s fragment controls at each child the fragment declares',
