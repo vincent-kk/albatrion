@@ -48,7 +48,10 @@ export function readInputKeyOrder(
  * @param index - Own item position in the incoming array.
  * @returns The authored candidates at this position.
  */
-function readItemTemplates(template: BlueprintNode, index: number) {
+function readItemTemplates(
+  template: BlueprintNode,
+  index: number,
+): readonly BlueprintNode[] {
   if (template.kind !== 'virtual')
     return template.item || template.prefixItems || template.materializeChildren
       ? getItemEntries(template, index).map(({ node }) => node)
