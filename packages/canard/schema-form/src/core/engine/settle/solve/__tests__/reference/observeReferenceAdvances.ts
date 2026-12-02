@@ -2,7 +2,6 @@ import { equals } from '@winglet/common-utils/object';
 
 import { keptSource } from '../../../../__tests__/step-reference/keptSource';
 import type { Projection } from '../../../../__tests__/step-reference/project';
-import { selectedContainer } from '../../../../__tests__/step-reference/selectedContainer';
 import type { Field, State } from '../../../../__tests__/step-reference/types';
 
 /**
@@ -35,12 +34,13 @@ export const observeReferenceAdvances = (
     }
     const declaration = projection.selected.get(slot.id)?.derived?.expression
       .schemaPath;
-    const source = keptSource(slot, false, selectedContainer(reading?.types));
+    const source = keptSource(slot);
     const isBelowInstalled = installed.some((ancestor) =>
       path.startsWith(ancestor + '/'),
     );
     const value =
-      isBelowInstalled || (computed.isFormula && !equals(source, computed.value))
+      isBelowInstalled ||
+      (computed.isFormula && !equals(source, computed.value))
         ? computed.value
         : undefined;
     if (value !== undefined) installed.push(path);

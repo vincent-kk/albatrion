@@ -53,8 +53,8 @@ export function bindCandidate(
   supplied.delete(slot);
   Object.assign(slot, {
     itemCount: undefined,
+    retainedItemCount: undefined,
     itemChildren: undefined,
-    objectSource: undefined,
     lastStrategy: undefined,
     isOpaque: undefined,
     pendingChildren: undefined,

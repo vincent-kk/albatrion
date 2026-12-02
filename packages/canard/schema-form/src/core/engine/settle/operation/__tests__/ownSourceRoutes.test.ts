@@ -14,6 +14,11 @@ import type {
   Schema,
   Settlement,
 } from '../../../__tests__/step-reference/types';
+import { blueprint } from '../../../blueprint';
+import { WriteOption } from '../../../types/value';
+import { callerWrite } from '../../utils/writes/callerWrite';
+import { operation } from '../operation';
+import { createSettlementState } from '../utils/state/createSettlementState';
 import routePins from './fixtures/ownSourceRoutePins.json';
 
 type Mode = 'o' | 'a' | 'n';
@@ -92,7 +97,7 @@ const routes: readonly Route[] = [
   },
 ];
 
-function form(route: Route): Schema {
+function form(route: Route) {
   return {
     type: 'object',
     properties: {
@@ -142,7 +147,7 @@ function form(route: Route): Schema {
         },
       },
     })),
-  };
+  } satisfies Schema;
 }
 
 function apply(
@@ -247,7 +252,7 @@ function observe(root: FieldNode, ref: Result, mode: Mode) {
     itemCount: !isLive
       ? undefined
       : mode === 'a'
-        ? (stored?.itemCount ?? 0)
+        ? Math.max(stored?.itemCount ?? 0, stored?.retainedItemCount ?? 0)
         : 0,
   };
   const settlement = readFieldNodeRuntime(root).settlementState;
@@ -392,4 +397,67 @@ it('compares the own source after each install route and after returning to eith
       }
     }
   }
+});
+
+it('keeps undeclared object keys when a headless named write runs in array mode', () => {
+  const schema = form({ name: 'property write' });
+  const data = { open: true, mode: 'o', p: { old: 5 } };
+  const state = createSettlementState(blueprint(schema), {
+    disableAutomaticWrites: false,
+    unsetOnInactive: false,
+  });
+  operation(state, {
+    kind: 'load',
+    scope: 'mount',
+    option: WriteOption.None,
+    value: data,
+  });
+  let reference = step(schema, undefined, { kind: 'load', value: data });
+  for (const [path, pointer, value] of [
+    [['mode'], '/mode', 'a'],
+    [['p', 'x'], '/p/x', 7],
+    [['mode'], '/mode', 'o'],
+  ] as const) {
+    const outcome = operation(state, {
+      kind: 'write',
+      write: callerWrite({ path }, value, WriteOption.None),
+    });
+    if (outcome.kind !== 'settled') throw Error('Expected a settled operation');
+    reference = step(schema, reference.state, { path: pointer, value });
+  }
+  const reading = [...state.baseline.fields.values()].find(
+    ({ context }) => context.dataPath === '/p',
+  );
+  expect(reading?.value).toStrictEqual({ x: 7, old: 5 });
+  expect(reference.readings.get('/p')?.value).toStrictEqual(reading?.value);
+});
+
+it('retires dormant items when a replacement object closes into a terminal', () => {
+  const e = form({ name: 'terminal close' });
+  const schema: Schema = {
+    ...e,
+    properties: { ...e.properties, terminal: { type: 'boolean' } },
+    allOf: [
+      ...(e.allOf ?? []),
+      {
+        controls: { active: './terminal' },
+        properties: { p: { type: 'object', options: { terminal: true } } },
+      },
+    ],
+  };
+  const root = startSceneRun(
+    { schema },
+    { open: true, mode: 'a', terminal: false, p: [1] },
+  ).root;
+  const refused: string[] = [];
+  apply(root, { path: '/mode', value: 'o' }, refused);
+  apply(root, { path: '/p', value: { x: 7 } }, refused);
+  expect(root.inactiveValues).toContainEqual({ path: '/p/0', value: 1 });
+  apply(root, { path: '/terminal', value: true }, refused);
+  expect(root.inactiveValues).toEqual([]);
+  expect(root.find('/p')?.source).toStrictEqual({ x: 7 });
+  apply(root, { path: '/terminal', value: false }, refused);
+  apply(root, { path: '/mode', value: 'a' }, refused);
+  expect(root.find('/p/0')).toBeNull();
+  expect(refused).toEqual([]);
 });

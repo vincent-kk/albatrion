@@ -1,4 +1,5 @@
 import type { Projection } from '../project';
+import { replaceOwnSource } from '../replaceOwnSource';
 import type { Field, State } from '../types';
 
 /**
@@ -36,12 +37,10 @@ export function installTerminalSources(
       slot.lastStrategy = reading.strategy;
     if (!projection.terminalSources.has(slot.id)) continue;
     consumed.add(field);
-    slot.raw = projection.terminalSources.get(slot.id);
+    replaceOwnSource(slot, projection.terminalSources.get(slot.id));
     slot.isOpaque = true;
     slot.children.clear();
     delete slot.itemChildren;
-    delete slot.itemCount;
-    delete slot.objectSource;
   }
   return surviving;
 }

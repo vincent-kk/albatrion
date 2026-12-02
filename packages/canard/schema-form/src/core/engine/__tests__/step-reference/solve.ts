@@ -16,7 +16,6 @@ import { readAddress } from './readAddress';
 import { readFormOutput } from './readFormOutput';
 import { readProjection } from './readProjection';
 import { same } from './same';
-import { selectedContainer } from './selectedContainer';
 import {
   type TupleEvaluations,
   evaluateTupleElement,
@@ -266,7 +265,7 @@ export function solve(
         projection.terminalSources.has(instance) &&
         !projection.closingOutputs.has(instance)
           ? projection.base.get(instance)
-          : keptSource(field.slot, true, selectedContainer(reading?.types));
+          : keptSource(field.slot, true);
       if (isLoop && exceeded(index, [isSelected, held, inputs]))
         return 'exhausted';
       if (!isSelected) return false;

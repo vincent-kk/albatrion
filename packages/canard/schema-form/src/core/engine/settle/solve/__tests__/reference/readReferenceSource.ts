@@ -8,6 +8,7 @@ import type { FieldPath } from '../../../types/address';
 import type { ModelValue } from '../../../types/modelData';
 import type { FieldSource } from '../../../types/sourceState';
 import { isModelValue } from '../../../utils/readings/isModelValue';
+import { withOwnSource } from '../../../utils/sources/withOwnSource';
 
 /**
  * Transfer one reference slot without copying installed child payloads into its parent.
@@ -44,33 +45,51 @@ export const readReferenceSource = (
       throw new Error('Reference source is outside the model value domain');
     return { ...address, value };
   }
-  const object = field.slot.itemChildren ? field.slot.objectSource : raw;
   const length = field.slot.itemCount;
   const items = arraySlots(field.slot);
-  const extras = isArray(raw) ? raw : [];
-  return {
-    ...address,
-    storage: 'split',
-    value: raw === null || typeof raw !== 'object' ? raw : undefined,
-    rawContainer: isArray(raw)
-      ? 'array'
-      : isPlainObject(raw)
-        ? 'object'
-        : undefined,
-    object: isPlainObject<Readonly<Record<string, ModelValue>>>(object)
-      ? object
-      : undefined,
-    array:
-      length === undefined
-        ? undefined
-        : {
-            length,
-            rawExtras: Array.from({ length }, (_, index) => index)
-              .filter(
-                (index) =>
-                  !items.has(String(index)) && extras[index] !== undefined,
-              )
-              .map((index) => ({ index, value: extras[index] })),
-          },
-  };
+  const binding = { ...address, value: undefined };
+  const positions = Math.max(
+    0,
+    ...[...items.keys()].map((key) => Number(key) + 1).filter(Number.isFinite),
+  );
+  const retainedItemCount = field.slot.retainedItemCount;
+  if (isPlainObject<Readonly<Record<string, ModelValue>>>(raw))
+    return withOwnSource(
+      binding,
+      {
+        storage: 'split',
+        rawContainer: 'object',
+        object: raw,
+        value: undefined,
+      },
+      positions,
+    );
+  if (isArray(raw) && length !== undefined)
+    return withOwnSource(
+      binding,
+      {
+        storage: 'split',
+        rawContainer: 'array',
+        value: undefined,
+        array: {
+          length,
+          rawExtras: Array.from({ length }, (_, index) => index)
+            .filter(
+              (index) => !items.has(String(index)) && raw[index] !== undefined,
+            )
+            .map((index) => ({ index, value: raw[index] })),
+        },
+      },
+      positions,
+      retainedItemCount,
+    );
+  return withOwnSource(
+    binding,
+    {
+      storage: 'split',
+      value: raw === null || typeof raw !== 'object' ? raw : undefined,
+    },
+    positions,
+    retainedItemCount,
+  );
 };

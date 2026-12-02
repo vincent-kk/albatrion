@@ -15,7 +15,6 @@ export function copySources(slot: Slot): Slot {
     lineage: new Map(slot.lineage),
   };
   if (slot.itemChildren) sources.itemChildren = copyChildren(slot.itemChildren);
-  if (slot.objectSource) sources.objectSource = cloneLite(slot.objectSource);
   return sources;
 }
 

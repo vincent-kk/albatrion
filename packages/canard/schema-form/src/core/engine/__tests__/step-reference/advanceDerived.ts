@@ -1,5 +1,6 @@
 import { isArrayTemplate } from './isArrayTemplate';
 import type { Projection } from './project';
+import { replaceOwnSource } from './replaceOwnSource';
 import { same } from './same';
 import { isProvisionallyOpaque } from './settleInput/isProvisionallyOpaque';
 import type { Field, Lineage, State } from './types';
@@ -38,7 +39,7 @@ export function advanceDerived(
     memory.keys.set(slot.id, computed.key);
     if (automatic === 'off') continue;
     if (field.children.length === 0 && !isArrayTemplate(field.template)) {
-      slot.raw = computed.value;
+      replaceOwnSource(slot, computed.value);
       continue;
     }
     if (

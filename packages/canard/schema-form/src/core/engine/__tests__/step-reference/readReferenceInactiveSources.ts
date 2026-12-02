@@ -10,7 +10,7 @@ export function readReferenceInactiveSources(
   readings: ReadonlyMap<string, Reading>,
 ): Map<string, unknown> {
   const sources = new Map<string, unknown>();
-  const packed = new Set<string>();
+  const packed = new Map<string, number>();
   const entries = [...readings].sort(
     ([left], [right]) => left.length - right.length,
   );
@@ -29,11 +29,22 @@ export function readReferenceInactiveSources(
     if (isRecordSource && keptStrategy !== 'terminal' && canHaveBranchStorage)
       continue;
     let ancestor = path.slice(0, path.lastIndexOf('/'));
-    while (ancestor && !packed.has(ancestor))
+    while (ancestor) {
+      const extent = packed.get(ancestor);
+      const token = path.slice(ancestor.length + 1).split('/', 1)[0];
+      if (
+        extent === Infinity ||
+        (extent !== undefined &&
+          /^(0|[1-9][0-9]*)$/.test(token) &&
+          Number(token) < extent)
+      )
+        break;
       ancestor = ancestor.slice(0, ancestor.lastIndexOf('/'));
+    }
     if (ancestor) continue;
     sources.set(path, keptSource);
-    if (Array.isArray(keptSource) || isRecordSource) packed.add(path);
+    if (Array.isArray(keptSource)) packed.set(path, keptSource.length);
+    else if (isRecordSource) packed.set(path, Infinity);
   }
   return sources;
 }

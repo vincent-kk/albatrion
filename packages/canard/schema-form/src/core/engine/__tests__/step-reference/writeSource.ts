@@ -12,6 +12,7 @@ import { isArrayTemplate } from './isArrayTemplate';
 import { isRecord } from './isRecord';
 import { mergeValue } from './mergeValue';
 import { readNodeType } from './readNodeType';
+import { replaceOwnSource } from './replaceOwnSource';
 import { selectedContainer } from './selectedContainer';
 import type { Lineage, Reading, Slot, Template, Value, Write } from './types';
 import { clearArrayMembership } from './writeSource/clearArrayMembership';
@@ -84,12 +85,9 @@ export function writeSource(
       if (!Number.isSafeInteger(index) || index >= 2 ** 32 - 1)
         throw new OutsideReferenceError('path: ' + write.path);
       const raw: Value[] = Array.isArray(slot.raw) ? slot.raw : [];
-      if (raw !== slot.raw) {
-        delete slot.objectSource;
-        slot.itemCount = undefined;
-      }
-      slot.raw = raw;
-      slot.itemCount = Math.max(slot.itemCount ?? 0, index + 1);
+      const length = Math.max(slot.itemCount ?? 0, index + 1);
+      if (raw !== slot.raw || length !== slot.itemCount)
+        replaceOwnSource(slot, raw, length);
       childTemplate = arrayItemTemplate(template, index);
       if (!childTemplate) {
         if (offset !== tokens.length - 1)
@@ -108,20 +106,10 @@ export function writeSource(
       }
       child = items.get(name);
     } else if (named) {
-      if (slot.itemChildren) {
-        const raw = slot.raw;
-        if (isRecord(raw)) slot.objectSource = raw;
-        else {
-          for (const [key, item] of slot.itemChildren)
-            if (
-              Number(key) < (slot.itemCount ?? 0) &&
-              !context.before.get(append(path, key))?.isLive
-            )
-              item.isRetainedItem = true;
-          slot.raw = slot.objectSource = {};
-          slot.itemCount = undefined;
-        }
-      } else if (!isRecord(slot.raw)) slot.raw = {};
+      if (!isRecord(slot.raw)) {
+        retainOutOfExtentItems(slot, path, context.before);
+        replaceOwnSource(slot, {});
+      }
       child = slot.children.get(name);
       childTemplate = named;
     } else throw new OutsideReferenceError('path: ' + write.path);
@@ -165,8 +153,8 @@ function replace(
         !reading?.isLive || acceptsSource(slot.raw, reading.types)
           ? slot.raw
           : undefined;
-      slot.raw = mergeValue(base, value, template);
-    } else slot.raw = value;
+      replaceOwnSource(slot, mergeValue(base, value, template));
+    } else replaceOwnSource(slot, value);
     return;
   }
   if (context.before.get(path)?.strategy === 'terminal')
@@ -177,13 +165,13 @@ function replace(
   const kind = selectedContainer(reading?.types);
   const previousValue = reading?.isLive ? reading.value : undefined;
   const previousObject = isRecord(previousValue) ? previousValue : undefined;
-  if (
-    slot.itemChildren &&
-    !context.defaultMode &&
-    !context.preserveChildSources
-  ) {
-    if (Array.isArray(value) && previousObject) {
-      delete slot.objectSource;
+  if (slot.itemChildren) {
+    if (
+      Array.isArray(value) &&
+      previousObject &&
+      !context.defaultMode &&
+      !context.preserveChildSources
+    ) {
       for (const [name, child] of slot.children) {
         const schema = template.properties.get(name);
         if (!schema) continue;
@@ -195,11 +183,14 @@ function replace(
           replace(child, schema, target, undefined, context);
         else omit(child, schema, target, context);
       }
-    } else if (
-      !Array.isArray(value) &&
-      (!isRecord(value) || !context.isMerge || Array.isArray(previousValue))
-    ) {
-      clearArrayMembership(slot, template, context.allocate, context.lineage);
+    } else if (!Array.isArray(value)) {
+      if (
+        !context.defaultMode &&
+        !context.preserveChildSources &&
+        (Array.isArray(previousValue) || context.replacesOpaqueMembership)
+      )
+        clearArrayMembership(slot, template, context.allocate, context.lineage);
+      else retainOutOfExtentItems(slot, path, context.before, true);
     }
   }
   if (
@@ -214,8 +205,7 @@ function replace(
     if (Array.isArray(value)) {
       const previousExtent = slot.itemCount ?? 0;
       const raw: Value[] = [];
-      slot.raw = raw;
-      slot.itemCount = value.length;
+      replaceOwnSource(slot, raw, value.length);
       const next = new Map<string, Slot>(
         context.preserveChildSources ? items : undefined,
       );
@@ -250,14 +240,16 @@ function replace(
       if (slot.itemChildren) slot.itemChildren = next;
       else slot.children = next;
     } else {
-      slot.raw = context.isMerge ? mergeValue(slot.raw, value) : value;
       if (
         !slot.itemChildren &&
         !context.preserveChildSources &&
         !context.defaultMode
       )
         clearArrayMembership(slot, template, context.allocate, context.lineage);
-      else slot.itemCount = undefined;
+      replaceOwnSource(
+        slot,
+        context.isMerge ? mergeValue(slot.raw, value) : value,
+      );
     }
     return;
   }
@@ -273,7 +265,10 @@ function replace(
               Object.entries(value).filter(([, item]) => item !== undefined),
             )
           : value;
-    slot.raw = context.isMerge ? mergeValue(slot.raw, stored) : stored;
+    replaceOwnSource(
+      slot,
+      context.isMerge ? mergeValue(slot.raw, stored) : stored,
+    );
     return;
   }
   const keys = isRecord(value) ? value : {};
@@ -284,8 +279,8 @@ function replace(
         (item !== undefined || context.isMerge),
     ),
   );
-  const previous = slot.itemChildren ? slot.objectSource : slot.raw;
-  slot.raw = isRecord(value)
+  const previous = slot.raw;
+  const own = isRecord(value)
     ? context.defaultMode === 'fill'
       ? fillMissing(
           isRecord(previous) && acceptsSource(previous, reading?.types)
@@ -298,8 +293,7 @@ function replace(
         ? mergeValue(previous, extras)
         : extras
     : value;
-  if (slot.itemChildren)
-    slot.objectSource = isRecord(slot.raw) ? slot.raw : undefined;
+  replaceOwnSource(slot, own);
   if (context.preserveChildSources) return;
   for (const [name, child] of slot.children) {
     const childTemplate = template.properties.get(name);
@@ -339,23 +333,19 @@ function omit(
     (previous.isLive && previous.instance === slot.instance);
   const clearsItems = isLive && isArrayTemplate(template);
   if (isLive) {
-    slot.raw = undefined;
     if (clearsItems) {
       clearArrayMembership(slot, template, context.allocate, context.lineage);
-      if (!slot.itemChildren) return;
     }
-    if (!clearsItems || selectedContainer(previous?.types) === 'object') {
-      delete slot.objectSource;
-    }
+    replaceOwnSource(slot, undefined);
+    if (clearsItems && !slot.itemChildren) return;
   } else {
     const original = context.layer?.get(slot.id);
     if (original) {
-      slot.raw = original.raw;
+      replaceOwnSource(slot, original.raw, original.itemCount);
+      slot.retainedItemCount = original.retainedItemCount;
       if (isArrayTemplate(template)) {
-        slot.itemCount = original.itemCount;
         slot.children = original.children;
         slot.itemChildren = original.itemChildren;
-        slot.objectSource = original.objectSource;
         return;
       }
     }
@@ -370,4 +360,25 @@ function omit(
     const schema = arrayItemTemplate(template, Number(name));
     if (schema) omit(child, schema, append(path, name), context);
   }
+}
+
+/**
+ * Protect installed child slots when the ancestor's own array extent is replaced.
+ * @param slot - Mixed container that can retain positions below another own kind.
+ * @param path - Current pointer of the container.
+ * @param before - Readings used to tell whether the positions are inactive.
+ * @param keepLive - Whether this write delegates live children to departure.
+ */
+function retainOutOfExtentItems(
+  slot: Slot,
+  path: string,
+  before: ReadonlyMap<string, Reading>,
+  keepLive = false,
+): void {
+  for (const [key, item] of slot.itemChildren ?? [])
+    if (
+      Number(key) < (slot.itemCount ?? 0) &&
+      (keepLive || !before.get(append(path, key))?.isLive)
+    )
+      item.isRetainedItem = true;
 }

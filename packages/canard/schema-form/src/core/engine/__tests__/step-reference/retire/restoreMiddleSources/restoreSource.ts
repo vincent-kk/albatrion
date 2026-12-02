@@ -1,5 +1,6 @@
 import { arraySlots } from '../../arraySlots';
 import { isArrayTemplate } from '../../isArrayTemplate';
+import { replaceOwnSource } from '../../replaceOwnSource';
 import type { Slot, Template } from '../../types';
 
 /**
@@ -13,10 +14,10 @@ export function restoreSource(
   source: Slot,
   original: Slot | undefined,
 ): void {
-  source.raw = original?.raw;
+  replaceOwnSource(source, original?.raw, original?.itemCount);
+  source.retainedItemCount = original?.retainedItemCount;
   source.nodeType = original?.nodeType;
   if (!isArrayTemplate(template)) return;
-  source.itemCount = original?.itemCount;
   const items = arraySlots(source);
   const originalItems =
     (original && arraySlots(original)) ??
@@ -28,7 +29,6 @@ export function restoreSource(
   const restored = restoreChildSlots(originalItems, items);
   if (source.itemChildren) {
     source.itemChildren = restored;
-    source.objectSource = original?.objectSource;
     if (original)
       source.children = restoreChildSlots(original.children, source.children);
   } else source.children = restored;

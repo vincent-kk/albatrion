@@ -2,6 +2,7 @@ import { arrayItemTemplate } from '../arrayItemTemplate';
 import { arraySlots } from '../arraySlots';
 import { createSlot } from '../createSlot';
 import { keptSource } from '../keptSource';
+import { replaceOwnSource } from '../replaceOwnSource';
 import type { ArrayEdit, Field, Slot, Value } from '../types';
 import { writeSource } from '../writeSource';
 import type { WriteContext } from '../writeSource';
@@ -90,8 +91,7 @@ export function editTuple(
   }
   if (context.supplied && !context.supplied.has(slot))
     context.supplied.set(slot, 'descendant');
-  slot.raw = raw;
-  slot.itemCount = origins.length;
+  replaceOwnSource(slot, raw, origins.length);
   if (slot.itemChildren) slot.itemChildren = items;
   else slot.children = items;
 }

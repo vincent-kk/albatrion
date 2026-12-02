@@ -4,6 +4,7 @@ import { arraySlots } from './arraySlots';
 import { createSlot } from './createSlot';
 import { editTuple } from './editArray/editTuple';
 import { isArrayTemplate } from './isArrayTemplate';
+import { replaceOwnSource } from './replaceOwnSource';
 import type { ArrayEdit, Field } from './types';
 import { writeSource } from './writeSource';
 import type { WriteContext } from './writeSource';
@@ -27,7 +28,10 @@ export function editArray(
   if (!isArrayTemplate(array.template))
     throw new OutsideReferenceError(operation.kind);
   const { prefixItems, items: tail } = array.template;
-  const previousCount = array.slot.itemCount ?? 0;
+  const previousCount = Math.max(
+    array.slot.itemCount ?? 0,
+    array.slot.retainedItemCount ?? 0,
+  );
   const index = operation.kind === 'push' ? previousCount : operation.index;
   if (
     !Number.isInteger(index) ||
@@ -37,14 +41,7 @@ export function editArray(
   )
     return undefined;
   if (prefixItems !== undefined) {
-    editTuple(
-      array,
-      operation,
-      index,
-      previousCount,
-      context,
-      discardLifetime,
-    );
+    editTuple(array, operation, index, previousCount, context, discardLifetime);
     return previousCount;
   }
   const items = [...arraySlots(array.slot).values()].slice(0, previousCount);
@@ -53,7 +50,7 @@ export function editArray(
     if (!tail) throw new OutsideReferenceError('prefixItems: list tail');
     items.splice(index, 0, createSlot(tail, context.allocate, context.lineage));
   }
-  array.slot.itemCount = items.length;
+  replaceOwnSource(array.slot, [], items.length);
   const next = new Map(items.map((item, index) => [String(index), item]));
   if (array.slot.itemChildren) array.slot.itemChildren = next;
   else array.slot.children = next;

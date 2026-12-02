@@ -1,5 +1,6 @@
 import { isArrayLeaf } from './isArrayLeaf';
 import type { Projection } from './project';
+import { replaceOwnSource } from './replaceOwnSource';
 import { applyDepartureSources } from './retire/applyDepartureSources';
 import { installTerminalSources } from './retire/installTerminalSources';
 import { restoreMiddleSources } from './retire/restoreMiddleSources';
@@ -53,10 +54,14 @@ export function retire(
     if (
       slot.raw === undefined &&
       field.itemIndex !== undefined &&
-      field.itemIndex < (field.parent?.slot.itemCount ?? 0) &&
+      field.itemIndex <
+        Math.max(
+          field.parent?.slot.itemCount ?? 0,
+          field.parent?.slot.retainedItemCount ?? 0,
+        ) &&
       isArrayLeaf(reading.types)
     )
-      slot.raw = null;
+      replaceOwnSource(slot, null);
   }
   const departedArrays =
     automatic === 'on' && before

@@ -425,7 +425,7 @@ export function project(
             ? closing?.previous?.get(id)
             : opening && (isTerminal || !isLive)
               ? opening.terminalSource
-              : keptSource(field.slot, isTerminal && !isClosing, kind);
+              : keptSource(field.slot, isTerminal && !isClosing);
     const installed =
       isLive && kind ? keptSource(field.slot, isTerminal && !isClosing) : held;
     const base = inherited ? inherited.value : held;
@@ -461,7 +461,13 @@ export function project(
         : admissions.get(id);
     if (isLive && readsBranch && demand)
       projection.shapeDemands.set(id, demand);
-    const count = acceptsArray ? (array?.length ?? 0) : 0;
+    const retainedCount =
+      !derived && !inherited && (input === undefined || array !== undefined)
+        ? (field.slot.retainedItemCount ?? 0)
+        : 0;
+    const count = acceptsArray
+      ? Math.max(array?.length ?? 0, retainedCount)
+      : 0;
     if (isLive && readsItems) projection.arraySizes.set(id, count);
     const reading: Reading = {
       instance: field.slot.instance,

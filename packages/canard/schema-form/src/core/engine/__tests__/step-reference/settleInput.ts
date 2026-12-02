@@ -27,6 +27,7 @@ import { pruneCapacity } from './pruneCapacity';
 import { reactionCharge } from './reactionCharge';
 import { readOriginAddress } from './readOriginAddress';
 import { readResetValue } from './readResetValue';
+import { replaceOwnSource } from './replaceOwnSource';
 import { retire } from './retire';
 import { installTerminalSources } from './retire/installTerminalSources';
 import { same } from './same';
@@ -311,9 +312,7 @@ export function settleInput(
   } else if (resetWrites) {
     for (const { path, slot } of work.fields) {
       if (!loadInitial?.covers(path)) continue;
-      slot.raw = undefined;
-      delete slot.itemCount;
-      delete slot.objectSource;
+      replaceOwnSource(slot, undefined);
       memory.keys.delete(slot.id);
       memory.marks.delete(slot.id);
     }
@@ -330,7 +329,10 @@ export function settleInput(
     const array = fieldAtPath(work.fields, path, start.get(path));
     const root = work.fields[0];
     if (!array || !root) throw new OutsideReferenceError(operation.kind);
-    const extent = array.slot.itemCount ?? 0;
+    const extent = Math.max(
+      array.slot.itemCount ?? 0,
+      array.slot.retainedItemCount ?? 0,
+    );
     if (array.template.isTerminal || array.slot.isOpaque) {
       const types = start.get(path)?.types ?? array.template.base.types;
       if (selectedContainer(types) !== 'array')
@@ -531,17 +533,7 @@ export function settleInput(
       const load = initial?.covers(field.path) ? initial : undefined;
       const supplied = load?.defaultEntries(field.path, value);
       const input = load
-        ? load.defaultWrite(
-            field.path,
-            supplied,
-            keptSource(
-              field.slot,
-              true,
-              selectedContainer(
-                last.projection.bySlot.get(field.slot.id)?.types,
-              ),
-            ),
-          )
+        ? load.defaultWrite(field.path, supplied, keptSource(field.slot, true))
         : value;
       const write = {
         path: field.path,

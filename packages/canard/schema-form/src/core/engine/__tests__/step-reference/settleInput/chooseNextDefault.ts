@@ -3,7 +3,6 @@ import { defaultDependencies } from '../defaultDependencies';
 import type { initialSources } from '../initialSources';
 import { isEqualWrite } from '../isEqualWrite';
 import { keptSource } from '../keptSource';
-import { selectedContainer } from '../selectedContainer';
 import type { Solved } from '../solve';
 import type { Field, Reading } from '../types';
 import { pendingDefaults } from './pendingDefaults';
@@ -44,7 +43,7 @@ export function chooseNextDefault(
     const proposal = initial.defaultWrite(
       path,
       supplied,
-      keptSource(slot, true, selectedContainer(reading.types)),
+      keptSource(slot, true),
     );
     return !isEqualWrite(reading.output, proposal, reading.isMisfit === true);
   });

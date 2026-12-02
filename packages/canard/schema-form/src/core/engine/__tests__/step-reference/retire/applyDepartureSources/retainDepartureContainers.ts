@@ -27,19 +27,18 @@ export function retainDepartureContainers(
         if (!retained.has(child)) continue;
         if (items && child.itemIndex !== undefined) {
           if (slot.raw !== undefined && !Array.isArray(slot.raw)) continue;
-          slot.raw ??= [];
-          slot.itemCount = Math.max(slot.itemCount ?? 0, child.itemIndex + 1);
-        } else if (
-          !items &&
-          child.itemIndex === undefined &&
-          slot.raw === undefined
-        ) {
-          const object = {};
-          slot.raw = object;
-          if (slot.itemChildren) slot.objectSource = object;
+          if ((slot.itemCount ?? 0) <= child.itemIndex)
+            slot.retainedItemCount = Math.max(
+              slot.retainedItemCount ?? 0,
+              child.itemIndex + 1,
+            );
         }
       }
     }
-    if (slot.raw !== undefined) retained.add(field);
+    if (
+      slot.raw !== undefined ||
+      field.children.some((child) => retained.has(child))
+    )
+      retained.add(field);
   }
 }

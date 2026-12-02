@@ -227,14 +227,14 @@ export interface Slot {
   raw: Value;
   /** Source array length, separate from trial slots created by Solve. */
   itemCount?: number;
+  /** Positions admitted for retained items after a departure changed the own source. */
+  retainedItemCount?: number;
   /** An inactive item retained independently of the parent's installed extent. */
   isRetainedItem?: true;
   /** Inside an object by key, inside an array by current position. */
   children: Map<string, Slot>;
   /** Positional sources when this slot also has named property declarations. */
   itemChildren?: Map<string, Slot>;
-  /** Object presence and extras retained separately from a mixed slot's array. */
-  objectSource?: Record<string, Value>;
   /** Reaction lineage at creation within this operation. */
   lineage: Lineage;
 }

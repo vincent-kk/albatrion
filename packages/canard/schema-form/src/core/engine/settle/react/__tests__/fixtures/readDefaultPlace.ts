@@ -1,7 +1,6 @@
 import type { initialSources } from '../../../../__tests__/step-reference/initialSources';
 import { isEqualWrite } from '../../../../__tests__/step-reference/isEqualWrite';
 import { keptSource } from '../../../../__tests__/step-reference/keptSource';
-import { selectedContainer } from '../../../../__tests__/step-reference/selectedContainer';
 import type { Solved } from '../../../../__tests__/step-reference/solve';
 import type { Field } from '../../../../__tests__/step-reference/types';
 import type { DefaultPlace } from '../../../types/solvedState';
@@ -32,11 +31,7 @@ export function readDefaultPlace(
   const proposal = initial
     ? entries === undefined
       ? undefined
-      : initial.defaultWrite(
-          field.path,
-          entries,
-          keptSource(slot, true, selectedContainer(reading.types)),
-        )
+      : initial.defaultWrite(field.path, entries, keptSource(slot, true))
     : value;
   const isEffective =
     proposal !== undefined &&

@@ -393,7 +393,7 @@
   },
   "departure unset / object / accepts": {
     "refused": [],
-    "pin": "ac3c025239d7ed58525b2bf29f1183bb43ecf79a9183f09667f8378ad45a40bc"
+    "pin": ""
   },
   "departure unset / object / rejects": {
     "refused": [],
@@ -413,7 +413,7 @@
   },
   "whole object / array / rejects": {
     "refused": [],
-    "pin": "2eff5cdb64aeeed86f854a1f1bfd9ac5f63f3bd5144d7a57bfa2a1f470bc470f"
+    "pin": ""
   },
   "whole array / array / accepts": {
     "refused": [],
@@ -429,7 +429,7 @@
   },
   "whole scalar / array / rejects": {
     "refused": [],
-    "pin": "47ad6a1964140af5f4c317984b35a2511944c61d48a832fb5169727cde4bc837"
+    "pin": ""
   },
   "whole absence / array / accepts": {
     "refused": [],
@@ -437,7 +437,7 @@
   },
   "whole absence / array / rejects": {
     "refused": [],
-    "pin": "74f5b0d1db51e3f6778bf8ec746317391884750495aa60be0ae232e0825ee82a"
+    "pin": ""
   },
   "merge child / array / accepts": {
     "refused": [],

@@ -11,6 +11,7 @@ export function pruneCapacity(fields: Field[]): void {
     if (!isArrayTemplate(field.template)) continue;
     const retained = Math.max(
       field.slot.itemCount ?? 0,
+      field.slot.retainedItemCount ?? 0,
       field.template.prefixItems?.length ?? 0,
     );
     const items = arraySlots(field.slot);
