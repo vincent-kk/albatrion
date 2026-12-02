@@ -161,10 +161,8 @@ export function compileSchema(
     );
     const source = declarations.find((entry) => !entry.controlGroup);
     if (!source) throw new OutsideReferenceError('properties');
-    const fixedNodeTypes =
-      edges.at(-1) === 'virtual'
-        ? undefined
-        : assertKindEvidence(source, inputs, declarations, resolveReference);
+    if (edges.at(-1) !== 'virtual')
+      assertKindEvidence(source, inputs, declarations, resolveReference);
     const template: CompiledTemplate = {
       schema: inputs[0].schema,
       schemaPath: inputs[0].schemaPath,
@@ -179,7 +177,6 @@ export function compileSchema(
         declarations,
         resolveReference,
       ),
-      fixedNodeTypes,
     };
     template.layoutChildren = declarations.flatMap(({ schema, schemaPath }) => {
       const types = readDeclarationTypes(schema);

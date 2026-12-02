@@ -167,8 +167,6 @@ export interface Gate {
 export interface Template {
   /** Authored kinds used for the row when selection supplies no kind. */
   staticNodeTypes?: readonly Kind[];
-  /** Fixed conjunction kinds preferred when the selected declarations conflict. */
-  fixedNodeTypes?: readonly Kind[];
   /** Authored container keywords by layout route, retained even when unselected. */
   layoutChildren?: readonly {
     /** Container kind served by this route. */

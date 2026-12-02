@@ -72,6 +72,7 @@ const cases: readonly LiteralKindWitness[] = [
   {
     name: 'H2: conflicting gated kinds retain the first selected row',
     schema: conflictForm,
+    keepsSource: true,
     source: value('hi', 'text'),
     writes: [
       { path: '/mode', value: 'both' },
@@ -79,7 +80,7 @@ const cases: readonly LiteralKindWitness[] = [
     ],
     expected: [
       [['string'], 'string', 'hi'],
-      [['string', 'number'], 'string', 'hi'],
+      [['string'], 'string', 'hi'],
       [['string'], 'string', 'hi'],
     ],
   },
@@ -144,6 +145,12 @@ const cases: readonly LiteralKindWitness[] = [
     ],
   },
   {
+    name: 'an empty enum leaves the const as the first kind in a fixed conflict',
+    schema: field({ const: 'a', enum: [] }, { properties: { x: number } }),
+    source: value(1),
+    expected: [[['string'], 'string', '1']],
+  },
+  {
     name: 'retains the first literal row when an empty enum leaves a usable const',
     schema: field(
       { const: 'a', enum: [] },
@@ -151,10 +158,11 @@ const cases: readonly LiteralKindWitness[] = [
       when('on', { title: 'Overlay' }),
     ),
     source: value(1),
+    keepsSource: true,
     writes: [{ path: '/mode', value: 'on' }],
     expected: [
-      [['number'], 'string', 1],
-      [['number'], 'string', 1],
+      [['string'], 'string', '1'],
+      [['string'], 'string', '1'],
     ],
   },
   {

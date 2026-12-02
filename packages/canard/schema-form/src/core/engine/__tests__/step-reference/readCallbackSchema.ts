@@ -29,9 +29,9 @@ export function readCallbackSchema(
   if (!isBase && !virtualMembers && facets?.schema === undefined)
     return {
       schemaPath,
-      jsonSchema: types?.length ? staticHint(types) : branchTypeHint(authored),
+      jsonSchema: types?.length ? kindHint(types) : branchTypeHint(authored),
     };
-  const usesStaticKinds =
+  const usesSolvedKinds =
     !virtualMembers && !facets?.types?.length && types?.length;
   const type =
     typeof authored.type === 'string' && types?.[0] === authored.type
@@ -58,8 +58,8 @@ export function readCallbackSchema(
     ...schema,
     ...(Object.keys(hints).length > 0 ? { controls: hints } : {}),
     ...(effectiveOptions === undefined ? {} : { options: effectiveOptions }),
-    ...(usesStaticKinds
-      ? staticHint(types)
+    ...(usesSolvedKinds
+      ? kindHint(types)
       : {
           ...(type === undefined ? {} : { type }),
           ...((facets?.nullable ?? nullable) === undefined
@@ -72,11 +72,11 @@ export function readCallbackSchema(
 }
 
 /**
- * Encode solved static kinds in a callback schema with no selected type facets.
- * @param types - Nonempty accepted static kinds in authored order.
- * @returns A type hint with nullability only when the static kinds include null.
+ * Encode solved kinds when ordinary schema composition gives no usable type list.
+ * @param types - Nonempty accepted kinds in authored order.
+ * @returns A type hint with nullability only when the kinds include null.
  */
-function staticHint(types: readonly Kind[]): Schema {
+function kindHint(types: readonly Kind[]): Schema {
   const nonNull = types.filter((kind) => kind !== 'null');
   return {
     type: nonNull.length > 1 ? nonNull : (nonNull[0] ?? 'null'),

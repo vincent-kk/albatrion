@@ -14,16 +14,10 @@ const virtualKinds: readonly Kind[] = [
 /**
  * Read the kinds of an address independently of selection or supplied value.
  * @param template - Declaration evidence scoped to this address.
- * @param hasTypeConflict - Prefer the fixed conjunction when selection conflicts.
  * @returns Authored kinds, or the structural kind of an uncompiled reference fixture.
  */
-export function readStaticAddressKinds(
-  template: Template,
-  hasTypeConflict = false,
-): readonly Kind[] {
+export function readStaticAddressKinds(template: Template): readonly Kind[] {
   if (template.virtualMembers) return virtualKinds;
-  if (hasTypeConflict && template.fixedNodeTypes?.length)
-    return template.fixedNodeTypes;
   if (template.staticNodeTypes?.length) return template.staticNodeTypes;
   if (template.base.types?.length) return template.base.types;
   if (

@@ -368,9 +368,8 @@ export function project(
     const fixed = field.template.prefixItems?.length ?? 0;
     const hasTypeConflict = facets.types?.length === 0;
     const types =
-      hasTypeConflict || !facets.types
-        ? readStaticAddressKinds(field.template, hasTypeConflict)
-        : facets.types;
+      (hasTypeConflict && layout ? layout.types : facets.types) ??
+      readStaticAddressKinds(field.template);
     const nodeType = field.template.virtualMembers
       ? 'virtual'
       : readNodeType(layout?.types ?? types);

@@ -138,7 +138,7 @@ export const staticAddressKindWitnesses: Witness[] = [
     ],
   },
   {
-    name: 'a conflict without fixed evidence keeps the first row and accepts both static kinds',
+    name: 'a conflict without fixed evidence keeps the first row and its kinds',
     schema: {
       type: 'object',
       properties: { a: boolean, b: boolean },
@@ -146,7 +146,7 @@ export const staticAddressKindWitnesses: Witness[] = [
     },
     path: '/v',
     load: { a: true, b: true, v: 'x' },
-    readings: [[['string', 'number'], 'string', 'x']],
+    readings: [[['string'], 'string', 'x']],
   },
   {
     name: 'an inferred static object kind retains null from an ungated alternative',
