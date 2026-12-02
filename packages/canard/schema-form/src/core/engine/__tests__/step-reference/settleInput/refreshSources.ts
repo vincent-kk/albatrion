@@ -28,7 +28,8 @@ export function refreshSources(
         ? staged.get(slot.id)
         : keptSource(
             slot,
-            reading.strategy === 'terminal',
+            (reading.isLive ? reading.strategy : reading.keptStrategy) ===
+              'terminal',
             reading.isLive ? selectedContainer(reading.types) : undefined,
           );
     else if (prune) readings.delete(path);

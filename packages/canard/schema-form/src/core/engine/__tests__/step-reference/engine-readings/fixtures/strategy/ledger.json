@@ -1,25 +1,4 @@
 {
-  "unit": [
-    {
-      "form": "inactive terminal-declaring tuple insert",
-      "operation": "2 insert /list",
-      "path": "/list/0/v",
-      "channel": "isLive",
-      "engine": "false",
-      "reference": "Symbol(missing observation)",
-      "suite": "operations",
-      "closingSlice": "unassigned"
-    },
-    {
-      "form": "inactive terminal-declaring tuple insert",
-      "operation": "2 insert /list",
-      "path": "/list/0/v",
-      "channel": "keptSource",
-      "engine": "'new'",
-      "reference": "Symbol(missing observation)",
-      "suite": "operations",
-      "closingSlice": "unassigned"
-    }
-  ],
+  "unit": [],
   "render": []
 }

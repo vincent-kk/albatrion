@@ -299,10 +299,20 @@ export function compileSchema(
       runtime.some(({ strategyStatement }) => strategyStatement === 'terminal')
     )
       hasTerminals = true;
+    const admitting = runtime.filter(
+      ({ fragment, controlGroup, reference }) =>
+        !fragment && !controlGroup && !reference,
+    );
     if (
+      admitting.length > 0 &&
       runtime.some(
         ({ strategyStatement, conditions }) =>
-          strategyStatement === 'terminal' && conditions.length === 0,
+          strategyStatement === 'terminal' &&
+          admitting.every((shape) =>
+            conditions.every((condition) =>
+              shape.conditions.includes(condition),
+            ),
+          ),
       ) &&
       !runtime.some(({ strategyStatement }) => strategyStatement === 'branch')
     ) {

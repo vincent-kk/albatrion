@@ -143,8 +143,11 @@ function replace(
   context.openingSources?.set(slot, value);
   if (template.isTerminal || slot.isOpaque) {
     if (context.isMerge && isRecord(value)) {
-      const types = context.before.get(path)?.types;
-      const base = acceptsSource(slot.raw, types) ? slot.raw : undefined;
+      const reading = context.before.get(path);
+      const base =
+        !reading?.isLive || acceptsSource(slot.raw, reading.types)
+          ? slot.raw
+          : undefined;
       slot.raw = mergeValue(base, value, template);
     } else slot.raw = value;
     return;

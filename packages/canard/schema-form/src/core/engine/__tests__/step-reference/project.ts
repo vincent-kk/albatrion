@@ -135,8 +135,8 @@ export function project(
   closing?: ClosingInputs,
 ): Projection {
   const selected = new Map<number, Facets>();
-  const terminalVotes = new Set<number>();
-  const branchVotes = new Set<number>();
+  const terminalStatements = new Set<number>();
+  const branchStatements = new Set<number>();
   const templates = new Map(
     fields.map(({ slot, template }) => [slot.id, template]),
   );
@@ -151,8 +151,10 @@ export function project(
       ...field.template.base,
     });
     const { base, baseOrder, schemaPath } = field.template;
-    if (base.strategyStatement === 'terminal') terminalVotes.add(field.slot.id);
-    if (base.strategyStatement === 'branch') branchVotes.add(field.slot.id);
+    if (base.strategyStatement === 'terminal')
+      terminalStatements.add(field.slot.id);
+    if (base.strategyStatement === 'branch')
+      branchStatements.add(field.slot.id);
     if (base.types && baseOrder !== undefined)
       typeContributions.set(field.slot.id, [
         {
@@ -188,8 +190,8 @@ export function project(
           strategyStatement,
           ...settings
         } = facets;
-        if (strategyStatement === 'terminal') terminalVotes.add(instance);
-        if (strategyStatement === 'branch') branchVotes.add(instance);
+        if (strategyStatement === 'terminal') terminalStatements.add(instance);
+        if (strategyStatement === 'branch') branchStatements.add(instance);
         if (types && typeSchemaPath) {
           const contribution = {
             types,
@@ -351,12 +353,16 @@ export function project(
           layout?.types ?? types,
           layout?.schemaPath,
         ));
-    const isTerminal =
-      nodeType !== 'virtual' &&
-      (!canBranch ||
-        field.template.isTerminal === true ||
-        (terminalVotes.has(id) && !branchVotes.has(id)));
     const isLive = admitted && (lives.get(id) ?? false);
+    const keptStrategy =
+      field.slot.lastStrategy ??
+      (field.template.isTerminal ? 'terminal' : undefined);
+    const isTerminal = isLive
+      ? nodeType !== 'virtual' &&
+        (!canBranch ||
+          field.template.isTerminal === true ||
+          (terminalStatements.has(id) && !branchStatements.has(id)))
+      : keptStrategy === 'terminal';
     const opening = closing?.openings?.get(id);
     const needsChildSlots =
       isLive &&
@@ -443,7 +449,7 @@ export function project(
       nodeType,
       ...(isLive
         ? { strategy: isTerminal ? 'terminal' : 'branch' }
-        : field.slot.lastStrategy && { keptStrategy: field.slot.lastStrategy }),
+        : keptStrategy && { keptStrategy }),
       types,
       ...(hasTypeConflict
         ? { hasTypeConflict, typeConflictSchemaPath: typeConflicts.get(id) }
@@ -583,7 +589,7 @@ export function project(
     )
       reading.isMisfit = true;
     if (composesPayload) localPayloads.set(id, payload);
-    reading.value = canonicalValue(value);
+    reading.value = isLive ? canonicalValue(value) : undefined;
     reading.output = isLive
       ? canonicalValue(
           projectOutput(

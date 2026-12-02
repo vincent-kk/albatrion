@@ -20,6 +20,10 @@ export function hasTerminalAncestor(
       if (reading.strategy === 'terminal') return true;
       continue;
     }
+    if (reading?.keptStrategy) {
+      if (reading.keptStrategy === 'terminal') return true;
+      continue;
+    }
     const ancestor = templateAtPath(root, path, readings);
     if (ancestor?.isTerminal) return true;
   }
