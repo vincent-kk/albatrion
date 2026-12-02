@@ -3,6 +3,7 @@ import { hasOwnProperty } from '@winglet/common-utils/lib';
 import { append } from './append';
 import { arrayItemTemplate } from './arrayItemTemplate';
 import { canonicalValue } from './canonicalValue';
+import { conjoinSelectedConstraints } from './conjoinSelectedConstraints';
 import { hasUnionLayoutChildren } from './hasUnionLayoutChildren';
 import { isArrayTemplate } from './isArrayTemplate';
 import { isMisfitSource } from './isMisfitSource';
@@ -135,6 +136,7 @@ export function project(
   closing?: ClosingInputs,
 ): Projection {
   const selected = new Map<number, Facets>();
+  const constConflicts = new Set<number>();
   const terminalStatements = new Set<number>();
   const branchStatements = new Set<number>();
   const templates = new Map(
@@ -218,7 +220,7 @@ export function project(
         if (schema) {
           const controls = asRecord(schema.controls);
           const options = asRecord(schema.options);
-          target.schema = {
+          const merged = {
             ...target.schema,
             ...schema,
             ...(controls === undefined
@@ -238,6 +240,16 @@ export function project(
                   },
                 }),
           };
+          if (
+            conjoinSelectedConstraints(
+              merged,
+              target.schema,
+              schema,
+              constConflicts.has(instance),
+            )
+          )
+            constConflicts.add(instance);
+          target.schema = merged;
         }
         if (handlers)
           target.handlers = [...(target.handlers ?? []), ...handlers];

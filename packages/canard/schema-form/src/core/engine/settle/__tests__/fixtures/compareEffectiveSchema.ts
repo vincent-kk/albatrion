@@ -24,7 +24,6 @@ const FACET_EXCLUSIONS = new Set([
   'controls',
   'options',
   'default',
-  'enum',
 ]);
 
 /**
@@ -32,13 +31,11 @@ const FACET_EXCLUSIONS = new Set([
  * @param field - Published engine field at the live address
  * @param expected - Reference metadata for the same successful reading
  * @param reading - Reference projection carrying the resolved types and conflict
- * @param selectedEnum - Intersection of the published field's selected enum contributions
  */
 export function compareEffectiveSchema(
   field: FieldReading,
   expected: Schema | boolean,
   reading: Reading,
-  selectedEnum: readonly unknown[] | undefined,
 ): void {
   if (!field.effectiveSchema)
     throw Error('Expected a published effective schema');
@@ -68,9 +65,6 @@ export function compareEffectiveSchema(
   ).toEqual(types);
   expect(facets(actual), path + ' effective schema facets').toEqual(
     facets(expected),
-  );
-  expect(actual.enum, path + ' effective schema facets (enum)').toEqual(
-    selectedEnum,
   );
 }
 

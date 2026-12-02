@@ -18,7 +18,6 @@ import { compareOwnedSources } from './compareOwnedSources';
 import { compareSelectedSettings } from './compareSelectedSettings';
 import { indexReferenceDeclarations } from './indexReferenceDeclarations';
 import { readComparedSource } from './readComparedSource';
-import { readSelectedEnum } from './readSelectedEnum';
 
 /**
  * Compare a completed operation from each interpreter without sharing their state; an address
@@ -74,12 +73,7 @@ export function compareSettlementReading(
     compareSelectedSettings(field, reading, reference.state);
     const schema = reference.state.committedCallbacks?.schemas.get(path);
     if (schema && reference.state.committed.get(path) === reading)
-      compareEffectiveSchema(
-        field,
-        schema.jsonSchema,
-        reading,
-        readSelectedEnum(field, state.blueprint.root),
-      );
+      compareEffectiveSchema(field, schema.jsonSchema, reading);
     const slot = referenceSlots.get(reading.instance);
     const formula =
       slot === undefined
