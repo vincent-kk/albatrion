@@ -1,5 +1,5 @@
 ---
-'@canard/schema-form': major
+"@canard/schema-form": major
 ---
 
 In this breaking change, fields publish only values their selected types can read, and schema defaults can replace unread data when a field appears.
@@ -84,7 +84,6 @@ Keep the draft in the component. This input uses `defaultValue` to initialize it
 
 ```tsx
 import { useState } from 'react';
-
 import type { FieldInputProps } from '@canard/schema-form';
 
 function QuantityInput({

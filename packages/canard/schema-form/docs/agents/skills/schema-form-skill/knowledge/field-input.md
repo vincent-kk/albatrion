@@ -262,12 +262,7 @@ const ChoiceGroup = ({ labelId, Input }: FieldRendererProps) => (
   </fieldset>
 );
 
-const ChoiceControl = ({
-  inputId,
-  getInputId,
-  value,
-  onChange,
-}: FieldInputProps<string>) => (
+const ChoiceControl = ({ inputId, getInputId, value, onChange }: FieldInputProps<string>) => (
   <>
     {['One', 'Two'].map((choice, index) => {
       const optionId = getInputId(index);

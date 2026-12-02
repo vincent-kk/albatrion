@@ -13,11 +13,11 @@ import {
 } from '@/schema-form/core/engine/types/value';
 
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
-import { writeSettlementFixture as writeFieldNode } from '../../__tests__/fixtures/writeSettlementFixture';
 import {
   settleFieldNodeMount as loadFieldNodeAtMount,
   settleFieldNodeSubtreeReset as resetFieldNodeSubtree,
 } from '../entries';
+import { writeSettlementFixture as writeFieldNode } from '../../__tests__/fixtures/writeSettlementFixture';
 
 // filid:contract settle-delivery
 describe('settlement delivery ledger', () => {
