@@ -77,11 +77,15 @@ describe('blueprint finite reference and shape graph', () => {
         fields: [{ targets: ['child'], controls: { active: './childOn' } }],
       },
     });
-    const gate = result.root.childEntries[0].declarations[0].gates.find(
+    const gates = result.root.childEntries[0].declarations[0].gates;
+    const gate = gates.find(
       (item) => item.schemaPath.endsWith('/controls/fields/0/controls/active'),
     )!;
     expect(gate.condition).toBe('./childOn');
-    expect(gate.appliesWhen?.[0].condition).toBe('./rootOn');
+    expect(gate).not.toHaveProperty('appliesWhen');
+    const root = gates.findIndex((item) => item.condition === './rootOn');
+    expect(root).toBeGreaterThanOrEqual(0);
+    expect(root).toBeLessThan(gates.indexOf(gate));
     expect(result.nodes.length).toBeLessThan(4);
   });
 

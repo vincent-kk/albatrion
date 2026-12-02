@@ -29,6 +29,25 @@ describe('owned-inline ownership and protection', () => {
     const extra: BlueprintSchema[] = [
       {
         type: 'object',
+        properties: {
+          box: { type: 'object', properties: { x: { type: 'string' } } },
+        },
+        allOf: [
+          {
+            controls: { active: '@.f' },
+            properties: {
+              box: {
+                controls: {
+                  fields: [{ targets: ['x'], controls: { active: '@.on' } }],
+                },
+                properties: { x: { minLength: 1 } },
+              },
+            },
+          },
+        ],
+      },
+      {
+        type: 'object',
         controls: {
           active: true,
           fields: [{ targets: ['a'], controls: { active: false } }],
