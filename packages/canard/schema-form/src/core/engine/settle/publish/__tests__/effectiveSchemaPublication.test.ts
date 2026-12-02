@@ -8,7 +8,7 @@ import {
   subscribeFieldNode,
 } from '../../../write';
 
-it('revisits a selection whose first publication followed an equal schema', () => {
+it('keeps an equal schema reference on a neighbour selection and a round trip', () => {
   const { root } = createDispatchTree({
     type: 'object',
     properties: { flag: { type: 'number' } },
@@ -25,9 +25,10 @@ it('revisits a selection whose first publication followed an equal schema', () =
   subscribeFieldNode(root, ({ type }) => {
     if (type & FieldNodeEventType.UpdateJsonSchema) onSchema();
   });
-  dispatchSetValue(flag, 1);
   const before = root.__schema__.schema;
   expect(before).toMatchObject({ title: 'same' });
+  dispatchSetValue(flag, 1);
+  expect(root.__schema__.schema).toBe(before);
   expect(onSchema).not.toHaveBeenCalled();
   dispatchSetValue(flag, 2);
   expect(root.__schema__.schema).toMatchObject({ title: 'different' });

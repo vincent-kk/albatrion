@@ -1,6 +1,7 @@
 import { map as mapArray } from '@winglet/common-utils/array';
 
 import { getHostDerived } from '../../../../utils/cache/derivedRecords';
+import { sameValue } from '../../../../utils/compute/sameValue';
 import type {
   EffectiveSchema,
   EffectiveSchemaMemo,
@@ -76,12 +77,18 @@ export const mergeEffectiveSchema = (
       return normalized;
     }
   }
-  const effective = mergeSchemaContributions(
+  let effective = mergeSchemaContributions(
     node,
     declarations,
     options,
     selectedDeclarations === undefined,
   );
+  if (selectedDeclarations !== undefined)
+    for (const existing of schemas.values())
+      if (sameValue(existing, effective)) {
+        effective = existing;
+        break;
+      }
   schemas.set(key, effective);
   if (defaultNoActive)
     getHostDerived<'defaultEffectiveSchema', EffectiveSchema>(
