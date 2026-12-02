@@ -10,7 +10,7 @@
 
 재사용·재귀 템플릿의 의존 표시는 active만 있는 경우도 포함합니다. 발생별 재예약은 게이트 평가 위치의 등록과 별개이므로 active의 정적 의존을 생략하면 두 번째 이후 호스트의 변경을 놓칩니다.
 
-분석은 주입된 터미널·원자 판정 함수를 보유하여 구성과 후속 병합이 같은 해석을 사용하게 합니다. 호출자가 제공하는 캐시의 사용 수명은 [app/cache](../../../app/cache/DETAIL.md)에, 경고 조사 범위는 [collectBlueprintWarnings](collectBlueprintWarnings/DETAIL.md)에 둡니다. 분석을 재사용해도 새 진단 소비자가 경고를 잃어서는 안 됩니다.
+분석은 컨테이너 선언의 작성 위치별로 주입된 터미널 판정을 한 번 기록하여 재사용되는 발생에 결합합니다. 판정에는 선언 자체의 스키마를 전달합니다. 내부 구성 옵션 `useSelectedStrategy`는 기본적으로 꺼져 있으며, 켜면 `TerminalStrategyMismatch`만 생략하고 선택 전략의 게시를 요청합니다. 선택 전략의 게시는 정착에서 수행합니다. 호출자가 제공하는 캐시의 사용 수명은 [app/cache](../../../app/cache/DETAIL.md)에, 경고 조사 범위는 [collectBlueprintWarnings](collectBlueprintWarnings/DETAIL.md)에 둡니다. 분석을 재사용해도 새 진단 소비자가 경고를 잃어서는 안 됩니다.
 
 ## Acceptance Criteria
 
@@ -50,7 +50,7 @@ capabilities.hasLeafItems는 어떤 branch 배열이 정적 선언으로 nullabl
 
 ### shape-validation-equivalence — 하나의 유한 분석
 
-레코드와 유도는 하나의 청사진 분석을 공유합니다. 분석은 재귀 참조를 유한한 템플릿으로 유지하고, 컨테이너를 허용하는 유니온은 선언된 자식을 결합합니다. 유도는 실제 원본과 물질화 요구를 읽어 형상과 계보 예산을 계산합니다. 호출자 캐시는 스키마와 렌더러 판정 함수의 동일성으로 분석을 재사용합니다. 자식 대상의 정적 검사는 해당 선언의 증거가 있을 때 호출합니다.
+레코드와 유도는 하나의 청사진 분석을 공유합니다. 분석은 재귀 참조를 유한한 템플릿으로 유지하고, 컨테이너를 허용하는 유니온은 선언된 자식을 결합합니다. 유도는 실제 원본과 물질화 요구를 읽어 형상과 계보 예산을 계산합니다. 호출자 캐시는 스키마·렌더러 판정 함수·전략 모드가 모두 같을 때 분석을 재사용합니다. 자식 대상의 정적 검사는 해당 선언의 증거가 있을 때 호출합니다.
 
 ### owned-inline-differential — 소유권 변경의 관측 조건
 
@@ -78,7 +78,7 @@ React 값·함수·default 내부까지 동결하지 않습니다. 작성자가 
 
 ### type-syntax — 명시 형의 경계
 
-허용 형·nullable·전략의 변경은 buildNodes의 BLUEPRINT-044·BLUEPRINT-036을 함께 만족합니다. 종류와 전략을 활성 결과로 재선택하지 않습니다.
+허용 형·nullable·전략의 변경은 buildNodes의 BLUEPRINT-044·BLUEPRINT-036을 함께 만족합니다. 공개 구성은 생성 단계에서 정한 전략을 게시합니다.
 
 ### type-inference — 형 없는 칸의 경계
 
