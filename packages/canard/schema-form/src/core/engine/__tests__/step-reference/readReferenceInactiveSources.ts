@@ -22,7 +22,10 @@ export function readReferenceInactiveSources(
     // A branch record is scaffolding for sources held at its child addresses.
     const isRecordSource = isRecord(keptSource);
     const canHaveBranchStorage =
-      reading.types.includes('object') || reading.types.includes('array');
+      nodeType === 'object' ||
+      nodeType === 'array' ||
+      (nodeType === 'union' &&
+        (reading.types.includes('object') || reading.types.includes('array')));
     if (isRecordSource && keptStrategy !== 'terminal' && canHaveBranchStorage)
       continue;
     let ancestor = path.slice(0, path.lastIndexOf('/'));
