@@ -277,6 +277,8 @@ export interface Reading {
   nodeType: Exclude<Kind, 'integer'> | 'union' | 'virtual';
   /** Selected behavior of a live field, absent for an inactive address. */
   strategy?: Strategy;
+  /** Last committed strategy of a retained, inactive source. */
+  keptStrategy?: Strategy;
   /** Working type list after gate composition. */
   types: readonly Kind[];
   /** A present source the selected kinds do not read. */

@@ -441,7 +441,9 @@ export function project(
       instance: field.slot.instance,
       isLive,
       nodeType,
-      ...(isLive && { strategy: isTerminal ? 'terminal' : 'branch' }),
+      ...(isLive
+        ? { strategy: isTerminal ? 'terminal' : 'branch' }
+        : field.slot.lastStrategy && { keptStrategy: field.slot.lastStrategy }),
       types,
       ...(hasTypeConflict
         ? { hasTypeConflict, typeConflictSchemaPath: typeConflicts.get(id) }

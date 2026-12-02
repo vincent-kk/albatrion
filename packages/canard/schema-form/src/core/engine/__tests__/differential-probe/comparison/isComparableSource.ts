@@ -8,7 +8,7 @@ import type { Reading } from '../../step-reference/types';
  * @param path - Inactive stored address.
  * @param inactive - Public engine readings keyed by their reported path.
  * @param readings - Full independent reference readings.
- * @returns Whether this entry is visible as a scalar or a packed array.
+ * @returns Whether the inactive source is reported whole at this path.
  */
 export function isComparableSource(
   path: string,
@@ -16,8 +16,13 @@ export function isComparableSource(
   readings: ReadonlyMap<string, Reading>,
 ): boolean {
   if (inactive.has(path)) return true;
-  const value = readings.get(path)?.keptSource;
-  if (value === undefined || isRecord(value)) return false;
+  const reading = readings.get(path);
+  const value = reading?.keptSource;
+  if (
+    value === undefined ||
+    (isRecord(value) && reading?.keptStrategy !== 'terminal')
+  )
+    return false;
   for (
     let at = path.lastIndexOf('/');
     at > 0;
