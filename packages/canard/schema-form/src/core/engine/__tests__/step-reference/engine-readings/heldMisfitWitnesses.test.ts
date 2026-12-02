@@ -168,7 +168,16 @@ it.each(witnesses)(
   },
 );
 
-it('writes back the published value over a rejected replacement array', () => {
+it.each([
+  {
+    title: 'writes back the published value over a rejected replacement array',
+    returnsToArray: false,
+  },
+  {
+    title: 'lists the kept object child when the array reading returns',
+    returnsToArray: true,
+  },
+])('$title', ({ returnsToArray }) => {
   const { schema, data } = unionReplacementForm;
   const { root, reports, thrownErrors } = startSceneRun({ schema }, data);
   expect(thrownErrors).toEqual([]);
@@ -192,6 +201,19 @@ it('writes back the published value over a rejected replacement array', () => {
   const keptItems = [{ path: '/p/0', value: 3 }];
   expect(field.inactiveValues).toStrictEqual(keptItems);
   expect(root.inactiveValues).toStrictEqual(keptItems);
+
+  if (returnsToArray) {
+    mode.setValue('a');
+    expect([field.source, field.isMisfit, field.value]).toStrictEqual([
+      [3],
+      false,
+      [3],
+    ]);
+    const keptChildren = [{ path: '/p/x', value: '2' }];
+    expect(field.inactiveValues).toStrictEqual(keptChildren);
+    expect(root.inactiveValues).toStrictEqual(keptChildren);
+    return;
+  }
 
   field.setValue(field.value);
   expect([field.source, field.isMisfit, field.value]).toStrictEqual([
