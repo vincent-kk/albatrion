@@ -7,6 +7,7 @@ import type { FieldInputProps } from '@/schema-form/types';
 
 import { readArrayItemTitleId } from '../../utils/readArrayItemTitleId';
 import { readNativeTextValue } from '../../utils/readNativeTextValue';
+import { useControlledNativeDraft } from '../../utils/useControlledNativeDraft';
 
 /** Render the common string input; binding wrappers may supply native draft handlers. */
 export const FieldInputString = ({
@@ -19,6 +20,7 @@ export const FieldInputString = ({
   misfit,
   jsonSchema,
   defaultValue,
+  value,
   onChange,
   placeholder,
   style,
@@ -32,6 +34,12 @@ export const FieldInputString = ({
     else if (jsonSchema?.format === 'email') return 'email';
     else return 'text';
   }, [jsonSchema?.format]);
+  const draft = useControlledNativeDraft(
+    jsonSchema?.presentation?.controlled === true &&
+      inputProps?.value === undefined
+      ? String(value ?? '')
+      : undefined,
+  );
   const handleChange = useHandle((event: ChangeEvent<HTMLInputElement>) => {
     onChange(readNativeTextValue(event.target.value));
   });
@@ -49,6 +57,7 @@ export const FieldInputString = ({
       className={className}
       aria-labelledby={readArrayItemTitleId(node, labelId)}
       aria-invalid={misfit || undefined}
+      {...draft.inputProps}
       {...inputProps}
     />
   );

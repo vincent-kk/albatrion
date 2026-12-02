@@ -66,6 +66,7 @@ export type Basis =
   | 'Visible and active'
   | 'Kept values at an inactive address'
   | 'FieldInputBridge DETAIL — GOAL-061 / WRITE-083'
+  | 'FieldInputBridge DETAIL — EVENT-065'
   | 'undecided';
 
 /** All indices passed to check are zero-based indices in a cell's steps array. */

@@ -1,3 +1,4 @@
+import type { JSONSchema } from '../../../../src';
 import type { CellFixture, InputKind } from '../types';
 import { cellFixture } from '../utils/cellFixture';
 import { checkpoint } from '../utils/checkpoint';
@@ -77,13 +78,18 @@ export function reactionCells(kind: InputKind): CellFixture[] {
       );
     },
   );
-  const t = fieldSchema(kind, {
+  const selfInject: JSONSchema = {
     type: 'string',
     controls: {
       injectTo: (value) =>
         typeof value === 'string' ? { '.': value.toUpperCase() } : {},
     },
-  });
+  };
+  const t = fieldSchema(kind, selfInject);
+  const composeField =
+    kind === 'controlled'
+      ? { ...selfInject, presentation: { controlled: true } }
+      : t;
   const rewrites = (['end', 'middle'] as const).map((position) => {
     const rewritesAtEnd = position === 'end';
     const text = rewritesAtEnd ? 'ABCDEX' : 'ABXCDE';
@@ -119,21 +125,43 @@ export function reactionCells(kind: InputKind): CellFixture[] {
       'ime-inject',
       'Compose Korean with upper-case self-injection — caret undecided',
       ['/t'],
-      { t },
+      { t: composeField },
       { t: 'ab' },
       [
         ...openField('/t', 2),
         { step: 'compose', text: '한글' },
         { step: 'frame' },
-        observe('Expected AB한글 in the input and form after the first commit'),
+        kind === 'controlled'
+          ? checkpoint(
+              'Expected AB한글 in the input and form after the first commit',
+              'FieldInputBridge DETAIL — EVENT-065',
+              {
+                texts: { '/t': 'AB한글' },
+                value: { t: 'AB한글' },
+                focused: '/t',
+              },
+            )
+          : observe(
+              'Expected AB한글 in the input and form after the first commit',
+            ),
         observe('focus and caret after the composed rewrite'),
         { step: 'focus', handle: '/t' },
         { step: 'press', key: 'End' },
         { step: 'compose', text: ' 입력' },
         { step: 'frame' },
-        observe(
-          'Expected AB한글 입력 in the input and form after the second commit',
-        ),
+        kind === 'controlled'
+          ? checkpoint(
+              'Expected AB한글 입력 in the input and form after the second commit',
+              'FieldInputBridge DETAIL — EVENT-065',
+              {
+                texts: { '/t': 'AB한글 입력' },
+                value: { t: 'AB한글 입력' },
+                focused: '/t',
+              },
+            )
+          : observe(
+              'Expected AB한글 입력 in the input and form after the second commit',
+            ),
         observe('caret after the second Korean commit'),
       ],
     ),
