@@ -322,7 +322,7 @@ it('compares the own source after each install route and after returning to eith
           mode: route.loadOnly ? mode : source.mode,
           p: source.value,
         };
-        const { root, thrownErrors } = startSceneRun({ schema }, data);
+        const { root, reports, thrownErrors } = startSceneRun({ schema }, data);
         const refused: string[] = [];
         let reference = step(schema, undefined, { kind: 'load', value: data });
         expect(thrownErrors).toEqual([]);
@@ -331,9 +331,11 @@ it('compares the own source after each install route and after returning to eith
           apply(root, input, refused);
           reference = step(schema, reference.state, input);
         }
+        let routeFailures: Result['failures'];
         if (route.input) {
           const input = apply(root, route.input, refused);
           reference = step(schema, reference.state, input);
+          routeFailures = reference.failures;
         }
         const readings = [observe(root, reference, mode)];
         for (const next of ['o', 'a'] as const) {
@@ -352,6 +354,20 @@ it('compares the own source after each install route and after returning to eith
         const pin = pins.get(cell);
         if (!pin) throw Error('Missing baseline cell ' + cell);
         expect.soft(refused, cell).toEqual(pin.refused);
+        if (pin.refused.length) {
+          const targetFailures = reports.filter(
+            ({ code }) => code === FormErrorCode.InjectTargetMissing,
+          );
+          expect.soft(targetFailures, cell).toHaveLength(pin.refused.length);
+          expect
+            .soft(
+              routeFailures?.map(({ code, path }) => ({ code, path })),
+              cell,
+            )
+            .toStrictEqual(
+              targetFailures.map(({ code, path }) => ({ code, path })),
+            );
+        }
         if (pin.pin)
           expect
             .soft(
@@ -369,8 +385,7 @@ it('compares the own source after each install route and after returning to eith
           { engine, reference, ownStorage },
         ] of readings.entries()) {
           const label = cell + ' at ' + index;
-          if (pin.refused.length === 0)
-            expect.soft(engine, label).toEqual(reference);
+          expect.soft(engine, label).toEqual(reference);
           const stored = ownStorage.engine;
           if (stored && stored.rawContainer !== 'array')
             expect.soft(stored.array, label + ' engine array').toBeUndefined();

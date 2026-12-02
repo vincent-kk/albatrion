@@ -7,6 +7,7 @@ import { CHARGE_BUDGET } from './chargeBudget';
 import { comparePosition } from './comparePosition';
 import { handlerContext } from './handlerContext';
 import { resolveInjectionAddress } from './inject/resolveInjectionAddress';
+import { resolveInjectionTarget } from './inject/resolveInjectionTarget';
 import { isRecord } from './isRecord';
 import type { Projection } from './project';
 import { reactionCharge } from './reactionCharge';
@@ -14,7 +15,6 @@ import { readProjection } from './readProjection';
 import { same } from './same';
 import { hasTerminalAncestor } from './settleInput/hasTerminalAncestor';
 import { invalidVirtualWrite } from './settleInput/invalidVirtualWrite';
-import { templateAtPath } from './templateAtPath';
 import type { Emission } from './traceTypes';
 import type {
   Call,
@@ -141,7 +141,7 @@ export function inject(
       const template =
         target &&
         !hasTerminalAncestor(root.template, target.path, projection.readings) &&
-        templateAtPath(root.template, target.path, projection.readings);
+        resolveInjectionTarget(root.template, target.path, projection.readings);
       if (!target || !template) {
         emissions.length = emissionStart;
         context.recordFailure?.({
