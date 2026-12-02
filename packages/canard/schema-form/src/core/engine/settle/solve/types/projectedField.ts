@@ -93,7 +93,7 @@ interface ProjectedFieldData {
   readonly isSuppliedByFormula: boolean;
   /** Whether the address declares named and positioned children, so its source is read through the selected layout. */
   readonly hasSplitLayout: boolean;
-  /** Whether the selected source is present and unread outside an empty item. */
+  /** Whether this live field rejects its held source, with empty items exempt. */
   readonly isMisfit: boolean;
   /** Interpreted value before applying the field's projection options. */
   readonly value: ModelValue;
