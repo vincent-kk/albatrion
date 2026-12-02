@@ -13,7 +13,8 @@ export function proveTerminalByDeclaration(
       !isValidationOnly &&
       (context === 'conjunction' || role === 'declaration'),
   );
-  if (eligible.some(({ strategyVote }) => strategyVote === 'branch')) return;
+  if (eligible.some(({ strategyVote }) => strategyVote === 'branch'))
+    return undefined;
   const admitting = eligible.filter(({ role }) => role === 'declaration');
   if (
     admitting.length > 0 &&
@@ -27,6 +28,7 @@ export function proveTerminalByDeclaration(
     )
   )
     return 'conjunction';
-  if (admitting.length === 1 && admitting[0].strategyVote === 'terminal')
-    return 'sole';
+  return admitting.length === 1 && admitting[0].strategyVote === 'terminal'
+    ? 'sole'
+    : undefined;
 }
