@@ -15,24 +15,24 @@ import { getDispatchChild } from './fixtures/getDispatchChild';
 
 // filid:contract input-relay-cleanup
 describe('relay cleanup across immediate commits and failed flushes', () => {
-  it('keeps the relayed input mounted when a write after a subtree reset matches its emission', () => {
-    const { root, runtime } = createDispatchTree({ type: 'string' });
-    dispatchMount(root, 'base');
-    dispatchSetValue(root, 'edited');
-    let afterReset = 0;
-    dispatchRelayInput(root, 'x', WriteOption.Overwrite, (value) => {
-      dispatchResetSubtree(root);
-      afterReset = readFieldNodeRevision(
-        root,
-        FieldNodeEventType.RequestRefresh,
-      );
-      dispatchSetValue(root, value);
-    });
-    expect(root.__value__).toBe('x');
-    expect(readFieldNodeRevision(root, FieldNodeEventType.RequestRefresh)).toBe(
-      afterReset,
-    );
-    expect(runtime.inputEmissions).toBeUndefined();
+  it('counts the subtree-reset refresh and none for a matching relay write', () => {
+    for (const withReset of [true, false]) {
+      const { root, runtime } = createDispatchTree({ type: 'string' });
+      dispatchMount(root, 'base');
+      dispatchSetValue(root, 'edited');
+      const revision = () =>
+        readFieldNodeRevision(root, FieldNodeEventType.RequestRefresh);
+      const beforeRelay = revision();
+      dispatchRelayInput(root, 'x', WriteOption.Overwrite, (value) => {
+        if (withReset) dispatchResetSubtree(root);
+        expect(revision()).toBe(beforeRelay);
+        dispatchSetValue(root, value);
+        expect(revision()).toBe(beforeRelay);
+      });
+      expect(root.__value__).toBe('x');
+      expect(revision()).toBe(beforeRelay + Number(withReset));
+      expect(runtime.inputEmissions).toBeUndefined();
+    }
   });
 
   it('commits a relayed virtual tuple at its call so a later caller mutation leaves the committed value unchanged', () => {

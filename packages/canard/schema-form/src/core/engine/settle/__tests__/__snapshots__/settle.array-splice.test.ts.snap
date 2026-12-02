@@ -3,8 +3,8 @@
 exports[`static middle remove and insert through the splice path match the general path > alternates splices with push, a leaf edit and a reset 1`] = `
 {
   "digest": {
-    "length": 84105,
-    "sha256": "fb90b27f0294b9f1c40863d1e3c8828ae1f71c3a52815bcb1a0137b9070c8eb6",
+    "length": 87731,
+    "sha256": "b8bfdcbdb26dab5d55d66d22cac6877164aae0d57f598a59450cc730aa78b387",
   },
   "probes": {
     "counts": {

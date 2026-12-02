@@ -3,8 +3,8 @@
 exports[`static pop through the truncation path matches the general path > alternates push and pop, a leaf edit and a reset on their shortcuts 1`] = `
 {
   "digest": {
-    "length": 36572,
-    "sha256": "50337df8a4dc04720513d0bfb6f8f16732c46a3d94fc997a3904c197d7d9df70",
+    "length": 37870,
+    "sha256": "77a78189a83f10eb55e3bfebedca9bd0669af9dc25b77ddfe12028576daef273",
   },
   "probes": {
     "counts": {
