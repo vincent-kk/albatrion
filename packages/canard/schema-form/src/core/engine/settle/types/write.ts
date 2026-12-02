@@ -56,6 +56,8 @@ export type Write = {
         readonly rule: RuleInstance;
         /** Raw initial portions supplied by this default, before merging. */
         readonly initial?: ModelValue;
+        /** First refused address of the admitted default proposal. */
+        readonly recursiveInputRefusal?: FieldPath;
         /** Store slot whose working default mark the operation consumes. */
         readonly slot: string;
       };

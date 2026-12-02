@@ -79,7 +79,7 @@ export type SettlementInput<LoadValue = ModelValue> =
 /** A surviving declaration failure or the budget error at one ordered boundary. */
 type SettlementReport =
   | {
-      /** The caller supplied a new recursive field beyond the implementation limit. */
+      /** A caller or reaction supplied recursive data beyond the implementation limit. */
       readonly kind: 'recursiveShape';
       /** Reported structural failure, separate from the reaction budget. */
       readonly error: SchemaFormError;

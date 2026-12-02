@@ -212,6 +212,8 @@ export interface DefaultPlace {
   readonly isValueCopied?: true;
   /** Raw entries supplied by this default alone when taking a load fill. */
   readonly initial?: ModelValue;
+  /** First refused address of the authored default, when its admitted prefix supplies data. */
+  readonly recursiveInputRefusal?: FieldPath;
   /** Rank of the candidate field's own template. The supplier is identified by rule.declaration. */
   readonly order: PropertyDeclaration['order'];
   /** Candidate template's collection preorder for equal ranks. */

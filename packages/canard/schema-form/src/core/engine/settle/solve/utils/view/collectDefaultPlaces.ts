@@ -9,6 +9,7 @@ import type {
   LoadProtection,
   ReadProtectionTypes,
 } from '../../../types/sourceState';
+import { boundSuppliedInput } from '../../../utils/loadProtection/boundSuppliedInput';
 import { fillProtectedValue } from '../../../utils/loadProtection/fillProtectedValue';
 import { isLoadScope } from '../../../utils/loadProtection/isLoadScope';
 import {
@@ -91,26 +92,35 @@ export const collectDefaultPlaces = (
     if (choice.value === undefined) continue;
     const schemaPath = choice.schemaPath;
     let prepared:
-      | Pick<DefaultPlace, 'value' | 'initial' | 'isEffective'>
+      | Pick<
+          DefaultPlace,
+          'value' | 'initial' | 'isEffective' | 'recursiveInputRefusal'
+        >
       | undefined;
     const prepare = () => {
       if (prepared) return prepared;
-      const value = copyCallerInput(
+      const copied = copyCallerInput(
         choice.value,
         inputTemplate,
         path,
         inputState,
       );
-      if (value === undefined)
-        throw new TypeError('Expected a defined default value');
-      if (value === CYCLIC_INPUT)
+      if (copied === CYCLIC_INPUT)
         return (prepared = {
-          value,
+          value: copied,
           isEffective:
             !isLoading ||
             field.strategy !== 'terminal' ||
             readProtectedValue(load, path, readTypes) === undefined,
         });
+      const { value, refusedPath } = boundSuppliedInput(
+        field.template,
+        copied,
+        path,
+        true,
+      );
+      if (value === undefined)
+        throw new TypeError('Expected a defined default value');
       const fill = isLoading
         ? fillProtectedValue(
             load,
@@ -126,9 +136,11 @@ export const collectDefaultPlaces = (
       return (prepared = {
         value: fill.value === undefined ? value : fill.value,
         initial: fill.supplied,
+        ...(refusedPath && { recursiveInputRefusal: refusedPath }),
         isEffective:
           fill.value !== undefined &&
-          !isEqualWrite(published, fill.value, field.isMisfit),
+          (refusedPath !== undefined ||
+            !isEqualWrite(published, fill.value, field.isMisfit)),
       });
     };
     seen.add(slot);
@@ -142,6 +154,9 @@ export const collectDefaultPlaces = (
       isValueCopied: true,
       get initial() {
         return prepare().initial;
+      },
+      get recursiveInputRefusal() {
+        return prepare().recursiveInputRefusal;
       },
       order: candidate.order,
       preorder: candidate.id,

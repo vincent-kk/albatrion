@@ -68,6 +68,9 @@ export const selectDefault: SelectDefault = (
       slot: place.slot,
       rule: place.rule,
       ...(place.initial !== undefined && { initial: place.initial }),
+      ...(place.recursiveInputRefusal && {
+        recursiveInputRefusal: place.recursiveInputRefusal,
+      }),
     },
   };
 };

@@ -4,6 +4,7 @@ import type { SettlementInput } from '../../../types/operation';
 import type { PreparedOperation } from '../../../types/preparedOperation';
 import type { SettlementState } from '../../../types/settlementState';
 import type { LoadProtection } from '../../../types/sourceState';
+import { boundSuppliedInput } from '../../../utils/loadProtection/boundSuppliedInput';
 import { isWithinPath } from '../../../utils/readings/isWithinPath';
 import { readLoadOrigin } from '../../../utils/readings/readLoadOrigin';
 import { readPathValue } from '../../../utils/readings/readPathValue';
@@ -15,7 +16,6 @@ import {
   copyCallerInput,
 } from '../../../utils/writes/copyCallerInput';
 import { planArrayWrites } from '../arrays/planArrayWrites';
-import { boundSuppliedInput } from '../budget/boundSuppliedInput';
 import { replaceOriginalLayout } from '../load/replaceOriginalLayout';
 import { resolveWritePath } from '../writes/resolveWritePath';
 

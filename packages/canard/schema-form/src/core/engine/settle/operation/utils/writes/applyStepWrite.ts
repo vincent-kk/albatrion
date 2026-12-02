@@ -9,6 +9,7 @@ import type { LineageCounts } from '../../../types/solve';
 import type { SourceInstall } from '../../../types/sourceInstall';
 import type { Write, WriteTarget } from '../../../types/write';
 import type { WriteStep } from '../../../types/writeStep';
+import { boundSuppliedInput } from '../../../utils/loadProtection/boundSuppliedInput';
 import { fillProtectedValue } from '../../../utils/loadProtection/fillProtectedValue';
 import { isLoadScope } from '../../../utils/loadProtection/isLoadScope';
 import { readProtectedValue } from '../../../utils/loadProtection/readProtectedValue';
@@ -21,7 +22,6 @@ import { readSlotStrategy } from '../../../utils/sources/readSlotStrategy';
 import { CYCLIC_INPUT } from '../../../utils/writes/copyCallerInput';
 import { isEqualWrite } from '../../../utils/writes/isEqualWrite';
 import { isOmittedInjectValue } from '../../../utils/writes/isOmittedInjectValue';
-import { boundSuppliedInput } from '../budget/boundSuppliedInput';
 import { collectSuppliedPaths } from '../budget/collectSuppliedPaths';
 import { ensureWriteAncestors } from './ensureWriteAncestors';
 import { mergeStepValue } from './mergeStepValue';
@@ -92,9 +92,19 @@ export function applyStepWrite(
     isWithinPath(path, scope),
   );
   const bounded =
-    write.origin.kind === 'caller' && !step.load
-      ? boundSuppliedInput(template, incoming, path)
+    write.origin.kind === 'inject' ||
+    (write.origin.kind === 'caller' && !step.load)
+      ? boundSuppliedInput(
+          template,
+          incoming,
+          path,
+          write.origin.kind === 'inject',
+        )
       : undefined;
+  const recursiveInputRefusal =
+    write.origin.kind === 'default'
+      ? write.origin.recursiveInputRefusal
+      : bounded?.refusedPath;
   const proposedInput = bounded ? bounded.value : incoming;
   let proposed = proposedInput;
   if (
@@ -141,7 +151,7 @@ export function applyStepWrite(
     recordAddressedWrite(step.addressedWrites, path, proposed, write.mode);
   if (
     !forceLoad &&
-    !bounded?.refusedPath &&
+    !recursiveInputRefusal &&
     isEqualWrite(previous, working, readWorkingMisfit(step, source))
   )
     return true;
@@ -189,7 +199,7 @@ export function applyStepWrite(
     suppliedValue,
     suppliedPaths: collectSuppliedPaths(path, suppliedValue),
     writtenPaths,
-    recursiveInputRefusal: bounded?.refusedPath,
+    recursiveInputRefusal,
     invalidatesDescendants:
       write.mode === 'replace' &&
       !sameModelValue(readPathValue(step.baseline.output, path), working),

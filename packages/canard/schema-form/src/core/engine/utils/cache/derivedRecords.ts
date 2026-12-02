@@ -11,6 +11,8 @@ export interface HostDerived {
   itemEntries?: unknown;
   defaultEffectiveSchema?: unknown;
   effectiveSchemaMemo?: unknown;
+  /** Whether a blueprint node can reach a deferred recursive child layout. */
+  hasRecursiveInputLayout?: unknown;
   /** Memo for a blueprint node's reserialized effective types. */
   solvedTypeSchemas?: unknown;
 }

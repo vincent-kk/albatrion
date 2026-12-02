@@ -1,4 +1,4 @@
-import { FormErrorCode, SchemaFormError } from '@/schema-form/errors';
+import type { SchemaFormError } from '@/schema-form/errors';
 import { joinPointer } from '@/schema-form/helpers/jsonPointer';
 
 import { commit } from '../commit';
@@ -41,6 +41,7 @@ import { MapKeys } from './utils/budget/MapKeys';
 import { chargeLineage } from './utils/budget/chargeLineage';
 import { readBudgetParticipants } from './utils/budget/readBudgetParticipants';
 import { readCausalLineage } from './utils/budget/readCausalLineage';
+import { readRecursiveShapeError } from './utils/budget/readRecursiveShapeError';
 import { recordEvaluations } from './utils/budget/recordEvaluations';
 import type { FailedEvaluation } from './utils/budget/recordEvaluations';
 import { runGuardedCallback } from './utils/budget/runGuardedCallback';
@@ -205,10 +206,8 @@ export function operation(
       ? readInputEmission(caller, prepared.writes[0].target)
       : undefined;
   const automaticWrites = new Map<string, AutomaticWriteKind>();
-  const recursiveInputRefusal =
-    prepared.recursiveInputRefusal ??
-    writes.find((write) => write.recursiveInputRefusal)?.recursiveInputRefusal;
-  let recursivePath: string | undefined;
+  let recursiveError: SchemaFormError | undefined;
+  let isCallerDepthRefused = false;
 
   if (
     writes.length === 0 &&
@@ -301,6 +300,12 @@ export function operation(
       diagnostic = result.diagnostic;
       break;
     }
+    recursiveError = readRecursiveShapeError(
+      writes,
+      previous.fields,
+      first ? undefined : prepared.recursiveInputRefusal,
+    );
+    isCallerDepthRefused = !first && recursiveError !== undefined;
     const checkpointPaths = first ? reactionPaths : writtenPaths;
     establishSolve(
       state,
@@ -334,9 +339,7 @@ export function operation(
       memory = new StoreOverlay(memory);
       completed = new Set(completed);
     }
-    if (recursiveInputRefusal)
-      recursivePath = joinPointer(recursiveInputRefusal.map(String));
-    if (recursivePath !== undefined) break;
+    if (recursiveError) break;
     if (automaticOff) {
       for (;;) {
         const pending = selectDefault(current, baseline, marks, workingLoad);
@@ -472,7 +475,7 @@ export function operation(
   }
 
   const checkpoint =
-    budget || recursivePath !== undefined
+    budget || isCallerDepthRefused
       ? first
         ? 'firstSolved'
         : 'callerOnly'
@@ -587,14 +590,10 @@ export function operation(
         diagnostic ?? current ?? baseline,
       ),
     });
-  if (recursivePath !== undefined)
+  if (recursiveError)
     reports.push({
       kind: 'recursiveShape',
-      error: new SchemaFormError(
-        FormErrorCode.RecursiveShapeDiverged,
-        `Recursive shape diverged at ${recursivePath}`,
-        { path: recursivePath },
-      ),
+      error: recursiveError,
     });
   if (checkpoint === 'final') {
     for (const path of reactionPaths) writtenPaths.add(path);
