@@ -23,57 +23,59 @@ interface FieldSourceBinding {
   readonly lastStrategy?: NodeStrategy;
   /** The departure retains this slot for inactive publication by its own setting or as an already inactive array item. */
   readonly isRetainedOnDeparture?: true;
+  /** Upper bound for installed child bindings, including dormant positions. */
+  readonly itemBindingCount?: number;
+  /** Positions admitted for retained children after departure, separate from the owned extent. */
+  readonly retainedItemCount?: number;
 }
 
-/** Data held by a branch independently of the currently selected kind. */
-interface SplitFieldContent {
-  /** Split branches keep only own scalar data in `value`. */
-  readonly storage: 'split';
-  /** A scalar or absence. Container payloads are in the envelopes and child slots. */
-  readonly value: string | number | boolean | null | undefined | OpaqueValue;
-  /** Which envelope the last raw write installed; selection does not update this tag. */
-  readonly rawContainer?: 'object' | 'array';
-  /** Own object presence and opaque keys; an empty record represents a present object. */
-  readonly object?: Readonly<Record<string, ModelValue>>;
-  /** Installed length and ordered untemplated entries of an array source. */
-  readonly array?: {
-    /** Installed extent restored for retained children after the array's own source was cleared. */
-    readonly isExtentOnly?: true;
-    /** Number of installed positions, including untemplated extras. */
-    readonly length: number;
-    /** Untemplated entries in ascending index order within the installed extent. */
-    readonly rawExtras: readonly {
-      /** Physical array position outside the templated positions. */
-      readonly index: number;
-      /** Raw entry, with undefined preserving an absent position. */
+/** One raw array's own extent and entries without child templates. */
+interface ArraySource {
+  /** Number of positions, including untemplated extras. */
+  readonly length: number;
+  /** Untemplated positions in ascending order within the installed extent. */
+  readonly rawExtras: readonly {
+    readonly index: number;
+    readonly value: ModelValue;
+  }[];
+}
+
+/** Scalar or absence in a split binding. Opaque values carry no split children. */
+type SplitScalar = string | number | boolean | null | undefined | OpaqueValue;
+
+/** The address holds one source. Child bindings have their own slots. */
+export type FieldSourceContent =
+  | ({ readonly storage: 'split' } & (
+      | {
+          readonly rawContainer: 'object';
+          readonly object: Readonly<Record<string, ModelValue>>;
+          readonly array?: never;
+          readonly value: undefined;
+        }
+      | {
+          readonly rawContainer: 'array';
+          readonly object?: never;
+          readonly array: ArraySource;
+          readonly value: undefined;
+        }
+      | {
+          readonly rawContainer?: never;
+          readonly object?: never;
+          readonly array?: never;
+          readonly value: SplitScalar;
+        }
+    ))
+  | {
+      /** Terminal or unsplit input owns its entire value. */
+      readonly storage?: 'whole';
+      readonly rawContainer?: never;
+      readonly object?: never;
+      readonly array?: never;
       readonly value: ModelValue;
-    }[];
-  };
-}
+    };
 
-/**
- * One store slot with a single home for each stored value. A whole value has no
- * envelopes or separately installed children carrying its entries. A split slot
- * holds declared entries only at their child slots, opaque keys in `object`,
- * untemplated positions in `array.rawExtras` and a scalar only in `value`.
- * The source belongs to the lifetime identified by its selected node type.
- */
-export type FieldSource = FieldSourceBinding &
-  (
-    | SplitFieldContent
-    | {
-        /** Terminal or still unsplit input with no separately installed contents. */
-        readonly storage?: 'whole';
-        /** The whole input payload, including a scalar or absence. */
-        readonly value: ModelValue;
-        /** Whole values have no separately stored object envelope. */
-        readonly object?: never;
-        /** Whole values have no separately stored array envelope. */
-        readonly array?: never;
-        /** Whole values carry their own raw kind. */
-        readonly rawContainer?: never;
-      }
-  );
+/** Binding metadata paired with a single stored source. */
+export type FieldSource = FieldSourceBinding & FieldSourceContent;
 
 /** Selected kinds for the field at a typed data address, absent at opaque places. */
 export type ReadLoadTypes = (

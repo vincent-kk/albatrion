@@ -20,11 +20,6 @@ export interface SourceInstall {
   readonly baseline: SolvedBaseline;
   /** Replacement can clear omitted live named children. */
   readonly mode: 'replace' | 'merge' | 'fill';
-  /** Install only the ancestor's own container portion. The addressed child is installed separately. */
-  readonly ancestor?: {
-    /** Installed extent and extras for an array ancestor. */
-    readonly array?: NonNullable<FieldSource['array']>;
-  };
   /** True when a load explicitly starts a new source scope. */
   readonly resetsScope?: boolean;
   /** Commit edits descendant policy separately for each departing field. */

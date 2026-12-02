@@ -9,7 +9,7 @@ import { isModelValue } from '../../../utils/readings/isModelValue';
 import { readInstalledSource } from '../../../utils/sources/readInstalledSource';
 import { readPositionBinding } from '../../../utils/sources/readPositionBinding';
 import { readStorageEntries } from '../../../utils/sources/readStorageEntries';
-import { splitSource } from '../../../utils/sources/splitSource';
+import { withOwnSource } from '../../../utils/sources/withOwnSource';
 import { callerWrite } from '../../../utils/writes/callerWrite';
 import { remapArrayOrigins } from '../load/remapArrayOrigins';
 import type { ResolvedWritePath } from '../writes/resolveWritePath';
@@ -43,7 +43,10 @@ export function applyListEdit(
 > {
   const { layouts, source } = binding;
   const { path } = source;
-  const length = source.array?.length ?? 0;
+  const length = Math.max(
+    source.array?.length ?? 0,
+    source.retainedItemCount ?? 0,
+  );
   const positions = Array.from({ length }, (_, index) => index);
   const writes: PreparedOperation['writes'][number][] = [];
   const noChange = { writes };
@@ -112,12 +115,19 @@ export function applyListEdit(
     else rawExtras.push({ index, value });
   }
   moveArraySources(sources, source, mapping);
-  const writesArray = operation.kind !== 'remove' && operation.kind !== 'pop';
-  sources.set(source.slot, {
-    ...splitSource(source),
-    ...(writesArray && { value: undefined, rawContainer: 'array' }),
-    array: { length: positions.length, rawExtras },
-  });
+  sources.set(
+    source.slot,
+    withOwnSource(
+      source,
+      {
+        storage: 'split',
+        rawContainer: 'array',
+        value: undefined,
+        array: { length: positions.length, rawExtras },
+      },
+      positions.length,
+    ),
+  );
   return {
     writes,
     arrayResult,

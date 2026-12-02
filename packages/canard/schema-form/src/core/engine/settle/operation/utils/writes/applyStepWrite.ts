@@ -5,8 +5,8 @@ import { joinPointer } from '@/schema-form/helpers/jsonPointer';
 
 import type { FieldPath } from '../../../types/address';
 import type { ModelValue } from '../../../types/modelData';
-import type { SourceInstall } from '../../../types/sourceInstall';
 import type { LineageCounts } from '../../../types/solve';
+import type { SourceInstall } from '../../../types/sourceInstall';
 import type { Write, WriteTarget } from '../../../types/write';
 import type { WriteStep } from '../../../types/writeStep';
 import { fillProtectedValue } from '../../../utils/loadProtection/fillProtectedValue';
@@ -162,7 +162,7 @@ export function applyStepWrite(
         ),
       ),
   };
-  ensureWriteAncestors(install, chain, readWorking);
+  ensureWriteAncestors(install, chain);
   installRawSource(
     install,
     template,

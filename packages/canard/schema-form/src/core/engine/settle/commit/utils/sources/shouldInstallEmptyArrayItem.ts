@@ -15,14 +15,17 @@ export function shouldInstallEmptyArrayItem(
 ): boolean {
   if (
     source.value !== undefined ||
+    source.rawContainer !== undefined ||
     source.instance === undefined ||
     source.parentSlot === undefined
   )
     return false;
   const index = source.path.at(-1);
+  if (typeof index !== 'number') return false;
+  const parent = sources.get(source.parentSlot);
   if (
-    typeof index !== 'number' ||
-    index >= (sources.get(source.parentSlot)?.array?.length ?? 0)
+    index >=
+    Math.max(parent?.array?.length ?? 0, parent?.retainedItemCount ?? 0)
   )
     return false;
   const reading = fields.get(source.instance);

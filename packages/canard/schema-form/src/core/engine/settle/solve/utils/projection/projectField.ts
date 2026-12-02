@@ -165,13 +165,20 @@ export const projectField = (
   const accepted = interpretValue(raw, types);
   const object = isPlainObject<ModelObject>(accepted) ? accepted : undefined;
   const array = isArray(accepted) ? accepted : undefined;
+  const retainedCount =
+    !isSuppliedByFormula &&
+    (array !== undefined ||
+      (raw === undefined && source.rawContainer === undefined))
+      ? (source.retainedItemCount ?? 0)
+      : 0;
   const installedLength =
     source.array?.length ?? (isArray(source.value) ? source.value.length : 0);
   const boundLength = Math.max(
     installedLength,
+    retainedCount,
     state.arrayPositions.get(source.slot) ?? 0,
   );
-  const requestedLength = array?.length ?? 0;
+  const requestedLength = Math.max(array?.length ?? 0, retainedCount);
   const hasBranch = isLive
     ? strategy === 'branch' || isClosing
     : readSlotStrategy(source, undefined, templates) !== 'terminal';
@@ -339,7 +346,7 @@ export const projectField = (
         composesClosure,
       )
     : isArrayBranch
-      ? assembleArray(array, children, composesClosure)
+      ? assembleArray(array, children, composesClosure, retainedCount)
       : accepted;
   const terminalSource =
     isOpaque && (isClosing || terminalInput || hasSplitSource)

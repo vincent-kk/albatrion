@@ -20,8 +20,7 @@ export function readInactiveSourceValue(
   template: BlueprintNode,
   source: FieldSource,
 ): unknown {
-  if (template.kind === 'virtual' || source.array?.isExtentOnly)
-    return undefined;
+  if (template.kind === 'virtual') return undefined;
   if (source.rawContainer === 'array')
     return readInstalledSource(
       state.sources,

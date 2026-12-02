@@ -55,8 +55,10 @@ export function publishRecordField<Self extends FieldNodeRecord<Self>>(
   const source =
     field.slot === undefined ? undefined : state.sources.get(field.slot);
   const value = readHeldSource(source, state, field.strategy === 'terminal');
-  const arrayEntries = source?.array?.rawExtras;
-  const objectEntries = source?.object;
+  const arrayEntries =
+    source?.rawContainer === 'array' ? source.array.rawExtras : undefined;
+  const objectEntries =
+    source?.rawContainer === 'object' ? source.object : undefined;
   const publishesArray = field.canEditArray === true;
   const extras = publishesArray
     ? arrayEntries?.length
@@ -76,8 +78,11 @@ export function publishRecordField<Self extends FieldNodeRecord<Self>>(
   }
   node.__itemCount__ =
     field.hasChildLayout && publishesArray
-      ? (source?.array?.length ??
-        (isArray(field.value) ? field.value.length : 0))
+      ? Math.max(
+          source?.array?.length ??
+            (isArray(field.value) ? field.value.length : 0),
+          source?.retainedItemCount ?? 0,
+        )
       : 0;
   const { visible, readOnly, disabled } = field.flags;
   node.isVisible = captureFieldNodeChange(node, 'isVisible', visible);

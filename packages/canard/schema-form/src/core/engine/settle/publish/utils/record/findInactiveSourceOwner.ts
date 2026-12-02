@@ -35,7 +35,12 @@ export function findInactiveSourceOwner<Self>(
     const parent = sources.get(slot);
     if (!parent) break;
     owner ??= host;
-    if (parent.array?.isExtentOnly) {
+    const position = child.path.at(-1);
+    if (
+      parent.retainedItemCount !== undefined &&
+      typeof position === 'number' &&
+      position >= (parent.array?.length ?? 0)
+    ) {
       isRetained ||= child.isRetainedOnDeparture === true;
       if (host === undefined) {
         isWithinInactiveExtent = true;
@@ -45,7 +50,8 @@ export function findInactiveSourceOwner<Self>(
     } else if (
       owner === undefined &&
       parent.rawContainer === 'array' &&
-      parent.array !== undefined &&
+      typeof position === 'number' &&
+      position < parent.array.length &&
       !occupied.has(joinPointer(parent.path.map(String)))
     ) {
       isPacked = true;
@@ -58,11 +64,7 @@ export function findInactiveSourceOwner<Self>(
   if (isPacked && (!isPackedWithinInactiveExtent || isPackedRetained))
     return undefined;
   if (isWithinInactiveExtent) return isRetained ? owner : undefined;
-  if (
-    isWithinLiveExtent &&
-    !isRetained &&
-    source.rawContainer !== 'array'
-  )
+  if (isWithinLiveExtent && !isRetained && source.rawContainer !== 'array')
     return undefined;
   return owner;
 }

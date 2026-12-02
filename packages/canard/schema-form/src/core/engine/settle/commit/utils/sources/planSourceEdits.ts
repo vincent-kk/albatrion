@@ -8,6 +8,7 @@ import { readPathValue } from '../../../utils/readings/readPathValue';
 import { StoreOverlay } from '../../../utils/sources/StoreOverlay';
 import { installRawSource } from '../../../utils/sources/installRawSource';
 import { readStorageTemplates } from '../../../utils/sources/readStorageTemplates';
+import { withOwnSource } from '../../../utils/sources/withOwnSource';
 import { readDeparture } from '../controls/readDeparture';
 import { retainDepartureContainers } from './retainDepartureContainers';
 import { shouldInstallEmptyArrayItem } from './shouldInstallEmptyArrayItem';
@@ -52,7 +53,12 @@ export function planSourceEdits(
       shouldInstallEmptyArrayItem(source, input.sources, input.solved.fields)
     ) {
       edits.set(slot, {
-        source: { ...source, value: null },
+        source: withOwnSource(
+          source,
+          { storage: source.storage, value: null },
+          undefined,
+          source.retainedItemCount,
+        ),
         reason: 'emptyItem',
       });
     }
@@ -130,7 +136,9 @@ export function planSourceEdits(
     if (!source) return;
     const endsArraySlots =
       written.has(slot) &&
-      (restored.get(slot)?.array !== undefined || source.array !== undefined);
+      (restored.get(slot)?.array !== undefined ||
+        source.array !== undefined ||
+        source.retainedItemCount !== undefined);
     edits.set(slot, {
       source,
       reason: 'departure',

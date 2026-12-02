@@ -6,14 +6,16 @@ import type { ProjectedField } from '../../types/projectedField';
  * @param input - Raw array reconstructed from its stored positions, or a proposed array
  * @param children - Child readings of the selected field, one per address
  * @param composesClosure - Use accepted local values and dense placeholders for transfer
+ * @param retainedCount - Child positions admitted independently of the own array source
  * @returns Owned array with solved placeholders before the host's output options
  */
 export function assembleArray(
   input: readonly ModelValue[] | undefined,
   children: readonly ProjectedField[],
   composesClosure = false,
+  retainedCount = 0,
 ): readonly ModelValue[] {
-  let count = input?.length ?? 0;
+  let count = Math.max(input?.length ?? 0, retainedCount);
   const positions = new Map<number, ProjectedField>();
   for (const child of children) {
     const index = child.source.path.at(-1);

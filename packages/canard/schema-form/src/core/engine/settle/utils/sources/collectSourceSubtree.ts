@@ -34,7 +34,7 @@ export function collectSourceSubtree(
         slot: sourceSlot([...source.path, name], child.id, source.slot),
       });
     const length = Math.max(
-      source.array?.length ?? 0,
+      source.itemBindingCount ?? source.array?.length ?? 0,
       node.prefixItems?.length ?? 0,
     );
     for (let index = 0; index < length; index++)

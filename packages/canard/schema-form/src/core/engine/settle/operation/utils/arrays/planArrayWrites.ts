@@ -14,7 +14,7 @@ import { isModelValue } from '../../../utils/readings/isModelValue';
 import { readPathValue } from '../../../utils/readings/readPathValue';
 import { readSlotStrategy } from '../../../utils/sources/readSlotStrategy';
 import { readStorageEntries } from '../../../utils/sources/readStorageEntries';
-import { splitSource } from '../../../utils/sources/splitSource';
+import { withOwnSource } from '../../../utils/sources/withOwnSource';
 import { callerWrite } from '../../../utils/writes/callerWrite';
 import { copyCallerInput } from '../../../utils/writes/copyCallerInput';
 import { resolveWritePath } from '../writes/resolveWritePath';
@@ -99,7 +99,10 @@ export function planArrayWrites(
   if (strategy === 'terminal' && field && !field.canEditArray)
     return { writes: [] };
   const own = isArray(source.value) ? source.value : previous;
-  const length = source.array?.length ?? (isArray(own) ? own.length : 0);
+  const length = Math.max(
+    source.array?.length ?? (isArray(own) ? own.length : 0),
+    source.retainedItemCount ?? 0,
+  );
   const operation = copyArrayPayload(request, state, source.path, length);
   if (operation.kind !== 'update' && strategy === 'branch')
     return applyListEdit(
@@ -129,19 +132,22 @@ export function planArrayWrites(
           updatedPosition,
         };
       const { array } = source;
-      if (!array || stableEquals(read(path), operation.value))
+      if (stableEquals(read(path), operation.value))
         return { writes: [], updatedPosition };
-      const rawExtras = array.rawExtras.filter(
+      const rawExtras = (array?.rawExtras ?? []).filter(
         ({ index }) => index !== operation.index,
       );
       rawExtras.push({ index: operation.index, value: operation.value });
       rawExtras.sort((left, right) => left.index - right.index);
-      sources.set(source.slot, {
-        ...splitSource(source),
-        rawContainer: 'array',
-        value: undefined,
-        array: { ...array, rawExtras },
-      });
+      sources.set(
+        source.slot,
+        withOwnSource(source, {
+          storage: 'split',
+          rawContainer: 'array',
+          value: undefined,
+          array: { length, rawExtras },
+        }),
+      );
       return {
         writes: [],
         hasCallerSourceEdits: true,

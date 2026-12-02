@@ -9,6 +9,7 @@ import { isWithinPath } from '../../../utils/readings/isWithinPath';
 import { readLoadOrigin } from '../../../utils/readings/readLoadOrigin';
 import { readPathValue } from '../../../utils/readings/readPathValue';
 import { StoreOverlay } from '../../../utils/sources/StoreOverlay';
+import { withOwnSource } from '../../../utils/sources/withOwnSource';
 import { callerWrite } from '../../../utils/writes/callerWrite';
 import { copyCallerInput } from '../../../utils/writes/copyCallerInput';
 import { planArrayWrites } from '../arrays/planArrayWrites';
@@ -127,13 +128,16 @@ export function prepareOperation(
       sources.set(source.slot, undefined);
       continue;
     }
-    sources.set(source.slot, {
-      ...source,
-      value: undefined,
-      rawContainer: undefined,
-      object: undefined,
-      array: undefined,
-    });
+    sources.set(
+      source.slot,
+      withOwnSource(
+        source,
+        source.storage === 'split'
+          ? { storage: 'split', value: undefined }
+          : { value: undefined },
+        0,
+      ),
+    );
   }
   const load: LoadProtection = {
     scopes,

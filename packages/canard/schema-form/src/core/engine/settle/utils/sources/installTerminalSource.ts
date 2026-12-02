@@ -4,6 +4,7 @@ import type { ModelValue } from '../../types/modelData';
 import type { SourceEditor } from '../../types/sourceInstall';
 import type { FieldSource } from '../../types/sourceState';
 import { collectSourceSubtree } from './collectSourceSubtree';
+import { withOwnSource } from './withOwnSource';
 
 /**
  * Store the terminal payload whole and retire the split bindings it covers.
@@ -31,22 +32,17 @@ export function installTerminalSource(
     ))
       if (descendant.slot !== source.slot)
         sources.set(descendant.slot, undefined);
-  const {
-    object: _object,
-    array: _array,
-    rawContainer: _container,
-    lastStrategy,
-    ...binding
-  } = source;
+  const { lastStrategy, ...binding } = source;
   const memory = commitsStrategy
     ? hasBranchLayout(source.nodeType, template.hasUnionLayoutChildren)
       ? 'terminal'
       : undefined
     : lastStrategy;
-  sources.set(source.slot, {
-    ...binding,
-    ...(memory && { lastStrategy: memory }),
-    storage: 'whole',
-    value,
-  });
+  sources.set(
+    source.slot,
+    withOwnSource(
+      { ...binding, ...(memory && { lastStrategy: memory }) },
+      { storage: 'whole', value },
+    ),
+  );
 }

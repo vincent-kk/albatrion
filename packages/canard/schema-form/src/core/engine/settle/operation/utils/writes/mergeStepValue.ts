@@ -45,7 +45,8 @@ export function mergeStepValue(
     string,
     NonNullable<SourceMerge['object']>['children'][number]
   >();
-  const retained = branches.length ? source.object : source.value;
+  const retained =
+    source.rawContainer === 'object' ? source.object : source.value;
   const raw = isPlainObject<Readonly<Record<string, ModelValue>>>(retained)
     ? retained
     : {};

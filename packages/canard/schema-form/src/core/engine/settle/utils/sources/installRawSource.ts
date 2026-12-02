@@ -1,4 +1,3 @@
-import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
 import { isArray, isPlainObject } from '@winglet/common-utils/filter';
 import { hasOwnProperty } from '@winglet/common-utils/lib';
 
@@ -12,13 +11,12 @@ import { discardItemSubtrees } from './discardItemSubtrees';
 import { findTemplate } from './findTemplate';
 import { groupNamedStorageEntries } from './groupNamedStorageEntries';
 import { installTerminalSource } from './installTerminalSource';
-import { readContainerKind } from './readContainerKind';
 import { readInstallLayouts } from './readInstallLayouts';
 import { readSlotStrategy } from './readSlotStrategy';
 import { readSourceAt } from './readSourceAt';
 import { readSplitContainerLayout } from './readSplitContainerLayout';
 import { readStorageEntries } from './readStorageEntries';
-import { splitSource } from './splitSource';
+import { withOwnSource } from './withOwnSource';
 
 /**
  * Install one already authorized raw payload at a known binding.
@@ -42,17 +40,14 @@ export function installRawSource(
 ): void {
   if (selected.kind === 'virtual') return;
   const value = merge ? merge.value : input;
-  const { sources, baseline, mode, ancestor } = context;
+  const { sources, baseline, mode } = context;
   const previous =
     target.instance === undefined
       ? undefined
       : baseline.fields.get(target.instance);
-  const strategy = ancestor
-    ? 'branch'
-    : (merge?.strategy ?? readSlotStrategy(target, baseline, layouts));
-  const layout = ancestor
-    ? undefined
-    : readSplitContainerLayout(selected, target.path, host, layouts);
+  const strategy =
+    merge?.strategy ?? readSlotStrategy(target, baseline, layouts);
+  const layout = readSplitContainerLayout(selected, target.path, host, layouts);
   const isObject = isPlainObject<Readonly<Record<string, ModelValue>>>(value);
   const isArrayValue = isModelArray(value);
   const template = isObject
@@ -60,38 +55,28 @@ export function installRawSource(
     : isArrayValue
       ? (layout?.array ?? selected)
       : selected;
-  const branches = ancestor
-    ? EMPTY_ARRAY
-    : (merge?.object?.branches ?? readInstallLayouts(layouts, selected, strategy));
+  const branches =
+    merge?.object?.branches ?? readInstallLayouts(layouts, selected, strategy);
   if (strategy === 'terminal') {
     context.recordSourceWrite?.(target.path);
     installTerminalSource(sources, selected, target, value, layouts);
     return;
   }
   const source =
-    ancestor || target.template === template.id
+    target.template === template.id
       ? target
       : { ...target, template: template.id };
   context.recordSourceWrite?.(source.path);
-  if (!ancestor && branches.length === 0) {
-    const {
-      object: _object,
-      array: _array,
-      rawContainer: _container,
-      ...binding
-    } = source;
-    sources.set(source.slot, {
-      ...binding,
-      storage: 'whole',
-      value: merge?.object?.stored ?? value,
-    });
+  if (branches.length === 0) {
+    sources.set(
+      source.slot,
+      withOwnSource(source, {
+        storage: 'whole',
+        value: merge?.object?.stored ?? value,
+      }),
+    );
     return;
   }
-  const split = splitSource(source);
-  // Fill and departure preserve source by their own rules. Departure uses the previous reading.
-  const replacesOwnSource =
-    mode !== 'fill' && !context.isDeparture && !merge?.object;
-  const retained = replacesOwnSource ? undefined : split;
   const clearOmissions = mode === 'replace';
   const terminalObject =
     previous &&
@@ -100,12 +85,9 @@ export function installRawSource(
       ? previous.value
       : undefined;
   if (isObject) {
-    const clearsArray =
-      mode !== 'fill' &&
-      ((clearOmissions && !context.isDeparture) || isArray(previous?.value));
     if (!merge?.object)
       for (const branch of branches) branch.materializeChildren?.();
-    const inputKeys = ancestor || merge?.object
+    const inputKeys = merge?.object
       ? undefined
       : readObjectInputKeys(value, branches);
     const extras =
@@ -118,18 +100,27 @@ export function installRawSource(
         }),
       );
     const object =
-      (ancestor ? value : merge?.object?.stored) ??
-      (clearOmissions ? extras : { ...retained?.object, ...extras });
-    sources.set(source.slot, {
-      ...split,
-      rawContainer: 'object',
-      value: undefined,
-      object,
-      array: layout && !clearsArray ? retained?.array : undefined,
-    });
-    if (ancestor || context.isDeparture) return;
-    if (!layout || clearsArray)
-      discardItemSubtrees(context, branches, split, 0);
+      merge?.object?.stored ??
+      (mode === 'fill' && previous?.isMisfit !== true
+        ? { ...source.object, ...extras }
+        : (extras ?? {}));
+    sources.set(
+      source.slot,
+      withOwnSource(source, {
+        storage: 'split',
+        rawContainer: 'object',
+        value: undefined,
+        object,
+      }),
+    );
+    if (context.isDeparture) return;
+    if (
+      clearOmissions ||
+      (mode === 'merge' &&
+        previous?.isArrayBranch &&
+        source.rawContainer === 'array')
+    )
+      discardItemSubtrees(context, branches, source, 0, layout !== undefined);
     if (merge?.object) {
       for (const child of merge.object.children)
         installRawSource(
@@ -183,16 +174,20 @@ export function installRawSource(
     const whole: SourceInstall =
       mode === 'merge' ? { ...context, mode: 'replace' } : context;
     const rawExtras: { value: ModelValue; index: number }[] = [];
-    const clearsObject = isPlainObject(previous?.value) && mode !== 'fill';
-    sources.set(source.slot, {
-      ...split,
-      value: undefined,
-      rawContainer: 'array',
-      object: layout && !clearsObject ? retained?.object : undefined,
-      array: ancestor?.array ?? { length: value.length, rawExtras },
-    });
-    if (ancestor) return;
-    if (clearsObject && !context.isDeparture)
+    sources.set(
+      source.slot,
+      withOwnSource(
+        source,
+        {
+          storage: 'split',
+          rawContainer: 'array',
+          value: undefined,
+          array: { length: value.length, rawExtras },
+        },
+        context.isDeparture ? undefined : value.length,
+      ),
+    );
+    if (mode !== 'fill' && !context.isDeparture)
       for (const [name, entries] of groupNamedStorageEntries(branches)) {
         const path = [...source.path, name];
         const node = findTemplate(
@@ -225,7 +220,7 @@ export function installRawSource(
     );
     const installedLength = Math.max(fixed, value.length);
     if (!context.isDeparture)
-      discardItemSubtrees(context, branches, split, value.length);
+      discardItemSubtrees(context, branches, source, value.length);
     for (let index = 0; index < installedLength; index++) {
       const path = [...source.path, index];
       const entries = readStorageEntries(branches, index);
@@ -273,21 +268,9 @@ export function installRawSource(
     }
     return;
   }
-  const kind = readContainerKind(template, source, baseline, undefined);
-  const clearsArray = mode !== 'fill' && !context.isDeparture;
-  sources.set(source.slot, {
-    ...split,
-    value,
-    rawContainer: undefined,
-    object: kind === 'object' ? undefined : retained?.object,
-    array:
-      clearsArray || kind === 'array' || !retained?.array
-        ? undefined
-        : { ...retained.array, rawExtras: [] },
-  });
-  if (context.isDeparture) return;
-  if (clearsArray) discardItemSubtrees(context, branches, split, 0);
-  if (kind !== 'object' || mode === 'fill') return;
+  sources.set(source.slot, withOwnSource(source, { storage: 'split', value }));
+  if (context.isDeparture || mode === 'fill') return;
+  discardItemSubtrees(context, branches, source, 0, layout !== undefined);
   for (const [name, entries] of groupNamedStorageEntries(branches)) {
     const { node } = entries[0];
     const child = readSourceAt(sources, node, [...source.path, name], source);

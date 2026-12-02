@@ -1,6 +1,7 @@
 import type { SolvedBaseline } from '../../../types/solvedState';
 import type { FieldSource } from '../../../types/sourceState';
 import type { StoreOverlay } from '../../../utils/sources/StoreOverlay';
+import { withOwnSource } from '../../../utils/sources/withOwnSource';
 
 /**
  * Restore the minimum space for children of a departing container whose source survived,
@@ -23,35 +24,46 @@ export function retainDepartureContainers(
     if (parentSlot !== undefined && written.has(parentSlot))
       children.push({ slot, owner: parentSlot, path });
   children.sort((left, right) => right.path.length - left.path.length);
+  const retained = new Set<string>();
   for (const { slot, owner: ownerSlot, path } of children) {
     const key = path.at(-1);
     const child = view.get(slot);
     const owner = view.get(ownerSlot);
     if (
       !child ||
-      (child.value === undefined && !child.rawContainer) ||
+      (child.value === undefined &&
+        !child.rawContainer &&
+        child.retainedItemCount === undefined &&
+        !retained.has(child.slot)) ||
       owner?.storage !== 'split' ||
       owner.value !== undefined
     )
       continue;
+    retained.add(ownerSlot);
     if (
       (child.instance === undefined || !baseline.fields.has(child.instance)) &&
       !child.isRetainedOnDeparture
     )
       view.set(slot, { ...child, isRetainedOnDeparture: true });
-    if (typeof key === 'number' && owner.rawContainer !== 'object') {
-      if ((owner.array?.length ?? 0) > key) continue;
-      view.set(owner.slot, {
-        ...owner,
-        rawContainer: 'array',
-        array: {
-          ...owner.array,
-          ...(!owner.array && { isExtentOnly: true }),
-          length: key + 1,
-          rawExtras: owner.array?.rawExtras ?? [],
-        },
-      });
-    } else if (typeof key === 'string' && owner.rawContainer === undefined)
-      view.set(owner.slot, { ...owner, rawContainer: 'object', object: {} });
+    if (
+      typeof key !== 'number' ||
+      owner.rawContainer === 'object' ||
+      (owner.rawContainer !== 'array' &&
+        owner.retainedItemCount === undefined &&
+        (owner.instance === undefined ||
+          !baseline.fields.get(owner.instance)?.isArrayBranch)) ||
+      Math.max(owner.array?.length ?? 0, owner.retainedItemCount ?? 0) > key
+    )
+      continue;
+    const contents =
+      owner.rawContainer === 'array'
+        ? {
+            storage: owner.storage,
+            rawContainer: owner.rawContainer,
+            array: owner.array,
+            value: undefined,
+          }
+        : { storage: owner.storage, value: undefined };
+    view.set(owner.slot, withOwnSource(owner, contents, undefined, key + 1));
   }
 }
