@@ -1,17 +1,23 @@
 import type { FieldNodeDelivery } from '../types/record';
 import type { FieldNodeInputLifetime } from '../types/runtime';
 
+/** A request stamped when its originating emitter and revision are known. */
+interface OwnInputRefresh {
+  readonly lifetime: FieldNodeInputLifetime;
+  readonly revision: number;
+}
+
 /** Deliver a sole input origin privately while leaving public event snapshots unchanged. */
-const ownRefreshes = new WeakMap<FieldNodeDelivery, FieldNodeInputLifetime>();
+const ownRefreshes = new WeakMap<FieldNodeDelivery, OwnInputRefresh>();
 
 /**
  * Read the origin of a delivered Refresh, including explicit commands.
  * @param event - Original delivery containing RequestRefresh.
- * @returns The sole originating input lifetime, or null for any other cause.
+ * @returns The sole input lifetime and its request revision, or null for any other cause.
  */
 export function readFieldNodeRefreshCause(
   event: FieldNodeDelivery,
-): FieldNodeInputLifetime | null {
+): OwnInputRefresh | null {
   return ownRefreshes.get(event) ?? null;
 }
 
@@ -20,13 +26,18 @@ export function readFieldNodeRefreshCause(
  * @param event - Pending delivery including the newly marked RequestRefresh.
  * @param cause - Sole input lifetime, or null for an external or mixed request.
  * @param hasPreviousRequest - Whether this event already included a Refresh.
+ * @param revision - Committed ledger revision for this request.
  */
 export function recordFieldNodeRefreshCause(
   event: FieldNodeDelivery,
   cause: FieldNodeInputLifetime | null,
   hasPreviousRequest: boolean,
+  revision: number,
 ): void {
-  if (cause && (!hasPreviousRequest || ownRefreshes.get(event) === cause))
-    ownRefreshes.set(event, cause);
+  if (
+    cause &&
+    (!hasPreviousRequest || ownRefreshes.get(event)?.lifetime === cause)
+  )
+    ownRefreshes.set(event, { lifetime: cause, revision });
   else ownRefreshes.delete(event);
 }

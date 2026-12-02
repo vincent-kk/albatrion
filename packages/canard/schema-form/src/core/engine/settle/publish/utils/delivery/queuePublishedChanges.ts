@@ -195,6 +195,7 @@ export const queuePublishedChanges = <Self extends FieldNodeRecord<Self>>(
             event,
             isOther ? null : (screen?.cause ?? null),
             hasPreviousRequest,
+            (node.__revisionLedger__[refresh] ?? 0) + 1,
           );
         }
       }

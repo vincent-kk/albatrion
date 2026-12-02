@@ -56,7 +56,7 @@ it.each(['own', 'mixed', 'other-reaction', 'command'] as const)(
     const causes = vi.fn();
     const unsubscribe = node.subscribe((event) => {
       if (event.type & FieldNodeEventType.RequestRefresh)
-        causes(readFieldNodeRefreshCause(event));
+        causes(readFieldNodeRefreshCause(event)?.lifetime ?? null);
     });
     const lifetime = { active: true };
     act(() =>

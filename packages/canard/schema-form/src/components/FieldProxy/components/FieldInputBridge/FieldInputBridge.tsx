@@ -117,6 +117,7 @@ export const FieldInputBridge = memo(
       handleCompositionEnd,
       update,
       releaseComposition,
+      isOwnRefreshHeld,
     ] = useFieldInputControl(
       node,
       mountedChildren,
@@ -155,13 +156,14 @@ export const FieldInputBridge = memo(
       };
     }, [blurLifetime]);
     const accepts = useCallback(
-      () =>
+      (acceptsOwnRefresh = false) =>
         selection.active &&
         strategy === node.strategy &&
         isLive() &&
         (mountedChildren.current > 0 ||
           generation ===
-            readFieldInputGeneration(node, controlled, childValueRevision)),
+            readFieldInputGeneration(node, controlled, childValueRevision) ||
+          (acceptsOwnRefresh && isOwnRefreshHeld(selection))),
       [
         node,
         generation,
@@ -171,6 +173,7 @@ export const FieldInputBridge = memo(
         controlled,
         childValueRevision,
         mountedChildren,
+        isOwnRefreshHeld,
       ],
     );
     const handleChange = useCallback<SetStateFnWithOptions<any>>(
@@ -178,7 +181,7 @@ export const FieldInputBridge = memo(
         if (!node.isActive && isFieldNodeDetached(node))
           return writeFieldNodeInput(node, value, option, selection);
         if (
-          !accepts() ||
+          !accepts(true) ||
           committedLockRef.current ||
           node.isReadOnly ||
           node.isDisabled

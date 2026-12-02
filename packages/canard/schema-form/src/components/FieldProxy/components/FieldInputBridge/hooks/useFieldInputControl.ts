@@ -14,10 +14,16 @@ import {
   BIT_FLAG_01,
   BIT_MASK_NONE,
 } from '@/schema-form/constants/bitmask';
-import { type FieldNode, FieldNodeEventType } from '@/schema-form/core';
+import {
+  type FieldNode,
+  FieldNodeEventType,
+  type FieldNodeInputLifetime,
+  readFieldNodeRefreshCause,
+} from '@/schema-form/core';
 
 import type { ChildInputOwnership } from '../type';
 import { REACTIVE_RERENDERING_EVENTS } from '../type';
+import { applyOwnInputRefresh } from '../utils/applyOwnInputRefresh';
 import { readFieldInputGeneration } from '../utils/readFieldInputGeneration';
 
 /** Input props, child lists and applied Refresh share one delivery snapshot. */
@@ -48,7 +54,7 @@ const MOUNTED_CHILDREN = BIT_FLAG_01;
  * - The returned generation keys the input and captures its current value.
  *
  * Design Note:
- * - Input-origin writes exclude their own Refresh through the core binding.
+ * - An own Refresh keeps accepting value emissions while its generation is held for composition.
  * - A container that has drawn child proxies ignores the engine's request.
  * - Layout disconnection ends composition so reconnect can apply missed Refresh
  *   without waiting for a compositionend event from a hidden input.
@@ -59,7 +65,7 @@ const MOUNTED_CHILDREN = BIT_FLAG_01;
  * @param mountedChildren - Count of committed child proxies owned by the input
  * @param controlled - Combined declaration; only `true` stops Refresh from replacing the input
  * @param childValueRevision - Sticky engine revision owned by the selected raw input.
- * @returns Container ref, input key, composition handlers, stable re-render dispatch and composition cleanup
+ * @returns Container ref, input key, composition handlers, re-render dispatch, cleanup and own-request check
  */
 export const useFieldInputControl = <Node extends FieldNode>(
   node: Node,
@@ -83,12 +89,22 @@ export const useFieldInputControl = <Node extends FieldNode>(
   if (generationStrategy.current !== strategy) {
     refreshDeferral.current = BIT_MASK_NONE;
     generation.current = refreshRevision;
+    refreshDeferral.refreshCause = undefined;
     generationStrategy.current = strategy;
   }
   const subscribe = useCallback(
     (onStoreChange: Fn) => {
       synchronizeMountedChildren(refreshDeferral, mountedChildren.current);
-      const unsubscribe = node.subscribe(({ type }) => {
+      const unsubscribe = node.subscribe((event) => {
+        const { type } = event;
+        if (type & FieldNodeEventType.RequestRefresh) {
+          const cause = readFieldNodeRefreshCause(event);
+          const previous = refreshDeferral.refreshCause;
+          refreshDeferral.refreshCause =
+            previous === undefined || previous?.lifetime === cause?.lifetime
+              ? cause
+              : null;
+        }
         if (
           !(type & INPUT_TRACKING_EVENTS) &&
           (!(
@@ -132,8 +148,17 @@ export const useFieldInputControl = <Node extends FieldNode>(
     refreshRevision = readFieldInputGeneration(node, controlled);
   }
   useSyncExternalStore(subscribe, getRevision, getRevision);
-  if (refreshDeferral.current === BIT_MASK_NONE)
-    generation.current = refreshRevision;
+  if (refreshDeferral.current === BIT_MASK_NONE) {
+    const cause = refreshDeferral.refreshCause;
+    if (
+      cause &&
+      generation.current !== refreshRevision &&
+      node.revision(FieldNodeEventType.RequestRefresh) === cause.revision
+    )
+      applyOwnInputRefresh(generation, refreshRevision);
+    else generation.current = refreshRevision;
+    refreshDeferral.refreshCause = undefined;
+  }
   const handleCompositionStart = useCallback(() => {
     refreshDeferral.current |= COMPOSING;
   }, [refreshDeferral]);
@@ -153,6 +178,17 @@ export const useFieldInputControl = <Node extends FieldNode>(
     controlled,
     childValueRevision,
   ]);
+  const isOwnRefreshHeld = useCallback(
+    (input: FieldNodeInputLifetime) => {
+      const cause = refreshDeferral.refreshCause;
+      return (
+        (refreshDeferral.current & COMPOSING) !== 0 &&
+        cause?.lifetime === input &&
+        node.revision(FieldNodeEventType.RequestRefresh) === cause.revision
+      );
+    },
+    [node, refreshDeferral],
+  );
   return [
     ref,
     generation.current,
@@ -160,6 +196,7 @@ export const useFieldInputControl = <Node extends FieldNode>(
     handleCompositionEnd,
     update,
     refreshDeferral.release,
+    isOwnRefreshHeld,
   ] as const;
 };
 
@@ -167,9 +204,14 @@ export const useFieldInputControl = <Node extends FieldNode>(
  * Retain composition cleanup with its always-present deferral cell.
  * @returns A fresh cell whose cleanup preserves the child-ownership bit.
  */
-const createRefreshDeferral = () => {
-  const deferral = {
+const createRefreshDeferral = (): {
+  current: number;
+  refreshCause: ReturnType<typeof readFieldNodeRefreshCause> | undefined;
+  release: () => void;
+} => {
+  const deferral: ReturnType<typeof createRefreshDeferral> = {
     current: BIT_MASK_NONE,
+    refreshCause: undefined,
     release: () => {
       deferral.current &= CLEAR_COMPOSING_MASK;
     },
