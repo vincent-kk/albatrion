@@ -6,6 +6,7 @@ import type { InputCopyState } from '../../../types/inputCopyState';
 import type { InjectReturns } from '../../../types/reactions';
 import { isModelValue } from '../../../utils/readings/isModelValue';
 import { copyCallerInput } from '../../../utils/writes/copyCallerInput';
+import { isOmittedInjectValue } from '../../../utils/writes/isOmittedInjectValue';
 import { readInjectEntries } from './readInjectEntries';
 
 /** Ordered writes from one invocation or the first refused destination. */
@@ -32,12 +33,12 @@ export function normalizeInjectWrites(
 ): NormalizedInjectWrites {
   const writes: InjectReturns['writes'][number][] = [];
   for (const { pointer, value, index } of readInjectEntries(returned)) {
-    if (value === undefined) continue;
+    if (isOmittedInjectValue(value)) continue;
     const segments = resolveWriteSegments(sourcePath, pointer);
     const copy = segments
       ? copyCallerInput(value, inputTemplate, { segments }, inputState)
       : copyCallerInput(value);
-    if (copy === undefined || !isModelValue(copy, false, true))
+    if (isOmittedInjectValue(copy) || !isModelValue(copy, false, true))
       throw new TypeError('Expected a reaction write value');
     if (!segments) return { writes, rejectedAddress: pointer };
     const origin: InjectReturns['writes'][number]['origin'] = {

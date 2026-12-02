@@ -19,6 +19,7 @@ import { sameModelValue } from '../../../utils/readings/sameModelValue';
 import { installRawSource } from '../../../utils/sources/installRawSource';
 import { readSlotStrategy } from '../../../utils/sources/readSlotStrategy';
 import { isEqualWrite } from '../../../utils/writes/isEqualWrite';
+import { isOmittedInjectValue } from '../../../utils/writes/isOmittedInjectValue';
 import { boundSuppliedInput } from '../budget/boundSuppliedInput';
 import { collectSuppliedPaths } from '../budget/collectSuppliedPaths';
 import { ensureWriteAncestors } from './ensureWriteAncestors';
@@ -47,6 +48,8 @@ export function applyStepWrite(
   member?: { readonly target: WriteTarget; readonly value: ModelValue },
 ): boolean {
   const incoming = member ? member.value : write.value;
+  if (write.origin.kind === 'inject' && isOmittedInjectValue(incoming))
+    return true;
   if (!isModelValue(incoming, write.origin.kind !== 'inject')) return false;
   const readWorking = (path: FieldPath) => readWorkingValue(step, path);
   const chain = resolveWritePath(
