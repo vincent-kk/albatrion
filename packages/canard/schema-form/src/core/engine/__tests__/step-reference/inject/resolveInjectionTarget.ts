@@ -59,5 +59,5 @@ function readRoute(
   if (isArray(reading?.keptSource)) return 'array';
   if (isRecord(reading?.keptSource) || template.properties.size)
     return 'object';
-  if (isArrayTemplate(template)) return 'array';
+  return isArrayTemplate(template) ? 'array' : undefined;
 }

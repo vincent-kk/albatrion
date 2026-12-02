@@ -300,7 +300,10 @@ function observationDigest(value: unknown): string {
   return createHash('sha256').update(serialized).digest('hex');
 }
 
-const pins = new Map(Object.entries(routePins));
+const pins = new Map<
+  string,
+  { readonly refused: readonly string[]; readonly pin?: string }
+>(Object.entries(routePins));
 
 it('compares the own source after each install route and after returning to either kind', () => {
   for (const source of sources) {
@@ -361,7 +364,10 @@ it('compares the own source after each install route and after returning to eith
           expect.soft(targetFailures, cell).toHaveLength(pin.refused.length);
           expect
             .soft(
-              routeFailures?.map(({ code, path }) => ({ code, path })),
+              routeFailures?.map((failure) => ({
+                code: 'code' in failure ? failure.code : undefined,
+                path: failure.path,
+              })),
               cell,
             )
             .toStrictEqual(
