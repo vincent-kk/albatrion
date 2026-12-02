@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import * as arrayUtils from '@winglet/common-utils/array';
+
 import type { BlueprintSchema } from '@/schema-form/core/engine/blueprint';
 import {
   FieldNodeWriteKind,
@@ -27,7 +29,8 @@ describe('context state keys', () => {
         properties,
       });
       const find = vi.spyOn(Array.prototype, 'find');
-      const builds = vi.spyOn(Array.prototype, 'map');
+      const nativeBuilds = vi.spyOn(Array.prototype, 'map');
+      const helperBuilds = vi.spyOn(arrayUtils, 'map');
       try {
         loadFieldNodeAtMount(root, {}, WriteOption.Overwrite);
         expect(
@@ -35,12 +38,18 @@ describe('context state keys', () => {
             (target) => target === blueprint.expressions,
           ),
         ).toHaveLength(0);
-        return builds.mock.contexts.filter(
-          (target) => target === blueprint.expressions,
-        ).length;
+        return (
+          nativeBuilds.mock.contexts.filter(
+            (target) => target === blueprint.expressions,
+          ).length +
+          helperBuilds.mock.calls.filter(
+            ([target]) => target === blueprint.expressions,
+          ).length
+        );
       } finally {
         find.mockRestore();
-        builds.mockRestore();
+        nativeBuilds.mockRestore();
+        helperBuilds.mockRestore();
       }
     });
     expect(smallBuildCount).toBeGreaterThan(0);
