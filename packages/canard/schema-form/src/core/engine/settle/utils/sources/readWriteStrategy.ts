@@ -7,11 +7,19 @@ import { readFieldAtSlot } from './readFieldAtSlot';
  * Read the strategy a write addresses and stores under at an aligned slot.
  * @param source - Slot and its surviving kept source, if any
  * @param baseline - Starting solution, or the opening solution during distribution
- * @returns Live strategy, then kept strategy, else absence for a never-held slot
+ * @param layouts - Authored candidates that may supply this aligned binding
+ * @returns Live or kept strategy, then a terminal proof shared by all candidates
  */
 export function readWriteStrategy(
   source: FieldSource,
   baseline: SolvedBaseline,
+  layouts: readonly BlueprintNode[] = [],
 ): BlueprintNode['strategy'] | undefined {
-  return readFieldAtSlot(baseline, source)?.strategy ?? source.lastStrategy;
+  const strategy =
+    readFieldAtSlot(baseline, source)?.strategy ?? source.lastStrategy;
+  if (strategy !== undefined) return strategy;
+  return layouts.length > 0 &&
+    layouts.every(({ isTerminalByDeclaration }) => isTerminalByDeclaration)
+    ? 'terminal'
+    : undefined;
 }

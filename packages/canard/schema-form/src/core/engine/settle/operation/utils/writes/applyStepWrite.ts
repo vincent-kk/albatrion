@@ -80,7 +80,8 @@ export function applyStepWrite(
     );
   }
   const previous = readWorking(path);
-  const terminal = readWriteStrategy(source, step.baseline) === 'terminal';
+  const terminal =
+    readWriteStrategy(source, step.baseline, target.layouts) === 'terminal';
   const coversLoad = step.load?.scopes.some((scope) =>
     isWithinPath(path, scope),
   );

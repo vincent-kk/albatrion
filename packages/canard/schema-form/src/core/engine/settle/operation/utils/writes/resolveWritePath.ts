@@ -49,7 +49,8 @@ export function resolveWritePath(
   let source = readSourceAt(sources, template, []);
   const chain = [{ template, source, layouts }];
   for (const name of names) {
-    if (readWriteStrategy(source, baseline) === 'terminal') return undefined;
+    if (readWriteStrategy(source, baseline, layouts) === 'terminal')
+      return undefined;
     let token = name;
     if ('segments' in target) {
       const kind = readContainerKind(

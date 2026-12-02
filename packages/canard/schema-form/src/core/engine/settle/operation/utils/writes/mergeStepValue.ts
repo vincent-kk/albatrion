@@ -29,7 +29,7 @@ export function mergeStepValue(
   if (!isPlainObject<Readonly<Record<string, ModelValue>>>(patch)) return patch;
   const { source, template, layouts } = target;
   const { baseline, sources } = step;
-  if (readWriteStrategy(source, baseline) === 'terminal') {
+  if (readWriteStrategy(source, baseline, layouts) === 'terminal') {
     const base = readWorkingValue(step, source.path, target);
     const merged = mergeObjectValue(base, patch);
     mergedTerminals.set(source.slot, merged);

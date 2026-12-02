@@ -55,7 +55,7 @@ export function copyCallerInput(
     active.add(input);
     const copy: object = list ? new Array<unknown>(input.length) : {};
     const strategy =
-      source && state && readWriteStrategy(source, state.baseline);
+      source && state && readWriteStrategy(source, state.baseline, templates);
     frames.push({
       source: input,
       binding: strategy === 'terminal' ? undefined : source,

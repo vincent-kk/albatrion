@@ -27,7 +27,7 @@ export function readArrayItemValue(
   index: number,
 ): ModelValue {
   const { sources, baseline } = state;
-  if (readWriteStrategy(host, baseline) === 'terminal')
+  if (readWriteStrategy(host, baseline, layouts) === 'terminal')
     return isArray(host.value) ? host.value[index] : undefined;
   const item = readPositionBinding(sources, layouts, host, index);
   if (item) {

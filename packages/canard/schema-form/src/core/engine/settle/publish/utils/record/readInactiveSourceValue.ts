@@ -31,7 +31,7 @@ export function readInactiveSourceValue(
     );
   const value = source.value;
   if (
-    template.strategy === 'branch' &&
+    source.storage === 'split' &&
     typeof value === 'object' &&
     value !== null &&
     !isArray(value)

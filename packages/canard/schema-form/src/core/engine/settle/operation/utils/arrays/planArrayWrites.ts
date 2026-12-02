@@ -95,7 +95,7 @@ export function planArrayWrites(
       ? binding.template
       : state.blueprint.nodes[field.arrayTemplate];
   const previous = read(source.path);
-  const strategy = readWriteStrategy(source, baseline);
+  const strategy = readWriteStrategy(source, baseline, layouts);
   if (strategy === 'terminal' && field && !field.canEditArray)
     return { writes: [] };
   const own = isArray(source.value) ? source.value : previous;

@@ -29,7 +29,7 @@ export function readWorkingValue(
   let value = readPathValue(step.baseline.output, path);
   if (mergeTarget) {
     const { template, layouts, source } = mergeTarget;
-    if (readWriteStrategy(source, step.baseline) === 'terminal') {
+    if (readWriteStrategy(source, step.baseline, layouts) === 'terminal') {
       const field = readFieldAtSlot(step.baseline, source);
       if (!field)
         return readInstalledSource(step.sources, template, source, layouts);

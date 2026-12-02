@@ -15,6 +15,7 @@ import { collectDeclarations } from './utils/declarations/collectDeclarations';
 import { canCompileBranch } from './utils/nodeTypes/canCompileBranch';
 import { hasUnionChildren } from './utils/nodeTypes/hasUnionChildren';
 import { installDeclarationRows } from './utils/nodeTypes/installDeclarationRows';
+import { isTerminalByDeclaration } from './utils/nodeTypes/isTerminalByDeclaration';
 import { readNodeType } from './utils/nodeTypes/readNodeType';
 import { recordStrategyVote } from './utils/nodeTypes/recordStrategyVote';
 import { resolveNodeStrategy } from './utils/nodeTypes/resolveNodeStrategy';
@@ -115,6 +116,8 @@ export const buildNodes = (
       Object.defineProperty(node, 'hasUnionLayoutChildren', {
         value: bindUnionChildren,
       });
+    if (isTerminalByDeclaration(ownedDeclarations))
+      Object.defineProperty(node, 'isTerminalByDeclaration', { value: true });
     installDeclarationRows(context, node, bindUnionChildren);
     context.nodes.push(node);
     const effective = mergeSchemaContributions(

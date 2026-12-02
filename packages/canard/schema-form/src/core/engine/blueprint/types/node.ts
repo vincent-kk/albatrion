@@ -145,6 +145,8 @@ export interface BlueprintNode {
   readonly isNullable: boolean;
   /** Fixed branch or terminal strategy. */
   readonly strategy: NodeStrategy;
+  /** Every admission selects a terminal vote and no admission can select a branch veto. */
+  readonly isTerminalByDeclaration?: true;
   /** Whether this union row has its own authored container routes. */
   readonly hasUnionLayoutChildren?: boolean;
   /** Behavior rows that differ from the canonical storage and shape template. */

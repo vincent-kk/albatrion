@@ -30,7 +30,8 @@ export function readInputTemplates(
       isPosition || (fromPointer && isCanonicalArrayIndex(segment))
         ? Number(segment)
         : undefined;
-    const parent = templates[0];
+    const parents = templates;
+    const parent = parents[0];
     const token =
       !isPosition &&
       index !== undefined &&
@@ -62,7 +63,7 @@ export function readInputTemplates(
       state &&
       source &&
       templates[0] &&
-      readWriteStrategy(source, state.baseline) !== 'terminal'
+      readWriteStrategy(source, state.baseline, parents) !== 'terminal'
         ? readSourceAt(
             state.sources,
             templates[0],
