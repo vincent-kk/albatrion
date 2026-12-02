@@ -127,16 +127,31 @@ it('replaces a rejected object source when its admitted child is written', () =>
 });
 
 it.each([
-  ['an object narrowed to array', ['object', 'array'], 'array', { x: '2' }],
-  ['an array narrowed to object', ['object', 'array'], 'object', ['2']],
+  [
+    'an object narrowed to array',
+    ['object', 'array'],
+    { type: 'array' },
+    { x: '2' },
+  ],
+  [
+    'an array narrowed to object',
+    ['object', 'array'],
+    { type: 'object' },
+    ['2'],
+  ],
   [
     'an array still accepted after narrowing',
     ['object', 'array'],
-    'array',
+    { type: 'array' },
     ['2'],
   ],
-  ['an object narrowed to string', ['object', 'string'], 'string', { x: 1 }],
-] as const)('compares the misfit of %s', (_name, type, narrowedType, source) => {
+  [
+    'an object narrowed to string',
+    ['object', 'string'],
+    { type: 'string' },
+    { x: 1 },
+  ],
+] as const)('compares the misfit of %s', (_name, type, narrowedSchema, source) => {
   compareReadings(
     {
       type: 'object',
@@ -151,7 +166,7 @@ it.each([
       allOf: [
         {
           controls: { active: './narrow === true' },
-          properties: { p: { type: narrowedType } },
+          properties: { p: narrowedSchema },
         },
       ],
     },

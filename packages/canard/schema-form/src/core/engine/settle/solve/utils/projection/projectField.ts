@@ -117,6 +117,8 @@ export const projectField = (
     isLive && template.strategy === 'terminal',
     templates,
   );
+  const isSuppliedByFormula =
+    applied !== undefined || parent?.origin !== undefined;
   const raw =
     template.kind === 'virtual'
       ? undefined
@@ -126,6 +128,11 @@ export const projectField = (
           ? supplied
           : held;
   const accepted = interpretValue(raw, types);
+  const hasSource =
+    raw !== undefined ||
+    (template.kind !== 'virtual' &&
+      !isSuppliedByFormula &&
+      source.rawContainer !== undefined);
   const isEmptyItem =
     raw === null &&
     typeof path.at(-1) === 'number' &&
@@ -346,9 +353,9 @@ export const projectField = (
     effective,
     ...(prepared.entry && { entry: prepared.entry }),
     raw,
-    isSuppliedByFormula: applied !== undefined || parent?.origin !== undefined,
+    isSuppliedByFormula,
     hasSplitLayout,
-    isMisfit: raw !== undefined && accepted === undefined && !isEmptyItem,
+    isMisfit: hasSource && accepted === undefined && !isEmptyItem,
     held,
     schemaPath: template.schemaPath,
     ...(input.load &&
