@@ -6,7 +6,7 @@ import { FieldNodeWriteKind } from '../../../types/value';
 import { dispatchMount, dispatchSetValue } from '../../../write';
 import { countOperationVisits } from './fixtures/countOperationVisits';
 
-// filid:contract settle-write-traversal
+// filid:contract publish-write-traversal
 describe('settlement traversal', () => {
   const fields = Object.fromEntries(
     Array.from({ length: 50 }, (_, index) => [

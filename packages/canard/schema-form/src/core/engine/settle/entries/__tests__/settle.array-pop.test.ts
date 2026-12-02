@@ -33,7 +33,7 @@ const OBJECTS: BlueprintSchema = {
   },
 };
 
-// filid:contract settle-array-pop
+// filid:contract entries-array-pop
 /**
  * Public observations a truncation shares with the whole write of the remaining items.
  * @param run - One tree after a public write

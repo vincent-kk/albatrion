@@ -13,7 +13,7 @@ import { attachRecordSettlement } from '../utils/state/attachRecordSettlement';
 
 afterEach(() => vi.restoreAllMocks());
 
-// filid:contract settle-array-append
+// filid:contract entries-array-append
 describe('static push through the append path matches the general path', () => {
   it('keeps sparse and short load snapshots unchanged on an admitted push', () => {
     const sparse: (string | undefined)[] = [];

@@ -38,7 +38,7 @@ const measure = (count: number) => {
   }
 };
 
-// filid:contract settle-array-clear-cost
+// filid:contract publish-array-clear-cost
 it('clears each source for retired array items and publishes only the remaining host', () => {
   for (const count of [1_000, 8_000])
     expect(measure(count)).toEqual({
