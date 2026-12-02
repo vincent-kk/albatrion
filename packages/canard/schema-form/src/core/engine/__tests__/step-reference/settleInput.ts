@@ -300,7 +300,13 @@ export function settleInput(
       );
   } else if (operation.kind === 'update') {
     const path = pointer('', operation.path);
-    const currentValue = (baseline?.failedReadings ?? start).get(path)?.value;
+    const held = start.get(path);
+    const diagnostic = baseline?.failedReadings?.get(path);
+    const reading =
+      diagnostic?.isLive && (!held || diagnostic.instance === held.instance)
+        ? diagnostic
+        : held;
+    const currentValue = reading?.isLive ? reading.value : undefined;
     isEffective = applyInputWrites(
       work,
       writeContext,
