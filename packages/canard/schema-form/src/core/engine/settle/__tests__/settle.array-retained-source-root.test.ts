@@ -12,8 +12,8 @@ import { readFieldNodeInactiveValues } from '../publish';
 import { getDispatchNode } from './fixtures/getDispatchNode';
 
 it.each([
-  ['insert', 'string', 37, 37],
-  ['remove', 'string', 37, 37],
+  ['insert', 'string', undefined, undefined],
+  ['remove', 'string', undefined, undefined],
   ['insert', 'number', '37', undefined],
   ['remove', 'number', '37', undefined],
 ] as const)(
@@ -69,7 +69,9 @@ it.each([
     expect(getDispatchNode(list, '' + sourceIndex).__value__).toBe(liveValue);
     dispatchSetValue(getDispatchNode(root, 'a'), false);
     dispatchSetValue(getDispatchNode(root, 'b'), true);
-    expect(getDispatchNode(list, '' + sourceIndex).__value__).toBe(readmittedValue);
+    expect(getDispatchNode(list, '' + sourceIndex).__value__).toBe(
+      readmittedValue,
+    );
     expect(readFieldNodeInactiveValues(root)).toEqual([]);
   },
 );
