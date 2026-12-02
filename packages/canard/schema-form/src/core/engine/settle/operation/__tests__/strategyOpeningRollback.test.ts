@@ -2,6 +2,8 @@ import { expect, it } from 'vitest';
 
 import { buildFieldNodeTree, mountFieldNode } from '@/schema-form/core/surface';
 
+import { terminalChildOpening } from '../../../__tests__/step-reference/engine-readings/fixtures/strategy/terminalChildOpening';
+
 it('retains the terminal payload when its provisional opening is followed by departure', () => {
   const root = buildFieldNodeTree({
     useSelectedStrategy: true,
@@ -60,4 +62,15 @@ it('retains the terminal payload when its provisional opening is followed by dep
   expect(root.find('/p')).not.toBe(host);
   expect(root.find('/p/x')!.value).toBeUndefined();
   expect(root.find('/p/x')!.isMisfit).toBe(true);
+});
+
+it('installs the payload of a terminal child whole when its host opens', () => {
+  const { schema, data } = terminalChildOpening;
+  const root = buildFieldNodeTree({ useSelectedStrategy: true, jsonSchema: schema });
+  mountFieldNode(root, data);
+
+  root.find('/close')!.setValue(false);
+
+  expect(root.inactiveValues).toEqual([]);
+  expect(root.find('/p/r')?.value).toEqual({ x: 5 });
 });
