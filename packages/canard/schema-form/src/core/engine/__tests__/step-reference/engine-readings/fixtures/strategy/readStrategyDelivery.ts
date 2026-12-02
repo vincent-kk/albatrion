@@ -7,9 +7,8 @@ import { readEdge } from '../../../../differential-probe/engine/readEdge';
 import type { readPaths } from '../../../../differential-probe/engine/readPaths';
 import { observeEdge } from '../../../observeEdge';
 import type { Result, State } from '../../../types';
-import { readLivenessDeliveries } from './readLivenessDeliveries';
 import { insertInferredValueChanges } from './insertInferredValueChanges';
-import type { StrategyMode } from './types';
+import { readLivenessDeliveries } from './readLivenessDeliveries';
 
 /**
  * Keep callback order and multiplicity. Supplement callbacks with net changes
@@ -20,7 +19,6 @@ import type { StrategyMode } from './types';
  * @param previous - Reference state at the same window's entry.
  * @param result - Reference final commit and accumulated reports.
  * @param error - Escaped synchronous error, if present.
- * @param mode - Whether this comparison uses selected endpoint delivery.
  * @returns Comparable engine and reference effect channels.
  */
 export function readStrategyDelivery(
@@ -30,7 +28,6 @@ export function readStrategyDelivery(
   previous: State | undefined,
   result: Result,
   error: unknown,
-  mode: StrategyMode,
 ) {
   const actual = readEdge(engine, before, after);
   const expected = observeEdge(previous, result);
@@ -43,11 +40,7 @@ export function readStrategyDelivery(
     if (type & FieldNodeEventType.UpdateJsonSchema && actual.types.has(path))
       types.push(path);
   }
-  if (mode === 'selected')
-    insertInferredValueChanges(values, actual.values, before.keys());
-  else
-    for (const path of actual.values)
-      if (!values.includes(path)) values.push(path);
+  insertInferredValueChanges(values, actual.values, before, after);
   for (const path of actual.types) if (!types.includes(path)) types.push(path);
   return {
     engine: {
