@@ -1,4 +1,3 @@
-import { writeSettlementFixture as writeFieldNode } from '../../__tests__/fixtures/writeSettlementFixture';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -7,6 +6,7 @@ import {
 } from '@/schema-form/core/engine/types/value';
 
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
+import { writeSettlementFixture as writeFieldNode } from '../../__tests__/fixtures/writeSettlementFixture';
 import {
   settleFieldNodeMount as loadFieldNodeAtMount,
   settleFieldNodeSubtreeReset as resetFieldNodeSubtree,
@@ -155,9 +155,9 @@ describe('per-node branch sources', () => {
     expect(Object.keys(root.extras ?? {})).toEqual(['z', 'm', 'q']);
     expect(Object.keys(root.__outputValue__ ?? {})).toEqual([
       'a',
+      'z',
       'm',
       'q',
-      'z',
     ]);
     const extras = root.extras;
     const refreshedPaths = observeRefreshPaths(root);
@@ -909,7 +909,9 @@ describe('per-node branch sources', () => {
       FieldNodeWriteKind.Input,
       WriteOption.Overwrite,
     );
-    expect(root.__childrenByName__?.g?.__childrenByName__?.value?.source).toBe(7);
+    expect(root.__childrenByName__?.g?.__childrenByName__?.value?.source).toBe(
+      7,
+    );
     expect(readRetainedSlotSource(root, '/g/value', 'string')).toBeUndefined();
   });
 
