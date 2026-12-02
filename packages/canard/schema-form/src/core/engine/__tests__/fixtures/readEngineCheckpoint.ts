@@ -1,10 +1,12 @@
 import { readFieldNodeRuntime } from '@/schema-form/__tests__/helpers/readFieldNodeRuntime';
 import type { FieldNode } from '@/schema-form/core/surface';
 
-/** State channels with no equivalent getter on the public node. */
+/** Solved observation channels that the public schema alone cannot supply. */
 interface CheckpointReading {
   /** Output after the field's own and enclosing projection rules. */
   readonly output: unknown;
+  /** Accepted kinds in the current published solution's order. */
+  readonly types: readonly unknown[];
   /** Authored inject declarations attached to this occurrence. */
   readonly attachments: readonly unknown[];
   /** Whether the committed lifetime has consumed a default. */
@@ -37,7 +39,8 @@ export function readEngineCheckpoint(
       !isRecord(candidate) ||
       !isRecord(candidate.context) ||
       typeof candidate.context.dataPath !== 'string' ||
-      !Array.isArray(candidate.injectDeclarations)
+      !Array.isArray(candidate.injectDeclarations) ||
+      !Array.isArray(candidate.types)
     )
       throw new Error('Expected a published field reading');
     const path = candidate.context.dataPath;
@@ -46,6 +49,7 @@ export function readEngineCheckpoint(
     const mark = marks.get(instance);
     readings.set(path, {
       output: candidate.output,
+      types: candidate.types,
       attachments: candidate.injectDeclarations,
       hasTakenDefault: isRecord(mark) && mark.hasTakenDefault === true,
     });

@@ -6,7 +6,7 @@ import {
 } from '@/schema-form/core/surface';
 
 import { readPaths } from '../../../../differential-probe/engine/readPaths';
-import { readEngineCheckpoint } from './readEngineCheckpoint';
+import { readEngineCheckpoint } from '../../../../fixtures/readEngineCheckpoint';
 import { readStrategyMetadata } from './readStrategyMetadata';
 import type { StrategyMetadataPath } from './types';
 
@@ -26,8 +26,8 @@ export function readEngineStrategy(
   interactionResets: readonly string[],
   metadataPaths: readonly StrategyMetadataPath[] = [],
 ) {
-  const paths = readPaths(root);
   const checkpoint = readEngineCheckpoint(root);
+  const paths = readPaths(root, checkpoint);
   const identities = new Map(prior);
   const interactionEpochs = new Map<FieldNode, number>();
   const observations = new Map<string, Record<string, unknown>>();
