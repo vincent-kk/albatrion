@@ -55,7 +55,7 @@ export const mergeEffectiveSchema = (
       ? mapArray(declarations, ({ id }) => id).join(',')
       : 'selected:' +
         mapArray(declarations, ({ id, ownTypes }) =>
-          ownTypes === undefined ? String(id) : id + ':' + ownTypes.join('/'),
+          ownTypes === undefined ? String(id) : id + ':' + ownTypes.join('|'),
         ).join(',');
   const cached = schemas.get(key);
   if (cached !== undefined) return cached;
