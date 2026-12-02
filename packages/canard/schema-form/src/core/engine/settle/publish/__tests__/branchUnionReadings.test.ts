@@ -218,16 +218,14 @@ it.each(['scalar', null, undefined, { a: 'named' }] as const)(
       const reference = step(schema, initial.state, edit);
       expect(apply(union), edit.kind).toEqual(apply(array));
       if (edit.kind === 'clear') {
-        // The reference writes an empty array, and ordinary arrays preserve a zero-extent source.
         expect(array.outputValue).toEqual(arrayBefore);
-        expect(reference.readings.get('')?.output).toEqual([]);
+        expect(reference.state).toEqual(initial.state);
       }
-      const expected = edit.kind === 'clear' ? initial : reference;
       expect(union.outputValue, edit.kind).toEqual(
-        expected.readings.get('')?.output,
+        reference.readings.get('')?.output,
       );
       expect(union.children.map(({ path }) => path).sort(), edit.kind).toEqual(
-        [...expected.readings]
+        [...reference.readings]
           .filter(([path, reading]) => path !== '' && reading.isLive)
           .map(([path]) => path)
           .sort(),
@@ -265,7 +263,8 @@ it('refuses array verbs on a branch union without an array declaration', () => {
     defaultValue: { a: 'named' },
   });
   const push: unknown = Reflect.get(node, 'push');
-  if (typeof push !== 'function') throw Error('Expected the runtime array method');
+  if (typeof push !== 'function')
+    throw Error('Expected the runtime array method');
 
   expect(() => Reflect.apply(push, node, ['new'])).toThrow(
     expect.objectContaining({ code: FormErrorCode.ArrayMethodOnNonArray }),
