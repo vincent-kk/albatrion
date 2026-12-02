@@ -35,7 +35,7 @@ export function mergeStepValue(
     mergedTerminals.set(source.slot, merged);
     return merged;
   }
-  return mergeObjectValue(previous, patch, layouts, (base, value, key) => {
+  return mergeObjectValue(previous, patch, (base, value, key) => {
     if (!isPlainObject<Readonly<Record<string, ModelValue>>>(value))
       return value;
     const entries = readStorageEntries(layouts, key);

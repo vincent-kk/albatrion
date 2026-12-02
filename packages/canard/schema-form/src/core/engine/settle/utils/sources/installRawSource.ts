@@ -108,7 +108,7 @@ export function installRawSource(
       storage: 'whole',
       value:
         mode === 'merge' && isObject
-          ? mergeObjectValue(source.value, value, layouts)
+          ? mergeObjectValue(source.value, value)
           : value,
     });
     return;
