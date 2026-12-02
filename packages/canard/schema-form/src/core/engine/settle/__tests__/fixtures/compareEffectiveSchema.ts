@@ -14,12 +14,10 @@ const FACET_EXCLUSIONS = new Set([
   'nullable',
   // The live tree and output observe the selected property and item layout.
   'properties',
-  'required',
   'items',
   'prefixItems',
   'additionalItems',
   // The selected facets and fields observe the outcome of branch selection.
-  'allOf',
   'oneOf',
   'anyOf',
   'if',
