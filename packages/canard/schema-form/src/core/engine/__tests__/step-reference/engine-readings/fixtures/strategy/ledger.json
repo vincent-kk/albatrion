@@ -1397,17 +1397,6 @@
   },
   "selected": {
     "unit": [],
-    "render": [
-      {
-        "form": "root mapped editor",
-        "operation": "1 context",
-        "path": "",
-        "channel": "inputReplaced",
-        "engine": "false",
-        "reference": "true",
-        "suite": "render",
-        "closingSlice": "4a-ii"
-      }
-    ]
+    "render": []
   }
 }
