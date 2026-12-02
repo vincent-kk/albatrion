@@ -4,7 +4,6 @@ import type { SettlementInput } from '../../../types/operation';
 import type { PreparedOperation } from '../../../types/preparedOperation';
 import type { SettlementState } from '../../../types/settlementState';
 import type { LoadProtection } from '../../../types/sourceState';
-import { isModelValue } from '../../../utils/readings/isModelValue';
 import { isWithinPath } from '../../../utils/readings/isWithinPath';
 import { readLoadOrigin } from '../../../utils/readings/readLoadOrigin';
 import { readPathValue } from '../../../utils/readings/readPathValue';
@@ -91,7 +90,7 @@ export function prepareOperation(
   const root = state.blueprint.root;
   const refusedLoad = input.kind === 'load' && input.value === CYCLIC_INPUT;
   const bounded =
-    input.kind === 'load' && !refusedLoad && isModelValue(input.value)
+    input.kind === 'load' && !refusedLoad
       ? boundSuppliedInput(root, input.value)
       : undefined;
   let scopes: readonly FieldPath[] = [[]];

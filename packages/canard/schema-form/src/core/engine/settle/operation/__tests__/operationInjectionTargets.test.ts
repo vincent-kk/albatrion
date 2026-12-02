@@ -5,11 +5,12 @@ import { FormErrorCode } from '@/schema-form/errors';
 import { step } from '../../../__tests__/step-reference/step';
 import { blueprint } from '../../../blueprint';
 import { WriteOption } from '../../../types/value';
-import { operation as settle } from '../operation';
-import { callerWrite } from '../../utils/writes/callerWrite';
-import { createSettlementState } from '../utils/state/createSettlementState';
 import { compareOperationReports } from '../../__tests__/fixtures/compareOperationReports';
 import { operationInput } from '../../__tests__/fixtures/operationInput';
+import { callerWrite } from '../../utils/writes/callerWrite';
+import { copyCallerInput } from '../../utils/writes/copyCallerInput';
+import { operation as settle } from '../operation';
+import { createSettlementState } from '../utils/state/createSettlementState';
 
 it('refuses only a handler’s non-tuple write to a virtual group and commits the operation like the reference', () => {
   const calls: unknown[] = [];
@@ -46,7 +47,8 @@ it('refuses only a handler’s non-tuple write to a virtual group and commits th
     actual: ReturnType<typeof settle>,
     expected: ReturnType<typeof step>,
   ) => {
-    if (actual.kind !== 'settled') throw Error('Expected a completed operation');
+    if (actual.kind !== 'settled')
+      throw Error('Expected a completed operation');
     expect(actual.published.output).toEqual(expected.readings.get('')?.output);
     compareOperationReports(actual, expected);
   };
@@ -124,7 +126,10 @@ it.each(['load', 'write'] as const)(
     const loaded = settle(state, {
       kind: 'load',
       scope: 'mount',
-      value: { box: { source: mode === 'load' ? 'fire' : 'ready' } },
+      value: copyCallerInput(
+        { box: { source: mode === 'load' ? 'fire' : 'ready' } },
+        state.blueprint.root,
+      ),
       option: WriteOption.None,
     });
     const result =

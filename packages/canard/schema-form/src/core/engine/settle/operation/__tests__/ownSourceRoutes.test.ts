@@ -17,6 +17,7 @@ import type {
 import { blueprint } from '../../../blueprint';
 import { WriteOption } from '../../../types/value';
 import { callerWrite } from '../../utils/writes/callerWrite';
+import { copyCallerInput } from '../../utils/writes/copyCallerInput';
 import { operation } from '../operation';
 import { createSettlementState } from '../utils/state/createSettlementState';
 import routePins from './fixtures/ownSourceRoutePins.json';
@@ -431,7 +432,7 @@ it('keeps undeclared object keys when a headless named write runs in array mode'
     kind: 'load',
     scope: 'mount',
     option: WriteOption.None,
-    value: data,
+    value: copyCallerInput(data, state.blueprint.root),
   });
   let reference = step(schema, undefined, { kind: 'load', value: data });
   for (const [path, pointer, value] of [
@@ -441,7 +442,7 @@ it('keeps undeclared object keys when a headless named write runs in array mode'
   ] as const) {
     const outcome = operation(state, {
       kind: 'write',
-      write: callerWrite({ path }, value, WriteOption.None),
+      write: callerWrite({ path }, copyCallerInput(value), WriteOption.None),
     });
     if (outcome.kind !== 'settled') throw Error('Expected a settled operation');
     reference = step(schema, reference.state, { path: pointer, value });

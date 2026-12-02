@@ -7,8 +7,11 @@ import type { BlueprintNode } from '../../../../blueprint';
 import type { FieldPath } from '../../../types/address';
 import type { ModelValue } from '../../../types/modelData';
 import type { FieldSource } from '../../../types/sourceState';
-import { isModelValue } from '../../../utils/readings/isModelValue';
 import { withOwnSource } from '../../../utils/sources/withOwnSource';
+import {
+  CYCLIC_INPUT,
+  copyCallerInput,
+} from '../../../utils/writes/copyCallerInput';
 
 /**
  * Transfer one reference slot without copying installed child payloads into its parent.
@@ -36,12 +39,12 @@ export const readReferenceSource = (
     nodeType: field.slot.nodeType,
     lastStrategy: field.slot.lastStrategy,
   };
-  const raw = field.slot.raw;
-  if (!isModelValue(raw))
+  const raw = copyCallerInput(field.slot.raw);
+  if (raw === CYCLIC_INPUT)
     throw new Error('Reference source is outside the model value domain');
   if (field.slot.isOpaque || template.strategyCapability.kind === 'terminal') {
-    const value = keptSource(field.slot, true);
-    if (!isModelValue(value))
+    const value = copyCallerInput(keptSource(field.slot, true));
+    if (value === CYCLIC_INPUT)
       throw new Error('Reference source is outside the model value domain');
     return { ...address, value };
   }

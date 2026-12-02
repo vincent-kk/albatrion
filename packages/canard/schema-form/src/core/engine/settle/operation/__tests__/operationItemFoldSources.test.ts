@@ -10,6 +10,7 @@ import { blueprint } from '../../../blueprint';
 import { WriteOption } from '../../../types/value';
 import { compareSettlementReading } from '../../__tests__/fixtures/compareSettlementReading';
 import { callerWrite } from '../../utils/writes/callerWrite';
+import { copyCallerInput } from '../../utils/writes/copyCallerInput';
 import { operation as settle } from '../operation';
 import { createSettlementState } from '../utils/state/createSettlementState';
 
@@ -62,7 +63,7 @@ const compareHistory = (
     settle(state, {
       kind: 'load',
       scope: 'mount',
-      value,
+      value: copyCallerInput(value, state.blueprint.root),
       option: WriteOption.None,
     }),
     reference,
@@ -106,7 +107,11 @@ const compareHistory = (
       continue;
     }
     const path: readonly (string | number)[] =
-      edit[0] === 'item' ? ['list', edit[1]] : edit[0] === 'root' ? [] : [edit[0]];
+      edit[0] === 'item'
+        ? ['list', edit[1]]
+        : edit[0] === 'root'
+          ? []
+          : [edit[0]];
     const written = edit[0] === 'item' ? edit[2] : edit[1];
     reference = step(schema, reference.state, {
       path: path.map((segment) => '/' + segment).join(''),
@@ -116,7 +121,11 @@ const compareHistory = (
       state,
       settle(state, {
         kind: 'write',
-        write: callerWrite({ path }, written, WriteOption.None),
+        write: callerWrite(
+          { path },
+          copyCallerInput(written),
+          WriteOption.None,
+        ),
       }),
       reference,
     );
@@ -337,7 +346,10 @@ it.each([
         ],
         {
           ...resettableList,
-          properties: { ...resettableList.properties, list: { ...list, allOf } },
+          properties: {
+            ...resettableList.properties,
+            list: { ...list, allOf },
+          },
         },
       );
   },
@@ -349,7 +361,12 @@ it('detects a duplicate source at an aligned position', () => {
     unsetOnInactive: false,
   });
   const value = { open: true, numeric: false, list: ['A'] };
-  const actual = settle(state, { kind: 'load', scope: 'mount', value, option: WriteOption.None });
+  const actual = settle(state, {
+    kind: 'load',
+    scope: 'mount',
+    value: copyCallerInput(value, state.blueprint.root),
+    option: WriteOption.None,
+  });
   const reference = step(hiddenFolds, undefined, { kind: 'load', value });
   compareSettlementReading(state, actual, reference);
   const item = [...state.sources.values()].find(({ path }) => path[1] === 0);
@@ -373,7 +390,10 @@ it.each([
     const second = { type: 'number' };
     compareHistory(
       { a: !later, b: later, list: [later ? 7 : 'first'] },
-      [[later ? 'a' : 'b', true], [later ? 'b' : 'a', false]],
+      [
+        [later ? 'a' : 'b', true],
+        [later ? 'b' : 'a', false],
+      ],
       {
         type: 'object',
         properties: {

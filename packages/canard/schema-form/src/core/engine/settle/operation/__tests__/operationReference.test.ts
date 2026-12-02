@@ -5,11 +5,12 @@ import { cloneLite } from '@winglet/common-utils/object';
 import { step } from '../../../__tests__/step-reference/step';
 import { blueprint } from '../../../blueprint';
 import { WriteOption } from '../../../types/value';
-import { operation as settle } from '../operation';
-import { callerWrite } from '../../utils/writes/callerWrite';
-import { createSettlementState } from '../utils/state/createSettlementState';
 import { compareSettlementReading } from '../../__tests__/fixtures/compareSettlementReading';
 import { withoutCallableIdentity } from '../../__tests__/fixtures/withoutCallableIdentity';
+import { callerWrite } from '../../utils/writes/callerWrite';
+import { copyCallerInput } from '../../utils/writes/copyCallerInput';
+import { operation as settle } from '../operation';
+import { createSettlementState } from '../utils/state/createSettlementState';
 
 it('keeps a write to a field inactive throughout and restores a field live only in the middle', () => {
   const schema = {
@@ -49,7 +50,7 @@ it('keeps a write to a field inactive throughout and restores a field live only 
     settle(state, {
       kind: 'load',
       scope: 'mount',
-      value,
+      value: copyCallerInput(value, state.blueprint.root),
       option: WriteOption.None,
     }),
     loaded,
@@ -103,7 +104,7 @@ it('compares each published reaction, derived key and default across an independ
     settle(state, {
       kind: 'load',
       scope: 'mount',
-      value,
+      value: copyCallerInput(value, state.blueprint.root),
       option: WriteOption.None,
     }),
     reference,
@@ -118,7 +119,11 @@ it('compares each published reaction, derived key and default across an independ
       state,
       settle(state, {
         kind: 'write',
-        write: callerWrite({ path: ['x'] }, value, WriteOption.None),
+        write: callerWrite(
+          { path: ['x'] },
+          copyCallerInput(value),
+          WriteOption.None,
+        ),
       }),
       reference,
     );
@@ -148,7 +153,11 @@ it.each([
     allOf: [
       {
         controls: { derived: '../seed' },
-        prefixItems: [{ type: 'string' }, { type: 'string' }, { type: 'string' }],
+        prefixItems: [
+          { type: 'string' },
+          { type: 'string' },
+          { type: 'string' },
+        ],
         items: { type: 'string', minLength: 5 },
       },
     ],
@@ -158,7 +167,10 @@ it.each([
   (list) => {
     const schema = {
       type: 'object',
-      properties: { seed: { type: 'string' }, list: { type: 'array', ...list } },
+      properties: {
+        seed: { type: 'string' },
+        list: { type: 'array', ...list },
+      },
     };
     const state = createSettlementState(blueprint(schema), {
       disableAutomaticWrites: false,
@@ -169,7 +181,7 @@ it.each([
     const load = settle(state, {
       kind: 'load',
       scope: 'mount',
-      value,
+      value: copyCallerInput(value, state.blueprint.root),
       option: WriteOption.None,
     });
     compareSettlementReading(state, load, loaded);
@@ -179,12 +191,13 @@ it.each([
       write: callerWrite({ path: ['seed'] }, 'T', WriteOption.None),
     });
     compareSettlementReading(state, outcome, reference);
-    if (outcome.kind !== 'settled') throw Error('Expected a completed operation');
+    if (outcome.kind !== 'settled')
+      throw Error('Expected a completed operation');
     for (const { context } of outcome.published.fields.values()) {
       const engine = context.jsonSchema;
-      const expected =
-        reference.state.committedCallbacks?.schemas.get(context.dataPath)
-          ?.jsonSchema;
+      const expected = reference.state.committedCallbacks?.schemas.get(
+        context.dataPath,
+      )?.jsonSchema;
       expect(
         typeof engine === 'object' ? engine.minLength : undefined,
         context.dataPath,
@@ -231,7 +244,7 @@ it('stores a derived child’s own reading after a derived parent overwrites the
     settle(state, {
       kind: 'load',
       scope: 'mount',
-      value,
+      value: copyCallerInput(value, state.blueprint.root),
       option: WriteOption.None,
     }),
     loaded,
@@ -275,7 +288,7 @@ it('publishes only the first complete checkpoint when the next layer exceeds its
     settle(state, {
       kind: 'load',
       scope: 'mount',
-      value,
+      value: copyCallerInput(value, state.blueprint.root),
       option: WriteOption.None,
     }),
     loaded,

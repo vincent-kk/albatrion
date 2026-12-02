@@ -1,4 +1,5 @@
 import { FieldNodeWriteKind, WriteOption } from '../../../types/value';
+import type { ModelValue } from '../../types/modelData';
 import type { SettlementInput } from '../../types/operation';
 import type { WriteTarget } from '../../types/write';
 
@@ -13,7 +14,7 @@ import type { WriteTarget } from '../../types/write';
  */
 export function callerWrite(
   target: WriteTarget,
-  value: unknown,
+  value: ModelValue,
   option: WriteOption,
   source:
     | FieldNodeWriteKind.CallerReplace

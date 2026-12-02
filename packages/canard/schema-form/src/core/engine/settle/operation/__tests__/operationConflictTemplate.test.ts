@@ -5,6 +5,7 @@ import { blueprint } from '../../../blueprint';
 import { WriteOption } from '../../../types/value';
 import { compareSettlementReading } from '../../__tests__/fixtures/compareSettlementReading';
 import { callerWrite } from '../../utils/writes/callerWrite';
+import { copyCallerInput } from '../../utils/writes/copyCallerInput';
 import { operation } from '../operation';
 import { createSettlementState } from '../utils/state/createSettlementState';
 
@@ -35,7 +36,7 @@ it('reports a conflict with the static template of a shared scalar field', () =>
     operation(state, {
       kind: 'load',
       scope: 'mount',
-      value,
+      value: copyCallerInput(value, state.blueprint.root),
       option: WriteOption.None,
     }),
     initial,

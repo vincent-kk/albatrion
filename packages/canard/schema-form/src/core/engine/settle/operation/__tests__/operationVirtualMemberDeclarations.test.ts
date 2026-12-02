@@ -8,6 +8,7 @@ import { blueprint } from '../../../blueprint';
 import { WriteOption } from '../../../types/value';
 import { compareSettlementReading } from '../../__tests__/fixtures/compareSettlementReading';
 import { callerWrite } from '../../utils/writes/callerWrite';
+import { copyCallerInput } from '../../utils/writes/copyCallerInput';
 import { operation as settle } from '../operation';
 import { createSettlementState } from '../utils/state/createSettlementState';
 
@@ -55,7 +56,7 @@ const compare = (
     settle(state, {
       kind: 'load',
       scope: 'mount',
-      value: cloneLite(data),
+      value: copyCallerInput(cloneLite(data), state.blueprint.root),
       option: WriteOption.None,
     }),
     reference,
@@ -66,7 +67,11 @@ const compare = (
       state,
       settle(state, {
         kind: 'write',
-        write: callerWrite({ path: [name] }, value, WriteOption.None),
+        write: callerWrite(
+          { path: [name] },
+          copyCallerInput(value),
+          WriteOption.None,
+        ),
       }),
       reference,
     );

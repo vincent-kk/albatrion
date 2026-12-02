@@ -5,7 +5,6 @@ import type { ModelValue } from '../../../types/modelData';
 import type { PreparedOperation } from '../../../types/preparedOperation';
 import type { SettlementState } from '../../../types/settlementState';
 import type { SourceEditor } from '../../../types/sourceInstall';
-import { isModelValue } from '../../../utils/readings/isModelValue';
 import { readInstalledSource } from '../../../utils/sources/readInstalledSource';
 import { readPositionBinding } from '../../../utils/sources/readPositionBinding';
 import { readStorageEntries } from '../../../utils/sources/readStorageEntries';
@@ -30,7 +29,7 @@ export function applyListEdit(
   state: SettlementState,
   sources: SourceEditor,
   binding: ResolvedWritePath[number],
-  operation: Exclude<Readonly<ArrayOperation>, { kind: 'update' }>,
+  operation: Exclude<Readonly<ArrayOperation<ModelValue>>, { kind: 'update' }>,
   option: PreparedOperation['option'],
 ): Pick<
   PreparedOperation,
@@ -66,12 +65,7 @@ export function applyListEdit(
     positions.length = 0;
   } else if (operation.kind === 'push' || operation.kind === 'insert') {
     const index = operation.kind === 'push' ? length : operation.index;
-    if (
-      !Number.isInteger(index) ||
-      index < 0 ||
-      index > length ||
-      !isModelValue(operation.value)
-    )
+    if (!Number.isInteger(index) || index < 0 || index > length)
       return { ...noChange, arrayResult: length };
     inserted = operation.value;
     positions.splice(index, 0, -1);

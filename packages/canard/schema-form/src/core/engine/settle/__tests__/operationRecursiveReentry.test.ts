@@ -8,6 +8,7 @@ import { createSettlementState, operation as settle } from '../operation';
 import type { ModelValue } from '../types/modelData';
 import type { SettlementState } from '../types/settlementState';
 import { callerWrite } from '../utils/writes/callerWrite';
+import { copyCallerInput } from '../utils/writes/copyCallerInput';
 import { compareSettlementReading } from './fixtures/compareSettlementReading';
 
 /** A recursive branch behind a gate, whose recursive property is cut by its own gate. */
@@ -47,7 +48,7 @@ const load = (value: ModelValue): [SettlementState, Result] => {
     settle(state, {
       kind: 'load',
       scope: 'mount',
-      value,
+      value: copyCallerInput(value, state.blueprint.root),
       option: WriteOption.None,
     }),
     reference,
@@ -77,7 +78,7 @@ const write = (
     state,
     settle(state, {
       kind: 'write',
-      write: callerWrite({ path }, value, WriteOption.None),
+      write: callerWrite({ path }, copyCallerInput(value), WriteOption.None),
     }),
     reference,
   );

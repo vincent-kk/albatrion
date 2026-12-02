@@ -15,8 +15,8 @@ type CallerWrite = Extract<
   { readonly origin: { readonly kind: 'caller' } }
 >;
 
-/** One normalized entry into the operation, including one member of a batch. */
-export type SettlementInput =
+/** One operation or batch member, with a raw load allowed only at the entry that copies it. */
+export type SettlementInput<LoadValue = ModelValue> =
   | {
       /** Install a caller value, resolving held targets against their current lifetimes. */
       readonly kind: 'write';
@@ -61,7 +61,7 @@ export type SettlementInput =
       /** Select first mount or public form reset. */
       readonly scope: 'mount' | 'formReset';
       /** Whole-form input, copied at the caller boundary before starting the operation. */
-      readonly value: unknown;
+      readonly value: LoadValue;
       /** Context supplied for this load, if it changes at the same boundary. */
       readonly context?: FormContext;
       /** Automatic-write option of this member. */

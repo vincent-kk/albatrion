@@ -3,8 +3,9 @@ import { expect, it } from 'vitest';
 import { itemFolds } from '../../../__tests__/step-reference/itemFolds';
 import { blueprint } from '../../../blueprint';
 import { WriteOption } from '../../../types/value';
-import { operation as settle } from '../operation';
 import { callerWrite } from '../../utils/writes/callerWrite';
+import { copyCallerInput } from '../../utils/writes/copyCallerInput';
+import { operation as settle } from '../operation';
 import { createSettlementState } from '../utils/state/createSettlementState';
 
 it('discards an intervening item source and keeps a previously ended lifetime empty', () => {
@@ -34,7 +35,10 @@ it('discards an intervening item source and keeps a previously ended lifetime em
   settle(state, {
     kind: 'load',
     scope: 'mount',
-    value: { numeric: true, list: [4], phase: 0 },
+    value: copyCallerInput(
+      { numeric: true, list: [4], phase: 0 },
+      state.blueprint.root,
+    ),
     option: WriteOption.None,
   });
   settle(state, {

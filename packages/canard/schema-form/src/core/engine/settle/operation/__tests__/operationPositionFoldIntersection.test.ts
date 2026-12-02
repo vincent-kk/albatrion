@@ -10,6 +10,7 @@ import { blueprint } from '../../../blueprint';
 import { WriteOption } from '../../../types/value';
 import type { FieldPath } from '../../types/address';
 import { callerWrite } from '../../utils/writes/callerWrite';
+import { copyCallerInput } from '../../utils/writes/copyCallerInput';
 import { operation } from '../operation';
 import { createSettlementState } from '../utils/state/createSettlementState';
 
@@ -49,14 +50,14 @@ function compareHistory(
         ? {
             kind: 'load',
             scope: 'mount',
-            value: input.value,
+            value: copyCallerInput(input.value, state.blueprint.root),
             option: WriteOption.None,
           }
         : {
             kind: 'write',
             write: callerWrite(
               { path },
-              'value' in input ? input.value : undefined,
+              copyCallerInput('value' in input ? input.value : undefined),
               WriteOption.None,
             ),
           },

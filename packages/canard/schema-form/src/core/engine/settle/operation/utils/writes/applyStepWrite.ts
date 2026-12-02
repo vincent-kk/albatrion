@@ -12,7 +12,6 @@ import type { WriteStep } from '../../../types/writeStep';
 import { fillProtectedValue } from '../../../utils/loadProtection/fillProtectedValue';
 import { isLoadScope } from '../../../utils/loadProtection/isLoadScope';
 import { readProtectedValue } from '../../../utils/loadProtection/readProtectedValue';
-import { isModelValue } from '../../../utils/readings/isModelValue';
 import { isPlainValueObject } from '../../../utils/readings/isPlainValueObject';
 import { isWithinPath } from '../../../utils/readings/isWithinPath';
 import { readPathValue } from '../../../utils/readings/readPathValue';
@@ -52,7 +51,6 @@ export function applyStepWrite(
   const incoming = member ? member.value : write.value;
   if (write.origin.kind === 'inject' && isOmittedInjectValue(incoming))
     return true;
-  if (!isModelValue(incoming)) return false;
   const readWorking = (path: FieldPath) => readWorkingValue(step, path);
   const chain = resolveWritePath(
     step.blueprint,

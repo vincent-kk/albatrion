@@ -6,6 +6,7 @@ import type { Schema } from '../../__tests__/step-reference/types';
 import { blueprint } from '../../blueprint';
 import { WriteOption } from '../../types/value';
 import { createSettlementState, operation } from '../operation';
+import { copyCallerInput } from '../utils/writes/copyCallerInput';
 import { compareSettlementReading } from './fixtures/compareSettlementReading';
 
 /** Hand readings preserve presence even though both alternatives contain undefined. */
@@ -39,7 +40,7 @@ it.each(examples)(
     const actual = operation(state, {
       kind: 'load',
       scope: 'mount',
-      value,
+      value: copyCallerInput(value, state.blueprint.root),
       option: WriteOption.None,
     });
     const reference = step(schema, undefined, { kind: 'load', value });

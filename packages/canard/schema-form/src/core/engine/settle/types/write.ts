@@ -26,8 +26,8 @@ export type Write = {
   readonly target: WriteTarget;
 } & (
   | {
-      /** Caller input before source normalization, including undefined to clear. */
-      readonly value: unknown;
+      /** Copied caller input before source normalization, including undefined to clear. */
+      readonly value: ModelValue;
       /** Whole replacement, named-key merge or initialization fill. */
       readonly mode: 'replace' | 'merge' | 'fill';
       /** Original entry kind and flags, retained for delivery and suppression. */

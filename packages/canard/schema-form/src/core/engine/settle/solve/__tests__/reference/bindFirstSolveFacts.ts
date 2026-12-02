@@ -7,7 +7,10 @@ import type {
 import { indexReferenceDeclarations } from '../../../__tests__/fixtures/indexReferenceDeclarations';
 import type { LineageCounts, SolveInput } from '../../../types/solve';
 import type { FieldSource, LoadProtection } from '../../../types/sourceState';
-import { isModelValue } from '../../../utils/readings/isModelValue';
+import {
+  CYCLIC_INPUT,
+  copyCallerInput,
+} from '../../../utils/writes/copyCallerInput';
 import { collectSuppliedPaths } from './collectSuppliedPaths';
 import type { FirstSolveFacts } from './firstSolveFacts';
 import { readInstalledPath } from './readInstalledPath';
@@ -60,14 +63,17 @@ export const bindFirstSolveFacts = (
   return {
     invalidatedAncestors: [...facts.whole].map(path),
     provenance: facts.writes.map(
-      ({ path: pointer, value, merge, lineage }, writeOrdinal) => ({
-        path: path(pointer),
-        writeOrdinal,
-        suppliedValue: isModelValue(value) ? value : undefined,
-        mode: merge ? 'merge' : 'replace',
-        suppliedPaths: collectSuppliedPaths(path(pointer), value),
-        inheritedCounts: bindLineage(lineage),
-      }),
+      ({ path: pointer, value, merge, lineage }, writeOrdinal) => {
+        const copied = copyCallerInput(value);
+        return {
+          path: path(pointer),
+          writeOrdinal,
+          suppliedValue: copied === CYCLIC_INPUT ? undefined : copied,
+          mode: merge ? 'merge' : 'replace',
+          suppliedPaths: collectSuppliedPaths(path(pointer), value),
+          inheritedCounts: bindLineage(lineage),
+        };
+      },
     ),
     lineage: new Map(
       before.flatMap(({ slot }) =>
@@ -82,8 +88,9 @@ export const bindFirstSolveFacts = (
             ...scopes.flatMap<LoadProtection['anchors'][number]>(
               ({ path: pointer }) => {
                 const source = bound.get(pointer);
-                const value = scope.read(pointer);
-                if (!source || !isModelValue(value)) return [];
+                if (!source) return [];
+                const value = copyCallerInput(scope.read(pointer));
+                if (value === CYCLIC_INPUT) return [];
                 return [
                   {
                     source: {

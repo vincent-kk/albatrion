@@ -12,6 +12,7 @@ import { WriteOption } from '../../../types/value';
 import type { FieldPath } from '../../types/address';
 import { readHeldSource } from '../../utils/sources/readHeldSource';
 import { callerWrite } from '../../utils/writes/callerWrite';
+import { copyCallerInput } from '../../utils/writes/copyCallerInput';
 import { operation } from '../operation';
 import { createSettlementState } from '../utils/state/createSettlementState';
 
@@ -270,13 +271,13 @@ it.each([
       kind: 'load',
       scope: 'mount',
       option: WriteOption.None,
-      value: data,
+      value: copyCallerInput(data, state.blueprint.root),
     });
     const [path, value] = row.child;
     writeAt(root, path, value);
     const outcome = operation(state, {
       kind: 'write',
-      write: callerWrite({ path }, value, WriteOption.None),
+      write: callerWrite({ path }, copyCallerInput(value), WriteOption.None),
     });
     if (outcome.kind !== 'settled') throw Error('Expected a settled operation');
     const field = [...outcome.published.fields.values()].find(

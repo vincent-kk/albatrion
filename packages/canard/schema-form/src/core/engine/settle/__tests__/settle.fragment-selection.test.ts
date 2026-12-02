@@ -7,6 +7,7 @@ import { WriteOption } from '../../types/value';
 import { operation } from '../operation';
 import { createSettlementState } from '../operation/utils/state/createSettlementState';
 import { callerWrite } from '../utils/writes/callerWrite';
+import { copyCallerInput } from '../utils/writes/copyCallerInput';
 import { compareSettlementReading } from './fixtures/compareSettlementReading';
 import { mountPublicTree } from './fixtures/mountPublicTree';
 import { runOnStepReference } from './fixtures/runOnStepReference';
@@ -74,7 +75,7 @@ it('reports the diagnostic reading of a loop closed by a selected fragment formu
     operation(state, {
       kind: 'load',
       scope: 'mount',
-      value: { seed: 1 },
+      value: copyCallerInput({ seed: 1 }, state.blueprint.root),
       option: WriteOption.None,
     }),
     load,

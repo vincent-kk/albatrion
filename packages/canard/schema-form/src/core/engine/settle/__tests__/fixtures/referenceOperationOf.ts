@@ -8,7 +8,10 @@ import type { FormContext } from '../../types/modelData';
 import type { SettlementInput } from '../../types/operation';
 import type { SettlementState } from '../../types/settlementState';
 import type { WriteTarget } from '../../types/write';
-import { isModelValue } from '../../utils/readings/isModelValue';
+import {
+  CYCLIC_INPUT,
+  copyCallerInput,
+} from '../../utils/writes/copyCallerInput';
 import { copyPlainData } from './copyPlainData';
 
 /**
@@ -53,9 +56,10 @@ export function referenceOperationOf(
       kind: 'update',
       path,
       update: (value) => {
-        if (!isModelValue(value, true))
+        const copied = copyCallerInput(value);
+        if (copied === CYCLIC_INPUT)
           throw Error('The reference supplied a value outside the model');
-        return update(value);
+        return update(copied);
       },
       ...flags,
     };

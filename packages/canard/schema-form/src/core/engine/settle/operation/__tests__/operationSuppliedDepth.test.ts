@@ -4,9 +4,10 @@ import { FormErrorCode } from '@/schema-form/errors';
 
 import { blueprint } from '../../../blueprint';
 import { WriteOption } from '../../../types/value';
-import { operation as settle } from '../operation';
 import type { ModelValue } from '../../types/modelData';
 import { callerWrite } from '../../utils/writes/callerWrite';
+import { copyCallerInput } from '../../utils/writes/copyCallerInput';
+import { operation as settle } from '../operation';
 import { createSettlementState } from '../utils/state/createSettlementState';
 
 it.each([512, 513, 5000])(
@@ -32,7 +33,7 @@ it.each([512, 513, 5000])(
     const result = settle(state, {
       kind: 'load',
       scope: 'mount',
-      value,
+      value: copyCallerInput(value, state.blueprint.root),
       option: WriteOption.None,
     });
     if (result.kind !== 'settled') throw Error('Expected a supplied load');
@@ -76,7 +77,7 @@ it('reports deep input under an inactive field in the operation that supplies it
   const load = settle(state, {
     kind: 'load',
     scope: 'mount',
-    value: { open: false, tree },
+    value: copyCallerInput({ open: false, tree }, state.blueprint.root),
     option: WriteOption.None,
   });
   expect(load).toMatchObject({
@@ -118,7 +119,11 @@ it.each([513, 5000])(
     });
     const result = settle(state, {
       kind: 'write',
-      write: callerWrite({ path: [] }, value, WriteOption.None),
+      write: callerWrite(
+        { path: [] },
+        copyCallerInput(value),
+        WriteOption.None,
+      ),
     });
     expect(result).toMatchObject({
       checkpoint: 'firstSolved',

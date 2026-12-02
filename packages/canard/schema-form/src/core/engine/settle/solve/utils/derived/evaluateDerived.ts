@@ -8,7 +8,6 @@ import {
 import { fillProtectedValue } from '../../../utils/loadProtection/fillProtectedValue';
 import { isLoadScope } from '../../../utils/loadProtection/isLoadScope';
 import { readProtectedValue } from '../../../utils/loadProtection/readProtectedValue';
-import { isModelValue } from '../../../utils/readings/isModelValue';
 import { readOutput } from '../../../utils/readings/readOutput';
 import { sameModelValue } from '../../../utils/readings/sameModelValue';
 import {
@@ -100,17 +99,15 @@ export const evaluateDerived = (
     if (proposal === CYCLIC_INPUT)
       return { ...held, evaluation: { refusedValuePath: field.pointer } };
     const value =
-      protectedValue === undefined && isModelValue(proposal)
-        ? load && proposal !== undefined
-          ? fillProtectedValue(
-              load,
-              field.source.path,
-              proposal,
-              field.template,
-              readTypes,
-            ).value
-          : proposal
-        : undefined;
+      load && proposal !== undefined
+        ? fillProtectedValue(
+            load,
+            field.source.path,
+            proposal,
+            field.template,
+            readTypes,
+          ).value
+        : proposal;
     return value !== undefined
       ? { key, value, isFormula: true, evaluation: {}, strategy }
       : { ...held, evaluation: {} };

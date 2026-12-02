@@ -5,11 +5,11 @@ import { joinPointer } from '@/schema-form/helpers/jsonPointer';
 import type { ArrayOperation } from '../../../../record';
 import type { WriteOption } from '../../../../types/value';
 import type { FieldPath } from '../../../types/address';
+import type { ModelValue } from '../../../types/modelData';
 import type { PreparedOperation } from '../../../types/preparedOperation';
 import type { SettlementState } from '../../../types/settlementState';
 import type { SourceEditor } from '../../../types/sourceInstall';
 import type { WriteTarget } from '../../../types/write';
-import { isModelValue } from '../../../utils/readings/isModelValue';
 import { readPathValue } from '../../../utils/readings/readPathValue';
 import { sameModelValue } from '../../../utils/readings/sameModelValue';
 import { readSlotStrategy } from '../../../utils/sources/readSlotStrategy';
@@ -37,7 +37,7 @@ const copyArrayPayload = (
   state: SettlementState,
   path: FieldPath,
   length: number,
-): Readonly<ArrayOperation> => {
+): Readonly<ArrayOperation<ModelValue>> => {
   if (!('value' in request)) return request;
   const index = request.kind === 'push' ? length : request.index;
   const isPosition = Number.isInteger(index) && index >= 0 && index <= length;
@@ -146,7 +146,6 @@ export function planArrayWrites(
     )
       return { writes: [] };
     const updatedPosition = { layouts, host: source, index: operation.index };
-    if (!isModelValue(operation.value)) return { writes: [], updatedPosition };
     const path = [...source.path, operation.index];
     if (strategy === 'branch') {
       if (readStorageEntries(layouts, operation.index).length > 0)
@@ -188,8 +187,6 @@ export function planArrayWrites(
     if (length === 0) return { writes: [] };
     value.length = 0;
   } else if (operation.kind === 'push' || operation.kind === 'insert') {
-    if (!isModelValue(operation.value))
-      return { writes: [], arrayResult: length };
     const index = operation.kind === 'push' ? length : operation.index;
     if (!Number.isInteger(index) || index < 0 || index > length)
       return { writes: [], arrayResult: length };

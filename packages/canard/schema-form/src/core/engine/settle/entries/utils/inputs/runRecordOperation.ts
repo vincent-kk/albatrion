@@ -23,7 +23,7 @@ import { readOperationServices } from '../state/readOperationServices';
  */
 export function runRecordOperation<Self extends FieldNodeRecord<Self>>(
   node: Self,
-  input: SettlementInput,
+  input: SettlementInput<unknown>,
   kind: FieldNodeWriteKind,
   lifetime?: FieldNodeInputLifetime,
 ): SettlementOutcome {

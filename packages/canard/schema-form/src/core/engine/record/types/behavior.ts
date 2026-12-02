@@ -13,12 +13,12 @@ import type { FieldNodeRuntime } from './runtime';
 export type { UnionSpec } from '../../types/unionSpec';
 
 /** Caller verb represented without changing a node or its children. */
-export type ArrayOperation =
-  | { kind: 'push'; value: unknown }
+export type ArrayOperation<Value = unknown> =
+  | { kind: 'push'; value: Value }
   | { kind: 'pop' }
-  | { kind: 'update'; index: number; value: unknown }
+  | { kind: 'update'; index: number; value: Value }
   | { kind: 'remove'; index: number }
-  | { kind: 'insert'; index: number; value: unknown }
+  | { kind: 'insert'; index: number; value: Value }
   | { kind: 'clear' };
 
 /** Where settlement obtains the synchronous result of an array verb. */

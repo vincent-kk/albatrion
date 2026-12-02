@@ -1,11 +1,10 @@
 import { expect, it, vi } from 'vitest';
 
-import * as modelValue from '../../utils/readings/isModelValue';
-import { CYCLIC_INPUT } from '../../utils/writes/copyCallerInput';
+import * as callerInput from '../../utils/writes/copyCallerInput';
 import { normalizeInjectWrites } from '../utils/injects/normalizeInjectWrites';
 
 it('copies an injection result once and leaves cycle refusal for application', () => {
-  const check = vi.spyOn(modelValue, 'isModelValue');
+  const copy = vi.spyOn(callerInput, 'copyCallerInput');
   try {
     const cyclic: Record<string, unknown> = {};
     cyclic.back = cyclic;
@@ -18,10 +17,15 @@ it('copies an injection result once and leaves cycle refusal for application', (
       undefined,
     );
 
-    expect(writes.map(({ value }) => value)).toEqual([accepted, CYCLIC_INPUT]);
+    expect(writes.map(({ value }) => value)).toEqual([
+      accepted,
+      callerInput.CYCLIC_INPUT,
+    ]);
     expect(writes[0]?.value).not.toBe(accepted);
-    expect(check).not.toHaveBeenCalled();
+    expect(copy).toHaveBeenCalledTimes(2);
+    expect(copy.mock.calls[0]?.[0]).toBe(accepted);
+    expect(copy.mock.calls[1]?.[0]).toBe(cyclic);
   } finally {
-    check.mockRestore();
+    copy.mockRestore();
   }
 });

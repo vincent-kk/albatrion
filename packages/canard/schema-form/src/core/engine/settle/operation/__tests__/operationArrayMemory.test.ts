@@ -3,10 +3,11 @@ import { expect, it } from 'vitest';
 import { step } from '../../../__tests__/step-reference/step';
 import { blueprint } from '../../../blueprint';
 import { WriteOption } from '../../../types/value';
-import { operation as settle } from '../operation';
-import { callerWrite } from '../../utils/writes/callerWrite';
-import { createSettlementState } from '../utils/state/createSettlementState';
 import { compareSettlementReading } from '../../__tests__/fixtures/compareSettlementReading';
+import { callerWrite } from '../../utils/writes/callerWrite';
+import { copyCallerInput } from '../../utils/writes/copyCallerInput';
+import { operation as settle } from '../operation';
+import { createSettlementState } from '../utils/state/createSettlementState';
 
 it('moves derived keys and default marks with a surviving item through removal and insertion', () => {
   const schema = {
@@ -31,7 +32,7 @@ it('moves derived keys and default marks with a surviving item through removal a
     settle(mounted, {
       kind: 'load',
       scope: 'mount',
-      value: data,
+      value: copyCallerInput(data, mounted.blueprint.root),
       option: WriteOption.None,
     }),
     reference,
@@ -45,7 +46,11 @@ it('moves derived keys and default marks with a surviving item through removal a
       mounted,
       settle(mounted, {
         kind: 'write',
-        write: callerWrite({ path: [1, name] }, value, WriteOption.None),
+        write: callerWrite(
+          { path: [1, name] },
+          copyCallerInput(value),
+          WriteOption.None,
+        ),
       }),
       reference,
     );

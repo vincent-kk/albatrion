@@ -10,8 +10,9 @@ import {
   dispatchResetSubtree,
   dispatchSetValue,
 } from '../../../write';
-import { operation as settle } from '../operation';
 import { callerWrite } from '../../utils/writes/callerWrite';
+import { copyCallerInput } from '../../utils/writes/copyCallerInput';
+import { operation as settle } from '../operation';
 import { createSettlementState } from '../utils/state/createSettlementState';
 
 it('handler public writes are refused', () => {
@@ -57,7 +58,10 @@ it('handler public writes are refused', () => {
   settle(state, {
     kind: 'load',
     scope: 'mount',
-    value: { source: false, target: 'original' },
+    value: copyCallerInput(
+      { source: false, target: 'original' },
+      state.blueprint.root,
+    ),
     option: WriteOption.None,
   });
   const result = settle(state, {

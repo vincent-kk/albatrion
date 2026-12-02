@@ -11,9 +11,10 @@ import type { ModelData } from '../../types/modelData';
 import type { SettlementInput } from '../../types/operation';
 import type { WriteTarget } from '../../types/write';
 import { callerWrite } from '../../utils/writes/callerWrite';
+import { copyCallerInput } from '../../utils/writes/copyCallerInput';
 
 /**
- * Translate only operation syntax, leaving every caller input intact.
+ * Translate operation syntax and copy the writes and loads supplied at entry.
  * @param operation - The same non-batch operation the reference will apply
  * @param instance - Lifetime translation from the independently kept form
  * @returns Model operation on independent engine state
@@ -33,7 +34,7 @@ export function operationInput(
       kind: 'write',
       write: callerWrite(
         writeTarget(operation.path),
-        operation.value,
+        copyCallerInput(operation.value),
         operation.merge ? option | WriteOption.Merge : option,
       ),
     };
@@ -41,7 +42,7 @@ export function operationInput(
     return {
       kind: 'load',
       scope: 'mount',
-      value: operation.value,
+      value: copyCallerInput(operation.value),
       option,
       context: isPlainObject<Readonly<Record<string, ModelData>>>(
         operation.context,
@@ -61,7 +62,11 @@ export function operationInput(
       ? { kind: 'reset', target: { instance }, option }
       : {
           kind: 'write',
-          write: callerWrite({ instance }, operation.value, option),
+          write: callerWrite(
+            { instance },
+            copyCallerInput(operation.value),
+            option,
+          ),
         };
   }
   const target = writeTarget(operation.path);

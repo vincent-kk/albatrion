@@ -1,7 +1,6 @@
 import { declarations } from '../../../../__tests__/step-reference/declarations';
 import type { Field, State } from '../../../../__tests__/step-reference/types';
 import type { FieldMemory, MemoryByInstance } from '../../../types/fieldMemory';
-import { isModelValue } from '../../../utils/readings/isModelValue';
 
 /**
  * Rebind reference comparison keys to their authored schema positions.
@@ -38,19 +37,9 @@ export const bindReferenceMemory = (
       resetInteractionDecisions: [],
       derivedKey: {
         declaration: rule.derived.expression.schemaPath,
-        inputs: key.inputs.map(readInput),
+        inputs: [...key.inputs],
       },
     });
   }
   return output;
 };
-
-/**
- * Narrow a captured source or context read in the reference's wider value domain.
- * @param value - Formula key input from an authored plain fixture
- * @returns Model data with callable context leaves preserved
- */
-function readInput(value: unknown): unknown {
-  if (isModelValue(value)) return value;
-  throw new Error('Unsupported formula key input in the reference comparison');
-}
