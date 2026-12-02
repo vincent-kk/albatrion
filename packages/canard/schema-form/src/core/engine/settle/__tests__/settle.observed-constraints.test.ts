@@ -1,5 +1,6 @@
-import { it } from 'vitest';
+import { expect, it } from 'vitest';
 
+import { step } from '../../__tests__/step-reference/step';
 import { compareSelectedFieldHistory } from './fixtures/compareSelectedFieldHistory';
 
 it.each([false, true])(
@@ -63,4 +64,39 @@ it('compares an empty selected enum as present', () => {
     { type: 'object', properties: { x: { type: 'string', enum: [] } } },
     [{ kind: 'load', value: { x: 'bbb' } }],
   );
+});
+
+it('publishes empty enum and crossed bounds when two gated constraints conflict', () => {
+  const schema = {
+    type: 'object',
+    properties: {
+      lower: { type: 'boolean' },
+      upper: { type: 'boolean' },
+      x: { type: 'number' },
+    },
+    allOf: [
+      {
+        controls: { active: './lower' },
+        properties: { x: { const: 5, minimum: 5 } },
+      },
+      {
+        controls: { active: './upper' },
+        properties: { x: { const: 3, maximum: 3 } },
+      },
+    ],
+  };
+  const load = {
+    kind: 'load',
+    value: { lower: false, upper: false, x: 5 },
+  } as const;
+  const lower = { path: '/lower', value: true };
+  const upper = { path: '/upper', value: true };
+  const initial = step(schema, undefined, load);
+  const selected = step(schema, initial.state, lower);
+  const conflict = step(schema, selected.state, upper);
+  const callback =
+    conflict.state.committedCallbacks?.schemas.get('/x')?.jsonSchema;
+  expect(callback).toMatchObject({ enum: [], minimum: 5, maximum: 3 });
+  expect(callback).not.toHaveProperty('const');
+  compareSelectedFieldHistory(schema, [load, lower, upper]);
 });
