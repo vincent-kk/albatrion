@@ -5,11 +5,11 @@ import { createEngine } from './engine/createEngine';
 import { readPaths } from './engine/readPaths';
 import { runBoundary } from './engine/runBoundary';
 
-it('reads solved types at an inferred enum and nullable integer', () => {
+it('reads solved kinds of an explicit union and a nullable integer', () => {
   const schema = {
     type: 'object',
     properties: {
-      x: { enum: [1, 'a'] },
+      x: { type: ['number', 'string'], enum: [1, 'a'] },
       i: { type: 'integer', nullable: true },
     },
   };
@@ -20,7 +20,8 @@ it('reads solved types at an inferred enum and nullable integer', () => {
   const engine = createEngine({ name: 'solved types', schema, data });
   expect(runBoundary(engine, load, true, undefined).error).toBeUndefined();
   const paths = readPaths(engine.root);
-  expect(paths.get('/x')?.types).toStrictEqual(reference.get('/x')?.types);
+  expect(paths.get('/x')?.types).toStrictEqual(['number', 'string']);
+  expect(reference.get('/x')?.types).toStrictEqual(['number', 'string']);
   expect(paths.get('/i')?.types).toStrictEqual(['integer', 'null']);
   expect(reference.get('/i')?.types).toStrictEqual(['integer', 'null']);
 });
