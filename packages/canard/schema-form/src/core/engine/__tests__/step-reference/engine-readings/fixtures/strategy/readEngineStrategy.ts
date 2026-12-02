@@ -12,6 +12,7 @@ import type { StrategyMetadataPath } from './types';
  * @param root - Engine root after the load or a member of a write chain.
  * @param prior - Node-to-address relationships from the preceding reading.
  * @param epochs - Interaction epochs of those same live engine nodes.
+ * @param interactionResets - Cleared instance paths from this boundary's published outcomes.
  * @param metadataPaths - Addresses with a comparable selected schema in both mounts.
  * @returns Comparable path rows and the current engine-only identity map.
  */
@@ -19,13 +20,13 @@ export function readEngineStrategy(
   root: FieldNode,
   prior: ReadonlyMap<FieldNode, string>,
   epochs: ReadonlyMap<FieldNode, number>,
+  interactionResets: readonly string[],
   metadataPaths: readonly StrategyMetadataPath[] = [],
 ) {
   const paths = readPaths(root);
   const checkpoint = readEngineCheckpoint(root);
   const identities = new Map(prior);
   const interactionEpochs = new Map<FieldNode, number>();
-  const interactionResets: string[] = [];
   const observations = new Map<string, Record<string, unknown>>();
   const kept = new Map(
     root.inactiveValues.map(({ path, value }) => [path, value]),
@@ -41,7 +42,6 @@ export function readEngineStrategy(
     const previousEpoch = epochs.get(node) ?? 0;
     if (node.__interactionEpoch__ < previousEpoch)
       throw new Error('Interaction epoch decreased at ' + path);
-    if (node.__interactionEpoch__ > previousEpoch) interactionResets.push(path);
     interactionEpochs.set(node, node.__interactionEpoch__);
     identities.set(node, path);
     observations.set(path, {
@@ -66,7 +66,7 @@ export function readEngineStrategy(
     observations.set(path, { isLive: false, keptSource: value });
   observations.set('', {
     ...observations.get(''),
-    interactionResets: interactionResets.sort(),
+    interactionResets,
   });
   return { paths, identities, observations, interactionEpochs };
 }

@@ -1,3 +1,5 @@
+import { vi } from 'vitest';
+
 import { mountFieldNode } from '@/schema-form/core/surface';
 import type { FieldNode } from '@/schema-form/core/surface';
 import { isJSONSchemaError } from '@/schema-form/errors';
@@ -10,14 +12,42 @@ import { compareHandlerCounts } from './compareHandlerCounts';
 import { compareStrategyObservations } from './compareStrategyObservations';
 import { isStrategyBatch } from './isStrategyBatch';
 import { readEngineStrategy } from './readEngineStrategy';
+import { readPublishedInteractionResets } from './readPublishedInteractionResets';
 import { readStrategyDelivery } from './readStrategyDelivery';
 import { readStrategyWarnings } from './readStrategyWarnings';
 import { replayReferenceStrategy } from './replayReferenceStrategy';
 import type {
+  PublishedInteractionOutcome,
   StrategyDifference,
   StrategyHistory,
   StrategyMode,
 } from './types';
+
+/** The publishing function's inputs needed by the transparent test wrapper. */
+type Publish = (
+  target: unknown,
+  state: unknown,
+  instances: unknown,
+  before: unknown,
+  outcome: PublishedInteractionOutcome,
+  ...delivery: unknown[]
+) => void;
+
+/** Active history capture for the hoisted publication mock. */
+const capture = vi.hoisted(
+  (): { outcomes?: PublishedInteractionOutcome[] } => ({}),
+);
+
+vi.mock('../../../../../settle/publish', async (importOriginal) => {
+  const actual = await importOriginal<{ publishRecordOutcome: Publish }>();
+  return {
+    ...actual,
+    publishRecordOutcome: (...args: Parameters<Publish>) => {
+      capture.outcomes?.push(args[4]);
+      return actual.publishRecordOutcome(...args);
+    },
+  };
+});
 
 /**
  * Compare production with the complete reference history and collect exact differences.
@@ -69,6 +99,8 @@ export function compareStrategyHistory(
   }
   const differences: StrategyDifference[] = [];
   const spies = spySettlement();
+  const outcomes: PublishedInteractionOutcome[] = [];
+  capture.outcomes = outcomes;
   let comparedCount = 0;
   let identities = new Map<FieldNode, string>();
   let interactionEpochs = new Map<FieldNode, number>();
@@ -80,6 +112,7 @@ export function compareStrategyHistory(
       const before = index === 0 ? new Map() : readPaths(engine.root);
       const entryIdentities = identities;
       const entryEpochs = interactionEpochs;
+      outcomes.length = 0;
       engine.deliveries.length =
         engine.reports.length =
         engine.changes.length =
@@ -97,11 +130,13 @@ export function compareStrategyHistory(
         engine.root.batch(() => {
           for (const [prefix, action] of operation.writes.entries()) {
             spies.begin();
+            const publicationCount = outcomes.length;
             applyAction(engine.root, action);
             const actual = readEngineStrategy(
               engine.root,
               identities,
               interactionEpochs,
+              readPublishedInteractionResets(outcomes.slice(publicationCount)),
               form.metadataPaths,
             );
             identities = actual.identities;
@@ -188,6 +223,7 @@ export function compareStrategyHistory(
         engine.root,
         isBatch ? entryIdentities : identities,
         isBatch ? entryEpochs : interactionEpochs,
+        readPublishedInteractionResets(outcomes),
         form.metadataPaths,
       );
       if (!isBatch) identities = after.identities;
@@ -235,6 +271,7 @@ export function compareStrategyHistory(
     }
   } finally {
     spies.restore();
+    capture.outcomes = undefined;
     for (const unwatch of engine.listeners.values()) unwatch();
   }
   return { referenceCount, comparedCount, differences };

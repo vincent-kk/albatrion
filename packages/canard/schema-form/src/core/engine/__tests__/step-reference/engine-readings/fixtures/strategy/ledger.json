@@ -1408,26 +1408,6 @@
         "closingSlice": "4a-i"
       },
       {
-        "form": "entry protection with default 7",
-        "operation": "4 reset /p",
-        "path": "",
-        "channel": "interactionResets",
-        "engine": "[ '/p', '/p/converted', '/p/text', '/p/x', '/p/zero' ]",
-        "reference": "[]",
-        "suite": "transitions",
-        "closingSlice": "unassigned"
-      },
-      {
-        "form": "entry protection with default undefined",
-        "operation": "4 reset /p",
-        "path": "",
-        "channel": "interactionResets",
-        "engine": "[ '/p', '/p/converted', '/p/text', '/p/x', '/p/zero' ]",
-        "reference": "[]",
-        "suite": "transitions",
-        "closingSlice": "unassigned"
-      },
-      {
         "form": "handler layer writes close and child, child first false",
         "operation": "1 write /start delivery",
         "path": "",
@@ -1458,42 +1438,12 @@
         "closingSlice": "4a-i"
       },
       {
-        "form": "opaque first load and initialized closure",
-        "operation": "1 form-reset",
-        "path": "",
-        "channel": "interactionResets",
-        "engine": "[ '', '/close', '/p' ]",
-        "reference": "[]",
-        "suite": "transitions",
-        "closingSlice": "unassigned"
-      },
-      {
         "form": "opaque target and reset barrier",
         "operation": "2 write /trigger delivery",
         "path": "",
         "channel": "diagnostics",
         "engine": "[ { kind: 'SCHEMA_FORM_ERROR.INJECT_TARGET_MISSING', members: [ { path: '/p/x', schemaPath: '#/properties/trigger/controls/injectTo' } ] } ]",
         "reference": "[ { kind: 'declaration', members: [ { path: '/p/x', schemaPath: '#/properties/trigger/controls/injectTo' } ] } ]",
-        "suite": "operations",
-        "closingSlice": "unassigned"
-      },
-      {
-        "form": "opaque target and reset barrier",
-        "operation": "5 reset /p",
-        "path": "",
-        "channel": "interactionResets",
-        "engine": "[ '/p' ]",
-        "reference": "[]",
-        "suite": "operations",
-        "closingSlice": "unassigned"
-      },
-      {
-        "form": "opaque target and reset barrier",
-        "operation": "6 form-reset",
-        "path": "",
-        "channel": "interactionResets",
-        "engine": "[ '', '/close', '/other', '/p', '/trigger' ]",
-        "reference": "[]",
         "suite": "operations",
         "closingSlice": "unassigned"
       },
@@ -1506,16 +1456,6 @@
         "reference": "[ '', '/p', '/p/hidden', '/show' ]",
         "suite": "operations",
         "closingSlice": "4a-i"
-      },
-      {
-        "form": "terminal array verb alignment",
-        "operation": "3 reset /p",
-        "path": "",
-        "channel": "interactionResets",
-        "engine": "[ '/p' ]",
-        "reference": "[]",
-        "suite": "operations",
-        "closingSlice": "unassigned"
       }
     ],
     "render": [

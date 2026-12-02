@@ -1,8 +1,17 @@
 import type { Action } from '../../../../differential-probe/types';
+import type { ClearedInteractionFields } from '../../../../fixtures/readClearedInteractionPaths';
 import type { FormContext, Schema } from '../../../types';
 
 /** Public construction or opt-in construction for the same history. */
 export type StrategyMode = 'public' | 'selected';
+
+/** Published settlement channels needed to observe predicate clears. */
+export interface PublishedInteractionOutcome {
+  /** Lifetimes cleared by a predicate in this publication. */
+  readonly clearedInteractions: readonly number[];
+  /** Live fields at the endpoint of the same publication. */
+  readonly published: { readonly fields: ClearedInteractionFields<number> };
+}
 
 /** Compare the whole effective schema at an address or only its terminal annotation. */
 export type StrategyMetadataPath =

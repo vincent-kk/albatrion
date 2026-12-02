@@ -4,6 +4,7 @@ import { isPlainObject } from '@winglet/common-utils/filter';
 
 import { joinPointer } from '@/schema-form/helpers/jsonPointer';
 
+import { readClearedInteractionPaths } from '../../../__tests__/fixtures/readClearedInteractionPaths';
 import { compileSchema } from '../../../__tests__/step-reference/compileSchema';
 import { listFields } from '../../../__tests__/step-reference/listFields';
 import type { Result, Schema } from '../../../__tests__/step-reference/types';
@@ -103,11 +104,10 @@ export function compareSettlementReading(
     live.map(([path, reading]) => [reading.instance, path]),
   );
   expect(
-    actual.clearedInteractions
-      .map(
-        (instance) => actual.published.fields.get(instance)?.context.dataPath,
-      )
-      .sort(),
+    readClearedInteractionPaths(
+      actual.clearedInteractions,
+      actual.published.fields,
+    ),
     'cleared interaction flags',
   ).toEqual(
     (reference.interactionResets ?? [])
