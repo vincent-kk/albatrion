@@ -1,6 +1,7 @@
 import { clone } from '@winglet/common-utils/object';
 
 import { observeEdge } from '../../step-reference/observeEdge';
+import { readReferenceInactiveSources } from '../../step-reference/readReferenceInactiveSources';
 import { same } from '../../step-reference/same';
 import type { Result, State } from '../../step-reference/types';
 import type { createEngine } from '../engine/createEngine';
@@ -14,7 +15,6 @@ import type {
   ProbeForm,
   ProbeOperation,
 } from '../types';
-import { isComparableSource } from './isComparableSource';
 import { valueDifferences } from './valueDifferences';
 
 /**
@@ -90,11 +90,17 @@ export function compareBoundary(
   const inactive = new Map(
     engine.root.inactiveValues.map(({ path, value }) => [path, clone(value)]),
   );
-  const paths = new Set([
-    ...after.keys(),
-    ...result.readings.keys(),
-    ...inactive.keys(),
-  ]);
+  const expectedInactive = readReferenceInactiveSources(result.readings);
+  for (const path of new Set([...inactive.keys(), ...expectedInactive.keys()]))
+    compare(
+      'inactive source',
+      path,
+      inactive.has(path) ? { value: inactive.get(path) } : undefined,
+      expectedInactive.has(path)
+        ? { value: expectedInactive.get(path) }
+        : undefined,
+    );
+  const paths = new Set([...after.keys(), ...result.readings.keys()]);
   for (const path of paths) {
     const actual = after.get(path);
     const expected = result.readings.get(path);
@@ -121,17 +127,6 @@ export function compareBoundary(
             priorModel.instance === expected.instance,
           );
       }
-    } else if (
-      !actual &&
-      !expected?.isLive &&
-      isComparableSource(path, inactive, result.readings)
-    ) {
-      compare(
-        'inactive source',
-        path,
-        inactive.get(path),
-        expected?.keptSource,
-      );
     }
   }
   const diagnostics = [

@@ -1,6 +1,6 @@
 import { getValue } from '@winglet/json/pointer';
 
-import { isComparableSource } from '../../../../differential-probe/comparison/isComparableSource';
+import { readReferenceInactiveSources } from '../../../readReferenceInactiveSources';
 import type { Result, Template } from '../../../types';
 import { readReferenceAttachments } from './readReferenceAttachments';
 import { readReferenceMarks } from './readReferenceMarks';
@@ -26,7 +26,7 @@ export function readReferenceStrategy(
   const marked = readReferenceMarks(result.state);
   const attachments = readReferenceAttachments(template, result.state);
   const output = result.readings.get('')?.output;
-  const inactive = new Map<string, unknown>();
+  const inactive = readReferenceInactiveSources(result.readings);
   const committedRecords = result.state.failedReadings
     ? new Set(
         [...result.state.committed.values()]
@@ -44,16 +44,15 @@ export function readReferenceStrategy(
   }
   for (const [path, reading] of result.readings) {
     if (!reading.isLive) {
-      const hasSource = isComparableSource(path, inactive, result.readings);
+      const hasSource = inactive.has(path);
       const hasRecord =
         committedRecords?.has(reading.instance) && prior.has(reading.instance);
       if (hasSource || hasRecord)
         observations.set(path, {
           isLive: false,
-          ...(hasSource && { keptSource: reading.keptSource }),
+          ...(hasSource && { keptSource: inactive.get(path) }),
           ...(hasRecord && { value: reading.value }),
         });
-      if (hasSource) inactive.set(path, reading.keptSource);
       continue;
     }
     identities.set(reading.instance, path);
