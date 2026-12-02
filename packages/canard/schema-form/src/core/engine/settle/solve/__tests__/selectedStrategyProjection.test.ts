@@ -1,5 +1,6 @@
 import { expect, it, vi } from 'vitest';
 
+import { step } from '../../../__tests__/step-reference/step';
 import type { BlueprintSchema } from '../../../blueprint';
 import { solve } from '../solve';
 import { calculateSolution } from '../utils/graph/calculateSolution';
@@ -87,4 +88,39 @@ it('opens an initially opaque row with the same readings with and without a vote
   expect(memoized).toEqual(uncached);
   expect(memoized.root.effective.schema).toBe(uncached.root.effective.schema);
   expect(check).toHaveBeenCalledTimes(2);
+});
+
+it('publishes a branch when an earlier selected vote vetoes an unchanged terminal hint', () => {
+  const schema = {
+    type: 'object',
+    properties: {
+      open: { type: 'boolean' },
+      p: {
+        type: 'object',
+        properties: { x: { type: 'number' } },
+        allOf: [
+          { controls: { active: '../open' }, options: { terminal: false } },
+          { options: { terminal: true } },
+        ],
+      },
+    },
+  } satisfies BlueprintSchema;
+  const value = { open: true, p: { x: '2' } };
+  const reference = step(schema, undefined, { kind: 'load', value });
+  expect(reference.error).toBeUndefined();
+  expect(reference.readings.get('/p')?.strategy).toBe('branch');
+  expect(reference.readings.get('')?.output).toEqual({
+    open: true,
+    p: { x: 2 },
+  });
+
+  const result = solve(makeSolveInput(schema, value));
+  expect(result.kind).toBe('solved');
+  if (result.kind !== 'solved') throw new Error('Expected a solution');
+  expect(
+    [...result.view.fields.values()].find(
+      ({ context }) => context.dataPath === '/p',
+    )?.strategy,
+  ).toBe('branch');
+  expect(result.view.output).toEqual(reference.readings.get('')?.output);
 });

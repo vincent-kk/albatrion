@@ -17,10 +17,10 @@ export interface ProjectionState {
   readonly input: SolveInput;
   /** Active expressions indexed by their authored locations. */
   readonly expressions: ReadonlyMap<string, BlueprintExpression>;
-  /** Votes cached by selected facets and the deciding type row in this Solve. */
+  /** Strategies cached by merged facets, deciding type row and declaration votes. */
   readonly strategyMemo?: WeakMap<
     ReturnType<typeof mergeEffectiveSchema>,
-    WeakMap<BlueprintNode, NodeStrategy>
+    WeakMap<BlueprintNode, Map<string, NodeStrategy>>
   >;
   /** Include latent equation bindings under a terminal that can open in this Solve. */
   readonly isCollectingEquations?: true;

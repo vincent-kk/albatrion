@@ -82,14 +82,22 @@ export function solveFieldProjection(
   );
   let admission: FieldAdmission = { isLive: false };
   if (isLive) {
-    let rows = state.strategyMemo?.get(merged);
-    if (!rows && state.strategyMemo) {
-      rows = new WeakMap();
-      state.strategyMemo.set(merged, rows);
+    let votesByRow = state.strategyMemo?.get(merged);
+    if (!votesByRow && state.strategyMemo) {
+      votesByRow = new WeakMap();
+      state.strategyMemo.set(merged, votesByRow);
     }
+    let strategies = votesByRow?.get(template);
+    if (!strategies && votesByRow) {
+      strategies = new Map();
+      votesByRow.set(template, strategies);
+    }
+    const votes = strategies
+      ? schemaFacets.map(({ strategyVote }) => strategyVote).join(',')
+      : '';
     const strategy =
-      rows?.get(template) ?? readSelectedStrategy(template, schemaFacets);
-    rows?.set(template, strategy);
+      strategies?.get(votes) ?? readSelectedStrategy(template, schemaFacets);
+    strategies?.set(votes, strategy);
     admission = { isLive: true, strategy };
   }
   return {
