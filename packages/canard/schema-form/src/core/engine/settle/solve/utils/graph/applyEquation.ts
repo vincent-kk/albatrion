@@ -1,5 +1,4 @@
-import { equals } from '@winglet/common-utils/object';
-
+import { sameModelValue } from '../../../utils/readings/sameModelValue';
 import type { DerivedResult } from '../../types/derivedResult';
 import type { Equation } from '../../types/equation';
 import type { EquationFact } from '../../types/equationFact';
@@ -69,7 +68,7 @@ function sameComputation(
     previous.isFormula === result.isFormula &&
     previous.isInitialHold === result.isInitialHold &&
     Boolean(previous.evaluation?.error) === Boolean(result.evaluation?.error) &&
-    equals(previous.key, result.key) &&
-    equals(previous.value, result.value)
+    sameModelValue(previous.key, result.key) &&
+    sameModelValue(previous.value, result.value)
   );
 }

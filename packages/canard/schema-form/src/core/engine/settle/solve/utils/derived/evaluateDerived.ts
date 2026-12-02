@@ -1,5 +1,3 @@
-import { equals } from '@winglet/common-utils/object';
-
 import { FormErrorCode, SchemaFormError } from '@/schema-form/errors';
 import {
   PointerOperator,
@@ -12,6 +10,8 @@ import { isLoadScope } from '../../../utils/loadProtection/isLoadScope';
 import { readProtectedValue } from '../../../utils/loadProtection/readProtectedValue';
 import { isModelValue } from '../../../utils/readings/isModelValue';
 import { readOutput } from '../../../utils/readings/readOutput';
+import { sameModelValue } from '../../../utils/readings/sameModelValue';
+import { copyCallerInput } from '../../../utils/writes/copyCallerInput';
 import type { BoundDerived } from '../../types/boundDerived';
 import type { DerivedResult } from '../../types/derivedResult';
 import type { ProjectedField } from '../../types/projectedField';
@@ -54,7 +54,7 @@ export const evaluateDerived = (
   const stale =
     instance === undefined ||
     !input.previouslyLiveInstances.has(instance) ||
-    !equals(input.memory.get(instance)?.derivedKey, key) ||
+    !sameModelValue(input.memory.get(instance)?.derivedKey, key) ||
     input.invalidatedAncestors.some((path) => {
       const pointer = path.reduce<string>(appendSegment, '');
       return pointer !== field.pointer && isAtOrBelow(pointer, field.pointer);
@@ -86,9 +86,13 @@ export const evaluateDerived = (
   if (!stale || input.disableAutomaticWrites) return held;
   try {
     const inputs = rule.arguments.map(read);
-    const proposal: unknown = rule.element
+    const returned: unknown = rule.element
       ? evaluateTupleElement(state, rule, rule.element, inputs)
       : rule.expression.evaluate(inputs);
+    const proposal =
+      protectedValue === undefined
+        ? copyCallerInput(returned, field.template)
+        : undefined;
     const value =
       protectedValue === undefined && isModelValue(proposal)
         ? load && proposal !== undefined

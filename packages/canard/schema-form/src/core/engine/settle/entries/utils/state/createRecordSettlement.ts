@@ -20,7 +20,7 @@ export function createRecordSettlement<Self extends FieldNodeRecord<Self>>(
       disableAutomaticWrites: runtime.disableAutomaticWrites === true,
       unsetOnInactive: runtime.unsetOnInactive === true,
       context: runtime.context ?? {},
-      loadSnapshot: isModelValue(snapshot, true) ? snapshot : undefined,
+      loadSnapshot: isModelValue(snapshot) ? snapshot : undefined,
       ...(runtime.validator !== undefined && {
         predicate: (_condition, value, gate) => {
           const result: unknown = readFieldNodeGuard(runtime, gate)?.(value);

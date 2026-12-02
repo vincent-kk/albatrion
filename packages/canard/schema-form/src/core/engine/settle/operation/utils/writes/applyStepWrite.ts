@@ -1,4 +1,4 @@
-import { isArray, isPlainObject } from '@winglet/common-utils/filter';
+import { isArray } from '@winglet/common-utils/filter';
 
 import { FormErrorCode, SchemaFormError } from '@/schema-form/errors';
 import { joinPointer } from '@/schema-form/helpers/jsonPointer';
@@ -13,6 +13,7 @@ import { fillProtectedValue } from '../../../utils/loadProtection/fillProtectedV
 import { isLoadScope } from '../../../utils/loadProtection/isLoadScope';
 import { readProtectedValue } from '../../../utils/loadProtection/readProtectedValue';
 import { isModelValue } from '../../../utils/readings/isModelValue';
+import { isPlainValueObject } from '../../../utils/readings/isPlainValueObject';
 import { isWithinPath } from '../../../utils/readings/isWithinPath';
 import { readPathValue } from '../../../utils/readings/readPathValue';
 import { sameModelValue } from '../../../utils/readings/sameModelValue';
@@ -50,7 +51,7 @@ export function applyStepWrite(
   const incoming = member ? member.value : write.value;
   if (write.origin.kind === 'inject' && isOmittedInjectValue(incoming))
     return true;
-  if (!isModelValue(incoming, write.origin.kind !== 'inject')) return false;
+  if (!isModelValue(incoming)) return false;
   const readWorking = (path: FieldPath) => readWorkingValue(step, path);
   const chain = resolveWritePath(
     step.blueprint,
@@ -115,7 +116,7 @@ export function applyStepWrite(
         token < Math.max(held.length, parent.template.prefixItems?.length ?? 0)
       )
         continue;
-      if (isPlainObject(held) && typeof token === 'string') continue;
+      if (isPlainValueObject(held) && typeof token === 'string') continue;
       return true;
     }
     const fill = fillProtectedValue(

@@ -37,6 +37,11 @@ export function readDeparture(
     });
   };
   const resolverFailed = `Inactive value resolver failed at ${context.dataPath}`;
+  const copyContext = () => ({
+    ...cloneLite({ ...context, parentValue: undefined, rootValue: undefined }),
+    parentValue: copyCallerInput(context.parentValue),
+    rootValue: copyCallerInput(context.rootValue),
+  });
   try {
     if (
       unset === true ||
@@ -63,7 +68,7 @@ export function readDeparture(
     );
     try {
       const value = invoke(() =>
-        registration.resolver(cloneLite(field.output), cloneLite(context)),
+        registration.resolver(copyCallerInput(field.output), copyContext()),
       );
       const copy = copyCallerInput(
         value,
@@ -71,7 +76,7 @@ export function readDeparture(
         field.path,
         input,
       );
-      if (copy !== undefined && isModelValue(copy, false, true)) result = copy;
+      if (copy !== undefined && isModelValue(copy, true)) result = copy;
       evaluations.push({ instance, declaration });
     } catch (cause) {
       record(declaration, cause, resolverFailed);
@@ -84,7 +89,7 @@ export function readDeparture(
   try {
     const value =
       typeof fallback === 'function'
-        ? invoke(() => fallback(cloneLite(field.output), cloneLite(context)))
+        ? invoke(() => fallback(copyCallerInput(field.output), copyContext()))
         : fallback;
     const copy = copyCallerInput(
       value,
@@ -94,8 +99,7 @@ export function readDeparture(
     );
     if (typeof fallback === 'function')
       evaluations.push({ instance, declaration });
-    if (copy !== undefined && isModelValue(copy, false, true))
-      return { value: copy };
+    if (copy !== undefined && isModelValue(copy, true)) return { value: copy };
   } catch (cause) {
     record(declaration, cause, resolverFailed);
   }

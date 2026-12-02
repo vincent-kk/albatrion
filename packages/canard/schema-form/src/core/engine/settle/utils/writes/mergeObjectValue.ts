@@ -1,6 +1,5 @@
-import { isPlainObject } from '@winglet/common-utils/filter';
-
 import type { ModelValue } from '../../types/modelData';
+import { isPlainValueObject } from '../readings/isPlainValueObject';
 
 /** Named entries of a plain model object. */
 type ModelObject = Readonly<Record<string, ModelValue>>;
@@ -34,8 +33,8 @@ export function mergeObjectValue(
   patch: ModelValue,
   mergeKey?: MergeKey,
 ): ModelValue {
-  if (!isPlainObject<ModelObject>(patch)) return patch;
-  const base = isPlainObject<ModelObject>(previous) ? previous : {};
+  if (!isPlainValueObject(patch)) return patch;
+  const base = isPlainValueObject(previous) ? previous : {};
   const keys = Object.getOwnPropertyNames(patch);
   const merged = {
     ...base,

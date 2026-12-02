@@ -1,5 +1,4 @@
-import { equals } from '@winglet/common-utils/object';
-
+import { sameModelValue } from '../../../utils/readings/sameModelValue';
 import { LOOP_EVALUATION_LIMIT } from '../../constants/loopEvaluationLimit';
 import type { LoopCharge } from '../../types/loopCharge';
 
@@ -16,7 +15,7 @@ export const chargeLoopEvaluation = (
   inputs: readonly unknown[],
 ): boolean => {
   const previous = budget.get(member);
-  if (previous && equals(previous.inputs, inputs))
+  if (previous && sameModelValue(previous.inputs, inputs))
     return previous.count <= LOOP_EVALUATION_LIMIT;
   const count = (previous?.count ?? 0) + 1;
   budget.set(member, { count, inputs });

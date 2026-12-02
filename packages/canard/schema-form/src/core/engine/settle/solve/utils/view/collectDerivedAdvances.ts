@@ -1,7 +1,6 @@
-import { equals } from '@winglet/common-utils/object';
-
 import type { InstanceId } from '../../../types/address';
 import type { DerivedAdvance, SolveInput } from '../../../types/solve';
+import { sameModelValue } from '../../../utils/readings/sameModelValue';
 import type { DerivedResult } from '../../types/derivedResult';
 import type { ProjectedField } from '../../types/projectedField';
 
@@ -46,10 +45,10 @@ export const collectDerivedAdvances = (
     const writesSource =
       (result.value !== undefined && overwritten.has(field)) ||
       ((result.isFormula || result.isInitialHold) &&
-        !equals(field.held, result.value));
+        !sameModelValue(field.held, result.value));
     if (writesSource)
       for (const child of field.children) overwritten.add(child);
-    if (!equals(previous, result.key) || writesSource)
+    if (!sameModelValue(previous, result.key) || writesSource)
       advances.push({
         instance,
         key: result.key,

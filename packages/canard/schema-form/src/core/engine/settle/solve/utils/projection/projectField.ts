@@ -1,5 +1,5 @@
 import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
-import { isArray, isPlainObject } from '@winglet/common-utils/filter';
+import { isArray } from '@winglet/common-utils/filter';
 import { hasOwnProperty } from '@winglet/common-utils/lib';
 
 import type { BlueprintChildEntry, BlueprintNode } from '../../../../blueprint';
@@ -7,9 +7,9 @@ import type { FieldPath } from '../../../types/address';
 import type { ModelValue } from '../../../types/modelData';
 import { isLoadScope } from '../../../utils/loadProtection/isLoadScope';
 import { isMisfitSource } from '../../../utils/readings/isMisfitSource';
+import { isPlainValueObject } from '../../../utils/readings/isPlainValueObject';
 import { readSlotStrategy } from '../../../utils/sources/readSlotStrategy';
 import { readSplitContainerLayout } from '../../../utils/sources/readSplitContainerLayout';
-import type { ModelObject } from '../../types/modelObject';
 import type { ProjectedField } from '../../types/projectedField';
 import type { ProjectionParent } from '../../types/projectionParent';
 import type { ProjectionState } from '../../types/projectionState';
@@ -163,7 +163,7 @@ export const projectField = (
           ? supplied
           : held;
   const accepted = interpretValue(raw, types);
-  const object = isPlainObject<ModelObject>(accepted) ? accepted : undefined;
+  const object = isPlainValueObject(accepted) ? accepted : undefined;
   const array = isArray(accepted) ? accepted : undefined;
   const retainedCount =
     !isSuppliedByFormula &&
@@ -197,7 +197,7 @@ export const projectField = (
       : undefined
     : held;
   const hasSuppliedShape =
-    (types.includes('object') && isPlainObject(suppliedValue)) ||
+    (types.includes('object') && isPlainValueObject(suppliedValue)) ||
     (types.includes('array') && isArray(suppliedValue));
   // A property shape repeats when its referring holder repeats, as the model compiles a reference per holder.
   const shapeKeys = layouts.map(

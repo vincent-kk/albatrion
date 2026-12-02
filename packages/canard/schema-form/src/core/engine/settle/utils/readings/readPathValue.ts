@@ -1,8 +1,9 @@
-import { isArray, isPlainObject } from '@winglet/common-utils/filter';
+import { isArray } from '@winglet/common-utils/filter';
 import { hasOwnProperty } from '@winglet/common-utils/lib';
 
 import type { FieldPath } from '../../types/address';
 import type { ModelValue } from '../../types/modelData';
+import { isPlainValueObject } from './isPlainValueObject';
 
 /**
  * Read a source portion by its typed address, including declared own keys.
@@ -24,7 +25,7 @@ export const readPathValue = (
       value = value[token];
     else if (
       typeof token === 'string' &&
-      isPlainObject<Readonly<Record<string, ModelValue>>>(value) &&
+      isPlainValueObject(value) &&
       hasOwnProperty(value, token)
     )
       value = value[token];

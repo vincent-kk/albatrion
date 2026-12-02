@@ -1,6 +1,6 @@
 import { isArray } from '@winglet/common-utils/filter';
-import { equals } from '@winglet/common-utils/object';
 
+import { sameModelValue } from '../../../utils/readings/sameModelValue';
 import type { TupleElement } from '../../types/boundDeclaration';
 import type { BoundDerived } from '../../types/boundDerived';
 import type { ProjectionState } from '../../types/projectionState';
@@ -23,7 +23,7 @@ export const evaluateTupleElement = (
 ): unknown => {
   const key = JSON.stringify([groupPointer, rule.expression.schemaPath]);
   let evaluation = state.tupleEvaluations.get(key);
-  if (!evaluation || !equals(evaluation.inputs, inputs)) {
+  if (!evaluation || !sameModelValue(evaluation.inputs, inputs)) {
     try {
       evaluation = {
         inputs,

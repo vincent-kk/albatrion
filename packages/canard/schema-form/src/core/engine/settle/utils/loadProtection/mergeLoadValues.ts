@@ -1,10 +1,11 @@
-import { isArray, isPlainObject } from '@winglet/common-utils/filter';
+import { isArray } from '@winglet/common-utils/filter';
 import { hasOwnProperty } from '@winglet/common-utils/lib';
 
 import type { BlueprintNode } from '../../../blueprint';
 import type { FieldPath } from '../../types/address';
 import type { ModelValue } from '../../types/modelData';
 import type { ReadProtectionTypes } from '../../types/sourceState';
+import { isPlainValueObject } from '../readings/isPlainValueObject';
 import { groupNamedStorageEntries } from '../sources/groupNamedStorageEntries';
 import { readSlotStrategy } from '../sources/readSlotStrategy';
 import { readStorageEntries } from '../sources/readStorageEntries';
@@ -74,10 +75,7 @@ export function mergeLoadValues(
       ? entries
       : undefined;
   }
-  if (
-    isPlainObject<Record<string, ModelValue>>(held) &&
-    isPlainObject<Record<string, ModelValue>>(proposed)
-  ) {
+  if (isPlainValueObject(held) && isPlainValueObject(proposed)) {
     template?.materializeChildren?.();
     const declared = template && groupNamedStorageEntries([template]);
     const keys = Object.keys(proposed);
@@ -90,7 +88,7 @@ export function mergeLoadValues(
       const hasHeld = hasOwnProperty(held, key);
       if (
         !hasHeld &&
-        isPlainObject(owner) &&
+        isPlainValueObject(owner) &&
         !hasOwnProperty(owner, key) &&
         !child
       )

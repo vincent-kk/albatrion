@@ -1,4 +1,4 @@
-import { isArray, isPlainObject } from '@winglet/common-utils/filter';
+import { isArray } from '@winglet/common-utils/filter';
 import { hasOwnProperty } from '@winglet/common-utils/lib';
 
 import type { BlueprintNode } from '../../../blueprint';
@@ -7,6 +7,7 @@ import type { ModelValue } from '../../types/modelData';
 import type { SourceInstall } from '../../types/sourceInstall';
 import type { SourceMerge } from '../../types/sourceMerge';
 import type { FieldSource } from '../../types/sourceState';
+import { isPlainValueObject } from '../readings/isPlainValueObject';
 import { readObjectInputKeys } from '../writes/readObjectInputKeys';
 import { collectSourceSubtree } from './collectSourceSubtree';
 import { discardItemSubtrees } from './discardItemSubtrees';
@@ -52,7 +53,7 @@ export function installRawSource(
   const strategy =
     merge?.strategy ?? readSlotStrategy(target, baseline, layouts);
   const layout = readSplitContainerLayout(selected, target.path, host, layouts);
-  const isObject = isPlainObject<Readonly<Record<string, ModelValue>>>(value);
+  const isObject = isPlainValueObject(value);
   const isArrayValue = isModelArray(value);
   const template = isObject
     ? (layout?.object ?? selected)
@@ -83,9 +84,7 @@ export function installRawSource(
   }
   const clearOmissions = mode === 'replace';
   const terminalObject =
-    previous &&
-    !previous.hasChildLayout &&
-    isPlainObject<Readonly<Record<string, ModelValue>>>(previous.value)
+    previous && !previous.hasChildLayout && isPlainValueObject(previous.value)
       ? previous.value
       : undefined;
   let inputKeys: ReturnType<typeof readObjectInputKeys> | undefined;

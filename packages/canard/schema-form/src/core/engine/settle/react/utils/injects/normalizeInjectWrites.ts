@@ -38,7 +38,7 @@ export function normalizeInjectWrites(
     const copy = segments
       ? copyCallerInput(value, inputTemplate, { segments }, inputState)
       : copyCallerInput(value);
-    if (isOmittedInjectValue(copy) || !isModelValue(copy, false, true))
+    if (isOmittedInjectValue(copy) || !isModelValue(copy, true))
       throw new TypeError('Expected a reaction write value');
     if (!segments) return { writes, rejectedAddress: pointer };
     const origin: InjectReturns['writes'][number]['origin'] = {

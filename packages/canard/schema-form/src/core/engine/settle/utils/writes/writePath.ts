@@ -1,7 +1,8 @@
-import { isArray, isPlainObject } from '@winglet/common-utils/filter';
+import { isArray } from '@winglet/common-utils/filter';
 
 import type { FieldPath } from '../../types/address';
 import type { ModelValue } from '../../types/modelData';
+import { isPlainValueObject } from '../readings/isPlainValueObject';
 import { readPathValue } from '../readings/readPathValue';
 
 /**
@@ -24,8 +25,6 @@ export function writePath(
     array[token] = next;
     return array;
   }
-  const object = isPlainObject<Readonly<Record<string, ModelValue>>>(root)
-    ? root
-    : {};
+  const object = isPlainValueObject(root) ? root : {};
   return { ...object, [token]: next };
 }

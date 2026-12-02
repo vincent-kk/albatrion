@@ -4,7 +4,6 @@ import { rebasePointerReadToChild } from '@/schema-form/helpers/jsonPointer';
 
 import type { BlueprintExpression } from '../../../../blueprint';
 import type { InactiveValueResolver } from '../../../../types/controls';
-import type { ModelValue } from '../../../types/modelData';
 import type { DepartureSettings } from '../../../types/solvedState';
 import { isModelValue } from '../../../utils/readings/isModelValue';
 import type { ProjectedField } from '../../types/projectedField';
@@ -41,8 +40,8 @@ export const readDepartureSettings = (
     unsetOnInactive:
       typeof unset?.value === 'boolean' ? unset.value : boundPredicate,
     inactiveValue:
-      isModelValue(replacement) ||
-      isFunction<InactiveValueResolver<ModelValue>>(replacement)
+      (isModelValue(replacement) && typeof replacement !== 'function') ||
+      isFunction<InactiveValueResolver>(replacement)
         ? replacement
         : undefined,
     inactiveValueDeclaration: replace?.schemaPath,

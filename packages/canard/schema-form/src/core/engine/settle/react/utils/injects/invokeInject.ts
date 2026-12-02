@@ -1,5 +1,4 @@
 import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
-import { cloneLite } from '@winglet/common-utils/object';
 
 import { FormErrorCode, SchemaFormError } from '@/schema-form/errors';
 
@@ -10,6 +9,7 @@ import type {
   InjectionRefusal,
 } from '../../../types/reactions';
 import type { DeclarationEvaluation } from '../../../types/settlementFailure';
+import { copyCallerInput } from '../../../utils/writes/copyCallerInput';
 import { isolateHandlerContext } from './isolateHandlerContext';
 import { normalizeInjectWrites } from './normalizeInjectWrites';
 
@@ -37,7 +37,10 @@ export function invokeInject(
   const { instance, declaration, schemaPath } = rule;
   const evaluation = { instance, declaration };
   try {
-    const returned = handler(cloneLite(value), isolateHandlerContext(context));
+    const returned = handler(
+      copyCallerInput(value),
+      isolateHandlerContext(context),
+    );
     const { writes, rejectedAddress } = normalizeInjectWrites(
       returned,
       context.dataPath,

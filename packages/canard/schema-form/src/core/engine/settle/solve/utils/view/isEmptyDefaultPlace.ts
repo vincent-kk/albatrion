@@ -1,9 +1,9 @@
-import { isArray, isPlainObject } from '@winglet/common-utils/filter';
+import { isArray } from '@winglet/common-utils/filter';
 
 import { readAcceptedValue } from '../../../../behaviors';
-
 import type { LoadProtection } from '../../../types/sourceState';
 import { isLoadScope } from '../../../utils/loadProtection/isLoadScope';
+import { isPlainValueObject } from '../../../utils/readings/isPlainValueObject';
 import type { ProjectedField } from '../../types/projectedField';
 
 /**
@@ -20,6 +20,6 @@ export const isEmptyDefaultPlace = (
   return (
     readAcceptedValue(field.raw, field.types) === undefined ||
     (isLoadScope(load, field.source.path) &&
-      (isPlainObject(field.raw) || isArray(field.raw)))
+      (isPlainValueObject(field.raw) || isArray(field.raw)))
   );
 };

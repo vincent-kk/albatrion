@@ -1,6 +1,5 @@
-import { isPlainObject } from '@winglet/common-utils/filter';
-
 import type { ModelValue } from '../../../types/modelData';
+import { isPlainValueObject } from '../../../utils/readings/isPlainValueObject';
 import type { ProjectedField } from '../../types/projectedField';
 
 /**
@@ -9,7 +8,7 @@ import type { ProjectedField } from '../../types/projectedField';
  * @returns Source with its stored children, before value interpretation
  */
 export const readProjectedRawSource = (field: ProjectedField): ModelValue => {
-  if (!isPlainObject<Record<string, ModelValue>>(field.held)) return field.held;
+  if (!isPlainValueObject(field.held)) return field.held;
   if (!field.hasChildLayout) return field.held;
   const entries = Object.entries(field.held);
   for (const child of field.children) {

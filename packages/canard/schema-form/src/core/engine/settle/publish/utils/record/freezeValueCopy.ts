@@ -1,4 +1,6 @@
-import { isArray, isPlainObject } from '@winglet/common-utils/filter';
+import { isArray } from '@winglet/common-utils/filter';
+
+import { isPlainValueObject } from '../../../utils/readings/isPlainValueObject';
 
 /**
  * Copy a stored value for a consumer and freeze the copy at every level.
@@ -9,7 +11,7 @@ import { isArray, isPlainObject } from '@winglet/common-utils/filter';
  */
 export function freezeValueCopy(value: unknown): unknown {
   if (isArray(value)) return Object.freeze(value.map(freezeValueCopy));
-  if (!isPlainObject(value)) return value;
+  if (!isPlainValueObject(value)) return value;
   const copy = {};
   for (const key of Object.keys(value))
     Object.defineProperty(copy, key, {

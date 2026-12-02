@@ -1,9 +1,10 @@
-import { isArray, isPlainObject } from '@winglet/common-utils/filter';
+import { isArray } from '@winglet/common-utils/filter';
 
 import type { BlueprintNode } from '../../../blueprint';
 import type { ModelValue } from '../../types/modelData';
 import type { SolvedBaseline } from '../../types/solvedState';
 import type { FieldSource } from '../../types/sourceState';
+import { isPlainValueObject } from '../readings/isPlainValueObject';
 
 /**
  * Resolve a container for path token binding when no compound working value exists.
@@ -20,7 +21,7 @@ export function readContainerKind(
   working: ModelValue,
 ): 'object' | 'array' | undefined {
   if (isArray(working)) return 'array';
-  if (isPlainObject(working)) return 'object';
+  if (isPlainValueObject(working)) return 'object';
   const types =
     source.instance === undefined
       ? undefined

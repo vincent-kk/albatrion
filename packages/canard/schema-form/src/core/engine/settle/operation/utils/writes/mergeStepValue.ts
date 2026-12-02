@@ -1,8 +1,7 @@
-import { isPlainObject } from '@winglet/common-utils/filter';
-
 import type { ModelValue } from '../../../types/modelData';
 import type { SourceMerge } from '../../../types/sourceMerge';
 import type { WriteStep } from '../../../types/writeStep';
+import { isPlainValueObject } from '../../../utils/readings/isPlainValueObject';
 import { findTemplate } from '../../../utils/sources/findTemplate';
 import { groupNamedStorageEntries } from '../../../utils/sources/groupNamedStorageEntries';
 import { readInstallLayouts } from '../../../utils/sources/readInstallLayouts';
@@ -31,8 +30,7 @@ export function mergeStepValue(
   const { source, template, layouts } = target;
   const { baseline, sources } = step;
   const strategy = readSlotStrategy(source, baseline, layouts);
-  if (!isPlainObject<Readonly<Record<string, ModelValue>>>(patch))
-    return { value: patch, strategy };
+  if (!isPlainValueObject(patch)) return { value: patch, strategy };
   if (strategy === 'terminal') {
     const base = readWorkingValue(step, source.path, target);
     return { value: mergeObjectValue(base, patch), strategy };
@@ -47,9 +45,7 @@ export function mergeStepValue(
   >();
   const retained =
     source.rawContainer === 'object' ? source.object : source.value;
-  const raw = isPlainObject<Readonly<Record<string, ModelValue>>>(retained)
-    ? retained
-    : {};
+  const raw = isPlainValueObject(retained) ? retained : {};
   const stored = { ...raw };
   const value = mergeObjectValue(previous, patch, (base, update, key) => {
     const path = [...source.path, key];

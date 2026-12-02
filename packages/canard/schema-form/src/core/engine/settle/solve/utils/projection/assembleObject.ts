@@ -1,8 +1,7 @@
-import { isPlainObject } from '@winglet/common-utils/filter';
-
 import { assembleObjectValue } from '../../../../behaviors';
 import type { BlueprintChildEntry } from '../../../../blueprint';
 import type { ModelValue } from '../../../types/modelData';
+import { isPlainValueObject } from '../../../utils/readings/isPlainValueObject';
 import type { ModelObject } from '../../types/modelObject';
 import type { ProjectedField } from '../../types/projectedField';
 
@@ -45,7 +44,7 @@ export const assembleObject = (
     input,
     [],
   );
-  if (!isPlainObject<ModelObject>(result))
+  if (!isPlainValueObject(result))
     throw new Error('Object assembly must return a plain object');
   return result;
 };

@@ -1,7 +1,7 @@
 import type { BlueprintNode, SchemaTypeName } from '../../blueprint';
 import type { NodeStrategy } from '../../types/strategy';
 import type { DeclarationKey, FieldPath, InstanceId } from './address';
-import type { ModelValue, OpaqueValue } from './modelData';
+import type { ModelLeaf, ModelValue } from './modelData';
 
 /** Stable address and identity shared by the source's storage shapes. */
 interface FieldSourceBinding {
@@ -43,7 +43,7 @@ interface ArraySource {
 }
 
 /** Scalar or absence in a split binding. Opaque values carry no split children. */
-type SplitScalar = string | number | boolean | null | undefined | OpaqueValue;
+type SplitScalar = ModelLeaf;
 
 /** The address holds one source. Child bindings have their own slots. */
 export type FieldSourceContent =

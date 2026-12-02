@@ -1,6 +1,7 @@
 import { cloneLite } from '@winglet/common-utils/object';
 
 import type { HandlerContext } from '../../../types/solvedState';
+import { copyCallerInput } from '../../../utils/writes/copyCallerInput';
 import { isolateSchemaRecord } from './isolateSchemaRecord';
 
 /**
@@ -17,8 +18,8 @@ export function isolateHandlerContext(context: HandlerContext): HandlerContext {
         ? null
         : isolateSchema(context.parentJSONSchema),
     rootJSONSchema: isolateSchema(context.rootJSONSchema),
-    parentValue: cloneLite(context.parentValue),
-    rootValue: cloneLite(context.rootValue),
+    parentValue: copyCallerInput(context.parentValue),
+    rootValue: copyCallerInput(context.rootValue),
     context: cloneLite(context.context),
   };
 }

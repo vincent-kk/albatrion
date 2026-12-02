@@ -1,9 +1,11 @@
-import { isArray, isPlainObject } from '@winglet/common-utils/filter';
+import { isArray } from '@winglet/common-utils/filter';
 
 import type { BlueprintNode } from '../../../blueprint';
 import type { FieldPath } from '../../types/address';
 import type { InputCopyState } from '../../types/inputCopyState';
+import type { ModelValue } from '../../types/modelData';
 import type { FieldSource } from '../../types/sourceState';
+import { isPlainValueObject } from '../readings/isPlainValueObject';
 import { readSlotStrategy } from '../sources/readSlotStrategy';
 import { readSourceAt } from '../sources/readSourceAt';
 import { readInputKeyOrder } from './readInputKeyOrder';
@@ -35,6 +37,13 @@ interface CopyFrame {
  * copy path (a cycle) are returned as given
  * @throws What a getter or an own-key trap of the input throws
  */
+export function copyCallerInput(value: ModelValue): ModelValue;
+export function copyCallerInput(
+  value: unknown,
+  template?: BlueprintNode,
+  path?: FieldPath | { readonly segments: readonly string[] },
+  state?: InputCopyState,
+): unknown;
 export function copyCallerInput(
   value: unknown,
   template?: BlueprintNode,
@@ -51,7 +60,7 @@ export function copyCallerInput(
     if (input === null || typeof input !== 'object' || active.has(input))
       return input;
     const list = isArray(input);
-    if (!list && !isPlainObject(input)) return input;
+    if (!list && !isPlainValueObject(input)) return input;
     active.add(input);
     const copy: object = list ? new Array<unknown>(input.length) : {};
     const strategy =

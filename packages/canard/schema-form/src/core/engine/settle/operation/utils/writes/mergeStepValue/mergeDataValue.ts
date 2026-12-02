@@ -1,6 +1,5 @@
-import { isPlainObject } from '@winglet/common-utils/filter';
-
 import type { ModelValue } from '../../../../types/modelData';
+import { isPlainValueObject } from '../../../../utils/readings/isPlainValueObject';
 import { mergeObjectValue } from '../../../../utils/writes/mergeObjectValue';
 import { setMergedKey } from '../../../../utils/writes/setMergedKey';
 
@@ -16,15 +15,12 @@ export function mergeDataValue(
   retained: ModelValue,
   patch: ModelValue,
 ): { value: ModelValue; stored: ModelValue } {
-  if (!isPlainObject<Readonly<Record<string, ModelValue>>>(patch))
-    return { value: patch, stored: patch };
+  if (!isPlainValueObject(patch)) return { value: patch, stored: patch };
   if (previous === retained) {
     const value = mergeObjectValue(previous, patch);
     return { value, stored: value };
   }
-  const base = isPlainObject<Readonly<Record<string, ModelValue>>>(retained)
-    ? retained
-    : {};
+  const base = isPlainValueObject(retained) ? retained : {};
   const stored = { ...base };
   const value = mergeObjectValue(previous, patch, (entry, update, key) => {
     const merged = mergeDataValue(entry, base[key], update);

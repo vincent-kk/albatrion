@@ -1,6 +1,7 @@
-import { isArray, isPlainObject } from '@winglet/common-utils/filter';
+import { isArray } from '@winglet/common-utils/filter';
 import { hasOwnProperty } from '@winglet/common-utils/lib';
 
+import { isPlainValueObject } from '../../../utils/readings/isPlainValueObject';
 import { isSameDeliveryValue } from './isSameDeliveryValue';
 
 /**
@@ -29,7 +30,7 @@ export function sameInputEmission(
           return false;
         pending.push([before[index], after[index]]);
       }
-    } else if (isPlainObject(before) && isPlainObject(after)) {
+    } else if (isPlainValueObject(before) && isPlainValueObject(after)) {
       const keys = definedKeys(before);
       if (keys.length !== definedKeys(after).length) return false;
       for (const key of keys) {

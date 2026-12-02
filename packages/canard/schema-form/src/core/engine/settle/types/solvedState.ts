@@ -18,7 +18,12 @@ import type {
   InstanceId,
   RuleInstance,
 } from './address';
-import type { FormContext, ModelData, ModelValue } from './modelData';
+import type {
+  FormContext,
+  ModelCallable,
+  ModelData,
+  ModelValue,
+} from './modelData';
 import type { LoadProtection, StrategyOpening } from './sourceState';
 
 /** Boolean schema or acyclic authored keywords with immutable values. */
@@ -68,7 +73,9 @@ export interface DepartureSettings {
   /** Selected unset control with reads expressed relative to the departing field. */
   readonly unsetOnInactive?: boolean | CommitExpression;
   /** Selected replacement value or compiled resolver. */
-  readonly inactiveValue?: ModelValue | InactiveValueResolver<ModelValue>;
+  readonly inactiveValue?:
+    | Exclude<ModelValue, ModelCallable>
+    | InactiveValueResolver;
   /** Authored replacement key when its selected contribution differs from the setting anchor. */
   readonly inactiveValueDeclaration?: DeclarationKey;
 }

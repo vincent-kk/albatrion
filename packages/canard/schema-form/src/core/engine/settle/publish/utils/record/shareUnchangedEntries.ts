@@ -1,7 +1,8 @@
-import { isArray, isPlainObject } from '@winglet/common-utils/filter';
+import { isArray } from '@winglet/common-utils/filter';
 import { hasOwnProperty } from '@winglet/common-utils/lib';
 
 import { sameValue } from '../../../../utils/compute/sameValue';
+import { isPlainValueObject } from '../../../utils/readings/isPlainValueObject';
 
 /**
  * Keep the previously published object for every part of a value that did not change.
@@ -10,7 +11,10 @@ import { sameValue } from '../../../../utils/compute/sameValue';
  * @returns `previous` when the two are equal; otherwise `next`, or a new array or plain
  * object of the same contents whose unchanged entries are the previous entries
  */
-export function shareUnchangedEntries(previous: unknown, next: unknown): unknown {
+export function shareUnchangedEntries(
+  previous: unknown,
+  next: unknown,
+): unknown {
   if (sameValue(previous, next)) return previous;
   if (isArray(previous) && isArray(next)) {
     let isShared = false;
@@ -21,7 +25,7 @@ export function shareUnchangedEntries(previous: unknown, next: unknown): unknown
     });
     return isShared ? items : next;
   }
-  if (!isPlainObject(previous) || !isPlainObject(next)) return next;
+  if (!isPlainValueObject(previous) || !isPlainValueObject(next)) return next;
   let isShared = false;
   const entries = {};
   for (const key of Object.keys(next)) {

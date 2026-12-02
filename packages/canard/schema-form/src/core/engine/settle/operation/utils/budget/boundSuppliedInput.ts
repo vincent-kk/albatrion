@@ -1,4 +1,4 @@
-import { isArray, isPlainObject } from '@winglet/common-utils/filter';
+import { isArray } from '@winglet/common-utils/filter';
 import { hasOwnProperty } from '@winglet/common-utils/lib';
 
 import { getItemEntries } from '../../../../blueprint';
@@ -6,6 +6,7 @@ import type { BlueprintNode } from '../../../../blueprint';
 import type { FieldPath } from '../../../types/address';
 import type { ModelValue } from '../../../types/modelData';
 import { SUPPLIED_RECURSIVE_DEPTH } from '../../../utils/loadProtection/suppliedRecursiveDepth';
+import { isPlainValueObject } from '../../../utils/readings/isPlainValueObject';
 
 /** Caller data after suppressing input that would expand a declared recursive shape too far. */
 export interface BoundedInput {
@@ -51,8 +52,7 @@ export function boundSuppliedInput(
     }
     return { value: bounded ?? value, refusedPath };
   }
-  if (!isPlainObject<Readonly<Record<string, ModelValue>>>(value))
-    return { value };
+  if (!isPlainValueObject(value)) return { value };
   template.materializeChildren?.();
   let bounded: Record<string, ModelValue> | undefined;
   let refusedPath: FieldPath | undefined;

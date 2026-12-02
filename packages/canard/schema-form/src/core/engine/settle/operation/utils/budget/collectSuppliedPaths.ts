@@ -1,7 +1,8 @@
-import { isArray, isPlainObject } from '@winglet/common-utils/filter';
+import { isArray } from '@winglet/common-utils/filter';
 
 import type { FieldPath } from '../../../types/address';
 import type { ModelValue } from '../../../types/modelData';
+import { isPlainValueObject } from '../../../utils/readings/isPlainValueObject';
 
 /**
  * Identify supplied input at exact addresses before recursive discovery.
@@ -18,7 +19,7 @@ export function collectSuppliedPaths(
   if (isArray(value))
     for (let index = 0; index < value.length; index++)
       paths.push(...collectSuppliedPaths([...path, index], value[index]));
-  else if (isPlainObject<Readonly<Record<string, ModelValue>>>(value))
+  else if (isPlainValueObject(value))
     for (const name of Object.getOwnPropertyNames(value))
       paths.push(...collectSuppliedPaths([...path, name], value[name]));
   return paths;

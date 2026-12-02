@@ -65,10 +65,7 @@ export const selectDefault: SelectDefault = (
     place.path,
     inputState,
   );
-  if (
-    value === undefined ||
-    !isModelValue(value, place.initial !== undefined, true)
-  )
+  if (value === undefined || !isModelValue(value, true))
     throw new TypeError('Expected a reaction write value');
   return {
     target: { path: place.path },

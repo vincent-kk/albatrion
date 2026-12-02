@@ -1,5 +1,4 @@
 import { isArray } from '@winglet/common-utils/filter';
-import { stableEquals } from '@winglet/common-utils/object';
 
 import { joinPointer } from '@/schema-form/helpers/jsonPointer';
 
@@ -12,6 +11,7 @@ import type { SourceEditor } from '../../../types/sourceInstall';
 import type { WriteTarget } from '../../../types/write';
 import { isModelValue } from '../../../utils/readings/isModelValue';
 import { readPathValue } from '../../../utils/readings/readPathValue';
+import { sameModelValue } from '../../../utils/readings/sameModelValue';
 import { readSlotStrategy } from '../../../utils/sources/readSlotStrategy';
 import { readStorageEntries } from '../../../utils/sources/readStorageEntries';
 import { withOwnSource } from '../../../utils/sources/withOwnSource';
@@ -132,7 +132,7 @@ export function planArrayWrites(
           updatedPosition,
         };
       const { array } = source;
-      if (stableEquals(read(path), operation.value))
+      if (sameModelValue(read(path), operation.value))
         return { writes: [], updatedPosition };
       const rawExtras = (array?.rawExtras ?? []).filter(
         ({ index }) => index !== operation.index,

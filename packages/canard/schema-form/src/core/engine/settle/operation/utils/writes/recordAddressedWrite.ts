@@ -1,10 +1,9 @@
-import { isPlainObject } from '@winglet/common-utils/filter';
-
 import { joinPointer } from '@/schema-form/helpers/jsonPointer';
 
 import type { FieldPath } from '../../../types/address';
 import type { ModelValue } from '../../../types/modelData';
 import type { Write } from '../../../types/write';
+import { isPlainValueObject } from '../../../utils/readings/isPlainValueObject';
 
 /**
  * Describe the addressed target and the children a merge explicitly names.
@@ -21,10 +20,7 @@ export function recordAddressedWrite(
 ): void {
   const pointer = joinPointer(path.map(String));
   if (addresses.get(pointer)) return;
-  if (
-    mode !== 'merge' ||
-    !isPlainObject<Readonly<Record<string, ModelValue>>>(value)
-  ) {
+  if (mode !== 'merge' || !isPlainValueObject(value)) {
     addresses.set(pointer, true);
     return;
   }

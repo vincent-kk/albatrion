@@ -1,6 +1,9 @@
 /** Scalar of the value domain, including the model's absent reading. */
 type ModelScalar = string | number | boolean | null | undefined;
 
+/** A callable value retained by identity. */
+export type ModelCallable = ModelFunctionSignature['invoke'];
+
 declare const opaqueValue: unique symbol;
 
 /** One opaque object supplied at the public boundary and read by reference. */
@@ -9,10 +12,17 @@ export type OpaqueValue = {
   readonly [key: string]: never;
 };
 
+/** Values that have no independently stored descendants. */
+export type ModelLeaf =
+  | ModelScalar
+  | bigint
+  | symbol
+  | ModelCallable
+  | OpaqueValue;
+
 /** Acyclic value snapshot with opaque leaves from the public boundary. */
 export type ModelValue =
-  | ModelScalar
-  | OpaqueValue
+  | ModelLeaf
   | readonly ModelValue[]
   | { readonly [key: string]: ModelValue };
 
@@ -29,7 +39,7 @@ interface ModelFunctionSignature {
 /** Acyclic configuration or context data with pure functions at leaves. */
 export type ModelData =
   | ModelScalar
-  | ModelFunctionSignature['invoke']
+  | ModelCallable
   | readonly ModelData[]
   | { readonly [key: string]: ModelData };
 
