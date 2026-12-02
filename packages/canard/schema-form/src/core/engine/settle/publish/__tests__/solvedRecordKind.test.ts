@@ -20,16 +20,6 @@ const object = { type: 'object', properties: { x: number } };
 /** A conflict at the address with positions keeps the static array kind. */
 const array = { type: 'array', items: number };
 
-/** The N1 static type has no explicit base or structural kind. */
-const staticScalarConflictTypes = [
-  'object',
-  'array',
-  'string',
-  'number',
-  'integer',
-  'boolean',
-];
-
 /**
  * Read the kind exposed by the record and its behavior.
  * @param node - The live record and row read by consumers
@@ -168,9 +158,9 @@ it.each(orders)(
     const published = root.__childrenByName__!.shared.__schema__;
     expect(published.hasTypeConflict).toBe(true);
     expect(published.schema).toMatchObject({
-      type: staticScalarConflictTypes,
-      nullable: true,
+      type: ['string', ...selected.map(({ type }) => type)],
     });
+    expect(published.schema).not.toHaveProperty('nullable');
   },
 );
 

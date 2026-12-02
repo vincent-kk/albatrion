@@ -12,11 +12,11 @@ import {
   TYPE_MASK,
   foldAllowedTypes,
 } from '../../../../utils/nodeIdentity/foldAllowedTypes';
+import { unionAllowedTypes } from '../../../../utils/nodeIdentity/unionAllowedTypes';
 import type { AnalysisContext } from '../../../types/analysis';
 import type { BlueprintSchema, SchemaTypeName } from '../../../types/schema';
 import { intersectAllowedTypes } from '../../../utils/allowedTypes/intersectAllowedTypes';
 import { readAllowedTypes } from '../../../utils/allowedTypes/readAllowedTypes';
-import { unionAllowedTypes } from '../../../utils/allowedTypes/unionAllowedTypes';
 import { throwBlueprintError } from '../../../utils/diagnostics/throwBlueprintError';
 import { collectStaticSchemas } from '../references/collectStaticSchemas';
 import { type UnusableLiteral, inferLiteralTypes } from './inferLiteralTypes';

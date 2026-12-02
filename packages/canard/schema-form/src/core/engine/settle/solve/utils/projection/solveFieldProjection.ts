@@ -2,12 +2,11 @@ import {
   mergeEffectiveSchema,
   selectFacetDeclarations,
 } from '../../../../blueprint';
-import { isTypelessDeclaration } from '../../../../utils/nodeIdentity/isTypelessDeclaration';
-import type { BoundDeclaration } from '../../types/boundDeclaration';
 import type { FieldAdmission } from '../../types/projectedField';
 import type { ProjectionState } from '../../types/projectionState';
 import { readSelectedTypes } from '../selection/readSelectedTypes';
 import { readSolvedTypeSchema } from '../selection/readSolvedTypeSchema';
+import { readStaticAddressTypes } from '../selection/readStaticAddressTypes';
 import type { prepareFieldProjection } from './prepareFieldProjection';
 import { readSelectedStrategy } from './readSelectedStrategy';
 import { mergeBoundDeclarations } from './utils/mergeBoundDeclarations';
@@ -45,24 +44,14 @@ export function solveFieldProjection(
         );
   const templates = projections.map(({ template }) => template);
   const facets = selectFacetDeclarations(selected);
-  const hasConjunctionShape = declarations.some(
-    ({ role, scope, context }) =>
-      role === 'declaration' && scope === 'node' && context === 'conjunction',
+  const schemaFacets = facets.filter(
+    ({ controlHost }) => controlHost === undefined,
   );
-  const givesType = (declaration: BoundDeclaration) =>
-    declaration.controlHost === undefined &&
-    declaration.ownTypes !== undefined &&
-    !isTypelessDeclaration(declaration, hasConjunctionShape);
-  const schemaFacets = facets
-    .filter(({ controlHost }) => controlHost === undefined)
-    .map((declaration) =>
-      declaration.ownTypes !== undefined && !givesType(declaration)
-        ? { ...declaration, ownTypes: undefined }
-        : declaration,
-    );
   const firstTyped = schemaFacets.find(
     ({ ownTypes }) => ownTypes !== undefined,
   );
+  const fallback =
+    firstTyped === undefined ? readStaticAddressTypes(templates) : undefined;
   const chosen =
     (firstTyped &&
       live.find(({ selected }) =>
@@ -75,8 +64,8 @@ export function solveFieldProjection(
   const isLive = live.length > 0;
   const template = firstTyped
     ? (chosen.template.declarationRows?.get(firstTyped.id) ?? chosen.template)
-    : isLive
-      ? readAuthoredFallbackRow(chosen.template, templates)
+    : isLive && fallback
+      ? readAuthoredFallbackRow(chosen.template, fallback)
       : chosen.template;
   const merged = mergeEffectiveSchema(
     anchor.template,
@@ -85,12 +74,7 @@ export function solveFieldProjection(
     state.schemaMemo,
     schemaFacets,
   );
-  const types = readSelectedTypes(
-    templates,
-    declarations,
-    merged,
-    selected.some(givesType),
-  );
+  const types = readSelectedTypes(templates, merged, fallback);
   const { hasTypeConflict } = merged;
   let admission: FieldAdmission = { isLive: false };
   if (isLive) {
@@ -110,7 +94,12 @@ export function solveFieldProjection(
     declarations,
     selected,
     facets,
-    effective: readSolvedTypeSchema(merged, types, selected),
+    effective: readSolvedTypeSchema(
+      merged,
+      types,
+      schemaFacets,
+      fallback !== undefined,
+    ),
     ...admission,
     types,
     hasTypeConflict,

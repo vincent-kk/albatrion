@@ -73,4 +73,5 @@ export function assertKindEvidence(
       hasKind = true;
   }
   if (!hasKind) unknownKind(unusableLiteral.schemaPath ?? source.schemaPath);
+  return undefined;
 }

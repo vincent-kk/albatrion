@@ -1,42 +1,33 @@
 import type { BlueprintNode, SchemaTypeName } from '../../../../../blueprint';
 import { foldAllowedTypes } from '../../../../../utils/nodeIdentity/foldAllowedTypes';
+import { readNodeType } from '../../../../../utils/nodeIdentity/readNodeType';
 
 /**
  * Combine the address's authored kinds when selection supplies no kind.
  * @param anchor - Canonical template retaining the occurrence's storage address.
- * @param templates - Authored layouts that can reach this address.
- * @returns The original row for one kind, or a union across distinct kinds.
+ * @param types - The static address kinds used by the reading.
+ * @returns The existing row, or a row for the static kinds with the same storage identity.
  */
 export function readAuthoredFallbackRow(
   anchor: BlueprintNode,
-  templates: readonly BlueprintNode[],
+  types: readonly SchemaTypeName[],
 ): BlueprintNode {
-  if (templates.length < 2 || anchor.kind === 'virtual') return anchor;
-  const types = new Set<SchemaTypeName>();
-  let isNullable = false;
-  for (const { schemaType, isNullable: nullable } of templates) {
-    if (typeof schemaType === 'string') {
-      if (schemaType !== 'null') types.add(schemaType);
-    } else if (schemaType !== undefined)
-      for (const type of schemaType) types.add(type);
-    isNullable ||= nullable;
-  }
-  if (types.has('number')) types.delete('integer');
-  const schemaType = [...types];
+  if (anchor.kind === 'virtual') return anchor;
+  const { kind, schemaType, isNullable } = readNodeType(types);
   if (
     foldAllowedTypes(schemaType) === foldAllowedTypes(anchor.schemaType) &&
     isNullable === anchor.isNullable
   )
     return anchor;
-  if (schemaType.length < 2) return anchor;
   return Object.freeze(
     Object.create(anchor, {
-      kind: { value: 'union' },
-      schemaType: { value: Object.freeze(schemaType) },
+      kind: { value: kind },
+      schemaType: { value: schemaType },
       strategyCapability: {
-        value: anchor.hasUnionLayoutChildren
-          ? anchor.strategyCapability
-          : { kind: 'terminal', requiresSoleLayout: true },
+        value:
+          kind !== 'union' || anchor.hasUnionLayoutChildren
+            ? anchor.strategyCapability
+            : { kind: 'terminal', requiresSoleLayout: true },
       },
       isNullable: { value: isNullable },
     }),

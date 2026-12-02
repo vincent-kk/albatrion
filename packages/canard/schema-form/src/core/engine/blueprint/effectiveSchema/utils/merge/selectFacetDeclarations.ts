@@ -10,10 +10,13 @@ export const selectFacetDeclarations = <
 >(
   eligible: readonly Declaration[],
 ): readonly Declaration[] => {
-  const shapes = eligible.filter(({ role }) => role === 'declaration');
+  const shapes = eligible.filter(
+    ({ role, isAdmissionOnly }) => role === 'declaration' && !isAdmissionOnly,
+  );
   const sole = shapes.length === 1 ? shapes[0] : undefined;
   return eligible.filter(
     (declaration) =>
-      declaration.context === 'conjunction' || declaration === sole,
+      !declaration.isAdmissionOnly &&
+      (declaration.context === 'conjunction' || declaration === sole),
   );
 };

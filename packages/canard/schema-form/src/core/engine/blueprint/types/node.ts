@@ -89,6 +89,8 @@ export interface PropertyDeclaration {
   readonly scope: 'node' | 'fragment';
   /** Primitive/union disjunctive constraints remain validator-only schema data. */
   readonly isValidationOnly: boolean;
+  /** A discriminator tag lift that admits its address without giving facets. */
+  readonly isAdmissionOnly?: true;
   /** Disjunctive declarations do not constrain shared nodes. */
   readonly context: 'conjunction' | 'declaration';
   /** All conditions that must hold for this contribution. Empty means always active. */
@@ -148,6 +150,10 @@ export interface BlueprintNode {
   readonly schemaType: Optional<BlueprintSchemaType>;
   /** Whether the static accepted set contains null. */
   readonly isNullable: boolean;
+  /** Ordered authored kinds represented by this structural route. */
+  readonly authoredTypes?: readonly SchemaTypeName[];
+  /** Kind evidence supplied by the address's fixed conjunction. */
+  readonly fixedTypes?: readonly SchemaTypeName[];
   /** Possible strategies independently of the values supplied at an occurrence. */
   readonly strategyCapability: StrategyCapability;
   /** Whether this union row has its own authored container routes. */

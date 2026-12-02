@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { expect, it } from 'vitest';
 
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
 
@@ -99,14 +99,12 @@ it('computes each item kind when two positions share the same selected item face
   });
 });
 
-describe('pending decision A117: an alternative-carried item declaration beside a second shape reads every kind', () => {
-  // The model gives ['string', 'number']. This row changes with the unit that settles A117.
-  it('publishes the current schema for /list/0', () => {
-    const both = mountItemFacets(true);
-    expect(both.find('/list/0')?.jsonSchema).toMatchObject({
-      type: ['object', 'array', 'string', 'number', 'integer', 'boolean'],
-      nullable: true,
-      title: 'Item',
-    });
+it('publishes the sole selected item schema beside an inactive prefix shape', () => {
+  const both = mountItemFacets(true);
+  const schema = both.find('/list/0')?.jsonSchema;
+  expect(schema).toMatchObject({
+    type: ['string', 'number'],
+    title: 'Item',
   });
+  expect(schema).not.toHaveProperty('nullable');
 });

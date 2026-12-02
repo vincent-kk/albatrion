@@ -40,6 +40,8 @@ export interface SchemaInput {
   hostPath: string;
   fragment?: MutableFragment;
   isFragment?: boolean;
+  /** A discriminator tag lift that admits its address without giving facets. */
+  isAdmissionOnly?: true;
 }
 /** The part of an analysis that reference resolution reads: the authored root, its resource index and the diagnostic options. */
 export type ReferenceContext = Pick<

@@ -191,6 +191,7 @@ export const populateNodeChildren = (
               'property',
             ),
             context: 'declaration',
+            isAdmissionOnly: true,
           });
       }
     }

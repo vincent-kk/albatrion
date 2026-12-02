@@ -191,6 +191,36 @@ export const staticAddressKindWitnesses: Witness[] = [
     ],
   },
   {
+    name: 'a lone selected tag lift leaves its branch facets unselected',
+    schema: {
+      type: 'object',
+      properties: { text: boolean, numeric: boolean },
+      allOf: [
+        gated('./text', {
+          filter: {
+            type: 'object',
+            controls: { discriminator: 'tag' },
+            oneOf: [
+              { properties: { tag: { const: 'a', title: 'A', default: 'a' } } },
+            ],
+          },
+        }),
+        gated('./numeric', {
+          filter: {
+            type: 'object',
+            controls: { discriminator: 'tag' },
+            oneOf: [
+              { properties: { tag: { const: 1, title: 'N', default: 1 } } },
+            ],
+          },
+        }),
+      ],
+    },
+    path: '/filter/tag',
+    load: { text: true, numeric: false, filter: { tag: '?' } },
+    readings: [[['string', 'number'], 'union', '?']],
+  },
+  {
     name: 'a virtual group keeps every kind',
     schema: {
       type: 'object',

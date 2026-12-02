@@ -9,12 +9,14 @@ import type { BoundDeclaration } from '../../types/boundDeclaration';
  * @param merged - Immutable schema facets and the selected type conflict
  * @param types - Types used to interpret the source and decide its child layout
  * @param selected - Selected declarations whose equivalent type spelling may be preserved
+ * @param usesStaticKinds - Whether no selected declaration supplies a kind
  * @returns The solved schema shared by record publication and callbacks
  */
 export function readSolvedTypeSchema(
   merged: EffectiveSchema,
   types: readonly SchemaTypeName[],
   selected: readonly BoundDeclaration[],
+  usesStaticKinds = false,
 ): EffectiveSchema {
   const { schema } = merged;
   if (typeof schema === 'boolean' || schema.type === 'virtual') return merged;
@@ -45,7 +47,12 @@ export function readSolvedTypeSchema(
       : nonNull.length === 1 && schema.type === nonNull[0];
   const sameNullable =
     nullable === (schema.nullable === true || schema.type === 'null');
-  if (sameType && sameNullable) return merged;
+  if (
+    sameType &&
+    sameNullable &&
+    (!usesStaticKinds || nullable || schema.nullable === undefined)
+  )
+    return merged;
   const { nullable: _nullable, ...facets } = schema;
   const type = sameType
     ? schema.type

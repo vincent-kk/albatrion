@@ -159,6 +159,7 @@ export const collectDeclarations = (
     role: input.role,
     scope: input.isFragment ? 'fragment' : 'node',
     isValidationOnly: false,
+    ...(input.isAdmissionOnly && { isAdmissionOnly: true }),
     context: input.context,
     gates: fragment.gates.slice(),
     ...(childActiveGates === undefined ? {} : { childActiveGates }),

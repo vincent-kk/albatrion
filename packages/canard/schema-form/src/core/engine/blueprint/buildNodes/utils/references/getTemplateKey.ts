@@ -19,7 +19,9 @@ export function getTemplateKey(
       typeof schema.$ref === 'string' && Object.keys(schema).length === 1
         ? resolveReference(context, schema.$ref, input.schemaPath).schemaPath
         : input.schemaPath;
-    return [location, input.context];
+    return input.isAdmissionOnly
+      ? [location, input.context, true]
+      : [location, input.context];
   });
   return {
     key: JSON.stringify(

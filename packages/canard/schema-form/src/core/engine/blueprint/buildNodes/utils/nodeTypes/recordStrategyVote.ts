@@ -17,6 +17,7 @@ export function recordStrategyVote(
   declaration: PropertyDeclaration,
   allowed: readonly SchemaTypeName[],
 ): void {
+  if (declaration.isAdmissionOnly) return;
   const kinds = declaration.ownTypes ?? allowed;
   if (!kinds.includes('object') && !kinds.includes('array')) return;
   const renderer = readDeclarationTerminalVerdict(context, declaration);

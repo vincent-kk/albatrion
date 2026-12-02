@@ -7,12 +7,12 @@ import type { Optional } from '@aileron/declare';
 
 import { FormErrorCode } from '../../../../../../errors';
 import { foldAllowedTypes } from '../../../../utils/nodeIdentity/foldAllowedTypes';
+import { unionAllowedTypes } from '../../../../utils/nodeIdentity/unionAllowedTypes';
 import type { AnalysisContext } from '../../../types/analysis';
 import type { PropertyDeclaration } from '../../../types/node';
 import type { SchemaTypeName } from '../../../types/schema';
 import { intersectAllowedTypes } from '../../../utils/allowedTypes/intersectAllowedTypes';
 import { readAllowedTypes } from '../../../utils/allowedTypes/readAllowedTypes';
-import { unionAllowedTypes } from '../../../utils/allowedTypes/unionAllowedTypes';
 import { throwBlueprintError } from '../../../utils/diagnostics/throwBlueprintError';
 import { inferAllowedTypes } from './inferAllowedTypes';
 import type { UnusableLiteral } from './inferLiteralTypes';
@@ -28,6 +28,7 @@ export const resolveNodeTypes = (
   declarations: readonly PropertyDeclaration[],
 ): {
   allowed: readonly SchemaTypeName[];
+  fixedTypes?: readonly SchemaTypeName[];
   declarations: readonly PropertyDeclaration[];
 }[] => {
   const fixed = context.capabilities.isBranchless
@@ -99,9 +100,11 @@ export const resolveNodeTypes = (
           context.options,
         );
     }
+    let fixedTypes = allowed;
     if (!allowed) {
+      fixedTypes = readKinds(fixed[0]);
       allowed =
-        readKinds(fixed[0]) ??
+        fixedTypes ??
         unionAllowedTypes(
           declarations.flatMap((declaration) => {
             if (declaration.role !== 'declaration') return [];
@@ -109,9 +112,19 @@ export const resolveNodeTypes = (
             return kinds ? [kinds] : [];
           }),
         );
+      if (!fixedTypes)
+        for (const declaration of fixed) {
+          if (declaration.role !== 'declaration') continue;
+          const kinds = readKinds(declaration);
+          if (kinds?.length) {
+            fixedTypes = kinds;
+            break;
+          }
+        }
     }
     if (allowed.length === 0) return rejectUndetermined();
-    if (context.capabilities.isBranchless) return [{ allowed, declarations }];
+    if (context.capabilities.isBranchless)
+      return [{ allowed, fixedTypes, declarations }];
     const mask = foldAllowedTypes(allowed);
     for (const declaration of declarations) {
       if (
@@ -132,7 +145,7 @@ export const resolveNodeTypes = (
           );
       }
     }
-    return [{ allowed, declarations }];
+    return [{ allowed, fixedTypes, declarations }];
   }
   const groups = new Map<
     number,

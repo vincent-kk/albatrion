@@ -19,23 +19,24 @@ export function collectReplacementPointers(
   for (const { children, declarations, pointer } of pending) {
     pending.push(...children);
     if (!rawReads.has(pointer)) continue;
-    const hasConjunctionShape = declarations.some(
-      ({ role, scope, context }) =>
-        role === 'declaration' && scope === 'node' && context === 'conjunction',
-    );
     const possible = declarations
       .filter(
         (entry) =>
           entry.ownTypes &&
           entry.controlHost === undefined &&
-          !isTypelessDeclaration(entry, hasConjunctionShape),
+          !isTypelessDeclaration(entry),
       )
       .sort(compareDeclarations);
     const kinds = new Set<number>();
-    for (const { ownTypes, gates, role } of possible) {
+    for (const { ownTypes, gates, role, context } of possible) {
       const bits = foldAllowedTypes(ownTypes);
       kinds.add(bits & (bits - 1) ? -1 : bits);
-      if (gates.length === 0 && role === 'declaration') break;
+      if (
+        gates.length === 0 &&
+        role === 'declaration' &&
+        context === 'conjunction'
+      )
+        break;
     }
     if (kinds.size > 1) pointers.add(pointer);
   }

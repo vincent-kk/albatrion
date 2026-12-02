@@ -1,6 +1,7 @@
 import { isArray } from '@winglet/common-utils/filter';
 
 import { getHostDerived } from '../../utils/cache/derivedRecords';
+import { readNodeType } from '../../utils/nodeIdentity/readNodeType';
 import { mergeSchemaContributions } from '../effectiveSchema';
 import { selectEffectiveDeclarations } from '../effectiveSchema';
 import type {
@@ -14,7 +15,6 @@ import { populateNodeChildren } from './utils/children/populateNodeChildren';
 import { collectDeclarations } from './utils/declarations/collectDeclarations';
 import { hasUnionChildren } from './utils/nodeTypes/hasUnionChildren';
 import { installDeclarationRows } from './utils/nodeTypes/installDeclarationRows';
-import { readNodeType } from './utils/nodeTypes/readNodeType';
 import { readStrategyCapability } from './utils/nodeTypes/readStrategyCapability';
 import { recordStrategyVote } from './utils/nodeTypes/recordStrategyVote';
 import { resolveNodeTypes } from './utils/nodeTypes/resolveNodeTypes';
@@ -117,6 +117,13 @@ export const buildNodes = (
       childEntries: [],
     };
     Object.defineProperty(node, 'strategyCapability', { enumerable: false });
+    Object.defineProperty(node, 'authoredTypes', {
+      value: Object.freeze(group.allowed),
+    });
+    if (group.fixedTypes)
+      Object.defineProperty(node, 'fixedTypes', {
+        value: Object.freeze(group.fixedTypes),
+      });
     if (kind === 'union')
       Object.defineProperty(node, 'hasUnionLayoutChildren', {
         value: bindUnionChildren,

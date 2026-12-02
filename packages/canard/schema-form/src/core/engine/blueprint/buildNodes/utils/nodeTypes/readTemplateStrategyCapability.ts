@@ -18,17 +18,13 @@ export function readTemplateStrategyCapability(
   rows: ReadonlyMap<number, BlueprintNode>,
 ): StrategyCapability {
   const { declarations, strategyCapability } = node;
-  const hasConjunctionShape = declarations.some(
-    ({ role, scope, context }) =>
-      role === 'declaration' && scope === 'node' && context === 'conjunction',
-  );
   const prior: ReadonlyMap<string, boolean>[] = [];
   let range: StrategyCapability | undefined;
   for (const declaration of declarations) {
     if (
       declaration.isValidationOnly ||
       declaration.ownTypes === undefined ||
-      isTypelessDeclaration(declaration, hasConjunctionShape) ||
+      isTypelessDeclaration(declaration) ||
       (declaration.context === 'declaration' && declaration.role === 'overlay')
     )
       continue;

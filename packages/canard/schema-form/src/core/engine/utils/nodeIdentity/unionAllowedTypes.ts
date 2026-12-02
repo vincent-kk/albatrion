@@ -1,4 +1,7 @@
-import type { SchemaTypeName } from '../../types/schema';
+import type { TYPE_MASK } from './foldAllowedTypes';
+
+/** A JSON kind accepted by the engine. */
+type TypeName = keyof typeof TYPE_MASK;
 
 /**
  * Union type restrictions in first-seen order, absorbing integer into number.
@@ -6,9 +9,9 @@ import type { SchemaTypeName } from '../../types/schema';
  * @returns Ordered JSON type set preserving integer only without number
  */
 export const unionAllowedTypes = (
-  sets: readonly (readonly SchemaTypeName[])[],
-): readonly SchemaTypeName[] => {
-  const result: SchemaTypeName[] = [];
+  sets: readonly (readonly TypeName[])[],
+): readonly TypeName[] => {
+  const result: TypeName[] = [];
   for (const set of sets)
     for (const type of set) {
       if (type === 'integer' && result.includes('number')) continue;

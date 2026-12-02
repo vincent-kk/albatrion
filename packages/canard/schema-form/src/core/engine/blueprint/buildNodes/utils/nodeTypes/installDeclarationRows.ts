@@ -1,9 +1,9 @@
 import { stableEquals } from '@winglet/common-utils/object';
 
+import { readNodeType } from '../../../../utils/nodeIdentity/readNodeType';
 import type { AnalysisContext, MutableNode } from '../../../types/analysis';
 import type { BlueprintNode } from '../../../types/node';
 import { hasUnionChildren } from './hasUnionChildren';
-import { readNodeType } from './readNodeType';
 import { readStrategyCapability } from './readStrategyCapability';
 import { readTemplateStrategyCapability } from './readTemplateStrategyCapability';
 import { validateIntrinsicTerminalOptions } from './validateIntrinsicTerminalOptions';
