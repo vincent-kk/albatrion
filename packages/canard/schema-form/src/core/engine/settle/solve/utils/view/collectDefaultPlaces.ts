@@ -16,7 +16,6 @@ import {
   readInitialPortions,
 } from '../../../utils/loadProtection/readInitialPortions';
 import { readProtectedValue } from '../../../utils/loadProtection/readProtectedValue';
-import { isModelValue } from '../../../utils/readings/isModelValue';
 import { readOutput } from '../../../utils/readings/readOutput';
 import {
   CYCLIC_INPUT,
@@ -102,7 +101,7 @@ export const collectDefaultPlaces = (
         path,
         inputState,
       );
-      if (value === undefined || !isModelValue(value))
+      if (value === undefined)
         throw new TypeError('Expected a defined default value');
       if (value === CYCLIC_INPUT)
         return (prepared = {

@@ -9,7 +9,6 @@ import type { CommitInput } from '../../../types/commit';
 import type { ModelValue } from '../../../types/modelData';
 import type { DeclarationEvaluation } from '../../../types/settlementFailure';
 import type { FieldReading } from '../../../types/solvedState';
-import { isModelValue } from '../../../utils/readings/isModelValue';
 import {
   CYCLIC_INPUT,
   copyCallerInput,
@@ -88,7 +87,7 @@ export function readDeparture(
           refusedValuePath: context.dataPath,
         });
       else {
-        if (copy !== undefined && isModelValue(copy, true)) result = copy;
+        if (copy !== undefined) result = copy;
         evaluations.push({ instance, declaration });
       }
     } catch (cause) {
@@ -119,7 +118,7 @@ export function readDeparture(
       return null;
     }
     if (isResolver) evaluations.push({ instance, declaration });
-    if (copy !== undefined && isModelValue(copy, true)) return { value: copy };
+    if (copy !== undefined) return { value: copy };
   } catch (cause) {
     record(declaration, cause, resolverFailed);
   }

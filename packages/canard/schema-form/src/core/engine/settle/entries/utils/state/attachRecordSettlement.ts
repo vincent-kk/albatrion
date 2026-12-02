@@ -1,4 +1,5 @@
 import type { FieldNodeRecord } from '../../../../record';
+import type { ModelValue } from '../../../types/modelData';
 import { SettlementRecord } from '../../../utils/modelState/SettlementRecord';
 import { copyCallerInput } from '../../../utils/writes/copyCallerInput';
 import { createRecordSettlement } from './createRecordSettlement';
@@ -11,7 +12,7 @@ import { createRecordSettlement } from './createRecordSettlement';
  */
 export function attachRecordSettlement<Self extends FieldNodeRecord<Self>>(
   root: Self,
-  load?: { readonly value: unknown },
+  load?: { readonly value: ModelValue },
 ): SettlementRecord {
   const runtime = root.runtime;
   const existing = runtime.settlementState;

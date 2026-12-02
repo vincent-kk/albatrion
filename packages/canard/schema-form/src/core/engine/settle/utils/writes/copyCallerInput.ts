@@ -3,7 +3,7 @@ import { isArray } from '@winglet/common-utils/filter';
 import type { BlueprintNode } from '../../../blueprint';
 import type { FieldPath } from '../../types/address';
 import type { InputCopyState } from '../../types/inputCopyState';
-import type { ModelValue } from '../../types/modelData';
+import type { ModelLeaf, ModelValue } from '../../types/modelData';
 import type { FieldSource } from '../../types/sourceState';
 import { isPlainValueObject } from '../readings/isPlainValueObject';
 import { readSlotStrategy } from '../sources/readSlotStrategy';
@@ -40,33 +40,29 @@ interface CopyFrame {
  * A recognized back edge returns `CYCLIC_INPUT` for the whole proposal.
  * @throws What a getter or an own-key trap of the input throws
  */
-export function copyCallerInput(value: ModelValue): ModelValue;
 export function copyCallerInput(
   value: unknown,
   template?: BlueprintNode,
   path?: FieldPath | { readonly segments: readonly string[] },
   state?: InputCopyState,
-): unknown;
-export function copyCallerInput(
-  value: unknown,
-  template?: BlueprintNode,
-  path?: FieldPath | { readonly segments: readonly string[] },
-  state?: InputCopyState,
-): unknown {
+): ModelValue {
   const active = new Set<object>();
   const frames: CopyFrame[] = [];
   const enter = (
     input: unknown,
     templates: readonly BlueprintNode[] | undefined,
     source: FieldSource | undefined,
-  ): unknown => {
-    if (input === CYCLIC_INPUT) return CYCLIC_INPUT;
-    if (input === null || typeof input !== 'object') return input;
+  ): ModelValue => {
     const list = isArray(input);
-    if (!list && !isPlainValueObject(input)) return input;
+    if (!list && !isPlainValueObject(input)) {
+      // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- The two container checks leave scalars, callables and opaque objects.
+      return input as ModelLeaf;
+    }
     if (active.has(input)) return CYCLIC_INPUT;
     active.add(input);
-    const copy: object = list ? new Array<unknown>(input.length) : {};
+    const copy: ModelValue[] | Record<string, ModelValue> = list
+      ? new Array<ModelValue>(input.length)
+      : {};
     const strategy =
       source && state && readSlotStrategy(source, state.baseline, templates);
     frames.push({

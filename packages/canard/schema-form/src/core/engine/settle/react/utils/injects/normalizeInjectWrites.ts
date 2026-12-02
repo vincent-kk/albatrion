@@ -4,7 +4,6 @@ import type { BlueprintNode } from '../../../../blueprint';
 import type { RuleInstance } from '../../../types/address';
 import type { InputCopyState } from '../../../types/inputCopyState';
 import type { InjectReturns } from '../../../types/reactions';
-import { isModelValue } from '../../../utils/readings/isModelValue';
 import { copyCallerInput } from '../../../utils/writes/copyCallerInput';
 import { isOmittedInjectValue } from '../../../utils/writes/isOmittedInjectValue';
 import { readInjectEntries } from './readInjectEntries';
@@ -38,7 +37,7 @@ export function normalizeInjectWrites(
     const copy = segments
       ? copyCallerInput(value, inputTemplate, { segments }, inputState)
       : copyCallerInput(value);
-    if (isOmittedInjectValue(copy) || !isModelValue(copy, true))
+    if (isOmittedInjectValue(copy))
       throw new TypeError('Expected a reaction write value');
     if (!segments) return { writes, rejectedAddress: pointer };
     const origin: InjectReturns['writes'][number]['origin'] = {

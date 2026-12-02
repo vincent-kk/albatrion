@@ -1,8 +1,8 @@
 import type { FieldNodeRecord } from '../../../../record';
 import { readFieldNodeGuard } from '../../../../validation';
 import { createSettlementState } from '../../../operation';
+import type { ModelValue } from '../../../types/modelData';
 import { SettlementRecord } from '../../../utils/modelState/SettlementRecord';
-import { isModelValue } from '../../../utils/readings/isModelValue';
 import { CYCLIC_INPUT } from '../../../utils/writes/copyCallerInput';
 
 /**
@@ -13,7 +13,7 @@ import { CYCLIC_INPUT } from '../../../utils/writes/copyCallerInput';
  */
 export function createRecordSettlement<Self extends FieldNodeRecord<Self>>(
   root: Self,
-  snapshot: unknown,
+  snapshot: ModelValue,
 ): SettlementRecord {
   const runtime = root.runtime;
   return new SettlementRecord(
@@ -21,10 +21,7 @@ export function createRecordSettlement<Self extends FieldNodeRecord<Self>>(
       disableAutomaticWrites: runtime.disableAutomaticWrites === true,
       unsetOnInactive: runtime.unsetOnInactive === true,
       context: runtime.context ?? {},
-      loadSnapshot:
-        snapshot !== CYCLIC_INPUT && isModelValue(snapshot)
-          ? snapshot
-          : undefined,
+      loadSnapshot: snapshot === CYCLIC_INPUT ? undefined : snapshot,
       ...(runtime.validator !== undefined && {
         predicate: (_condition, value, gate) => {
           const result: unknown = readFieldNodeGuard(runtime, gate)?.(value);
