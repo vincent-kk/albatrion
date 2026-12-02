@@ -1,3 +1,4 @@
+import { conflictSourceForms } from '../../fixtures/conflictSourceForms';
 import { annotateGeneratedSchema } from '../../step-reference/front-end-parity/annotateGeneratedSchema';
 import { generateForm } from '../../step-reference/generateForm';
 import { selectGeneratedSeeds } from '../../step-reference/selectGeneratedSeeds';
@@ -39,6 +40,7 @@ export function generateCorpus(expanded: boolean): ProbeForm[] {
     ...departureForms(),
     ...reactionWriteForms(),
     ...containerForms(),
+    ...conflictSourceForms,
     ...projectionForms(),
     ...contextForms(),
   ];

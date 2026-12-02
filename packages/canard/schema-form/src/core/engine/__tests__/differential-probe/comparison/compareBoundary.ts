@@ -1,5 +1,7 @@
 import { clone } from '@winglet/common-utils/object';
 
+import { FormErrorCode } from '@/schema-form/errors';
+
 import { observeEdge } from '../../step-reference/observeEdge';
 import { readReferenceInactiveSources } from '../../step-reference/readReferenceInactiveSources';
 import { same } from '../../step-reference/same';
@@ -140,6 +142,18 @@ export function compareBoundary(
       members: [{ path, schemaPath }],
     })),
   ];
+  const previousReadings = compareIdentity
+    ? (previous?.failedReadings ?? previous?.committed)
+    : undefined;
+  for (const [path, reading] of result.readings) {
+    if (!reading.isLive || !reading.hasTypeConflict) continue;
+    const prior = previousReadings?.get(path);
+    if (prior?.hasTypeConflict && prior.instance === reading.instance) continue;
+    diagnostics.push({
+      kind: FormErrorCode.SharedNodeConflict,
+      members: [{ path, schemaPath: reading.typeConflictSchemaPath }],
+    });
+  }
   compare(
     'failure',
     '',
