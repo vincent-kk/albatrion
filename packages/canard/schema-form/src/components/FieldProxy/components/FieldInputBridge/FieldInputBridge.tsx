@@ -143,6 +143,17 @@ export const FieldInputBridge = memo(
       () => ({ active: false }),
       [FieldInput, position.epoch, controlled === true, generation],
     );
+    // The container ref commits the blur lifetime independently of the raw input key.
+    const blurLifetime = useMemorize(() => {
+      const lifetime = {
+        isMounted: false,
+        commitContainer(container: Nullable<HTMLDivElement>) {
+          lifetime.isMounted = container !== null;
+          position.ref(container);
+        },
+      };
+      return lifetime;
+    }, [FieldInput, position, controlled === true]);
     const accepts = useCallback(
       () =>
         selection.active &&
@@ -228,19 +239,21 @@ export const FieldInputBridge = memo(
     }, []);
     const handleBlur = useCallback(() => {
       if (!accepts()) return;
-      const reset = readFieldNodeInteractionEpoch(node);
+      const interactionEpoch = readFieldNodeInteractionEpoch(node);
+      const positionEpoch = position.epoch;
       finishFieldNodeInput(node);
       if (node.state[FieldNodeState.Touched]) return;
       requestId.current = requestAnimationFrame(() => {
         if (
-          selection.active &&
+          blurLifetime.isMounted &&
+          position.epoch === positionEpoch &&
           isLive() &&
-          reset === readFieldNodeInteractionEpoch(node) &&
+          interactionEpoch === readFieldNodeInteractionEpoch(node) &&
           !node.state[FieldNodeState.Touched]
         )
           node.setState(TOUCHED_STATE_PATCH);
       });
-    }, [accepts, isLive, node, selection]);
+    }, [accepts, blurLifetime, isLive, node, position]);
     useOnUnmount(() => {
       // Activity hiding runs this cleanup with the DOM still connected; unmount has removed it.
       if (!attachmentOwner.current.container?.isConnected)
@@ -266,7 +279,7 @@ export const FieldInputBridge = memo(
       !!overrideProps.disabled;
     const input = (
       <div
-        ref={position.ref}
+        ref={blurLifetime.commitContainer}
         role={NONE_ROLE}
         style={DISPLAY_CONTENT}
         onFocus={handleFocus}

@@ -1,4 +1,4 @@
-import { act } from '@testing-library/react';
+import { act, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import {
@@ -80,6 +80,51 @@ describe('TEST-020 — finishInput and consumer presentation', () => {
         );
       });
       expect(form.node('/text')!.state[FieldNodeState.Touched]).toBe(true);
+    } finally {
+      form.unmount();
+    }
+  });
+
+  it('a blur whose trim refresh remounts the input still sets Touched next frame', async () => {
+    const form = await renderForm({
+      type: 'object',
+      properties: { text: { type: 'string', options: { trim: true } } },
+    });
+    try {
+      await form.type('/text', '  word  ');
+      const input = within(form.container).getByRole('textbox');
+      act(() => input.blur());
+      expect(form.field('/text')).not.toBe(input);
+      expect(form.value('/text')).toBe('word');
+      expect(form.node('/text')?.state[FieldNodeState.Touched]).not.toBe(true);
+      await act(async () => {
+        await new Promise(requestAnimationFrame);
+      });
+      expect(form.node('/text')?.state[FieldNodeState.Touched]).toBe(true);
+    } finally {
+      form.unmount();
+    }
+  });
+
+  it('an external write between blur and the next frame preserves deferred Touched', async () => {
+    const form = await renderForm({
+      type: 'object',
+      properties: { text: { type: 'string' } },
+    });
+    try {
+      await form.type('/text', 'draft');
+      const input = within(form.container).getByRole('textbox');
+      act(() => {
+        input.blur();
+        form.handle.setValue({ text: 'external' });
+      });
+      expect(form.field('/text')).not.toBe(input);
+      expect(form.value('/text')).toBe('external');
+      expect(form.node('/text')?.state[FieldNodeState.Touched]).not.toBe(true);
+      await act(async () => {
+        await new Promise(requestAnimationFrame);
+      });
+      expect(form.node('/text')?.state[FieldNodeState.Touched]).toBe(true);
     } finally {
       form.unmount();
     }
