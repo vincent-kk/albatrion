@@ -1,4 +1,5 @@
 import type { BlueprintNode } from '../../../blueprint';
+import type { NodeStrategy } from '../../../types/strategy';
 
 /**
  * Choose the layouts that can bind descendants during source installation.
@@ -10,11 +11,11 @@ import type { BlueprintNode } from '../../../blueprint';
 export function readInstallLayouts(
   layouts: readonly BlueprintNode[],
   selected: BlueprintNode,
-  strategy: BlueprintNode['strategy'] | undefined,
+  strategy: NodeStrategy | undefined,
 ): readonly BlueprintNode[] {
   return layouts.filter(
     (layout) =>
-      layout.strategy === 'branch' ||
+      layout.strategyCapability.kind !== 'terminal' ||
       layout.materializeChildren !== undefined ||
       layout.childEntries.length > 0 ||
       layout.item !== undefined ||

@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest';
 
-import { FormErrorCode, FormWarningCode } from '../../../../errors';
+import { FormWarningCode } from '../../../../errors';
 import { blueprint } from '../blueprint';
 
 it.each([false, true])(
@@ -22,16 +22,7 @@ it.each([false, true])(
       ...schema,
       controls: { fields: [{ targets: ['x'], controls: {} }] },
     };
-    if (terminal) {
-      expect(collect).toHaveBeenCalledWith(lock);
-      expect(() => blueprint(withTarget)).not.toThrow();
-    } else {
-      expect(collect).not.toHaveBeenCalledWith(lock);
-      expect(() => blueprint(withTarget)).toThrow(
-        expect.objectContaining({
-          code: FormErrorCode.ChildrenTargetNotFound,
-        }),
-      );
-    }
+    expect(collect).toHaveBeenCalledWith(lock);
+    expect(() => blueprint(withTarget)).not.toThrow();
   },
 );

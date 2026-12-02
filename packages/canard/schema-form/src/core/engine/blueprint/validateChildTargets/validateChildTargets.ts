@@ -26,7 +26,7 @@ export const validateChildTargets = (context: AnalysisContext): void => {
           const entry: { targets: string[] } = controlFields[index];
 
           for (const target of entry.targets) {
-            let hasMissingTarget = node.strategy === 'terminal';
+            let hasMissingTarget = node.strategyCapability.kind === 'terminal';
             if (!hasMissingTarget) {
               let hasNamedChild = false;
               for (const edge of node.childEntries) {

@@ -33,11 +33,12 @@ export const readReferenceSource = (
     parent: parent?.instance,
     template: template.id,
     nodeType: field.slot.nodeType,
+    lastStrategy: field.slot.lastStrategy,
   };
   const raw = field.slot.raw;
   if (!isModelValue(raw))
     throw new Error('Reference source is outside the model value domain');
-  if (template.strategy !== 'branch') {
+  if (field.slot.isOpaque || template.strategyCapability.kind === 'terminal') {
     const value = keptSource(field.slot, true);
     if (!isModelValue(value))
       throw new Error('Reference source is outside the model value domain');

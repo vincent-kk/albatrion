@@ -4,6 +4,7 @@ import { hasOwnProperty } from '@winglet/common-utils/lib';
 import type { BlueprintNode } from '../../../blueprint';
 import type { FieldPath } from '../../types/address';
 import type { ModelValue } from '../../types/modelData';
+import type { ReadProtectionTypes } from '../../types/sourceState';
 import { groupNamedStorageEntries } from '../sources/groupNamedStorageEntries';
 import { readSlotStrategy } from '../sources/readSlotStrategy';
 import { readStorageEntries } from '../sources/readStorageEntries';
@@ -15,9 +16,7 @@ interface LoadMergePolicy {
   /** Accepted owner of data-declared places, including only initial entries. */
   readonly extent?: (path: FieldPath) => ModelValue;
   /** Strategy of any aligned slot encountered in the load reading. */
-  readonly readStrategy?: (
-    path: FieldPath,
-  ) => BlueprintNode['strategy'] | undefined;
+  readonly readStrategy: ReadProtectionTypes['readStrategy'];
   /** Keep only the entries the proposal itself supplies. */
   readonly onlySupplied?: boolean;
 }
@@ -48,8 +47,8 @@ export function mergeLoadValues(
   if (
     readSlotStrategy(
       undefined,
-      policy.readStrategy?.(path),
-      template ? [template] : [],
+      policy.readStrategy(path),
+      template && [template],
     ) === 'terminal'
   )
     return onlySupplied ? undefined : held;

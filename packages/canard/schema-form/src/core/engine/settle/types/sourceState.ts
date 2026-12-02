@@ -1,4 +1,5 @@
 import type { BlueprintNode, SchemaTypeName } from '../../blueprint';
+import type { NodeStrategy } from '../../types/strategy';
 import type { DeclarationKey, FieldPath, InstanceId } from './address';
 import type { ModelValue, OpaqueValue } from './modelData';
 
@@ -19,7 +20,7 @@ interface FieldSourceBinding {
   /** Node type of the most recent lifetime to hold the source. */
   readonly nodeType?: BlueprintNode['kind'];
   /** Strategy at the last successful commit of this live or retained container owner. */
-  readonly lastStrategy?: BlueprintNode['strategy'];
+  readonly lastStrategy?: NodeStrategy;
   /** The departure retains this slot for inactive publication by its own setting or as an already inactive array item. */
   readonly isRetainedOnDeparture?: true;
 }
@@ -75,10 +76,14 @@ export type FieldSource = FieldSourceBinding &
   );
 
 /** Selected kinds for the field at a typed data address, absent at opaque places. */
-export interface ReadProtectionTypes {
-  (path: FieldPath): readonly SchemaTypeName[] | undefined;
+export type ReadLoadTypes = (
+  path: FieldPath,
+) => readonly SchemaTypeName[] | undefined;
+
+/** The type and ownership channels read while merging protected initial data. */
+export interface ReadProtectionTypes extends ReadLoadTypes {
   /** Ownership of a slot encountered in this scope, including retained owners. */
-  readStrategy?(path: FieldPath): BlueprintNode['strategy'] | undefined;
+  readStrategy(path: FieldPath): NodeStrategy | undefined;
 }
 
 /** Initial data and schema default anchors for the current load, scoped by token ancestry. */

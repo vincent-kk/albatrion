@@ -1,3 +1,4 @@
+import type { FieldPath } from '../../../types/address';
 import type { ReadProtectionTypes } from '../../../types/sourceState';
 import { readSlotStrategy } from '../../../utils/sources/readSlotStrategy';
 import type { ProjectedField } from '../../types/projectedField';
@@ -10,7 +11,7 @@ import type { ProjectedField } from '../../types/projectedField';
 export const readProjectedProtectionTypes = (
   root: ProjectedField,
 ): ReadProtectionTypes => {
-  const readField = (path: ProjectedField['source']['path']) => {
+  const readField = (path: FieldPath) => {
     let field: ProjectedField | undefined = root;
     for (const token of path)
       field =
@@ -20,10 +21,10 @@ export const readProjectedProtectionTypes = (
         );
     return field;
   };
-  const readTypes: ReadProtectionTypes = (path) => readField(path)?.types;
-  readTypes.readStrategy = (path) => {
-    const field = readField(path);
-    return readSlotStrategy(field?.source, field?.strategy);
-  };
-  return readTypes;
+  return Object.assign((path: FieldPath) => readField(path)?.types, {
+    readStrategy: (path: FieldPath) => {
+      const field = readField(path);
+      return readSlotStrategy(field?.source, field?.strategy);
+    },
+  });
 };

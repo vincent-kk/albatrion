@@ -112,11 +112,11 @@ const createFieldNode = (
     ? appendFormattedSegment(parent.path, escapedName)
     : $.Root;
   const depth = parent ? parent.depth + 1 : 0;
-  const row = selectBehavior(template, isArrayItem);
+  const canBranch = template.strategyCapability.kind !== 'terminal';
+  const strategy = canBranch ? 'branch' : 'terminal';
+  const row = selectBehavior(template, isArrayItem, strategy);
   if (!row)
-    throw new Error(
-      `Missing behavior for ${template.kind}/${template.strategy}`,
-    );
+    throw new Error(`Missing behavior for ${template.kind}/${strategy}`);
   const behavior: Behavior<RuntimeFieldNode> = row;
   return new RuntimeFieldNode(
     behavior,
@@ -127,8 +127,8 @@ const createFieldNode = (
     escapedName,
     path,
     depth,
-    template.strategy === 'branch' ? {} : null,
-    template.strategy === 'branch' ? [] : null,
+    canBranch ? {} : null,
+    canBranch ? [] : null,
     mergeEffectiveSchema(template, NO_ACTIVE_DECLARATION_IDS, {
       mode: 'runtime',
       isAtomic: runtime.blueprint?.isAtomic,

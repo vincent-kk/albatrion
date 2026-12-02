@@ -20,7 +20,7 @@ import { descendGateHosts } from '../../../utils/children/descendGateHosts';
 import { throwBlueprintError } from '../../../utils/diagnostics/throwBlueprintError';
 import { collectDeclarations } from '../declarations/collectDeclarations';
 import { copyBlueprintDeclarations } from '../declarations/copyBlueprintDeclarations';
-import { resolveNodeStrategy } from '../nodeTypes/resolveNodeStrategy';
+import { validateIntrinsicTerminalOptions } from '../nodeTypes/validateIntrinsicTerminalOptions';
 
 /** Declarations of one virtual group name across the host's declarations. */
 type VirtualGroup = {
@@ -195,6 +195,7 @@ export const populateVirtualNodes = (
         );
       }
     }
+    validateIntrinsicTerminalOptions(context, 'virtual', group.declarations);
     const node: MutableNode = {
       id: context.nodes.length,
       path: appendSegment(host.path, name),
@@ -202,7 +203,6 @@ export const populateVirtualNodes = (
       kind: 'virtual',
       schemaType: undefined,
       isNullable: false,
-      strategy: resolveNodeStrategy(context, 'virtual', group.declarations),
       strategyCapability: { kind: 'branch' },
       declarations:
         process.env.NODE_ENV !== 'production'

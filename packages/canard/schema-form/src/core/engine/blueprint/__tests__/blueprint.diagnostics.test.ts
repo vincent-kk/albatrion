@@ -302,10 +302,12 @@ describe('blueprint diagnostic data and late collection', () => {
     const cache = new WeakMap<object, BlueprintCacheEntry[]>();
     const schema = { type: 'object' };
     expect(
-      blueprint(schema, { cache, isTerminal: () => true }).root.strategy,
+      blueprint(schema, { cache, isTerminal: () => true }).root
+        .strategyCapability.kind,
     ).toBe('terminal');
     expect(
-      blueprint(schema, { cache, isTerminal: () => false }).root.strategy,
+      blueprint(schema, { cache, isTerminal: () => false }).root
+        .strategyCapability.kind,
     ).toBe('branch');
   });
   it('warns when tag literals are outside the declared key type', () => {

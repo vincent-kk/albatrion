@@ -1,7 +1,12 @@
-import type { PropertyDeclaration } from '../../../../blueprint';
-
 /** The parts of a selected declaration that decide whether it may contribute type facets. */
-type FacetSource = Pick<PropertyDeclaration, 'scope' | 'context' | 'gates'>;
+type FacetSource = {
+  /** Whether this contribution governs a node or a declaration fragment. */
+  readonly scope: 'node' | 'fragment';
+  /** Whether it participates with other selected declarations. */
+  readonly context: 'conjunction' | 'declaration';
+  /** Authored conditions on the contribution. */
+  readonly gates: readonly unknown[];
+};
 
 /**
  * Tell whether a selected declaration contributes no type facets (`type`, literal kinds, `nullable`).
@@ -11,7 +16,7 @@ type FacetSource = Pick<PropertyDeclaration, 'scope' | 'context' | 'gates'>;
  * @param hasConjunctionShape - Whether the field's template has a node-scope conjunction declaration
  * @returns True when the declaration's schema must not type the field
  */
-export const isTypeless = (
+export const isTypelessDeclaration = (
   { scope, context, gates }: FacetSource,
   hasConjunctionShape: boolean,
 ): boolean =>

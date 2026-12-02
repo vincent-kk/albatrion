@@ -26,7 +26,7 @@ export function readStrategyCapability(
 ): StrategyCapability {
   if (row.kind === 'virtual') return BRANCH;
   if (!hasBranchLayout(row.kind, row.hasUnionLayoutChildren))
-    return SOLE_TERMINAL;
+    return row.kind === 'union' ? SOLE_TERMINAL : TERMINAL;
   const eligible = row.declarations.filter(
     ({ isValidationOnly }) => !isValidationOnly,
   );

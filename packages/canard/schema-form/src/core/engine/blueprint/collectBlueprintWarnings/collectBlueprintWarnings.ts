@@ -55,7 +55,7 @@ export const collectBlueprintWarnings = (
   };
   for (const node of blueprint.nodes) {
     if (
-      node.strategy === 'terminal' &&
+      node.strategyCapability.kind === 'terminal' &&
       !(
         node.childEntries.length ||
         node.prefixItems ||
@@ -125,7 +125,7 @@ export const collectBlueprintWarnings = (
             });
       if (
         node.kind === 'object' &&
-        node.strategy === 'branch' &&
+        node.strategyCapability.kind !== 'terminal' &&
         (schema.readOnly !== undefined ||
           schema.controls?.readOnly !== undefined ||
           schema.controls?.disabled !== undefined)
@@ -144,7 +144,7 @@ export const collectBlueprintWarnings = (
         )
           warning(FormWarningCode.NullBranchIgnoredForForm);
       }
-      if (node.strategy === 'terminal') continue;
+      if (node.strategyCapability.kind === 'terminal') continue;
       for (const gate of declaration.gates) {
         if (gate.kind !== 'discriminator') continue;
         const descriptor = gate.condition;

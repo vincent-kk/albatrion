@@ -138,12 +138,11 @@ export function applyStepWrite(
   )
     return true;
   const writtenPaths: string[] = [];
-  const strategy = merge
-    ? merge.strategy
-    : readSlotStrategy(source, step.baseline, target.layouts);
-  const terminal = strategy === 'terminal';
-  const mode = terminal ? 'replace' : write.mode;
-  const suppliedValue = terminal ? working : proposed;
+  const isTerminal = merge
+    ? merge.strategy === 'terminal'
+    : readSlotStrategy(source, step.baseline, target.layouts) === 'terminal';
+  const mode = isTerminal ? 'replace' : write.mode;
+  const suppliedValue = isTerminal ? working : proposed;
   /** Register the canonical pointer only when the installer writes its source. */
   const recordSourceWrite = (address: FieldPath): void => {
     writtenPaths.push(joinPointer(address.map(String)));

@@ -32,11 +32,11 @@ export const createPlainNode = (
   const template = 'node' in entry ? entry.node : entry;
   const name = 'node' in entry ? entry.name : '';
   const escapedName = name.replace(/~/g, '~0').replace(/\//g, '~1');
-  const row = selectBehavior(template, false);
+  const canBranch = template.strategyCapability.kind !== 'terminal';
+  const strategy = canBranch ? 'branch' : 'terminal';
+  const row = selectBehavior(template, false, strategy);
   if (!row)
-    throw new Error(
-      `Missing behavior for ${template.kind}/${template.strategy}`,
-    );
+    throw new Error(`Missing behavior for ${template.kind}/${strategy}`);
   const behavior: Behavior<PlainNode> = {
     interpret: row.interpret,
     assemble: (node, children) => {
@@ -82,8 +82,8 @@ export const createPlainNode = (
     get schemaType() {
       return this.__blueprintNode__.schemaType;
     },
-    __childrenByName__: template.strategy === 'branch' ? {} : null,
-    children: template.strategy === 'branch' ? [] : null,
+    __childrenByName__: canBranch ? {} : null,
+    children: canBranch ? [] : null,
     __itemKey__: null,
     __itemCount__: 0,
     __nextItemKey__: 0,

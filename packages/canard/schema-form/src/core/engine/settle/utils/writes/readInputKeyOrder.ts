@@ -2,6 +2,7 @@ import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
 
 import { getItemEntries } from '../../../blueprint';
 import type { BlueprintNode } from '../../../blueprint';
+import type { NodeStrategy } from '../../../types/strategy';
 import { readObjectInputKeys } from './readObjectInputKeys';
 
 /**
@@ -18,7 +19,7 @@ export function readInputKeyOrder(
   value: object,
   list: boolean,
   templates?: readonly BlueprintNode[],
-  strategy?: BlueprintNode['strategy'],
+  strategy?: NodeStrategy,
 ): readonly (readonly [string, readonly BlueprintNode[] | undefined])[] {
   if (!list)
     return [

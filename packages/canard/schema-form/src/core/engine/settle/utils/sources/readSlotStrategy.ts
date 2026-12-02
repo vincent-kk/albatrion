@@ -14,7 +14,7 @@ import { readFieldAtSlot } from './readFieldAtSlot';
 export function readSlotStrategy(
   source: FieldSource | undefined,
   view?: Pick<SolvedBaseline, 'fields' | 'instancesBySlot'> | NodeStrategy,
-  layouts: readonly BlueprintNode[] = [],
+  layouts?: readonly BlueprintNode[],
 ): NodeStrategy | undefined {
   const live =
     typeof view === 'string'
@@ -22,12 +22,11 @@ export function readSlotStrategy(
       : source && view && readFieldAtSlot(view, source)?.strategy;
   const strategy = live ?? source?.lastStrategy;
   if (strategy !== undefined) return strategy;
-  const hasGuaranteedVote =
-    layouts.length > 0 &&
-    layouts.every(
-      ({ strategyCapability }) =>
-        strategyCapability.kind === 'terminal' &&
-        (!strategyCapability.requiresSoleLayout || layouts.length === 1),
-    );
+  if (!layouts?.length) return undefined;
+  const hasGuaranteedVote = layouts.every(
+    ({ strategyCapability }) =>
+      strategyCapability.kind === 'terminal' &&
+      (!strategyCapability.requiresSoleLayout || layouts.length === 1),
+  );
   return hasGuaranteedVote ? 'terminal' : undefined;
 }

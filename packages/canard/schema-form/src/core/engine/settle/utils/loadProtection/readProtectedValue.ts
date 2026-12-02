@@ -1,9 +1,6 @@
 import type { FieldPath } from '../../types/address';
 import type { ModelValue } from '../../types/modelData';
-import type {
-  LoadProtection,
-  ReadProtectionTypes,
-} from '../../types/sourceState';
+import type { LoadProtection, ReadLoadTypes } from '../../types/sourceState';
 import { isWithinPath } from '../readings/isWithinPath';
 import { acceptsInitialValue } from './acceptsInitialValue';
 import { isLoadScope } from './isLoadScope';
@@ -19,7 +16,7 @@ import { readInitialPortion } from './readInitialPortion';
 export const readProtectedValue = (
   load: LoadProtection | undefined,
   path: FieldPath,
-  readTypes: ReadProtectionTypes,
+  readTypes: ReadLoadTypes,
 ): ModelValue => {
   if (!load) return undefined;
   if (!isLoadScope(load, path)) {

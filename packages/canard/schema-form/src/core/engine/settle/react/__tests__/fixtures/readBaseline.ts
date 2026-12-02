@@ -24,7 +24,8 @@ export function readBaseline(
     const { instance } = field.slot;
     const reading = readings.get(instance);
     if (!reading?.isLive) continue;
-    if (reading.strategy === undefined) throw new Error('Expected a live strategy');
+    if (reading.strategy === undefined)
+      throw new Error('Expected a live strategy');
 
     live.set(instance, {
       instance,

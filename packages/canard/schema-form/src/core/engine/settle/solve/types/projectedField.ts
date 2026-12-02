@@ -4,6 +4,7 @@ import type {
   EffectiveSchema,
   SchemaTypeName,
 } from '../../../blueprint';
+import type { NodeStrategy } from '../../../types/strategy';
 import type { FieldPath } from '../../types/address';
 import type { ModelValue } from '../../types/modelData';
 import type { HandlerContext } from '../../types/solvedState';
@@ -106,7 +107,7 @@ interface ProjectedFieldData {
 
 /** Admission pairs a live reading with the strategy selected by its declarations. */
 export type FieldAdmission =
-  | { readonly isLive: true; readonly strategy: BlueprintNode['strategy'] }
+  | { readonly isLive: true; readonly strategy: NodeStrategy }
   | { readonly isLive: false; readonly strategy?: never };
 
 /** Projection data before lazy schema metadata is bound. */

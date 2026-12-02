@@ -1,5 +1,6 @@
 import { appendSegment } from '@/schema-form/helpers/jsonPointer';
 
+import type { FieldPath } from '../../types/address';
 import type { SolvedView } from '../../types/solvedState';
 import type { ReadProtectionTypes } from '../../types/sourceState';
 
@@ -13,9 +14,11 @@ export function createProtectionTypeReader(
   types: SolvedView['loadTypes'],
   strategies: SolvedView['loadStrategies'],
 ): ReadProtectionTypes {
-  const read: ReadProtectionTypes = (path) =>
-    types?.get(path.reduce<string>(appendSegment, ''));
-  read.readStrategy = (path) =>
-    strategies?.get(path.reduce<string>(appendSegment, ''));
-  return read;
+  return Object.assign(
+    (path: FieldPath) => types?.get(path.reduce<string>(appendSegment, '')),
+    {
+      readStrategy: (path: FieldPath) =>
+        strategies?.get(path.reduce<string>(appendSegment, '')),
+    },
+  );
 }

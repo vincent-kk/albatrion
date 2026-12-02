@@ -1,7 +1,7 @@
 import { foldAllowedTypes } from '../../../../utils/nodeIdentity/foldAllowedTypes';
+import { isTypelessDeclaration } from '../../../../utils/nodeIdentity/isTypelessDeclaration';
 import type { ProjectedField } from '../../types/projectedField';
 import { compareDeclarations } from '../selection/compareDeclarations';
-import { isTypeless } from '../selection/isTypeless';
 
 /**
  * Locate fields whose selection can change which lifetime supplies their raw reads.
@@ -28,7 +28,7 @@ export function collectReplacementPointers(
         (entry) =>
           entry.ownTypes &&
           entry.controlHost === undefined &&
-          !isTypeless(entry, hasConjunctionShape),
+          !isTypelessDeclaration(entry, hasConjunctionShape),
       )
       .sort(compareDeclarations);
     const kinds = new Set<number>();

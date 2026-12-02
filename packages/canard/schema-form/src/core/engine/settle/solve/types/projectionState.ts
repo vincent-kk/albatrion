@@ -4,6 +4,7 @@ import type {
   BlueprintNode,
   mergeEffectiveSchema,
 } from '../../../blueprint';
+import type { NodeStrategy } from '../../../types/strategy';
 import type { SolveInput } from '../../types/solve';
 import type { BoundGate } from './boundGate';
 import type { DerivedResult } from './derivedResult';
@@ -21,7 +22,7 @@ export interface ProjectionState {
   /** Votes cached by selected facets and the deciding type row in this Solve. */
   readonly strategyMemo?: WeakMap<
     ReturnType<typeof mergeEffectiveSchema>,
-    WeakMap<BlueprintNode, BlueprintNode['strategy']>
+    WeakMap<BlueprintNode, NodeStrategy>
   >;
   /** Include latent equation bindings under a terminal that can open in this Solve. */
   readonly isCollectingEquations?: true;

@@ -1,4 +1,5 @@
 import type { BlueprintNode } from '../../../../blueprint';
+import type { NodeStrategy } from '../../../../types/strategy';
 import { hasBranchLayout } from '../../../../utils/nodeIdentity/hasBranchLayout';
 import { readStrategyVote } from '../../../../utils/nodeIdentity/readStrategyVote';
 import type { BoundDeclaration } from '../../types/boundDeclaration';
@@ -12,7 +13,7 @@ import type { BoundDeclaration } from '../../types/boundDeclaration';
 export function readSelectedStrategy(
   template: BlueprintNode,
   facets: readonly BoundDeclaration[],
-): BlueprintNode['strategy'] {
+): NodeStrategy {
   if (template.kind === 'virtual') return 'branch';
   return hasBranchLayout(template.kind, template.hasUnionLayoutChildren)
     ? readStrategyVote(facets)

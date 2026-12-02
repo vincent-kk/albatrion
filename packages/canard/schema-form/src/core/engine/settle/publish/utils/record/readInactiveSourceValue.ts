@@ -9,7 +9,7 @@ import { readStorageTemplates } from '../../../utils/sources/readStorageTemplate
 
 /**
  * Read the value an inactive binding contributes to `inactiveValues`.
- * Whole values and array extents list at their own address. Split object envelopes list their children.
+ * A retained terminal or array extent lists at its address. Path-owned object envelopes list through their children.
  * @param state - Committed store holding current position bindings
  * @param template - Template the binding was installed for
  * @param source - Inactive binding
@@ -22,14 +22,28 @@ export function readInactiveSourceValue(
 ): unknown {
   if (template.kind === 'virtual' || source.array?.isExtentOnly)
     return undefined;
-  const layouts = readStorageTemplates(state.blueprint.root, source.path);
-  if (
-    readSlotStrategy(source, undefined, layouts) === 'terminal' ||
-    source.rawContainer === 'array'
-  )
-    return readInstalledSource(state.sources, template, source, layouts);
+  if (source.rawContainer === 'array')
+    return readInstalledSource(
+      state.sources,
+      template,
+      source,
+      readStorageTemplates(state.blueprint.root, source.path),
+    );
+  const kept = readSlotStrategy(source);
+  if (source.rawContainer === 'object') {
+    if (
+      kept === 'branch' ||
+      (kept === undefined && template.strategyCapability.kind !== 'terminal')
+    )
+      return undefined;
+    const layouts = readStorageTemplates(state.blueprint.root, source.path);
+    return readSlotStrategy(source, undefined, layouts) === 'terminal'
+      ? readInstalledSource(state.sources, template, source, layouts)
+      : undefined;
+  }
   const value = source.value;
   if (
+    kept !== 'terminal' &&
     source.storage === 'split' &&
     typeof value === 'object' &&
     value !== null &&

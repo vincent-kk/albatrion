@@ -1,0 +1,46 @@
+import { isPlainObject } from '@winglet/common-utils/filter';
+
+import { FormErrorCode } from '../../../../../../errors';
+import { hasBranchLayout } from '../../../../utils/nodeIdentity/hasBranchLayout';
+import type { AnalysisContext } from '../../../types/analysis';
+import type { PropertyDeclaration } from '../../../types/node';
+import type { BlueprintNodeKind } from '../../../types/schema';
+import { readSchemaObject } from '../../../utils/analyze/readSchemaObject';
+import { throwBlueprintError } from '../../../utils/diagnostics/throwBlueprintError';
+
+/**
+ * Reject explicit strategy options incompatible with a row's intrinsic behavior.
+ * @param context - Authored diagnostic consumer
+ * @param kind - Dispatch kind of the constructed row
+ * @param declarations - All declarations at this authored address
+ * @param bindsUnionChildren - Whether this union row admits authored container routes
+ * @throws SchemaFormError when an applicable option contradicts the intrinsic behavior
+ */
+export function validateIntrinsicTerminalOptions(
+  context: AnalysisContext,
+  kind: BlueprintNodeKind,
+  declarations: readonly PropertyDeclaration[],
+  bindsUnionChildren = false,
+): void {
+  if (hasBranchLayout(kind, bindsUnionChildren)) return;
+  const terminal = kind !== 'virtual';
+  const hasSoleShape =
+    declarations.filter(({ role }) => role === 'declaration').length === 1;
+  for (const declaration of declarations) {
+    if (
+      declaration.isValidationOnly ||
+      (declaration.context !== 'conjunction' &&
+        !(hasSoleShape && declaration.role === 'declaration'))
+    )
+      continue;
+    const options = readSchemaObject(declaration.schema).options;
+    const value = isPlainObject(options) ? options.terminal : undefined;
+    if (value !== undefined && value !== terminal)
+      throwBlueprintError(
+        FormErrorCode.TerminalOptionUnsupported,
+        declaration.schemaPath,
+        { type: kind, value },
+        context.options,
+      );
+  }
+}

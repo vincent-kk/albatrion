@@ -1,9 +1,6 @@
 import type { FieldPath } from '../../types/address';
 import type { ModelValue } from '../../types/modelData';
-import type {
-  LoadProtection,
-  ReadProtectionTypes,
-} from '../../types/sourceState';
+import type { LoadProtection, ReadLoadTypes } from '../../types/sourceState';
 import { isWithinPath } from '../readings/isWithinPath';
 import { readPathValue } from '../readings/readPathValue';
 import { acceptsInitialValue } from './acceptsInitialValue';
@@ -16,7 +13,7 @@ export interface InitialPortions {
   /** Typed address at which these channels were read. */
   readonly path: FieldPath;
   /** Selected kinds at this address, absent for an opaque place. */
-  readonly types: ReturnType<ReadProtectionTypes>;
+  readonly types: ReturnType<ReadLoadTypes>;
   /** Supplied input after checking ancestors, including a rejected leaf. */
   readonly input: ModelValue;
   /** Entries supplied by earlier defaults after checking ancestors. */
@@ -34,7 +31,7 @@ export interface InitialPortions {
 export const readInitialPortions = (
   load: LoadProtection,
   path: FieldPath,
-  readTypes: ReadProtectionTypes,
+  readTypes: ReadLoadTypes,
   parent?: InitialPortions,
 ): InitialPortions => {
   const scope = load.scopes.findIndex((scope) => isWithinPath(scope, path));

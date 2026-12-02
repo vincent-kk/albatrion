@@ -148,8 +148,6 @@ export interface BlueprintNode {
   readonly schemaType: Optional<BlueprintSchemaType>;
   /** Whether the static accepted set contains null. */
   readonly isNullable: boolean;
-  /** Fixed branch or terminal strategy. */
-  readonly strategy: NodeStrategy;
   /** Possible strategies independently of the values supplied at an occurrence. */
   readonly strategyCapability: StrategyCapability;
   /** Whether this union row has its own authored container routes. */

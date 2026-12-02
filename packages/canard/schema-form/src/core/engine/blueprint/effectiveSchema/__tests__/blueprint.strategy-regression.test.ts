@@ -72,13 +72,35 @@ describe('declaration-only strategy regression', () => {
         },
       ],
     }).root.childEntries[0].node;
-    expect(node.strategy).toBe('branch');
+    expect(node.strategyCapability.kind).toBe('branch');
     expect(
       mergeEffectiveSchema(
         node,
         node.declarations.map((declaration) => declaration.id),
       ).schema,
     ).not.toHaveProperty('options.terminal');
+  });
+
+  it('compiles a routed union that can select a terminal scalar row', () => {
+    const { root } = blueprint({
+      type: 'object',
+      properties: { choose: { type: 'boolean' }, p: {} },
+      allOf: [
+        {
+          controls: { active: './choose' },
+          properties: {
+            p: { type: 'object', properties: { x: { type: 'number' } } },
+          },
+        },
+        {
+          controls: { active: '!./choose' },
+          properties: { p: { type: 'string' } },
+        },
+      ],
+    });
+    const field = root.childEntries.find(({ name }) => name === 'p')?.node;
+    expect(field?.strategyCapability.kind).toBe('switchable');
+    expect(field?.childEntries.map(({ name }) => name)).toEqual(['x']);
   });
 
   it('reuses the strategy blueprint for the same verdict provider', () => {

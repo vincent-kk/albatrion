@@ -1,7 +1,7 @@
 import { readAcceptedValue } from '../../../behaviors';
 import type { FieldPath } from '../../types/address';
 import type { ModelValue } from '../../types/modelData';
-import type { ReadProtectionTypes } from '../../types/sourceState';
+import type { ReadLoadTypes } from '../../types/sourceState';
 
 /**
  * Judge an initial source before composition or omission, leaving opaque keys intact.
@@ -11,7 +11,7 @@ import type { ReadProtectionTypes } from '../../types/sourceState';
  * @returns Whether the initial source protects this place
  */
 export const acceptsInitialValue = (
-  readTypes: ReadProtectionTypes,
+  readTypes: ReadLoadTypes,
   path: FieldPath,
   value: ModelValue,
 ): value is Exclude<ModelValue, undefined> => {

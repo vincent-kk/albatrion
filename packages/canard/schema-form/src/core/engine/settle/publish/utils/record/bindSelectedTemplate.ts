@@ -1,6 +1,7 @@
 import { selectBehavior } from '../../../../behaviors';
 import type { BlueprintNode } from '../../../../blueprint';
 import type { FieldNodeRecord } from '../../../../record';
+import type { NodeStrategy } from '../../../../types/strategy';
 import { clearFieldNodeMemos } from './clearFieldNodeMemos';
 
 /**
@@ -15,7 +16,7 @@ export const bindSelectedTemplate = <Self extends FieldNodeRecord<Self>>(
   node: Self,
   template: BlueprintNode,
   isArrayItem: boolean,
-  strategy: BlueprintNode['strategy'],
+  strategy: NodeStrategy,
 ): void => {
   if (node.blueprintNode === template && node.behavior.strategy === strategy)
     return;

@@ -17,8 +17,8 @@ import { installDeclarationRows } from './utils/nodeTypes/installDeclarationRows
 import { readNodeType } from './utils/nodeTypes/readNodeType';
 import { readStrategyCapability } from './utils/nodeTypes/readStrategyCapability';
 import { recordStrategyVote } from './utils/nodeTypes/recordStrategyVote';
-import { resolveNodeStrategy } from './utils/nodeTypes/resolveNodeStrategy';
 import { resolveNodeTypes } from './utils/nodeTypes/resolveNodeTypes';
+import { validateIntrinsicTerminalOptions } from './utils/nodeTypes/validateIntrinsicTerminalOptions';
 import { getTemplateKey } from './utils/references/getTemplateKey';
 
 /** Static construction has no active gated declaration IDs. */
@@ -92,6 +92,12 @@ export const buildNodes = (
       ownedDeclarations.push(owned);
       if (owned.context === 'conjunction') conjunctions.push(owned);
     }
+    validateIntrinsicTerminalOptions(
+      context,
+      kind,
+      group.declarations,
+      bindUnionChildren,
+    );
     const node: MutableNode = {
       id: context.nodes.length,
       path,
@@ -99,12 +105,6 @@ export const buildNodes = (
       kind,
       schemaType,
       isNullable,
-      strategy: resolveNodeStrategy(
-        context,
-        kind,
-        group.declarations,
-        bindUnionChildren,
-      ),
       strategyCapability: readStrategyCapability({
         kind,
         hasUnionLayoutChildren: bindUnionChildren,

@@ -113,7 +113,7 @@ function stateOf(
     inactiveValues: node.inactiveValues,
     blueprint: {
       kind: node.blueprintNode.kind,
-      strategy: node.blueprintNode.strategy,
+      strategy: node.strategy,
       item: node.blueprintNode.item !== undefined,
       prefixItems: node.blueprintNode.prefixItems !== undefined,
       itemCandidates: node.blueprintNode.itemCandidates !== undefined,

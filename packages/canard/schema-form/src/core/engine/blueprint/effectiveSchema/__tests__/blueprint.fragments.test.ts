@@ -94,9 +94,10 @@ describe('blueprint fragment ownership and strategies', () => {
   });
   it('does not consult renderer strategy for fixed primitive rows', () => {
     const isTerminal = vi.fn(() => false);
-    expect(blueprint({ type: 'string' }, { isTerminal }).root.strategy).toBe(
-      'terminal',
-    );
+    expect(
+      blueprint({ type: 'string' }, { isTerminal }).root.strategyCapability
+        .kind,
+    ).toBe('terminal');
     expect(isTerminal).not.toHaveBeenCalled();
   });
   it('lets an explicit false override the renderer decision', () => {
@@ -104,7 +105,7 @@ describe('blueprint fragment ownership and strategies', () => {
       blueprint(
         { type: 'object', options: { terminal: false } },
         { isTerminal: () => true },
-      ).root.strategy,
+      ).root.strategyCapability.kind,
     ).toBe('branch');
   });
   it('switches strategies when a gated declaration votes terminal', () => {
@@ -145,7 +146,7 @@ describe('blueprint fragment ownership and strategies', () => {
     expect(pair).toMatchObject({
       kind: 'virtual',
       schemaType: undefined,
-      strategy: 'branch',
+      strategyCapability: { kind: 'branch' },
       fields: ['b', 'a'],
     });
     expect(pair.childEntries.map((edge) => edge.node)).toEqual([

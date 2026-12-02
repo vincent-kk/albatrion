@@ -29,18 +29,15 @@ export function readAuthoredFallbackRow(
   )
     return anchor;
   if (schemaType.length < 2) return anchor;
-  const strategy = templates.some(
-    ({ kind, strategyCapability }) =>
-      kind === 'union' && strategyCapability.kind !== 'terminal',
-  )
-    ? 'branch'
-    : 'terminal';
   return Object.freeze(
     Object.create(anchor, {
       kind: { value: 'union' },
       schemaType: { value: Object.freeze(schemaType) },
-      strategy: { value: strategy },
-      strategyCapability: { value: anchor.strategyCapability },
+      strategyCapability: {
+        value: anchor.hasUnionLayoutChildren
+          ? anchor.strategyCapability
+          : { kind: 'terminal', requiresSoleLayout: true },
+      },
       isNullable: { value: isNullable },
     }),
   );

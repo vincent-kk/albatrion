@@ -2,6 +2,7 @@ import type { Optional } from '@aileron/declare';
 
 import type { BlueprintNode, BlueprintNodeKind } from '../blueprint';
 import type { Behavior } from '../record';
+import type { NodeStrategy } from '../types/strategy';
 import { arrayBehavior } from './arrayBehavior';
 import { booleanBehavior, booleanItemLeafBehavior } from './booleanBehavior';
 import { nullBehavior } from './nullBehavior';
@@ -47,16 +48,16 @@ const ITEM_LEAF_BEHAVIORS: Readonly<{
 
 /**
  * Select the row for an occurrence's current template.
- * @param template - Blueprint template of the node; its kind, strategy and static nullability decide
+ * @param template - Blueprint template supplying the node's kind and static nullability
  * @param isArrayItem - Whether the occurrence occupies a solved array position
- * @param strategy - Selected behavior strategy, defaulting to the fixed template strategy
+ * @param strategy - Solved strategy of a live occurrence, or a supported row for initial construction
  * @returns The item leaf row of a non-nullable string, number, boolean or union item, otherwise the
  * kind and strategy row; undefined for a pair without a row
  */
 export const selectBehavior = (
   template: BlueprintNode,
   isArrayItem: boolean,
-  strategy = template.strategy,
+  strategy: NodeStrategy,
 ): Optional<Behavior> =>
   (isArrayItem &&
     strategy === 'terminal' &&

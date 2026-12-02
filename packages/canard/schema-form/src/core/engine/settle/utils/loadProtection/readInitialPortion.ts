@@ -1,9 +1,6 @@
 import type { FieldPath } from '../../types/address';
 import type { ModelValue } from '../../types/modelData';
-import type {
-  LoadProtection,
-  ReadProtectionTypes,
-} from '../../types/sourceState';
+import type { LoadProtection, ReadLoadTypes } from '../../types/sourceState';
 import { isWithinPath } from '../readings/isWithinPath';
 import { readPathValue } from '../readings/readPathValue';
 import { writePath } from '../writes/writePath';
@@ -20,7 +17,7 @@ import { acceptsInitialValue } from './acceptsInitialValue';
 export const readInitialPortion = (
   load: LoadProtection,
   path: FieldPath,
-  readTypes: ReadProtectionTypes,
+  readTypes: ReadLoadTypes,
   kind: 'input' | 'default',
 ): ModelValue => {
   const scope = load.scopes.findIndex((scope) => isWithinPath(scope, path));

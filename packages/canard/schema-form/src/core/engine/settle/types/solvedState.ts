@@ -11,6 +11,7 @@ import type {
   InjectToContext,
 } from '../../types/controls';
 import type { StaticChoices } from '../../types/staticChoices';
+import type { NodeStrategy } from '../../types/strategy';
 import type {
   DeclarationKey,
   FieldPath,
@@ -99,7 +100,7 @@ export interface FieldReading {
   /** Declaration-specific behavior row when it differs from the template's default. */
   readonly selectedTemplate?: BlueprintNode;
   /** Behavior strategy chosen by the solved declaration votes. */
-  readonly strategy: BlueprintNode['strategy'];
+  readonly strategy: NodeStrategy;
   /** Exact opaque payload to install if this terminal representation commits. */
   readonly terminalSource?: { readonly value: ModelValue };
   /** Solved child binding used to construct a record, absent at the root. */

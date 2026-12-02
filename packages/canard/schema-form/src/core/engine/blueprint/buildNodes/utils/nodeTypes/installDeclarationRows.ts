@@ -5,11 +5,12 @@ import type { BlueprintNode } from '../../../types/node';
 import { hasUnionChildren } from './hasUnionChildren';
 import { readNodeType } from './readNodeType';
 import { readStrategyCapability } from './readStrategyCapability';
-import { resolveNodeStrategy } from './resolveNodeStrategy';
+import { readTemplateStrategyCapability } from './readTemplateStrategyCapability';
+import { validateIntrinsicTerminalOptions } from './validateIntrinsicTerminalOptions';
 
 /**
  * Bind behavior variants to their storage template during blueprint construction.
- * @param context - Construction policy for the existing strategy decision.
+ * @param context - Construction policy for checking intrinsic options.
  * @param node - Shared template, whose lazy child topology all variants read.
  * @param bindsUnionChildren - Whether the canonical row supports container routes.
  */
@@ -36,17 +37,14 @@ export function installDeclarationRows(
       continue;
     const bindsChildren =
       row.kind === 'union' && hasUnionChildren(ownTypes, node.declarations);
-    const strategy =
-      row.kind === node.kind && bindsChildren === bindsUnionChildren
-        ? node.strategy
-        : resolveNodeStrategy(
-            context,
-            row.kind,
-            node.declarations,
-            bindsChildren,
-          );
+    if (row.kind !== node.kind || bindsChildren !== bindsUnionChildren)
+      validateIntrinsicTerminalOptions(
+        context,
+        row.kind,
+        node.declarations,
+        bindsChildren,
+      );
     const variant: BlueprintNode = Object.assign(Object.create(node), row, {
-      strategy,
       strategyCapability: readStrategyCapability({
         kind: row.kind,
         hasUnionLayoutChildren,
@@ -59,5 +57,8 @@ export function installDeclarationRows(
     });
     (rows ??= new Map()).set(id, Object.freeze(variant));
   }
-  if (rows) Object.defineProperty(node, 'declarationRows', { value: rows });
+  if (rows) {
+    Object.defineProperty(node, 'declarationRows', { value: rows });
+    node.strategyCapability = readTemplateStrategyCapability(node, rows);
+  }
 }

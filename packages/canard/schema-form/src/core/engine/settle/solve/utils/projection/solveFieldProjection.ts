@@ -2,10 +2,10 @@ import {
   mergeEffectiveSchema,
   selectFacetDeclarations,
 } from '../../../../blueprint';
+import { isTypelessDeclaration } from '../../../../utils/nodeIdentity/isTypelessDeclaration';
 import type { BoundDeclaration } from '../../types/boundDeclaration';
 import type { FieldAdmission } from '../../types/projectedField';
 import type { ProjectionState } from '../../types/projectionState';
-import { isTypeless } from '../selection/isTypeless';
 import { readSelectedTypes } from '../selection/readSelectedTypes';
 import { readSolvedTypeSchema } from '../selection/readSolvedTypeSchema';
 import type { prepareFieldProjection } from './prepareFieldProjection';
@@ -52,7 +52,7 @@ export function solveFieldProjection(
   const givesType = (declaration: BoundDeclaration) =>
     declaration.controlHost === undefined &&
     declaration.ownTypes !== undefined &&
-    !isTypeless(declaration, hasConjunctionShape);
+    !isTypelessDeclaration(declaration, hasConjunctionShape);
   const schemaFacets = facets
     .filter(({ controlHost }) => controlHost === undefined)
     .map((declaration) =>
