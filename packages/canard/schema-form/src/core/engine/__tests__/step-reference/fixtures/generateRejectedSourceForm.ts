@@ -183,6 +183,6 @@ export function generateRejectedSourceForm(seed: number) {
     data,
     operations,
     identityPaths: ['/focus', '/tuple/0', '/tuple/1', '/union'],
-    compareMisfit: true,
+    compareSource: true,
   } satisfies ProbeForm;
 }

@@ -33,8 +33,8 @@ export interface ProbeForm {
   operations?: readonly ProbeOperation[];
   /** Addresses whose lifetime is observable across consecutive live boundaries. */
   identityPaths?: readonly string[];
-  /** Whether to compare live stored sources and, where they agree, the misfit lamp. */
-  compareMisfit?: boolean;
+  /** Whether this form also compares stored sources at live addresses. */
+  compareSource?: boolean;
   /** Judge reload against the model when its projection allows a new fill. */
   compareReloadToReference?: boolean;
   /** Resolver registered on the addressed live occurrence after mounting. */
@@ -51,6 +51,14 @@ export interface PathReading {
   types: readonly unknown[];
   /** Output emitted from this occurrence. */
   output: unknown;
+}
+
+/** Readings taken immediately after a member of an open batch. */
+export interface BatchMemberReading {
+  /** Root output published by the member. */
+  output: unknown;
+  /** Live field addresses and their published misfit flags, sorted by address. */
+  misfit: readonly (readonly [string, boolean])[];
 }
 
 /** One independently comparable discrepancy. */

@@ -1,7 +1,7 @@
 import { ajvConditionProvider } from '../../step-reference/ajvConditionProvider';
 import { step } from '../../step-reference/step';
 import type { State, Switches } from '../../step-reference/types';
-import type { ProbeForm, ProbeOperation } from '../types';
+import type { BatchMemberReading, ProbeForm, ProbeOperation } from '../types';
 import { referenceAction } from './referenceAction';
 
 /** Synchronous schema predicate compiler reused across the replay corpus. */
@@ -28,11 +28,20 @@ export function stepOperation(
     const writes = operation.writes.map(referenceAction);
     // The interpreter's batch retains failures from each member. Replaying its
     // pure operations also exposes the published state at every call boundary.
-    const intermediate: unknown[] = [];
+    const intermediate: BatchMemberReading[] = [];
     let cursor = previous;
     for (const write of writes) {
       const next = step(form.schema, cursor, write, switches);
-      intermediate.push(next.readings.get('')?.output);
+      intermediate.push({
+        output: next.readings.get('')?.output,
+        misfit: [...next.readings]
+          .filter(([, reading]) => reading.isLive)
+          .map(([path, reading]): [string, boolean] => [
+            path,
+            reading.isMisfit === true,
+          ])
+          .sort(),
+      });
       cursor = next.state;
     }
     return {

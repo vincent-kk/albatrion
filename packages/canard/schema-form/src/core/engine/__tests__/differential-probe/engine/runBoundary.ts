@@ -1,11 +1,12 @@
 import { clone } from '@winglet/common-utils/object';
 
+import { collectFieldNodes } from '@/schema-form/core/__tests__/boundary-scenes/fixtures/utils/collectFieldNodes';
 import {
   mountFieldNode,
   reloadFieldNodeForm,
 } from '@/schema-form/core/surface';
 
-import type { ProbeOperation } from '../types';
+import type { BatchMemberReading, ProbeOperation } from '../types';
 import { applyAction } from './applyAction';
 import type { createEngine } from './createEngine';
 
@@ -25,7 +26,7 @@ export function runBoundary(
 ) {
   const { root, deliveries, changes, reports } = engine;
   deliveries.length = changes.length = reports.length = 0;
-  const intermediate: unknown[] = [];
+  const intermediate: BatchMemberReading[] = [];
   let error: unknown;
   try {
     if (isMount)
@@ -36,7 +37,13 @@ export function runBoundary(
       root.batch(() => {
         for (const action of operation.writes) {
           applyAction(root, action);
-          intermediate.push(clone(root.outputValue));
+          intermediate.push({
+            output: clone(root.outputValue),
+            misfit: collectFieldNodes(root)
+              .filter(({ isActive }) => isActive)
+              .map(({ path, isMisfit }): [string, boolean] => [path, isMisfit])
+              .sort(),
+          });
         }
       });
     else applyAction(root, operation);

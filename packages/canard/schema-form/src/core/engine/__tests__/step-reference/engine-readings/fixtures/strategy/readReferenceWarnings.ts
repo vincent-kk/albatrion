@@ -1,19 +1,16 @@
 import { FormWarningCode } from '@/schema-form/errors';
-import type { FormErrorRecord } from '@/schema-form/errors';
 
 import type { Result, State } from '../../../types';
 import type { StrategyOperation } from './types';
 
 /**
- * Project warnings the reference specifies and compare the delivered warning occurrences.
- * @param reports - Engine reports flushed at the current delivery boundary.
+ * Project a member's warning expectations from its reference readings.
  * @param previous - Reference state before the member.
  * @param result - Reference state and warnings after the member.
  * @param operation - Input, including the scope of any load or reset.
  * @returns Warning paths and codes in delivery order.
  */
-export function readStrategyWarnings(
-  reports: readonly FormErrorRecord[],
+export function readReferenceWarnings(
   previous: State | undefined,
   result: Result,
   operation: StrategyOperation,
@@ -40,14 +37,9 @@ export function readStrategyWarnings(
       reference.push({ code: FormWarningCode.Misfit, path });
   }
   for (const warning of result.warnings ?? []) {
-    if (warning === 'detached-write')
-      reference.push({ code: FormWarningCode.DetachedNodeWrite });
+    if (warning !== 'detached-write')
+      throw Error('Unclassified reference warning: ' + warning);
+    reference.push({ code: FormWarningCode.DetachedNodeWrite });
   }
-  const engine = reports
-    .filter(
-      ({ level, code }) =>
-        level === 'warning' && code !== FormWarningCode.NonJsonWholeValue,
-    )
-    .map(({ code, path }) => ({ code, path }));
-  return { engine, reference };
+  return reference;
 }

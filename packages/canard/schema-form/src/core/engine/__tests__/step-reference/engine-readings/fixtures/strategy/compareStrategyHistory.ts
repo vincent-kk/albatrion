@@ -1,5 +1,6 @@
 import { vi } from 'vitest';
 
+import { readFieldNodeRuntime } from '@/schema-form/__tests__/helpers/readFieldNodeRuntime';
 import { mountFieldNode } from '@/schema-form/core/surface';
 import type { FieldNode } from '@/schema-form/core/surface';
 import { isJSONSchemaError } from '@/schema-form/errors';
@@ -12,9 +13,9 @@ import { compareHandlerCounts } from './compareHandlerCounts';
 import { compareStrategyObservations } from './compareStrategyObservations';
 import { isStrategyBatch } from './isStrategyBatch';
 import { readEngineStrategy } from './readEngineStrategy';
+import { readEngineWarnings } from './readEngineWarnings';
 import { readPublishedInteractionResets } from './readPublishedInteractionResets';
 import { readStrategyDelivery } from './readStrategyDelivery';
-import { readStrategyWarnings } from './readStrategyWarnings';
 import { replayReferenceStrategy } from './replayReferenceStrategy';
 import type {
   PublishedInteractionOutcome,
@@ -126,7 +127,15 @@ export function compareStrategyHistory(form: StrategyHistory) {
           for (const [prefix, action] of operation.writes.entries()) {
             spies.begin();
             const publicationCount = outcomes.length;
+            const occurrenceCount =
+              readFieldNodeRuntime(engine.root).chainOccurrences?.length ?? 0;
             applyAction(engine.root, action);
+            const reports =
+              readFieldNodeRuntime(engine.root)
+                .chainOccurrences?.slice(occurrenceCount)
+                .flatMap((item) =>
+                  item.kind === 'record' ? [item.record] : [],
+                ) ?? [];
             const actual = readEngineStrategy(
               engine.root,
               identities,
@@ -169,6 +178,7 @@ export function compareStrategyHistory(form: StrategyHistory) {
                         engine.reports.length,
                       ],
                       callArguments: form.takeCalls?.() ?? [],
+                      warnings: readEngineWarnings(reports),
                     },
                   ],
                 ]),
@@ -178,6 +188,7 @@ export function compareStrategyHistory(form: StrategyHistory) {
                     {
                       deliveries: [0, 0, 0],
                       callArguments: expected.callArguments,
+                      warnings: expected.warnings,
                     },
                   ],
                 ]),
@@ -240,12 +251,7 @@ export function compareStrategyHistory(form: StrategyHistory) {
         final,
         error,
       );
-      const warnings = readStrategyWarnings(
-        engine.reports,
-        entry,
-        final,
-        operation,
-      ).engine;
+      const warnings = readEngineWarnings(engine.reports);
       differences.push(
         ...compareStrategyObservations(
           form.name,

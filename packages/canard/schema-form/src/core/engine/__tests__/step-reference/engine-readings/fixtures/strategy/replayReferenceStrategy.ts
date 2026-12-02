@@ -7,7 +7,7 @@ import { step } from '../../../step';
 import type { Result, State, TerminalVerdict } from '../../../types';
 import { isStrategyBatch } from './isStrategyBatch';
 import { readReferenceStrategy } from './readReferenceStrategy';
-import { readStrategyWarnings } from './readStrategyWarnings';
+import { readReferenceWarnings } from './readReferenceWarnings';
 import type { StrategyHistory, StrategyOperation } from './types';
 
 /** Reuse compiled conditions across reference histories. */
@@ -65,7 +65,7 @@ export function replayReferenceStrategy(form: StrategyHistory) {
         ...reading,
         result,
         callArguments: form.takeCalls?.() ?? [],
-        warnings: readStrategyWarnings([], previous, result, member).reference,
+        warnings: readReferenceWarnings(previous, result, member),
       };
     });
     const final = isBatch

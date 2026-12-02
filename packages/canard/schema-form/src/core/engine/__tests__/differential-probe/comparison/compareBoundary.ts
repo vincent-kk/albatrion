@@ -8,9 +8,13 @@ import { readDiagnostics } from '../engine/readDiagnostics';
 import { readEdge } from '../engine/readEdge';
 import type { readPaths } from '../engine/readPaths';
 import type { runBoundary } from '../engine/runBoundary';
-import type { Difference, ProbeForm, ProbeOperation } from '../types';
+import type {
+  BatchMemberReading,
+  Difference,
+  ProbeForm,
+  ProbeOperation,
+} from '../types';
 import { isComparableSource } from './isComparableSource';
-import { readExpectedMisfit } from './readExpectedMisfit';
 import { valueDifferences } from './valueDifferences';
 
 /**
@@ -23,7 +27,7 @@ import { valueDifferences } from './valueDifferences';
  * @param after - Engine paths after delivery.
  * @param previous - Previous reference commit.
  * @param result - Current reference result.
- * @param intermediate - Reference outputs read across batch member boundaries.
+ * @param intermediate - Reference output and misfit read across batch member boundaries.
  * @param handlerCounts - Actual handler invocations grouped by addressed path.
  * @param form - Requested identity and misfit observations.
  * @returns Observed differences, including named failures.
@@ -37,9 +41,9 @@ export function compareBoundary(
   after: ReturnType<typeof readPaths>,
   previous: State | undefined,
   result: Result,
-  intermediate: unknown[],
+  intermediate: readonly BatchMemberReading[],
   handlerCounts: Readonly<Record<string, number>>,
-  form: Pick<ProbeForm, 'identityPaths' | 'compareMisfit'>,
+  form: Pick<ProbeForm, 'identityPaths' | 'compareSource'>,
 ): Difference[] {
   // The reference allocates fresh bookkeeping IDs on a root load.
   const compareIdentity =
@@ -70,7 +74,18 @@ export function compareBoundary(
       referenceOutput,
     ),
   );
-  compare('batch output', '', engineBoundary.intermediate, intermediate);
+  compare(
+    'batch output',
+    '',
+    engineBoundary.intermediate.map(({ output }) => output),
+    intermediate.map(({ output }) => output),
+  );
+  compare(
+    'batch member misfit',
+    '',
+    engineBoundary.intermediate.map(({ misfit }) => misfit),
+    intermediate.map(({ misfit }) => misfit),
+  );
   compare('form context', '', clone(engine.root.context), result.state.context);
   const inactive = new Map(
     engine.root.inactiveValues.map(({ path, value }) => [path, clone(value)]),
@@ -90,17 +105,9 @@ export function compareBoundary(
       );
       if (actual.node.type !== 'virtual')
         compare('types', path, actual.types, expected.types);
-      if (form.compareMisfit) {
-        const source = actual.node.source;
-        if (same(source, expected.keptSource))
-          compare(
-            'misfit',
-            path,
-            actual.node.isMisfit,
-            readExpectedMisfit(result, path, expected),
-          );
-        else compare('source', path, clone(source), expected.keptSource);
-      }
+      compare('misfit', path, actual.node.isMisfit, expected.isMisfit === true);
+      if (form.compareSource)
+        compare('source', path, clone(actual.node.source), expected.keptSource);
       if (compareIdentity && form.identityPaths?.includes(path)) {
         const priorEngine = before.get(path);
         const priorModel = (
