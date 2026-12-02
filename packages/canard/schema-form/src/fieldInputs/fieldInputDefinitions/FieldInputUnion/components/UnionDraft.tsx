@@ -4,8 +4,6 @@ import { type ChangeEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { isArray } from '@winglet/common-utils/filter';
 import { useHandle } from '@winglet/react-utils/hook';
 
-import type { Optional } from '@aileron/declare';
-
 import { interpretFieldNodeDraft } from '@/schema-form/core';
 import type { FieldInputProps } from '@/schema-form/types';
 
@@ -34,7 +32,6 @@ export const UnionDraft = (props: FieldInputProps): ReactElement => {
         result.push(authored[index]);
     return result;
   }, [schemaType, jsonSchema]);
-  const effectiveKey = effectiveTypes.join(',');
   let editable = !display.structured;
   if (editable) {
     editable = false;
@@ -54,30 +51,24 @@ export const UnionDraft = (props: FieldInputProps): ReactElement => {
   }
 
   const [text, setText] = useState(display.text);
-  const draft = useRef<Optional<string>>(undefined);
+  const draft = useRef<'none' | 'pending' | 'sent'>('none');
   const composing = useRef(false);
-  const publish = useHandle((next: string) => {
+  const editDraft = useHandle((next: string) => {
+    setText(next);
+    draft.current = 'pending';
     if (composing.current || !editable || props.readOnly || props.disabled)
-      return false;
-    const result = interpretFieldNodeDraft(
-      node,
-      next === '' ? undefined : next,
-    );
-    if (!result.isMember) return false;
-    props.onChange(result.value);
-    return true;
+      return;
+    const source = next === '' ? undefined : next;
+    if (!interpretFieldNodeDraft(node, source).isMember) return;
+    draft.current = 'sent';
+    props.onChange(source);
   });
-  const handleChange = useHandle((event: ChangeEvent<HTMLInputElement>) => {
-    draft.current = event.target.value;
-    setText(draft.current);
-    publish(draft.current);
-  });
+  const handleChange = useHandle((event: ChangeEvent<HTMLInputElement>) =>
+    editDraft(event.target.value),
+  );
   useEffect(() => {
-    if (draft.current === undefined) setText(display.text);
+    if (draft.current === 'none') setText(display.text);
   }, [display.text]);
-  useEffect(() => {
-    if (draft.current !== undefined) publish(draft.current);
-  }, [effectiveKey, publish]);
   const invalid = misfit || display.invalid;
   return (
     <FieldInputString
@@ -94,16 +85,12 @@ export const UnionDraft = (props: FieldInputProps): ReactElement => {
         },
         onCompositionEnd: (event) => {
           composing.current = false;
-          draft.current = event.currentTarget.value;
-          setText(draft.current);
-          publish(draft.current);
+          editDraft(event.currentTarget.value);
         },
         onBlur: () => {
-          if (composing.current) return;
-          if (draft.current !== undefined && !publish(draft.current)) {
-            draft.current = undefined;
-            setText(readUnionDisplay(node.value, nullable).text);
-          }
+          if (composing.current || draft.current !== 'pending') return;
+          draft.current = 'none';
+          setText(readUnionDisplay(node.value, nullable).text);
         },
       }}
     />
