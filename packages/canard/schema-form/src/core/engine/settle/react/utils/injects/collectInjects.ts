@@ -1,7 +1,7 @@
 import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
-import { stableEquals } from '@winglet/common-utils/object';
 
 import type { CollectInjects } from '../../../types/reactions';
+import { sameModelValue } from '../../../utils/readings/sameModelValue';
 import { compareReactionOrder } from '../order/compareReactionOrder';
 import { invokeInjectLayer } from './invokeInjectLayer';
 
@@ -24,7 +24,7 @@ export const collectInjects: CollectInjects = (
       const previous = seen.fields.get(rule.instance);
       return (
         !previous?.injectDeclarations.includes(rule.declaration) ||
-        !stableEquals(previous.output, view.fields.get(rule.instance)?.output)
+        !sameModelValue(previous.output, view.fields.get(rule.instance)?.output)
       );
     })
     .map((attachment) => ({
