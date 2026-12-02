@@ -8,6 +8,7 @@ import { followStepReference } from './followStepReference';
  * The reference's readings are the external expected values of the history: outputs, live fields, types, default
  * marks, derived keys, reports and kept sources after every operation, or what `compare` selects. The history's own
  * assertions cover what the reference does not publish. When both fail, the error names both differences.
+ * The reference emits no engine-facing node kind, strategy or callback schema path here, so each unit tests those directly.
  * @param schema - Authored record schema of the one tree the history builds; it must stay inside the reference's subset
  * @param history - Builds the tree from `schema`, applies public operations and asserts the remaining readings
  * @param options - `compare`: a narrower comparison of one operation, for a form whose other readings the adapter
