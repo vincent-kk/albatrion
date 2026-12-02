@@ -114,7 +114,7 @@ describe('LANDING-146 / LANDING-166 — committed reads and observer deliveries'
     try {
       await playScenario(scenario, form.container);
       expect(form.getValue()).toEqual({ active: true, a: 1, b: 0 });
-      expect([form.value('/a'), form.value('/b')]).toEqual(['0', '1']);
+      expect([form.value('/a'), form.value('/b')]).toEqual(['1', '0']);
       expect(
         onError.mock.calls.some(
           ([record]) => record.code === 'SCHEMA_FORM_ERROR.BUDGET_EXCEEDED',
