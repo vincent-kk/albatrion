@@ -124,13 +124,17 @@ AuthoredSchema의 options는 알려진 옵션 형에 소비자 Options 제네릭
 
 같은 선언과 입력을 엔진과 [계산 모델의 참조 구현](assets/MODEL.md)에 주고, 최초 로드와 각 조작, 배치의 각 구성원 직후 및 바깥 배달을 비교합니다. 각 읽기 경계에서 활성 트리와 자식의 유무, 노드 종류와 수용 타입, 전략, 저장 원본과 비활성 보유 원본, 로컬 값과 게시 출력, 불일치 표시, 연결된 반응과 호출, 기본값 및 상호작용 표식, 예산 진단을 관측합니다. 바깥 배달에서는 계산 모델이 정의하는 경고와 변경 통지의 주소·순서·횟수 및 콜백에 전달된 값을 확인합니다. 평범한 JSON 값의 입력 경계에서 발생하는 통째 값 진단 `NON_JSON_WHOLE_VALUE`는 엔진 전용 경고이므로 비교에서 제외하고 `settle.reporter-boundary.test.ts`의 보고 경계 시험에서 별도로 확인합니다. 배치 내부에는 바깥 배달이 없어야 합니다.
 
-불일치 표시는 각 구성원 직후 모든 활성 주소에서 원본의 일치 여부와 독립적으로 비교하며, 읽을 수 없는 잎 배열 자리의 null은 빈 자리로 해석합니다.\n\n경고는 구성원마다 발생 순서와 횟수를 읽고 바깥 배달의 순서도 확인합니다. 알려지지 않은 경고 종류는 비교를 실패시킵니다. 참조는 은퇴한 노드의 마지막 주소를 경고에 싣지 않으므로 이 경고는 코드로 비교하고, 주소는 `observedWarnings.test.ts`에서 별도로 확인합니다.\n\n수용 타입은 최초 로드와 각 구성원 뒤 양쪽 해의 순서 있는 `types`를 읽으며, 첫 Solve 실패의 진단 읽기도 포함합니다. [계산 모델](assets/MODEL.md)의 추론·선언 교차·충돌 시 정적 타입 복귀 순서를 콜백 스키마 직렬화에서 다시 만들지 않습니다.
+불일치 표시는 각 구성원 직후 모든 활성 주소에서 원본의 일치 여부와 독립적으로 비교하며, 읽을 수 없는 잎 배열 자리의 null은 빈 자리로 해석합니다.
+
+경고는 구성원마다 발생 순서와 횟수를 읽고 바깥 배달의 순서도 확인합니다. 알려지지 않은 경고 종류는 비교를 실패시킵니다. 참조는 은퇴한 노드의 마지막 주소를 경고에 싣지 않으므로 이 경고는 코드로 비교하고, 주소는 `observedWarnings.test.ts`에서 별도로 확인합니다.
+
+수용 타입은 최초 로드와 각 구성원 뒤 양쪽 해의 순서 있는 `types`를 읽으며, 첫 Solve 실패의 진단 읽기도 포함합니다. [계산 모델](assets/MODEL.md)의 추론·선언 교차·충돌 시 정적 타입 복귀 순서를 콜백 스키마 직렬화에서 다시 만들지 않습니다. 가상 그룹은 호스트 구성원의 튜플을 투영하므로 JSON 수용 타입이 적용되지 않으며, `strategySelection.operations.test.ts`의 가상 튜플 기록에서 그 값을 확인합니다.
 
 최초 로드와 각 구성원 뒤 값 구조의 own key와 배열 길이·인덱스 존재를 비교합니다. `undefined` 키와 배열 구멍은 각각 생략된 키와 명시적인 배열 원소와 구별합니다.
 
-정착 비교는 구성원 직후 양쪽이 선택한 저장 경로에서 원본을 읽고, 투영 선택이 없을 때 `omitEmpty`는 true, `omitTrailingEmpty`는 false로 읽습니다. 첫 Solve 실패 뒤에도 이탈·파생 설정과 콜백 스키마의 facet은 각자의 마지막 성공 기준에서 읽습니다.
+정착 비교는 구성원 직후 양쪽이 선택한 저장 경로에서 원본을 읽고, 투영 선택이 없을 때 `omitEmpty`는 true, `omitTrailingEmpty`는 false로 읽습니다. 첫 Solve 실패 뒤에도 이탈·파생 설정과 콜백 스키마의 facet은 각자의 마지막 성공 기준에서 읽습니다. 프로브의 보유 원본은 항상 비교하고 활성 원본은 거부된 입력의 저장 경로가 판정 대상인 `generatedRejectedSources.test.ts`의 기록에서 비교합니다.
 
-콜백 스키마의 facet 비교는 `enum`의 키 존재와 순서를 유지합니다. `$ref`·`$defs`·`definitions`는 각 해석기의 리소스 해석 방식에 속하고, `properties`·`required`·`items`·`prefixItems`·`additionalItems`는 활성 구조와 투영으로 관측합니다. `allOf`·`oneOf`·`anyOf`·`if`·`then`·`else`는 선택에 사용하는 선언이므로 선택 결과를 비교합니다. `type`·`nullable`은 양쪽 해의 수용 타입을 직접 대조합니다. 엔진은 콜백 인코딩을 자기 해와 대조하며, 참조의 작성 힌트는 `operationMergedNullableTypes.test.ts`처럼 선언에 독립 `type`이 없을 때 남을 수 있어 facet 비교에서 제외합니다. `controls`·`options`·`default`는 콜백 스키마에 표현하는 방식이 달라 선택 설정과 기본값 표식으로 확인합니다. `settle.observed-settings.test.ts`는 이탈 설정·투영과 스키마의 메타데이터를 각각 확인합니다.
+콜백 스키마의 facet 비교는 `enum`의 키 존재와 순서를 유지합니다. `$ref`·`$defs`·`definitions`는 각 해석기의 리소스 해석 방식에 속하므로 `operationRecursiveReentry.test.ts`의 선택된 재귀 자손을 확인하고, `properties`·`required`·`items`·`prefixItems`·`additionalItems`는 `operationWholeArrayWrites.test.ts`의 활성 구조와 투영으로 관측합니다. `allOf`·`oneOf`·`anyOf`·`if`·`then`·`else`는 선택에 사용하는 선언이므로 `settle.mount-conditional-branches.test.ts`의 선택 결과를 비교합니다. `type`·`nullable`은 양쪽 해의 수용 타입을 직접 대조합니다. 엔진은 콜백 인코딩을 자기 해와 대조하며, 참조의 작성 힌트는 `operationMergedNullableTypes.test.ts`처럼 선언에 독립 `type`이 없을 때 남을 수 있어 facet 비교에서 제외합니다. `controls`·`options`·`default`는 콜백 스키마에 표현하는 방식이 달라 `operationMergedFieldSettings.test.ts`의 선택 설정과 기본값 표식으로 확인합니다. `settle.observed-settings.test.ts`는 이탈 설정·투영과 스키마의 메타데이터를 각각 확인합니다.
 
 비활성 보유 원본은 각 구성원 직후 각자의 생존 소유자가 게시한 주소 전체를 비교합니다. 거부된 통째 값을 보유한 잎을 포함해 터미널 페이로드와 패킹된 배열은 주소 하나에서 읽고 그 자손은 중복에서 제외하며, 분기 객체는 보유하는 하위 주소에서 읽습니다. 활성 주소가 같은 자리를 차지하거나 가상 그룹·원본이 없는 extent 껍데기·undefined 원본인 경우는 목록에 독립 원본을 추가하지 않습니다. `observedKeptSources.test.ts`의 닫기와 다시 열기는 통째 객체, 분기 객체, 배열과 생략된 주소를 함께 확인합니다.
 
