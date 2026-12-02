@@ -44,6 +44,9 @@ function compareReadings(
       }
       expect(node.value, path).toEqual(reading.value);
       expect(node.source, path).toEqual(reading.keptSource);
+      expect
+        .soft(node.isMisfit, path + ' misfit')
+        .toBe(reading.isMisfit === true);
       const previous = previousNodes.get(path);
       if (previous)
         expect(node === previous.node, path).toBe(
@@ -120,6 +123,43 @@ it('replaces a rejected object source when its admitted child is written', () =>
     },
     { box: 'wrong shape' },
     [{ path: '/box/child', value: 4 }],
+  );
+});
+
+it.each([
+  ['an object narrowed to array', ['object', 'array'], 'array', { x: '2' }],
+  ['an array narrowed to object', ['object', 'array'], 'object', ['2']],
+  [
+    'an array still accepted after narrowing',
+    ['object', 'array'],
+    'array',
+    ['2'],
+  ],
+  ['an object narrowed to string', ['object', 'string'], 'string', { x: 1 }],
+] as const)('compares the misfit of %s', (_name, type, narrowedType, source) => {
+  compareReadings(
+    {
+      type: 'object',
+      properties: {
+        narrow: { type: 'boolean' },
+        p: {
+          type,
+          properties: { x: { type: 'number' } },
+          ...(type[1] === 'array' && { items: { type: 'number' } }),
+        },
+      },
+      allOf: [
+        {
+          controls: { active: './narrow === true' },
+          properties: { p: { type: narrowedType } },
+        },
+      ],
+    },
+    { narrow: false, p: source },
+    [
+      { path: '/narrow', value: true },
+      { path: '/narrow', value: false },
+    ],
   );
 });
 
