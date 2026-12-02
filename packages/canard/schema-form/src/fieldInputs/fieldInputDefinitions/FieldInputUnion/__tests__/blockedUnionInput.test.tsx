@@ -102,7 +102,7 @@ it('REACT-033 keeps IME composition entirely in the input draft', () => {
   expect(onChange).toHaveBeenCalledTimes(1);
 });
 
-it('REACT-033 re-evaluates the retained draft when the effective list changes', () => {
+it('REACT-033 keeps an uncommitted draft local when the effective list widens', () => {
   const ref = createRef<FormHandle>();
   const view = render(
     <Form
@@ -122,11 +122,21 @@ it('REACT-033 re-evaluates the retained draft when the effective list changes', 
     />,
   );
   const input = getTextbox(view);
+  const field = ref.current?.findNode('/field');
+  const narrow = ref.current?.findNode('/narrow');
+  if (!field || !narrow) throw Error('Expected the field and its gate');
+  act(() => input.focus());
   fireEvent.change(input, { target: { value: 'draft' } });
-  expect(ref.current!.findNode('/field')!.value).toBe(2);
-  act(() => ref.current!.findNode('/narrow')!.setValue(false));
+  expect(field.value).toBe(2);
+  expect(field.source).toBe(2);
+  act(() => narrow.setValue(false));
+  expect(getTextbox(view)).toBe(input);
+  expect(document.activeElement).toBe(input);
   expect(input.value).toBe('draft');
-  expect(ref.current!.findNode('/field')!.value).toBe('draft');
+  expect(field.value).toBe(2);
+  expect(field.source).toBe(2);
+  fireEvent.blur(input);
+  expect(input.value).toBe('2');
 });
 
 it('REACT-033 defers effective-list draft re-evaluation until composition ends', () => {
