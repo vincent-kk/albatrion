@@ -10,13 +10,13 @@ import {
   dispatchSetValue,
 } from '@/schema-form/core/engine/write';
 
-import type { DispatchTestNode } from '../../../__tests__/fixtures/createDispatchTree';
-import { compareArrayPop } from '../../__tests__/fixtures/compareArrayPop';
-import { defaultsOf } from '../../__tests__/fixtures/defaultsOf';
-import { runArrayWrite } from '../../__tests__/fixtures/runArrayWrite';
-import type { ArrayWriteRun } from '../../__tests__/fixtures/runArrayWrite';
-import { slotsOf } from '../../__tests__/fixtures/slotsOf';
-import { attachRecordSettlement } from '../utils/state/attachRecordSettlement';
+import type { DispatchTestNode } from '../../__tests__/fixtures/createDispatchTree';
+import { attachRecordSettlement } from '../entries/utils/state/attachRecordSettlement';
+import { compareArrayPop } from './fixtures/compareArrayPop';
+import { defaultsOf } from './fixtures/defaultsOf';
+import { runArrayWrite } from './fixtures/runArrayWrite';
+import type { ArrayWriteRun } from './fixtures/runArrayWrite';
+import { slotsOf } from './fixtures/slotsOf';
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -33,7 +33,7 @@ const OBJECTS: BlueprintSchema = {
   },
 };
 
-// filid:contract entries-array-pop
+// filid:contract settle-array-pop
 /**
  * Public observations a truncation shares with the whole write of the remaining items.
  * @param run - One tree after a public write

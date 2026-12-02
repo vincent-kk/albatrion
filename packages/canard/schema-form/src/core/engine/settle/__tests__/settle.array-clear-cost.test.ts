@@ -1,8 +1,8 @@
 import { expect, it, vi } from 'vitest';
 
-import { createDispatchTree } from '../../../__tests__/fixtures/createDispatchTree';
-import { dispatchClear, dispatchMount } from '../../../write';
-import { SettlementRecord } from '../../utils/modelState/SettlementRecord';
+import { createDispatchTree } from '../../__tests__/fixtures/createDispatchTree';
+import { dispatchClear, dispatchMount } from '../../write';
+import { SettlementRecord } from '../utils/modelState/SettlementRecord';
 import { countOperationVisits } from './fixtures/countOperationVisits';
 
 /**
@@ -38,7 +38,7 @@ const measure = (count: number) => {
   }
 };
 
-// filid:contract publish-array-clear-cost
+// filid:contract settle-array-clear-cost
 it('clears each source for retired array items and publishes only the remaining host', () => {
   for (const count of [1_000, 8_000])
     expect(measure(count)).toEqual({
