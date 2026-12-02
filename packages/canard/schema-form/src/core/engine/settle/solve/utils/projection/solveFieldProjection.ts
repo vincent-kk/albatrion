@@ -17,7 +17,7 @@ type FieldProjection = ReturnType<typeof prepareFieldProjection>;
 
 /**
  * Solve the selections that reach one address before projecting any of its descendants.
- * @param state - Effective schema policy and memo local to the solve
+ * @param state - Blueprint schema policy and optional Solve-local strategy memo
  * @param projections - At least one bound edge, in authored layout order
  * @returns Merged field reading and all the routes that can contribute child layout
  */
@@ -71,7 +71,7 @@ export function solveFieldProjection(
     anchor.template,
     [],
     { mode: 'runtime', isAtomic: state.input.blueprint.isAtomic },
-    state.schemaMemo,
+    undefined,
     schemaFacets,
   );
   const { hasTypeConflict } = merged;
@@ -99,6 +99,7 @@ export function solveFieldProjection(
     selected,
     facets,
     effective: readSolvedTypeSchema(
+      anchor.template,
       merged,
       types,
       schemaFacets,

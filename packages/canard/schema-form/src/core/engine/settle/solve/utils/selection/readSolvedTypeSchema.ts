@@ -1,11 +1,20 @@
 import { isArray } from '@winglet/common-utils/filter';
 
-import type { EffectiveSchema, SchemaTypeName } from '../../../../blueprint';
+import type {
+  BlueprintNode,
+  EffectiveSchema,
+  SchemaTypeName,
+} from '../../../../blueprint';
+import { getHostDerived } from '../../../../utils/cache/derivedRecords';
 import { sameValue } from '../../../../utils/compute/sameValue';
 import type { BoundDeclaration } from '../../types/boundDeclaration';
 
+/** Reserializations of a node's merged schemas, keyed by the ordered types and encoding. */
+type SolvedTypeSchemas = WeakMap<EffectiveSchema, Map<string, EffectiveSchema>>;
+
 /**
  * Apply the address's solved type and nullability to the selected schema facets.
+ * @param node - Blueprint node that owns the merged result and its type variants
  * @param merged - Immutable schema facets and the selected type conflict
  * @param types - Types used to interpret the source and decide its child layout
  * @param selected - Selected declarations whose equivalent type spelling may be preserved
@@ -13,6 +22,7 @@ import type { BoundDeclaration } from '../../types/boundDeclaration';
  * @returns The solved schema shared by record publication and callbacks
  */
 export function readSolvedTypeSchema(
+  node: BlueprintNode,
   merged: EffectiveSchema,
   types: readonly SchemaTypeName[],
   selected: readonly BoundDeclaration[],
@@ -31,15 +41,6 @@ export function readSolvedTypeSchema(
         isArray(schema.type) &&
         schema.type.includes('null'),
     );
-  if (inlineNull) {
-    if (schema.nullable === undefined && sameValue(schema.type, types))
-      return merged;
-    const { nullable: _nullable, ...facets } = schema;
-    return {
-      ...merged,
-      schema: Object.freeze({ ...facets, type: Object.freeze([...types]) }),
-    };
-  }
   const sameType = isArray(schema.type)
     ? sameValue(schema.type, nonNull)
     : nonNull.length === 0
@@ -48,25 +49,41 @@ export function readSolvedTypeSchema(
   const sameNullable =
     nullable === (schema.nullable === true || schema.type === 'null');
   if (
-    sameType &&
-    sameNullable &&
-    (!usesStaticKinds || nullable || schema.nullable === undefined)
+    inlineNull
+      ? schema.nullable === undefined && sameValue(schema.type, types)
+      : sameType &&
+        sameNullable &&
+        (!usesStaticKinds || nullable || schema.nullable === undefined)
   )
     return merged;
+  const record = getHostDerived<'solvedTypeSchemas', SolvedTypeSchemas>(node);
+  const schemas = (record.solvedTypeSchemas ??= new WeakMap());
+  let variants = schemas.get(merged);
+  if (!variants) {
+    variants = new Map();
+    schemas.set(merged, variants);
+  }
+  const key = (inlineNull ? 'inline:' : 'split:') + types.join(',');
+  const cached = variants.get(key);
+  if (cached !== undefined) return cached;
   const { nullable: _nullable, ...facets } = schema;
-  const type = sameType
-    ? schema.type
-    : nonNull.length === 0
-      ? 'null'
-      : nonNull.length === 1
-        ? nonNull[0]
-        : Object.freeze(nonNull);
-  return {
+  const type = inlineNull
+    ? Object.freeze([...types])
+    : sameType
+      ? schema.type
+      : nonNull.length === 0
+        ? 'null'
+        : nonNull.length === 1
+          ? nonNull[0]
+          : Object.freeze(nonNull);
+  const effective = {
     ...merged,
     schema: Object.freeze({
       ...facets,
       type,
-      ...(nullable && type !== 'null' && { nullable: true }),
+      ...(!inlineNull && nullable && type !== 'null' && { nullable: true }),
     }),
   };
+  variants.set(key, effective);
+  return effective;
 }

@@ -11,6 +11,8 @@ export interface HostDerived {
   itemEntries?: unknown;
   defaultEffectiveSchema?: unknown;
   effectiveSchemaMemo?: unknown;
+  /** Memo for a blueprint node's reserialized effective types. */
+  solvedTypeSchemas?: unknown;
 }
 
 type SlotValue<Record, Slot extends keyof Record, Value> = Omit<

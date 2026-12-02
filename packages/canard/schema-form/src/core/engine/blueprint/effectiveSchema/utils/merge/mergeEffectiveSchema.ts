@@ -14,14 +14,12 @@ import { selectEffectiveDeclarations } from './selectEffectiveDeclarations';
 /** Shared options for a merge with the runtime policy and no predicate or collector. */
 const DEFAULT_MERGE_OPTIONS: EffectiveSchemaOptions = {};
 
-/** Default memo is weak by node lifetime; callers can isolate a separate memo. */
-
 /**
  * Derive immutable rendering hints from selected declarations without evaluating gates.
  * @param node - Analyzed node retaining every source declaration for later settlement.
  * @param activeDeclarationIds - IDs of active gated contributions; ungated ones always apply.
  * @param options - Static error policy and renderer atomic-value predicate.
- * @param memo - Optional caller-owned memo; omission uses the module's weak node cache.
+ * @param memo - Optional caller-owned memo; omission uses the blueprint node's cache.
  * @param selectedDeclarations - Ordered facet suppliers from the solved field, if available.
  * @returns Shared result record for this active set; runtime const/enum conflicts remain schema
  * data and a type conflict is exposed as `hasTypeConflict`.
@@ -51,8 +49,13 @@ export const mergeEffectiveSchema = (
     selectedDeclarations ??
     selectEffectiveDeclarations(node, activeDeclarationIds);
   const schemas = ensureEffectiveSchemaCache(memo, node, options);
-  const ids = mapArray(declarations, (declaration) => declaration.id).join(',');
-  const key = selectedDeclarations === undefined ? ids : 'selected:' + ids;
+  const key =
+    selectedDeclarations === undefined
+      ? mapArray(declarations, ({ id }) => id).join(',')
+      : 'selected:' +
+        mapArray(declarations, ({ id, ownTypes }) =>
+          ownTypes === undefined ? String(id) : id + ':' + ownTypes.join('/'),
+        ).join(',');
   const cached = schemas.get(key);
   if (cached !== undefined) return cached;
   if (

@@ -2,9 +2,7 @@ import { sameValue } from '../../../../utils/compute/sameValue';
 import { shareUnchangedEntries } from './shareUnchangedEntries';
 
 /**
- * Apply publication's one identity rule: a value equal to one already published is that object.
- * Every reading publication hands to a consumer passes through here, so the same value read
- * twice is the same reference and an unchanged part of a changed value keeps its reference.
+ * Preserve published value references at the whole-value and child levels.
  * @param held - Values the record already publishes for this reading, the previous reading
  * first; later ones are values published in the same boundary, such as the record's `value`
  * for its `outputValue`

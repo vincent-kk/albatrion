@@ -17,8 +17,6 @@ export interface ProjectionState {
   readonly input: SolveInput;
   /** Active expressions indexed by their authored locations. */
   readonly expressions: ReadonlyMap<string, BlueprintExpression>;
-  /** Caller-owned hint memo, with no entries carried across Solve calls. */
-  readonly schemaMemo: NonNullable<Parameters<typeof mergeEffectiveSchema>[3]>;
   /** Votes cached by selected facets and the deciding type row in this Solve. */
   readonly strategyMemo?: WeakMap<
     ReturnType<typeof mergeEffectiveSchema>,

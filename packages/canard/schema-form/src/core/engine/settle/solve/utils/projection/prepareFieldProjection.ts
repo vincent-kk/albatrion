@@ -14,7 +14,7 @@ import { readFieldSource } from '../source/readFieldSource';
 
 /**
  * Bind an occurrence and select its declarations without interpreting its source or visiting children.
- * @param state - Store, condition decisions and schema memo for this calculation
+ * @param state - Store and condition decisions for this calculation
  * @param template - Blueprint occurrence whose declarations are considered
  * @param path - Current token address of the occurrence
  * @param parent - Owning field and its declaration frame when present

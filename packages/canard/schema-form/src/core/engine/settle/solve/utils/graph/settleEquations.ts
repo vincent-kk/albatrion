@@ -29,7 +29,6 @@ export const settleEquations = (
   const recursivePositions = new Map<string, RecursiveAdmission>();
   const expansions = new Map<string, number>();
   const budget = new Map<string, LoopCharge>();
-  const schemaMemo = new WeakMap();
   const strategyMemo = new WeakMap();
   const tupleEvaluations = new Map<string, TupleEvaluation>();
   const outcomes = new Map<string, EquationFact>();
@@ -38,7 +37,6 @@ export const settleEquations = (
       {
         input,
         expressions,
-        schemaMemo,
         strategyMemo,
         arrayPositions,
         recursivePositions,

@@ -31,13 +31,8 @@ export function publishRecordField<Self extends FieldNodeRecord<Self>>(
   const schema = field.effectiveSchema;
   if (!schema)
     throw new Error('Live record requires a solved effective schema');
-  const held = node.__schema__;
   node.__selectedDeclarationIds__ = ids;
-  node.__schema__ = captureFieldNodeChange(
-    node,
-    '__schema__',
-    reusePublishedValue([held], schema) === held ? held : schema,
-  );
+  node.__schema__ = captureFieldNodeChange(node, '__schema__', schema);
   node.isActive = captureFieldNodeChange(node, 'isActive', true);
   node.__value__ = captureFieldNodeChange(
     node,

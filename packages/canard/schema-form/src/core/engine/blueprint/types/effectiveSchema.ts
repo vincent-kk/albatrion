@@ -12,7 +12,7 @@ export interface EffectiveSchemaOptions {
   readonly collect?: BlueprintOptions['collect'];
 }
 
-/** Caller-owned effective-schema memo, separated by node and normalized active set. */
+/** Caller-owned effective-schema memo, separated by node and merge inputs. */
 export type EffectiveSchemaMemo = WeakMap<
   BlueprintNode,
   EffectiveSchemaCacheEntry[]
@@ -34,7 +34,7 @@ export interface EffectiveSchemaCacheEntry {
   readonly mode: EffectiveSchemaMode;
   /** Renderer atomicity predicate identity belonging to this context. */
   readonly isAtomic: BlueprintOptions['isAtomic'];
-  /** Normalized active declaration sets mapped to immutable result records. */
+  /** Ordered merge inputs mapped to immutable result records. */
   readonly schemas: Map<string, EffectiveSchema>;
 }
 

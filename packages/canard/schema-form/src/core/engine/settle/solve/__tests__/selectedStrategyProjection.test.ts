@@ -71,7 +71,6 @@ it('opens an initially opaque row with the same readings with and without a vote
       {
         input,
         expressions,
-        schemaMemo: new WeakMap(),
         ...(memoize && { strategyMemo: new WeakMap() }),
         arrayPositions: new Map(),
         recursivePositions: new Map(),
@@ -84,6 +83,8 @@ it('opens an initially opaque row with the same readings with and without a vote
     );
   const uncached = read(false);
   expect(uncached.root.output).toEqual({ open: true, p: { x: 2 } });
-  expect(read(true)).toEqual(uncached);
+  const memoized = read(true);
+  expect(memoized).toEqual(uncached);
+  expect(memoized.root.effective.schema).toBe(uncached.root.effective.schema);
   expect(check).toHaveBeenCalledTimes(2);
 });

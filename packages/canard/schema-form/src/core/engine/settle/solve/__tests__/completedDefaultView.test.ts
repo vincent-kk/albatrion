@@ -53,7 +53,6 @@ it('keeps completed projection records free of working-store readers', () => {
     {
       input,
       expressions: new Map(),
-      schemaMemo: new WeakMap(),
       arrayPositions: new Map(),
       recursivePositions: new Map(),
       decisions: new Map(),
