@@ -1,11 +1,13 @@
+import { isArray } from '@winglet/common-utils/filter';
+
 import {
   DECLARATION_OPTION_KEYS,
   HINT_CONTROL_KEYS,
 } from '@/schema-form/constants/reservedSchemaKeys';
 
-import { branchTypeHint } from './compileSchema/branchTypeHint';
 import { isRecord } from './isRecord';
 import type { Projection } from './project';
+import { readStaticAddressKinds } from './readStaticAddressKinds';
 import type { CallbackSchema, Field, Kind, Schema } from './types';
 
 /**
@@ -18,28 +20,34 @@ export function readCallbackSchema(
   field: Field,
   projection: Projection,
 ): CallbackSchema {
-  const {
-    schema: authored,
-    schemaPath,
-    isBase,
-    virtualMembers,
-  } = field.template;
+  const { template } = field;
+  const { schemaPath, virtualMembers } = template;
   const facets = projection.selected.get(field.slot.id);
+  const selected = facets?.schema;
   const types = projection.bySlot.get(field.slot.id)?.types;
-  if (!isBase && !virtualMembers && facets?.schema === undefined)
+  if (!virtualMembers && selected === undefined)
     return {
       schemaPath,
-      jsonSchema: types?.length ? kindHint(types) : branchTypeHint(authored),
+      jsonSchema: kindHint(types ?? readStaticAddressKinds(template)),
     };
+  const { controls, options, nullable, ...schema } = selected ?? {};
+  const authoredType = template.schema.type;
+  const foldedInteger =
+    isArray(schema.type) &&
+    schema.type.includes('integer') &&
+    schema.type.includes('number') &&
+    types?.length === 1 &&
+    types[0] === 'number';
   const usesSolvedKinds =
-    !virtualMembers && !facets?.types?.length && types?.length;
+    !virtualMembers &&
+    (!facets?.types?.length || foldedInteger) &&
+    types?.length;
   const type =
-    typeof authored.type === 'string' && types?.[0] === authored.type
-      ? authored.type
+    typeof authoredType === 'string' && types?.[0] === authoredType
+      ? authoredType
       : facets?.types
         ? types
-        : (authored.type ?? (types?.length === 1 ? types[0] : undefined));
-  const { controls, options, nullable, ...schema } = facets?.schema ?? authored;
+        : (schema.type ?? (types?.length === 1 ? types[0] : undefined));
   const hints = isRecord(controls)
     ? Object.fromEntries(
         HINT_CONTROL_KEYS.flatMap((key) =>
