@@ -5,6 +5,7 @@ import { hasOwnProperty } from '@winglet/common-utils/lib';
 import type { BlueprintChildEntry, BlueprintNode } from '../../../../blueprint';
 import type { FieldPath } from '../../../types/address';
 import type { ModelValue } from '../../../types/modelData';
+import { hasSource } from '../../../utils/readings/hasSource';
 import { isMisfitSource } from '../../../utils/readings/isMisfitSource';
 import { readSplitContainerLayout } from '../../../utils/sources/readSplitContainerLayout';
 import type { ModelObject } from '../../types/modelObject';
@@ -132,11 +133,12 @@ export const projectField = (
           ? supplied
           : held;
   const accepted = interpretValue(raw, types);
-  const hasSource =
-    raw !== undefined ||
-    (template.kind !== 'virtual' &&
-      !isSuppliedByFormula &&
-      source.rawContainer !== undefined);
+  const isSourcePresent = hasSource(
+    raw,
+    source.rawContainer,
+    template.kind === 'virtual',
+    isSuppliedByFormula,
+  );
   const object = isPlainObject<ModelObject>(accepted) ? accepted : undefined;
   const array = isArray(accepted) ? accepted : undefined;
   const installedLength =
@@ -370,7 +372,7 @@ export const projectField = (
     raw,
     isSuppliedByFormula,
     hasSplitLayout,
-    isMisfit: isMisfitSource(path, types, raw, accepted, hasSource),
+    isMisfit: isMisfitSource(path, types, raw, accepted, isSourcePresent),
     held,
     schemaPath: template.schemaPath,
     ...(input.load &&

@@ -2,6 +2,7 @@ import { readAcceptedValue } from '../../../../behaviors';
 import type { ModelValue } from '../../../types/modelData';
 import type { FieldSource } from '../../../types/sourceState';
 import type { WriteStep } from '../../../types/writeStep';
+import { hasSource } from '../../../utils/readings/hasSource';
 import { isMisfitSource } from '../../../utils/readings/isMisfitSource';
 import { readSourceContainer } from '../../../utils/sources/readSourceContainer';
 
@@ -26,7 +27,7 @@ export function readWorkingMisfit(
     field.types,
     raw,
     readAcceptedValue(raw, field.types),
-    raw !== undefined || source.rawContainer !== undefined,
+    hasSource(raw, source.rawContainer),
   );
 }
 
