@@ -54,7 +54,17 @@ export const collectBlueprintWarnings = (
     );
   };
   for (const node of blueprint.nodes) {
-    if (node.strategy === 'terminal') collectInlineTerminalWarnings(node, emit);
+    if (
+      node.strategy === 'terminal' &&
+      !(
+        blueprint.useSelectedStrategy &&
+        (node.childEntries.length ||
+          node.prefixItems ||
+          node.item ||
+          node.materializeChildren)
+      )
+    )
+      collectInlineTerminalWarnings(node, emit, blueprint.useSelectedStrategy);
     for (const declaration of node.declarations) {
       const schema = readSchemaObject(declaration.schema);
       const propertyName = schema.controls?.discriminator;
