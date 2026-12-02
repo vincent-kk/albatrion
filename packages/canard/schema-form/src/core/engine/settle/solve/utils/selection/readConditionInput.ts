@@ -6,10 +6,12 @@ import { findProjectedField } from '../projection/findProjectedField';
 
 /**
  * Read a condition dependency with the exact type-target exception.
+ * A split array supplies only indexed raw extras to a type condition. Its
+ * held-source reading also reconstructs the templated items and installed extent.
  * @param root - Current complete provisional projection
  * @param occurrence - Condition whose raw target is local to this binding
  * @param pointer - One bound read of the condition
- * @returns Published output, or the exact type target's own source while it is live
+ * @returns Published output, or the exact live type target's raw input
  */
 export const readConditionInput = (
   root: ProjectedField,
@@ -23,7 +25,6 @@ export const readConditionInput = (
   const { source } = field;
   if (source.rawContainer === 'object') return source.object;
   if (source.rawContainer !== 'array' || !source.array) return source.value;
-  // Templated items have their own source slots; the array owns only its raw extras.
   const extras: ModelValue[] = [];
   for (const { index, value } of source.array.rawExtras) extras[index] = value;
   return extras;

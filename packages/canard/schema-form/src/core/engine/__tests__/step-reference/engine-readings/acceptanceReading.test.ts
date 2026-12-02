@@ -296,6 +296,26 @@ it('reads the shared gate source only for its exact type target', () => {
   );
 });
 
+it('types a split array from raw extras before assembling its held items', () => {
+  const schema: AuthoredSchema = {
+    type: 'object',
+    properties: {
+      p: { type: ['array', 'string'], items: { type: 'number' } },
+    },
+    allOf: [
+      {
+        controls: { active: './p !== undefined && (./p).length === 0' },
+        properties: { p: { type: 'array' } },
+      },
+    ],
+  };
+  const { root, thrownErrors } = startSceneRun({ schema }, { p: [7] });
+  expect(thrownErrors).toEqual([]);
+  const field = root.find('/p');
+  expect(field?.jsonSchema).toMatchObject({ type: ['array'] });
+  expect(field?.source).toStrictEqual([7]);
+});
+
 it('keeps NaN from a formula as a source and reads it as absent', () => {
   compareReadings(
     {
