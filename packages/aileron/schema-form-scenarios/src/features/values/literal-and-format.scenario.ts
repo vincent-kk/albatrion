@@ -15,13 +15,13 @@ export const optionsSchema = {
 /** Literal-restricted values keep their kind; the validator rejects values outside the literal set. */
 export const literalAndFormatScenario: FormScenario = {
   name: 'values.literal-and-format',
-  description: 'LANDING-208 and BLUEPRINT-050 a typeless const leaves the field types open and restricts validation to the literal; CONTROLS-025 and SCHEMA-002 the schema default fills on load; enum and const violations land on the node (VALIDATE-043 (4)); a numeric enum renders the number input, which shows an out-of-set value as given; the ajv8 plugin and the harness validator do not validate format by default, so a malformed email passes.',
+  description: 'LANDING-208 and BLUEPRINT-050 a typeless string const infers the string kind and restricts validation to the literal; CONTROLS-025 and SCHEMA-002 the schema default fills on load; enum and const violations land on the node (VALIDATE-043 (4)); a numeric enum renders the number input, which shows an out-of-set value as given; the ajv8 plugin and the harness validator do not validate format by default, so a malformed email passes.',
   schema: optionsSchema,
   initialValue: { version: 'v1' },
   steps: [
     { action: 'batch', steps: [], expect: {
       shape: { '/size': 'present', '/level': 'present', '/version': 'present', '/released': 'present', '/contact': 'present' },
-      values: { '/size': 'M' }, schemaTypes: { '/version': ['object', 'array', 'string', 'number', 'integer', 'boolean', 'null'] }, outputValue: { size: 'M', version: 'v1' }, errors: { '': [], '/version': [] },
+      values: { '/size': 'M' }, schemaTypes: { '/version': 'string' }, outputValue: { size: 'M', version: 'v1' }, errors: { '': [], '/version': [] },
     } },
     { action: 'batch', steps: [{ action: 'setValue', path: '/size', value: 'L' }], expect: { values: { '/size': 'L' }, errors: { '/size': [] } } },
     { action: 'batch', steps: [{ action: 'setValue', path: '/level', value: 3 }], expect: {
