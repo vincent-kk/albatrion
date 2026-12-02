@@ -1,0 +1,26 @@
+/** One operation's work, measured at the engine's semantic boundaries. */
+export interface WorkCounts {
+  /** Calls entering Solve, including retries chosen by the operation. */
+  solves: number;
+  /** Executions of compiled controls and admitted non-expression gate tests. */
+  equationEvaluations: number;
+  /** Logical field-source reads in Solve, including caller and candidate views. */
+  sourceLookups: number;
+  /** Records indexed before publication. */
+  publicationIndexVisits: number;
+  /** Readings published to public records. */
+  publicationFieldVisits: number;
+  /** Sum of the publication index walk and field publications. */
+  publicationVisits: number;
+  /** Records scanned in commit planning, interaction processing and installation. */
+  commitRecordVisits: number;
+  /** Calls of the scenario's subscribed listeners. */
+  deliveries: number;
+}
+
+/** Measurement slot owned by the Vitest worker; fixture setup leaves it empty. */
+export const measurement: {
+  current?: WorkCounts;
+  isSolving?: boolean;
+  isReadingSource?: boolean;
+} = {};

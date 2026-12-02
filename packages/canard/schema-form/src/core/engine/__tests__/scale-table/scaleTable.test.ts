@@ -1,0 +1,104 @@
+import { writeFileSync } from 'node:fs';
+import { afterAll, expect, it } from 'vitest';
+
+import { buildGrowth } from './fixtures/buildGrowth';
+import './fixtures/counts/countCommitWork';
+import './fixtures/counts/countPublicationWork';
+import './fixtures/counts/countSolverWork';
+import type { WorkCounts } from './fixtures/counts/counts';
+import { measureScenario } from './fixtures/measureScenario';
+import { scenarios } from './fixtures/scenarios/scenarios';
+
+/** Sizes used by the normal unit project and its bounded PR profile. */
+const sizes =
+  process.env.SCHEMA_FORM_TEST_PROFILE === 'pr'
+    ? [64, 256]
+    : [64, 256, 1_024, 4_096];
+
+/** Completed pairs and size caps are recorded independently of each other. */
+type Cell =
+  | { size: number; counts: WorkCounts }
+  | {
+      size: number;
+      status: 'over the time cap' | 'not attempted after time cap';
+      largestCompletedSize: number | null;
+    };
+
+/** Final tables keyed by operation for machine-readable export. */
+const tables: Record<
+  string,
+  { cells: Cell[]; growth: ReturnType<typeof buildGrowth> }
+> = {};
+
+for (const [name, createScenario] of Object.entries(scenarios)) {
+  it(`reproduces all completed work counts for ${name}`, () => {
+    const cells: Cell[] = [];
+    const completed: { size: number; counts: WorkCounts }[] = [];
+    let hasCapped = false;
+    for (const size of sizes) {
+      const largestCompletedSize = completed.at(-1)?.size ?? null;
+      if (hasCapped) {
+        cells.push({
+          size,
+          status: 'not attempted after time cap',
+          largestCompletedSize,
+        });
+        continue;
+      }
+      const first = measureScenario(createScenario(size));
+      const second =
+        first === 'over the time cap'
+          ? first
+          : measureScenario(createScenario(size));
+      if (first === 'over the time cap' || second === 'over the time cap') {
+        cells.push({ size, status: 'over the time cap', largestCompletedSize });
+        hasCapped = true;
+        continue;
+      }
+      expect(second, `${name} at size ${size}`).toEqual(first);
+      const cell = { size, counts: first };
+      completed.push(cell);
+      cells.push(cell);
+    }
+    tables[name] = { cells, growth: buildGrowth(completed) };
+  }, 600_000);
+}
+
+afterAll(() => {
+  const output = process.env.SCHEMA_FORM_SCALE_TABLE;
+  if (output)
+    writeFileSync(
+      output,
+      `${JSON.stringify({ sizes, scenarios: tables }, null, 2)}\n`,
+    );
+});
+
+it('counts the work of one changed record and one subscriber by hand', () => {
+  let evaluations = 0;
+  let deliveries = 0;
+  const observed = measureScenario({
+    schema: { type: 'number', controls: { visible: '@.probe()' } },
+    initialValue: 0,
+    context: { probe: () => (++evaluations, true) },
+    prepare(root, _engine, listener) {
+      evaluations = 0;
+      root.subscribe(() => {
+        deliveries++;
+        listener();
+      });
+      return () => root.setValue(1);
+    },
+  });
+  expect(observed).toEqual({
+    solves: 1,
+    equationEvaluations: evaluations,
+    sourceLookups: 1,
+    publicationIndexVisits: 1,
+    publicationFieldVisits: 1,
+    publicationVisits: 2,
+    commitRecordVisits: 5,
+    deliveries,
+  });
+  expect(evaluations).toBe(1);
+  expect(deliveries).toBe(1);
+});
