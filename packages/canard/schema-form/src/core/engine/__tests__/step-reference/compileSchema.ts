@@ -8,7 +8,6 @@ import { assertKindEvidence } from './compileSchema/assertKindEvidence';
 import { bindFields } from './compileSchema/bindFields';
 import { bindVirtualMembers } from './compileSchema/bindVirtualMembers';
 import { bindWatches } from './compileSchema/bindWatches';
-import { branchTypeHint } from './compileSchema/branchTypeHint';
 import { collectSchemaDeclarations } from './compileSchema/collectSchemaDeclarations';
 import { compileFacets } from './compileSchema/compileFacets';
 import { compileTerminal } from './compileSchema/compileTerminal';
@@ -20,6 +19,7 @@ import type {
 import { conjoinConditions } from './compileSchema/conjoinConditions';
 import { fragmentControls } from './compileSchema/fragmentControls';
 import { localReferences } from './compileSchema/localReferences';
+import { readAuthoredKinds } from './compileSchema/readAuthoredKinds';
 import { readDeclarationTypes } from './compileSchema/readDeclarationTypes';
 import { readItemCandidateKind } from './compileSchema/readItemCandidateKind';
 import { readVirtualGroups } from './compileSchema/readVirtualGroups';
@@ -29,7 +29,14 @@ import {
   REPEATED_ITEM,
   type TargetOverlay,
 } from './compileSchema/targetOverlay';
-import type { Gate, Schema, Strategy, TerminalVerdict, Value } from './types';
+import type {
+  Facets,
+  Gate,
+  Schema,
+  Strategy,
+  TerminalVerdict,
+  Value,
+} from './types';
 
 /** Deferred allocation of a numeric identity after rank comparison. */
 interface NumberedDeclaration {
@@ -154,8 +161,10 @@ export function compileSchema(
     );
     const source = declarations.find((entry) => !entry.controlGroup);
     if (!source) throw new OutsideReferenceError('properties');
-    if (edges.at(-1) !== 'virtual')
-      assertKindEvidence(source, inputs, declarations, resolveReference);
+    const fixedNodeTypes =
+      edges.at(-1) === 'virtual'
+        ? undefined
+        : assertKindEvidence(source, inputs, declarations, resolveReference);
     const template: CompiledTemplate = {
       schema: inputs[0].schema,
       schemaPath: inputs[0].schemaPath,
@@ -165,15 +174,12 @@ export function compileSchema(
       properties: new Map(),
       gates: [],
       declarations,
-      staticNodeTypes: [
-        ...new Set(
-          declarations.flatMap(({ schema, controlGroup, declarationOnly }) =>
-            controlGroup || declarationOnly
-              ? []
-              : (readDeclarationTypes(schema) ?? []),
-          ),
-        ),
-      ],
+      staticNodeTypes: readAuthoredKinds(
+        inputs,
+        declarations,
+        resolveReference,
+      ),
+      fixedNodeTypes,
     };
     template.layoutChildren = declarations.flatMap(({ schema, schemaPath }) => {
       const types = readDeclarationTypes(schema);
@@ -219,8 +225,17 @@ export function compileSchema(
         shapes.every(({ conditions }) => conditions.length > 0);
     }
     const runtime = declarations.map((entry) => {
-      const hasSelectedFacets =
-        !entry.declarationOnly || (!entry.fragment && shapes.length === 1);
+      const hasPotentialFacets =
+        !entry.admissionOnly && !(entry.declarationOnly && entry.fragment);
+      const scope: Facets['scope'] = entry.admissionOnly
+        ? 'admission-only'
+        : entry.declarationOnly && !entry.fragment
+          ? entry.reference
+            ? 'sole-overlay'
+            : 'sole-shape'
+          : entry.fragment || entry.controlGroup || entry.reference
+            ? undefined
+            : 'shape';
       const types = readDeclarationTypes(entry.schema);
       const isContainer = (types ?? template.staticNodeTypes)?.some(
         (type) => type === 'object' || type === 'array',
@@ -234,16 +249,10 @@ export function compileSchema(
           );
       return {
         ...entry,
-        hasSelectedFacets,
-        strategyStatement: hasSelectedFacets ? strategyStatement : undefined,
-        schema: entry.declarationOnly
-          ? !entry.fragment && shapes.length === 1
-            ? { ...branchTypeHint(entry.schema), ...entry.schema }
-            : shapes.every(({ declarationOnly }) => declarationOnly) &&
-                !entry.fragment
-              ? branchTypeHint(entry.schema)
-              : {}
-          : entry.schema,
+        scope,
+        hasPotentialFacets,
+        strategyStatement: hasPotentialFacets ? strategyStatement : undefined,
+        schema: hasPotentialFacets ? entry.schema : {},
         conditions: entry.conditions.filter(
           (condition) => !known.includes(condition),
         ),
@@ -281,9 +290,10 @@ export function compileSchema(
               numberEntry('facets'),
               append(entry.schemaPath, 'controls'),
             );
-            template.base.schema = entry.hasSelectedFacets
+            template.base.schema = entry.hasPotentialFacets
               ? template.schema
               : entry.schema;
+            if (entry.scope) template.base.scope = entry.scope;
             if (entry.strategyStatement)
               template.base.strategyStatement = entry.strategyStatement;
             if (template.base.types)
@@ -309,8 +319,11 @@ export function compileSchema(
     if (
       admitting.length > 0 &&
       runtime.some(
-        ({ strategyStatement, conditions }) =>
+        ({ strategyStatement, conditions, scope }) =>
           strategyStatement === 'terminal' &&
+          ((scope !== 'sole-shape' && scope !== 'sole-overlay') ||
+            admitting.filter(({ admissionOnly }) => !admissionOnly).length ===
+              1) &&
           admitting.every((shape) =>
             conditions.every((condition) =>
               shape.conditions.includes(condition),
@@ -395,6 +408,7 @@ export function compileSchema(
               ...input,
               conditions: input.conditions.slice(0, discriminator),
               declarationOnly: true,
+              admissionOnly: true,
             });
           } else inputs.push(input);
         }
@@ -543,7 +557,10 @@ export function compileSchema(
    * @param numberEntry - Stable sequence of authored rule identities for this entry.
    */
   function bind(
-    entry: SchemaDeclaration & { strategyStatement?: Strategy },
+    entry: SchemaDeclaration & {
+      strategyStatement?: Strategy;
+      scope?: Facets['scope'];
+    },
     target: CompiledTemplate,
     parent: CompiledTemplate | undefined,
     depth: number,
@@ -562,6 +579,7 @@ export function compileSchema(
         );
         if (entry.strategyStatement)
           facets.strategyStatement = entry.strategyStatement;
+        if (entry.scope) facets.scope = entry.scope;
         if (facets.types) facets.typeSchemaPath = entry.schemaPath;
         if (entry.controlGroup && facets.derived) {
           const { expression } = facets.derived;

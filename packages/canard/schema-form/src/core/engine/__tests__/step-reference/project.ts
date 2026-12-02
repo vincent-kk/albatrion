@@ -12,6 +12,7 @@ import { keptSource } from './keptSource';
 import { projectOutput } from './projectOutput';
 import { readInput } from './readInput';
 import { readNodeType } from './readNodeType';
+import { readStaticAddressKinds } from './readStaticAddressKinds';
 import { selectedContainer } from './selectedContainer';
 import type { OpeningSource } from './settleInput/openingSource';
 import { readSuppliedSource } from './settleInput/solveOccurrenceLayout/readSuppliedSource';
@@ -113,16 +114,18 @@ interface TypedLayout {
   hasDeclaredType: boolean;
 }
 
-/** Unconstrained schema admits each JSON kind. */
-const allKinds: readonly Kind[] = [
-  'object',
-  'array',
-  'string',
-  'number',
-  'integer',
-  'boolean',
-  'null',
-];
+/**
+ * Decide whether the eligible declaration contributes facets at its address.
+ * @param scope - Declaration's role in a plain disjunction or discriminator.
+ * @param shapeCount - Actual selected structural declarations, excluding tag copies.
+ * @returns Whether the declaration participates in the selected schema.
+ */
+function suppliesFacets(scope: Facets['scope'], shapeCount: number): boolean {
+  if (scope === 'admission-only') return false;
+  return (
+    (scope !== 'sole-shape' && scope !== 'sole-overlay') || shapeCount === 1
+  );
+}
 
 /**
  * Materialize the readings of a working Solve configuration.
@@ -148,12 +151,29 @@ export function project(
   const typeConflicts = new Map<number, string>();
   const lives = new Map<number, boolean>();
   const admissions = new Map<number, MaterializationDemand>();
+  const gates = [...effects.gates].sort(([left], [right]) => left - right);
+  const shapeCounts = new Map<number, number>();
+  for (const { slot, template } of fields)
+    if (template.isBase && template.base.scope !== 'admission-only')
+      shapeCounts.set(slot.id, 1);
+  for (const [, contributions] of gates)
+    for (const { instance, facets } of contributions)
+      if (facets.scope === 'shape' || facets.scope === 'sole-shape')
+        shapeCounts.set(instance, (shapeCounts.get(instance) ?? 0) + 1);
   for (const field of fields) {
+    const { base: authoredBase, baseOrder, schemaPath } = field.template;
+    const hasBaseFacets = suppliesFacets(
+      authoredBase.scope,
+      shapeCounts.get(field.slot.id) ?? 0,
+    );
+    const { scope: _scope, ...base } = hasBaseFacets
+      ? authoredBase
+      : { schema: {}, scope: undefined };
     selected.set(field.slot.id, {
-      ...(field.template.isBase && { schema: field.template.schema }),
-      ...field.template.base,
+      ...(field.template.isBase &&
+        hasBaseFacets && { schema: field.template.schema }),
+      ...base,
     });
-    const { base, baseOrder, schemaPath } = field.template;
     if (base.strategyStatement === 'terminal')
       terminalStatements.add(field.slot.id);
     if (base.strategyStatement === 'branch')
@@ -173,7 +193,6 @@ export function project(
         (!field.template.active || effects.undecidedDirectStartsLive === true),
     );
   }
-  const gates = [...effects.gates].sort(([left], [right]) => left - right);
   for (const [, contributions] of gates) {
     for (const {
       instance,
@@ -182,6 +201,10 @@ export function project(
       isLive,
       admission,
     } of contributions) {
+      if (isLive !== undefined) lives.set(instance, isLive);
+      if (admission) admissions.set(instance, admission);
+      if (!suppliesFacets(facets.scope, shapeCounts.get(instance) ?? 0))
+        continue;
       const target = selected.get(instance);
       if (target) {
         const {
@@ -191,6 +214,7 @@ export function project(
           schema,
           typeSchemaPath,
           strategyStatement,
+          scope: _scope,
           ...settings
         } = facets;
         if (strategyStatement === 'terminal') terminalStatements.add(instance);
@@ -256,8 +280,6 @@ export function project(
             ...interactionRules,
           ];
       }
-      if (isLive !== undefined) lives.set(instance, isLive);
-      if (admission) admissions.set(instance, admission);
     }
   }
   for (const [instance, contributions] of schemaContributions) {
@@ -340,28 +362,18 @@ export function project(
     const facets = selected.get(id) ?? {};
     const layout = layouts.get(id);
     const hasArray = isArrayTemplate(field.template);
-    const infersArray =
-      hasArray ||
-      (field.template.isTerminal === true &&
-        (field.template.schema.items !== undefined ||
-          field.template.schema.prefixItems !== undefined));
     const hasObject =
       field.template.properties.size > 0 ||
       isRecord(field.template.schema.properties);
     const fixed = field.template.prefixItems?.length ?? 0;
     const hasTypeConflict = facets.types?.length === 0;
-    const types: readonly Kind[] =
-      (hasTypeConflict ? field.template.base.types : facets.types) ??
-      (infersArray ? ['array'] : hasObject ? ['object'] : allKinds);
+    const types =
+      hasTypeConflict || !facets.types
+        ? readStaticAddressKinds(field.template, hasTypeConflict)
+        : facets.types;
     const nodeType = field.template.virtualMembers
       ? 'virtual'
-      : readNodeType(
-          layout?.types ??
-            field.template.base.types ??
-            (field.template.staticNodeTypes?.length
-              ? field.template.staticNodeTypes
-              : types),
-        );
+      : readNodeType(layout?.types ?? types);
     const canBranch =
       nodeType === 'object' ||
       nodeType === 'array' ||

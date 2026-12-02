@@ -107,6 +107,8 @@ export interface Handler {
 
 /** The facets a base schema or an active allOf branch contributes. */
 export interface Facets {
+  /** How selection admits this declaration's authored facets at its address. */
+  scope?: 'shape' | 'sole-shape' | 'sole-overlay' | 'admission-only';
   /** Terminal intent stated by this declaration, absent when it abstains. */
   strategyStatement?: Strategy;
   /** Authored metadata contributed by this overlay. */
@@ -165,6 +167,8 @@ export interface Gate {
 export interface Template {
   /** Authored kinds used for the row when selection supplies no kind. */
   staticNodeTypes?: readonly Kind[];
+  /** Fixed conjunction kinds preferred when the selected declarations conflict. */
+  fixedNodeTypes?: readonly Kind[];
   /** Authored container keywords by layout route, retained even when unselected. */
   layoutChildren?: readonly {
     /** Container kind served by this route. */

@@ -23,7 +23,7 @@ export function inferKindEvidence(
   source: ReferenceTarget,
   resolve: ReturnType<typeof localReferences>,
   discriminated: ReadonlySet<string>,
-  unusableLiteral: { schemaPath?: string },
+  unusableLiteral: { schemaPath?: string; readAuthoredKinds?: true },
   visiting: readonly string[] = [],
 ): readonly Kind[] | undefined {
   if (visiting.includes(source.schemaPath)) return [];
@@ -62,7 +62,10 @@ export function inferKindEvidence(
           unusableLiteral,
           stack,
         );
-        if (options === undefined) unknownKind(path);
+        if (options === undefined)
+          return unusableLiteral.readAuthoredKinds
+            ? undefined
+            : unknownKind(path);
         for (const kind of options) kinds.add(kind);
       }
     }
@@ -76,7 +79,9 @@ export function inferKindEvidence(
       (required.length > 1 &&
         required.some((kind) => kind === 'object' || kind === 'array'))
     )
-      unknownKind(source.schemaPath);
+      return unusableLiteral.readAuthoredKinds
+        ? undefined
+        : unknownKind(source.schemaPath);
     return inferred;
   }
   if (visiting.length > 0) return undefined;

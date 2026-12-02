@@ -36,6 +36,8 @@ export interface SchemaDeclaration {
   reference?: boolean;
   /** Shape hint from a disjunction without an explicit selector. */
   declarationOnly?: boolean;
+  /** Discriminator tag copy used only to keep its address admitted. */
+  admissionOnly?: true;
   /** Name of the sibling whose active condition selects these member controls. */
   virtualGroupGate?: string;
   /**

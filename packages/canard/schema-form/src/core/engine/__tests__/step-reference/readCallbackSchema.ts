@@ -6,7 +6,7 @@ import {
 import { branchTypeHint } from './compileSchema/branchTypeHint';
 import { isRecord } from './isRecord';
 import type { Projection } from './project';
-import type { CallbackSchema, Field, Schema } from './types';
+import type { CallbackSchema, Field, Kind, Schema } from './types';
 
 /**
  * Read the selected metadata or the structural type hint in a solution.
@@ -25,16 +25,21 @@ export function readCallbackSchema(
     virtualMembers,
   } = field.template;
   const facets = projection.selected.get(field.slot.id);
-  if (!isBase && !virtualMembers && facets?.schema === undefined)
-    return { schemaPath, jsonSchema: branchTypeHint(authored) };
   const types = projection.bySlot.get(field.slot.id)?.types;
+  if (!isBase && !virtualMembers && facets?.schema === undefined)
+    return {
+      schemaPath,
+      jsonSchema: types?.length ? staticHint(types) : branchTypeHint(authored),
+    };
+  const usesStaticKinds =
+    !virtualMembers && !facets?.types?.length && types?.length;
   const type =
     typeof authored.type === 'string' && types?.[0] === authored.type
       ? authored.type
       : facets?.types
         ? types
         : (authored.type ?? (types?.length === 1 ? types[0] : undefined));
-  const { controls, options, ...schema } = facets?.schema ?? authored;
+  const { controls, options, nullable, ...schema } = facets?.schema ?? authored;
   const hints = isRecord(controls)
     ? Object.fromEntries(
         HINT_CONTROL_KEYS.flatMap((key) =>
@@ -53,9 +58,28 @@ export function readCallbackSchema(
     ...schema,
     ...(Object.keys(hints).length > 0 ? { controls: hints } : {}),
     ...(effectiveOptions === undefined ? {} : { options: effectiveOptions }),
-    ...(type === undefined ? {} : { type }),
-    ...(facets?.nullable === undefined ? {} : { nullable: facets.nullable }),
+    ...(usesStaticKinds
+      ? staticHint(types)
+      : {
+          ...(type === undefined ? {} : { type }),
+          ...((facets?.nullable ?? nullable) === undefined
+            ? {}
+            : { nullable: facets?.nullable ?? nullable }),
+        }),
     ...(virtualMembers && { type: 'virtual' }),
   };
   return { schemaPath, jsonSchema };
+}
+
+/**
+ * Encode solved static kinds in a callback schema with no selected type facets.
+ * @param types - Nonempty accepted static kinds in authored order.
+ * @returns A type hint with nullability only when the static kinds include null.
+ */
+function staticHint(types: readonly Kind[]): Schema {
+  const nonNull = types.filter((kind) => kind !== 'null');
+  return {
+    type: nonNull.length > 1 ? nonNull : (nonNull[0] ?? 'null'),
+    ...(nonNull.length > 0 && types.includes('null') && { nullable: true }),
+  };
 }
