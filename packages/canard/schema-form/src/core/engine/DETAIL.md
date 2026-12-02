@@ -132,7 +132,7 @@ AuthoredSchema의 options는 알려진 옵션 형에 소비자 Options 제네릭
 
 최초 로드와 각 구성원 뒤 값 구조의 own key와 배열 길이·인덱스 존재를 비교합니다. `undefined` 키와 배열 구멍은 각각 생략된 키와 명시적인 배열 원소와 구별합니다.
 
-정착 비교는 구성원 직후 양쪽이 선택한 저장 경로에서 원본을 읽고, 투영 선택이 없을 때 `omitEmpty`는 true, `omitTrailingEmpty`는 false로 읽습니다. 첫 Solve 실패 뒤에도 이탈·파생 설정과 콜백 스키마의 facet은 각자의 마지막 성공 기준에서 읽습니다. 프로브는 모든 기록에서 보유 원본을 비교하고, 양쪽에서 살아 있는 모든 주소의 원본을 비교합니다.
+정착 비교는 구성원 직후 양쪽이 선택한 경로에서 원본을 읽습니다. 정착 비교의 엔진 쪽은 저장 배치와 독립적으로 해가 선택한 전략을 제품의 원본 읽기에 넘겨, 터미널은 자기 주소에 설치된 원본 전체를 합성하고 분기는 자기 컨테이너의 원본을 읽습니다. 투영 선택이 없을 때 `omitEmpty`는 true, `omitTrailingEmpty`는 false로 읽습니다. 첫 Solve 실패 뒤에도 이탈·파생 설정과 콜백 스키마의 facet은 각자의 마지막 성공 기준에서 읽습니다. 프로브는 모든 기록에서 보유 원본을 비교하고, 양쪽에서 살아 있는 모든 주소의 원본을 비교합니다.
 
 콜백 스키마의 facet 비교는 `enum`·`required`·`allOf`의 키 존재와 순서를 비교합니다. `$ref`·`$defs`·`definitions`는 각 해석기의 리소스 해석 방식에 속하므로 `operationRecursiveReentry.test.ts`의 선택된 재귀 자손을 확인하고, `properties`·`items`·`prefixItems`·`additionalItems`는 `operationWholeArrayWrites.test.ts`의 활성 구조와 투영으로 관측합니다. `oneOf`·`anyOf`·`if`·`then`·`else`는 선택에 사용하는 선언이므로 `settle.mount-conditional-branches.test.ts`의 선택 결과를 비교합니다. `type`·`nullable`은 양쪽 해의 수용 타입을 직접 대조합니다. 엔진은 콜백 인코딩을 자기 해와 대조하며, 참조의 작성 힌트는 `operationMergedNullableTypes.test.ts`처럼 선언에 독립 `type`이 없을 때 남을 수 있어 facet 비교에서 제외합니다. `controls`·`options`·`default`는 콜백 스키마에 표현하는 방식이 달라 `operationMergedFieldSettings.test.ts`의 선택 설정과 기본값 표식으로 확인합니다. `settle.observed-settings.test.ts`는 이탈 설정·투영과 스키마의 메타데이터를 각각 확인합니다.
 
