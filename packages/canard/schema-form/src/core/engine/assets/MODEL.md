@@ -120,7 +120,7 @@ out(p)  = read(p) composed as below, or ⊥ when p is not live
 
 `node.source` publishes the source a field holds regardless of selected kinds: the whole stored payload under terminal strategy, or the field's own stored address under branch strategy, which holds a scalar, object presence and undeclared keys, or the installed array. It is absent when the field holds no source.
 
-Misfit is on exactly when the field is live, a stored source is present at its path and its selected type does not accept that source. A successful conversion counts as acceptance. Array-item handling follows the [empty-item rule in Output](#output).
+Misfit is on exactly when the field is live, a stored source is present at its path and its selected type does not accept that source. An installed value or container gives presence, and acceptance uses the source the field holds regardless of which container Solve reads. A successful conversion counts as acceptance. Array-item handling follows the [empty-item rule in Output](#output).
 
 | Selected kind | Membership of a source |
 | --- | --- |
