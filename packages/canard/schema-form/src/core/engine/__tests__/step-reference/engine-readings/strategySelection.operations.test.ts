@@ -1,10 +1,12 @@
-import { it } from 'vitest';
+import { expect, it } from 'vitest';
 
 import { createStrategyCallLog } from './fixtures/strategy/createStrategyCallLog';
 import { createStrategyJudge } from './fixtures/strategy/createStrategyJudge';
+import { replayReferenceStrategy } from './fixtures/strategy/replayReferenceStrategy';
 import { strategyPropertyOverlay } from './fixtures/strategy/strategyPropertyOverlay';
 import { branch, flag, terminal } from './fixtures/strategy/strategySchemas';
 import { strategySwitchSchema } from './fixtures/strategy/strategySwitchSchema';
+import type { StrategyHistory } from './fixtures/strategy/types';
 
 /** Strict comparison for this set of histories. */
 const expectStrategyHistory = createStrategyJudge('operations', 13);
@@ -262,7 +264,7 @@ it('keeps original alignment through a whole-value terminal array verb', () => {
 });
 
 it('observes a never-held terminal-declaring tuple item before admission', () => {
-  expectStrategyHistory({
+  const form: StrategyHistory = {
     name: 'inactive terminal-declaring tuple insert',
     schema: {
       type: 'object',
@@ -288,6 +290,13 @@ it('observes a never-held terminal-declaring tuple item before admission', () =>
       { path: '/open', value: true },
     ],
     boundaries: 4,
+  };
+  expectStrategyHistory(form);
+  const [, , { final }] = replayReferenceStrategy(form);
+  expect(final.readings.get('/list/0')).toMatchObject({
+    isLive: false,
+    keptStrategy: 'terminal',
+    keptSource: { v: 'new' },
   });
 });
 
