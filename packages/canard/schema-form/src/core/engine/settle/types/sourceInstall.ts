@@ -16,6 +16,8 @@ export interface SourceEditor extends ReadonlyMap<string, FieldSource> {
 export interface SourceInstall {
   /** Source records of the working step. */
   readonly sources: SourceEditor;
+  /** Installation before any write in this step, if applying step writes. */
+  readonly stepStartSources?: ReadonlyMap<string, FieldSource>;
   /** Addressable bindings of the step, including diagnostic readings after a failed solve. */
   readonly baseline: SolvedBaseline;
   /** Replacement can clear omitted live named children. */
@@ -26,6 +28,13 @@ export interface SourceInstall {
   readonly isDeparture?: boolean;
   /** Observe each source installation, including the recursive constituents of a whole write. */
   readonly recordSourceWrite?: (path: FieldPath) => void;
-  /** Earlier same-step writes supply provisional sources that an overlapping replacement supersedes. */
-  readonly wasSuppliedInStep?: (source: FieldSource) => boolean;
+  /**
+   * Whether an earlier same-step write supplied this source.
+   * @param source - Candidate whose address is in the write scope
+   * @param includeDescendants - Whether a supplied descendant also counts
+   */
+  readonly wasSuppliedInStep?: (
+    source: FieldSource,
+    includeDescendants?: boolean,
+  ) => boolean;
 }

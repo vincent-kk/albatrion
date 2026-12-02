@@ -2,15 +2,19 @@ import { isArray, isPlainObject } from '@winglet/common-utils/filter';
 import { hasOwnProperty } from '@winglet/common-utils/lib';
 
 import type { BlueprintNode } from '../../../blueprint';
+import type { FieldPath } from '../../types/address';
 import type { ModelValue } from '../../types/modelData';
 import type { SourceInstall } from '../../types/sourceInstall';
 import type { SourceMerge } from '../../types/sourceMerge';
 import type { FieldSource } from '../../types/sourceState';
 import { readObjectInputKeys } from '../writes/readObjectInputKeys';
+import { collectSourceSubtree } from './collectSourceSubtree';
 import { discardItemSubtrees } from './discardItemSubtrees';
+import { discardSourceSubtree } from './discardSourceSubtree';
 import { findTemplate } from './findTemplate';
 import { groupNamedStorageEntries } from './groupNamedStorageEntries';
 import { installTerminalSource } from './installTerminalSource';
+import { planOmittedObjectSource } from './planOmittedObjectSource';
 import { readInstallLayouts } from './readInstallLayouts';
 import { readSlotStrategy } from './readSlotStrategy';
 import { readSourceAt } from './readSourceAt';
@@ -84,10 +88,12 @@ export function installRawSource(
     isPlainObject<Readonly<Record<string, ModelValue>>>(previous.value)
       ? previous.value
       : undefined;
+  let inputKeys: ReturnType<typeof readObjectInputKeys> | undefined;
+  let rawExtras: { value: ModelValue; index: number }[] | undefined;
   if (isObject) {
     if (!merge?.object)
       for (const branch of branches) branch.materializeChildren?.();
-    const inputKeys = merge?.object
+    inputKeys = merge?.object
       ? undefined
       : readObjectInputKeys(value, branches);
     const extras =
@@ -134,46 +140,9 @@ export function installRawSource(
         );
       return;
     }
-    for (const [name, entries] of groupNamedStorageEntries(branches)) {
-      const path = [...source.path, name];
-      const node = findTemplate(
-        template,
-        path,
-        source.slot,
-        sources,
-        baseline,
-        entries,
-      );
-      if (!node) continue;
-      const child = readSourceAt(sources, node, path, source);
-      const childLayouts = entries.map((entry) => entry.node);
-      const wasLive =
-        child.instance !== undefined && baseline.fields.has(child.instance);
-      const isSupplied = inputKeys?.has(name);
-      if (
-        isSupplied ||
-        (clearOmissions &&
-          (wasLive ||
-            (terminalObject && hasOwnProperty(terminalObject, name)) ||
-            context.wasSuppliedInStep?.(child) ||
-            (context.resetsScope && sources.has(child.slot))))
-      )
-        installRawSource(
-          context,
-          node,
-          child,
-          isSupplied ? value[name] : undefined,
-          template,
-          childLayouts,
-        );
-    }
-    return;
-  }
-  if (isArrayValue) {
+  } else if (isArrayValue) {
     for (const branch of branches) branch.materializeChildren?.();
-    const whole: SourceInstall =
-      mode === 'merge' ? { ...context, mode: 'replace' } : context;
-    const rawExtras: { value: ModelValue; index: number }[] = [];
+    rawExtras = [];
     sources.set(
       source.slot,
       withOwnSource(
@@ -187,33 +156,80 @@ export function installRawSource(
         context.isDeparture ? undefined : value.length,
       ),
     );
-    if (mode !== 'fill' && !context.isDeparture)
-      for (const [name, entries] of groupNamedStorageEntries(branches)) {
-        const path = [...source.path, name];
-        const node = findTemplate(
+  } else {
+    sources.set(
+      source.slot,
+      withOwnSource(source, { storage: 'split', value }),
+    );
+    if (!context.isDeparture && mode !== 'fill')
+      discardItemSubtrees(context, branches, source, 0, layout !== undefined);
+  }
+  const installsNamedChildren =
+    !context.isDeparture && (isObject || mode !== 'fill');
+  const clearsUnnamedChildren = isObject ? clearOmissions : mode !== 'fill';
+  const childContext: SourceInstall =
+    isArrayValue && mode === 'merge'
+      ? { ...context, mode: 'replace' }
+      : context;
+  if (installsNamedChildren)
+    for (const [name, entries] of groupNamedStorageEntries(branches)) {
+      const path: FieldPath = [...source.path, name];
+      const node =
+        isObject || isArrayValue
+          ? findTemplate(
+              template,
+              path,
+              source.slot,
+              sources,
+              baseline,
+              entries,
+            )
+          : entries[0].node;
+      if (!node) continue;
+      const child = readSourceAt(sources, node, path, source);
+      const childLayouts = entries.map(({ node }) => node);
+      if (isObject && inputKeys?.has(name)) {
+        installRawSource(
+          childContext,
+          node,
+          child,
+          value[name],
           template,
-          path,
-          source.slot,
-          sources,
-          baseline,
-          entries,
+          childLayouts,
         );
-        if (!node) continue;
-        const child = readSourceAt(sources, node, path, source);
-        if (
-          (child.instance !== undefined &&
-            baseline.fields.has(child.instance)) ||
-          (terminalObject && hasOwnProperty(terminalObject, name))
-        )
-          installRawSource(
-            whole,
-            node,
-            child,
-            undefined,
-            template,
-            entries.map(({ node }) => node),
-          );
+        continue;
       }
+      if (!clearsUnnamedChildren) continue;
+      const omitted = planOmittedObjectSource(
+        context,
+        child,
+        terminalObject !== undefined && hasOwnProperty(terminalObject, name),
+        !isArrayValue,
+      );
+      if (omitted === 'clear')
+        installRawSource(
+          childContext,
+          node,
+          child,
+          undefined,
+          template,
+          childLayouts,
+        );
+      else if (omitted === 'restore' && context.stepStartSources) {
+        const prior = collectSourceSubtree(
+          context.stepStartSources,
+          node,
+          child.slot,
+          childLayouts,
+        );
+        discardSourceSubtree(sources, node, child.slot, childLayouts);
+        for (const record of prior) sources.set(record.slot, record);
+        context.recordSourceWrite?.(child.path);
+      }
+    }
+  if (isArrayValue && rawExtras) {
+    const whole: SourceInstall =
+      mode === 'merge' ? { ...context, mode: 'replace' } : context;
     const fixed = branches.reduce(
       (length, { prefixItems }) => Math.max(length, prefixItems?.length ?? 0),
       0,
@@ -266,30 +282,6 @@ export function installRawSource(
         childLayouts,
       );
     }
-    return;
-  }
-  sources.set(source.slot, withOwnSource(source, { storage: 'split', value }));
-  if (context.isDeparture || mode === 'fill') return;
-  discardItemSubtrees(context, branches, source, 0, layout !== undefined);
-  for (const [name, entries] of groupNamedStorageEntries(branches)) {
-    const { node } = entries[0];
-    const child = readSourceAt(sources, node, [...source.path, name], source);
-    const wasLive =
-      child.instance !== undefined && baseline.fields.has(child.instance);
-    if (
-      wasLive ||
-      (terminalObject && hasOwnProperty(terminalObject, name)) ||
-      context.wasSuppliedInStep?.(child) ||
-      (context.resetsScope && sources.has(child.slot))
-    )
-      installRawSource(
-        context,
-        node,
-        child,
-        undefined,
-        template,
-        entries.map((entry) => entry.node),
-      );
   }
 }
 

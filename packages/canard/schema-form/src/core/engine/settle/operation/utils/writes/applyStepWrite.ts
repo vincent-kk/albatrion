@@ -150,15 +150,17 @@ export function applyStepWrite(
   };
   const install: SourceInstall = {
     sources: step.sources,
+    stepStartSources: step.stepStartSources,
     baseline: step.baseline,
     mode,
     resetsScope: forceLoad,
     recordSourceWrite,
-    wasSuppliedInStep: ({ path }) =>
+    wasSuppliedInStep: ({ path }, includeDescendants) =>
       step.applied.some(({ suppliedPaths }) =>
         suppliedPaths.some(
           (earlier) =>
-            earlier.length === path.length && isWithinPath(earlier, path),
+            (includeDescendants || earlier.length === path.length) &&
+            isWithinPath(path, earlier),
         ),
       ),
   };

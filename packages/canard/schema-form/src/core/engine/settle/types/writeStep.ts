@@ -4,7 +4,11 @@ import type { ModelValue } from './modelData';
 import type { LineageCounts } from './solve';
 import type { SolvedBaseline } from './solvedState';
 import type { SourceEditor } from './sourceInstall';
-import type { LoadProtection, ReadProtectionTypes } from './sourceState';
+import type {
+  FieldSource,
+  LoadProtection,
+  ReadProtectionTypes,
+} from './sourceState';
 import type { Write } from './write';
 
 /** One effective write, as observed by the next Solve and the remaining writes in this step. */
@@ -37,6 +41,8 @@ export interface WriteStep {
   readonly blueprint: Blueprint;
   /** Raw working version, frozen until the step finishes. */
   readonly sources: SourceEditor;
+  /** Installation before any write in this step. */
+  readonly stepStartSources: ReadonlyMap<string, FieldSource>;
   /** Published readings used to judge the first write. */
   readonly baseline: SolvedBaseline;
   /** Additional filtering of a load operation. */

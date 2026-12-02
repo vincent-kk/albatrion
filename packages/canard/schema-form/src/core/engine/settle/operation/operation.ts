@@ -144,9 +144,10 @@ export function operation(
         ? input.target
         : undefined;
   const previousDiagnostic = state.diagnostic;
-  const caller: WriteStep = {
+  const caller = {
     blueprint: state.blueprint,
-    sources,
+    sources: new StoreOverlay(sources),
+    stepStartSources: sources,
     baseline: previousDiagnostic
       ? {
           ...baseline,
@@ -164,7 +165,7 @@ export function operation(
     applied: writes,
     addressedWrites,
     load,
-  };
+  } satisfies WriteStep;
   for (const write of prepared.writes)
     applyStepWrite(
       caller,
@@ -172,6 +173,7 @@ export function operation(
       new Map(),
       load !== undefined || prepared.installedValue,
     );
+  caller.sources.flush((slot, source) => sources.set(slot, source));
   const writtenPaths = new Set(prepared.writtenPaths);
   const reactionPaths = new Set<string>();
   for (const { writtenPaths: applied } of writes)
@@ -333,15 +335,16 @@ export function operation(
     const readProtectionTypes =
       current.loadTypes &&
       createProtectionTypeReader(current.loadTypes, current.loadStrategies);
-    const step: WriteStep = {
+    const step = {
       blueprint: state.blueprint,
-      sources,
+      sources: new StoreOverlay(sources),
+      stepStartSources: sources,
       baseline: current,
       applied: writes,
       addressedWrites: reactionAddresses,
       load: workingLoad,
       readProtectionTypes,
-    };
+    } satisfies WriteStep;
     const pending = selectDefault(
       current,
       baseline,
@@ -352,15 +355,14 @@ export function operation(
     );
     if (pending) {
       const { origin } = pending;
-      const staged = new StoreOverlay(sources);
-      applyStepWrite({ ...step, sources: staged }, pending, new Map());
+      applyStepWrite(step, pending, new Map());
       if (writes.length > 0) {
         budget = chargeLineage(lineage, [origin.rule]);
         if (budget) {
           budgetPhase = 'default';
           break;
         }
-        staged.flush((slot, source) => sources.set(slot, source));
+        step.sources.flush((slot, source) => sources.set(slot, source));
         const charged = readCausalLineage(
           lineage,
           inheritedLineage,
@@ -438,6 +440,7 @@ export function operation(
       warnings.push({ kind: 'handlerWriteRefused', ...refusal });
     recordEvaluations(failures, returned.evaluations);
     if (writes.length === 0) break;
+    step.sources.flush((slot, source) => sources.set(slot, source));
     for (const { path, writtenPaths: applied } of writes) {
       for (const address of applied) reactionPaths.add(address);
       recordLastAutomaticWrite(
