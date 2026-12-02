@@ -2,7 +2,6 @@ import { fieldAtPath } from '../fieldAtPath';
 import { isMisfitSource } from '../isMisfitSource';
 import { keptSource } from '../keptSource';
 import { readInput } from '../readInput';
-import { selectedContainer } from '../selectedContainer';
 import type { Field, Reading } from '../types';
 
 /**
@@ -21,7 +20,7 @@ export function readWorkingMisfit(
   const field = fieldAtPath(fields, path, reading);
   if (!field) return false;
   const { types } = reading;
-  const raw = keptSource(field.slot, false, selectedContainer(types));
+  const raw = keptSource(field.slot);
   return isMisfitSource(
     raw,
     readInput(raw, types),

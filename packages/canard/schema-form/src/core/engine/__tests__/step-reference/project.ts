@@ -426,6 +426,8 @@ export function project(
             : opening && (isTerminal || !isLive)
               ? opening.terminalSource
               : keptSource(field.slot, isTerminal && !isClosing, kind);
+    const installed =
+      isLive && kind ? keptSource(field.slot, isTerminal && !isClosing) : held;
     const base = inherited ? inherited.value : held;
     projection.base.set(id, base);
     const derived = isLive ? projection.computed.get(id) : undefined;
@@ -476,7 +478,7 @@ export function project(
       omitTrailingEmpty: facets.omitTrailingEmpty,
       value: undefined,
       output: undefined,
-      keptSource: held,
+      keptSource: installed,
       handlers: isLive
         ? facets.handlers?.map(({ order }) => order).sort((a, b) => a - b)
         : undefined,
@@ -594,13 +596,17 @@ export function project(
     }
     if (opening && !isLive)
       projection.terminalSources.set(id, opening.terminalSource);
-    const misfitSource = stagesTerminal ? reading.keptSource : input;
+    const misfitSource = stagesTerminal
+      ? reading.keptSource
+      : inherited || derived
+        ? input
+        : installed;
     if (
       isLive &&
       !field.template.virtualMembers &&
       isMisfitSource(
         misfitSource,
-        stagesTerminal ? value : accepted,
+        misfitSource === input ? accepted : readInput(misfitSource, types),
         types,
         field.itemIndex !== undefined,
       )

@@ -1,6 +1,5 @@
 import { keptSource } from '../keptSource';
 import { listFields } from '../listFields';
-import { selectedContainer } from '../selectedContainer';
 import type { Reading, State, Value } from '../types';
 
 /**
@@ -30,7 +29,6 @@ export function refreshSources(
             slot,
             (reading.isLive ? reading.strategy : reading.keptStrategy) ===
               'terminal',
-            reading.isLive ? selectedContainer(reading.types) : undefined,
           );
     else if (prune) readings.delete(path);
     else reading.keptSource = undefined;
