@@ -1,45 +1,58 @@
 import { isPlainObject } from '@winglet/common-utils/filter';
 
 import type { ModelValue } from '../../../types/modelData';
+import type { SourceMerge } from '../../../types/sourceMerge';
 import type { WriteStep } from '../../../types/writeStep';
 import { findTemplate } from '../../../utils/sources/findTemplate';
+import { groupNamedStorageEntries } from '../../../utils/sources/groupNamedStorageEntries';
+import { readInstallLayouts } from '../../../utils/sources/readInstallLayouts';
 import { readSourceAt } from '../../../utils/sources/readSourceAt';
-import { readStorageEntries } from '../../../utils/sources/readStorageEntries';
 import { readWriteStrategy } from '../../../utils/sources/readWriteStrategy';
 import { mergeObjectValue } from '../../../utils/writes/mergeObjectValue';
+import { setMergedKey } from '../../../utils/writes/setMergedKey';
+import { mergeDataValue } from './mergeStepValue/mergeDataValue';
 import { readWorkingValue } from './readWorkingValue';
 import type { ResolvedWritePath } from './resolveWritePath';
 
 /**
- * Evaluate a merge and capture the complete terminal payloads for installation.
+ * Evaluate a merge's working value and the exact source effects in one pass over its patch.
  * @param step - Fixed solution with earlier writes of this step overlaid
- * @param target - Current key's binding
- * @param previous - Working value carried down from the parent for branch and data keys
+ * @param target - The patch's current bound field and its candidate layouts
+ * @param previous - Working value carried down for branch and data keys
  * @param patch - Value or named keys to overlay
- * @param mergedTerminals - Payloads already evaluated by aligned terminal slot
- * @returns The proposed value used by equality and later same-step writes
+ * @returns Comparison value and a plan that can be installed without evaluating the patch again
  */
 export function mergeStepValue(
   step: WriteStep,
   target: ResolvedWritePath[number],
   previous: ModelValue,
   patch: ModelValue,
-  mergedTerminals: Map<string, Readonly<Record<string, ModelValue>>>,
-): ModelValue {
-  if (!isPlainObject<Readonly<Record<string, ModelValue>>>(patch)) return patch;
+): SourceMerge {
   const { source, template, layouts } = target;
   const { baseline, sources } = step;
-  if (readWriteStrategy(source, baseline, layouts) === 'terminal') {
+  const strategy = readWriteStrategy(source, baseline, layouts);
+  if (!isPlainObject<Readonly<Record<string, ModelValue>>>(patch))
+    return { value: patch, strategy };
+  if (strategy === 'terminal') {
     const base = readWorkingValue(step, source.path, target);
-    const merged = mergeObjectValue(base, patch);
-    mergedTerminals.set(source.slot, merged);
-    return merged;
+    return { value: mergeObjectValue(base, patch), strategy };
   }
-  return mergeObjectValue(previous, patch, (base, value, key) => {
-    if (!isPlainObject<Readonly<Record<string, ModelValue>>>(value))
-      return value;
-    const entries = readStorageEntries(layouts, key);
+
+  const branches = readInstallLayouts(layouts, template, strategy);
+  for (const branch of branches) branch.materializeChildren?.();
+  const declared = groupNamedStorageEntries(branches);
+  const named = new Map<
+    string,
+    NonNullable<SourceMerge['object']>['children'][number]
+  >();
+  const retained = branches.length ? source.object : source.value;
+  const raw = isPlainObject<Readonly<Record<string, ModelValue>>>(retained)
+    ? retained
+    : {};
+  const stored = { ...raw };
+  const value = mergeObjectValue(previous, patch, (base, update, key) => {
     const path = [...source.path, key];
+    const entries = declared.get(key) ?? [];
     const child = findTemplate(
       template,
       path,
@@ -48,18 +61,29 @@ export function mergeStepValue(
       baseline,
       entries,
     );
-    if (!child || child.kind === 'virtual')
-      return mergeObjectValue(base, value);
-    return mergeStepValue(
-      step,
-      {
+    if (child?.kind === 'virtual') return mergeObjectValue(base, update);
+    if (child) {
+      const bound = {
         template: child,
         source: readSourceAt(sources, child, path, source),
         layouts: entries.map(({ node }) => node),
-      },
-      base,
-      value,
-      mergedTerminals,
-    );
+      };
+      const merge = mergeStepValue(step, bound, base, update);
+      named.set(key, { ...bound, merge });
+      return merge.value;
+    }
+
+    const merged = mergeDataValue(base, raw[key], update);
+    if (
+      branches.length === 0 ||
+      Object.prototype.propertyIsEnumerable.call(patch, key)
+    )
+      setMergedKey(stored, key, merged.stored);
+    return merged.value;
   });
+  const children = [...declared.keys()].flatMap((key) => {
+    const effect = named.get(key);
+    return effect ? [effect] : [];
+  });
+  return { value, strategy, object: { branches, stored, children } };
 }

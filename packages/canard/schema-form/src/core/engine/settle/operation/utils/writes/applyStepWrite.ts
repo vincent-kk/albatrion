@@ -80,8 +80,6 @@ export function applyStepWrite(
     );
   }
   const previous = readWorking(path);
-  const terminal =
-    readWriteStrategy(source, step.baseline, target.layouts) === 'terminal';
   const coversLoad = step.load?.scopes.some((scope) =>
     isWithinPath(path, scope),
   );
@@ -126,13 +124,11 @@ export function applyStepWrite(
     if (fill.isBlocked) return true;
     proposed = fill.value;
   }
-  const mergedTerminals =
+  const merge =
     write.mode === 'merge'
-      ? new Map<string, Readonly<Record<string, ModelValue>>>()
+      ? mergeStepValue(step, target, previous, proposed)
       : undefined;
-  const working = mergedTerminals
-    ? mergeStepValue(step, target, previous, proposed, mergedTerminals)
-    : proposed;
+  const working = merge ? merge.value : proposed;
   if (step.addressedWrites)
     recordAddressedWrite(step.addressedWrites, path, proposed, write.mode);
   if (
@@ -142,6 +138,10 @@ export function applyStepWrite(
   )
     return true;
   const writtenPaths: string[] = [];
+  const strategy = merge
+    ? merge.strategy
+    : readWriteStrategy(source, step.baseline, target.layouts);
+  const terminal = strategy === 'terminal';
   const mode = terminal ? 'replace' : write.mode;
   const suppliedValue = terminal ? working : proposed;
   /** Register the canonical pointer only when the installer writes its source. */
@@ -153,7 +153,6 @@ export function applyStepWrite(
     {
       sources: step.sources,
       baseline: step.baseline,
-      mergedTerminals,
       mode,
       resetsScope: forceLoad,
       recordSourceWrite,
@@ -170,6 +169,7 @@ export function applyStepWrite(
     suppliedValue,
     chain.at(-2)?.template,
     target.layouts,
+    merge,
   );
   step.applied.push({
     write,

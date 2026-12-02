@@ -1,5 +1,4 @@
 import type { FieldPath } from './address';
-import type { ModelValue } from './modelData';
 import type { SolvedBaseline } from './solvedState';
 import type { FieldSource } from './sourceState';
 
@@ -19,11 +18,6 @@ export interface SourceInstall {
   readonly sources: SourceEditor;
   /** Addressable bindings of the step, including diagnostic readings after a failed solve. */
   readonly baseline: SolvedBaseline;
-  /** Terminal values already merged against their working or kept base. */
-  readonly mergedTerminals?: ReadonlyMap<
-    string,
-    Readonly<Record<string, ModelValue>>
-  >;
   /** Replacement can clear omitted live named children. */
   readonly mode: 'replace' | 'merge' | 'fill';
   /** True when a load explicitly starts a new source scope. */

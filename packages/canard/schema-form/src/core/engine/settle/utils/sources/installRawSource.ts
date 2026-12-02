@@ -4,14 +4,15 @@ import { hasOwnProperty } from '@winglet/common-utils/lib';
 import type { BlueprintNode } from '../../../blueprint';
 import type { ModelValue } from '../../types/modelData';
 import type { SourceInstall } from '../../types/sourceInstall';
+import type { SourceMerge } from '../../types/sourceMerge';
 import type { FieldSource } from '../../types/sourceState';
-import { mergeObjectValue } from '../writes/mergeObjectValue';
 import { readObjectInputKeys } from '../writes/readObjectInputKeys';
 import { collectSourceSubtree } from './collectSourceSubtree';
 import { discardItemSubtrees } from './discardItemSubtrees';
 import { findTemplate } from './findTemplate';
 import { groupNamedStorageEntries } from './groupNamedStorageEntries';
 import { readContainerKind } from './readContainerKind';
+import { readInstallLayouts } from './readInstallLayouts';
 import { readSourceAt } from './readSourceAt';
 import { readSplitContainerLayout } from './readSplitContainerLayout';
 import { readStorageEntries } from './readStorageEntries';
@@ -20,36 +21,34 @@ import { splitSource } from './splitSource';
 
 /**
  * Install one already authorized raw payload at a known binding.
- * @param installation - Working store and write extent; a merge keeps the unnamed keys of objects
+ * @param context - Working store and write extent; a merge keeps the unnamed keys of objects
  * only, so an array or a non-object value it names replaces that place whole
  * @param selected - Template admitting the binding before this write
  * @param target - Slot receiving the payload
  * @param input - Raw value to install, possibly an explicit clear
  * @param host - Enclosing layout that describes the alternatives of a named target
  * @param layouts - Every authored shape that may own child slots at the target
+ * @param merge - Evaluated merge and the source changes it is allowed to install
  */
 export function installRawSource(
-  installation: SourceInstall,
+  context: SourceInstall,
   selected: BlueprintNode,
   target: FieldSource,
   input: ModelValue,
   host?: BlueprintNode,
   layouts: readonly BlueprintNode[] = [selected],
+  merge?: SourceMerge,
 ): void {
   if (selected.kind === 'virtual') return;
-  const merged =
-    installation.mode === 'merge'
-      ? installation.mergedTerminals?.get(target.slot)
-      : undefined;
-  const value = merged ?? input;
-  const context: SourceInstall =
-    merged === undefined ? installation : { ...installation, mode: 'replace' };
+  const value = merge ? merge.value : input;
   const { sources, baseline, mode } = context;
   const previous =
     target.instance === undefined
       ? undefined
       : baseline.fields.get(target.instance);
-  const strategy = readWriteStrategy(target, baseline, layouts);
+  const strategy = merge
+    ? merge.strategy
+    : readWriteStrategy(target, baseline, layouts);
   const layout = readSplitContainerLayout(selected, target.path, host, layouts);
   const isObject = isPlainObject<Readonly<Record<string, ModelValue>>>(value);
   const isArrayValue = isModelArray(value);
@@ -58,15 +57,8 @@ export function installRawSource(
     : isArrayValue
       ? (layout?.array ?? selected)
       : selected;
-  const branches = layouts.filter(
-    (layout) =>
-      layout.strategy === 'branch' ||
-      layout.materializeChildren !== undefined ||
-      layout.childEntries.length > 0 ||
-      layout.item !== undefined ||
-      layout.prefixItems !== undefined ||
-      (strategy === 'branch' && layout.id === selected.id),
-  );
+  const branches =
+    merge?.object?.branches ?? readInstallLayouts(layouts, selected, strategy);
   if (strategy === 'terminal') {
     if (target.storage === 'split')
       for (const descendant of collectSourceSubtree(
@@ -106,10 +98,7 @@ export function installRawSource(
     sources.set(source.slot, {
       ...binding,
       storage: 'whole',
-      value:
-        mode === 'merge' && isObject
-          ? mergeObjectValue(source.value, value)
-          : value,
+      value: merge?.object?.stored ?? value,
     });
     return;
   }
@@ -125,23 +114,23 @@ export function installRawSource(
     const clearsArray =
       mode !== 'fill' &&
       ((clearOmissions && !context.isDeparture) || isArray(previous?.value));
-    for (const branch of branches) branch.materializeChildren?.();
-    const inputKeys = readObjectInputKeys(value, branches);
-    const extras = Object.fromEntries(
-      [...inputKeys].flatMap(([key, candidates]) => {
-        if (candidates !== undefined) return [];
-        const entry = value[key];
-        return entry !== undefined || mode === 'merge'
-          ? [[key, entry] as const]
-          : [];
-      }),
-    );
+    if (!merge?.object)
+      for (const branch of branches) branch.materializeChildren?.();
+    const inputKeys = merge?.object
+      ? undefined
+      : readObjectInputKeys(value, branches);
+    const extras =
+      inputKeys &&
+      Object.fromEntries(
+        [...inputKeys].flatMap(([key, candidates]) => {
+          if (candidates !== undefined) return [];
+          const entry = value[key];
+          return entry !== undefined ? [[key, entry] as const] : [];
+        }),
+      );
     const object =
-      mode === 'merge'
-        ? mergeObjectValue(split.object, extras)
-        : clearOmissions
-          ? extras
-          : { ...split.object, ...extras };
+      merge?.object?.stored ??
+      (clearOmissions ? extras : { ...split.object, ...extras });
     sources.set(source.slot, {
       ...split,
       rawContainer: 'object',
@@ -152,6 +141,19 @@ export function installRawSource(
     if (context.isDeparture) return;
     if (!layout || clearsArray)
       discardItemSubtrees(context, branches, split, 0);
+    if (merge?.object) {
+      for (const child of merge.object.children)
+        installRawSource(
+          context,
+          child.template,
+          child.source,
+          child.merge.value,
+          template,
+          child.layouts,
+          child.merge,
+        );
+      return;
+    }
     for (const [name, entries] of groupNamedStorageEntries(branches)) {
       const path = [...source.path, name];
       const node = findTemplate(
@@ -167,27 +169,20 @@ export function installRawSource(
       const childLayouts = entries.map((entry) => entry.node);
       const wasLive =
         child.instance !== undefined && baseline.fields.has(child.instance);
-      if (inputKeys.has(name))
-        installRawSource(
-          context,
-          node,
-          child,
-          value[name],
-          template,
-          childLayouts,
-        );
-      else if (
-        clearOmissions &&
-        (wasLive ||
-          (terminalObject && hasOwnProperty(terminalObject, name)) ||
-          context.wasSuppliedInStep?.(child) ||
-          (context.resetsScope && sources.has(child.slot)))
+      const isSupplied = inputKeys?.has(name);
+      if (
+        isSupplied ||
+        (clearOmissions &&
+          (wasLive ||
+            (terminalObject && hasOwnProperty(terminalObject, name)) ||
+            context.wasSuppliedInStep?.(child) ||
+            (context.resetsScope && sources.has(child.slot))))
       )
         installRawSource(
           context,
           node,
           child,
-          undefined,
+          isSupplied ? value[name] : undefined,
           template,
           childLayouts,
         );
