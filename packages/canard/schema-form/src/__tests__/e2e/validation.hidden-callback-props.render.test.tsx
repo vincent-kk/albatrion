@@ -3,7 +3,12 @@ import { createRef } from 'react';
 import { act, cleanup, render } from '@testing-library/react';
 import { afterEach, expect, inject, it, vi } from 'vitest';
 
-import { Form, type FormHandle, ValidationMode } from '@/schema-form';
+import {
+  Form,
+  FormErrorCode,
+  type FormHandle,
+  ValidationMode,
+} from '@/schema-form';
 
 import { hideCommittedForm } from '../helpers/hideCommittedForm';
 import { settleValidation } from '../helpers/settleValidation';
@@ -27,7 +32,12 @@ it('IR-7 T8 L2 hidden props update onError immediately and other callbacks only 
     onDiagnosticsChange: vi.fn(),
     onError: vi.fn(),
   };
-  const schema = { type: 'number' } as const;
+  const schema = {
+    type: 'number',
+    controls: {
+      injectTo: (value: unknown) => (value === 9 ? { '/missing': 1 } : {}),
+    },
+  } as const;
   const validator = {
     compileGuard: () => () => true,
     compile: () => (value: unknown) => [
@@ -62,17 +72,28 @@ it('IR-7 T8 L2 hidden props update onError immediately and other callbacks only 
     await handle.validate();
   });
   act(() => handle.reset());
-  for (const key of [
-    'onChange',
-    'onStateChange',
-    'onValidate',
-    'onDiagnosticsChange',
-  ] as const) {
+  for (const key of ['onChange', 'onStateChange', 'onValidate'] as const) {
     expect(old[key]).toHaveBeenCalled();
     expect(next[key]).not.toHaveBeenCalled();
   }
   expect(old.onError).not.toHaveBeenCalled();
   expect(next.onError).toHaveBeenCalledTimes(1);
+  expect(old.onDiagnosticsChange).not.toHaveBeenCalled();
+  expect(next.onDiagnosticsChange).not.toHaveBeenCalled();
+
+  act(() => {
+    expect(() => handle.setValue(9)).toThrow(
+      expect.objectContaining({ code: FormErrorCode.InjectTargetMissing }),
+    );
+  });
+  expect(handle.node?.diagnostics.status).toBe('degraded');
+  expect(old.onDiagnosticsChange).toHaveBeenCalledExactlyOnceWith(
+    handle.node?.diagnostics,
+  );
+  expect(next.onDiagnosticsChange).not.toHaveBeenCalled();
+  expect(old.onError).not.toHaveBeenCalled();
+  expect(next.onError).toHaveBeenCalledTimes(2);
+
   view.rerender(hideCommittedForm(form(next), false));
   act(() => {
     handle.setValue(7);
@@ -83,11 +104,10 @@ it('IR-7 T8 L2 hidden props update onError immediately and other callbacks only 
   });
   act(() => handle.reset());
   await settleValidation(() => handle.node);
-  for (const key of [
-    'onChange',
-    'onStateChange',
-    'onValidate',
-    'onDiagnosticsChange',
-  ] as const)
+  for (const key of ['onChange', 'onStateChange', 'onValidate'] as const)
     expect(next[key]).toHaveBeenCalled();
+  expect(old.onDiagnosticsChange).toHaveBeenCalledTimes(1);
+  expect(next.onDiagnosticsChange).toHaveBeenCalledExactlyOnceWith({
+    status: 'stable',
+  });
 });

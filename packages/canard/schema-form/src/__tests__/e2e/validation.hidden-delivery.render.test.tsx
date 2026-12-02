@@ -5,6 +5,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 
 import {
   Form,
+  FormErrorCode,
   type FormHandle,
   FormWarningCode,
   ValidationMode,
@@ -44,7 +45,7 @@ it('IR-7 T1 visible and hidden sequences deliver identical ordered callback argu
         if (
           typeof value === 'object' &&
           value &&
-          Reflect.get(value, 'value') === 'bad'
+          Reflect.get(value, 'value') === -1
         )
           return [{ dataPath: '/value', message: 'invalid number' }];
         return [];
@@ -59,6 +60,13 @@ it('IR-7 T1 visible and hidden sequences deliver identical ordered callback argu
           properties: {
             value: { type: 'number' },
             marker: { type: 'string' },
+            diagnostic: {
+              type: 'number',
+              controls: {
+                derived:
+                  '../marker === "engine" ? (() => { throw new Error("diagnostic"); })() : 0',
+              },
+            },
           },
         }}
         defaultValue={{ value: 0 }}
@@ -79,12 +87,17 @@ it('IR-7 T1 visible and hidden sequences deliver identical ordered callback argu
     if (hidden) view.rerender(hideCommittedForm(form, true));
     for (const value of [
       { value: 1 },
-      { value: 'bad' },
+      { value: -1 },
       { value: 2, marker: 'throw' },
     ]) {
       act(() => handle.setValue(value));
       await settleValidation(() => handle.node);
     }
+    act(() => {
+      expect(() => handle.setValue({ value: 2, marker: 'engine' })).toThrow(
+        expect.objectContaining({ code: FormErrorCode.ExpressionThrew }),
+      );
+    });
     act(() => handle.findNode('/value')?.setState({ touched: true }));
     await settleValidation(() => handle.node);
     act(() => handle.reset());
@@ -112,6 +125,11 @@ it('IR-7 T1 visible and hidden sequences deliver identical ordered callback argu
       'error',
     ]),
   );
+  expect(
+    visible
+      .filter((entry) => Array.isArray(entry) && entry[0] === 'diagnostics')
+      .map((entry) => (entry as [string, { status: string }])[1].status),
+  ).toEqual(['degraded', 'stable']);
   expect(await run(true)).toEqual(visible);
 });
 
@@ -123,7 +141,13 @@ it.each(['reset', 'rebuild', 'cycles', 'strict'] as const)(
     const form = (
       <Form
         ref={ref}
-        jsonSchema={{ type: 'number' }}
+        jsonSchema={{
+          type: 'number',
+          controls: {
+            injectTo: (value: unknown) =>
+              value === 9 ? { '/missing': 1 } : {},
+          },
+        }}
         defaultValue={0}
         validationMode={ValidationMode.None}
         onError={() => undefined}
@@ -148,7 +172,23 @@ it.each(['reset', 'rebuild', 'cycles', 'strict'] as const)(
     view.rerender(wrap(false));
     onDiagnosticsChange.mockClear();
     act(() => handle.reset());
-    expect(onDiagnosticsChange).toHaveBeenCalledTimes(1);
+    expect(onDiagnosticsChange).not.toHaveBeenCalled();
+
+    act(() => {
+      expect(() => handle.setValue(9)).toThrow(
+        expect.objectContaining({ code: FormErrorCode.InjectTargetMissing }),
+      );
+    });
+    expect(handle.node?.diagnostics.status).toBe('degraded');
+    expect(onDiagnosticsChange).toHaveBeenCalledExactlyOnceWith(
+      handle.node?.diagnostics,
+    );
+
+    onDiagnosticsChange.mockClear();
+    act(() => handle.reset());
+    expect(onDiagnosticsChange).toHaveBeenCalledExactlyOnceWith({
+      status: 'stable',
+    });
   },
 );
 
