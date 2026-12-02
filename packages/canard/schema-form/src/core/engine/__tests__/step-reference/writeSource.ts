@@ -249,13 +249,15 @@ function replace(
     const nodeType =
       reading?.nodeType ??
       readNodeType(template.base.types ?? template.staticNodeTypes ?? []);
-    slot.raw = context.isMerge
-      ? mergeValue(slot.raw, value)
-      : nodeType === 'object' && isRecord(value)
-        ? Object.fromEntries(
-            Object.entries(value).filter(([, item]) => item !== undefined),
-          )
-        : value;
+    const stored =
+      nodeType === 'array' && Array.isArray(value)
+        ? Array.from({ length: value.length }, (_, index) => value[index])
+        : nodeType === 'object' && isRecord(value) && !context.isMerge
+          ? Object.fromEntries(
+              Object.entries(value).filter(([, item]) => item !== undefined),
+            )
+          : value;
+    slot.raw = context.isMerge ? mergeValue(slot.raw, stored) : stored;
     return;
   }
   const keys = isRecord(value) ? value : {};
