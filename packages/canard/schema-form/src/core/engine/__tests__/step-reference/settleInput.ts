@@ -345,12 +345,9 @@ export function settleInput(
         value !== undefined &&
         applyInputWrites(work, writeContext, [{ path, value }], 'caller');
     } else if (operation.kind === 'clear') {
-      isEffective = applyInputWrites(
-        work,
-        writeContext,
-        [{ path, value: [] }],
-        'caller',
-      );
+      isEffective =
+        extent > 0 &&
+        applyInputWrites(work, writeContext, [{ path, value: [] }], 'caller');
     } else if (operation.kind === 'updateItem') {
       const { index, value } = operation;
       isEffective =
