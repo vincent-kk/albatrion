@@ -79,6 +79,9 @@ export const populateNodeChildren = (
           hostPath: base.hostPath,
           fragment: base.fragment,
           role: base.role,
+          ...(declaration.scope === 'fragment' && {
+            isDeclaredInFragment: true,
+          }),
           schema: child,
           schemaPath: rebasePointer(path, node.path, propertiesPath),
           order: [...declaration.order, 0, index],
@@ -148,6 +151,9 @@ export const populateNodeChildren = (
         const path = existing?.path ?? appendSegment(node.path, name);
         const input: SchemaInput = {
           ...base,
+          ...(declaration.scope === 'fragment' && {
+            isDeclaredInFragment: true,
+          }),
           schema: child,
           schemaPath: rebasePointer(
             path,

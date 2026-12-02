@@ -4,7 +4,7 @@ import { describeGate } from '../gates/describeGate';
 import { resolveReference } from './resolveReference';
 
 /**
- * Identify a template by all its authored inputs and their relative gates.
+ * Identify a template by its authored inputs, relative gates and admission scopes.
  * @param context - Root reference resolver.
  * @param inputs - Ordered schema contributions, including all gate occurrences.
  * @returns The sharing key and the shape signature used only to defer recursive edges.
@@ -25,10 +25,12 @@ export function getTemplateKey(
   });
   return {
     key: JSON.stringify(
-      inputs.map(({ gates }, index) => [
-        locations[index],
-        gates.map(describeGate),
-      ]),
+      inputs.map(({ gates, isDeclaredInFragment }, index) => {
+        const described = gates.map(describeGate);
+        return isDeclaredInFragment
+          ? [locations[index], described, true]
+          : [locations[index], described];
+      }),
     ),
     shape: JSON.stringify(
       [...new Set(locations.map((input) => JSON.stringify(input)))].sort(),

@@ -40,6 +40,8 @@ export interface SchemaInput {
   hostPath: string;
   fragment?: MutableFragment;
   isFragment?: boolean;
+  /** The owning declaration that supplies this property is a fragment. */
+  isDeclaredInFragment?: true;
   /** A discriminator tag lift that admits its address without giving facets. */
   isAdmissionOnly?: true;
 }

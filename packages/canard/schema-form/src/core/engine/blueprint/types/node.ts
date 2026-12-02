@@ -87,6 +87,8 @@ export interface PropertyDeclaration {
   readonly role: 'declaration' | 'overlay';
   /** Fragment controls govern declared direct children, never the host input. */
   readonly scope: 'node' | 'fragment';
+  /** Its property was declared directly by a fragment of the owning field. */
+  readonly isDeclaredInFragment?: true;
   /** Primitive/union disjunctive constraints remain validator-only schema data. */
   readonly isValidationOnly: boolean;
   /** A discriminator tag lift that admits its address without giving facets. */

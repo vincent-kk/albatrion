@@ -32,7 +32,7 @@ function recursiveSchema(active: string, hasBase = true) {
   };
 }
 
-/** Operation settings common to the three independent settlements. */
+/** Operation settings for the independent settlements. */
 const options = { disableAutomaticWrites: false, unsetOnInactive: false };
 
 it('a facet-only overlay on a recursive base field demands no materialization', () => {
@@ -80,6 +80,73 @@ it('charges a gated fragment that itself declares the recursive place', () => {
   const state = createSettlementState(blueprint(schema), options);
   const result = settle(state, operationInput(load));
   expect(result).toMatchObject({
+    checkpoint: 'callerOnly',
+    reports: [
+      {
+        kind: 'budget',
+        phase: 'materialize',
+        participants: [{ schemaPath: reference.error?.members[0].schemaPath }],
+      },
+    ],
+  });
+});
+
+it('does not charge an active property setting in a fragment when the base admits the recursive place', () => {
+  const schema = {
+    $ref: '#/$defs/node',
+    $defs: {
+      node: {
+        type: 'object',
+        properties: {
+          kind: { type: 'string' },
+          next: { $ref: '#/$defs/node' },
+        },
+        allOf: [
+          {
+            properties: {
+              next: { controls: { active: '@.on' }, maxProperties: 1 },
+            },
+          },
+        ],
+      },
+    },
+  };
+  const load: Settlement = { kind: 'load', value: {}, context: { on: true } };
+  const reference = step(schema, undefined, load);
+  expect(reference.error).toBeUndefined();
+  expect(reference.readings.get('')?.output).toEqual({});
+
+  const state = createSettlementState(blueprint(schema), options);
+  expect(settle(state, operationInput(load))).toMatchObject({
+    checkpoint: 'final',
+    reports: [],
+    published: { output: reference.readings.get('')?.output },
+  });
+});
+
+it('charges the active base property beside an ungated recursive settings fragment', () => {
+  const schema = {
+    $ref: '#/$defs/node',
+    $defs: {
+      node: {
+        type: 'object',
+        properties: {
+          kind: { type: 'string' },
+          next: { $ref: '#/$defs/node', controls: { active: '@.on' } },
+        },
+        allOf: [{ properties: { next: { maxProperties: 1 } } }],
+      },
+    },
+  };
+  const load: Settlement = { kind: 'load', value: {}, context: { on: true } };
+  const reference = step(schema, undefined, load);
+  expect(reference.error?.kind).toBe('materialize');
+  expect(reference.error?.members[0].schemaPath).toBe(
+    '#/$defs/node/properties/next/controls/active',
+  );
+
+  const state = createSettlementState(blueprint(schema), options);
+  expect(settle(state, operationInput(load))).toMatchObject({
     checkpoint: 'callerOnly',
     reports: [
       {

@@ -171,6 +171,8 @@ export const collectDeclarations = (
     Object.defineProperty(declaration, 'ownTypes', {
       value: Object.freeze(ownTypes),
     });
+  if (input.isDeclaredInFragment)
+    Object.defineProperty(declaration, 'isDeclaredInFragment', { value: true });
   if (schema.controls?.fields !== undefined) context.hasChildTargets = true;
   if (process.env.NODE_ENV !== 'production') {
     Object.freeze(fragment.order);

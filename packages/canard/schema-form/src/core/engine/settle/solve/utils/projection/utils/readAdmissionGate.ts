@@ -22,14 +22,21 @@ export function readAdmissionGate(
     const declaration = selected[index];
     if (declaration.role !== 'declaration') continue;
     let enclosing: string | undefined;
-    for (let index = declaration.gates.length - 1; index >= 0; index--) {
-      const { kind, hostEdges, schemaPath } = declaration.gates[index];
-      if (
-        kind === 'active' &&
-        (hostEdges.length === 0 ||
-          (hostEdges.length === 1 && FIELD_GATE_SUFFIX.test(schemaPath)))
-      )
-        return schemaPath;
+    for (
+      let gateIndex = declaration.gates.length - 1;
+      gateIndex >= 0;
+      gateIndex--
+    ) {
+      const { kind, hostEdges, schemaPath } = declaration.gates[gateIndex];
+      if (kind === 'active') {
+        if (hostEdges.length === 0) {
+          if (!declaration.isDeclaredInFragment) return schemaPath;
+          enclosing ??= schemaPath;
+          continue;
+        }
+        if (hostEdges.length === 1 && FIELD_GATE_SUFFIX.test(schemaPath))
+          return schemaPath;
+      }
       const owner = schemaPath.replace(GATE_LOCATION_SUFFIX, '');
       if (
         declaration.schemaPath === owner ||

@@ -65,6 +65,9 @@ export function prepareFieldProjection(
       ...(declaration.strategyVote !== undefined && {
         strategyVote: declaration.strategyVote,
       }),
+      ...(declaration.isDeclaredInFragment && {
+        isDeclaredInFragment: declaration.isDeclaredInFragment,
+      }),
       ...(typeAnchor !== undefined && { typeAnchor }),
       gateFrame,
     })),
