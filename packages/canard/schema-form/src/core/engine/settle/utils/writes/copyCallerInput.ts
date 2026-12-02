@@ -29,6 +29,15 @@ interface CopyFrame {
 }
 
 /**
+ * Identify data that has no model children and is kept by identity.
+ * @param value - Value presented at the input boundary
+ * @returns Whether the value is outside the two traversed container kinds
+ */
+function isModelLeaf(value: unknown): value is ModelLeaf {
+  return !isArray(value) && !isPlainValueObject(value);
+}
+
+/**
  * Read an incoming value once into plain data, so a getter is never read twice in one call. The copy walks the input
  * depth first with an explicit stack, so input of any depth is copied before a depth bound inspects it.
  * @param value - Raw value at an engine input boundary
@@ -53,11 +62,11 @@ export function copyCallerInput(
     templates: readonly BlueprintNode[] | undefined,
     source: FieldSource | undefined,
   ): ModelValue => {
+    if (isModelLeaf(input)) return input;
+    // TypeScript still treats the complement of ModelLeaf as unknown.
+    if (input === null || typeof input !== 'object')
+      throw new TypeError('Expected an input container');
     const list = isArray(input);
-    if (!list && !isPlainValueObject(input)) {
-      // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- The two container checks leave scalars, callables and opaque objects.
-      return input as ModelLeaf;
-    }
     if (active.has(input)) return CYCLIC_INPUT;
     active.add(input);
     const copy: ModelValue[] | Record<string, ModelValue> = list

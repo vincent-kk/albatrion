@@ -1,5 +1,7 @@
 import { expect, it, vi } from 'vitest';
 
+import { getObjectKeys } from '@winglet/common-utils/object';
+
 import { type FormErrorReporter, FormWarningCode } from '@/schema-form/errors';
 
 import {
@@ -22,7 +24,7 @@ const shared = { n: 1 };
 class Example {
   readonly n = 1;
 }
-const values = [
+const values: readonly (readonly [string, unknown])[] = [
   ['fn-object', { callback }],
   ['fn-array-item', [{ callback }]],
   ['Date', new Date(0)],
@@ -33,7 +35,7 @@ const values = [
   ['bigint', 3n],
   ['symbol', Symbol('s')],
   ['shared-siblings', { a: shared, b: shared }],
-] as const;
+];
 
 const terminal = {
   type: ['object', 'array', 'number'],
@@ -82,20 +84,20 @@ function repr(value: unknown, ancestors: unknown[] = []): string {
   );
 }
 
-const sites = [
-  'terminal',
-  'declared',
-  'undeclared',
-  'branch-push',
-  'terminal-push',
-  'branch-insert',
-  'terminal-insert',
-  'mount',
-  'reset',
-  'default',
-  'injectTo',
-  'derived',
-] as const;
+const sites = getObjectKeys({
+  terminal: true,
+  declared: true,
+  undeclared: true,
+  'branch-push': true,
+  'terminal-push': true,
+  'branch-insert': true,
+  'terminal-insert': true,
+  mount: true,
+  reset: true,
+  default: true,
+  injectTo: true,
+  derived: true,
+});
 type Site = (typeof sites)[number];
 
 function observe(site: Site, value: unknown): string[] {
