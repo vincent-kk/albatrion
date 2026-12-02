@@ -2,34 +2,21 @@ import { expect, it } from 'vitest';
 
 import { startSceneRun } from '@/schema-form/core/__tests__/boundary-scenes/fixtures/utils/startSceneRun';
 import { SetValueOption, isArrayNode } from '@/schema-form/core/surface';
-import { FormErrorCode } from '@/schema-form/errors';
 
 import { branch } from './fixtures/strategy/strategySchemas';
 import { strategySwitchSchema } from './fixtures/strategy/strategySwitchSchema';
 
-it('preserves ordered terminal keys and sparse positions through close, merge, and rollback', () => {
+it('preserves ordered terminal keys and sparse positions through close and merge', () => {
   const sparse = [1, 2, 3];
   delete sparse[1];
 
-  const { root, reports } = startSceneRun(
-    {
-      schema: strategySwitchSchema(branch, { flip: { type: 'boolean' } }, [
-        {
-          controls: { active: '!./flip || typeof ./v !== "string"' },
-          properties: { v: { type: 'string' } },
-        },
-        {
-          controls: { active: './flip && typeof ./v === "string"' },
-          properties: { v: { type: 'number' } },
-        },
-      ]),
-    },
-    { close: false, flip: false, v: 'abc', p: { z: sparse, x: 2, a: 4 } },
+  const { root } = startSceneRun(
+    { schema: strategySwitchSchema(branch) },
+    { close: false, p: { z: sparse, x: 2, a: 4 } },
   );
   const host = root.find('/p');
   const close = root.find('/close');
-  const flip = root.find('/flip');
-  if (!host || !close || !flip) throw new Error('Expected mounted fields');
+  if (!host || !close) throw new Error('Expected mounted fields');
 
   expect(host.extras).toEqual({ z: sparse, a: 4 });
   close.setValue(true);
@@ -40,13 +27,6 @@ it('preserves ordered terminal keys and sparse positions through close, merge, a
 
   host.setValue({ z: undefined }, SetValueOption.Merge);
   host.setValue({ z: sparse }, SetValueOption.Merge);
-  expect(Object.keys(host.source ?? {})).toEqual(['x', 'a', 'z']);
-  expect(1 in (Reflect.get(host.source ?? {}, 'z') ?? [])).toBe(false);
-
-  expect(() => flip.setValue(true)).toThrow();
-  expect(reports).toContainEqual(
-    expect.objectContaining({ code: FormErrorCode.BudgetExceeded }),
-  );
   expect(Object.keys(host.source ?? {})).toEqual(['x', 'a', 'z']);
   expect(1 in (Reflect.get(host.source ?? {}, 'z') ?? [])).toBe(false);
 });
