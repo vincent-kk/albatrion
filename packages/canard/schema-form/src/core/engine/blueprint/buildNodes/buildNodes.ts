@@ -12,9 +12,11 @@ import type { PropertyDeclaration } from '../types/node';
 import { deferNodeChildren } from './utils/children/deferNodeChildren';
 import { populateNodeChildren } from './utils/children/populateNodeChildren';
 import { collectDeclarations } from './utils/declarations/collectDeclarations';
+import { canCompileBranch } from './utils/nodeTypes/canCompileBranch';
 import { hasUnionChildren } from './utils/nodeTypes/hasUnionChildren';
 import { installDeclarationRows } from './utils/nodeTypes/installDeclarationRows';
 import { readNodeType } from './utils/nodeTypes/readNodeType';
+import { recordStrategyVote } from './utils/nodeTypes/recordStrategyVote';
 import { resolveNodeStrategy } from './utils/nodeTypes/resolveNodeStrategy';
 import { resolveNodeTypes } from './utils/nodeTypes/resolveNodeTypes';
 import { getTemplateKey } from './utils/references/getTemplateKey';
@@ -65,6 +67,7 @@ export const buildNodes = (
     const conjunctions = [];
     for (let item = 0; item < group.declarations.length; item++) {
       const declaration = group.declarations[item];
+      recordStrategyVote(context, declaration, group.allowed);
       const owned =
         declaration.scope === 'fragment' &&
         declaration.context === 'declaration' &&
@@ -78,10 +81,13 @@ export const buildNodes = (
               isValidationOnly: true,
             }
           : declaration;
-      if (process.env.NODE_ENV !== 'production' && owned !== declaration) {
-        Object.freeze(owned.order);
-        Object.freeze(owned.gates);
-        Object.freeze(owned);
+      if (process.env.NODE_ENV !== 'production') {
+        Object.freeze(declaration);
+        if (owned !== declaration) {
+          Object.freeze(owned.order);
+          Object.freeze(owned.gates);
+          Object.freeze(owned);
+        }
       }
       ownedDeclarations.push(owned);
       if (owned.context === 'conjunction') conjunctions.push(owned);
@@ -99,6 +105,7 @@ export const buildNodes = (
         group.declarations,
         bindUnionChildren,
       ),
+      ...(kind === 'union' && { hasUnionLayoutChildren: bindUnionChildren }),
       declarations:
         process.env.NODE_ENV !== 'production'
           ? Object.freeze(ownedDeclarations)
@@ -150,7 +157,7 @@ export const buildNodes = (
   const ancestry = recurring ? new Map(constructing) : constructing;
   if (!recurring) ancestry.set(shape, nodes);
   for (const node of nodes) {
-    if (node.strategy !== 'branch') continue;
+    if (!canCompileBranch(context, node)) continue;
     const populate = (draft: MutableNode) => {
       populateNodeChildren(context, draft, (owner, entries, location) =>
         buildNodes(owner, entries, location, ancestry),

@@ -174,6 +174,8 @@ export const populateVirtualNodes = (
             : [...fields],
         declarations: [],
       };
+      if (process.env.NODE_ENV !== 'production')
+        for (const declaration of declarations) Object.freeze(declaration);
       owner.declarations.push(...declarations);
       if (!group) groups.set(name, owner);
     }

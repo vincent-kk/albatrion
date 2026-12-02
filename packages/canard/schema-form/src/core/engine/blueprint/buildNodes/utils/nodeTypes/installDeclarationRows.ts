@@ -18,10 +18,17 @@ export function installDeclarationRows(
   bindsUnionChildren: boolean,
 ): void {
   let rows: Map<number, BlueprintNode> | undefined;
-  for (const { id, ownTypes, isValidationOnly } of node.declarations) {
+  for (const declaration of node.declarations) {
+    const { id, ownTypes, isValidationOnly } = declaration;
     if (isValidationOnly || ownTypes === undefined) continue;
     const row = readNodeType(ownTypes);
+    const hasUnionLayoutChildren =
+      row.kind === 'union'
+        ? hasUnionChildren(ownTypes, node.declarations, declaration)
+        : undefined;
     if (
+      (!context.options.useSelectedStrategy ||
+        hasUnionLayoutChildren === node.hasUnionLayoutChildren) &&
       row.kind === node.kind &&
       row.isNullable === node.isNullable &&
       stableEquals(row.schemaType, node.schemaType)
@@ -40,6 +47,7 @@ export function installDeclarationRows(
           );
     const variant: BlueprintNode = Object.assign(Object.create(node), row, {
       strategy,
+      hasUnionLayoutChildren,
     });
     (rows ??= new Map()).set(id, Object.freeze(variant));
   }

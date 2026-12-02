@@ -10,6 +10,7 @@ import type { PropertyDeclaration } from '../../../types/node';
 import type { BlueprintNodeKind } from '../../../types/schema';
 import { readSchemaObject } from '../../../utils/analyze/readSchemaObject';
 import { throwBlueprintError } from '../../../utils/diagnostics/throwBlueprintError';
+import { readDeclarationTerminalVerdict } from './readDeclarationTerminalVerdict';
 
 /**
  * Compare reduced gate-consistent cases without evaluating any authored control.
@@ -78,7 +79,7 @@ export const resolveNodeStrategy = (
     }
     const options = readSchemaObject(declaration.schema).options;
     const explicit = isPlainObject(options) ? options.terminal : undefined;
-    const renderer = context.options.isTerminal?.(declaration.schema);
+    const renderer = readDeclarationTerminalVerdict(context, declaration);
     if (explicit !== undefined) current.explicit = { index, value: explicit };
     if (renderer !== undefined) current.renderer = { index, value: renderer };
     current.hasDeclaration ||= declaration.role === 'declaration';
@@ -92,14 +93,18 @@ export const resolveNodeStrategy = (
     if (current.hasDeclaration && current.schemaPath !== undefined) {
       const terminal =
         current.explicit?.value ?? current.renderer?.value ?? false;
-      if (strategy !== undefined && strategy !== terminal)
+      if (
+        strategy !== undefined &&
+        strategy !== terminal &&
+        !context.options.useSelectedStrategy
+      )
         throwBlueprintError(
           FormErrorCode.TerminalStrategyMismatch,
           current.schemaPath,
           { type: kind },
           context.options,
         );
-      strategy = terminal;
+      strategy ??= terminal;
     }
     for (const child of current.children.values()) {
       child.hasDeclaration ||= current.hasDeclaration;

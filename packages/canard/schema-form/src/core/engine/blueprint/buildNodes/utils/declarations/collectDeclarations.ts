@@ -176,7 +176,6 @@ export const collectDeclarations = (
     Object.freeze(fragment.gates);
     Object.freeze(declaration.order);
     Object.freeze(declaration.gates);
-    Object.freeze(declaration);
   }
   fragment[input.role === 'declaration' ? 'declares' : 'overlays'].push(
     declaration.id,

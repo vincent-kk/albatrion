@@ -79,6 +79,8 @@ export interface PropertyDeclaration {
   readonly schema: BlueprintSchema;
   /** Types supplied by this declaration alone, absent for settings-only contributions. */
   readonly ownTypes?: readonly SchemaTypeName[];
+  /** Strategy stated by this declaration, absent when it abstains. */
+  readonly strategyVote?: NodeStrategy;
   /** Owning fragment identity; every declaration belongs to an explicit fragment. */
   readonly fragmentId: number;
   /** Separate shape declarations from constraint-only overlays. */
@@ -143,6 +145,8 @@ export interface BlueprintNode {
   readonly isNullable: boolean;
   /** Fixed branch or terminal strategy. */
   readonly strategy: NodeStrategy;
+  /** Whether this union row has its own authored container routes. */
+  readonly hasUnionLayoutChildren?: boolean;
   /** Behavior rows that differ from the canonical storage and shape template. */
   readonly declarationRows?: ReadonlyMap<number, BlueprintNode>;
   /** All authored contributions in total order. */

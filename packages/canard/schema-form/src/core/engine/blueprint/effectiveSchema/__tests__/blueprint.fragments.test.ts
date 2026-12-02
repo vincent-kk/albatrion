@@ -200,13 +200,17 @@ describe('blueprint fragment ownership and strategies', () => {
     expect(root.childEntries[0].node.declarations[0].scope).toBe('node');
   });
 
-  it('lets the later ungated strategy declaration win', () => {
+  it('lets the later ungated strategy declaration win while preserving both votes', () => {
     const root = blueprint({
       type: 'object',
       options: { terminal: false },
       allOf: [{ options: { terminal: true } }],
     }).root;
     expect(root.strategy).toBe('terminal');
+    expect(root.declarations.map(({ strategyVote }) => strategyVote)).toEqual([
+      'branch',
+      'terminal',
+    ]);
   });
 
   it('allows a sole gated declaration to select an inline or explicit terminal strategy', () => {

@@ -62,6 +62,8 @@ export interface AnalysisContext {
   capabilities: { -readonly [Key in keyof Blueprint['capabilities']]: boolean };
   schema: BlueprintSchema;
   options: BlueprintOptions;
+  /** Analyzed renderer verdicts by authored path, including abstentions. */
+  terminalVerdicts?: Map<string, Optional<boolean>>;
   nodes: MutableNode[];
   fragments: MutableFragment[];
   declarationId: number;
