@@ -7,11 +7,11 @@ import {
 } from '@/schema-form/core/engine/types/value';
 
 import { createTestTree } from '../../__tests__/fixtures/createTestTree';
+import { writeSettlementFixture } from '../../__tests__/fixtures/writeSettlementFixture';
 import { settleFieldNodeMount } from '../entries';
 import { observeRefreshPaths } from './fixtures/observeRefreshPaths';
 import { readInactiveValuesAt } from './fixtures/readInactiveValuesAt';
 import { hasRetainedSlotOwnSource } from './fixtures/readRetainedSlotSource';
-import { writeSettlementFixture } from '../../__tests__/fixtures/writeSettlementFixture';
 
 // filid:contract settle-write-commit
 describe('settle commit', () => {
@@ -23,33 +23,33 @@ describe('settle commit', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
-        value: { type: ['string', 'boolean'], default: 0 },
+        value: { type: ['string', 'boolean'], default: [] },
       },
     });
     settleFieldNodeMount(root, {}, WriteOption.Overwrite);
-    expect(root.__childrenByName__?.value?.source).toBe(0);
+    expect(root.__childrenByName__?.value?.source).toEqual([]);
     expect(root.runtime.misfitRecords).toEqual([
       expect.objectContaining({
         path: '/value',
-        reason: 'ambiguous',
+        reason: 'unconvertible',
         source: 'fill',
       }),
     ]);
   });
 
-  it('VALUE-037 attributes the replacement of an ambiguous load to the default fill', () => {
+  it('VALUE-037 attributes the replacement of an unreadable load to the default fill', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
-        value: { type: ['string', 'boolean'], default: 1 },
+        value: { type: ['string', 'boolean'], default: [1] },
       },
     });
-    settleFieldNodeMount(root, { value: 0 }, WriteOption.Overwrite);
-    expect(root.__childrenByName__?.value?.source).toBe(1);
+    settleFieldNodeMount(root, { value: [0] }, WriteOption.Overwrite);
+    expect(root.__childrenByName__?.value?.source).toEqual([1]);
     expect(root.runtime.misfitRecords).toEqual([
       expect.objectContaining({
         path: '/value',
-        reason: 'ambiguous',
+        reason: 'unconvertible',
         source: 'fill',
       }),
     ]);
@@ -273,7 +273,7 @@ describe('settle commit', () => {
     });
   });
 
-  it('VALUE-037 records every admissible scalar conversion as ambiguous candidates', () => {
+  it('VALUE-037 reads 1 as text without publishing a misfit record', () => {
     const { root } = createTestTree({ type: ['string', 'boolean'] });
     writeSettlementFixture(
       root,
@@ -281,11 +281,9 @@ describe('settle commit', () => {
       FieldNodeWriteKind.CallerReplace,
       WriteOption.Overwrite,
     );
-    expect(root.runtime.misfitRecords?.[0]).toMatchObject({
-      path: '',
-      reason: 'ambiguous',
-      candidates: ['string', 'boolean'],
-    });
+    expect(root.source).toBe(1);
+    expect(root.__value__).toBe('1');
+    expect(root.runtime.misfitRecords).toEqual([]);
   });
 
   it('EVENT-071 refreshes the root and changed descendants of a whole write', () => {

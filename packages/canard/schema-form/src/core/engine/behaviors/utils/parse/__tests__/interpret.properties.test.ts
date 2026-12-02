@@ -80,7 +80,7 @@ const spec = (kinds: UnionSpec['kinds'], nullable = false): UnionSpec => ({
 
 describe('rule A exhaustive properties', () => {
   it('is order independent, idempotent, and yields a member after conversion', () => {
-    let ambiguous = 0;
+    let textPrecedenceCount = 0;
     for (let mask = 1; mask < 1 << KINDS.length; mask++) {
       const kinds = KINDS.filter((_, index) => (mask & (1 << index)) !== 0);
       const orders = permutations(kinds);
@@ -110,17 +110,17 @@ describe('rule A exhaustive properties', () => {
               (candidate, index) => outcomes.indexOf(candidate) === index,
             );
             if (unique.length > 1) {
-              ambiguous++;
-              expect(base).toBe(value);
+              textPrecedenceCount++;
+              expect(base).toBe(String(value));
             }
           }
         }
       }
     }
-    expect(ambiguous).toBe(12);
+    expect(textPrecedenceCount).toBe(36);
   });
 
-  it('preserves all twelve ambiguous cases', () => {
+  it('reads zero and one as text when string and boolean are accepted', () => {
     for (const extra of [
       [],
       ['object'],
@@ -129,7 +129,7 @@ describe('rule A exhaustive properties', () => {
     ] as const) {
       const kinds = [...extra, 'string', 'boolean'] as const;
       for (const value of [0, -0, 1]) {
-        expect(Object.is(interpret(value, spec(kinds)), value)).toBe(true);
+        expect(interpret(value, spec(kinds))).toBe(String(value));
       }
     }
   });

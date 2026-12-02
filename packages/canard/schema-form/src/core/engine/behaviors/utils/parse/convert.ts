@@ -2,31 +2,51 @@ import type { SchemaTypeName } from '../../../blueprint';
 import { parseNumber } from './utils/number/parseNumber';
 
 /**
- * Attempt one permitted scalar conversion.
- * @param value - Source before any conversion
- * @param kind - Target JSON kind
+ * Apply the scalar conversion table after membership has been checked.
+ * @param value - Source outside the selected kinds
+ * @param types - Allowed JSON kinds in any order
  * @returns The converted scalar, or the source if the table admits no conversion
  */
 export const convert = <Value>(
   value: Value,
-  kind: SchemaTypeName,
+  types: SchemaTypeName | readonly SchemaTypeName[],
 ): Value | string | number | boolean => {
-  switch (kind) {
-    case 'number':
-    case 'integer': {
-      if (typeof value !== 'string') return value;
-      return parseNumber(value) ?? value;
-    }
-    case 'string':
-      return (typeof value === 'number' && Number.isFinite(value)) ||
-        typeof value === 'boolean'
-        ? String(value)
-        : value;
+  switch (typeof value) {
     case 'boolean':
-      if (value === 'true' || value === 1) return true;
-      if (value === 'false' || value === 0) return false;
+      if (acceptsKind(types, 'string')) return String(value);
+      if (acceptsKind(types, 'number') || acceptsKind(types, 'integer'))
+        return Number(value);
+      return value;
+    case 'number':
+      if (Number.isFinite(value) && acceptsKind(types, 'string'))
+        return String(value);
+      if (acceptsKind(types, 'boolean')) {
+        if (value === 1) return true;
+        if (value === 0) return false;
+      }
+      return value;
+    case 'string':
+      if (acceptsKind(types, 'boolean')) {
+        if (value === 'true') return true;
+        if (value === 'false') return false;
+      }
+      if (acceptsKind(types, 'number') || acceptsKind(types, 'integer'))
+        return parseNumber(value) ?? value;
       return value;
     default:
       return value;
   }
 };
+
+/**
+ * Check one kind in the scalar or union restriction.
+ * @param types - Current restriction without allocating a one-element list.
+ * @param kind - Kind eligible for a conversion.
+ * @returns Whether the restriction includes the kind.
+ */
+function acceptsKind(
+  types: SchemaTypeName | readonly SchemaTypeName[],
+  kind: SchemaTypeName,
+): boolean {
+  return typeof types === 'string' ? types === kind : types.includes(kind);
+}

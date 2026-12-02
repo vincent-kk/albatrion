@@ -13,17 +13,16 @@ import {
   captureControlledPropertyBaseline,
   indexFieldNodeWarning,
 } from '../../../../record';
-import { PathKeyedMap } from '../../../../utils/pathIndex/PathKeyedMap';
 import type { Publication } from '../../../../record';
-import { collectMisfitCandidates } from '../warnings/collectMisfitCandidates';
-import { collectNonJsonPaths } from '../warnings/collectNonJsonPaths';
-import { conversionCandidates } from '../warnings/conversionCandidates';
-import { isInPublishedLoad } from './isInPublishedLoad';
-import { readEffectiveType } from '../warnings/readEffectiveType';
-import { receivedType } from '../warnings/receivedType';
+import { PathKeyedMap } from '../../../../utils/pathIndex/PathKeyedMap';
 import type { AutomaticWriteKind } from '../../../types/operation';
 import type { FieldReading } from '../../../types/solvedState';
+import { collectMisfitCandidates } from '../warnings/collectMisfitCandidates';
+import { collectNonJsonPaths } from '../warnings/collectNonJsonPaths';
 import { isDefaultFill } from '../warnings/isDefaultFill';
+import { readEffectiveType } from '../warnings/readEffectiveType';
+import { receivedType } from '../warnings/receivedType';
+import { isInPublishedLoad } from './isInPublishedLoad';
 
 /**
  * Publish current misfit readings while retaining any warnings on the open chain
@@ -78,8 +77,6 @@ export function publishMisfitReadings<Self extends FieldNodeRecord<Self>>(
     warningTasks ??= new Map();
     warningTasks.set(node, () => {
       if (misfit && !wasOn) {
-        const candidates = conversionCandidates(node, effective);
-        const ambiguous = candidates.length > 1;
         const warning: MisfitRecord = {
           level: 'warning',
           code: FormWarningCode.Misfit,
@@ -90,15 +87,15 @@ export function publishMisfitReadings<Self extends FieldNodeRecord<Self>>(
             effective,
           },
           received: receivedType(node.source),
-          reason: ambiguous ? 'ambiguous' : 'unconvertible',
-          ...(ambiguous ? { candidates } : {}),
-          source: wasWritten && isDefaultFill(node.path, automaticWrites)
-            ? 'fill'
-            : isReloaded
-              ? 'load'
-              : wasWritten
-                ? context.kind
-                : 'gate',
+          reason: 'unconvertible',
+          source:
+            wasWritten && isDefaultFill(node.path, automaticWrites)
+              ? 'fill'
+              : isReloaded
+                ? 'load'
+                : wasWritten
+                  ? context.kind
+                  : 'gate',
         };
         if (!warnings) warnings = [];
         warnings.push(warning);
@@ -119,7 +116,6 @@ export function publishMisfitReadings<Self extends FieldNodeRecord<Self>>(
               expected: warning.expected,
               received: warning.received,
               reason: warning.reason,
-              ...(warning.candidates ? { candidates: warning.candidates } : {}),
               source: warning.source,
             },
           } as const;
@@ -159,8 +155,7 @@ export function publishMisfitReadings<Self extends FieldNodeRecord<Self>>(
       }
     });
   }
-  if (warningTasks)
-    for (const node of candidates) warningTasks.get(node)?.();
+  if (warningTasks) for (const node of candidates) warningTasks.get(node)?.();
   const earlierMembers =
     runtime.batchDepth && runtime.pendingPublication
       ? (runtime.misfitRecords ?? EMPTY_ARRAY)

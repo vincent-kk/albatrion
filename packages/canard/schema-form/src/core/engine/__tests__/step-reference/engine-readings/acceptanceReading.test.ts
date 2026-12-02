@@ -77,7 +77,7 @@ it.each([
   ['a non-finite number', { type: 'number' }, NaN],
   ['an object at a string field', { type: 'string' }, { x: 1 }],
   ['a Date at an object field', { type: 'object' }, new Date(0)],
-  ['two distinct conversions', { type: ['string', 'boolean'] }, 1],
+  ['text before boolean conversion', { type: ['string', 'boolean'] }, 1],
 ] as const)('reads %s from the same stored source', (_title, field, value) => {
   compareReadings({ type: 'object', properties: { v: field } }, { v: value });
 });

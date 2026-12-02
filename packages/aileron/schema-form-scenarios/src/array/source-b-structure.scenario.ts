@@ -41,8 +41,8 @@ export const indirectSourceBStructureScenario = {
   initialValue: sourceBStructureScenario.initialValue,
   steps: [{ action: 'setValue', path: '', value: { flag: true, a: 0 }, expect: {
     shape: { '/items/0': 'absent' },
-    values: { '/items': [], '/a': false, '/copy': '0' },
-    outputValue: { flag: true, a: false, copy: '0' },
+    values: { '/items': [], '/a': '0', '/copy': false },
+    outputValue: { flag: true, a: '0', copy: false },
     diagnostics: { status: 'degraded', cause: 'budget' },
   } }],
 } satisfies FormScenario;

@@ -64,14 +64,14 @@ describe('parse conversion table', () => {
     expect(interpret(revocable.proxy, spec('object'))).toBe(revocable.proxy);
   });
 
-  it('keeps absence, null, existing members, and ambiguous conversions', () => {
+  it('keeps absence, null and members, then prefers text for non-matching scalars', () => {
     const kinds = ['string', 'boolean'] as const;
     expect(interpret(undefined, spec(kinds))).toBeUndefined();
     expect(interpret(null, spec(kinds))).toBeNull();
     expect(interpret('true', spec(kinds))).toBe('true');
-    expect(interpret(0, spec(kinds))).toBe(0);
-    expect(interpret(-0, spec(kinds))).toBe(-0);
-    expect(interpret(1, spec(kinds))).toBe(1);
+    expect(interpret(0, spec(kinds))).toBe('0');
+    expect(interpret(-0, spec(kinds))).toBe('0');
+    expect(interpret(1, spec(kinds))).toBe('1');
     expect(interpret('42', spec(['number', 'integer']))).toBe(42);
     expect(interpret('false', spec('boolean'))).toBe(false);
   });

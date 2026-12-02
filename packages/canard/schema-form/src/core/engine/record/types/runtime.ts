@@ -74,8 +74,7 @@ export interface MisfitRecord {
     | 'object'
     | 'array'
     | 'other';
-  readonly reason: 'unconvertible' | 'ambiguous';
-  readonly candidates?: readonly string[];
+  readonly reason: 'unconvertible';
   readonly source: MisfitSource;
 }
 

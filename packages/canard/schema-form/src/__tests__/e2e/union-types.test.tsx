@@ -64,8 +64,8 @@ describe('union-types — TEST-011 / TEST-023 shared screen runner', () => {
     await run('union.rule-a');
   });
 
-  it('WRITE-093 union.ambiguous', async () => {
-    await run('union.ambiguous');
+  it('WRITE-093 union.string-first', async () => {
+    await run('union.string-first');
   });
 
   it('WRITE-093 union.integer', async () => {

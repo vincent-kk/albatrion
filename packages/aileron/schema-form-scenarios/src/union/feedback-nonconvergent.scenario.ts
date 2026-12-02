@@ -32,7 +32,7 @@ export const indirectFeedbackScenario = {
     ],
   },
   steps: [{ action: 'setValue', path: '', value: { a: 0 }, expect: {
-    values: { '/a': false, '/copy': '0' }, outputValue: { a: false, copy: '0' },
+    values: { '/a': '0', '/copy': false }, outputValue: { a: '0', copy: false },
     diagnostics: { status: 'degraded', cause: 'budget' },
   } }],
 } satisfies FormScenario;
