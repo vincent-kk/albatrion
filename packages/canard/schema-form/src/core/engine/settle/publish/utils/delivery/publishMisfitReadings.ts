@@ -20,6 +20,7 @@ import type { FieldReading } from '../../../types/solvedState';
 import { collectMisfitCandidates } from '../warnings/collectMisfitCandidates';
 import { collectNonJsonPaths } from '../warnings/collectNonJsonPaths';
 import { isDefaultFill } from '../warnings/isDefaultFill';
+import { queueWholeValueWarning } from '../warnings/queueWholeValueWarning';
 import { readEffectiveType } from '../warnings/readEffectiveType';
 import { receivedType } from '../warnings/receivedType';
 import { isInPublishedLoad } from './isInPublishedLoad';
@@ -136,22 +137,8 @@ export function publishMisfitReadings<Self extends FieldNodeRecord<Self>>(
         context.changedSource.has(node.path)
       ) {
         const innerPaths = collectNonJsonPaths(node.source, node.path);
-        if (innerPaths.length) {
-          const code = FormWarningCode.NonJsonWholeValue;
-          const key = JSON.stringify([code, node.path]);
-          if (!runtime.warningKeys?.has(key)) {
-            (runtime.warningKeys ??= new Set()).add(key);
-            const record = {
-              level: 'warning',
-              code,
-              path: node.path,
-              message: `Whole value at ${node.path} contains non-JSON data`,
-              details: { path: node.path, innerPaths },
-            } as const;
-            indexFieldNodeWarning(runtime, key, node.path, record);
-            runtime.chainOccurrences?.push({ kind: 'record', record });
-          }
-        }
+        if (innerPaths.length)
+          queueWholeValueWarning(runtime, node.path, innerPaths);
       }
     });
   }

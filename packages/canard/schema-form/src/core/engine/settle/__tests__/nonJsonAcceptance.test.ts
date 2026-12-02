@@ -1,4 +1,6 @@
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
+
+import { type FormErrorReporter, FormWarningCode } from '@/schema-form/errors';
 
 import { createDispatchTree } from '../../__tests__/fixtures/createDispatchTree';
 import { dispatchMount, dispatchSetValue } from '../../write';
@@ -32,4 +34,38 @@ it('stores a function at a typed field, and reads it inside a payload or at an u
   if (!text) throw new Error('Expected the declared field');
   expect(Reflect.get(text, 'source')).toBe(callback);
   expect(Reflect.get(text, 'isMisfit')).toBe(true);
+});
+
+it('warns only when a terminal object source changes in the current operation', () => {
+  const report = vi.fn<FormErrorReporter['report']>();
+  const { root } = createDispatchTree(
+    {
+      type: 'object',
+      properties: {
+        payload: { type: 'object', options: { terminal: true } },
+        sibling: { type: 'string' },
+      },
+    },
+    undefined,
+    undefined,
+    { hasConsumer: () => true, report },
+  );
+  dispatchMount(root, {});
+  const payload = root.__childrenByName__?.payload;
+  const sibling = root.__childrenByName__?.sibling;
+  if (!payload || !sibling) throw new Error('Expected both fields');
+  const paths = () =>
+    report.mock.calls
+      .filter(([{ code }]) => code === FormWarningCode.NonJsonWholeValue)
+      .map(([{ path }]) => path);
+
+  dispatchSetValue(payload, { date: new Date(0) });
+  expect(paths()).toEqual(['/payload']);
+  report.mockClear();
+  dispatchSetValue(sibling, 'edited');
+  expect(paths()).toEqual([]);
+  dispatchSetValue(payload, payload.__value__);
+  expect(paths()).toEqual([]);
+  dispatchSetValue(payload, { date: new Date(0) });
+  expect(paths()).toEqual(['/payload']);
 });

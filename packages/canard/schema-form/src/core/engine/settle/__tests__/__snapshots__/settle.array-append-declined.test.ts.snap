@@ -477,9 +477,7 @@ exports[`append admission declines and the general path settles > terminal array
         ],
         "snapshot": undefined,
         "warningRecords": [],
-        "warnings": [
-          "["SCHEMA_FORM_WARNING.NON_JSON_WHOLE_VALUE",""]",
-        ],
+        "warnings": [],
       },
       "value": [
         1,

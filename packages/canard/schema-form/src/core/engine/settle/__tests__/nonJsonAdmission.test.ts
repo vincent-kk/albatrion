@@ -17,6 +17,7 @@ import {
 } from '../../write';
 
 const callback = () => undefined;
+const shared = { n: 1 };
 class Example {
   readonly n = 1;
 }
@@ -30,6 +31,7 @@ const values = [
   ['NaN', NaN],
   ['bigint', 3n],
   ['symbol', Symbol('s')],
+  ['shared-siblings', { a: shared, b: shared }],
 ] as const;
 
 const terminal = {
@@ -190,36 +192,62 @@ function observe(site: Site, value: unknown): string[] {
   ];
 }
 
-it('keeps supported leaves on every input route', () => {
-  const leaves = values.filter(([id]) =>
-    [
-      'fn-object',
-      'fn-array-item',
-      'Date',
-      'File',
-      'class',
-      'bigint',
-      'symbol',
-    ].includes(id),
-  );
-  const differences: string[] = [];
-  for (const [id, value] of leaves) {
+it('stores and reads each acyclic input according to the value and field strategy', () => {
+  for (const [id, value] of values) {
     for (const site of sites) {
-      const [source, , , , , , error] = observe(site, value);
+      const label = `${id} at ${site}`;
+      const [source, reading, output, misfit, reports, result, error] = observe(
+        site,
+        value,
+      );
       const data = repr(value);
-      const expected =
-        site === 'undeclared'
-          ? `{extra:${data}}`
-          : site.endsWith('push') || site.endsWith('insert')
-            ? `[${data}]`
-            : data;
-      if (source !== expected || error !== '-')
-        differences.push(
-          `${id} ${site}: expected ${expected}, received ${source}, ${error}`,
-        );
+      const branchArray = site.startsWith('branch-');
+      const terminalArray = site.startsWith('terminal-');
+      const extra = site === 'undeclared';
+      const array = branchArray || terminalArray;
+      const rejected = id === 'NaN' || id === 'bigint' || id === 'symbol';
+      const expectedSource = extra
+        ? `{extra:${data}}`
+        : array
+          ? `[${data}]`
+          : data;
+      const expectedReading =
+        !rejected || extra || terminalArray
+          ? expectedSource
+          : branchArray
+            ? '[null]'
+            : 'undefined';
+      const field =
+        expectedReading === 'undefined'
+          ? ''
+          : `field:${site === 'declared' ? `{declared:${expectedReading}}` : expectedReading},`;
+      const keep = site === 'mount' || site === 'reset' ? 'new' : 'old';
+      const trigger = site === 'injectTo' ? ',trigger:true' : '';
+      const warns =
+        !extra &&
+        (['fn-object', 'fn-array-item', 'Date', 'undefined-key'].includes(id) ||
+          (terminalArray && rejected));
+      const path = branchArray
+        ? '/field/0'
+        : site === 'declared'
+          ? '/field/declared'
+          : '/field';
+      expect(source, label).toBe(expectedSource);
+      expect(reading, label).toBe(expectedReading);
+      expect(output, label).toBe(`{${field}keep:"${keep}"${trigger}}`);
+      expect(misfit, label).toBe(String(rejected && !extra && !array));
+      expect(result, label).toBe(array ? '1' : 'undefined');
+      expect(error, label).toBe('-');
+      expect(
+        reports
+          .split(',')
+          .filter((record) =>
+            record.startsWith(FormWarningCode.NonJsonWholeValue),
+          ),
+        label,
+      ).toEqual(warns ? [FormWarningCode.NonJsonWholeValue + '@' + path] : []);
     }
   }
-  expect(differences).toEqual([]);
 });
 
 it('refuses a cycle and reports the original input address on every route', () => {
