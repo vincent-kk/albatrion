@@ -98,7 +98,12 @@ controls: {
 
 Branch membership is driven by a gate: `controls.active` placed **on the branch object**, not on a property, or `controls.discriminator: '<property>'` on the host with `const`/`enum` tags on that property in each branch (compared with `===` and AND-ed with the branch's `controls.active`). Without a gate, every branch is on: all branches' fields are present, and only the validator decides which branch matches. Inside a branch, `./x` resolves against the object that owns the branch.
 
-A conditional alternative inside a field does not give the field its type. Put `type` on the field to keep one field whose stored value is read under the selected types. Declare the property inside conditional fragments of its parent when the field should exist only while a declaring fragment is selected.
+An explicit `type` sets the field's types. Without it, each unconditional `oneOf` or `anyOf` alternative must supply a type, directly or through nested unconditional alternatives. Without those alternatives, a nested field gets its type from `properties`, `items` or `prefixItems`, then from `const` or `enum` of one primitive type with optional `null`. A mixed or empty `enum` requires an explicit `type` such as `type: ['number', 'string']`.
+
+A field's `allOf`, `oneOf` or `anyOf` members with `controls.active` supply no type evidence, so form construction throws `UNKNOWN_JSON_SCHEMA` if nothing else determines its type.
+
+- A field with a `type` list keeps its identity, accepts the whole list without selected fragments and intersects it with selected types (`SHARED_NODE_CONFLICT` if empty), while an [unread scalar](value-acceptance.md#read-the-selected-type) stays stored, reads as `undefined` with misfit and becomes readable again when the selected types allow it.
+- A property in conditional parent fragments leaves no field or value key without a selected declaration, and a type change creates a new field starting empty or from its own default.
 
 ```typescript
 const schema = {
