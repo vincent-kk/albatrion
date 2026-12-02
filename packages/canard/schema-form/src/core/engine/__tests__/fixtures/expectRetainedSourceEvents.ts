@@ -40,7 +40,17 @@ export const expectRetainedSourceEvents = (
   if (shape !== 'array' || steps.at(-1) !== 'name' || !steps.includes('fill'))
     return retained;
   // A name in the closing wave writes to positions that never became live.
-  if (timing === 'same wave') return { ...retained, [Y]: items };
+  if (timing === 'same wave') {
+    if (policy !== 'unset') return { ...retained, [Y]: items };
+    return {
+      ...retained,
+      ...Object.fromEntries(
+        items.flatMap((item, index) =>
+          item === undefined ? [] : [[Y + '/' + index, item]],
+        ),
+      ),
+    };
+  }
   // Positions installed in the preceding wave were live only during this operation.
   return policy === 'unset'
     ? retained
