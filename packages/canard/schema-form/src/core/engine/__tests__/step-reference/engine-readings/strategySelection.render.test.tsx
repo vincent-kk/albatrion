@@ -418,7 +418,9 @@ describe.each(['public', 'selected'] as const)('%s strategy', (mode) => {
     )
       return;
     expect(ref.current!.findNode('/p')).toBe(host);
-    expect(view.getByLabelText('inline editor').textContent).toBe('branch');
+    const editor = view.getByLabelText('inline editor');
+    expect(editor.querySelector('output')?.textContent).toBe('branch');
+    expect(editor.contains(view.getByLabelText('x'))).toBe(true);
     expect(ref.current!.findNode('/p/x')?.value).toBe('ab');
     expect(ref.current!.getValue()).toEqual(opened.readings.get('')?.output);
   });
