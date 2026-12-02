@@ -25,7 +25,7 @@ it.each(['own', 'mixed', 'other-reaction', 'command'])(
         text: {
           type: 'string',
           controls: {
-            injectTo: (value) =>
+            injectTo: (value: unknown) =>
               value === 'abㅎ'
                 ? {
                     '.': 'ABㅎ',
@@ -39,7 +39,7 @@ it.each(['own', 'mixed', 'other-reaction', 'command'])(
         peer: {
           type: 'string',
           controls: {
-            injectTo: (value) =>
+            injectTo: (value: unknown) =>
               value === 'trigger' ? { '../text': 'PEER' } : {},
           },
         },
