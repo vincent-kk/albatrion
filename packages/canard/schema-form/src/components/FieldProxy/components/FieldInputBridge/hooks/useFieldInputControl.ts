@@ -65,6 +65,7 @@ const MOUNTED_CHILDREN = BIT_FLAG_01;
  * @param mountedChildren - Count of committed child proxies owned by the input
  * @param controlled - Combined declaration; only `true` stops Refresh from replacing the input
  * @param childValueRevision - Sticky engine revision owned by the selected raw input.
+ * @param selectionRef - Committed selection at this input position.
  * @returns Container ref, input key, composition handlers, re-render dispatch, cleanup and own-request check
  */
 export const useFieldInputControl = <Node extends FieldNode>(
@@ -72,6 +73,7 @@ export const useFieldInputControl = <Node extends FieldNode>(
   mountedChildren: RefObject<number>,
   controlled?: Optional<boolean>,
   childValueRevision?: ChildInputOwnership,
+  selectionRef?: RefObject<FieldNodeInputLifetime | null>,
 ) => {
   let refreshRevision = readFieldInputGeneration(
     node,
@@ -152,6 +154,7 @@ export const useFieldInputControl = <Node extends FieldNode>(
     const cause = refreshDeferral.refreshCause;
     if (
       cause &&
+      cause.lifetime === selectionRef?.current &&
       generation.current !== refreshRevision &&
       node.revision(FieldNodeEventType.RequestRefresh) === cause.revision
     )

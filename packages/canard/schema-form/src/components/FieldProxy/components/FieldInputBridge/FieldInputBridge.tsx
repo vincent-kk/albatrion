@@ -110,6 +110,7 @@ export const FieldInputBridge = memo(
       committedLockRef,
     } = useInputControlContext();
     const isLive = useLiveNode(node);
+    const selectionRef = useRef<FieldNodeInputLifetime>(null);
     const [
       ref,
       generation,
@@ -123,6 +124,7 @@ export const FieldInputBridge = memo(
       mountedChildren,
       controlled,
       childValueRevision,
+      selectionRef,
     );
     const lifecycle = useFieldLifecycleContext();
     const position = useFieldLifecycle(
@@ -144,6 +146,12 @@ export const FieldInputBridge = memo(
       () => ({ active: false }),
       [FieldInput, position.epoch, controlled === true, generation],
     );
+    useInsertionEffect(() => {
+      selectionRef.current = selection;
+      return () => {
+        selectionRef.current = null;
+      };
+    }, [selection]);
     const blurLifetime = useMemorize(
       () => ({ isCommitted: false }),
       [FieldInput, position, controlled === true],
