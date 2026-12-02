@@ -234,17 +234,23 @@ describe('owned-inline ownership and protection', () => {
     };
     const right = { style: { padding: 2, deep: { right: 2 } } };
     const authoredStyle = { border: 'none' };
+    const presentation = { FieldInputProps: right };
+    class LaterOptions {
+      FieldInputProps = right;
+    }
     const schema = {
       type: 'string',
-      options: { virtual: {} },
+      options: { virtual: {}, FieldInputProps: left, borrowed: authoredStyle },
       presentation: { FieldInputProps: left, borrowed: authoredStyle },
-      allOf: [{ presentation: { FieldInputProps: right } }],
+      allOf: [{ options: new LaterOptions(), presentation }],
     };
     const result = mergeEffectiveSchema(blueprint(schema).root, []);
     const publicSchema = result.schema as Record<string, any>;
     expect(Object.isFrozen(publicSchema.options)).toBe(true);
-    expect(Object.isFrozen(publicSchema.presentation)).toBe(true);
-    const props = publicSchema.presentation.FieldInputProps;
+    expect(publicSchema.presentation).toBe(presentation);
+    expect(Object.isFrozen(publicSchema.presentation)).toBe(false);
+    expect(publicSchema.options.borrowed).toBe(authoredStyle);
+    const props = publicSchema.options.FieldInputProps;
     for (const value of [props, props.style, props.style.deep])
       expect(Object.isFrozen(value)).toBe(true);
     expect(props.element).toBe(element);

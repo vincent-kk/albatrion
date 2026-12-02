@@ -32,7 +32,7 @@ const CONSTRAINT_KEYS = [
  * @param state - Private result state to mutate.
  * @param declaration - Active authored schema and its diagnostic location.
  * @param options - Error and renderer atomicity policies.
- * @param hasStaticTypeAnchor - Whether analysis supplied the starting restriction and static hint policy.
+ * @param hasStaticTypeAnchor - Whether analysis supplied the starting type restriction.
  * @returns Nothing; modifies only state and newly created group containers.
  */
 export const applySchemaContribution = (
@@ -55,7 +55,6 @@ export const applySchemaContribution = (
     // Grouped hints and accumulated constraints survive an undefined contribution.
     if (value === undefined) {
       if (
-        !hasStaticTypeAnchor &&
         key !== SCHEMA_GROUP.options &&
         key !== SCHEMA_GROUP.controls &&
         key !== 'readOnly' &&
@@ -66,20 +65,14 @@ export const applySchemaContribution = (
         delete state.schema[key];
       continue;
     }
-    if (
-      key === SCHEMA_GROUP.options ||
-      (hasStaticTypeAnchor && key === SCHEMA_GROUP.presentation)
-    )
+    if (key === SCHEMA_GROUP.options)
       state.schema[key] = mergeHintGroup(
         state.schema[key],
         value,
-        key === SCHEMA_GROUP.options,
         options.isAtomic,
-        !hasStaticTypeAnchor,
       );
     else if (key === SCHEMA_GROUP.controls) {
-      if (declaration.scope === 'node')
-        applyControlHints(state.schema, value, !hasStaticTypeAnchor);
+      if (declaration.scope === 'node') applyControlHints(state.schema, value);
     } else if (key === 'readOnly')
       state.schema.readOnly = state.schema.readOnly === true || value === true;
     else if (key === 'required' && isArray(value)) {
