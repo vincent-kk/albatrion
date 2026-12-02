@@ -24,20 +24,24 @@ it('retains the position and empty source of each item opting out of its array d
     },
   );
   const hidden = step(schema, cleared.state, { path: '/open', value: false });
-  expect(hidden.readings.get('/list')?.keptSource).toEqual([
-    'first',
-    null,
-    'last',
-  ]);
+  expect(hidden.readings.get('/list')).toMatchObject({ keptSource: undefined });
+  expect(hidden.readings.get('/list/0')).toMatchObject({ keptSource: 'first' });
+  expect(hidden.readings.get('/list/1')).toMatchObject({ keptSource: null });
+  expect(hidden.readings.get('/list/2')).toMatchObject({ keptSource: 'last' });
+
   const reopened = step(schema, hidden.state, { path: '/open', value: true });
   expect(reopened.readings.get('/list')?.output).toEqual([
     'first',
     null,
     'last',
   ]);
+  const middleSlotId = cleared.state.sources.children
+    .get('list')
+    ?.children.get('1')?.id;
+  expect(middleSlotId).toBeDefined();
   expect(
     reopened.state.sources.children.get('list')?.children.get('1')?.id,
-  ).toBe(cleared.state.sources.children.get('list')?.children.get('1')?.id);
+  ).toBe(middleSlotId);
 });
 
 it('uses the nearest leaving field with a setting and honors a child replacement and opt-out', () => {
