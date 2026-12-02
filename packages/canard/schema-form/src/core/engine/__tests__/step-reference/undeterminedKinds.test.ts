@@ -2,6 +2,7 @@ import { expect, it } from 'vitest';
 
 import { FormErrorCode } from '@/schema-form/errors';
 
+import { buildFieldNodeTree, mountFieldNode } from '../../../surface';
 import { blueprint } from '../../blueprint';
 import { compileSchema } from './compileSchema';
 import { step } from './step';
@@ -106,19 +107,6 @@ it.each([
     schema: rootShapes.nestedGated,
     path: '#/oneOf/0',
   },
-  ...[{ enum: [1, 'text'] }, { enum: [] }, { const: {} }].map((field) => ({
-    name:
-      'ambiguous literals beside a typed gated declaration ' +
-      JSON.stringify(field),
-    schema: {
-      type: 'object',
-      properties: { p: field, on: { type: 'boolean' } },
-      allOf: [
-        { controls: { active: './on' }, properties: { p: { type: 'number' } } },
-      ],
-    },
-    path: '#/properties/p',
-  })),
 ])('refuses $name at $path', ({ schema, path }) => {
   const failure = expect.objectContaining({
     code: FormErrorCode.UnknownJsonSchema,
@@ -127,6 +115,35 @@ it.each([
   expect(() => blueprint(schema)).toThrow(failure);
   expect(() => compileSchema(schema)).toThrow(failure);
 });
+
+it.each([{ enum: [1, 'text'] }, { enum: [] }, { const: {} }])(
+  'admits %j beside a gated number declaration',
+  (field) => {
+    const schema: Schema = {
+      type: 'object',
+      properties: { p: field, on: { type: 'boolean' } },
+      allOf: [
+        { controls: { active: './on' }, properties: { p: { type: 'number' } } },
+      ],
+    };
+    const root = buildFieldNodeTree({ jsonSchema: schema });
+    for (const on of [false, true]) {
+      const value = { on, p: 7 };
+      mountFieldNode(root, value);
+      const reference = step(schema, undefined, { kind: 'load', value });
+      expect(reference.readings.get('/p')).toMatchObject({
+        nodeType: 'number',
+        types: ['number'],
+        value: 7,
+      });
+      expect(root.find('/p')).toMatchObject({
+        type: 'number',
+        jsonSchema: { type: 'number' },
+        value: 7,
+      });
+    }
+  },
+);
 
 it('accepts structural evidence at a nested address as an object', () => {
   const schema = nestedSchema(rootShapes.structural);

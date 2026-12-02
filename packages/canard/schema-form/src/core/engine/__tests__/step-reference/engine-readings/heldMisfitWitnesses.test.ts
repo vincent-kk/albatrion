@@ -23,20 +23,26 @@ interface Witness {
   path: string;
   source: unknown;
   value: unknown;
+  /** The first selected object kind can still read the held object. */
+  isReadableConflict?: boolean;
   warningCount: number;
   replacement: unknown;
   replacementSource: unknown;
 }
 
 const witnesses: readonly Witness[] = [
-  ...conflictSourceForms.map((form) => ({
-    ...form,
-    source: {},
-    value: [],
-    warningCount: 1,
-    replacement: [3],
-    replacementSource: [3],
-  })),
+  ...conflictSourceForms.map((form) => {
+    const isObjectFirst = form.name.endsWith('object first');
+    return {
+      ...form,
+      source: {},
+      value: isObjectFirst ? { x: 1 } : [],
+      isReadableConflict: isObjectFirst,
+      warningCount: isObjectFirst ? 0 : 1,
+      replacement: [3],
+      replacementSource: [3],
+    };
+  }),
   {
     name: 'array holding an object',
     schema: {
@@ -144,7 +150,7 @@ it.each(witnesses)(
       if (!node) throw Error('Missing observed address ' + form.path);
       expect([node.source, node.isMisfit, node.value]).toStrictEqual([
         form.source,
-        true,
+        !form.isReadableConflict,
         form.value,
       ]);
       const warnings = reports.filter(
@@ -161,8 +167,12 @@ it.each(witnesses)(
       const updated = root.find(form.path);
       if (!updated) throw Error('Missing written address ' + form.path);
       expect([updated.source, updated.isMisfit]).toStrictEqual([
-        equal ? proposed : form.replacementSource,
-        false,
+        equal
+          ? form.isReadableConflict
+            ? form.source
+            : proposed
+          : form.replacementSource,
+        Boolean(form.isReadableConflict && !equal),
       ]);
     }
   },

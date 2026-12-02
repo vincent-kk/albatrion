@@ -1,8 +1,11 @@
 import { expect, it } from 'vitest';
 
+import { FormErrorCode } from '@/schema-form/errors';
+
 import { buildFieldNodeTree, mountFieldNode } from '../../../../surface';
 import type { DispatchTestNode } from '../../../__tests__/fixtures/createDispatchTree';
 import { createDispatchTree } from '../../../__tests__/fixtures/createDispatchTree';
+import { step } from '../../../__tests__/step-reference/step';
 import type { BlueprintSchema } from '../../../blueprint';
 import { dispatchMount, dispatchPush, dispatchSetValue } from '../../../write';
 import { namedAlternatives } from '../../__tests__/fixtures/namedAlternatives';
@@ -17,7 +20,7 @@ const textOrNumber = { type: ['string', 'number'] };
 
 /** The C1 routes declare two different layouts at one address. */
 const object = { type: 'object', properties: { x: number } };
-/** A conflict at the address with positions keeps the static array kind. */
+/** The array declaration contributes numbered positions. */
 const array = { type: 'array', items: number };
 
 /**
@@ -85,9 +88,8 @@ it.each(orders)(
     );
 
     const error = 'Active declarations conflict at /shared/x';
-    const load = expect(() =>
-      dispatchMount(root, { a: true, b: true, shared: { x: 7 } }),
-    );
+    const value = { a: true, b: true, shared: { x: 7 } };
+    const load = expect(() => dispatchMount(root, value));
     if (order === 'original') load.toThrow(error);
     else load.not.toThrow();
     const shared = root.__childrenByName__!.shared;
@@ -98,7 +100,17 @@ it.each(orders)(
     if (order === 'original') write.toThrow(error);
     else write.not.toThrow();
     expect(kindOf(shared.__childrenByName__!.x)).toEqual(expected);
-    expect(shared.__childrenByName__!.x.__value__).toBe(8);
+    const firstValue = order === 'original' ? '8' : 8;
+    expect(shared.__childrenByName__!.x.__value__).toBe(firstValue);
+    const reference = step(schema, undefined, { kind: 'load', value });
+    const updated = step(schema, reference.state, {
+      path: '/shared/x',
+      value: 8,
+    });
+    expect(updated.readings.get('/shared/x')).toMatchObject({
+      value: firstValue,
+      types: [expected.type],
+    });
   },
 );
 
@@ -110,31 +122,47 @@ it.each(orders)(
         ? namedAlternatives(object, array)
         : namedAlternatives(array, object);
     const { root } = createDispatchTree(schema);
-    expect(() =>
-      dispatchMount(root, { a: true, b: true, shared: { x: 1 } }),
-    ).toThrow('Active declarations conflict at /shared');
+    const value = { a: true, b: true, shared: { x: 1 } };
+    expect(() => dispatchMount(root, value)).toThrow(
+      'Active declarations conflict at /shared',
+    );
     const shared = root.__childrenByName__!.shared;
     const expected = declaredKind(
       order === 'original' ? object : array,
       order === 'original' ? { x: 1 } : [],
     );
     expect.soft(kindOf(shared)).toEqual(expected);
-    expect(() => dispatchPush(shared, 2)).toThrow(
-      'Active declarations conflict at /shared',
-    );
+    const reference = step(schema, undefined, { kind: 'load', value });
+    const edit = { kind: 'push', path: '/shared', value: 2 } as const;
+    const output = order === 'original' ? { x: 1 } : [2];
+    if (order === 'original') {
+      expect(() => dispatchPush(shared, 2)).toThrow(
+        expect.objectContaining({ code: FormErrorCode.ArrayMethodOnNonArray }),
+      );
+      expect(() => step(schema, reference.state, edit)).toThrow(
+        'Outside the reference: push',
+      );
+      expect(reference.readings.get('/shared')?.output).toEqual(output);
+    } else {
+      expect(() => dispatchPush(shared, 2)).toThrow(
+        'Active declarations conflict at /shared',
+      );
+      const updated = step(schema, reference.state, edit);
+      expect(updated.readings.get('/shared')?.output).toEqual(output);
+    }
     expect(root.__childrenByName__!.shared).toBe(shared);
-    expect(shared.__outputValue__).toEqual([2]);
+    expect(shared.__outputValue__).toEqual(output);
     expect(kindOf(shared)).toEqual(expected);
   },
 );
 
 it.each(orders)(
-  'N1 publishes the static types for a scalar conflict (%s order)',
+  'N1 publishes the first selected kind for a scalar conflict (%s order)',
   (order) => {
     const boolean = { type: 'boolean' };
     const selected =
       order === 'original' ? [number, boolean] : [boolean, number];
-    const { root } = createDispatchTree({
+    const schema = {
       type: 'object',
       properties: {
         a: boolean,
@@ -151,16 +179,22 @@ it.each(orders)(
           properties: { shared },
         })),
       ],
-    });
-    expect(() =>
-      dispatchMount(root, { a: true, b: true, off: false, shared: 5 }),
-    ).toThrow('Active declarations conflict at /shared');
+    };
+    const { root } = createDispatchTree(schema);
+    const value = { a: true, b: true, off: false, shared: 5 };
+    expect(() => dispatchMount(root, value)).toThrow(
+      'Active declarations conflict at /shared',
+    );
     const published = root.__childrenByName__!.shared.__schema__;
     expect(published.hasTypeConflict).toBe(true);
     expect(published.schema).toMatchObject({
-      type: ['string', ...selected.map(({ type }) => type)],
+      type: selected[0].type,
     });
     expect(published.schema).not.toHaveProperty('nullable');
+    const reference = step(schema, undefined, { kind: 'load', value });
+    expect(reference.readings.get('/shared')?.types).toEqual([
+      selected[0].type,
+    ]);
   },
 );
 

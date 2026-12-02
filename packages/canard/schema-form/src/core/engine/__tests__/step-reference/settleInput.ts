@@ -329,6 +329,9 @@ export function settleInput(
     const array = fieldAtPath(work.fields, path, start.get(path));
     const root = work.fields[0];
     if (!array || !root) throw new OutsideReferenceError(operation.kind);
+    const reading = (baseline?.failedReadings ?? start).get(path);
+    if (reading?.isLive && !reading.types.includes('array'))
+      throw new OutsideReferenceError(operation.kind);
     const extent = Math.max(
       array.slot.itemCount ?? 0,
       array.slot.retainedItemCount ?? 0,

@@ -150,16 +150,26 @@ it.each([
 
 it.each(conflictSourceForms)(
   'compares held source and misfit for $name',
-  ({ schema, data, operations, path }) => {
+  ({ name, schema, data, operations, path }) => {
     const load = { kind: 'load', value: data } as const;
     let reference = step(schema, undefined, load);
     for (const operation of operations)
       reference = step(schema, reference.state, operation);
-    expect(reference.readings.get(path)).toMatchObject({
-      isMisfit: true,
-      keptSource: {},
-      value: [],
-    });
+    const reading = reference.readings.get(path);
+    const isObjectFirst = name.endsWith('object first');
+    if (isObjectFirst) {
+      expect(reading).toMatchObject({
+        keptSource: {},
+        types: ['object'],
+        value: { x: 1 },
+      });
+      expect(reading?.isMisfit).toBeUndefined();
+    } else
+      expect(reading).toMatchObject({
+        isMisfit: true,
+        keptSource: {},
+        value: [],
+      });
     compareSelectedFieldHistory(schema, [load, ...operations]);
   },
 );
