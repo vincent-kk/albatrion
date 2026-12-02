@@ -3,6 +3,7 @@ import { expect, it } from 'vitest';
 import { step } from '../../../__tests__/step-reference/step';
 import { solve } from '../solve';
 import { calculateSolution } from '../utils/graph/calculateSolution';
+import { settleLayout } from '../utils/graph/settleLayout';
 import { makeSolveInput } from './makeSolveInput';
 
 /** A type selector reads the raw field only after its admission is decided. */
@@ -255,4 +256,47 @@ it('reads raw only for the type target of a shared selector', () => {
   expect(
     [...actual.view.fields.values()].map(({ context }) => context.dataPath),
   ).not.toContain('/q');
+});
+
+it('keeps a scoped fields gate as a raw writer for its typed reference overlay', () => {
+  const schema = {
+    $ref: '#/$defs/box',
+    controls: {
+      active: '@.owner',
+      fields: [
+        { targets: ['p'], controls: { active: 'typeof ./p === "string"' } },
+      ],
+    },
+    $defs: {
+      box: { type: 'object', properties: { p: { $ref: '#/$defs/value' } } },
+      value: { type: 'string' },
+    },
+  };
+  const input = {
+    ...makeSolveInput(schema, { p: 'value' }),
+    context: { owner: true },
+  };
+  const result = settleLayout(
+    {
+      input,
+      expressions: new Map(
+        input.blueprint.expressions.map((entry) => [entry.schemaPath, entry]),
+      ),
+      arrayPositions: new Map(),
+      recursivePositions: new Map(),
+      decisions: new Map(),
+      computed: new Map(),
+      tupleEvaluations: new Map(),
+    },
+    new Map(),
+    false,
+  );
+  const gate = result.equations.find(
+    (equation) =>
+      equation.kind === 'gate' &&
+      equation.rule.rawTarget === '/p' &&
+      equation.rule.gate.schemaPath === '#/controls/fields/0/controls/active',
+  );
+  if (gate?.kind !== 'gate') throw new Error('Expected an exact raw gate');
+  expect(gate.rawTargets).toEqual(new Set(['/p']));
 });

@@ -1,20 +1,22 @@
 import { isPlainObject } from '@winglet/common-utils/filter';
 import { hasOwnProperty } from '@winglet/common-utils/lib';
 
-import type { BlueprintGate, PropertyDeclaration } from '../../../../blueprint';
+import type { PropertyDeclaration } from '../../../../blueprint';
+import type { BoundGate } from '../../types/boundGate';
 import type { ProjectedField } from '../../types/projectedField';
+import { isFieldsActivePath } from './isFieldsActivePath';
 
 /**
  * Identify gate effects visible to an exact pre-interpretation read.
  * @param field - Target and its other possible structural declarations
  * @param declaration - Contribution that could affect admission or a formula
- * @param gate - One clause of the contribution's selection
+ * @param gate - Bound clause and the prerequisites imposed by its declaration
  * @returns Whether this clause can change the raw channel at the target
  */
 export const canChangeRaw = (
   field: ProjectedField,
   declaration: PropertyDeclaration,
-  gate: BlueprintGate,
+  gate: BoundGate,
 ): boolean => {
   const { schema } = declaration;
   return (
@@ -22,7 +24,8 @@ export const canChangeRaw = (
       !field.declarations.some(
         ({ role, gates }) => role === 'declaration' && !gates.length,
       )) ||
-    gate.appliesWhen !== undefined ||
+    (gate.prerequisites.length > 0 &&
+      isFieldsActivePath(gate.gate.schemaPath)) ||
     (typeof schema === 'object' &&
       isPlainObject(schema.controls) &&
       hasOwnProperty(schema.controls, 'derived'))

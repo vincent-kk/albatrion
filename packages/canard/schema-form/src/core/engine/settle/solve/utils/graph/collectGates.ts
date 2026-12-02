@@ -69,7 +69,7 @@ export const collectGates = (
         field.pointer,
       )) {
         const stack = [gate];
-        const changesRaw = canChangeRaw(field, declaration, gate.gate);
+        const changesRaw = canChangeRaw(field, declaration, gate);
         for (const occurrence of stack) {
           const previous = visited.get(occurrence);
           if (previous === true || (previous === false && !changesRaw))
