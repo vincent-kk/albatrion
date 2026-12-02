@@ -1,23 +1,46 @@
+import { isRenderTerminal } from '@/schema-form/helpers/schemaIdentity';
+
 import { referenceAction } from '../../../../differential-probe/reference/referenceAction';
 import { ajvConditionProvider } from '../../../ajvConditionProvider';
 import { compileSchema } from '../../../compileSchema';
 import { step } from '../../../step';
-import type { Result, State } from '../../../types';
+import type { Result, State, TerminalVerdict } from '../../../types';
 import { isStrategyBatch } from './isStrategyBatch';
 import { readReferenceStrategy } from './readReferenceStrategy';
 import { readStrategyWarnings } from './readStrategyWarnings';
-import type { StrategyHistory, StrategyOperation } from './types';
+import type { StrategyHistory, StrategyMode, StrategyOperation } from './types';
 
-/** Schema predicate provider shared by the independent reference mounts. */
-const switches = { conditionProvider: ajvConditionProvider() };
+/** Each mode owns a condition predicate cache. */
+const conditionProviders = {
+  public: ajvConditionProvider(),
+  selected: ajvConditionProvider(),
+} satisfies Record<StrategyMode, ReturnType<typeof ajvConditionProvider>>;
 
 /**
  * Play every reference operation independently, even when production refuses construction.
  * @param form - Authored history with its initial source.
+ * @param mode - Fixture mode whose mount verdict is mirrored here.
  * @returns Ordered deliveries with precise member and endpoint readings.
  */
-export function replayReferenceStrategy(form: StrategyHistory) {
-  const template = compileSchema(form.schema, switches.conditionProvider);
+export function replayReferenceStrategy(
+  form: StrategyHistory,
+  mode: StrategyMode,
+) {
+  const verdicts = new Map<string, boolean>();
+  const terminalVerdict: TerminalVerdict = (schema, path) => {
+    if (!verdicts.has(path))
+      verdicts.set(path, isRenderTerminal(schema) === true);
+    return verdicts.get(path) === true;
+  };
+  const fixtures = {
+    conditionProvider: conditionProviders[mode],
+    terminalVerdict,
+  };
+  const template = compileSchema(
+    form.schema,
+    fixtures.conditionProvider,
+    terminalVerdict,
+  );
   let state: State | undefined;
   let identities = new Map<number, string>();
   const operations: readonly StrategyOperation[] = [
@@ -35,7 +58,7 @@ export function replayReferenceStrategy(form: StrategyHistory) {
         form.schema,
         previous,
         referenceAction(member),
-        switches,
+        fixtures,
       );
       state = result.state;
       const reading = readReferenceStrategy(
@@ -57,7 +80,7 @@ export function replayReferenceStrategy(form: StrategyHistory) {
           form.schema,
           entry,
           { kind: 'batch', writes: members.map(referenceAction) },
-          switches,
+          fixtures,
         )
       : steps[0].result;
     const delivered = isBatch

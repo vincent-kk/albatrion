@@ -1,3 +1,4 @@
+import { FieldNodeEventType } from '@/schema-form/core/surface';
 import { FormErrorCode } from '@/schema-form/errors';
 
 import type { createEngine } from '../../../../differential-probe/engine/createEngine';
@@ -6,9 +7,11 @@ import { readEdge } from '../../../../differential-probe/engine/readEdge';
 import type { readPaths } from '../../../../differential-probe/engine/readPaths';
 import { observeEdge } from '../../../observeEdge';
 import type { Result, State } from '../../../types';
+import { readLivenessDeliveries } from './readLivenessDeliveries';
 
 /**
- * Observe the effect stream at an outer delivery, with subscription scope fixed at entry.
+ * Keep callback order and multiplicity. Append net value and type changes
+ * inferred from membership or movement after the directly subscribed events.
  * @param engine - Mounted tree and its synchronous observers.
  * @param before - Paths observed at the start of this delivery window.
  * @param after - Paths observed at delivery.
@@ -29,14 +32,29 @@ export function readStrategyDelivery(
   const expected = observeEdge(previous, result);
   const budget = result.errors ?? (result.error ? [result.error] : []);
   const subscribable = previous ? before : new Map([['', after.get('')]]);
+  const values: string[] = [];
+  const types: string[] = [];
+  for (const { path, type } of engine.deliveries) {
+    if (type & FieldNodeEventType.UpdateValue) values.push(path);
+    if (type & FieldNodeEventType.UpdateJsonSchema && actual.types.has(path))
+      types.push(path);
+  }
+  for (const path of actual.values)
+    if (!values.includes(path)) values.push(path);
+  for (const path of actual.types) if (!types.includes(path)) types.push(path);
   return {
     engine: {
       changes: [...engine.changes],
-      values: [...actual.values]
-        .filter((path) => subscribable.has(path))
-        .sort(),
-      types: [...actual.types].filter((path) => subscribable.has(path)).sort(),
-      liveness: previous ? [...actual.liveness].sort() : [],
+      values: values.filter((path) => subscribable.has(path)),
+      types: types.filter((path) => subscribable.has(path)),
+      liveness: previous
+        ? readLivenessDeliveries(
+            engine.deliveries,
+            before,
+            after,
+            actual.liveness,
+          )
+        : [],
       diagnostics: readDiagnostics(engine.reports, error),
       budget: engine.reports.flatMap(({ code, details }) =>
         code === FormErrorCode.BudgetExceeded ? [details?.phase] : [],
@@ -44,11 +62,9 @@ export function readStrategyDelivery(
     },
     reference: {
       changes: expected.onChangeCount ? [result.readings.get('')?.output] : [],
-      values: expected.values.filter((path) => subscribable.has(path)).sort(),
-      types: expected.types.filter((path) => subscribable.has(path)).sort(),
-      liveness: previous
-        ? expected.liveness.filter((path) => path !== '').sort()
-        : [],
+      values: expected.values.filter((path) => subscribable.has(path)),
+      types: expected.types.filter((path) => subscribable.has(path)),
+      liveness: previous ? expected.liveness.filter((path) => path !== '') : [],
       diagnostics: [
         ...budget.map(({ members }) => ({
           kind: 'budget',

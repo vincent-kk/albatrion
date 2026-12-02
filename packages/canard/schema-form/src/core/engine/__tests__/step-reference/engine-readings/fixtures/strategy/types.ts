@@ -1,6 +1,9 @@
 import type { Action } from '../../../../differential-probe/types';
 import type { FormContext, Schema } from '../../../types';
 
+/** Public construction or opt-in construction for the same history. */
+export type StrategyMode = 'public' | 'selected';
+
 /** Compare the whole effective schema at an address or only its terminal annotation. */
 export type StrategyMetadataPath =
   | string

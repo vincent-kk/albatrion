@@ -13,15 +13,23 @@ import { readEngineStrategy } from './readEngineStrategy';
 import { readStrategyDelivery } from './readStrategyDelivery';
 import { readStrategyWarnings } from './readStrategyWarnings';
 import { replayReferenceStrategy } from './replayReferenceStrategy';
-import type { StrategyDifference, StrategyHistory } from './types';
+import type {
+  StrategyDifference,
+  StrategyHistory,
+  StrategyMode,
+} from './types';
 
 /**
  * Compare production with the complete reference history and collect exact differences.
  * @param form - Shared authored input, with the expected boundary count pinned.
+ * @param mode - Construction mode used to compare this history.
  * @returns Differences and the number of reference and engine boundaries actually observed.
  */
-export function compareStrategyHistory(form: StrategyHistory) {
-  const reference = replayReferenceStrategy(form);
+export function compareStrategyHistory(
+  form: StrategyHistory,
+  mode: StrategyMode,
+) {
+  const reference = replayReferenceStrategy(form, mode);
   const referenceCount = reference.reduce(
     (count, { steps, operation }) =>
       count + steps.length + Number(isStrategyBatch(operation)),
@@ -29,7 +37,7 @@ export function compareStrategyHistory(form: StrategyHistory) {
   );
   let engine: ReturnType<typeof createEngine>;
   try {
-    engine = createEngine(form);
+    engine = createEngine(form, mode);
   } catch (error) {
     if (!isJSONSchemaError(error)) throw error;
     return {

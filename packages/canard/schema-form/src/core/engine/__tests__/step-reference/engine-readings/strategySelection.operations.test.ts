@@ -7,7 +7,10 @@ import { branch, flag, terminal } from './fixtures/strategy/strategySchemas';
 import { strategySwitchSchema } from './fixtures/strategy/strategySwitchSchema';
 
 /** Strict comparison for this set of histories. */
-const expectStrategyHistory = createStrategyJudge('operations', 11);
+const expectStrategyHistory = createStrategyJudge('operations', 11, [
+  'public',
+  'selected',
+]);
 
 it('observes each strategy and payload inside an outer batch', () => {
   expectStrategyHistory({

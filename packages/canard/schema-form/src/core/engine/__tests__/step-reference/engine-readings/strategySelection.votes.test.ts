@@ -6,7 +6,10 @@ import { branch, flag, terminal } from './fixtures/strategy/strategySchemas';
 import { strategySwitchSchema } from './fixtures/strategy/strategySwitchSchema';
 
 /** Strict comparison for this set of histories. */
-const expectStrategyHistory = createStrategyJudge('votes', 16);
+const expectStrategyHistory = createStrategyJudge('votes', 22, [
+  'public',
+  'selected',
+]);
 
 it('closes an abstaining branch and opens the edited payload', () => {
   expectStrategyHistory({
@@ -108,24 +111,32 @@ it.each(['oneOf', 'anyOf'] as const)(
   },
 );
 
-it('reads a vote written on the host itself', () => {
+it('reads an inline editor vote written on the host itself', () => {
   expectStrategyHistory({
     name: 'field-local overlay',
     schema: {
       type: 'object',
       properties: {
         close: flag,
+        unrelated: flag,
         p: {
           ...branch,
           allOf: [
-            { controls: { active: '../close' }, options: { terminal: true } },
+            {
+              controls: { active: '../close' },
+              options: { terminal: undefined },
+              presentation: { FieldInput: () => null },
+            },
           ],
         },
       },
     },
-    data: { close: false, p: { x: '2' } },
-    operations: [{ path: '/close', value: true }],
-    boundaries: 2,
+    data: { close: false, unrelated: false, p: { x: '2' } },
+    operations: [
+      { path: '/unrelated', value: true },
+      { path: '/close', value: true },
+    ],
+    boundaries: 3,
   });
 });
 
@@ -180,6 +191,69 @@ it('lets the reference holder vote separately from the target', () => {
     boundaries: 2,
   });
 });
+
+/** Inline input recognized by the same mount predicate in each implementation. */
+const editor = { ...branch, presentation: { FieldInput: () => null } };
+
+it.each([false, true])(
+  'combines an inline editor with another terminal vote (editor first: %s)',
+  (first) => {
+    expectStrategyHistory({
+      name: 'terminal editor first ' + first,
+      schema: {
+        type: 'object',
+        properties: { flag, p: first ? editor : terminal },
+        allOf: [{ properties: { p: first ? terminal : editor } }],
+      },
+      data: { flag: false, p: { x: '2' } },
+      operations: [{ path: '/flag', value: true }],
+      boundaries: 2,
+    });
+  },
+);
+
+it.each([false, true])(
+  'mounts an inline editor at a sole gated property (initially active: %s)',
+  (active) => {
+    expectStrategyHistory({
+      name: 'sole gated editor initially ' + active,
+      schema: {
+        type: 'object',
+        properties: { close: flag, unrelated: flag },
+        allOf: [strategyPropertyOverlay('./close', editor)],
+      },
+      data: { close: active, unrelated: false },
+      operations: [
+        { path: '/unrelated', value: true },
+        { path: '/close', value: !active },
+      ],
+      boundaries: 3,
+    });
+  },
+);
+
+it.each([false, true])(
+  'compares editor layouts with a fixed explicit veto: %s',
+  (veto) => {
+    expectStrategyHistory({
+      name: 'inline editor with veto ' + veto,
+      schema: {
+        type: 'object',
+        properties: { flag, p: editor },
+        allOf: [
+          {
+            properties: {
+              p: veto ? { options: { terminal: false } } : { title: 'Value' },
+            },
+          },
+        ],
+      },
+      data: { flag: false, p: { x: '2' } },
+      operations: [{ path: '/flag', value: true }],
+      boundaries: 2,
+    });
+  },
+);
 
 it.each(['property', 'items', 'prefixItems'] as const)(
   'keeps the deciding union row’s own routes at %s',
