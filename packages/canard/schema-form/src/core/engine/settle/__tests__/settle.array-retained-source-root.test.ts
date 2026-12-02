@@ -62,7 +62,9 @@ it.each([
     if (operation === 'insert') dispatchInsert(list, 0, liveValue);
     else dispatchRemove(list, 0);
     const destination = operation === 'insert' ? 1 : 0;
-    expect(getDispatchNode(list, '' + destination).__value__).toBe(movedValue);
+    const moved = getDispatchNode(list, '' + destination);
+    expect(moved.__value__).toBe(movedValue);
+    expect(moved.source).toBe(liveValue);
     expect(original.isDetached).toBe(true);
     if (operation === 'insert') dispatchRemove(list, 0);
     else dispatchInsert(list, 0, stored);
