@@ -6,7 +6,7 @@ Existing forms change behavior when selected declarations disagree or a gate cha
 
 Two selected declarations with opposite flags now give a branch in either order. In a custom input, check `node.strategy` for the current editing shape. A gate can now switch a field between children and one whole-value input without replacing the node handle. Forms that previously failed to construct because of `TerminalStrategyMismatch` can use that switch. The delivered input is replaced when its strategy changes.
 
-The development warning for a lock on an object that can have child fields and the `controls.fields` target check follow the same strategy vote.
+The development warnings for locks on objects that can have child fields and for ignored keys below terminal fields, along with the `controls.fields` target check, follow the same strategy vote.
 
 ```ts
 // Before: an explicit overlap could use the last flag and edit the whole value.

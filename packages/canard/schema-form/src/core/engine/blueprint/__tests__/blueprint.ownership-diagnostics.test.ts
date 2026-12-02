@@ -154,3 +154,43 @@ it.each(branchCapableForms)(
     );
   },
 );
+
+it.each([
+  { name: 'another terminal vote', entry: { options: { terminal: true } } },
+  {
+    name: 'a gated terminal vote',
+    entry: { controls: { active: '/v' }, options: { terminal: true } },
+  },
+  { name: 'a title only', entry: { title: 't' } },
+])('ignores child controls under a terminal object with $name', ({ entry }) => {
+  const collect = vi.fn();
+  const result = blueprint(
+    {
+      type: 'object',
+      properties: {
+        v: { type: 'boolean' },
+        p: {
+          type: 'object',
+          options: { terminal: true },
+          properties: {
+            x: { type: 'number', controls: { active: '../y' } },
+            y: { type: 'boolean' },
+          },
+          allOf: [entry],
+        },
+      },
+    },
+    { collect },
+  );
+  const host = result.root.childEntries.find(({ name }) => name === 'p')?.node;
+  expect(host).toMatchObject({
+    strategyCapability: { kind: 'terminal' },
+    childEntries: [],
+  });
+  expect(collect).toHaveBeenCalledWith(
+    expect.objectContaining({
+      code: FormWarningCode.TerminalSubtreeKeyIgnoredForForm,
+      schemaPath: '#/properties/p',
+    }),
+  );
+});
