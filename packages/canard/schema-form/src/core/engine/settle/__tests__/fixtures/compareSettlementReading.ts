@@ -32,7 +32,9 @@ export function compareSettlementReading(
   reference: Result,
 ): void {
   if (actual.kind !== 'settled') throw Error('Expected a completed operation');
-  expect(actual.published.output).toEqual(reference.readings.get('')?.output);
+  expect(actual.published.output).toStrictEqual(
+    reference.readings.get('')?.output,
+  );
   compareOperationReports(actual, reference);
   const paths = [...actual.published.fields.values()].map(
     ({ context }) => context.dataPath,
@@ -40,7 +42,7 @@ export function compareSettlementReading(
   expect(
     paths.filter((path, index) => paths.indexOf(path) !== index),
     'addresses with more than one live reading',
-  ).toEqual([]);
+  ).toStrictEqual([]);
   const fields = new Map(
     [...actual.published.fields.values()].map((field) => [
       field.context.dataPath,
@@ -48,7 +50,9 @@ export function compareSettlementReading(
     ]),
   );
   const live = [...reference.readings].filter(([, reading]) => reading.isLive);
-  expect([...fields.keys()].sort()).toEqual(live.map(([path]) => path).sort());
+  expect([...fields.keys()].sort()).toStrictEqual(
+    live.map(([path]) => path).sort(),
+  );
   const schema = state.blueprint.schema;
   if (!isPlainObject<Schema>(schema))
     throw Error('Reference comparison requires an authored record');
@@ -64,10 +68,10 @@ export function compareSettlementReading(
   for (const [path, reading] of live) {
     const field = fields.get(path);
     if (!field) throw Error('No live engine field at ' + path);
-    expect(field.types, path).toEqual(reading.types);
-    expect(field.output, path).toEqual(reading.output);
-    expect(field.value, path + ' local reading').toEqual(reading.value);
-    expect(field.hasTypeConflict, path + ' type conflict').toEqual(
+    expect(field.types, path).toStrictEqual(reading.types);
+    expect(field.output, path).toStrictEqual(reading.output);
+    expect(field.value, path + ' local reading').toStrictEqual(reading.value);
+    expect(field.hasTypeConflict, path + ' type conflict').toStrictEqual(
       reading.hasTypeConflict,
     );
     compareSelectedSettings(field, reading, reference.state);
@@ -90,9 +94,10 @@ export function compareSettlementReading(
       expect(installed.nodeType, path + ' source owner type').toBe(
         reading.nodeType,
       );
-    expect(readComparedSource(state, field), path + ' live source').toEqual(
-      reading.keptSource,
-    );
+    expect(
+      readComparedSource(state, field),
+      path + ' live source',
+    ).toStrictEqual(reading.keptSource);
   }
   const livePaths = new Map(
     live.map(([path, reading]) => [reading.instance, path]),
@@ -103,7 +108,7 @@ export function compareSettlementReading(
       actual.published.fields,
     ),
     'cleared interaction flags',
-  ).toEqual(
+  ).toStrictEqual(
     (reference.interactionResets ?? [])
       .map((instance) => livePaths.get(instance))
       .sort(),
@@ -121,7 +126,7 @@ export function compareSettlementReading(
       reference.state.memory.marks.has(slot),
     );
     const key = reference.state.memory.keys.get(slot);
-    expect(memory?.derivedKey, path).toEqual(
+    expect(memory?.derivedKey, path).toStrictEqual(
       key && {
         declaration: declarations.get(key.declaration),
         inputs: key.inputs,
@@ -157,6 +162,6 @@ export function compareSettlementReading(
               readStorageTemplates(state.blueprint.root, source.path),
             ),
       path,
-    ).toEqual(reading.keptSource);
+    ).toStrictEqual(reading.keptSource);
   }
 }

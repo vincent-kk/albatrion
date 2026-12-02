@@ -12,11 +12,15 @@ import type { Value } from './types';
 export function same(left: Value, right: Value): boolean {
   if (left === right || (Number.isNaN(left) && Number.isNaN(right)))
     return true;
-  if (Array.isArray(left) && Array.isArray(right))
-    return (
-      left.length === right.length &&
-      Array.from(left).every((value, index) => same(value, right[index]))
-    );
+  if (Array.isArray(left) && Array.isArray(right)) {
+    if (left.length !== right.length) return false;
+    for (let index = 0; index < left.length; index++) {
+      const hasLeft = hasOwnProperty(left, index);
+      if (hasLeft !== hasOwnProperty(right, index)) return false;
+      if (hasLeft && !same(left[index], right[index])) return false;
+    }
+    return true;
+  }
   if (!isRecord(left) || !isRecord(right)) return false;
   const keys = Object.keys(left);
   return (

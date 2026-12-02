@@ -18,7 +18,7 @@ export function compareSettlementOutputs(
   reference: Result,
 ): void {
   if (actual.kind !== 'settled') throw Error('Expected a completed operation');
-  expect(actual.published.output).toEqual(reference.readings.get('')?.output);
+  expect(actual.published.output).toStrictEqual(reference.readings.get('')?.output);
   const fields = new Map(
     [...actual.published.fields.values()].map((field) => [
       field.context.dataPath,
@@ -26,7 +26,7 @@ export function compareSettlementOutputs(
     ]),
   );
   const live = [...reference.readings].filter(([, reading]) => reading.isLive);
-  expect([...fields.keys()].sort()).toEqual(live.map(([path]) => path).sort());
+  expect([...fields.keys()].sort()).toStrictEqual(live.map(([path]) => path).sort());
   for (const [path, reading] of live)
-    expect(fields.get(path)?.output, path).toEqual(reading.output);
+    expect(fields.get(path)?.output, path).toStrictEqual(reading.output);
 }

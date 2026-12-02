@@ -45,7 +45,7 @@ export function compareEffectiveSchema(
     reading.hasTypeConflict === true,
   );
   if (typeof actual === 'boolean' || typeof expected === 'boolean') {
-    expect(actual, path + ' effective schema').toEqual(expected);
+    expect(actual, path + ' effective schema').toStrictEqual(expected);
     return;
   }
   const types = schemaTypes(actual);
@@ -58,12 +58,12 @@ export function compareEffectiveSchema(
             ...(reading.types.includes('null') ? ['null'] : []),
           ]
         : reading.types;
-  expect(types, path + ' effective schema types').toEqual(expectedTypes);
+  expect(types, path + ' effective schema types').toStrictEqual(expectedTypes);
   expect(
     schemaTypes(field.context.jsonSchema),
     path + ' effective schema types',
-  ).toEqual(types);
-  expect(facets(actual), path + ' effective schema facets').toEqual(
+  ).toStrictEqual(types);
+  expect(facets(actual), path + ' effective schema facets').toStrictEqual(
     facets(expected),
   );
 }

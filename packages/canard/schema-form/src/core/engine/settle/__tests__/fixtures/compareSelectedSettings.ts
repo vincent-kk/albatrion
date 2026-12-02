@@ -21,7 +21,7 @@ export function compareSelectedSettings(
       field.settings?.projection.omitTrailingEmpty,
     ],
     path + ' projection settings',
-  ).toEqual([reading.omitEmpty ?? true, reading.omitTrailingEmpty ?? false]);
+  ).toStrictEqual([reading.omitEmpty ?? true, reading.omitTrailingEmpty ?? false]);
   if (state.committed.get(path) !== reading) return;
   const actual = field.departure;
   const expected = state.departureSettings?.get(reading.instance);
@@ -34,7 +34,7 @@ export function compareSelectedSettings(
         : actual.unsetOnInactive,
     ],
     path + ' departure settings',
-  ).toEqual([
+  ).toStrictEqual([
     expected !== undefined,
     expected?.inactiveValue,
     typeof expected?.unsetOnInactive === 'object'
