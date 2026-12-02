@@ -232,3 +232,38 @@ describe('declaration-only strategy regression', () => {
     }
   });
 });
+
+it('uses a gated property type while a typeless overlay vetoes its terminal vote', () => {
+  const root = nodeFromJSONSchema({
+    jsonSchema: {
+      type: 'object',
+      properties: {
+        show: { type: 'boolean' },
+        veto: { type: 'boolean' },
+        p: {
+          type: 'object',
+          controls: { active: '/show' },
+          properties: { x: { type: 'number' } },
+          options: { terminal: true },
+        },
+      },
+      allOf: [
+        {
+          controls: { active: './veto' },
+          properties: { p: { options: { terminal: false } } },
+        },
+      ],
+    },
+    defaultValue: { show: true, veto: false, p: { x: 2 } },
+  });
+  const veto = root.find('/veto');
+  if (!veto) throw new Error('Expected the veto field');
+  const terminal = root.find('/p');
+  expect(terminal?.strategy).toBe('terminal');
+  expect(root.find('/p/x')).toBeNull();
+
+  veto.setValue(true);
+  expect(root.find('/p')).toBe(terminal);
+  expect(terminal?.strategy).toBe('branch');
+  expect(root.find('/p/x')?.value).toBe(2);
+});

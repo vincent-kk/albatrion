@@ -36,6 +36,34 @@ export const resolveNodeTypes = (
         (declaration) =>
           declaration.context === 'conjunction' && !declaration.gates.length,
       );
+  /** Reuse each declaration's kind evidence across the static and dynamic paths. */
+  let inferred:
+    | Map<PropertyDeclaration, readonly SchemaTypeName[] | undefined>
+    | undefined;
+  const readKinds = (declaration: PropertyDeclaration) => {
+    inferred ??= new Map();
+    if (!inferred.has(declaration))
+      inferred.set(
+        declaration,
+        inferAllowedTypes(
+          context,
+          declaration.schema,
+          declaration.schemaPath,
+          true,
+        ),
+      );
+    return inferred.get(declaration);
+  };
+  const rejectUndetermined = () =>
+    throwBlueprintError(
+      FormErrorCode.UnknownJsonSchema,
+      declarations[0].schemaPath,
+      {
+        guidance:
+          'Specify type explicitly; no nonempty branch union or primitive literal determines this slot.',
+      },
+      context.options,
+    );
   let staticOwner = false;
   for (let index = 0, count = fixed.length; index < count; index++) {
     const declaration = fixed[index];
@@ -66,27 +94,19 @@ export const resolveNodeTypes = (
         );
     }
     if (!allowed) {
-      const first = fixed[0];
-      allowed = inferAllowedTypes(
-        context,
-        first.schema,
-        first.schemaPath,
-        true,
-      );
-      if (allowed === undefined) {
-        const typed = declarations.flatMap(({ ownTypes, role, gates }) =>
-          ownTypes !== undefined && role === 'declaration' && gates.length > 0
-            ? [ownTypes]
-            : [],
+      allowed =
+        readKinds(fixed[0]) ??
+        unionAllowedTypes(
+          declarations.flatMap((declaration) => {
+            if (declaration.role !== 'declaration') return [];
+            const kinds = readKinds(declaration);
+            return kinds ? [kinds] : [];
+          }),
         );
-        allowed = typed.length
-          ? unionAllowedTypes(typed)
-          : inferAllowedTypes(context, first.schema, first.schemaPath);
-      }
     }
-    if (context.capabilities.isBranchless)
-      return [{ allowed: allowed!, declarations }];
-    const mask = foldAllowedTypes(allowed!);
+    if (allowed.length === 0) return rejectUndetermined();
+    if (context.capabilities.isBranchless) return [{ allowed, declarations }];
+    const mask = foldAllowedTypes(allowed);
     for (const declaration of declarations) {
       if (
         declaration.context !== 'declaration' ||
@@ -94,12 +114,7 @@ export const resolveNodeTypes = (
         declaration.role !== 'declaration'
       )
         continue;
-      const types = inferAllowedTypes(
-        context,
-        declaration.schema,
-        declaration.schemaPath,
-        true,
-      );
+      const types = readKinds(declaration);
       if (types) {
         const branchMask = foldAllowedTypes(types);
         if ((branchMask & mask) !== branchMask)
@@ -111,22 +126,22 @@ export const resolveNodeTypes = (
           );
       }
     }
-    return [{ allowed: allowed!, declarations }];
+    return [{ allowed, declarations }];
   }
   const groups = new Map<
     number,
     { allowed: readonly SchemaTypeName[]; declarations: PropertyDeclaration[] }
   >();
+  const typelessOwners: number[] = [];
+  const owners = context.declarationOwners;
   let ungatedMask: Optional<number>;
-  for (const declaration of filterArray(
-    declarations,
-    (item) => item.role === 'declaration',
-  )) {
-    const allowed = inferAllowedTypes(
-      context,
-      declaration.schema,
-      declaration.schemaPath,
-    )!;
+  for (const declaration of declarations) {
+    if (declaration.role !== 'declaration') continue;
+    const allowed = readKinds(declaration);
+    if (!allowed?.length) {
+      typelessOwners.push(declaration.id);
+      continue;
+    }
     const mask = foldAllowedTypes(allowed);
     if (!declaration.gates.length) {
       if (ungatedMask !== undefined && ungatedMask !== mask)
@@ -145,24 +160,15 @@ export const resolveNodeTypes = (
     } else groups.set(mask, { allowed, declarations: [declaration] });
   }
 
+  if (groups.size === 0) return rejectUndetermined();
   return mapArray([...groups.values()], (group) => ({
     ...group,
     declarations: filterArray(declarations, (declaration) => {
-      let containsDeclaration = group.declarations.includes(declaration);
-      if (!containsDeclaration) {
-        let matches = declaration.role === 'overlay';
-        if (matches) {
-          matches = false;
-          for (const owner of group.declarations) {
-            if (context.declarationOwners?.get(declaration.id) === owner.id) {
-              matches = true;
-              break;
-            }
-          }
-        }
-        containsDeclaration = matches;
-      }
-      return containsDeclaration;
+      const owner = owners?.get(declaration.id) ?? declaration.id;
+      return (
+        typelessOwners.includes(owner) ||
+        group.declarations.some((declaration) => declaration.id === owner)
+      );
     }),
   }));
 };
