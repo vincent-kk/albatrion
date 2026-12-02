@@ -373,8 +373,9 @@ it('replaces a rejected host with its accepted composition unless the caller sup
 });
 
 it.each([
-  { label: 'ambiguous', source: 1, local: {}, payload: {} },
-  { label: 'unique', source: 2, local: '2', payload: '2' },
+  { label: 'rejected', source: [], local: {}, payload: {} },
+  { label: 'string-first', source: 1, local: '1', payload: '1' },
+  { label: 'numeric text', source: 2, local: '2', payload: '2' },
 ])(
   'applies the $label conversion rule to the host at closure',
   ({ source, local, payload }) => {

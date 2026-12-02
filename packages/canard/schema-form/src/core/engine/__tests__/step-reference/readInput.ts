@@ -6,19 +6,13 @@ import type { Kind, Value } from './types';
 /**
  * Interpret a raw source with the engine's type-list conversion table.
  * @param value - Raw source retained independently of narrowing.
- * @param types - Current ordered type list.
- * @returns An allowed native value, the unique allowed conversion, or absence.
+ * @param types - Currently accepted kinds.
+ * @returns A native member, a scalar reading, or absence.
  */
 export function readInput(value: Value, types: readonly Kind[]): Value {
   if (value === undefined || types.some((type) => member(value, type)))
     return value;
-  const converted = types
-    .map((type) => convertScalar(value, type))
-    .filter((candidate, index) => member(candidate, types[index]));
-  return converted.length > 0 &&
-    converted.every((candidate) => candidate === converted[0])
-    ? converted[0]
-    : undefined;
+  return convertScalar(value, types);
 }
 
 /**

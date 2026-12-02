@@ -238,14 +238,17 @@ it('recovers a stored word when a union widens again', () => {
   expect(widen.readings.get('/p')?.output).toBe('word');
 });
 
-it('reads absence when two different scalar conversions succeed', () => {
+it('reads text before trying a boolean conversion', () => {
   const result = play(
     { type: 'object', properties: { p: { type: ['string', 'boolean'] } } },
     { p: 1 },
   );
 
-  expect(result.readings.get('/p')?.value).toBeUndefined();
-  expect(result.readings.get('')?.output).toEqual({});
+  expect(result.readings.get('/p')).toMatchObject({
+    value: '1',
+    keptSource: 1,
+  });
+  expect(result.readings.get('')?.output).toEqual({ p: '1' });
 });
 
 it('settles a direct type gate whose narrowing removes the word from output', () => {

@@ -38,7 +38,7 @@ const conversions: { input: Value; types: Kind[]; output: Value }[] = [
   { input: '9007199254740993', types: ['number'], output: undefined },
   { input: '9007199254740993.0', types: ['number'], output: 9007199254740992 },
   { input: '1.2', types: ['integer'], output: 1.2 },
-  { input: 1, types: ['string', 'boolean'], output: undefined },
+  { input: 1, types: ['string', 'boolean'], output: '1' },
   { input: 'false', types: ['boolean'], output: false },
   { input: null, types: ['string'], output: undefined },
   { input: Number.NaN, types: ['number'], output: undefined },
