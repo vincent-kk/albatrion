@@ -202,11 +202,9 @@ export function compositionCells(kind: InputKind): CellFixture[] {
               value: { t: allOfEntry },
             }),
           ),
-          checkpoint(
-            'selected allOf contributes its constraint',
-            'Declaration order',
-            { minLengths: { '/t': 2 } },
-          ),
+          checkpoint('selected allOf contributes its constraint', fragments, {
+            minLengths: { '/t': 2 },
+          }),
           checkpoint(
             'same-type settings keep the T node',
             'A change of node type is a new field',
@@ -221,11 +219,9 @@ export function compositionCells(kind: InputKind): CellFixture[] {
               value: { t: allOfExit },
             }),
           ),
-          checkpoint(
-            'unselected allOf contributes no constraint',
-            'Declaration order',
-            { minLengths: { '/t': null } },
-          ),
+          checkpoint('unselected allOf contributes no constraint', fragments, {
+            minLengths: { '/t': null },
+          }),
           checkpoint(
             'leaving allOf keeps the T node',
             'A change of node type is a new field',

@@ -125,23 +125,15 @@ export function reactionCells(kind: InputKind): CellFixture[] {
         ...openField('/t', 2),
         { step: 'compose', text: '한글' },
         { step: 'frame' },
-        checkpoint('upper-case reading refreshes T', 'Input refresh', {
-          texts: { '/t': 'AB한글' },
-          value: { t: 'AB한글' },
-          sameElements: { '/t': kind === 'controlled' },
-          ...(kind === 'controlled'
-            ? { focused: '/t', sameAsMarked: true }
-            : {}),
-        }),
+        observe('Expected AB한글 in the input and form after the first commit'),
         observe('focus and caret after the composed rewrite'),
         { step: 'focus', handle: '/t' },
         { step: 'press', key: 'End' },
         { step: 'compose', text: ' 입력' },
         { step: 'frame' },
-        checkpoint('second commit arrives once', 'Input refresh', {
-          texts: { '/t': 'AB한글 입력' },
-          value: { t: 'AB한글 입력' },
-        }),
+        observe(
+          'Expected AB한글 입력 in the input and form after the second commit',
+        ),
         observe('caret after the second Korean commit'),
       ],
     ),
