@@ -5,7 +5,6 @@ import { useHandle } from '@winglet/react-utils/hook';
 
 import { readArrayItemTitleId } from '../../utils/readArrayItemTitleId';
 import { readNativeTextValue } from '../../utils/readNativeTextValue';
-import { useControlledNativeDraft } from '../../utils/useControlledNativeDraft';
 import type { FieldInputDateFormatProps } from './type';
 import { isRenderableDateInputValue } from './utils/isRenderableDateInputValue';
 
@@ -32,10 +31,6 @@ export const FieldInputDateFormat = ({
       ? jsonSchema.format
       : 'text',
   );
-  const isControlled = jsonSchema.presentation?.controlled === true;
-  const draft = useControlledNativeDraft(
-    isControlled ? String(value ?? '') : undefined,
-  );
   const handleChange = useHandle((event: ChangeEvent<HTMLInputElement>) => {
     if (event.target.validity.badInput) return;
     onChange(readNativeTextValue(event.target.value));
@@ -54,15 +49,11 @@ export const FieldInputDateFormat = ({
       defaultValue={defaultValue ?? undefined}
       onChange={handleChange}
       onBlur={(event) => {
-        if (
-          event.target.validity.badInput &&
-          (!isControlled || !draft.isComposing.current)
-        )
+        if (event.target.validity.badInput)
           event.target.value = value == null ? '' : String(value);
       }}
       style={style}
       className={className}
-      {...draft.inputProps}
     />
   );
 };
