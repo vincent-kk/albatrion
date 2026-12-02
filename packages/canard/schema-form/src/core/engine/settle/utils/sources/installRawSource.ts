@@ -84,6 +84,7 @@ export function installRawSource(
     return;
   }
   const split = splitSource(source);
+  // Fill and departure preserve source by their own rules. Departure uses the previous reading.
   const replacesOwnSource =
     mode !== 'fill' && !context.isDeparture && !merge?.object;
   const retained = replacesOwnSource ? undefined : split;
