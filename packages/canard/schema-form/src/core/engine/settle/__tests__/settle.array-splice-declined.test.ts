@@ -317,6 +317,7 @@ describe('splice admission declines and the general path settles', () => {
         expect(dispatchInsert(root, 0, 1)).toBe(1);
         expect(root.__outputValue__).toEqual([1]);
       },
+      ['0'],
     );
   });
 

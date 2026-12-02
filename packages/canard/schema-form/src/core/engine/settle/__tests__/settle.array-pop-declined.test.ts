@@ -13,6 +13,7 @@ import {
   dispatchVisitSubtree,
 } from '../../write';
 import { compareArrayPop } from './fixtures/compareArrayPop';
+import { compareSettlementReading } from './fixtures/compareSettlementReading';
 import { expectWrongKindArrayEdits } from './fixtures/expectWrongKindArrayEdits';
 import { runOnStepReference } from './fixtures/runOnStepReference';
 
@@ -46,26 +47,32 @@ describe('pop admission declines and the general path settles', () => {
     },
   };
 
-  it('pops object items with virtual members and retires their tuples', () => {
-    runOnStepReference(virtualSchema, () => {
-      const { root } = createDispatchTree(virtualSchema);
-      dispatchMount(root, [{ from: 'a' }, { to: 'b' }]);
-      const first = root.children![0];
-      const second = root.children![1];
-      const secondSpan = find(root, '/1/span')!;
-      const firstSpan = find(root, '/0/span')!;
-      expect(secondSpan.__value__).toEqual([undefined, 'b']);
-      expect(dispatchPop(root)).toEqual({ to: 'b' });
-      expect(root.children).toEqual([first]);
-      expect(second.isDetached).toBe(true);
-      expect(secondSpan.isDetached).toBe(true);
-      expect(secondSpan.__value__).toEqual([undefined, 'b']);
-      expect(find(root, '/0/span')).toBe(firstSpan);
-      expect(firstSpan.__value__).toEqual(['a', undefined]);
-      expect(dispatchPop(root)).toEqual({ from: 'a' });
-      expect(firstSpan.isDetached).toBe(true);
-      expect(root.__outputValue__).toEqual([]);
-    });
+  it('settles both pops of object items with virtual members and retires their tuples', () => {
+    const compare = vi.fn(compareSettlementReading);
+    runOnStepReference(
+      virtualSchema,
+      () => {
+        const { root } = createDispatchTree(virtualSchema);
+        dispatchMount(root, [{ from: 'a' }, { to: 'b' }]);
+        const first = root.children![0];
+        const second = root.children![1];
+        const secondSpan = find(root, '/1/span')!;
+        const firstSpan = find(root, '/0/span')!;
+        expect(secondSpan.__value__).toEqual([undefined, 'b']);
+        expect(dispatchPop(root)).toEqual({ to: 'b' });
+        expect(root.children).toEqual([first]);
+        expect(second.isDetached).toBe(true);
+        expect(secondSpan.isDetached).toBe(true);
+        expect(secondSpan.__value__).toEqual([undefined, 'b']);
+        expect(find(root, '/0/span')).toBe(firstSpan);
+        expect(firstSpan.__value__).toEqual(['a', undefined]);
+        expect(dispatchPop(root)).toEqual({ from: 'a' });
+        expect(firstSpan.isDetached).toBe(true);
+        expect(root.__outputValue__).toEqual([]);
+      },
+      { compare },
+    );
+    expect(compare).toHaveBeenCalledTimes(3);
   });
 
   it.each<[string, BlueprintSchema, unknown]>([
@@ -227,6 +234,7 @@ describe('pop admission declines and the general path settles', () => {
         expect(dispatchPop(root)).toBeUndefined();
         expect(root.__outputValue__).toEqual([]);
       },
+      [],
     );
   });
 

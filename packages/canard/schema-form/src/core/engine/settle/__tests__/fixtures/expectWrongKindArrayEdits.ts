@@ -12,11 +12,13 @@ import { runOnStepReference } from './runOnStepReference';
  * @param input - Nonempty numeric array loaded before the first item is made a misfit
  * @param editArray - Check an edit that preserves the original first item
  * @param editScalar - Check a verb's behavior with the array contents cleared by a null write
+ * @param childNames - Addresses of new children admitted by that verb
  */
 export function expectWrongKindArrayEdits(
   input: number[],
   editArray: (root: DispatchTestNode) => void,
   editScalar: (root: DispatchTestNode) => void,
+  childNames: readonly string[],
 ): void {
   const schema: BlueprintSchema = { type: 'array', items: { type: 'number' } };
   runOnStepReference(schema, () => {
@@ -35,7 +37,9 @@ export function expectWrongKindArrayEdits(
     expect(first.__value__).toBe(undefined);
     expect(readFieldNodeIsMisfit(first)).toBe(true);
     expect(root.runtime.misfitPaths.has('/0')).toBe(false);
+    expect(root.children).toStrictEqual([]);
     editScalar(root);
-    expect(root.children?.[0]).not.toBe(first);
+    expect(root.children?.map(({ name }) => name)).toStrictEqual(childNames);
+    expect(root.children).not.toContain(first);
   });
 }
