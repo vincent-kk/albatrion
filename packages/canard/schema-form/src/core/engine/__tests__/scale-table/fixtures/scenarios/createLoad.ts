@@ -24,6 +24,8 @@ export function createLoad(fieldCount: number): Scenario {
     },
   };
   return {
+    description:
+      'n recursive occurrences grow with logarithmic d and fixed payload width and maximum a=2.',
     schema: { ...branch, $defs: { branch } },
     initialValue: buildValue(fieldCount),
   };

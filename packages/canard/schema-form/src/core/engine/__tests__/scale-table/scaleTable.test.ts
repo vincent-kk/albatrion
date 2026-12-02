@@ -27,7 +27,7 @@ type Cell =
 /** Final tables keyed by operation for machine-readable export. */
 const tables: Record<
   string,
-  { cells: Cell[]; growth: ReturnType<typeof buildGrowth> }
+  { description: string; cells: Cell[]; growth: ReturnType<typeof buildGrowth> }
 > = {};
 
 for (const [name, createScenario] of Object.entries(scenarios)) {
@@ -35,6 +35,7 @@ for (const [name, createScenario] of Object.entries(scenarios)) {
     const cells: Cell[] = [];
     const completed: { size: number; counts: WorkCounts }[] = [];
     let hasCapped = false;
+    let description = '';
     for (const size of sizes) {
       const largestCompletedSize = completed.at(-1)?.size ?? null;
       if (hasCapped) {
@@ -45,7 +46,9 @@ for (const [name, createScenario] of Object.entries(scenarios)) {
         });
         continue;
       }
-      const first = measureScenario(createScenario(size));
+      const scenario = createScenario(size);
+      description ||= scenario.description;
+      const first = measureScenario(scenario);
       const second =
         first === 'over the time cap'
           ? first
@@ -60,7 +63,7 @@ for (const [name, createScenario] of Object.entries(scenarios)) {
       completed.push(cell);
       cells.push(cell);
     }
-    tables[name] = { cells, growth: buildGrowth(completed) };
+    tables[name] = { description, cells, growth: buildGrowth(completed) };
   }, 600_000);
 }
 
@@ -77,6 +80,8 @@ it('counts the work of one changed record and one subscriber by hand', () => {
   let evaluations = 0;
   let deliveries = 0;
   const observed = measureScenario({
+    description:
+      'One changed root and one subscriber calibrate the counter boundaries.',
     schema: { type: 'number', controls: { visible: '@.probe()' } },
     initialValue: 0,
     context: { probe: () => (++evaluations, true) },

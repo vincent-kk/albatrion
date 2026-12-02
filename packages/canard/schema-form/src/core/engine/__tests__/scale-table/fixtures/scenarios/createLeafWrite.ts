@@ -23,6 +23,8 @@ export function createLeafWrite(fieldCount: number): Scenario {
     input = { next: input };
   }
   return {
+    description:
+      'n unrelated formulas grow with d=12 and a fixed c of one dependent formula and its ancestors.',
     schema: createFlatSchema(
       fieldCount,
       { type: 'number', controls: { derived: '../source + 1' } },

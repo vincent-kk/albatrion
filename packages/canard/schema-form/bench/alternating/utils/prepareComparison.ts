@@ -24,6 +24,7 @@ export async function prepareComparison(
   let fastestMs = Infinity;
   for (const arm of arms) {
     try {
+      const { expectedDeliveries = 0 } = workload;
       let deliveries = 0;
       const run = prepareScenario(workload, arm.engine, () => deliveries++);
       if (arm.engine.settle) await arm.engine.settle();
@@ -32,9 +33,9 @@ export async function prepareComparison(
       run();
       if (arm.engine.settle) await arm.engine.settle();
       const elapsedMs = performance.now() - start;
-      if (selection.scenario === 'delivery' && deliveries < selection.size)
+      if (deliveries < expectedDeliveries)
         throw new Error(
-          `Expected at least ${selection.size} watcher deliveries, received ${deliveries}`,
+          `Expected at least ${expectedDeliveries} watcher deliveries, received ${deliveries}`,
         );
       runnable.push(arm);
       fastestMs = Math.min(fastestMs, elapsedMs);

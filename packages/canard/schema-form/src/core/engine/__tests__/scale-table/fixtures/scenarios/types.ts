@@ -39,6 +39,10 @@ export interface ScenarioEngine {
 
 /** One scenario instance at a selected positive size. */
 export interface Scenario {
+  /** One line recording the workload's growing and fixed dimensions. */
+  readonly description: string;
+  /** Minimum listeners that must fire in the harness's capability check. */
+  readonly expectedDeliveries?: number;
   /** Authored schema evaluated by both instruments. */
   readonly schema: AuthoredSchema;
   /** Input supplied for the initial load. */
