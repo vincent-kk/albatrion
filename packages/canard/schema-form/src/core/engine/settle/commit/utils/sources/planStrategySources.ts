@@ -1,7 +1,9 @@
+import { hasBranchLayout } from '../../../../utils/nodeIdentity/hasBranchLayout';
 import type { CommitInput } from '../../../types/commit';
 import type { FieldSource } from '../../../types/sourceState';
 import { StoreOverlay } from '../../../utils/sources/StoreOverlay';
-import { installTerminalSource } from './installTerminalSource';
+import { installTerminalSource } from '../../../utils/sources/installTerminalSource';
+import { readStorageTemplates } from '../../../utils/sources/readStorageTemplates';
 
 /**
  * Install the selected strategy representation and remove the descendants consumed by closure.
@@ -12,25 +14,27 @@ export function planStrategySources(
   input: Extract<CommitInput, { kind: 'solved' }>,
 ): StoreOverlay<string, FieldSource> {
   const sources = new StoreOverlay(input.sources);
+  const { blueprint } = input;
   for (const field of input.solved.fields.values()) {
     if (field.slot === undefined) continue;
     const source = sources.get(field.slot);
     if (!source) continue;
+    const template = field.selectedTemplate ?? blueprint.nodes[field.template];
     if (!field.terminalSource) {
       if (
-        (source.nodeType === 'object' ||
-          source.nodeType === 'array' ||
-          source.nodeType === 'union') &&
+        hasBranchLayout(source.nodeType, template.hasUnionLayoutChildren) &&
         source.lastStrategy !== field.strategy
       )
         sources.set(source.slot, { ...source, lastStrategy: field.strategy });
       continue;
     }
     installTerminalSource(
-      input.blueprint,
       sources,
+      template,
       source,
       field.terminalSource.value,
+      readStorageTemplates(blueprint.root, source.path),
+      true,
     );
   }
   for (const [slot, opening] of input.strategyOpenings ?? []) {
@@ -43,10 +47,12 @@ export function planStrategySources(
     )
       continue;
     installTerminalSource(
-      input.blueprint,
       sources,
+      blueprint.nodes[source.template],
       source,
       opening.source.value,
+      readStorageTemplates(blueprint.root, source.path),
+      true,
     );
   }
   return sources;

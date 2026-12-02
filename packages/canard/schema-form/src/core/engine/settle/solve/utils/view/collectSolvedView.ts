@@ -11,6 +11,7 @@ import type {
 import { createProtectionTypeReader } from '../../../utils/loadProtection/createProtectionTypeReader';
 import { isWithinPath } from '../../../utils/readings/isWithinPath';
 import { readOutput } from '../../../utils/readings/readOutput';
+import { readSlotStrategy } from '../../../utils/sources/readSlotStrategy';
 import type { EquationResult } from '../../types/equationResult';
 import type { ProjectedField } from '../../types/projectedField';
 import { canAllocateChildren } from './canAllocateChildren';
@@ -93,11 +94,9 @@ export const collectSolvedView = (
     if (!current) break;
     const { field, parent } = current;
     const { source } = field;
-    if (field.opening) loadTypes ??= new Map();
-    if (field.isLive && field.openingLoad) {
-      (activeOpeningLoads ??= new Set()).add(field.openingLoad);
-      loadTypes ??= new Map();
-    }
+    const openingLoad = field.isLive ? field.openingLoad : undefined;
+    if (field.opening || openingLoad) loadTypes ??= new Map();
+    if (openingLoad) (activeOpeningLoads ??= new Set()).add(openingLoad);
     if (field.isLive && field.terminalSource)
       (terminalSources ??= new Map()).set(source.slot, field.terminalSource);
     if (
@@ -106,8 +105,9 @@ export const collectSolvedView = (
       (field.isLive || !loadTypes.has(field.pointer))
     ) {
       loadTypes.set(field.pointer, field.types);
-      if (field.isLive)
-        (loadStrategies ??= new Map()).set(field.pointer, field.strategy);
+      const ownership = readSlotStrategy(source, field.strategy);
+      if (ownership)
+        (loadStrategies ??= new Map()).set(field.pointer, ownership);
     }
     const existing = source.instance ?? instancesBySlot.get(source.slot);
     if (

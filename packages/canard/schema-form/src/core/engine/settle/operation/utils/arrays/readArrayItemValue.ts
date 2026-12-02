@@ -7,8 +7,8 @@ import type { FieldSource } from '../../../types/sourceState';
 import { readPathValue } from '../../../utils/readings/readPathValue';
 import { readInstalledSource } from '../../../utils/sources/readInstalledSource';
 import { readPositionBinding } from '../../../utils/sources/readPositionBinding';
+import { readSlotStrategy } from '../../../utils/sources/readSlotStrategy';
 import { readStorageEntries } from '../../../utils/sources/readStorageEntries';
-import { readWriteStrategy } from '../../../utils/sources/readWriteStrategy';
 
 /**
  * Read the value an array verb returns for one position of its host, the one definition pop, remove and update share.
@@ -27,7 +27,7 @@ export function readArrayItemValue(
   index: number,
 ): ModelValue {
   const { sources, baseline } = state;
-  if (readWriteStrategy(host, baseline, layouts) === 'terminal')
+  if (readSlotStrategy(host, baseline, layouts) === 'terminal')
     return isArray(host.value) ? host.value[index] : undefined;
   const item = readPositionBinding(sources, layouts, host, index);
   if (item) {

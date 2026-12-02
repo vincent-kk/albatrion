@@ -7,9 +7,9 @@ import type { FieldSource } from '../../../types/sourceState';
 import type { WriteTarget } from '../../../types/write';
 import { findTemplate } from '../../../utils/sources/findTemplate';
 import { readContainerKind } from '../../../utils/sources/readContainerKind';
+import { readSlotStrategy } from '../../../utils/sources/readSlotStrategy';
 import { readSourceAt } from '../../../utils/sources/readSourceAt';
 import { readStorageEntries } from '../../../utils/sources/readStorageEntries';
-import { readWriteStrategy } from '../../../utils/sources/readWriteStrategy';
 
 /** Resolved ancestors and target used by the source editor. */
 export type ResolvedWritePath = readonly {
@@ -49,7 +49,7 @@ export function resolveWritePath(
   let source = readSourceAt(sources, template, []);
   const chain = [{ template, source, layouts }];
   for (const name of names) {
-    if (readWriteStrategy(source, baseline, layouts) === 'terminal')
+    if (readSlotStrategy(source, baseline, layouts) === 'terminal')
       return undefined;
     let token = name;
     if ('segments' in target) {

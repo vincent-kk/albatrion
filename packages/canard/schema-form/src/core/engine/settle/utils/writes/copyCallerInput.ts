@@ -4,8 +4,8 @@ import type { BlueprintNode } from '../../../blueprint';
 import type { FieldPath } from '../../types/address';
 import type { InputCopyState } from '../../types/inputCopyState';
 import type { FieldSource } from '../../types/sourceState';
+import { readSlotStrategy } from '../sources/readSlotStrategy';
 import { readSourceAt } from '../sources/readSourceAt';
-import { readWriteStrategy } from '../sources/readWriteStrategy';
 import { readInputKeyOrder } from './readInputKeyOrder';
 import { readInputTemplates } from './readInputTemplates';
 
@@ -55,7 +55,7 @@ export function copyCallerInput(
     active.add(input);
     const copy: object = list ? new Array<unknown>(input.length) : {};
     const strategy =
-      source && state && readWriteStrategy(source, state.baseline, templates);
+      source && state && readSlotStrategy(source, state.baseline, templates);
     frames.push({
       source: input,
       binding: strategy === 'terminal' ? undefined : source,

@@ -5,8 +5,8 @@ import type { FieldPath } from '../../types/address';
 import type { InputCopyState } from '../../types/inputCopyState';
 import { readPathValue } from '../readings/readPathValue';
 import { readContainerKind } from '../sources/readContainerKind';
+import { readSlotStrategy } from '../sources/readSlotStrategy';
 import { readSourceAt } from '../sources/readSourceAt';
-import { readWriteStrategy } from '../sources/readWriteStrategy';
 
 /**
  * Read every authored candidate at a typed input address in declaration order.
@@ -63,7 +63,7 @@ export function readInputTemplates(
       state &&
       source &&
       templates[0] &&
-      readWriteStrategy(source, state.baseline, parents) !== 'terminal'
+      readSlotStrategy(source, state.baseline, parents) !== 'terminal'
         ? readSourceAt(
             state.sources,
             templates[0],

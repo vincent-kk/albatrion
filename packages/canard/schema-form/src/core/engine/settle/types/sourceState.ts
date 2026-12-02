@@ -77,7 +77,7 @@ export type FieldSource = FieldSourceBinding &
 /** Selected kinds for the field at a typed data address, absent at opaque places. */
 export interface ReadProtectionTypes {
   (path: FieldPath): readonly SchemaTypeName[] | undefined;
-  /** Selected strategy when this solution can change a container's opacity. */
+  /** Ownership of a slot encountered in this scope, including retained owners. */
   readStrategy?(path: FieldPath): BlueprintNode['strategy'] | undefined;
 }
 

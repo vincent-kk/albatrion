@@ -1,4 +1,5 @@
 import type { ReadProtectionTypes } from '../../../types/sourceState';
+import { readSlotStrategy } from '../../../utils/sources/readSlotStrategy';
 import type { ProjectedField } from '../../types/projectedField';
 
 /**
@@ -20,6 +21,9 @@ export const readProjectedProtectionTypes = (
     return field;
   };
   const readTypes: ReadProtectionTypes = (path) => readField(path)?.types;
-  readTypes.readStrategy = (path) => readField(path)?.strategy;
+  readTypes.readStrategy = (path) => {
+    const field = readField(path);
+    return readSlotStrategy(field?.source, field?.strategy);
+  };
   return readTypes;
 };

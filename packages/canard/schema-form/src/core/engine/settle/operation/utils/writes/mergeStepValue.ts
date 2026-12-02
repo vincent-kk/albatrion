@@ -6,8 +6,8 @@ import type { WriteStep } from '../../../types/writeStep';
 import { findTemplate } from '../../../utils/sources/findTemplate';
 import { groupNamedStorageEntries } from '../../../utils/sources/groupNamedStorageEntries';
 import { readInstallLayouts } from '../../../utils/sources/readInstallLayouts';
+import { readSlotStrategy } from '../../../utils/sources/readSlotStrategy';
 import { readSourceAt } from '../../../utils/sources/readSourceAt';
-import { readWriteStrategy } from '../../../utils/sources/readWriteStrategy';
 import { mergeObjectValue } from '../../../utils/writes/mergeObjectValue';
 import { setMergedKey } from '../../../utils/writes/setMergedKey';
 import { mergeDataValue } from './mergeStepValue/mergeDataValue';
@@ -30,7 +30,7 @@ export function mergeStepValue(
 ): SourceMerge {
   const { source, template, layouts } = target;
   const { baseline, sources } = step;
-  const strategy = readWriteStrategy(source, baseline, layouts);
+  const strategy = readSlotStrategy(source, baseline, layouts);
   if (!isPlainObject<Readonly<Record<string, ModelValue>>>(patch))
     return { value: patch, strategy };
   if (strategy === 'terminal') {

@@ -4,9 +4,10 @@ import { createStrategyJudge } from './fixtures/strategy/createStrategyJudge';
 import { strategyPropertyOverlay } from './fixtures/strategy/strategyPropertyOverlay';
 import { branch, flag, terminal } from './fixtures/strategy/strategySchemas';
 import { strategySwitchSchema } from './fixtures/strategy/strategySwitchSchema';
+import type { StrategyHistory } from './fixtures/strategy/types';
 
 /** Strict comparison for this set of histories. */
-const expectStrategyHistory = createStrategyJudge('transitions', 23);
+const expectStrategyHistory = createStrategyJudge('transitions', 27);
 
 it('consumes hidden child sources while retaining accepted readings and extras', () => {
   expectStrategyHistory({
@@ -381,5 +382,97 @@ it('distinguishes a terminal first load from closing an initialized branch', () 
       { path: '/close', value: true },
     ],
     boundaries: 3,
+  });
+});
+
+/** The same property can close under an arm and subsequently lose its admission. */
+const gatedBranch = {
+  type: 'object',
+  controls: { active: '/show' },
+  properties: { x: { type: 'number' }, list: { type: 'array' } },
+} satisfies StrategyHistory['schema'];
+
+/** This arm reuses the same owner while closing its child layout. */
+const gatedTerminal = {
+  ...gatedBranch,
+  options: { terminal: true },
+} satisfies StrategyHistory['schema'];
+
+/** The two arms use the same discriminator values for all three authored forms. */
+const ownershipArms = {
+  oneOf: {
+    controls: { discriminator: 'kind' },
+    oneOf: [
+      { properties: { kind: { const: 'a' }, p: gatedTerminal } },
+      { properties: { kind: { const: 'b' }, p: gatedBranch } },
+    ],
+  },
+  conditional: {
+    if: { properties: { kind: { const: 'a' } }, required: ['kind'] },
+    then: { properties: { p: gatedTerminal } },
+    else: { properties: { p: gatedBranch } },
+  },
+  anyOf: {
+    anyOf: [
+      strategyPropertyOverlay('./kind === "a"', gatedTerminal),
+      strategyPropertyOverlay('./kind === "b"', gatedBranch),
+    ],
+  },
+} satisfies Record<string, StrategyHistory['schema']>;
+
+it.each(Object.entries(ownershipArms))(
+  'retains a hidden terminal owner through %s, a merge, and branch readmission',
+  (form, arms) => {
+    expectStrategyHistory({
+      name: 'kept terminal merges under ' + form,
+      schema: {
+        type: 'object',
+        properties: { kind: { type: 'string' }, show: flag },
+        ...arms,
+      },
+      data: { kind: 'b', show: true, p: { x: 1, list: [] } },
+      operations: [
+        { path: '/kind', value: 'a' },
+        { path: '/show', value: false },
+        { path: '', value: { p: { x: 9 } }, merge: true },
+        { path: '/kind', value: 'b' },
+        { path: '/show', value: true },
+      ],
+      boundaries: 6,
+    });
+  },
+);
+
+it('keeps a closed array item whole while its shape is inactive', () => {
+  expectStrategyHistory({
+    name: 'kept terminal array item switches while hidden',
+    schema: {
+      type: 'object',
+      properties: {
+        kind: { type: 'string' },
+        show: flag,
+        list: {
+          type: 'array',
+          items: {
+            ...gatedBranch,
+            allOf: [
+              {
+                controls: { active: '/kind === "a"' },
+                options: { terminal: true },
+              },
+            ],
+          },
+        },
+      },
+    },
+    data: { kind: 'b', show: true, list: [{ x: 1, list: [] }] },
+    operations: [
+      { path: '/kind', value: 'a' },
+      { path: '/show', value: false },
+      { path: '', value: { list: [{ x: 9 }] }, merge: true },
+      { path: '/kind', value: 'b' },
+      { path: '/show', value: true },
+    ],
+    boundaries: 6,
   });
 });

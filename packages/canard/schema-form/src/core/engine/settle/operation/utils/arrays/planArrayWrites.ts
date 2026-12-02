@@ -12,8 +12,8 @@ import type { SourceEditor } from '../../../types/sourceInstall';
 import type { WriteTarget } from '../../../types/write';
 import { isModelValue } from '../../../utils/readings/isModelValue';
 import { readPathValue } from '../../../utils/readings/readPathValue';
+import { readSlotStrategy } from '../../../utils/sources/readSlotStrategy';
 import { readStorageEntries } from '../../../utils/sources/readStorageEntries';
-import { readWriteStrategy } from '../../../utils/sources/readWriteStrategy';
 import { splitSource } from '../../../utils/sources/splitSource';
 import { callerWrite } from '../../../utils/writes/callerWrite';
 import { copyCallerInput } from '../../../utils/writes/copyCallerInput';
@@ -95,7 +95,7 @@ export function planArrayWrites(
       ? binding.template
       : state.blueprint.nodes[field.arrayTemplate];
   const previous = read(source.path);
-  const strategy = readWriteStrategy(source, baseline, layouts);
+  const strategy = readSlotStrategy(source, baseline, layouts);
   if (strategy === 'terminal' && field && !field.canEditArray)
     return { writes: [] };
   const own = isArray(source.value) ? source.value : previous;

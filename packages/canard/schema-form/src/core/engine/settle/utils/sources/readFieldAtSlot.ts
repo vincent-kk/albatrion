@@ -8,7 +8,7 @@ import type { FieldSource } from '../../types/sourceState';
  * @returns Same-slot reading, if the solution holds one
  */
 export function readFieldAtSlot(
-  baseline: SolvedBaseline,
+  baseline: Pick<SolvedBaseline, 'fields' | 'instancesBySlot'>,
   source: FieldSource,
 ): FieldReading | undefined {
   const instance =

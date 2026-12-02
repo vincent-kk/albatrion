@@ -4,6 +4,7 @@ import type { BlueprintNode } from '../../../../blueprint';
 import type { SettlementState } from '../../../types/settlementState';
 import type { FieldSource } from '../../../types/sourceState';
 import { readInstalledSource } from '../../../utils/sources/readInstalledSource';
+import { readSlotStrategy } from '../../../utils/sources/readSlotStrategy';
 import { readStorageTemplates } from '../../../utils/sources/readStorageTemplates';
 
 /**
@@ -21,13 +22,12 @@ export function readInactiveSourceValue(
 ): unknown {
   if (template.kind === 'virtual' || source.array?.isExtentOnly)
     return undefined;
-  if (source.rawContainer === 'array')
-    return readInstalledSource(
-      state.sources,
-      template,
-      source,
-      readStorageTemplates(state.blueprint.root, source.path),
-    );
+  const layouts = readStorageTemplates(state.blueprint.root, source.path);
+  if (
+    readSlotStrategy(source, undefined, layouts) === 'terminal' ||
+    source.rawContainer === 'array'
+  )
+    return readInstalledSource(state.sources, template, source, layouts);
   const value = source.value;
   if (
     source.storage === 'split' &&

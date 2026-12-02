@@ -7,16 +7,16 @@ import type { SourceInstall } from '../../types/sourceInstall';
 import type { SourceMerge } from '../../types/sourceMerge';
 import type { FieldSource } from '../../types/sourceState';
 import { readObjectInputKeys } from '../writes/readObjectInputKeys';
-import { collectSourceSubtree } from './collectSourceSubtree';
 import { discardItemSubtrees } from './discardItemSubtrees';
 import { findTemplate } from './findTemplate';
 import { groupNamedStorageEntries } from './groupNamedStorageEntries';
+import { installTerminalSource } from './installTerminalSource';
 import { readContainerKind } from './readContainerKind';
 import { readInstallLayouts } from './readInstallLayouts';
+import { readSlotStrategy } from './readSlotStrategy';
 import { readSourceAt } from './readSourceAt';
 import { readSplitContainerLayout } from './readSplitContainerLayout';
 import { readStorageEntries } from './readStorageEntries';
-import { readWriteStrategy } from './readWriteStrategy';
 import { splitSource } from './splitSource';
 
 /**
@@ -48,7 +48,7 @@ export function installRawSource(
       : baseline.fields.get(target.instance);
   const strategy = merge
     ? merge.strategy
-    : readWriteStrategy(target, baseline, layouts);
+    : readSlotStrategy(target, baseline, layouts);
   const layout = readSplitContainerLayout(selected, target.path, host, layouts);
   const isObject = isPlainObject<Readonly<Record<string, ModelValue>>>(value);
   const isArrayValue = isModelArray(value);
@@ -60,27 +60,8 @@ export function installRawSource(
   const branches =
     merge?.object?.branches ?? readInstallLayouts(layouts, selected, strategy);
   if (strategy === 'terminal') {
-    if (target.storage === 'split')
-      for (const descendant of collectSourceSubtree(
-        sources,
-        selected,
-        target.slot,
-        layouts,
-      ))
-        if (descendant.slot !== target.slot)
-          sources.set(descendant.slot, undefined);
-    const {
-      object: _object,
-      array: _array,
-      rawContainer: _container,
-      ...binding
-    } = target;
     context.recordSourceWrite?.(target.path);
-    sources.set(target.slot, {
-      ...binding,
-      storage: 'whole',
-      value,
-    });
+    installTerminalSource(sources, selected, target, value, layouts);
     return;
   }
   const source =

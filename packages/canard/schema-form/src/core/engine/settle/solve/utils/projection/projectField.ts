@@ -8,6 +8,7 @@ import type { ModelValue } from '../../../types/modelData';
 import { isLoadScope } from '../../../utils/loadProtection/isLoadScope';
 import { hasSource } from '../../../utils/readings/hasSource';
 import { isMisfitSource } from '../../../utils/readings/isMisfitSource';
+import { readSlotStrategy } from '../../../utils/sources/readSlotStrategy';
 import { readSplitContainerLayout } from '../../../utils/sources/readSplitContainerLayout';
 import type { ModelObject } from '../../types/modelObject';
 import type { ProjectedField } from '../../types/projectedField';
@@ -118,31 +119,29 @@ export const projectField = (
     undefined;
   const isOpaque = strategy === 'terminal' && isLive;
   const priorOpening = input.strategyOpenings?.get(source.slot);
+  const keptStrategy = readSlotStrategy(source);
+  const hasSplitSource = source.storage === 'split';
   const opens =
     !priorOpening &&
     strategy === 'branch' &&
     isLive &&
-    source.lastStrategy === 'terminal' &&
-    source.storage !== 'split';
+    keptStrategy === 'terminal' &&
+    !hasSplitSource;
   const replacement =
-    isOpaque &&
-    (source.lastStrategy === 'branch' ||
-      source.storage === 'split' ||
-      priorOpening)
+    isOpaque && (keptStrategy === 'branch' || hasSplitSource || priorOpening)
       ? readTerminalReplacement(input.provenance, path)
       : undefined;
   const previousTerminal =
-    isOpaque && !transition && source.storage === 'split'
+    isOpaque && !transition && hasSplitSource
       ? input.terminalSources?.get(source.slot)
       : undefined;
   const terminalInput =
     replacement ??
     previousTerminal ??
-    (isOpaque && priorOpening && source.storage === 'split'
+    (isOpaque && priorOpening && hasSplitSource
       ? { value: priorOpening.source.value }
       : undefined);
-  const isClosing =
-    isOpaque && source.lastStrategy === 'branch' && !terminalInput;
+  const isClosing = isOpaque && keptStrategy === 'branch' && !terminalInput;
   const composesClosure = isClosing || parent?.composesClosure === true;
   const held = terminalInput
     ? terminalInput.value
@@ -182,7 +181,7 @@ export const projectField = (
   const requestedLength = array?.length ?? 0;
   const hasBranch = isLive
     ? strategy === 'branch' || isClosing
-    : layouts.some(({ template }) => template.strategy === 'branch');
+    : readSlotStrategy(source, undefined, templates) !== 'terminal';
   const isObjectBranch =
     hasBranch &&
     types.includes('object') &&
@@ -350,7 +349,7 @@ export const projectField = (
       ? assembleArray(array, children, composesClosure)
       : accepted;
   const terminalSource =
-    isOpaque && (isClosing || terminalInput || source.storage === 'split')
+    isOpaque && (isClosing || terminalInput || hasSplitSource)
       ? { value: isClosing ? branchValue : raw }
       : undefined;
   const value = terminalSource

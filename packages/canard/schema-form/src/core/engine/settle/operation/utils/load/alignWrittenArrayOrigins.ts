@@ -3,6 +3,7 @@ import type { OriginalLayout } from '../../../types/originalLayout';
 import type { PublishedReadings } from '../../../types/solvedState';
 import type { FieldSource } from '../../../types/sourceState';
 import type { StoreOverlay } from '../../../utils/sources/StoreOverlay';
+import { readSlotStrategy } from '../../../utils/sources/readSlotStrategy';
 import { remapArrayOrigins } from './remapArrayOrigins';
 
 /**
@@ -32,14 +33,10 @@ export function alignWrittenArrayOrigins(
   for (const [slot, source] of edits) {
     if (source === undefined) continue;
     const previous = before.get(slot);
-    const selected =
-      source.instance === undefined
-        ? undefined
-        : readings.fields.get(source.instance);
     if (
-      selected?.strategy === 'terminal' ||
-      (previous?.lastStrategy === 'terminal' &&
-        previous.nodeType === source.nodeType)
+      readSlotStrategy(source, readings) === 'terminal' ||
+      (previous?.nodeType === source.nodeType &&
+        readSlotStrategy(previous) === 'terminal')
     )
       continue;
     const length = source.array?.length;

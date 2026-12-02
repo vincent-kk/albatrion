@@ -16,7 +16,7 @@ import { isWithinPath } from '../../../utils/readings/isWithinPath';
 import { readPathValue } from '../../../utils/readings/readPathValue';
 import { sameModelValue } from '../../../utils/readings/sameModelValue';
 import { installRawSource } from '../../../utils/sources/installRawSource';
-import { readWriteStrategy } from '../../../utils/sources/readWriteStrategy';
+import { readSlotStrategy } from '../../../utils/sources/readSlotStrategy';
 import { isEqualWrite } from '../../../utils/writes/isEqualWrite';
 import { boundSuppliedInput } from '../budget/boundSuppliedInput';
 import { collectSuppliedPaths } from '../budget/collectSuppliedPaths';
@@ -140,7 +140,7 @@ export function applyStepWrite(
   const writtenPaths: string[] = [];
   const strategy = merge
     ? merge.strategy
-    : readWriteStrategy(source, step.baseline, target.layouts);
+    : readSlotStrategy(source, step.baseline, target.layouts);
   const terminal = strategy === 'terminal';
   const mode = terminal ? 'replace' : write.mode;
   const suppliedValue = terminal ? working : proposed;

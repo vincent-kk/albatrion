@@ -5,6 +5,7 @@ import type { BlueprintNode } from '../../../blueprint';
 import type { FieldPath } from '../../types/address';
 import type { ModelValue } from '../../types/modelData';
 import { groupNamedStorageEntries } from '../sources/groupNamedStorageEntries';
+import { readSlotStrategy } from '../sources/readSlotStrategy';
 import { readStorageEntries } from '../sources/readStorageEntries';
 
 /** Call-specific restrictions on the held value and its declared places. */
@@ -13,7 +14,7 @@ interface LoadMergePolicy {
   readonly accepts?: (path: FieldPath, value: ModelValue) => boolean;
   /** Accepted owner of data-declared places, including only initial entries. */
   readonly extent?: (path: FieldPath) => ModelValue;
-  /** Working strategy when the form selects strategy from declarations. */
+  /** Strategy of any aligned slot encountered in the load reading. */
   readonly readStrategy?: (
     path: FieldPath,
   ) => BlueprintNode['strategy'] | undefined;
@@ -44,7 +45,13 @@ export function mergeLoadValues(
       accepts?.(path, held) === false)
   )
     return proposed;
-  if ((policy.readStrategy?.(path) ?? template?.strategy) === 'terminal')
+  if (
+    readSlotStrategy(
+      undefined,
+      policy.readStrategy?.(path),
+      template ? [template] : [],
+    ) === 'terminal'
+  )
     return onlySupplied ? undefined : held;
   const owner = extent?.(path);
   if (isArray(held) && isArray(proposed)) {

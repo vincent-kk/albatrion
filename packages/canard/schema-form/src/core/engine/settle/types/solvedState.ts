@@ -277,7 +277,7 @@ export interface SolvedView extends SolvedBaseline {
   readonly loadProtection?: LoadProtection;
   /** Selected kinds by canonical pointer, available during scoped initialization. */
   readonly loadTypes?: ReadonlyMap<string, FieldReading['types']>;
-  /** Live strategies by canonical pointer during scoped initialization. */
+  /** Slot ownership by canonical pointer during scoped initialization. */
   readonly loadStrategies?: ReadonlyMap<string, FieldReading['strategy']>;
   /** Defaults with fillable places under this solution's load protection. */
   readonly defaultPlaces: readonly DefaultPlace[];
