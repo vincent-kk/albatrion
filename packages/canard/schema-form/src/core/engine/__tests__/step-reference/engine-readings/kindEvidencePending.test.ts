@@ -6,10 +6,10 @@ import { blueprint } from '../../../blueprint';
 import { compileSchema } from '../compileSchema';
 import { readConstruction } from './fixtures/readConstruction';
 
-/** Engine diagnostics and the reference construction behavior pending alignment. */
+/** Construction refusals shared by the engine and the reference. */
 const cases = [
   [
-    'pending ledger A136: dynamic-different-fold-ungated',
+    'dynamic-different-fold-ungated',
     {
       type: 'object',
       oneOf: [
@@ -24,7 +24,7 @@ const cases = [
     },
   ],
   [
-    'pending ledger A136: fixed-incompatible-ungated-alternative',
+    'fixed-incompatible-ungated-alternative',
     {
       type: 'object',
       properties: { x: { type: 'string' } },
@@ -37,7 +37,7 @@ const cases = [
     },
   ],
   [
-    'pending ledger A118: fixed-explicit-conflict',
+    'fixed-explicit-conflict',
     {
       type: 'object',
       properties: { mode: { type: 'string' }, x: { type: 'string' } },
@@ -50,7 +50,7 @@ const cases = [
     },
   ],
   [
-    'pending ledger A120: fixed-const-conflict',
+    'fixed-const-conflict',
     {
       type: 'object',
       properties: {
@@ -66,7 +66,7 @@ const cases = [
     },
   ],
   [
-    'pending ledger A120: selected-constraints-const-conflict',
+    'selected-constraints-const-conflict',
     {
       type: 'object',
       properties: {
@@ -82,7 +82,7 @@ const cases = [
     },
   ],
   [
-    'pending ledger A118: inferred-allOf-type-conflict',
+    'inferred-allOf-type-conflict',
     {
       type: 'object',
       properties: {
@@ -105,5 +105,5 @@ it.each(cases)('%s', (name, schema, expectedEngine) => {
       readConstruction(() => compileSchema(schema)),
       name,
     )
-    .toStrictEqual({ status: 'constructs' });
+    .toStrictEqual(engine);
 });

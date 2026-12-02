@@ -96,30 +96,24 @@ it.each([
   },
 );
 
-it('pending ledger A120: generated static const conflicts', () => {
+it('refuses generated static const conflicts in both compilers', () => {
   const conflicts = slotCells.filter(
     ({ constConflictPath }) => constConflictPath !== undefined,
   );
   expect(conflicts).toHaveLength(3);
   for (const { name, schema, constConflictPath } of conflicts) {
-    expect
-      .soft(
-        readConstruction(() => blueprint(schema)),
-        name,
-      )
-      .toStrictEqual({
-        status: 'refuses',
-        code: FormErrorCode.ConflictingConstValues,
-        schemaPath: constConflictPath,
-      });
+    const engine = readConstruction(() => blueprint(schema));
+    expect.soft(engine, name).toStrictEqual({
+      status: 'refuses',
+      code: FormErrorCode.ConflictingConstValues,
+      schemaPath: constConflictPath,
+    });
     expect
       .soft(
         readConstruction(() => compileSchema(schema)),
         name,
       )
-      .toStrictEqual({
-        status: 'constructs',
-      });
+      .toStrictEqual(engine);
   }
 });
 

@@ -23,7 +23,13 @@ export function inferKindEvidence(
   source: ReferenceTarget,
   resolve: ReturnType<typeof localReferences>,
   discriminated: ReadonlySet<string>,
-  unusableLiteral: { schemaPath?: string; readAuthoredKinds?: true },
+  unusableLiteral: {
+    schemaPath?: string;
+    readAuthoredKinds?: true;
+    checkConjunction?: (
+      parts: readonly ReferenceTarget[],
+    ) => readonly Kind[] | undefined;
+  },
   visiting: readonly string[] = [],
 ): readonly Kind[] | undefined {
   if (visiting.includes(source.schemaPath)) return [];
@@ -34,6 +40,10 @@ export function inferKindEvidence(
     parts.some(({ schemaPath }) => visiting.includes(schemaPath))
   )
     return [];
+  if (unusableLiteral.checkConjunction) {
+    const explicit = unusableLiteral.checkConjunction(parts);
+    if (explicit) return explicit;
+  }
   for (const { schema, schemaPath } of parts) {
     const explicit = readExplicitKinds(schema, schemaPath);
     if (explicit) return explicit;

@@ -5,6 +5,7 @@ import { append } from './append';
 import { comparePosition } from './comparePosition';
 import { type ConditionProvider, compileCondition } from './compileCondition';
 import { assertKindEvidence } from './compileSchema/assertKindEvidence';
+import { assertStaticConflicts } from './compileSchema/assertStaticConflicts';
 import { bindFields } from './compileSchema/bindFields';
 import { bindVirtualMembers } from './compileSchema/bindVirtualMembers';
 import { bindWatches } from './compileSchema/bindWatches';
@@ -161,8 +162,10 @@ export function compileSchema(
     );
     const source = declarations.find((entry) => !entry.controlGroup);
     if (!source) throw new OutsideReferenceError('properties');
-    if (edges.at(-1) !== 'virtual')
+    if (edges.at(-1) !== 'virtual') {
       assertKindEvidence(source, inputs, declarations, resolveReference);
+      assertStaticConflicts(inputs, declarations, resolveReference);
+    }
     const template: CompiledTemplate = {
       schema: inputs[0].schema,
       schemaPath: inputs[0].schemaPath,

@@ -52,12 +52,20 @@ it.each(constraints)('conjoins %s', (key, left, right, expected) => {
 it('intersects conflicting constants independently of enum', () => {
   const schema: Schema = {
     type: 'object',
-    properties: { x: { type: 'object', const: { a: 1 }, enum: [{ a: 1 }] } },
-    allOf: [{ properties: { x: { const: { a: 2 } } } }],
+    properties: {
+      enabled: { type: 'boolean' },
+      x: { type: 'object', const: { a: 1 }, enum: [{ a: 1 }] },
+    },
+    allOf: [
+      {
+        controls: { active: './enabled' },
+        properties: { x: { const: { a: 2 } } },
+      },
+    ],
   };
   const result = step(schema, undefined, {
     kind: 'load',
-    value: { x: { a: 1 } },
+    value: { enabled: true, x: { a: 1 } },
   });
   const selected =
     result.state.committedCallbacks?.schemas.get('/x')?.jsonSchema;
