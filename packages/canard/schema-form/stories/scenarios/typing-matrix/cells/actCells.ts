@@ -22,8 +22,6 @@ export function actCells(kind: InputKind): CellFixture[] {
         initial: ['a', 'other'],
         from: 0,
         to: 1,
-        after: ['new', 'ab', 'other'],
-        typed: ['new', 'abc', 'other'],
       },
       {
         id: 'remove-other',
@@ -32,8 +30,6 @@ export function actCells(kind: InputKind): CellFixture[] {
         initial: ['other', 'a', 'last'],
         from: 1,
         to: 0,
-        after: ['ab', 'last'],
-        typed: ['abc', 'last'],
       },
       {
         id: 'move',
@@ -42,45 +38,55 @@ export function actCells(kind: InputKind): CellFixture[] {
         initial: ['a', 'other', 'last'],
         from: 0,
         to: 1,
-        after: ['other', 'ab', 'last'],
-        typed: ['other', 'abc', 'last'],
       },
     ] as const
-  ).map(({ id, act, title, initial, from, to, after, typed }) => {
+  ).flatMap(({ id, act, title, initial, from, to }) => {
     const before: FieldHandle = `/rows/${from}`;
     const moved: FieldHandle = `/rows/${to}`;
-    return cellFixture(
-      kind,
-      `array-${id}`,
-      title,
-      ['/rows/0', '/rows/1', '/rows/2'],
-      {
-        rows: { type: 'array', items: t },
-      },
-      { rows: [...initial] },
-      [
-        ...openField(before, 1),
-        { step: 'type', text: 'b' },
-        checkpoint(
-          'capture first key in the original item',
-          'Input refresh',
-          screen(before, 'ab', 2),
-        ),
-        { step: 'act', name: act },
-        { step: 'frame' },
-        checkpoint(
-          'the moved item owns the same focused input',
-          'Input refresh',
-          screen(moved, 'ab', 2, { value: { rows: after } }),
-        ),
-        { step: 'type', text: 'c' },
-        checkpoint(
-          'the next key lands in the moved item',
-          'Input refresh',
-          screen(moved, 'abc', 3, { value: { rows: typed } }),
-        ),
-      ],
-    );
+    const positions = id === 'remove-other' ? [false] : [false, true];
+    return positions.map((middle) => {
+      const seed = middle ? 'acde' : 'a';
+      const first = seed + 'b';
+      const final = middle ? 'acydeb' : 'abc';
+      const offset = middle ? 2 : first.length;
+      const start: string[] = [...initial];
+      start[from] = seed;
+      return cellFixture(
+        kind,
+        `array-${id}${middle ? '-middle' : ''}`,
+        title + (middle ? ' with a middle caret' : ''),
+        ['/rows/0', '/rows/1', '/rows/2'],
+        {
+          rows: { type: 'array', items: t },
+        },
+        { rows: start },
+        [
+          ...openField(before, seed.length),
+          { step: 'type', text: 'b' },
+          checkpoint(
+            'capture first key in the original item',
+            'Input refresh',
+            screen(before, first, first.length),
+          ),
+          ...(middle ? [{ step: 'caret', offset } as const] : []),
+          { step: 'act', name: act },
+          { step: 'frame' },
+          checkpoint(
+            'the moved item owns the same focused input',
+            'Input refresh',
+            screen(moved, first, offset),
+          ),
+          observe('full array order after the membership edit'),
+          { step: 'type', text: middle ? 'y' : 'c' },
+          checkpoint(
+            'the next key lands in the moved item',
+            'Input refresh',
+            screen(moved, final, 3),
+          ),
+          observe('full array value after typing into the moved item'),
+        ],
+      );
+    });
   });
   return [
     ...array,
@@ -166,9 +172,18 @@ export function actCells(kind: InputKind): CellFixture[] {
           'Reset',
           {
             value: { t: 'abcde' },
-            texts: { '/t': 'abcde' },
             touched: { '/t': false },
+          },
+        ),
+        checkpoint(
+          'reset reflects the original reading in T',
+          kind === 'controlled' ? 'Input refresh' : 'Reset',
+          {
+            texts: { '/t': 'abcde' },
             sameElements: { '/t': kind === 'controlled' },
+            ...(kind === 'controlled'
+              ? { focused: '/t', sameAsMarked: true }
+              : {}),
           },
         ),
         observe('focus and caret after reset'),

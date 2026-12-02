@@ -1,7 +1,6 @@
 import { expect, waitFor } from 'storybook/test';
 
 import type { MatrixRoot } from '../components/TypingMatrixPage';
-import { holdFrames } from './holdFrames';
 import { playStep } from './playStep';
 
 /**
@@ -23,21 +22,16 @@ export async function playMatrix(canvas: HTMLElement): Promise<void> {
     const matrix = window.__typingMatrix;
     if (!matrix) throw new Error('Typing matrix is not mounted');
 
-    const timingSensitive =
-      cell.id.startsWith('two-blurs-') || cell.id.startsWith('blur-reset-');
-    let releaseFrames: (() => Promise<void>) | undefined;
+    const trace = [];
+    const recordsCompositionRewrite = cell.id.startsWith('ime-inject-');
     try {
       for (const [index, step] of cell.steps.entries()) {
         try {
-          if (timingSensitive && step.step === 'frame') {
-            if (releaseFrames) {
-              await releaseFrames();
-              releaseFrames = undefined;
-            } else {
-              await playStep(step, index, root, matrix, browser);
-              releaseFrames = holdFrames(window);
-            }
-          } else await playStep(step, index, root, matrix, browser);
+          await playStep(step, index, root, matrix, browser);
+          if (recordsCompositionRewrite) {
+            const { texts, value } = matrix.probe();
+            trace.push({ index, step: step.step, text: texts['/t'], value });
+          }
         } catch (error) {
           const failure = { cell: cell.id, index, step, error: String(error) };
           failures.push(failure);
@@ -46,8 +40,13 @@ export async function playMatrix(canvas: HTMLElement): Promise<void> {
         }
       }
     } finally {
-      await releaseFrames?.();
+      await matrix.releaseFrames();
     }
+    if (recordsCompositionRewrite)
+      console.info(
+        '[typing-matrix-trace]',
+        JSON.stringify({ cell: cell.id, trace }),
+      );
 
     const verdicts = matrix.verdict();
     console.info(

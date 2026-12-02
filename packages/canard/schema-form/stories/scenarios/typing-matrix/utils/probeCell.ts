@@ -25,6 +25,7 @@ export function probeCell(
     selectionStart: null,
     selectionEnd: null,
     texts: {},
+    readings: {},
     sources: {},
     touched: {},
     active: {},
@@ -47,6 +48,7 @@ export function probeCell(
       probe.selectionEnd = input.selectionEnd;
     }
     probe.texts[handle] = input?.value ?? null;
+    probe.readings[handle] = node?.value ?? null;
     probe.sources[handle] = node?.source ?? null;
     probe.touched[handle] = node
       ? Boolean(node.state[FieldNodeState.Touched])

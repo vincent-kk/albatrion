@@ -38,6 +38,7 @@ export function TypingMatrixPage() {
     window.__typingMatrix = matrix;
     element.selectCell = setCellId;
     return () => {
+      void matrix.releaseFrames();
       console.error = consoleError;
       delete element.selectCell;
       if (window.__typingMatrix === matrix) delete window.__typingMatrix;

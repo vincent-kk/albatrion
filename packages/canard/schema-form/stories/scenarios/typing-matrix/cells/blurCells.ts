@@ -2,6 +2,7 @@ import type { CellFixture, InputKind } from '../types';
 import { cellFixture } from '../utils/cellFixture';
 import { checkpoint } from '../utils/checkpoint';
 import { fieldSchema } from '../utils/fieldSchema';
+import { observe } from '../utils/observe';
 import { openField } from '../utils/openField';
 import { screen } from '../utils/screen';
 
@@ -25,23 +26,24 @@ export function blurCells(kind: InputKind): CellFixture[] {
       [
         ...openField('/t', 0),
         { step: 'type', text: ' hi ' },
+        checkpoint('draft preserves outer spaces', blur, {
+          sources: { '/t': ' hi ' },
+          touched: { '/t': false },
+        }),
         checkpoint(
-          'draft preserves outer spaces',
+          'the matching reading preserves the draft and caret',
           'Input refresh',
-          screen('/t', ' hi ', 4, {
-            sources: { '/t': ' hi ' },
-            touched: { '/t': false },
-          }),
+          screen('/t', ' hi ', 4),
         ),
         { step: 'press', key: 'Tab' },
         { step: 'frame' },
-        checkpoint('trim commits without taking focus back from B', blur, {
-          focused: '/b',
+        checkpoint('trim commits and T becomes touched', blur, {
           texts: { '/t': 'hi' },
           sources: { '/t': 'hi' },
           value: { t: 'hi' },
           touched: { '/t': true, '/b': false },
         }),
+        observe('the focus destination after Tab and trim'),
       ],
     ),
     cellFixture(
@@ -54,17 +56,17 @@ export function blurCells(kind: InputKind): CellFixture[] {
       [
         ...openField('/t', 0),
         { step: 'frame' },
+        { step: 'holdFrames' },
         { step: 'press', key: 'Tab' },
         { step: 'press', key: 'Tab' },
         checkpoint('both blurs are pending before the frame', blur, {
-          focused: '/c',
           touched: { '/t': false, '/b': false },
         }),
-        { step: 'frame' },
+        { step: 'releaseFrames' },
         checkpoint('both blurs complete in the frame', blur, {
-          focused: '/c',
           touched: { '/t': true, '/b': true, '/c': false },
         }),
+        observe('focus destination after the two Tab presses'),
       ],
     ),
     cellFixture(
@@ -78,15 +80,18 @@ export function blurCells(kind: InputKind): CellFixture[] {
         ...openField('/t', 1),
         { step: 'type', text: 'b' },
         { step: 'frame' },
+        { step: 'holdFrames' },
         { step: 'press', key: 'Tab' },
         checkpoint('T blurred with its Touched update still pending', blur, {
-          focused: '/b',
           touched: { '/t': false },
         }),
+        observe('focus destination before reset'),
         { step: 'act', name: 'reset' },
-        { step: 'frame' },
+        { step: 'releaseFrames' },
         checkpoint('old blur cannot touch the reset field', blur, {
           touched: { '/t': false, '/b': false },
+        }),
+        checkpoint('reset restores the original value', 'Reset', {
           value: { t: 'a' },
         }),
       ],

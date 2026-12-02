@@ -3,6 +3,8 @@ import type { RefObject } from 'react';
 import type { FormHandle } from '../../../../src';
 import type { Cell, MarkedFields, TypingMatrix, Verdict } from '../types';
 import { compareProbe } from './compareProbe';
+import { compositionStates } from './compositionStates';
+import { holdFrames as holdAnimationFrames } from './holdFrames';
 import { markFields } from './markFields';
 import { probeCell } from './probeCell';
 import { runAct } from './runAct';
@@ -24,12 +26,14 @@ export function createMatrix(
   errors: readonly string[],
 ): TypingMatrix {
   let marked: MarkedFields | undefined;
+  let release: (() => Promise<void>) | undefined;
   const verdicts = new Map<number, Verdict>();
   const probe = () => probeCell(root, form.current, cell, marked, errors);
   return {
     cells,
     selectedCell: cell?.id ?? null,
     probe,
+    compositionStates,
     mark() {
       marked = markFields(root, form.current, cell);
     },
@@ -37,6 +41,17 @@ export function createMatrix(
       if (!form.current || !cell)
         throw new Error('Select a matrix cell before invoking an act');
       runAct(form.current, root, name);
+    },
+    holdFrames() {
+      const browserWindow = root.ownerDocument.defaultView;
+      if (!browserWindow || release)
+        throw new Error('Frame hold needs a live window with no pending hold');
+      release = holdAnimationFrames(browserWindow);
+    },
+    async releaseFrames() {
+      const resume = release;
+      release = undefined;
+      await resume?.();
     },
     check(index) {
       const step = cell?.steps[index];

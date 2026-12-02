@@ -12,53 +12,68 @@ import { screen } from '../utils/screen';
  * @returns Copy, rewrite and Korean composition fixtures.
  */
 export function reactionCells(kind: InputKind): CellFixture[] {
-  const copies = (['derived', 'inject'] as const).map((reaction) =>
-    cellFixture(
-      kind,
-      reaction,
-      `Copy T to B through ${reaction === 'derived' ? 'derived' : 'injectTo'}`,
-      ['/t', '/b'],
-      {
-        t: fieldSchema(
-          kind,
-          reaction === 'inject'
-            ? {
-                type: 'string',
-                controls: { injectTo: (value) => ({ '../b': value }) },
-              }
-            : undefined,
-        ),
-        b: fieldSchema(
-          kind,
-          reaction === 'derived'
-            ? { type: 'string', controls: { derived: '../t' } }
-            : undefined,
-        ),
-      },
-      { t: 'a' },
-      [
-        ...openField('/t', 1),
-        { step: 'type', text: 'b' },
-        checkpoint(
-          'B receives ab',
-          'Input refresh',
-          screen('/t', 'ab', 2, {
-            texts: { '/b': 'ab' },
-            value: { t: 'ab', b: 'ab' },
+  const copies = (['derived', 'derived-middle', 'inject'] as const).map(
+    (reaction) => {
+      const isMiddle = reaction === 'derived-middle';
+      const isDerived = reaction !== 'inject';
+      const initial = isMiddle ? 'acde' : 'a';
+      const first = initial + 'b';
+      const second = isMiddle ? 'acydeb' : 'abc';
+      const basis = isDerived ? 'Derived' : 'Step model';
+      return cellFixture(
+        kind,
+        reaction,
+        `Copy T to B through ${isDerived ? 'derived' : 'injectTo'}${isMiddle ? ' while typing in the middle' : ''}`,
+        ['/t', '/b'],
+        {
+          t: fieldSchema(
+            kind,
+            reaction === 'inject'
+              ? {
+                  type: 'string',
+                  controls: { injectTo: (value) => ({ '../b': value }) },
+                }
+              : undefined,
+          ),
+          b: fieldSchema(
+            kind,
+            isDerived
+              ? { type: 'string', controls: { derived: '../t' } }
+              : undefined,
+          ),
+        },
+        { t: initial },
+        [
+          ...openField('/t', initial.length),
+          { step: 'type', text: 'b' },
+          checkpoint(
+            'T keeps the first edit and caret',
+            'Input refresh',
+            screen('/t', first, first.length),
+          ),
+          checkpoint('the reaction copies the first edit to B', basis, {
+            readings: { '/b': first },
+          }),
+          checkpoint('B reflects the delivered reading', 'Input refresh', {
+            texts: { '/b': first },
             sameElements: { '/b': kind === 'controlled' },
           }),
-        ),
-        { step: 'type', text: 'c' },
-        checkpoint(
-          'B receives abc while T keeps its caret',
-          'Input refresh',
-          screen('/t', 'abc', 3, {
-            texts: { '/b': 'abc' },
-            value: { t: 'abc', b: 'abc' },
+          ...(isMiddle ? [{ step: 'caret', offset: 2 } as const] : []),
+          { step: 'type', text: isMiddle ? 'y' : 'c' },
+          checkpoint(
+            'T keeps the second edit and caret',
+            'Input refresh',
+            screen('/t', second, 3),
+          ),
+          checkpoint('the reaction copies the second edit to B', basis, {
+            readings: { '/b': second },
           }),
-        ),
-      ],
-    ),
+          checkpoint('B displays the second reading', 'Input refresh', {
+            texts: { '/b': second },
+          }),
+        ],
+      );
+    },
   );
   const t = fieldSchema(kind, {
     type: 'string',
@@ -100,7 +115,7 @@ export function reactionCells(kind: InputKind): CellFixture[] {
     cellFixture(
       kind,
       'ime-inject',
-      'Compose Korean with upper-case self-injection — refresh and caret undecided',
+      'Compose Korean with upper-case self-injection — caret undecided',
       ['/t'],
       { t },
       { t: 'ab' },
@@ -108,12 +123,24 @@ export function reactionCells(kind: InputKind): CellFixture[] {
         ...openField('/t', 2),
         { step: 'compose', text: '한글' },
         { step: 'frame' },
-        observe('first Korean commit, upper-case prefix and focus'),
+        checkpoint('upper-case reading refreshes T', 'Input refresh', {
+          texts: { '/t': 'AB한글' },
+          value: { t: 'AB한글' },
+          sameElements: { '/t': kind === 'controlled' },
+          ...(kind === 'controlled'
+            ? { focused: '/t', sameAsMarked: true }
+            : {}),
+        }),
+        observe('focus and caret after the composed rewrite'),
         { step: 'focus', handle: '/t' },
         { step: 'press', key: 'End' },
         { step: 'compose', text: ' 입력' },
         { step: 'frame' },
-        observe('full Korean text, duplicate characters and caret'),
+        checkpoint('second commit arrives once', 'Input refresh', {
+          texts: { '/t': 'AB한글 입력' },
+          value: { t: 'AB한글 입력' },
+        }),
+        observe('caret after the second Korean commit'),
       ],
     ),
   ];

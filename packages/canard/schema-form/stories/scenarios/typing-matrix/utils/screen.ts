@@ -21,5 +21,6 @@ export function screen(
     selectionEnd: offset,
     ...other,
     texts: { [handle]: text, ...other.texts },
+    readings: { [handle]: text, ...other.readings },
   };
 }

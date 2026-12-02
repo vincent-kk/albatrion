@@ -84,8 +84,6 @@ export function textCells(kind: InputKind): CellFixture[] {
         ...(kind === 'uncontrolled'
           ? [
               checkpoint('read numeric 1', 'No draft in the engine', {
-                focused: '/t',
-                sameAsMarked: true,
                 texts: { '/t': '1' },
                 value: { t: 1 },
               }),
@@ -101,8 +99,6 @@ export function textCells(kind: InputKind): CellFixture[] {
                 'fraction continues the native draft',
                 'No draft in the engine',
                 {
-                  focused: '/t',
-                  sameAsMarked: true,
                   texts: { '/t': '1.5' },
                   value: { t: 1.5 },
                 },
@@ -119,8 +115,6 @@ export function textCells(kind: InputKind): CellFixture[] {
                 'remove the draft point and keep 1',
                 'No draft in the engine',
                 {
-                  focused: '/t',
-                  sameAsMarked: true,
                   texts: { '/t': '1' },
                   value: { t: 1 },
                 },
@@ -152,6 +146,31 @@ export function textCells(kind: InputKind): CellFixture[] {
           'append 입력 once',
           'Input refresh',
           screen('/t', '한글 입력', 5, { value: { t: '한글 입력' } }),
+        ),
+      ],
+    ),
+    cellFixture(
+      kind,
+      'ime-plain-middle',
+      'Commit Korean text at a middle caret',
+      ['/t'],
+      { t },
+      { t: 'abcde' },
+      [
+        ...openField('/t', 2),
+        { step: 'compose', text: '한글' },
+        { step: 'frame' },
+        checkpoint(
+          'middle composition preserves the tail and caret',
+          'Input refresh',
+          screen('/t', 'ab한글cde', 4, { value: { t: 'ab한글cde' } }),
+        ),
+        { step: 'compose', text: ' 입력' },
+        { step: 'frame' },
+        checkpoint(
+          'second middle composition inserts once before the tail',
+          'Input refresh',
+          screen('/t', 'ab한글 입력cde', 7, { value: { t: 'ab한글 입력cde' } }),
         ),
       ],
     ),

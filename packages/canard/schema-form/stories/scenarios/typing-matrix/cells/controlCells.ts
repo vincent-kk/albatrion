@@ -1,4 +1,4 @@
-import type { CellFixture, InputKind } from '../types';
+import type { CellFixture, InputKind, Step } from '../types';
 import { cellFixture } from '../utils/cellFixture';
 import { checkpoint } from '../utils/checkpoint';
 import { fieldSchema } from '../utils/fieldSchema';
@@ -7,92 +7,208 @@ import { openField } from '../utils/openField';
 import { screen } from '../utils/screen';
 
 /**
- * Toggle each bystander control and observe self-locking and departure.
+ * Toggle each bystander control and observe what happens when T changes its own controls.
  * @param kind - Input implementation used for both T and B.
- * @returns Fixtures in which keyboard input is the only cause of a control change.
+ * @returns Fixtures in which real keyboard input causes each control change.
  */
 export function controlCells(kind: InputKind): CellFixture[] {
   const b = fieldSchema(kind);
   const t = fieldSchema(kind);
   const bystanders = (
-    ['active', 'visible', 'readOnly', 'disabled'] as const
-  ).map((control) => {
-    const isAvailability = control === 'active' || control === 'visible';
+    [
+      { control: 'active', middle: false },
+      { control: 'active', middle: true },
+      { control: 'visible', middle: false },
+      { control: 'visible', middle: true },
+      { control: 'readOnly', middle: false },
+      { control: 'disabled', middle: false },
+    ] as const
+  ).map(({ control, middle }) => {
+    const availability = control === 'active' || control === 'visible';
+    const trigger = middle ? 'cydex' : 'ab';
+    const final = middle ? 'cyzdex' : 'abc';
     const target = fieldSchema(kind, {
       type: 'string',
       controls: {
-        [control]: isAvailability ? '../t !== "ab"' : '../t === "ab"',
+        [control]: `../t ${availability ? '!==' : '==='} "${trigger}"`,
       },
     });
+    const changed: Step[] = [];
+    const restored: Step[] = [];
+    switch (control) {
+      case 'active':
+        changed.push(
+          checkpoint('B departs', 'Departure', { active: { '/b': false } }),
+          observe('B element presence after departure'),
+        );
+        restored.push(
+          checkpoint(
+            'B returns with its retained value',
+            'Kept values at an inactive address',
+            {
+              active: { '/b': true },
+              texts: { '/b': 'bystander' },
+              readings: { '/b': 'bystander' },
+              value: { t: final, b: 'bystander' },
+            },
+          ),
+          checkpoint('B returns in a new lifetime', 'Departure', {
+            sameNodes: { '/b': false },
+            sameElements: { '/b': false },
+          }),
+        );
+        break;
+      case 'visible':
+        changed.push(
+          checkpoint('B is hidden', 'Visible and active', {
+            visible: { '/b': false },
+            sameElements: { '/b': false },
+            texts: { '/b': null },
+          }),
+        );
+        restored.push(
+          checkpoint(
+            'B is drawn again from the same live node',
+            'Visible and active',
+            {
+              visible: { '/b': true },
+              sameElements: { '/b': false },
+              sameNodes: { '/b': true },
+              texts: { '/b': 'bystander' },
+              readings: { '/b': 'bystander' },
+              value: { t: final, b: 'bystander' },
+            },
+          ),
+        );
+        break;
+      default:
+        changed.push(
+          checkpoint(`B ${control} changes`, 'Delivery', {
+            [control]: { '/b': true },
+            sameElements: { '/b': true },
+          }),
+        );
+        restored.push(
+          checkpoint(`B ${control} flips back`, 'Delivery', {
+            [control]: { '/b': false },
+            sameElements: { '/b': true },
+          }),
+          observe(
+            'B node identity, text and form value after its lock changes',
+          ),
+        );
+    }
     return cellFixture(
       kind,
-      `bystander-${control.toLowerCase()}`,
-      `Toggle ${control} on B while typing T`,
+      `bystander-${control.toLowerCase()}${middle ? '-middle' : ''}`,
+      `Toggle ${control} on B while typing T${middle ? ' in the middle' : ''}`,
       ['/t', '/b'],
       { t, b: target },
-      { t: 'a', b: 'bystander' },
+      { t: middle ? 'cde' : 'a', b: 'bystander' },
       [
-        ...openField('/t', 1),
-        { step: 'type', text: 'b' },
+        ...openField('/t', middle ? 3 : 1),
+        ...(middle
+          ? [
+              { step: 'type', text: 'x' } as const,
+              checkpoint(
+                'T keeps the initial burst and caret',
+                'Input refresh',
+                screen('/t', 'cdex', 4),
+              ),
+              { step: 'caret', offset: 1 } as const,
+            ]
+          : []),
+        { step: 'type', text: middle ? 'y' : 'b' },
         checkpoint(
-          `B ${control} changes`,
-          control === 'active' ? 'Departure' : 'Delivery',
-          screen('/t', 'ab', 2, {
-            [control]: { '/b': !isAvailability },
-            sameElements: { '/b': control !== 'active' },
-          }),
+          'T keeps its edit and caret as B changes',
+          'Input refresh',
+          screen('/t', trigger, 2),
         ),
-        { step: 'type', text: 'c' },
+        ...changed,
+        { step: 'type', text: middle ? 'z' : 'c' },
         checkpoint(
-          `B ${control} flips back`,
-          control === 'active' ? 'Departure' : 'Delivery',
-          screen('/t', 'abc', 3, {
-            [control]: { '/b': isAvailability },
-            sameElements: { '/b': control !== 'active' },
-            sameNodes: { '/b': control !== 'active' },
-            texts: { '/b': 'bystander' },
-            value: { t: 'abc', b: 'bystander' },
-          }),
+          'T keeps its edit and caret as B returns',
+          'Input refresh',
+          screen('/t', final, 3),
         ),
+        ...restored,
       ],
     );
   });
-  const selfLocks = (['readOnly', 'disabled'] as const).map((control) =>
-    cellFixture(
+  const selfLocks = (
+    [
+      { control: 'readOnly', middle: false },
+      { control: 'readOnly', middle: true },
+      { control: 'disabled', middle: false },
+    ] as const
+  ).map(({ control, middle }) => {
+    const trigger = middle ? 'cydex' : 'ab';
+    return cellFixture(
       kind,
-      `self-${control.toLowerCase()}`,
-      `Set ${control} on T — focus, caret and next key undecided`,
+      `self-${control.toLowerCase()}${middle ? '-middle' : ''}`,
+      `Set ${control} on T${middle ? ' while inserting text' : ''} — caret and next key after the lock`,
       ['/t', '/b'],
       {
         t: fieldSchema(kind, {
           type: 'string',
-          controls: { [control]: '../t === "ab"' },
+          controls: { [control]: `../t === "${trigger}"` },
         }),
         b,
       },
-      { t: 'a' },
+      { t: middle ? 'cde' : 'a' },
       [
-        ...openField('/t', 1),
-        { step: 'type', text: 'b' },
+        ...openField('/t', middle ? 3 : 1),
+        ...(middle
+          ? [
+              { step: 'type', text: 'x' } as const,
+              checkpoint(
+                'T keeps the initial burst and caret',
+                'Input refresh',
+                screen('/t', 'cdex', 4),
+              ),
+              { step: 'caret', offset: 1 } as const,
+            ]
+          : []),
+        { step: 'type', text: middle ? 'y' : 'b' },
+        checkpoint(
+          `T keeps its input when ${control} is delivered`,
+          'Delivery',
+          {
+            sameElements: { '/t': true },
+            ...(control === 'readOnly'
+              ? { focused: '/t', sameAsMarked: true }
+              : {}),
+          },
+        ),
+        ...(middle
+          ? [
+              checkpoint(
+                'the middle edit keeps its reading and caret when T locks',
+                'Input refresh',
+                screen('/t', trigger, 2),
+              ),
+            ]
+          : []),
         observe(`focus and caret when T becomes ${control}`),
-        { step: 'type', text: 'c' },
-        observe('whether c reaches T'),
+        { step: 'type', text: middle ? 'z' : 'c' },
+        observe('text, value and caret after a key while locked'),
       ],
-    ),
-  );
-  return [
-    ...bystanders,
-    ...selfLocks,
-    cellFixture(
+    );
+  });
+  const selfAvailability = (['active', 'visible'] as const).map((control) => {
+    const hides = control === 'visible';
+    return cellFixture(
       kind,
-      'self-active',
-      'T departs while typing — destination of focus undecided',
+      `self-${control}`,
+      hides
+        ? 'T is hidden while typing — destination of focus undecided'
+        : 'T departs while typing — destination of focus undecided',
       ['/t', '/b'],
       {
         t: fieldSchema(kind, {
           type: 'string',
           controls: {
-            active: '../b === "open"',
+            [control]: '../b === "open"',
             injectTo: (value) => (value === 'ab' ? { '../b': 'closed' } : {}),
           },
         }),
@@ -102,13 +218,19 @@ export function controlCells(kind: InputKind): CellFixture[] {
       [
         ...openField('/t', 1),
         { step: 'type', text: 'b' },
-        checkpoint('T departs without a console error', 'Departure', {
-          active: { '/t': false },
-          texts: { '/t': null },
-          errors: [],
-        }),
-        observe('where focus goes when T departs'),
+        hides
+          ? checkpoint('T is hidden', 'Visible and active', {
+              visible: { '/t': false },
+              texts: { '/t': null },
+            })
+          : checkpoint('T departs', 'Departure', { active: { '/t': false } }),
+        observe(
+          hides
+            ? 'where focus goes when T is hidden'
+            : 'T element presence, console errors and where focus goes when T departs',
+        ),
       ],
-    ),
-  ];
+    );
+  });
+  return [...bystanders, ...selfLocks, ...selfAvailability];
 }

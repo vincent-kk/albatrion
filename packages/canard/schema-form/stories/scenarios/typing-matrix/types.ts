@@ -33,6 +33,7 @@ export interface Probe {
   selectionStart: number | null;
   selectionEnd: number | null;
   texts: Record<string, string | null>;
+  readings: Record<string, unknown>;
   sources: Record<string, unknown>;
   touched: Record<string, boolean | null>;
   active: Record<string, boolean>;
@@ -57,7 +58,13 @@ export type Basis =
   | 'Reset'
   | 'No draft in the engine'
   | 'A change of node type is a new field'
+  | 'What a field is follows the fragments selected now'
+  | 'Declaration order'
+  | 'Derived'
+  | 'Step model'
   | 'Departure'
+  | 'Visible and active'
+  | 'Kept values at an inactive address'
   | 'FieldInputBridge DETAIL — GOAL-061 / WRITE-083'
   | 'undecided';
 
@@ -78,6 +85,8 @@ export type Step =
   | { step: 'caret'; offset: number }
   | { step: 'compose'; text: string }
   | { step: 'frame' }
+  | { step: 'holdFrames' }
+  | { step: 'releaseFrames' }
   | { step: 'mark' }
   | { step: 'act'; name: ActName }
   | CheckStep;
@@ -119,6 +128,12 @@ export interface TypingMatrix {
   probe(): Probe;
   mark(): void;
   act(name: ActName): void;
+  /** Hold callbacks requested during a real-input burst. */
+  holdFrames(): void;
+  /** Deliver held callbacks on the next native frame. */
+  releaseFrames(): Promise<void>;
+  /** Derive the cumulative IME drafts from the final text in a compose step. */
+  compositionStates(text: string): readonly string[];
   check(index: number): Mismatch[];
   verdict(): Verdict[];
 }

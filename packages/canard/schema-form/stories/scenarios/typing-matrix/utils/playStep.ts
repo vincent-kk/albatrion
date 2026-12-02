@@ -52,11 +52,16 @@ export async function playStep(
       break;
     case 'compose': {
       const session = browser.cdp();
-      await session.send('Input.imeSetComposition', {
-        text: step.text,
-        selectionStart: step.text.length,
-        selectionEnd: step.text.length,
-      });
+      for (const text of matrix.compositionStates(step.text)) {
+        await session.send('Input.imeSetComposition', {
+          text,
+          selectionStart: text.length,
+          selectionEnd: text.length,
+        });
+        await new Promise<void>((resolve) =>
+          requestAnimationFrame(() => resolve()),
+        );
+      }
       await session.send('Input.insertText', { text: step.text });
       break;
     }
@@ -64,6 +69,12 @@ export async function playStep(
       await new Promise<void>((resolve) =>
         requestAnimationFrame(() => resolve()),
       );
+      break;
+    case 'holdFrames':
+      matrix.holdFrames();
+      break;
+    case 'releaseFrames':
+      await matrix.releaseFrames();
       break;
     case 'mark':
       matrix.mark();
