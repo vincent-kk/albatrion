@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react';
-import { memo, useCallback, useMemo, useRef } from 'react';
+import { memo, useCallback, useInsertionEffect, useMemo, useRef } from 'react';
 
 import { isArray } from '@winglet/common-utils/filter';
 import { useMemorize, useOnUnmount } from '@winglet/react-utils/hook';
@@ -143,17 +143,17 @@ export const FieldInputBridge = memo(
       () => ({ active: false }),
       [FieldInput, position.epoch, controlled === true, generation],
     );
-    // The container ref commits the blur lifetime independently of the raw input key.
-    const blurLifetime = useMemorize(() => {
-      const lifetime = {
-        isMounted: false,
-        commitContainer(container: Nullable<HTMLDivElement>) {
-          lifetime.isMounted = container !== null;
-          position.ref(container);
-        },
+    const blurLifetime = useMemorize(
+      () => ({ isCommitted: false }),
+      [FieldInput, position, controlled === true],
+    );
+    // Publish before child layout work while the position keeps its container ref.
+    useInsertionEffect(() => {
+      blurLifetime.isCommitted = true;
+      return () => {
+        blurLifetime.isCommitted = false;
       };
-      return lifetime;
-    }, [FieldInput, position, controlled === true]);
+    }, [blurLifetime]);
     const accepts = useCallback(
       () =>
         selection.active &&
@@ -245,7 +245,7 @@ export const FieldInputBridge = memo(
       if (node.state[FieldNodeState.Touched]) return;
       requestId.current = requestAnimationFrame(() => {
         if (
-          blurLifetime.isMounted &&
+          blurLifetime.isCommitted &&
           position.epoch === positionEpoch &&
           isLive() &&
           interactionEpoch === readFieldNodeInteractionEpoch(node) &&
@@ -279,7 +279,7 @@ export const FieldInputBridge = memo(
       !!overrideProps.disabled;
     const input = (
       <div
-        ref={blurLifetime.commitContainer}
+        ref={position.ref}
         role={NONE_ROLE}
         style={DISPLAY_CONTENT}
         onFocus={handleFocus}

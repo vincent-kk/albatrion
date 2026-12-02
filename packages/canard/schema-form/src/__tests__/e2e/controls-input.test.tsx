@@ -1,4 +1,4 @@
-import { act, within } from '@testing-library/react';
+import { act, fireEvent, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import {
@@ -7,6 +7,7 @@ import {
   FieldNodeState,
   type FieldRendererProps,
   Form,
+  isArrayNode,
 } from '@/schema-form';
 
 import { renderForm } from '../renderForm';
@@ -125,6 +126,66 @@ describe('TEST-020 — finishInput and consumer presentation', () => {
         await new Promise(requestAnimationFrame);
       });
       expect(form.node('/text')?.state[FieldNodeState.Touched]).toBe(true);
+    } finally {
+      form.unmount();
+    }
+  });
+
+  it('sets Touched on both fields after two trim blurs in one frame', async () => {
+    const form = await renderForm({
+      type: 'object',
+      properties: {
+        first: { type: 'string', options: { trim: true } },
+        second: { type: 'string', options: { trim: true } },
+      },
+    });
+    try {
+      const [first, second] = within(form.container).getAllByRole('textbox');
+      fireEvent.change(first, { target: { value: '  first  ' } });
+      fireEvent.change(second, { target: { value: '  second  ' } });
+      act(() => {
+        first.focus();
+        first.blur();
+        second.focus();
+        second.blur();
+      });
+      expect(form.getValue()).toEqual({ first: 'first', second: 'second' });
+      expect(form.node('/first')?.state[FieldNodeState.Touched]).not.toBe(true);
+      expect(form.node('/second')?.state[FieldNodeState.Touched]).not.toBe(
+        true,
+      );
+      await act(async () => {
+        await new Promise(requestAnimationFrame);
+      });
+      expect(form.node('/first')?.state[FieldNodeState.Touched]).toBe(true);
+      expect(form.node('/second')?.state[FieldNodeState.Touched]).toBe(true);
+    } finally {
+      form.unmount();
+    }
+  });
+
+  it('sets deferred Touched on the field moved by remove(0) before the frame', async () => {
+    const form = await renderForm(
+      { type: 'array', items: { type: 'string' } },
+      { defaultValue: ['first', 'second'] },
+    );
+    try {
+      const root = form.node('');
+      const moved = form.node('/1');
+      const input = form.field('/1');
+      if (!isArrayNode(root) || !moved || !input)
+        throw new Error('Expected two rendered array item fields');
+      act(() => {
+        input.focus();
+        input.blur();
+        root.remove(0);
+      });
+      expect(form.node('/0')).toBe(moved);
+      expect(moved.state[FieldNodeState.Touched]).not.toBe(true);
+      await act(async () => {
+        await new Promise(requestAnimationFrame);
+      });
+      expect(moved.state[FieldNodeState.Touched]).toBe(true);
     } finally {
       form.unmount();
     }

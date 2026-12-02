@@ -48,7 +48,7 @@ CONTROLS-081·REACT-032. presentation의 입력 props는 표현 payload로 전�
 
 CONTROLS-083. Form과 노드의 readOnly·disabled는 사용자 값·파일 첨부 쓰기를 차단합니다. 입력과 틀이 받는 readOnly·disabled prop은 Form 잠금, 노드 플래그, 스키마의 `presentation.FieldInputProps`, 덮어쓰기 중 하나라도 참이면 참이고, 값·파일 쓰기는 커밋된 Form 잠금과 노드 플래그만 차단하며, 어느 출처의 false도 잠금을 풀지 못합니다. 첨부의 교체·제거와 부모·렌더러 중계에도 같은 잠금을 적용하여 값만 거부하고 제출 파일은 바뀌는 불일치를 막습니다. 콜백 생성 때의 잠금이 아닌 호출 시점에 커밋된 Form 잠금을 검사하여 지연 응답도 잠금 변경을 따릅니다. 잠금 게시와 자식 layout 단계의 순서는 [InputControlContext](../../../../providers/InputControlContext/DETAIL.md)가 소유합니다. 표현 props의 잠금 합성과 실제 브리지 진입 검사를 혼동하지 않으며, 공개·자동 쓰기를 UI 잠금으로 거부하지 않습니다. 입력 자체의 제약 집행과 초안 표현은 [fieldInputs](../../../../fieldInputs/DETAIL.md)가 소유합니다.
 
-GOAL-061·WRITE-083. blur는 입력 마침을 알리고 touched를 다음 프레임으로 미룹니다. focus는 예약을 취소하여 포커스 이동 중 오류 깜빡임을 막습니다. blur 때의 상호작용 초기화 번호가 바뀌거나 입력 수명이 끝나면 늦은 touched를 버립니다. 선택된 컴포넌트·커밋된 입력 컨테이너·실제 제어 모드가 유지되는 동안에는 Refresh로 원본 입력을 다시 마운트해도 예약을 유지합니다. trim은 엔진의 자동 쓰기 정책을 따르며 blur 자체가 외부 오류를 지우거나 Edited를 세우지 않습니다.
+GOAL-061·WRITE-083. blur는 입력 마침을 알리고 touched를 다음 프레임으로 미룹니다. focus는 예약을 취소하여 포커스 이동 중 오류 깜빡임을 막습니다. blur 때의 상호작용 초기화 번호가 바뀌거나 입력 수명이 끝나면 늦은 touched를 버립니다. 선택된 컴포넌트·커밋된 입력 컨테이너·실제 제어 모드가 유지되는 동안에는 Refresh로 원본 입력을 다시 마운트해도 예약을 유지합니다. 수명 토큰은 커밋에서 자식 layout effect 전에 게시하고, 위치의 컨테이너 ref는 입력 선택과 독립적으로 유지합니다. 새 입력의 layout effect가 요청한 포커스나 선택도 연결된 컨테이너에 도달해야 하기 때문입니다. trim은 엔진의 자동 쓰기 정책을 따르며 blur 자체가 외부 오류를 지우거나 Edited를 세우지 않습니다.
 
 ### REACT-024 — 늦은 입력의 수명 검사
 
