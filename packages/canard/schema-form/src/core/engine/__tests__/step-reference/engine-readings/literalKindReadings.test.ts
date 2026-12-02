@@ -1,14 +1,16 @@
 import { expect, it } from 'vitest';
 
-import { isArray } from '@winglet/common-utils/filter';
-
 import { FormErrorCode } from '@/schema-form/errors';
 
 import { buildFieldNodeTree, mountFieldNode } from '../../../../surface';
 import { blueprint } from '../../../blueprint';
 import { compileSchema } from '../compileSchema';
 import { step } from '../step';
-import type { Kind, Reading, Result, Schema } from '../types';
+import type { Schema } from '../types';
+import {
+  type LiteralKindWitness,
+  compareLiteralKindHistory,
+} from './fixtures/compareLiteralKindHistory';
 import { kindEvidenceCells } from './fixtures/kindEvidenceCells';
 import { readConstruction } from './fixtures/readConstruction';
 
@@ -34,29 +36,6 @@ const when = (mode: string, x: Schema) => ({
 /** Supply the property and the condition input at a fresh load. */
 const value = (x: unknown, mode = 'off') => ({ mode, x });
 
-/** One expected reading after a load or write. */
-type Expected = readonly [
-  types: readonly Kind[],
-  row: Reading['nodeType'],
-  value: unknown,
-  misfit?: true,
-  replaces?: true,
-];
-
-/** One construction and settlement history for the tested property. */
-interface Witness {
-  /** A short name for the kind-evidence form. */
-  name: string;
-  /** A complete form document. */
-  schema: Schema;
-  /** The caller's load source. */
-  source: unknown;
-  /** Subsequent writes in operation order. */
-  writes?: readonly { path: string; value: unknown }[];
-  /** The accepted kinds, row and value after each operation. */
-  expected: readonly Expected[];
-}
-
 /** A field with two independently gated kinds beside the mixed literal. */
 const twoAncestors = field(mixed, when('text', string), {
   controls: { active: './mode === "count" || ./mode === "both"' },
@@ -75,7 +54,7 @@ const conflictForm = field(
 );
 
 /** D42 admits typeless lanes from other declarations and preserves existing evidence. */
-const cases: readonly Witness[] = [
+const cases: readonly LiteralKindWitness[] = [
   {
     name: 'H1: uses a gated kind while the literal alone is selected',
     schema: field(mixed, when('on', string)),
@@ -194,57 +173,7 @@ const cases: readonly Witness[] = [
   },
 ];
 
-/** Observe each solved field in both implementations and compare its lifetime. */
-function compareHistory({ schema, source, writes, expected }: Witness): void {
-  const root = buildFieldNodeTree({ jsonSchema: schema });
-  const find = () => root.find('/x');
-  let handle: ReturnType<typeof find> | undefined;
-  let instance: number | undefined;
-  let result: Result | undefined;
-  const operations = [
-    { kind: 'load' as const, value: source },
-    ...(writes ?? []),
-  ];
-  for (const [index, operation] of operations.entries()) {
-    result = step(schema, result?.state, operation);
-    const reading = result.readings.get('/x');
-    const apply = () => {
-      if ('kind' in operation) mountFieldNode(root, operation.value);
-      else root.find(operation.path)?.setValue(operation.value);
-    };
-    if (reading?.hasTypeConflict)
-      expect(apply).toThrow('Active declarations conflict at /x');
-    else apply();
-    const node = find();
-    if (!node || !reading) throw new Error('Expected a live x field');
-    const [types, row, local, isMisfit, doesReplace] = expected[index];
-    expect(reading.isLive).toBe(true);
-    expect([
-      reading.types,
-      reading.nodeType,
-      reading.value,
-      reading.isMisfit,
-    ]).toEqual([types, row, local, isMisfit]);
-    expect([node.type, node.value, node.isMisfit]).toEqual([
-      row,
-      local,
-      isMisfit ?? false,
-    ]);
-    if (handle) expect(node !== handle).toBe(doesReplace ?? false);
-    if (instance !== undefined)
-      expect(reading.instance !== instance).toBe(doesReplace ?? false);
-    handle = node;
-    instance = reading.instance;
-    const hint = node.jsonSchema;
-    if (typeof hint === 'boolean')
-      throw new Error('Expected an effective schema');
-    const accepted = isArray(hint.type) ? [...hint.type] : [hint.type];
-    if (hint.nullable && !accepted.includes('null')) accepted.push('null');
-    expect(accepted).toEqual(types);
-  }
-}
-
-it.each(cases)('$name', compareHistory);
+it.each(cases)('$name', compareLiteralKindHistory);
 
 it('reads every generated slot with an independent gated kind', () => {
   const generated = kindEvidenceCells().filter(
@@ -315,7 +244,7 @@ it('keeps the pooled evidence of a const beside an empty or null-only enum', () 
       field({ const: 'a', enum: enumeration }),
       field({ allOf: [{ const: 'a', enum: enumeration }] }),
     ])
-      compareHistory({
+      compareLiteralKindHistory({
         name: 'kind-giving pool',
         schema,
         source: value('a'),
@@ -331,7 +260,7 @@ it('keeps the pooled evidence of a const beside an empty or null-only enum', () 
           ],
         ],
       });
-    compareHistory({
+    compareLiteralKindHistory({
       name: 'pool split across declarations',
       schema: field({ const: 'a', allOf: [{ enum: enumeration }] }),
       source: value('a'),
