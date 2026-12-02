@@ -1,7 +1,7 @@
 import { hasOwnProperty } from '@winglet/common-utils/lib';
 
-import { OutsideReferenceError } from '../OutsideReferenceError';
 import type { Kind, Schema } from '../types';
+import { readExplicitKinds } from './readExplicitKinds';
 
 /**
  * Extract a single declaration's types without following its branches.
@@ -13,14 +13,8 @@ export function readDeclarationTypes(
   schema: Schema,
   inferStructure = true,
 ): Kind[] | undefined {
-  if (hasOwnProperty(schema, 'type')) {
-    const declared = Array.isArray(schema.type) ? schema.type : [schema.type];
-    const types = declared.map(toKind);
-    if (types.includes('number') && types.includes('integer'))
-      types.splice(types.indexOf('integer'), 1);
-    if (schema.nullable === true && !types.includes('null')) types.push('null');
-    return types;
-  }
+  const explicit = readExplicitKinds(schema);
+  if (explicit) return explicit;
   if (inferStructure) {
     if (schema.items !== undefined || schema.prefixItems !== undefined)
       return ['array'];
@@ -45,23 +39,4 @@ export function readDeclarationTypes(
   return kinds.length && kinds.filter((type) => type !== 'null').length <= 1
     ? kinds
     : undefined;
-}
-
-/**
- * Check one explicit authored type.
- * @param type - Raw type keyword member.
- * @returns A recognized JSON Schema type.
- */
-function toKind(type: unknown): Kind {
-  if (
-    type === 'string' ||
-    type === 'number' ||
-    type === 'integer' ||
-    type === 'boolean' ||
-    type === 'object' ||
-    type === 'array' ||
-    type === 'null'
-  )
-    return type;
-  throw new OutsideReferenceError('type');
 }

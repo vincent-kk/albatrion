@@ -6,6 +6,7 @@ import type { Kind } from '../types';
 import { kindConjunction } from './kindConjunction';
 import type { ReferenceTarget, localReferences } from './localReferences';
 import { readDeclarationTypes } from './readDeclarationTypes';
+import { readExplicitKinds } from './readExplicitKinds';
 import { unknownKind } from './unknownKind';
 
 /**
@@ -24,9 +25,17 @@ export function inferKindEvidence(
   visiting: readonly string[] = [],
 ): readonly Kind[] | undefined {
   if (visiting.includes(source.schemaPath)) return [];
-  const parts = kindConjunction(source, resolve, visiting);
-  const explicit = parts.find(({ schema }) => hasOwnProperty(schema, 'type'));
-  if (explicit) return readDeclarationTypes(explicit.schema);
+  const cycle = visiting.length ? { isFound: false } : undefined;
+  const parts = kindConjunction(source, resolve, [], cycle);
+  if (
+    cycle?.isFound ||
+    parts.some(({ schemaPath }) => visiting.includes(schemaPath))
+  )
+    return [];
+  for (const { schema, schemaPath } of parts) {
+    const explicit = readExplicitKinds(schema, schemaPath);
+    if (explicit) return explicit;
+  }
   const stack = [...visiting, ...parts.map(({ schemaPath }) => schemaPath)];
   let inferred: Kind[] | undefined;
   for (const keyword of ['oneOf', 'anyOf']) {

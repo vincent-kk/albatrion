@@ -53,7 +53,7 @@ it('intersects conflicting constants independently of enum', () => {
   const schema: Schema = {
     type: 'object',
     properties: { x: { type: 'object', const: { a: 1 }, enum: [{ a: 1 }] } },
-    allOf: [{ properties: { x: { type: 'object', const: { a: 2 } } } }],
+    allOf: [{ properties: { x: { const: { a: 2 } } } }],
   };
   const result = step(schema, undefined, {
     kind: 'load',

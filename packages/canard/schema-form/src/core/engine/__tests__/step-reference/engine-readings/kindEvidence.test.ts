@@ -1,10 +1,12 @@
 import { expect, it } from 'vitest';
 
-import { FormErrorCode, isJSONSchemaError } from '@/schema-form/errors';
+import { FormErrorCode } from '@/schema-form/errors';
 
 import { blueprint } from '../../../blueprint';
 import { compileSchema } from '../compileSchema';
 import type { Schema } from '../types';
+import { kindEvidenceCells } from './fixtures/kindEvidenceCells';
+import { readConstruction } from './fixtures/readConstruction';
 
 /** Evidence forms and whether the declaration supplies its own kind. */
 const forms = [
@@ -28,6 +30,9 @@ const positions = [
 
 /** Additional declarations of the same slot in a gated parent fragment. */
 const neighbours = ['alone', 'typed', 'untyped'] as const;
+
+/** Authored comparisons of the slot and its unusable literal evidence. */
+const slotCells = kindEvidenceCells();
 
 it.each(forms)(
   'compares kind evidence from $form',
@@ -53,6 +58,50 @@ it.each(forms)(
     }
   },
 );
+
+it('compares each slot with an unusable literal beside its deciding evidence', () => {
+  expect(slotCells).toHaveLength(326);
+  expect(new Set(slotCells.map(({ name }) => name)).size).toBe(
+    slotCells.length,
+  );
+  for (const { name, schema, constConflictPath } of slotCells) {
+    if (constConflictPath !== undefined) continue;
+    const engine = readConstruction(() => blueprint(schema));
+    expect
+      .soft(
+        readConstruction(() => compileSchema(schema)),
+        name,
+      )
+      .toStrictEqual(engine);
+  }
+});
+
+it('pending ledger A120: generated static const conflicts', () => {
+  const conflicts = slotCells.filter(
+    ({ constConflictPath }) => constConflictPath !== undefined,
+  );
+  expect(conflicts).toHaveLength(3);
+  for (const { name, schema, constConflictPath } of conflicts) {
+    expect
+      .soft(
+        readConstruction(() => blueprint(schema)),
+        name,
+      )
+      .toStrictEqual({
+        status: 'refuses',
+        code: FormErrorCode.ConflictingConstValues,
+        schemaPath: constConflictPath,
+      });
+    expect
+      .soft(
+        readConstruction(() => compileSchema(schema)),
+        name,
+      )
+      .toStrictEqual({
+        status: 'constructs',
+      });
+  }
+});
 
 /**
  * Author the compared slot and any independent contribution from its parent.
@@ -169,23 +218,4 @@ function slot(
  */
 function active(coordinate: string, value: string) {
   return { active: `${coordinate} === "${value}"` };
-}
-
-/**
- * Observe construction and the original authored location of a schema failure.
- * @param construct - Engine or reference compiler for the same schema.
- * @returns Construction status and any schema diagnostic.
- */
-function readConstruction(construct: () => unknown) {
-  try {
-    construct();
-    return { status: 'constructs' };
-  } catch (error) {
-    if (!isJSONSchemaError(error)) throw error;
-    return {
-      status: 'refuses',
-      code: error.code,
-      schemaPath: error.details.schemaPath,
-    };
-  }
 }
