@@ -1,11 +1,10 @@
 import { hasOwnProperty } from '@winglet/common-utils/lib';
 
-import { FormErrorCode, JSONSchemaError } from '@/schema-form/errors';
-
 import { OutsideReferenceError } from './OutsideReferenceError';
 import { append } from './append';
 import { comparePosition } from './comparePosition';
 import { type ConditionProvider, compileCondition } from './compileCondition';
+import { assertKindEvidence } from './compileSchema/assertKindEvidence';
 import { bindFields } from './compileSchema/bindFields';
 import { bindVirtualMembers } from './compileSchema/bindVirtualMembers';
 import { bindWatches } from './compileSchema/bindWatches';
@@ -155,20 +154,8 @@ export function compileSchema(
     );
     const source = declarations.find((entry) => !entry.controlGroup);
     if (!source) throw new OutsideReferenceError('properties');
-    if (
-      edges.at(-1) !== 'virtual' &&
-      !declarations.some(
-        ({ schema, controlGroup, fragment, conditions }) =>
-          !controlGroup &&
-          (depth > 0 || !fragment || conditions.length === 0) &&
-          readDeclarationTypes(schema, depth > 0)?.length,
-      )
-    )
-      throw new JSONSchemaError(
-        FormErrorCode.UnknownJsonSchema,
-        'UNKNOWN_JSON_SCHEMA at ' + source.schemaPath,
-        { schemaPath: source.schemaPath },
-      );
+    if (edges.at(-1) !== 'virtual')
+      assertKindEvidence(source, declarations, depth, resolveReference);
     const template: CompiledTemplate = {
       schema: inputs[0].schema,
       schemaPath: inputs[0].schemaPath,

@@ -72,3 +72,43 @@ it('accepts a typeless overlay when another declaration supplies the kind', () =
   expect(() => blueprint(schema)).not.toThrow();
   expect(() => compileSchema(schema)).not.toThrow();
 });
+
+it.each([
+  {
+    name: 'an inferred container and primitive union',
+    schema: { oneOf: [{ type: 'object' }, { type: 'string' }] },
+    path: '#',
+  },
+  {
+    name: 'an inferred alternative with only a literal',
+    schema: { anyOf: [{ enum: [1] }, { enum: [2] }] },
+    path: '#/anyOf/0',
+  },
+  {
+    name: 'a nested alternative with only gated branches',
+    schema: {
+      oneOf: [{ oneOf: [{ type: 'object', controls: { active: './on' } }] }],
+    },
+    path: '#/oneOf/0',
+  },
+  ...[{ enum: [1, 'text'] }, { enum: [] }, { const: {} }].map((field) => ({
+    name:
+      'ambiguous literals beside a typed gated declaration ' +
+      JSON.stringify(field),
+    schema: {
+      type: 'object',
+      properties: { p: field, on: { type: 'boolean' } },
+      allOf: [
+        { controls: { active: './on' }, properties: { p: { type: 'number' } } },
+      ],
+    },
+    path: '#/properties/p',
+  })),
+])('refuses $name at $path', ({ schema, path }) => {
+  const failure = expect.objectContaining({
+    code: FormErrorCode.UnknownJsonSchema,
+    details: expect.objectContaining({ schemaPath: path }),
+  });
+  expect(() => blueprint(schema)).toThrow(failure);
+  expect(() => compileSchema(schema)).toThrow(failure);
+});
