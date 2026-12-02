@@ -27,6 +27,13 @@ export function readReferenceStrategy(
   const attachments = readReferenceAttachments(template, result.state);
   const output = result.readings.get('')?.output;
   const inactive = new Map<string, unknown>();
+  const committedRecords = result.state.failedReadings
+    ? new Set(
+        [...result.state.committed.values()]
+          .filter(({ isLive }) => isLive)
+          .map(({ instance }) => instance),
+      )
+    : undefined;
   const children = new Map<string, string[]>();
   for (const [path, reading] of result.readings) {
     if (!reading.isLive || path === '') continue;
@@ -37,13 +44,16 @@ export function readReferenceStrategy(
   }
   for (const [path, reading] of result.readings) {
     if (!reading.isLive) {
-      if (isComparableSource(path, inactive, result.readings)) {
+      const hasSource = isComparableSource(path, inactive, result.readings);
+      const hasRecord =
+        committedRecords?.has(reading.instance) && prior.has(reading.instance);
+      if (hasSource || hasRecord)
         observations.set(path, {
           isLive: false,
-          keptSource: reading.keptSource,
+          ...(hasSource && { keptSource: reading.keptSource }),
+          ...(hasRecord && { value: reading.value }),
         });
-        inactive.set(path, reading.keptSource);
-      }
+      if (hasSource) inactive.set(path, reading.keptSource);
       continue;
     }
     identities.set(reading.instance, path);

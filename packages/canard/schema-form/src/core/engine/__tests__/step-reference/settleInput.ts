@@ -42,6 +42,7 @@ import { expandVirtualWrite } from './settleInput/expandVirtualWrite';
 import { finishInteractionCommit } from './settleInput/finishInteractionCommit';
 import { hasTerminalAncestor } from './settleInput/hasTerminalAncestor';
 import type { OpeningSource } from './settleInput/openingSource';
+import { publishSuspendedReadings } from './settleInput/publishSuspendedReadings';
 import { readCommittedCallbacks } from './settleInput/readCommittedCallbacks';
 import { readDepartureSettings } from './settleInput/readDepartureSettings';
 import { readWorkingBaseline } from './settleInput/readWorkingBaseline';
@@ -300,13 +301,7 @@ export function settleInput(
       );
   } else if (operation.kind === 'update') {
     const path = pointer('', operation.path);
-    const held = start.get(path);
-    const diagnostic = baseline?.failedReadings?.get(path);
-    const reading =
-      diagnostic?.isLive && (!held || diagnostic.instance === held.instance)
-        ? diagnostic
-        : held;
-    const currentValue = reading?.isLive ? reading.value : undefined;
+    const currentValue = (baseline?.failedReadings ?? start).get(path)?.value;
     isEffective = applyInputWrites(
       work,
       writeContext,
@@ -431,6 +426,7 @@ export function settleInput(
   const first = solveInputLayout(work, layoutContext);
   if (first.error) {
     refreshSources(template, callerSources, first.projection.readings, false);
+    publishSuspendedReadings(first.projection.readings, baseline);
     const state = {
       ...(terminalMount && { terminalMount }),
       sources: callerSources,

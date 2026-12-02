@@ -291,7 +291,7 @@ export interface Reading {
   omitEmpty?: boolean;
   /** Selected trailing-output trimming used between writes. */
   omitTrailingEmpty?: boolean;
-  /** Interpreted or computed value before hiding. */
+  /** Published local value of the live or suspended node. */
   value: Value;
   /** Externally readable value, with undefined denoting absence. */
   output: Value;

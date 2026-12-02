@@ -1,6 +1,9 @@
 import { getValue } from '@winglet/json/pointer';
 
-import type { FieldNode } from '@/schema-form/core/surface';
+import {
+  type FieldNode,
+  isFieldNodeDetached,
+} from '@/schema-form/core/surface';
 
 import { readPaths } from '../../../../differential-probe/engine/readPaths';
 import { readEngineCheckpoint } from './readEngineCheckpoint';
@@ -64,6 +67,15 @@ export function readEngineStrategy(
   }
   for (const [path, value] of kept)
     observations.set(path, { isLive: false, keptSource: value });
+  for (const node of prior.keys()) {
+    const { path } = node;
+    if (node.isActive || isFieldNodeDetached(node) || paths.has(path)) continue;
+    observations.set(path, {
+      ...observations.get(path),
+      isLive: false,
+      value: node.value,
+    });
+  }
   observations.set('', {
     ...observations.get(''),
     interactionResets,
