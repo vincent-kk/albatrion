@@ -22,6 +22,14 @@ updater 실행 중 폼의 루트가 은퇴하면 [계산 모델의 updater 규�
 
 모든 공개 쓰기 입력은 같은 조작을 호출합니다.
 
+### entries-array-append — 추가
+
+push는 일반 쓰기와 같은 읽기를 내며, 희소하거나 짧은 로드 스냅숏은 바꾸지 않습니다.
+
+### entries-array-pop — 끝 제거
+
+pop과 `remove(N-1)`은 같은 결과를 내고, 빈 배열의 pop은 아무것도 하지 않습니다.
+
 ## Last Updated
 
 이 문서는 쓰기 진입의 현재 경계를 설명합니다.
