@@ -118,6 +118,8 @@ read(p) = raw(p)                               if raw(p) is a member of types(p)
 out(p)  = read(p) composed as below, or ⊥ when p is not live
 ```
 
+Misfit is on exactly while a stored source is present and the field does not read it, with a successful conversion counting as a reading and an empty array item exempt.
+
 | Selected kind | Membership of a source |
 | --- | --- |
 | `string`, `boolean` | The corresponding JavaScript `typeof`. |
