@@ -14,17 +14,15 @@ import {
   isValidationError,
   useChildFieldErrors,
 } from '@/schema-form';
-
-import { setContext } from '@/schema-form/core/surface';
+import { setContext } from '@/schema-form/core';
 
 import { createRenderValidator } from '../helpers/createRenderValidator';
 
 /** Internal mode is enabled only for the dynamic routing witness. */
 const fixture = vi.hoisted(() => ({ useSelectedStrategy: false }));
 
-vi.mock('@/schema-form/core/surface', async (importOriginal) => {
-  const core =
-    await importOriginal<typeof import('@/schema-form/core/surface')>();
+vi.mock('@/schema-form/core', async (importOriginal) => {
+  const core = await importOriginal<typeof import('@/schema-form/core')>();
   return {
     ...core,
     buildFieldNodeTree: (
