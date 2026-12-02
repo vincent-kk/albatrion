@@ -78,8 +78,8 @@ describe('blueprint finite reference and shape graph', () => {
       },
     });
     const gates = result.root.childEntries[0].declarations[0].gates;
-    const gate = gates.find(
-      (item) => item.schemaPath.endsWith('/controls/fields/0/controls/active'),
+    const gate = gates.find((item) =>
+      item.schemaPath.endsWith('/controls/fields/0/controls/active'),
     )!;
     expect(gate.condition).toBe('./childOn');
     expect(gate).not.toHaveProperty('appliesWhen');
