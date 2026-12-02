@@ -339,7 +339,7 @@ export const collectSolvedView = (
       context: input.context,
       output: root.output,
       fields,
-      ...(input.blueprint.useSelectedStrategy && { instancesBySlot }),
+      instancesBySlot,
       ...(loadTypes && { loadTypes }),
       ...(loadStrategies && { loadStrategies }),
       ...(strategyOpenings && { strategyOpenings }),

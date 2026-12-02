@@ -67,7 +67,6 @@ export function installSelectedSource(
       {
         sources,
         baseline: view,
-        useSelectedStrategy: blueprint.useSelectedStrategy,
         mode: 'replace',
       },
       template,

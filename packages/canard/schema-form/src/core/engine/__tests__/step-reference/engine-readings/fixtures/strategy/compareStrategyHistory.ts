@@ -20,7 +20,6 @@ import type {
   PublishedInteractionOutcome,
   StrategyDifference,
   StrategyHistory,
-  StrategyMode,
 } from './types';
 
 /** The publishing function's inputs needed by the transparent test wrapper. */
@@ -52,14 +51,10 @@ vi.mock('../../../../../settle/publish', async (importOriginal) => {
 /**
  * Compare production with the complete reference history and collect exact differences.
  * @param form - Shared authored input, with the expected boundary count pinned.
- * @param mode - Construction mode used to compare this history.
  * @returns Differences and the number of reference and engine boundaries actually observed.
  */
-export function compareStrategyHistory(
-  form: StrategyHistory,
-  mode: StrategyMode,
-) {
-  const reference = replayReferenceStrategy(form, mode);
+export function compareStrategyHistory(form: StrategyHistory) {
+  const reference = replayReferenceStrategy(form);
   const referenceCount = reference.reduce(
     (count, { steps, operation }) =>
       count + steps.length + Number(isStrategyBatch(operation)),
@@ -67,7 +62,7 @@ export function compareStrategyHistory(
   );
   let engine: ReturnType<typeof createEngine>;
   try {
-    engine = createEngine(form, mode);
+    engine = createEngine(form);
   } catch (error) {
     if (!isJSONSchemaError(error)) throw error;
     return {

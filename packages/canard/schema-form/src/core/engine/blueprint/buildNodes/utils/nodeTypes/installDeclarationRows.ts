@@ -27,8 +27,7 @@ export function installDeclarationRows(
         ? hasUnionChildren(ownTypes, node.declarations, declaration)
         : undefined;
     if (
-      (!context.options.useSelectedStrategy ||
-        hasUnionLayoutChildren === node.hasUnionLayoutChildren) &&
+      hasUnionLayoutChildren === node.hasUnionLayoutChildren &&
       row.kind === node.kind &&
       row.isNullable === node.isNullable &&
       stableEquals(row.schemaType, node.schemaType)

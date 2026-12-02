@@ -1,8 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
+import { isRenderTerminal } from '@/schema-form/helpers/schemaIdentity';
+
 import { FormErrorCode } from '../../../../../errors';
 import { blueprint } from '../../blueprint';
-import type { BlueprintSchema } from '../../types/schema';
 import { mergeEffectiveSchema } from '../utils/merge/mergeEffectiveSchema';
 
 // filid:contract fragment-declarations
@@ -105,21 +107,31 @@ describe('blueprint fragment ownership and strategies', () => {
       ).root.strategy,
     ).toBe('branch');
   });
-  it('rejects strategy changes across gated cases', () => {
-    expect(() =>
-      blueprint({
+  it('switches strategies when a gated declaration votes terminal', () => {
+    const root = nodeFromJSONSchema({
+      jsonSchema: {
         type: 'object',
-        properties: { a: { type: 'object' } },
-        if: {},
-        then: {
-          properties: { a: { type: 'object', options: { terminal: true } } },
+        properties: {
+          close: { type: 'boolean' },
+          a: { type: 'object', properties: { x: { type: 'number' } } },
         },
-      }),
-    ).toThrow(
-      expect.objectContaining({
-        code: FormErrorCode.TerminalStrategyMismatch,
-      }),
-    );
+        allOf: [
+          {
+            controls: { active: './close' },
+            properties: { a: { type: 'object', options: { terminal: true } } },
+          },
+        ],
+      },
+      defaultValue: { close: false, a: { x: 2 } },
+    });
+    const field = root.find('/a');
+    expect(field?.strategy).toBe('branch');
+    expect(root.find('/a/x')?.value).toBe(2);
+    root.find('/close')!.setValue(true);
+    expect(root.find('/a')).toBe(field);
+    expect(field?.strategy).toBe('terminal');
+    expect(root.find('/a/x')).toBeNull();
+    expect(field?.value).toEqual({ x: 2 });
   });
   it('groups virtual fields as references without rewriting required', () => {
     const schema = {
@@ -200,73 +212,75 @@ describe('blueprint fragment ownership and strategies', () => {
     expect(root.childEntries[0].node.declarations[0].scope).toBe('node');
   });
 
-  it('lets the later ungated strategy declaration win while preserving both votes', () => {
-    const root = blueprint({
+  it('keeps a branch when selected declarations vote both ways', () => {
+    const jsonSchema = {
       type: 'object',
+      properties: { x: { type: 'number' } },
       options: { terminal: false },
       allOf: [{ options: { terminal: true } }],
-    }).root;
-    expect(root.strategy).toBe('terminal');
-    expect(root.declarations.map(({ strategyVote }) => strategyVote)).toEqual([
-      'branch',
-      'terminal',
-    ]);
+    } as const;
+    const template = blueprint(jsonSchema).root;
+    const root = nodeFromJSONSchema({ jsonSchema, defaultValue: { x: 2 } });
+    expect(root.strategy).toBe('branch');
+    expect(root.find('/x')?.value).toBe(2);
+    expect(
+      template.declarations.map(({ strategyVote }) => strategyVote),
+    ).toEqual(['branch', 'terminal']);
   });
 
   it('allows a sole gated declaration to select an inline or explicit terminal strategy', () => {
     for (const schema of [
-      { type: 'object', presentation: { FieldInput: () => null } },
-      { type: 'object', options: { terminal: true } },
+      { type: 'object' as const, presentation: { FieldInput: () => null } },
+      { type: 'object' as const, options: { terminal: true } },
     ]) {
-      const root = blueprint(
-        { type: 'object', if: {}, then: { properties: { only: schema } } },
-        {
-          isTerminal: (schema) =>
-            typeof schema === 'object' && schema.presentation
-              ? true
-              : undefined,
+      const root = nodeFromJSONSchema({
+        jsonSchema: {
+          type: 'object',
+          properties: { on: { type: 'boolean' } },
+          allOf: [
+            { controls: { active: './on' }, properties: { only: schema } },
+          ],
         },
-      ).root;
-      expect(root.childEntries[0].node.strategy).toBe('terminal');
+        defaultValue: { on: true },
+        isTerminal: isRenderTerminal,
+      });
+      expect(root.find('/only')?.strategy).toBe('terminal');
+      expect(root.find('/only')?.children).toBeNull();
     }
   });
 
-  it('retains a static explicit strategy when a gated declaration adds an inline input', () => {
-    const schema = {
-      type: 'object',
-      properties: { a: { type: 'object', options: { terminal: false } } },
-      if: {},
-      then: {
+  it('requires a branch vote to veto a selected inline input', () => {
+    const root = nodeFromJSONSchema({
+      jsonSchema: {
+        type: 'object',
         properties: {
-          a: { type: 'object', presentation: { FieldInput: () => null } },
+          a: { type: 'object', options: { terminal: false } },
+          b: { type: 'object' },
         },
+        allOf: [
+          {
+            properties: {
+              a: { type: 'object', presentation: { FieldInput: () => null } },
+              b: { type: 'object', presentation: { FieldInput: () => null } },
+            },
+          },
+        ],
       },
-    };
-    const options = {
-      isTerminal: (schema: BlueprintSchema) =>
-        typeof schema === 'object' && schema.presentation ? true : undefined,
-    };
-    const root = blueprint(schema, options).root;
-    expect(root.childEntries[0].node.strategy).toBe('branch');
-    expect(() =>
-      blueprint({ ...schema, properties: { a: { type: 'object' } } }, options),
-    ).toThrow(
-      expect.objectContaining({ code: FormErrorCode.TerminalStrategyMismatch }),
-    );
+      isTerminal: isRenderTerminal,
+    });
+    expect(root.find('/a')?.strategy).toBe('branch');
+    expect(root.find('/b')?.strategy).toBe('terminal');
   });
 
-  it('keeps an earlier renderer decision when a later predicate result is undefined', () => {
-    const root = blueprint(
-      {
+  it('lets a title-only overlay abstain from the strategy vote', () => {
+    const root = nodeFromJSONSchema({
+      jsonSchema: {
         type: 'object',
         presentation: { FieldInput: () => null },
         allOf: [{ title: 'later' }],
       },
-      {
-        isTerminal: (schema) =>
-          typeof schema === 'object' && schema.presentation ? true : undefined,
-      },
-    ).root;
+      isTerminal: isRenderTerminal,
+    });
     expect(root.strategy).toBe('terminal');
   });
   it('gathers names declared only in active, oneOf, anyOf, discriminator and then/else branches as host children', () => {

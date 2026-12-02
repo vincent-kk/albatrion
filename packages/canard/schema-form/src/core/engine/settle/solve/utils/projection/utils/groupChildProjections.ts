@@ -26,8 +26,6 @@ export function groupChildProjections(
   owner: Omit<ProjectionParent, 'isLive' | 'declarations'>,
   shape: {
     readonly template: number;
-    /** Whether the solved owner's strategy determines which compiled routes can contribute. */
-    readonly useSelectedStrategy?: boolean;
     readonly isObjectBranch: boolean;
     readonly isArrayBranch: boolean;
     readonly boundLength: number;
@@ -41,11 +39,7 @@ export function groupChildProjections(
   const named = new Map<string, ChildProjection[]>();
   const items = new Map<number, ChildProjection[]>();
   for (const { template, isLive, declarations } of layouts) {
-    if (
-      template.kind === 'virtual' ||
-      (!shape.useSelectedStrategy && template.strategy !== 'branch')
-    )
-      continue;
+    if (template.kind === 'virtual') continue;
     template.materializeChildren?.();
     const groups = template.childEntries.filter(
       ({ node }) => node.kind === 'virtual',

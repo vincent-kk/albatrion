@@ -8,24 +8,17 @@ import type { Result, State, TerminalVerdict } from '../../../types';
 import { isStrategyBatch } from './isStrategyBatch';
 import { readReferenceStrategy } from './readReferenceStrategy';
 import { readStrategyWarnings } from './readStrategyWarnings';
-import type { StrategyHistory, StrategyMode, StrategyOperation } from './types';
+import type { StrategyHistory, StrategyOperation } from './types';
 
-/** Each mode owns a condition predicate cache. */
-const conditionProviders = {
-  public: ajvConditionProvider(),
-  selected: ajvConditionProvider(),
-} satisfies Record<StrategyMode, ReturnType<typeof ajvConditionProvider>>;
+/** Reuse compiled conditions across reference histories. */
+const conditionProvider = ajvConditionProvider();
 
 /**
  * Play every reference operation independently, even when production refuses construction.
  * @param form - Authored history with its initial source.
- * @param mode - Fixture mode whose mount verdict is mirrored here.
  * @returns Ordered deliveries with precise member and endpoint readings.
  */
-export function replayReferenceStrategy(
-  form: StrategyHistory,
-  mode: StrategyMode,
-) {
+export function replayReferenceStrategy(form: StrategyHistory) {
   const verdicts = new Map<string, boolean>();
   const terminalVerdict: TerminalVerdict = (schema, path) => {
     if (!verdicts.has(path))
@@ -33,7 +26,7 @@ export function replayReferenceStrategy(
     return verdicts.get(path) === true;
   };
   const fixtures = {
-    conditionProvider: conditionProviders[mode],
+    conditionProvider,
     terminalVerdict,
   };
   const template = compileSchema(

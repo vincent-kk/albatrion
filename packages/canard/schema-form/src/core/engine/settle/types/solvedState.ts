@@ -98,7 +98,7 @@ export interface FieldReading {
   readonly template: BlueprintNode['id'];
   /** Declaration-specific behavior row when it differs from the template's default. */
   readonly selectedTemplate?: BlueprintNode;
-  /** Selected behavior strategy in the internal strategy mode. */
+  /** Behavior strategy chosen by the solved declaration votes. */
   readonly strategy?: BlueprintNode['strategy'];
   /** Exact opaque payload to install if this terminal representation commits. */
   readonly terminalSource?: { readonly value: ModelValue };

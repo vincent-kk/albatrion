@@ -9,7 +9,6 @@ import { step } from '../../../__tests__/step-reference/step';
 
 it('keeps earned external revisions when a surviving container closes', () => {
   const root = buildFieldNodeTree({
-    useSelectedStrategy: true,
     jsonSchema: {
       type: 'object',
       properties: {

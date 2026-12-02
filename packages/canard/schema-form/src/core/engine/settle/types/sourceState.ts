@@ -18,7 +18,7 @@ interface FieldSourceBinding {
   readonly template: BlueprintNode['id'];
   /** Node type of the most recent lifetime to hold the source. */
   readonly nodeType?: BlueprintNode['kind'];
-  /** Strategy at the last successful commit of this live or retained owner. */
+  /** Strategy at the last successful commit of this live or retained container owner. */
   readonly lastStrategy?: BlueprintNode['strategy'];
   /** The departure retains this slot for inactive publication by its own setting or as an already inactive array item. */
   readonly isRetainedOnDeparture?: true;

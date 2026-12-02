@@ -29,15 +29,15 @@ it.each(terminalMergeCases)(
       operations: [merge, { path, value: whole }],
       boundaries: 3,
     };
-    const reference = replayReferenceStrategy(form, 'selected');
+    const reference = replayReferenceStrategy(form);
     expect(reference).toHaveLength(3);
     if (referenceOnly) {
-      expect(() => createEngine(form, 'selected')).toThrow(
+      expect(() => createEngine(form)).toThrow(
         expect.objectContaining({ code: FormErrorCode.UnknownJsonSchema }),
       );
       return;
     }
-    const { root } = createEngine(form, 'selected');
+    const { root } = createEngine(form);
     mountFieldNode(root, undefined, undefined, { deferValidation: true });
 
     for (const [index, { final }] of reference.entries()) {
@@ -79,8 +79,8 @@ it.each(['/p', ''])(
       })),
       boundaries: 3,
     };
-    const reference = replayReferenceStrategy(form, 'public');
-    const { root } = createEngine(form, 'public');
+    const reference = replayReferenceStrategy(form);
+    const { root } = createEngine(form);
     mountFieldNode(root, undefined, undefined, { deferValidation: true });
 
     expect(

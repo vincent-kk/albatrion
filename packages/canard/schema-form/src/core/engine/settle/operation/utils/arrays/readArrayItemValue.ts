@@ -21,21 +21,13 @@ import { readWriteStrategy } from '../../../utils/sources/readWriteStrategy';
  * published or raw extra value
  */
 export function readArrayItemValue(
-  state: Pick<SettlementState, 'sources' | 'baseline' | 'blueprint'>,
+  state: Pick<SettlementState, 'sources' | 'baseline'>,
   layouts: readonly BlueprintNode[],
   host: FieldSource,
   index: number,
 ): ModelValue {
-  const { sources, baseline, blueprint } = state;
-  const template = blueprint.nodes[host.template];
-  if (
-    readWriteStrategy(
-      template,
-      host,
-      baseline,
-      blueprint.useSelectedStrategy,
-    ) === 'terminal'
-  )
+  const { sources, baseline } = state;
+  if (readWriteStrategy(host, baseline) === 'terminal')
     return isArray(host.value) ? host.value[index] : undefined;
   const item = readPositionBinding(sources, layouts, host, index);
   if (item) {

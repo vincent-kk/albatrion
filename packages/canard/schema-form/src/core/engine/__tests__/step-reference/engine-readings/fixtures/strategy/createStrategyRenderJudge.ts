@@ -2,20 +2,15 @@ import { afterAll, afterEach, expect } from 'vitest';
 
 import { compareStrategyObservations } from './compareStrategyObservations';
 import ledger from './ledger.json';
-import type {
-  StrategyDifference,
-  StrategyLedgerEntry,
-  StrategyMode,
-} from './types';
+import type { StrategyDifference, StrategyLedgerEntry } from './types';
 
 /**
  * Assert the exact render ledger at each reached migration boundary.
- * @param mode - Construction mode for the real Form witnesses.
  * @param count - Number of witnesses that must attempt a mount.
  * @returns A comparison that permits downstream assertions after equality.
  */
-export function createStrategyRenderJudge(mode: StrategyMode, count: number) {
-  const records: readonly StrategyLedgerEntry[] = ledger[mode].render;
+export function createStrategyRenderJudge(count: number) {
+  const records: readonly StrategyLedgerEntry[] = ledger.render;
   const exercised = new Map<string, Set<string>>();
   let currentForm: string | undefined;
   const observed: StrategyDifference[] = [];
@@ -26,10 +21,9 @@ export function createStrategyRenderJudge(mode: StrategyMode, count: number) {
       .map(({ closingSlice: _, suite: _suite, ...row }) => row);
     currentForm = undefined;
     const actual = observed.splice(0);
-    expect(
-      actual,
-      'STRICT_STRATEGY ' + mode + ' ' + JSON.stringify(actual),
-    ).toEqual(expected);
+    expect(actual, 'STRICT_STRATEGY ' + JSON.stringify(actual)).toEqual(
+      expected,
+    );
   });
   afterAll(() => {
     expect(exercised.size, 'executed render construction comparisons').toBe(
@@ -39,6 +33,9 @@ export function createStrategyRenderJudge(mode: StrategyMode, count: number) {
       records.filter(
         ({ form, operation }) => !exercised.get(form)?.has(operation),
       ),
+    ).toEqual([]);
+    expect(
+      records.filter(({ closingSlice }) => closingSlice === 'unassigned'),
     ).toEqual([]);
   });
   return (

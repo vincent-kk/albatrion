@@ -22,9 +22,7 @@ export const settleLayout = (
   reverseIndependent: boolean,
 ): EquationResult => {
   let root = projectField(
-    state.input.blueprint.useSelectedStrategy
-      ? { ...state, isCollectingEquations: true }
-      : state,
+    { ...state, isCollectingEquations: true },
     state.input.blueprint.root,
     [],
   );

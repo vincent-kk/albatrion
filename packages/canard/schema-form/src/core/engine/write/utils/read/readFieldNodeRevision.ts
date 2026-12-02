@@ -27,9 +27,12 @@ export const readFieldNodeRevision = <Self extends FieldNodeRecord<Self>>(
   const isLedger = ledger instanceof FieldNodeRevisionLedger;
   if (mask & EXTERNAL_VALUE_REVISION) {
     mask &= ~EXTERNAL_VALUE_REVISION;
+    const { strategy, type } = node.behavior;
     if (
-      node.behavior.strategy === 'branch' ||
-      node.runtime.blueprint.useSelectedStrategy
+      strategy === 'branch' ||
+      type === 'object' ||
+      type === 'array' ||
+      type === 'union'
     )
       revision = isLedger
         ? ledger.readExternalValue()

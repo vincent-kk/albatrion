@@ -10,7 +10,7 @@ it('keeps the condition of a same-address narrowing out of the opaque subtree wa
     allOf: [{ controls: { active: '@.narrow' }, type: 'number' }],
   };
   const collect = vi.fn();
-  blueprint(schema, { collect, useSelectedStrategy: true });
+  blueprint(schema, { collect });
   expect(collect).not.toHaveBeenCalled();
 });
 
@@ -30,7 +30,7 @@ it.each([
         },
         ...(canBranch && { allOf: [{ options: { terminal: true } }] }),
       },
-      { collect, useSelectedStrategy: true },
+      { collect },
     );
     expect(collect.mock.calls.map(([warning]) => warning.code)).toEqual(
       canBranch ? [] : [FormWarningCode.TerminalSubtreeKeyIgnoredForForm],

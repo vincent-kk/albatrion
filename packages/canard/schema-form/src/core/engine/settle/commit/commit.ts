@@ -21,9 +21,7 @@ export const commit: Commit = (input, storeCommit) => {
     };
   }
   const evaluations: DeclarationEvaluation[] = [];
-  const strategySources = input.blueprint.useSelectedStrategy
-    ? planStrategySources(input)
-    : undefined;
+  const strategySources = planStrategySources(input);
   const sources = planSourceEdits(
     strategySources ? { ...input, sources: strategySources } : input,
     evaluations,

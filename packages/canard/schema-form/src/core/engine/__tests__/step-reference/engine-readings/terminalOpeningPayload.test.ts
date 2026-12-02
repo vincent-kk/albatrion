@@ -34,7 +34,7 @@ it('keeps a key matching a virtual group inside the terminal payload at opening'
     ],
     boundaries: 3,
   };
-  const observed = compareStrategyHistory(form, 'selected');
+  const observed = compareStrategyHistory(form);
   expect(observed.referenceCount).toBe(form.boundaries);
   expect(observed.comparedCount).toBe(form.boundaries);
   expect(observed.differences).toEqual([]);

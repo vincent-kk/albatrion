@@ -100,7 +100,6 @@ export function planSourceEdits(
         {
           sources: view,
           baseline: input.baseline,
-          useSelectedStrategy: input.blueprint.useSelectedStrategy,
           mode: 'replace',
           isDeparture: true,
         },

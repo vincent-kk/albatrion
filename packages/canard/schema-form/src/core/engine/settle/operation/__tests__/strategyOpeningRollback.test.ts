@@ -6,7 +6,6 @@ import { terminalChildOpening } from '../../../__tests__/step-reference/engine-r
 
 it('retains the terminal payload when its provisional opening is followed by departure', () => {
   const root = buildFieldNodeTree({
-    useSelectedStrategy: true,
     jsonSchema: {
       type: 'object',
       properties: {
@@ -67,7 +66,6 @@ it('retains the terminal payload when its provisional opening is followed by dep
 it('installs the payload of a terminal child whole when its host opens', () => {
   const { schema, data } = terminalChildOpening;
   const root = buildFieldNodeTree({
-    useSelectedStrategy: true,
     jsonSchema: schema,
   });
   mountFieldNode(root, data);

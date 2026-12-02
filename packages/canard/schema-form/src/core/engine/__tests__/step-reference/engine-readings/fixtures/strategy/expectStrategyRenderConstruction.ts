@@ -7,18 +7,18 @@ import type { createStrategyRenderJudge } from './createStrategyRenderJudge';
 
 /**
  * Guard a real Form mount by the exact recorded construction difference.
- * @param judge - Exact comparisons for the selected fixture mode.
+ * @param judge - Exact comparisons for the mounted form.
  * @param form - Render witness registered in the ledger.
  * @param ref - Handle reference published by a successful Form mount.
  * @param mount - Mount function invoking the actual React binding with its error observer.
- * @returns The view when the public engine permits the form.
+ * @returns The mounted view.
  */
 export function expectStrategyRenderConstruction(
   judge: ReturnType<typeof createStrategyRenderJudge>,
   form: string,
   ref: { readonly current: FormHandle | null },
   mount: (onError: (record: FormErrorRecord) => void) => RenderResult,
-): RenderResult | undefined {
+): RenderResult {
   const reports: FormErrorRecord[] = [];
   const view = mount((record) => reports.push(record));
   const errors = reports.filter(({ level }) => level === 'error');
@@ -43,5 +43,5 @@ export function expectStrategyRenderConstruction(
       construction: { mounted: true, errors: [] },
     },
   );
-  return construction.mounted ? view : undefined;
+  return view;
 }

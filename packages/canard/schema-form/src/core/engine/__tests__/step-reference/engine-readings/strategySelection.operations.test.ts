@@ -7,10 +7,7 @@ import { branch, flag, terminal } from './fixtures/strategy/strategySchemas';
 import { strategySwitchSchema } from './fixtures/strategy/strategySwitchSchema';
 
 /** Strict comparison for this set of histories. */
-const expectStrategyHistory = createStrategyJudge('operations', 11, [
-  'public',
-  'selected',
-]);
+const expectStrategyHistory = createStrategyJudge('operations', 13);
 
 it('observes each strategy and payload inside an outer batch', () => {
   expectStrategyHistory({
@@ -261,5 +258,71 @@ it('keeps original alignment through a whole-value terminal array verb', () => {
       { path: '/close', value: false },
     ],
     boundaries: 5,
+  });
+});
+
+it('observes a never-held terminal-declaring tuple item before admission', () => {
+  expectStrategyHistory({
+    name: 'inactive terminal-declaring tuple insert',
+    schema: {
+      type: 'object',
+      properties: {
+        open: flag,
+        list: {
+          type: 'array',
+          prefixItems: [
+            {
+              type: 'object',
+              properties: { v: { type: 'string' } },
+              options: { terminal: true },
+              controls: { active: '../../open' },
+            },
+          ],
+        },
+      },
+    },
+    data: { open: true, list: [{ v: 'kept' }, 'tail'] },
+    operations: [
+      { path: '/open', value: false },
+      { kind: 'insert', path: '/list', index: 0, value: { v: 'new' } },
+      { path: '/open', value: true },
+    ],
+    boundaries: 4,
+  });
+});
+
+it('keeps a compound merge at an inactive alternative after a scalar departure', () => {
+  expectStrategyHistory({
+    name: 'inactive merge after scalar departure',
+    schema: {
+      type: 'object',
+      properties: { mode: { type: 'string' } },
+      allOf: [
+        {
+          properties: {
+            item: {
+              type: 'object',
+              controls: { active: '../mode === "object"' },
+              properties: { leaf: { type: 'string' } },
+            },
+          },
+        },
+        {
+          properties: {
+            item: {
+              type: 'string',
+              controls: { active: '../mode === "string"' },
+            },
+          },
+        },
+      ],
+    },
+    data: { mode: 'string', item: 'old' },
+    operations: [
+      { path: '/mode', value: 'off' },
+      { path: '', value: { item: { leaf: 'new' } }, merge: true },
+      { path: '/mode', value: 'object' },
+    ],
+    boundaries: 4,
   });
 });

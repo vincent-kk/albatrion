@@ -80,13 +80,7 @@ export function applyStepWrite(
     );
   }
   const previous = readWorking(path);
-  const terminal =
-    readWriteStrategy(
-      template,
-      source,
-      step.baseline,
-      step.blueprint.useSelectedStrategy,
-    ) === 'terminal';
+  const terminal = readWriteStrategy(source, step.baseline) === 'terminal';
   const coversLoad = step.load?.scopes.some((scope) =>
     isWithinPath(path, scope),
   );
@@ -158,7 +152,6 @@ export function applyStepWrite(
     {
       sources: step.sources,
       baseline: step.baseline,
-      useSelectedStrategy: step.blueprint.useSelectedStrategy,
       mergedTerminals,
       mode,
       resetsScope: forceLoad,

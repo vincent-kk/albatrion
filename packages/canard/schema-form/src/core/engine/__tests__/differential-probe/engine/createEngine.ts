@@ -10,7 +10,6 @@ import type { FieldNode } from '@/schema-form/core/surface';
 import type { FormErrorRecord } from '@/schema-form/errors';
 import { isRenderTerminal } from '@/schema-form/helpers/schemaIdentity';
 
-import type { StrategyMode } from '../../step-reference/engine-readings/fixtures/strategy/types';
 import type { ProbeForm } from '../types';
 
 /** Synchronous engine delivery, with paths resolved while the listener runs. */
@@ -30,22 +29,15 @@ export interface EngineDelivery {
 /**
  * Build the Form binding with public observers before mount.
  * @param form - Authored form and initial context.
- * @param mode - Strategy comparison mode; absent for the differential probe.
  * @returns The public root and its delivery log.
  */
-export function createEngine(form: ProbeForm, mode?: StrategyMode) {
+export function createEngine(form: ProbeForm) {
   const reports: FormErrorRecord[] = [];
   const changes: unknown[] = [];
   const deliveries: EngineDelivery[] = [];
   const listeners = new Map<FieldNode, () => void>();
   const root = fieldNodeFactory(
-    blueprint(
-      form.schema,
-      mode && {
-        isTerminal: isRenderTerminal,
-        useSelectedStrategy: mode === 'selected',
-      },
-    ),
+    blueprint(form.schema, { isTerminal: isRenderTerminal }),
     {
       diagnostics: { status: 'stable' },
       context: clone(form.context),

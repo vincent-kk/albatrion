@@ -160,7 +160,7 @@ export const buildNodes = (
   const ancestry = recurring ? new Map(constructing) : constructing;
   if (!recurring) ancestry.set(shape, nodes);
   for (const node of nodes) {
-    if (!canCompileBranch(context, node)) continue;
+    if (!canCompileBranch(node)) continue;
     const populate = (draft: MutableNode) => {
       populateNodeChildren(context, draft, (owner, entries, location) =>
         buildNodes(owner, entries, location, ancestry),

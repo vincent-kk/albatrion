@@ -26,13 +26,7 @@ it.each([false, true])(
     } satisfies BlueprintSchema;
     const check = vi.fn(() => true);
     const input = {
-      ...makeSolveInput(
-        schema,
-        { close, p: { x: '2' } },
-        {
-          useSelectedStrategy: true,
-        },
-      ),
+      ...makeSolveInput(schema, { close, p: { x: '2' } }, {}),
       context: { check },
     };
     const forward = solve(input);
@@ -63,13 +57,7 @@ it('opens an initially opaque row with the same readings with and without a vote
   } satisfies BlueprintSchema;
   const check = vi.fn(() => true);
   const input = {
-    ...makeSolveInput(
-      schema,
-      { open: true, p: { x: '2' } },
-      {
-        useSelectedStrategy: true,
-      },
-    ),
+    ...makeSolveInput(schema, { open: true, p: { x: '2' } }, {}),
     context: { check },
   };
   const expressions = new Map(

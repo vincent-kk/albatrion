@@ -151,7 +151,7 @@ export const projectField = (
         source,
         template,
         hasSplitLayout ? types : [],
-        isLive && (strategy ?? template.strategy) === 'terminal' && !isClosing,
+        isLive && strategy === 'terminal' && !isClosing,
         templates,
       );
   const isSuppliedByFormula =
@@ -181,7 +181,7 @@ export const projectField = (
   );
   const requestedLength = array?.length ?? 0;
   const hasBranch = isLive
-    ? (strategy ?? template.strategy) === 'branch' || isClosing
+    ? strategy === 'branch' || isClosing
     : layouts.some(({ template }) => template.strategy === 'branch');
   const isObjectBranch =
     hasBranch &&
@@ -236,7 +236,7 @@ export const projectField = (
         (strategyVote === 'terminal' && gates.length > 0),
     );
   const discoverChildren =
-    (strategy !== undefined && isLive
+    (isLive
       ? hasBranch || hasLatentBranch
       : layouts.some(({ template }) => template.strategy === 'branch')) &&
     template.kind !== 'virtual' &&
@@ -260,7 +260,6 @@ export const projectField = (
             openingLoad: priorOpening?.load ?? parent?.openingLoad,
           },
           {
-            useSelectedStrategy: strategy !== undefined,
             template: isLive ? template.id : source.template,
             isObjectBranch,
             isArrayBranch,

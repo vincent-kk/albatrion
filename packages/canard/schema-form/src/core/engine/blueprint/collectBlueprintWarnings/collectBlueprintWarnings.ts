@@ -57,14 +57,13 @@ export const collectBlueprintWarnings = (
     if (
       node.strategy === 'terminal' &&
       !(
-        blueprint.useSelectedStrategy &&
-        (node.childEntries.length ||
-          node.prefixItems ||
-          node.item ||
-          node.materializeChildren)
+        node.childEntries.length ||
+        node.prefixItems ||
+        node.item ||
+        node.materializeChildren
       )
     )
-      collectInlineTerminalWarnings(node, emit, blueprint.useSelectedStrategy);
+      collectInlineTerminalWarnings(node, emit);
     for (const declaration of node.declarations) {
       const schema = readSchemaObject(declaration.schema);
       const propertyName = schema.controls?.discriminator;

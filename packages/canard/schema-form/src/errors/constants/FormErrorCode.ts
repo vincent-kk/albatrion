@@ -36,7 +36,7 @@ export const FormErrorCode = {
   DiscriminatorMismatch: `${FormErrorGroup.JsonSchema}.${JSONSchemaErrorSpecific.DiscriminatorMismatch}`,
   /** Class: JSONSchemaError; when: static and ungated branch node kinds conflict. */
   SharedNodeKindConflict: `${FormErrorGroup.JsonSchema}.${JSONSchemaErrorSpecific.SharedNodeKindConflict}`,
-  /** Class: JSONSchemaError; when: declarations disagree on a node's terminal strategy. */
+  /** @deprecated Historical code retained for compatibility. Declaration votes can differ. */
   TerminalStrategyMismatch: `${FormErrorGroup.JsonSchema}.${JSONSchemaErrorSpecific.TerminalStrategyMismatch}`,
   /** Class: SchemaFormError; when: active declarations cannot share one node kind. */
   SharedNodeConflict: `${FormErrorGroup.SchemaForm}.${SchemaFormErrorSpecific.SharedNodeConflict}`,

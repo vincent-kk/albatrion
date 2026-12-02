@@ -37,7 +37,6 @@ export const settleComponent = (
     for (const member of members) {
       const { key } = member.rule;
       if (
-        state.input.blueprint.useSelectedStrategy &&
         member.targets.size > 0 &&
         [...member.targets].every((target) =>
           hasOpaqueAncestor(projected, target),

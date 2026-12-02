@@ -23,8 +23,6 @@ type BuildFieldNodeTreeProps<Schema extends AuthoredSchema = AuthoredSchema> = {
   errorReporter?: FormErrorReporter;
   unsetOnInactive?: boolean;
   disableAutomaticWrites?: boolean;
-  /** Internal request to publish the selected strategy. */
-  useSelectedStrategy?: BlueprintOptions['useSelectedStrategy'];
   isTerminal?: BlueprintOptions['isTerminal'];
   isAtomic?: BlueprintOptions['isAtomic'];
   cache?: BlueprintOptions['cache'];

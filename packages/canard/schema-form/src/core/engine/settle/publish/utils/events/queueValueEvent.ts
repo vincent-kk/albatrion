@@ -27,8 +27,8 @@ export function queueValueEvent<Self extends FieldNodeRecord<Self>>(
   silent: boolean,
   refreshInput: boolean,
 ): void {
-  const isBranch = node.behavior.strategy === 'branch';
-  const usesSelectedStrategy = node.runtime.blueprint.useSelectedStrategy;
+  const { strategy, type } = node.behavior;
+  const isBranch = strategy === 'branch';
   const source = context.sourceKinds.get(node.path);
   if (!node.__isDeliveryInitialized__) {
     if (!context.changedNodes.has(node)) return;
@@ -44,8 +44,9 @@ export function queueValueEvent<Self extends FieldNodeRecord<Self>>(
       return;
   }
   if (
-    (!isBranch && usesSelectedStrategy) ||
-    (isBranch && node.__isDeliveryInitialized__ && !refreshInput)
+    isBranch
+      ? node.__isDeliveryInitialized__ && !refreshInput
+      : type === 'object' || type === 'array' || type === 'union'
   )
     node.__pendingRevisionMask__ |= INPUT_VALUE_REVISION;
   if (silent) {

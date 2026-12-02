@@ -20,7 +20,7 @@ export interface ProjectedField {
   readonly pointer: string;
   /** Blueprint used for this candidate's shape and placeholder kind. */
   readonly template: BlueprintNode;
-  /** Selected behavior strategy in the internal strategy mode. */
+  /** Behavior strategy chosen by the solved declaration votes. */
   readonly strategy?: BlueprintNode['strategy'];
   /** Exact opaque payload pending commit for this field. */
   readonly terminalSource?: { readonly value: ModelValue };

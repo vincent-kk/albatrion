@@ -15,25 +15,6 @@ import { FieldNodeState, ValidationMode } from '../../../types/state';
 import { step } from '../step';
 import { createStrategyRenderJudge } from './fixtures/strategy/createStrategyRenderJudge';
 import { expectStrategyRenderConstruction } from './fixtures/strategy/expectStrategyRenderConstruction';
-import type { StrategyMode } from './fixtures/strategy/types';
-
-/** Mode injected at the internal construction seam for the real Form mount. */
-const fixture = vi.hoisted((): { mode: StrategyMode } => ({ mode: 'public' }));
-
-vi.mock('@/schema-form/core/surface', async (importOriginal) => {
-  const core =
-    await importOriginal<typeof import('@/schema-form/core/surface')>();
-  return {
-    ...core,
-    buildFieldNodeTree: (
-      props: Parameters<typeof core.buildFieldNodeTree>[0],
-    ) =>
-      core.buildFieldNodeTree({
-        ...props,
-        useSelectedStrategy: fixture.mode === 'selected',
-      }),
-  };
-});
 
 afterEach(cleanup);
 
@@ -48,12 +29,9 @@ function inputAt(
   return node;
 }
 
-describe.each(['public', 'selected'] as const)('%s strategy', (mode) => {
-  const judge = createStrategyRenderJudge(mode, 5);
-  beforeEach(() => {
-    cleanup();
-    fixture.mode = mode;
-  });
+describe('delivered strategy', () => {
+  const judge = createStrategyRenderJudge(5);
+  beforeEach(cleanup);
 
   it.each([false, true])(
     'preserves the focused sibling and changes the delivered host input (controlled: %s)',
@@ -135,7 +113,6 @@ describe.each(['public', 'selected'] as const)('%s strategy', (mode) => {
             />,
           ),
       );
-      if (!view) return;
       const handle = ref.current!;
       const root = handle.node!;
       const host = handle.findNode('/p')!;
@@ -316,7 +293,6 @@ describe.each(['public', 'selected'] as const)('%s strategy', (mode) => {
         />,
       ),
     );
-    if (!view) return;
     const root = ref.current!.node!;
     const first = inputAt(view, 'root input');
     const output = root.outputValue;
@@ -402,7 +378,6 @@ describe.each(['public', 'selected'] as const)('%s strategy', (mode) => {
         />,
       ),
     );
-    if (!view) return;
     const host = ref.current!.findNode('/p')!;
     expect(view.getByLabelText('inline editor').textContent).toBe('terminal');
     expect(ref.current!.findNode('/p/x')).toBeNull();
@@ -474,7 +449,6 @@ describe.each(['public', 'selected'] as const)('%s strategy', (mode) => {
           />,
         ),
     );
-    if (!view) return;
     const element = inputAt(view, 'mapped editor');
     const host = ref.current!.findNode('/p');
     const child = ref.current!.findNode('/p/x');
@@ -489,7 +463,6 @@ describe.each(['public', 'selected'] as const)('%s strategy', (mode) => {
 });
 
 it('switches the fallback label and child ownership with the delivered strategy', async () => {
-  fixture.mode = 'selected';
   const ref = createRef<FormHandle>();
   const mount = vi.fn();
   const remove = vi.fn();

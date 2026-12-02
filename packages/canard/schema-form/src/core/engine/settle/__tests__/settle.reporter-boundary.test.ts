@@ -77,11 +77,11 @@ it('ERROR-019 retains non-JSON whole-value warnings until the owning chain deliv
 });
 
 it.each([
-  { mode: 'public', useSelectedStrategy: false },
-  { mode: 'selected', useSelectedStrategy: true },
+  { declaration: 'ungated', gated: false },
+  { declaration: 'gated', gated: true },
 ])(
-  'reports one whole-value warning for an accepted Date at $mode mount',
-  ({ useSelectedStrategy }) => {
+  'reports one whole-value warning for an accepted Date with a $declaration terminal declaration',
+  ({ gated }) => {
     const { root } = createTestTree(
       {
         type: 'object',
@@ -89,7 +89,7 @@ it.each([
           close: { type: 'boolean' },
           p: {
             type: 'object',
-            ...(useSelectedStrategy
+            ...(gated
               ? {
                   allOf: [
                     {
@@ -103,7 +103,6 @@ it.each([
         },
       },
       undefined,
-      { useSelectedStrategy },
     );
     const report = vi.fn<FormErrorReporter['report']>();
     root.runtime.errorReporter = { hasConsumer: () => true, report };

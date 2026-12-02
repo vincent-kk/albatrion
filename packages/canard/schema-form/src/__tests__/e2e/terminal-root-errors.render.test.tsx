@@ -18,27 +18,7 @@ import { setContext } from '@/schema-form/core';
 
 import { createRenderValidator } from '../helpers/createRenderValidator';
 
-/** Internal mode is enabled only for the dynamic routing witness. */
-const fixture = vi.hoisted(() => ({ useSelectedStrategy: false }));
-
-vi.mock('@/schema-form/core', async (importOriginal) => {
-  const core = await importOriginal<typeof import('@/schema-form/core')>();
-  return {
-    ...core,
-    buildFieldNodeTree: (
-      props: Parameters<typeof core.buildFieldNodeTree>[0],
-    ) =>
-      core.buildFieldNodeTree({
-        ...props,
-        useSelectedStrategy: fixture.useSelectedStrategy,
-      }),
-  };
-});
-
-afterEach(() => {
-  cleanup();
-  fixture.useSelectedStrategy = false;
-});
+afterEach(cleanup);
 
 /** Lists the issues the root node hands to its own input.
  * @param props - FieldInput props supplied by Form for the terminal root.
@@ -136,7 +116,6 @@ it('useChildFieldErrors on a childless terminal root stays empty while the root 
 });
 
 it('moves a held issue across root strategies at equal output without running the validator', async () => {
-  fixture.useSelectedStrategy = true;
   const ref = createRef<FormHandle>();
   const issue = { dataPath: '/name', keyword: 'minLength' };
   const onValidate = vi.fn();

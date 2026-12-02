@@ -91,7 +91,6 @@ it('uses a same-value write before the first relay as a touch', () => {
 
 it('does not deliver a strategy refresh to a field that first entered inside the batch', () => {
   const root = nodeFromJSONSchema({
-    useSelectedStrategy: true,
     defaultValue: { show: false, close: false, p: { x: 2 } },
     jsonSchema: {
       type: 'object',

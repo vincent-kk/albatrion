@@ -6,10 +6,7 @@ import { branch, flag, terminal } from './fixtures/strategy/strategySchemas';
 import { strategySwitchSchema } from './fixtures/strategy/strategySwitchSchema';
 
 /** Strict comparison for this set of histories. */
-const expectStrategyHistory = createStrategyJudge('votes', 22, [
-  'public',
-  'selected',
-]);
+const expectStrategyHistory = createStrategyJudge('votes', 22);
 
 it('closes an abstaining branch and opens the edited payload', () => {
   expectStrategyHistory({

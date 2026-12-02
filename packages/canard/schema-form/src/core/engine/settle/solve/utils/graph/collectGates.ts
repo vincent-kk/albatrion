@@ -60,9 +60,7 @@ export const collectGates = (
       if (declaration.gates.length === 0) continue;
       const changesValue = hasValueFacet(declaration);
       const changesType = hasTypeEffect(declaration);
-      const changesStrategy =
-        state.input.blueprint.useSelectedStrategy === true &&
-        declaration.strategyVote !== undefined;
+      const changesStrategy = declaration.strategyVote !== undefined;
       const changesDefault = readSelectedDefault([declaration]) !== undefined;
       const visited = new Map<BoundGate, boolean>();
       for (const gate of bindDeclarationGates(

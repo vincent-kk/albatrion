@@ -1,8 +1,6 @@
 import { filter as filterArray } from '@winglet/common-utils/array';
 import { isPlainObject } from '@winglet/common-utils/filter';
 
-import type { Optional } from '@aileron/declare';
-
 import { FormErrorCode } from '../../../../../../errors';
 import type { NodeStrategy } from '../../../../types/strategy';
 import type { AnalysisContext } from '../../../types/analysis';
@@ -13,12 +11,12 @@ import { throwBlueprintError } from '../../../utils/diagnostics/throwBlueprintEr
 import { readDeclarationTerminalVerdict } from './readDeclarationTerminalVerdict';
 
 /**
- * Compare reduced gate-consistent cases without evaluating any authored control.
+ * Summarize authored routes without evaluating any authored control.
  * @param context - Injected renderer predicate and error consumer
  * @param kind - Static dispatch kind
  * @param declarations - Authored contributions in total order
  * @param bindUnionChildren - Whether this union admits declared container children
- * @returns A stable terminal/branch strategy, or throws on inconsistent cases
+ * @returns A template strategy for compilation, with errors for unsupported intrinsic options
  */
 export const resolveNodeStrategy = (
   context: AnalysisContext,
@@ -86,26 +84,13 @@ export const resolveNodeStrategy = (
     current.schemaPath = declaration.schemaPath;
   }
 
-  let strategy: Optional<boolean>;
   const pending = [root];
   while (pending.length) {
     const current = pending.pop()!;
-    if (current.hasDeclaration && current.schemaPath !== undefined) {
-      const terminal =
-        current.explicit?.value ?? current.renderer?.value ?? false;
-      if (
-        strategy !== undefined &&
-        strategy !== terminal &&
-        !context.options.useSelectedStrategy
-      )
-        throwBlueprintError(
-          FormErrorCode.TerminalStrategyMismatch,
-          current.schemaPath,
-          { type: kind },
-          context.options,
-        );
-      strategy ??= terminal;
-    }
+    if (current.hasDeclaration && current.schemaPath !== undefined)
+      return (current.explicit?.value ?? current.renderer?.value ?? false)
+        ? 'terminal'
+        : 'branch';
     for (const child of current.children.values()) {
       child.hasDeclaration ||= current.hasDeclaration;
       if ((current.explicit?.index ?? -1) > (child.explicit?.index ?? -1))
@@ -115,7 +100,7 @@ export const resolveNodeStrategy = (
       pending.push(child);
     }
   }
-  return strategy ? 'terminal' : 'branch';
+  return 'branch';
 };
 
 /** Gate-prefix summaries keep total work bounded by declarations times ancestry depth. */

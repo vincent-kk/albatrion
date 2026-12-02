@@ -32,11 +32,14 @@ export function installTerminalSource(
     object: _object,
     array: _array,
     rawContainer: _container,
+    lastStrategy: _strategy,
     ...binding
   } = source;
   sources.set(source.slot, {
     ...binding,
-    lastStrategy: 'terminal',
+    ...((source.nodeType === 'object' ||
+      source.nodeType === 'array' ||
+      source.nodeType === 'union') && { lastStrategy: 'terminal' }),
     storage: 'whole',
     value,
   });

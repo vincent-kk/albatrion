@@ -6,10 +6,7 @@ import { branch, flag, terminal } from './fixtures/strategy/strategySchemas';
 import { strategySwitchSchema } from './fixtures/strategy/strategySwitchSchema';
 
 /** Strict comparison for this set of histories. */
-const expectStrategyHistory = createStrategyJudge('transitions', 23, [
-  'public',
-  'selected',
-]);
+const expectStrategyHistory = createStrategyJudge('transitions', 23);
 
 it('consumes hidden child sources while retaining accepted readings and extras', () => {
   expectStrategyHistory({

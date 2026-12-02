@@ -49,12 +49,7 @@ export function installRawSource(
     target.instance === undefined
       ? undefined
       : baseline.fields.get(target.instance);
-  const strategy = readWriteStrategy(
-    selected,
-    target,
-    baseline,
-    context.useSelectedStrategy,
-  );
+  const strategy = readWriteStrategy(target, baseline);
   const layout = readSplitContainerLayout(selected, target.path, host, layouts);
   const isObject = isPlainObject<Readonly<Record<string, ModelValue>>>(value);
   const isArrayValue = isModelArray(value);
@@ -72,11 +67,7 @@ export function installRawSource(
       layout.prefixItems !== undefined ||
       (strategy === 'branch' && layout.id === selected.id),
   );
-  // Public mode keeps split routes for alternate declarations sharing this slot.
-  if (
-    strategy === 'terminal' &&
-    (context.useSelectedStrategy || branches.length === 0)
-  ) {
+  if (strategy === 'terminal') {
     if (target.storage === 'split')
       for (const descendant of collectSourceSubtree(
         sources,

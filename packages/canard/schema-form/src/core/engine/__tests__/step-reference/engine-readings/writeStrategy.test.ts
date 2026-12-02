@@ -7,10 +7,8 @@ import { terminalChildOpening } from './fixtures/strategy/terminalChildOpening';
 import type { StrategyHistory } from './fixtures/strategy/types';
 
 it('matches every reading when an opening admits an opaque child', () => {
-  const { comparedCount, differences, referenceCount } = compareStrategyHistory(
-    terminalChildOpening,
-    'selected',
-  );
+  const { comparedCount, differences, referenceCount } =
+    compareStrategyHistory(terminalChildOpening);
 
   expect(referenceCount).toBe(terminalChildOpening.boundaries);
   expect(comparedCount).toBe(referenceCount);
@@ -47,7 +45,7 @@ it.each([true, false])(
       ],
       boundaries: 3,
     };
-    const observed = compareStrategyHistory(form, 'selected');
+    const observed = compareStrategyHistory(form);
     expect(observed.referenceCount).toBe(form.boundaries);
     expect(observed.comparedCount).toBe(form.boundaries);
     expect(observed.differences).toEqual([]);
@@ -90,7 +88,7 @@ it.each([
       ],
       boundaries: 4,
     };
-    const reference = replayReferenceStrategy(form, 'selected');
+    const reference = replayReferenceStrategy(form);
     expect(reference[1].final.readings.get('/p')).toMatchObject({
       isLive: false,
       keptSource: { k: 1 },
@@ -100,7 +98,7 @@ it.each([
       keptSource: expected,
     });
     expect(reference[3].final.readings.get('/p')?.value).toEqual(expected);
-    const observed = compareStrategyHistory(form, 'selected');
+    const observed = compareStrategyHistory(form);
     expect(observed.referenceCount).toBe(form.boundaries);
     expect(observed.comparedCount).toBe(form.boundaries);
     expect(observed.differences).toEqual([]);

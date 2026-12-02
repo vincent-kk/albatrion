@@ -31,13 +31,11 @@ const SAME_ADDRESS_LISTS = new Set(['allOf', 'oneOf', 'anyOf']);
  * Find ignored form groups below a terminal without following reference targets.
  * @param node - Terminal node whose authored contributions are inspected
  * @param emit - Root-local diagnostic consumer with duplicate suppression
- * @param useSelectedStrategy - Whether same-address fragments participate at the host
  * @returns Nothing; visits schema positions only, leaving literal data opaque
  */
 export const collectInlineTerminalWarnings = (
   node: BlueprintNode,
   emit: Fn<[diagnostic: BlueprintDiagnostic]>,
-  useSelectedStrategy = false,
 ): void => {
   const pending: {
     schema: BlueprintSchema;
@@ -115,10 +113,7 @@ export const collectInlineTerminalWarnings = (
               appendSegment(entry.schemaPath, keyword),
               index,
             ),
-            isRoot:
-              useSelectedStrategy &&
-              entry.isRoot &&
-              SAME_ADDRESS_LISTS.has(keyword),
+            isRoot: entry.isRoot && SAME_ADDRESS_LISTS.has(keyword),
             ancestors,
           });
         }
@@ -147,10 +142,7 @@ export const collectInlineTerminalWarnings = (
           pending.push({
             schema: child,
             schemaPath: appendSegment(entry.schemaPath, keyword),
-            isRoot:
-              useSelectedStrategy &&
-              entry.isRoot &&
-              (keyword === 'then' || keyword === 'else'),
+            isRoot: entry.isRoot && (keyword === 'then' || keyword === 'else'),
             ancestors,
           });
       }

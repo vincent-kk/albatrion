@@ -121,9 +121,7 @@ export function operation(
   let seen = baseline;
   let nextInstance = startingInstance;
   let load: LoadProtection | undefined = prepared.load;
-  const strategyOpenings = state.blueprint.useSelectedStrategy
-    ? new Map<string, StrategyOpening>()
-    : undefined;
+  const strategyOpenings = new Map<string, StrategyOpening>();
   let sources = callerSources;
   let memory = new StoreOverlay(callerMemory);
   let completed = new Set<InstanceId>();
@@ -259,7 +257,7 @@ export function operation(
       ...(current?.terminalSources && {
         terminalSources: current.terminalSources,
       }),
-      ...(strategyOpenings && { strategyOpenings }),
+      strategyOpenings,
       nextInstance,
       lineage,
       load,
@@ -293,7 +291,7 @@ export function operation(
     );
     current = result.view;
     for (const opening of current.strategyOpenings ?? [])
-      strategyOpenings?.set(opening.source.slot, opening);
+      strategyOpenings.set(opening.source.slot, opening);
     const workingLoad = current.loadProtection ?? load;
     nextInstance = result.nextInstance;
     previous = current;
@@ -306,7 +304,7 @@ export function operation(
         completed,
         view: current,
         nextInstance,
-        ...(strategyOpenings?.size && { openings: new Map(strategyOpenings) }),
+        ...(strategyOpenings.size && { openings: new Map(strategyOpenings) }),
       };
       sources = new StoreOverlay(sources);
       memory = new StoreOverlay(memory);
@@ -387,7 +385,7 @@ export function operation(
             (field && state.blueprint.nodes[field.template]);
           for (const { path } of writes) {
             let recorded = false;
-            for (const [slot, opening] of strategyOpenings ?? []) {
+            for (const [slot, opening] of strategyOpenings) {
               if (!isLoadScope(opening.load, path)) continue;
               const protectedLoad = recordDefaultProtection(
                 opening.load,
@@ -396,7 +394,7 @@ export function operation(
                 template,
                 readProtectionTypes,
               );
-              strategyOpenings?.set(slot, { ...opening, load: protectedLoad });
+              strategyOpenings.set(slot, { ...opening, load: protectedLoad });
               recorded = true;
             }
             if (!recorded && load)

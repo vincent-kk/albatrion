@@ -48,8 +48,6 @@ export interface Blueprint {
   readonly isAtomic?: BlueprintOptions['isAtomic'];
   /** Terminal strategy predicate used when constructing this analysis. */
   readonly isTerminal?: BlueprintOptions['isTerminal'];
-  /** Requests solved strategy publication for an internal fixture. */
-  readonly useSelectedStrategy?: true;
   /** Original root reference, never cloned or mutated by analysis. */
   readonly schema: BlueprintSchema;
   /** Resource index retained when analysis needs it, for later validation routing. */
@@ -121,8 +119,6 @@ export interface BlueprintOptions {
   readonly isAtomic?: Fn<[value: unknown], boolean>;
   /** Receive diagnostic data; absence avoids warning scans entirely. */
   readonly collect?: Fn<[diagnostic: BlueprintDiagnostic]>;
-  /** Internal fixture opt-in to selected strategy construction and publication. */
-  readonly useSelectedStrategy?: boolean;
   /** Cache owned by the caller; object roots only. */
   readonly cache?: WeakMap<object, BlueprintCacheEntry[]>;
 }

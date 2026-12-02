@@ -44,7 +44,6 @@ export function establishSolve(
       {
         sources,
         baseline: result.view,
-        useSelectedStrategy: state.blueprint.useSelectedStrategy,
         mode: 'replace',
       },
       state.blueprint.nodes[source.template],
@@ -130,7 +129,6 @@ export function establishSolve(
         {
           sources,
           baseline: result.view,
-          useSelectedStrategy: state.blueprint.useSelectedStrategy,
           mode: 'replace',
           recordSourceWrite,
         },

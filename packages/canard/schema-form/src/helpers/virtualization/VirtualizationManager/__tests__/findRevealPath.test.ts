@@ -91,7 +91,6 @@ it('rejects a non-present target and a target below a terminal ancestor', () => 
 
 it('reads the committed strategy again on a retained host', () => {
   const root = nodeFromJSONSchema({
-    useSelectedStrategy: true,
     defaultValue: { close: false, host: { child: 'text' } },
     jsonSchema: {
       type: 'object',

@@ -19,8 +19,6 @@ export interface SourceInstall {
   readonly sources: SourceEditor;
   /** Addressable bindings of the step, including diagnostic readings after a failed solve. */
   readonly baseline: SolvedBaseline;
-  /** Whether the form reads strategy from its solutions. */
-  readonly useSelectedStrategy?: boolean;
   /** Terminal values already merged against their working or kept base. */
   readonly mergedTerminals?: ReadonlyMap<
     string,

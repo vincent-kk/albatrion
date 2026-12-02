@@ -2,7 +2,6 @@ import {
   mergeEffectiveSchema,
   selectFacetDeclarations,
 } from '../../../../blueprint';
-import type { BlueprintNode } from '../../../../blueprint';
 import type { BoundDeclaration } from '../../types/boundDeclaration';
 import type { ProjectionState } from '../../types/projectionState';
 import { isTypeless } from '../selection/isTypeless';
@@ -92,17 +91,14 @@ export function solveFieldProjection(
     selected.some(givesType),
   );
   const { hasTypeConflict } = merged;
-  let strategy: BlueprintNode['strategy'] | undefined;
-  if (state.input.blueprint.useSelectedStrategy) {
-    let rows = state.strategyMemo?.get(merged);
-    if (!rows && state.strategyMemo) {
-      rows = new WeakMap();
-      state.strategyMemo.set(merged, rows);
-    }
-    strategy =
-      rows?.get(template) ?? readSelectedStrategy(template, schemaFacets);
-    rows?.set(template, strategy);
+  let rows = state.strategyMemo?.get(merged);
+  if (!rows && state.strategyMemo) {
+    rows = new WeakMap();
+    state.strategyMemo.set(merged, rows);
   }
+  const strategy =
+    rows?.get(template) ?? readSelectedStrategy(template, schemaFacets);
+  rows?.set(template, strategy);
   return {
     ...chosen,
     template,

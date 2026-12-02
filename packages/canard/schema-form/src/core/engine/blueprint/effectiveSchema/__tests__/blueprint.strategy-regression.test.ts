@@ -1,5 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
+import { isRenderTerminal } from '@/schema-form/helpers/schemaIdentity';
+
 import { FormErrorCode } from '../../../../../errors';
 import { blueprint } from '../../blueprint';
 import type { BlueprintSchema } from '../../types/schema';
@@ -8,39 +11,41 @@ import { selectEffectiveDeclarations } from '../utils/merge/selectEffectiveDecla
 
 describe('declaration-only strategy regression', () => {
   it('does not apply branch overlay terminal hints to a static host', () => {
-    const node = blueprint({
+    const schema = {
       type: 'object',
       oneOf: [{ options: { terminal: true } }],
-    }).root;
-    expect(node.strategy).toBe('branch');
+    } as const;
+    const node = blueprint(schema).root;
+    expect(nodeFromJSONSchema({ jsonSchema: schema }).strategy).toBe('branch');
     expect(mergeEffectiveSchema(node, []).schema).not.toHaveProperty(
       'options.terminal',
     );
   });
 
   it('binds the editor vote to the sole selected property facet', () => {
-    const { root } = blueprint(
-      {
-        type: 'object',
-        oneOf: [
-          {
-            properties: {
-              p: {
-                type: 'object',
-                properties: { x: { type: 'number' } },
-                presentation: { FieldInput: () => null },
-              },
+    const schema = {
+      type: 'object',
+      oneOf: [
+        {
+          properties: {
+            p: {
+              type: 'object',
+              properties: { x: { type: 'number' } },
+              presentation: { FieldInput: () => null },
             },
           },
-          { properties: { other: { type: 'string' } } },
-        ],
-      },
-      {
-        useSelectedStrategy: true,
-        isTerminal: (schema) =>
-          typeof schema === 'object' && schema.presentation ? true : undefined,
-      },
-    );
+        },
+        { properties: { other: { type: 'string' } } },
+      ],
+    } as const;
+    const { root } = blueprint(schema, { isTerminal: isRenderTerminal });
+    const mounted = nodeFromJSONSchema({
+      jsonSchema: schema,
+      defaultValue: { p: { x: 2 } },
+      isTerminal: isRenderTerminal,
+    });
+    expect(mounted.find('/p')?.strategy).toBe('terminal');
+    expect(mounted.find('/p/x')).toBeNull();
     const edge = root.childEntries.find(({ name }) => name === 'p')!;
     expect(edge.declarations.map(({ strategyVote }) => strategyVote)).toEqual([
       'terminal',
@@ -76,33 +81,24 @@ describe('declaration-only strategy regression', () => {
     ).not.toHaveProperty('options.terminal');
   });
 
-  it('isolates the public and selected blueprints in one cache', () => {
+  it('reuses the strategy blueprint for the same verdict provider', () => {
     const schema = { type: 'object', properties: { x: { type: 'number' } } };
     const cache: NonNullable<Parameters<typeof blueprint>[1]>['cache'] =
       new WeakMap();
     const isTerminal = vi.fn(() => undefined);
-    const ordinary = blueprint(schema, { cache, isTerminal });
-    const selected = blueprint(schema, {
-      cache,
-      isTerminal,
-      useSelectedStrategy: true,
-    });
-    expect(ordinary).not.toBe(selected);
-    expect(ordinary.useSelectedStrategy).toBeUndefined();
-    expect(selected.useSelectedStrategy).toBe(true);
-    expect(
-      blueprint(schema, { cache, isTerminal, useSelectedStrategy: false }),
-    ).toBe(ordinary);
-    expect(
-      blueprint(schema, { cache, isTerminal, useSelectedStrategy: true }),
-    ).toBe(selected);
-    expect(isTerminal.mock.calls).toHaveLength(2);
+    const first = blueprint(schema, { cache, isTerminal });
+    const second = blueprint(schema, { cache, isTerminal });
+    expect(second).toBe(first);
+    expect(blueprint(schema, { cache, isTerminal: () => true })).not.toBe(
+      first,
+    );
+    expect(isTerminal.mock.calls).toHaveLength(1);
   });
 
   it('constructs a selected host across a disagreement and preserves potential children', () => {
     const schema = {
-      type: 'object',
-      properties: { x: { type: 'number' } },
+      type: 'object' as const,
+      properties: { x: { type: 'number' as const } },
       presentation: { FieldInput: () => null },
       allOf: [{ controls: { active: '@.veto' }, options: { terminal: false } }],
     };
@@ -111,20 +107,21 @@ describe('declaration-only strategy regression', () => {
         ? true
         : undefined,
     );
-    expect(() => blueprint(schema, { isTerminal })).toThrow(
-      expect.objectContaining({ code: FormErrorCode.TerminalStrategyMismatch }),
-    );
-    isTerminal.mockClear();
-    const { root } = blueprint(schema, {
-      isTerminal,
-      useSelectedStrategy: true,
-    });
+    const { root } = blueprint(schema, { isTerminal });
     expect(root.declarations.map(({ strategyVote }) => strategyVote)).toEqual([
       'terminal',
       'branch',
     ]);
     expect(root.childEntries.map(({ name }) => name)).toEqual(['x']);
     expect(isTerminal.mock.calls).toEqual([[schema], [schema.allOf[0]]]);
+    const mounted = nodeFromJSONSchema({
+      jsonSchema: schema,
+      defaultValue: { x: 2 },
+      context: { veto: true },
+      isTerminal,
+    });
+    expect(mounted.strategy).toBe('branch');
+    expect(mounted.find('/x')?.value).toBe(2);
   });
 
   it('captures a shared declaration once through reference reuse and recursion', () => {
@@ -147,7 +144,6 @@ describe('declaration-only strategy regression', () => {
     );
     const { root } = blueprint(schema, {
       isTerminal,
-      useSelectedStrategy: true,
     });
     const [left, right] = root.childEntries;
     expect(left.node).toBe(right.node);
@@ -164,25 +160,22 @@ describe('declaration-only strategy regression', () => {
   });
 
   it('keeps unrelated container routes off a deciding union row', () => {
-    const { root } = blueprint(
-      {
-        type: 'object',
-        properties: {
-          choose: { type: 'boolean' },
-          p: {
-            type: ['object', 'array', 'string'],
-            properties: { x: { type: 'number' } },
-          },
+    const { root } = blueprint({
+      type: 'object',
+      properties: {
+        choose: { type: 'boolean' },
+        p: {
+          type: ['object', 'array', 'string'],
+          properties: { x: { type: 'number' } },
         },
-        allOf: [
-          {
-            controls: { active: './choose' },
-            properties: { p: { type: ['object', 'string'] } },
-          },
-        ],
       },
-      { useSelectedStrategy: true },
-    );
+      allOf: [
+        {
+          controls: { active: './choose' },
+          properties: { p: { type: ['object', 'string'] } },
+        },
+      ],
+    });
     const { node } = root.childEntries.find(({ name }) => name === 'p')!;
     const narrow = node.declarations.find(({ gates }) => gates.length !== 0)!;
     expect(node.hasUnionLayoutChildren).toBe(true);
@@ -192,7 +185,7 @@ describe('declaration-only strategy regression', () => {
     );
   });
 
-  it('checks intrinsic strategy and discriminator errors in selected mode', () => {
+  it('checks intrinsic strategy and discriminator errors during construction', () => {
     for (const [schema, code] of [
       [
         { type: 'number', options: { terminal: false } },
@@ -211,7 +204,7 @@ describe('declaration-only strategy regression', () => {
         FormErrorCode.DiscriminatorMismatch,
       ],
     ] as const) {
-      expect(() => blueprint(schema, { useSelectedStrategy: true })).toThrow(
+      expect(() => blueprint(schema)).toThrow(
         expect.objectContaining({ code }),
       );
     }

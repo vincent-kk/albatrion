@@ -17,7 +17,7 @@ it('compares a subtree reset without reporting a predicate clear', () => {
     operations: [{ kind: 'reset', path: '/b' }],
     boundaries: 2,
   };
-  expect(compareStrategyHistory(form, 'public')).toEqual({
+  expect(compareStrategyHistory(form)).toEqual({
     referenceCount: 2,
     comparedCount: 2,
     differences: [],
@@ -50,7 +50,7 @@ it('compares predicate clears in the batch member and the outer boundary', () =>
     ],
     boundaries: 4,
   };
-  const [, batch] = replayReferenceStrategy(form, 'public');
+  const [, batch] = replayReferenceStrategy(form);
   expect(
     batch.steps.map(
       ({ observations }) => observations.get('')?.interactionResets,
@@ -59,7 +59,7 @@ it('compares predicate clears in the batch member and the outer boundary', () =>
   expect(batch.delivered.observations.get('')?.interactionResets).toEqual([
     '/b',
   ]);
-  expect(compareStrategyHistory(form, 'public')).toEqual({
+  expect(compareStrategyHistory(form)).toEqual({
     referenceCount: 4,
     comparedCount: 4,
     differences: [],

@@ -34,9 +34,7 @@ export const blueprint = (
   const cached = entries?.find(
     (entry) =>
       entry.isTerminal === options.isTerminal &&
-      entry.isAtomic === options.isAtomic &&
-      (entry.blueprint.useSelectedStrategy === true) ===
-        (options.useSelectedStrategy === true),
+      entry.isAtomic === options.isAtomic,
   );
   if (cached) {
     replayBlueprintDiagnostics(
@@ -134,8 +132,6 @@ export const blueprint = (
     dependencies: context.dependencies ?? Object.create(null),
     expressions,
   };
-  if (options.useSelectedStrategy)
-    Object.defineProperty(result, 'useSelectedStrategy', { value: true });
   if (context.recursiveShapes.size)
     Object.defineProperties(result, {
       nodes: { enumerable: true, get: () => context.nodes },

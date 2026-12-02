@@ -420,6 +420,45 @@ const FieldSkeleton = ({ height }: VirtualizationPlaceholderProps) => (
   <div data-testid="skeleton" style={{ height }} />
 );
 
+it('switches a gated container on its existing node handle', () => {
+  const strategySchema = {
+    type: 'object',
+    properties: {
+      oneInput: { type: 'boolean' },
+      details: {
+        type: 'object',
+        properties: { quantity: { type: 'number' } },
+      },
+    },
+    allOf: [
+      {
+        controls: { active: './oneInput' },
+        properties: { details: { options: { terminal: true } } },
+      },
+    ],
+  } satisfies JSONSchema;
+  const ref = createRef<FormHandle>();
+  render(
+    <Form
+      ref={ref}
+      jsonSchema={strategySchema}
+      defaultValue={{ oneInput: false, details: { quantity: 2 } }}
+    />,
+  );
+  const node = ref.current!.findNode('/details')!;
+  expect(node.strategy).toBe('branch');
+  expect(ref.current!.findNode('/details/quantity')?.value).toBe(2);
+  act(() => ref.current!.findNode('/oneInput')!.setValue(true));
+  expect(ref.current!.findNode('/details')).toBe(node);
+  expect(node.strategy).toBe('terminal');
+  expect(ref.current!.findNode('/details/quantity')).toBeNull();
+  expect(node.value).toEqual({ quantity: 2 });
+  act(() => ref.current!.findNode('/oneInput')!.setValue(false));
+  expect(ref.current!.findNode('/details')).toBe(node);
+  expect(node.strategy).toBe('branch');
+  expect(ref.current!.findNode('/details/quantity')?.value).toBe(2);
+});
+
 beforeEach(() => {
   MockIntersectionObserver.instances = [];
   idleQueue.length = 0;
