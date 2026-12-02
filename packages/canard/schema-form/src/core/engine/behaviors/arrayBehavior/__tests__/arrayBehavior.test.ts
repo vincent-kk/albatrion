@@ -23,7 +23,10 @@ const makeRecord = (
   source: unknown = undefined,
   options: Record<string, unknown> = {},
 ): FieldNodeRecord<unknown> => ({
-  behavior,
+  __behavior__: behavior,
+  get behavior() {
+    return this.__behavior__;
+  },
   runtime: {
     blueprint: blueprint({ type: 'array' }),
     diagnostics: { status: 'stable' },

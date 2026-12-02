@@ -147,8 +147,8 @@ export class FieldNode implements FieldNodeRecord<FieldNode> {
   /** State and command events waiting for their own delivery wave, apart from settlement. */
   __pendingNonSettleDelivery__: FieldNodeRecord<FieldNode>['__pendingNonSettleDelivery__'];
 
-  /** Backing field for `behavior`. */
-  private __behavior__: Behavior<FieldNode>;
+  /** Backing field for `behavior`; publication binds the selected row. */
+  __behavior__: Behavior<FieldNode>;
   /** Backing field for `blueprintNode`; publication binds the selected alternative. */
   __blueprintNode__: BlueprintNode;
   /** Backing field for `rootNode`. */
@@ -264,10 +264,6 @@ export class FieldNode implements FieldNodeRecord<FieldNode> {
   /** Shared calculation row selected for this node kind and strategy. */
   get behavior() {
     return this.__behavior__;
-  }
-  /** Install the row of the selected layout. @param value - Shared row chosen by publication. */
-  set behavior(value: Behavior<FieldNode>) {
-    this.__behavior__ = value;
   }
   /** Analysis template of the alternative the last committed solution selected for this occurrence. */
   get blueprintNode() {

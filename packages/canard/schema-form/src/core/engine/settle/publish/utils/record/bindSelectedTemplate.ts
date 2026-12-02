@@ -23,7 +23,7 @@ export const bindSelectedTemplate = <Self extends FieldNodeRecord<Self>>(
   const behavior = selectBehavior(template, isArrayItem, strategy);
   if (!behavior)
     throw new Error(`Missing behavior for ${template.kind}/${strategy}`);
-  if (node.behavior !== behavior) node.behavior = behavior;
+  if (node.behavior !== behavior) node.__behavior__ = behavior;
   node.__blueprintNode__ = template;
   clearFieldNodeMemos(node);
 };

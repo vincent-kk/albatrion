@@ -61,7 +61,10 @@ export const createPlainNode = (
     strategy: row.strategy,
   };
   return {
-    behavior,
+    __behavior__: behavior,
+    get behavior() {
+      return this.__behavior__;
+    },
     runtime,
     __blueprintNode__: template,
     get blueprintNode() {

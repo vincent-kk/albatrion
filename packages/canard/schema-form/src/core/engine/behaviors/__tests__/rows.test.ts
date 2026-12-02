@@ -35,7 +35,10 @@ const makeRecord = (
   options: Record<string, unknown> = {},
   blueprintNode: BlueprintNode = OBJECT_TEMPLATE,
 ): FieldNodeRecord<unknown> => ({
-  behavior,
+  __behavior__: behavior,
+  get behavior() {
+    return this.__behavior__;
+  },
   runtime: {
     blueprint: OBJECT_ANALYSIS,
     diagnostics: { status: 'stable' },

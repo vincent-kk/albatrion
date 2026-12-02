@@ -45,15 +45,14 @@ export interface FieldNodeDelivery {
 /** The fixed node layout implemented by every node kind. */
 export interface FieldNodeRecord<Self> {
   /** Shared calculation row selected for this node's kind and strategy. */
-  behavior: Behavior<Self>;
+  readonly behavior: Behavior<Self>;
+  /** Selected calculation row written by publication. */
+  __behavior__: Behavior<Self>;
   /** Per-tree services and settlement records. */
   readonly runtime: FieldNodeRuntime<Self>;
   /** Analysis template of the alternative the last committed solution selected for this occurrence. */
   readonly blueprintNode: BlueprintNode;
-  /**
-   * Storage of `blueprintNode`. Publication rebinds it to another alternative's template only
-   * when that template selects the same behavior row; the behavior row never changes.
-   */
+  /** Selected template written together with its calculation row by publication. */
   __blueprintNode__: BlueprintNode;
   /** Current structural parent, absent only at the root. */
   __parent__: Nullable<Self>;
