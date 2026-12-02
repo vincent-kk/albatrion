@@ -1,3 +1,5 @@
+import { isDescendantPath } from '@/schema-form/helpers/jsonPointer';
+
 import { foldAllowedTypes } from '../../../../utils/nodeIdentity/foldAllowedTypes';
 import type { PropertyDeclaration } from '../../../types/node';
 import type { SchemaTypeName } from '../../../types/schema';
@@ -20,7 +22,7 @@ export function hasUnionChildren(
       (!deciding ||
         (!isValidationOnly &&
           (schemaPath === deciding.schemaPath ||
-            schemaPath.startsWith(deciding.schemaPath + '/') ||
+            isDescendantPath(schemaPath, deciding.schemaPath) ||
             (ownTypes !== undefined &&
               foldAllowedTypes(ownTypes) === fold)))) &&
       typeof schema !== 'boolean' &&
