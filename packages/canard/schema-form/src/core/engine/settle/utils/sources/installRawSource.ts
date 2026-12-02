@@ -1,3 +1,4 @@
+import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
 import { isArray, isPlainObject } from '@winglet/common-utils/filter';
 import { hasOwnProperty } from '@winglet/common-utils/lib';
 
@@ -41,15 +42,17 @@ export function installRawSource(
 ): void {
   if (selected.kind === 'virtual') return;
   const value = merge ? merge.value : input;
-  const { sources, baseline, mode } = context;
+  const { sources, baseline, mode, ancestor } = context;
   const previous =
     target.instance === undefined
       ? undefined
       : baseline.fields.get(target.instance);
-  const strategy = merge
-    ? merge.strategy
-    : readSlotStrategy(target, baseline, layouts);
-  const layout = readSplitContainerLayout(selected, target.path, host, layouts);
+  const strategy = ancestor
+    ? 'branch'
+    : (merge?.strategy ?? readSlotStrategy(target, baseline, layouts));
+  const layout = ancestor
+    ? undefined
+    : readSplitContainerLayout(selected, target.path, host, layouts);
   const isObject = isPlainObject<Readonly<Record<string, ModelValue>>>(value);
   const isArrayValue = isModelArray(value);
   const template = isObject
@@ -57,19 +60,20 @@ export function installRawSource(
     : isArrayValue
       ? (layout?.array ?? selected)
       : selected;
-  const branches =
-    merge?.object?.branches ?? readInstallLayouts(layouts, selected, strategy);
+  const branches = ancestor
+    ? EMPTY_ARRAY
+    : (merge?.object?.branches ?? readInstallLayouts(layouts, selected, strategy));
   if (strategy === 'terminal') {
     context.recordSourceWrite?.(target.path);
     installTerminalSource(sources, selected, target, value, layouts);
     return;
   }
   const source =
-    target.template === template.id
+    ancestor || target.template === template.id
       ? target
       : { ...target, template: template.id };
   context.recordSourceWrite?.(source.path);
-  if (branches.length === 0) {
+  if (!ancestor && branches.length === 0) {
     const {
       object: _object,
       array: _array,
@@ -101,7 +105,7 @@ export function installRawSource(
       ((clearOmissions && !context.isDeparture) || isArray(previous?.value));
     if (!merge?.object)
       for (const branch of branches) branch.materializeChildren?.();
-    const inputKeys = merge?.object
+    const inputKeys = ancestor || merge?.object
       ? undefined
       : readObjectInputKeys(value, branches);
     const extras =
@@ -114,7 +118,7 @@ export function installRawSource(
         }),
       );
     const object =
-      merge?.object?.stored ??
+      (ancestor ? value : merge?.object?.stored) ??
       (clearOmissions ? extras : { ...retained?.object, ...extras });
     sources.set(source.slot, {
       ...split,
@@ -123,7 +127,7 @@ export function installRawSource(
       object,
       array: layout && !clearsArray ? retained?.array : undefined,
     });
-    if (context.isDeparture) return;
+    if (ancestor || context.isDeparture) return;
     if (!layout || clearsArray)
       discardItemSubtrees(context, branches, split, 0);
     if (merge?.object) {
@@ -185,8 +189,9 @@ export function installRawSource(
       value: undefined,
       rawContainer: 'array',
       object: layout && !clearsObject ? retained?.object : undefined,
-      array: { length: value.length, rawExtras },
+      array: ancestor?.array ?? { length: value.length, rawExtras },
     });
+    if (ancestor) return;
     if (clearsObject && !context.isDeparture)
       for (const [name, entries] of groupNamedStorageEntries(branches)) {
         const path = [...source.path, name];

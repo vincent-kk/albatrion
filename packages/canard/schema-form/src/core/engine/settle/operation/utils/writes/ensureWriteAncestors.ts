@@ -1,50 +1,55 @@
+import { EMPTY_ARRAY, EMPTY_OBJECT } from '@winglet/common-utils/constant';
 import { isArray, isPlainObject } from '@winglet/common-utils/filter';
 
 import type { FieldPath } from '../../../types/address';
 import type { ModelValue } from '../../../types/modelData';
-import type { SourceEditor } from '../../../types/sourceInstall';
+import type { SourceInstall } from '../../../types/sourceInstall';
+import { installRawSource } from '../../../utils/sources/installRawSource';
 import type { ResolvedWritePath } from './resolveWritePath';
-import { splitSource } from '../../../utils/sources/splitSource';
 
 /**
  * Supply the compatible enclosing containers for an effective descendant write.
- * @param sources - Working version to edit
+ * @param install - Source installer for the working step and its prior solution
  * @param path - Parent-first resolved destination
  * @param read - Working values before this write
- * @param recordWrite - Collect each ancestor address installed by this call
  */
 export function ensureWriteAncestors(
-  sources: SourceEditor,
+  install: SourceInstall,
   path: ResolvedWritePath,
   read: (path: FieldPath) => ModelValue,
-  recordWrite: (path: FieldPath) => void,
 ): void {
   for (let index = 0; index + 1 < path.length; index++) {
-    const { source } = path[index];
+    const { source, template } = path[index];
     const next = path[index + 1].source.path.at(-1);
     const value = read(source.path);
-    const split = splitSource(source);
     if (typeof next === 'number') {
-      const array = split.array;
+      const array = source.rawContainer === 'array' ? source.array : undefined;
       if (isArray(value) && array && array.length > next) continue;
-      sources.set(source.slot, {
-        ...split,
-        value: undefined,
-        rawContainer: 'array',
-        array: {
-          length: Math.max(array?.length ?? 0, next + 1),
-          rawExtras: array?.rawExtras ?? [],
+      installRawSource(
+        {
+          ...install,
+          mode: 'replace',
+          ancestor: {
+            array: {
+              length: Math.max(array?.length ?? 0, next + 1),
+              rawExtras: array?.rawExtras ?? EMPTY_ARRAY,
+            },
+          },
         },
-      });
-      recordWrite(source.path);
-    } else if (!isPlainObject(value) || split.object === undefined) {
-      sources.set(source.slot, {
-        ...split,
-        value: undefined,
-        rawContainer: 'object',
-        object: split.object ?? {},
-      });
-      recordWrite(source.path);
+        template,
+        source,
+        EMPTY_ARRAY,
+      );
+    } else {
+      const object =
+        source.rawContainer === 'object' ? source.object : undefined;
+      if (isPlainObject(value) && object !== undefined) continue;
+      installRawSource(
+        { ...install, mode: 'replace', ancestor: {} },
+        template,
+        source,
+        object ?? EMPTY_OBJECT,
+      );
     }
   }
 }

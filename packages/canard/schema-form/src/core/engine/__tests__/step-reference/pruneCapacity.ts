@@ -14,7 +14,7 @@ export function pruneCapacity(fields: Field[]): void {
       field.template.prefixItems?.length ?? 0,
     );
     const items = arraySlots(field.slot);
-    for (const [name] of items)
-      if (Number(name) >= retained) items.delete(name);
+    for (const [name, slot] of items)
+      if (Number(name) >= retained && !slot.isRetainedItem) items.delete(name);
   }
 }

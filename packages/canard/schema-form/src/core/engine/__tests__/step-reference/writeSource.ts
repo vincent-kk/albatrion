@@ -84,6 +84,10 @@ export function writeSource(
       if (!Number.isSafeInteger(index) || index >= 2 ** 32 - 1)
         throw new OutsideReferenceError('path: ' + write.path);
       const raw: Value[] = Array.isArray(slot.raw) ? slot.raw : [];
+      if (raw !== slot.raw) {
+        delete slot.objectSource;
+        slot.itemCount = undefined;
+      }
       slot.raw = raw;
       slot.itemCount = Math.max(slot.itemCount ?? 0, index + 1);
       childTemplate = arrayItemTemplate(template, index);
@@ -104,8 +108,20 @@ export function writeSource(
       }
       child = items.get(name);
     } else if (named) {
-      if (slot.itemChildren) slot.raw = slot.objectSource ??= {};
-      else if (!isRecord(slot.raw)) slot.raw = {};
+      if (slot.itemChildren) {
+        const raw = slot.raw;
+        if (isRecord(raw)) slot.objectSource = raw;
+        else {
+          for (const [key, item] of slot.itemChildren)
+            if (
+              Number(key) < (slot.itemCount ?? 0) &&
+              !context.before.get(append(path, key))?.isLive
+            )
+              item.isRetainedItem = true;
+          slot.raw = slot.objectSource = {};
+          slot.itemCount = undefined;
+        }
+      } else if (!isRecord(slot.raw)) slot.raw = {};
       child = slot.children.get(name);
       childTemplate = named;
     } else throw new OutsideReferenceError('path: ' + write.path);

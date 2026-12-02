@@ -5,6 +5,7 @@ import { joinPointer } from '@/schema-form/helpers/jsonPointer';
 
 import type { FieldPath } from '../../../types/address';
 import type { ModelValue } from '../../../types/modelData';
+import type { SourceInstall } from '../../../types/sourceInstall';
 import type { LineageCounts } from '../../../types/solve';
 import type { Write, WriteTarget } from '../../../types/write';
 import type { WriteStep } from '../../../types/writeStep';
@@ -147,22 +148,23 @@ export function applyStepWrite(
   const recordSourceWrite = (address: FieldPath): void => {
     writtenPaths.push(joinPointer(address.map(String)));
   };
-  ensureWriteAncestors(step.sources, chain, readWorking, recordSourceWrite);
-  installRawSource(
-    {
-      sources: step.sources,
-      baseline: step.baseline,
-      mode,
-      resetsScope: forceLoad,
-      recordSourceWrite,
-      wasSuppliedInStep: ({ path }) =>
-        step.applied.some(({ suppliedPaths }) =>
-          suppliedPaths.some(
-            (earlier) =>
-              earlier.length === path.length && isWithinPath(earlier, path),
-          ),
+  const install: SourceInstall = {
+    sources: step.sources,
+    baseline: step.baseline,
+    mode,
+    resetsScope: forceLoad,
+    recordSourceWrite,
+    wasSuppliedInStep: ({ path }) =>
+      step.applied.some(({ suppliedPaths }) =>
+        suppliedPaths.some(
+          (earlier) =>
+            earlier.length === path.length && isWithinPath(earlier, path),
         ),
-    },
+      ),
+  };
+  ensureWriteAncestors(install, chain, readWorking);
+  installRawSource(
+    install,
     template,
     source,
     suppliedValue,

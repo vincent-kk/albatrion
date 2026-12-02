@@ -227,6 +227,8 @@ export interface Slot {
   raw: Value;
   /** Source array length, separate from trial slots created by Solve. */
   itemCount?: number;
+  /** An inactive item retained independently of the parent's installed extent. */
+  isRetainedItem?: true;
   /** Inside an object by key, inside an array by current position. */
   children: Map<string, Slot>;
   /** Positional sources when this slot also has named property declarations. */
