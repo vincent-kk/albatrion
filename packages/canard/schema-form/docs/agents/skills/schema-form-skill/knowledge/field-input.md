@@ -77,6 +77,8 @@ const valueReading: FieldInputDefinition[] = [
 
 ## Custom Input Contract
 
+The default union input renders live child fields when available. Its text fallback keeps the draft locally and sends the typed text once per readable edit, or `undefined` on clear. It keeps unread drafts in the box until blur restores the field's current reading. A change to the accepted types sends no input write. If the reading changes, the binding replaces the input once. Use `setValue` or a custom input to explicitly choose a value's kind.
+
 The `value` prop follows the [field's current reading](value-acceptance.md). A text editor for a non-string field keeps incomplete text such as `1.` or `-` locally and emits an accepted value or `undefined` through `onChange`. Read `misfit` on every render. A mounted input receives a change to `misfit` even when its `value` stays the same. Include the flag in any custom props comparison. At a field with `misfit`, emit the shown empty value (`undefined`, `[]` or `{}`) only on a user edit because emitting it clears the stored unread source.
 
 The built-in text and number inputs emit `undefined` through `onChange` when the user empties them. For an item in a branch array, this clear leaves a [`null` output placeholder](arrays-and-scale.md#array-output-filters-omittrailingempty--omitempty) if the position survives trimming.

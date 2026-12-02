@@ -214,6 +214,8 @@ AJV8's built-in instances set `allowUnionTypes: true`. This removes the strictTy
 
 Upgrade the UI plugin with the core. With core 0.16.1 and UI plugins 0.16.0, a multiple-non-null declaration such as `type: ['string', 'number']` fails schema loading; a nullable single kind is not that case. The current engine creates a `UnionNode` with a [schema-selected strategy](./core-concepts#node-types). None of the four official UI plugins automatically selects its single-kind input for that union, so the core union input handles it unless you provide an earlier union definition or a path/inline override.
 
+See [how the core fallback stores and reads text](./core-concepts#node-types).
+
 | UI plugin                                | Union migration                                                                                                                                                          | Preserved selection to check                                                                  |
 | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------- |
 | `@canard/schema-form-antd5-plugin`       | Replace a rejected multi-kind schema or custom workaround with an explicit union input when Ant Design styling/type selection is required; otherwise use the core draft. | Nullable strings still select Ant Design Input; integers select InputNumber.                  |
