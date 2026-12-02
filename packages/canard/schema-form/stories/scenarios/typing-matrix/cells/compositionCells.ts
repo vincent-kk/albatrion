@@ -274,6 +274,7 @@ export function compositionCells(kind: InputKind): CellFixture[] {
         checkpoint('new B displays the numeric default', 'Input refresh', {
           texts: { '/b': '7' },
         }),
+        observe('full form value with the numeric B'),
         { step: 'press', key: 'Backspace' },
         checkpoint(
           'T keeps its edit and caret as B changes to string',
@@ -293,6 +294,7 @@ export function compositionCells(kind: InputKind): CellFixture[] {
         checkpoint('new B displays the string default', 'Input refresh', {
           texts: { '/b': 'fresh' },
         }),
+        observe('full form value with the new string B'),
       ],
       {
         controls: { discriminator: 't' },
