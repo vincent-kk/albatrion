@@ -111,3 +111,5 @@ function QuantityInput({
   );
 }
 ```
+
+The form now refuses input containing a cycle in plain data and reports a development warning, and it warns again when a changed whole value contains non-JSON data.
