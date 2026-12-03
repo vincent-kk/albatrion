@@ -11,27 +11,30 @@ import { readInjectHandler } from './readInjectHandler';
 /**
  * List the cumulative rule attachments of one live field.
  * @param field - Field with complete selected declarations
- * @param reading - Currently published metadata and instance binding
+ * @param reading - Metadata and instance binding of the live field
  * @param expressions - Compiled controls from the current blueprint
- * @returns Injection and reset occurrences without executing either
+ * @returns Injection and reset occurrences without executing either, absent for an unattached field
  */
 export const collectAttachments = (
   field: ProjectedField,
   reading: Pick<FieldReading, 'instance' | 'context'>,
   expressions: ReadonlyMap<string, BlueprintExpression>,
-): { injects: InjectAttachment[]; resets: SolvedView['resetInteraction'] } => {
-  const injects: InjectAttachment[] = [];
-  const resets: SolvedView['resetInteraction'][number][] = [];
-  const arrayPositions = field.source.path.filter(
-    (name) => typeof name === 'number',
-  );
+):
+  | {
+      injects?: InjectAttachment[];
+      resets?: SolvedView['resetInteraction'][number][];
+    }
+  | undefined => {
+  let injects: InjectAttachment[] | undefined;
+  let resets: SolvedView['resetInteraction'][number][] | undefined;
+  let arrayPositions: number[] | undefined;
   for (const declaration of field.facets) {
     const injection = readSelectedControl([declaration], 'injectTo');
     if (injection) {
       const { schemaPath, value } = injection;
       const handler = readInjectHandler(value, expressions.get(schemaPath));
       if (handler)
-        injects.push({
+        (injects ??= []).push({
           rule: {
             instance: reading.instance,
             declaration: schemaPath,
@@ -39,7 +42,9 @@ export const collectAttachments = (
           },
           order: declaration.order,
           preorder: declaration.id,
-          arrayPositions,
+          arrayPositions: (arrayPositions ??= field.source.path.filter(
+            (name) => typeof name === 'number',
+          )),
           handler,
           context: reading.context,
         });
@@ -50,7 +55,7 @@ export const collectAttachments = (
       const predicate =
         typeof value === 'boolean' ? value : expressions.get(schemaPath);
       if (predicate !== undefined)
-        resets.push({
+        (resets ??= []).push({
           rule: {
             instance: reading.instance,
             declaration: schemaPath,
@@ -64,5 +69,5 @@ export const collectAttachments = (
         });
     }
   }
-  return { injects, resets };
+  return injects || resets ? { injects, resets } : undefined;
 };
