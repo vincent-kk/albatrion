@@ -9,7 +9,6 @@ import type { SettlementWork } from './SettlementWork';
 import type { OpeningSource } from './openingSource';
 import { readWorkingBaseline } from './readWorkingBaseline';
 import { refreshSources } from './refreshSources';
-import { reconstructCommittedLoops } from './solveInputLayout/reconstructCommittedLoops';
 import { solveOccurrenceLayout } from './solveOccurrenceLayout';
 import type { CandidatePosition } from './solveOccurrenceLayout/candidatePosition';
 
@@ -39,8 +38,6 @@ interface Input {
   automatic: 'on' | 'off';
   /** Terminal input anchors held through every pass of the operation. */
   openings?: Map<number, OpeningSource>;
-  /** Incoming successful state and stored sources before this operation's writes. */
-  baseline?: State;
 }
 
 /**
@@ -63,7 +60,6 @@ export function solveInputLayout(work: SettlementWork, input: Input): Solved {
     automatic,
     positions,
     openings,
-    baseline,
   } = input;
   work.fields = listFields(template, sources);
   for (const { path, slot } of work.fields) {
@@ -75,16 +71,10 @@ export function solveInputLayout(work: SettlementWork, input: Input): Solved {
       solveContext.loadInitial?.clearDefaults(path);
     }
   }
-  const preceding = work.current;
   const context = {
     ...solveContext,
     previous: work.prior,
     whole: work.whole,
-    reconstructPrecedingLoops: preceding
-      ? () => preceding.completedLoops?.filter(({ needsRetry }) => !needsRetry) ?? []
-      : baseline?.committed.size
-        ? () => reconstructCommittedLoops(template, baseline, solveContext)
-        : undefined,
     closing: {
       supplied: work.supplied,
       replacements: work.replacements,
