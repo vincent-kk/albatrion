@@ -49,7 +49,7 @@ export function runRecordOperation<Self extends FieldNodeRecord<Self>>(
   );
   if (
     outcome.kind === 'settled' &&
-    (outcome.memberEffects || outcome.refusedValuePaths?.length)
+    (outcome.memberEffects || outcome.reports.length)
   )
     publishRecordOutcome(
       node,

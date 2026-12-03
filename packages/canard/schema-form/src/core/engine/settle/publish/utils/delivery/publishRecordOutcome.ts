@@ -58,8 +58,6 @@ export function publishRecordOutcome<Self extends FieldNodeRecord<Self>>(
   lifetime?: FieldNodeInputLifetime,
 ): void {
   const runtime = node.rootNode.runtime;
-  for (const path of outcome.refusedValuePaths ?? [])
-    queueWholeValueWarning(runtime, path);
   const previous = before.diagnostic ?? before.baseline;
   const effects = outcome.memberEffects;
   if (kind === FieldNodeWriteKind.Input && effects?.emission)
@@ -76,7 +74,13 @@ export function publishRecordOutcome<Self extends FieldNodeRecord<Self>>(
     runtime.batchDepth ||
     runtime.heldInputEmissions?.size ||
     runtime.inputEmissions?.length;
-  if (outcome.published === previous && !outcome.reports.length) {
+  if (
+    outcome.published === previous &&
+    outcome.reports.every(({ kind }) => kind === 'valueRefused')
+  ) {
+    for (const report of outcome.reports)
+      if (report.kind === 'valueRefused')
+        queueWholeValueWarning(runtime, report.path);
     const recordsTouch =
       effects &&
       (effects.addressedWrites?.size || effects.previousSources?.size) &&

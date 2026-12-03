@@ -18,6 +18,7 @@ export const readDepartureSettings = (
   const unset = readSelectedControl(field.facets, 'unsetOnInactive');
   const replace = readSelectedControl(field.facets, 'inactiveValue');
   const replacement = replace?.value;
+  const authored = field.declarations[0];
   const predicate =
     typeof unset?.value === 'string'
       ? expressions.get(unset.schemaPath)
@@ -37,5 +38,8 @@ export const readDepartureSettings = (
       typeof unset?.value === 'boolean' ? unset.value : boundPredicate,
     inactiveValue: replacement,
     inactiveValueDeclaration: replace?.schemaPath,
+    ...(authored && {
+      reportingDeclaration: { id: authored.id, order: authored.order },
+    }),
   };
 };

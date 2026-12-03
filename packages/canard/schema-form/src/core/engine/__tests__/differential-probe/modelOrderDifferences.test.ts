@@ -192,22 +192,65 @@ it.each(['load', 'departure'] as const)(
         value: false,
       });
     }
-    expect(engine.reports.map(({ code, path }) => [code, path])).toEqual([
-      [FormErrorCode.ExpressionThrew, '/b'],
-      [FormErrorCode.ExpressionThrew, '/a'],
-    ]);
-    expect(
+    expect(engine.reports.map(({ code, path }) => [code, path])).toEqual(
       reference.reports.map((report) =>
         report.kind === 'declaration'
-          ? [report.failure.kind, report.failure.path]
+          ? [FormErrorCode.ExpressionThrew, report.failure.path]
           : [report.kind],
       ),
-    ).toEqual([
-      [isLoad ? 'inject' : 'inactive', '/a'],
-      ['derived', '/b'],
-    ]);
+    );
   },
 );
+
+it('reports an earlier reaction before repeated and later formula failures', () => {
+  const fail = (): never => {
+    throw new Error('declaration failed');
+  };
+  const formula = { type: 'number', controls: { derived: '@.fail()' } };
+  const schema = {
+    type: 'object',
+    properties: {
+      a: { type: 'string', controls: { injectTo: fail } },
+      list: { type: 'array', items: formula },
+      z: formula,
+    },
+  };
+  const value = { a: 'a', list: Array.from({ length: 11 }, () => 0) };
+  const engine = startSceneRun({ schema, context: { fail } }, value);
+  expect(engine.reports.map(({ path }) => path)).toEqual([
+    '/a',
+    ...Array.from({ length: 11 }, (_, index) => `/list/${index}`),
+    '/z',
+  ]);
+});
+
+it('reports the authored inactive fallback before registered resolver failures in numeric order', () => {
+  const fail = (): never => {
+    throw new Error('resolver failed');
+  };
+  const schema = {
+    type: 'object',
+    properties: {
+      on: { type: 'boolean' },
+      a: {
+        type: 'string',
+        controls: { active: '../on', inactiveValue: fail },
+      },
+    },
+  };
+  const engine = startSceneRun({ schema }, { on: true, a: 'a' });
+  const field = engine.root.find('/a');
+  if (!field) throw new Error('Missing departing field');
+  for (let index = 0; index < 11; index++) field.onInactive(() => fail());
+  expect(() => applySceneStep(engine, { set: '/on', value: false })).toThrow();
+  expect(engine.reports.map(({ schemaPath }) => schemaPath)).toEqual([
+    '#/properties/a/controls/inactiveValue',
+    ...Array.from(
+      { length: 11 },
+      (_, index) => `#/properties/a/onInactive/${index}`,
+    ),
+  ]);
+});
 
 it('observes the named supplier when two derived arrays exhaust their extents', () => {
   const schema = {

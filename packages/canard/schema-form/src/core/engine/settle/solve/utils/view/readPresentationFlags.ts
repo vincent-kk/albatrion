@@ -35,6 +35,7 @@ export const readPresentationFlags = (
             ? evaluate(
                 control.schemaPath,
                 declaration.controlHost ?? field.pointer,
+                declaration,
               )
             : undefined;
       if (value !== undefined)

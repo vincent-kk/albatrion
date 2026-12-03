@@ -68,6 +68,8 @@ export interface DepartureSettings {
   readonly inactiveValue?: unknown;
   /** Authored replacement key when its selected contribution differs from the setting anchor. */
   readonly inactiveValueDeclaration?: DeclarationKey;
+  /** Authored position shared by the departure policy and its resolver clauses. */
+  readonly reportingDeclaration?: Pick<PropertyDeclaration, 'id' | 'order'>;
 }
 
 /**
@@ -295,6 +297,8 @@ export interface SolvedView extends SolvedBaseline {
     readonly rule: RuleInstance;
     /** Literal predicate or callable compiled expression with bound read syntax. */
     readonly predicate: boolean | BlueprintExpression;
+    /** Authored contribution supplying this predicate. */
+    readonly reportingDeclaration?: Pick<PropertyDeclaration, 'id' | 'order'>;
     /** Final occurrence location and context used to bind the predicate's reads. */
     readonly context: HandlerContext;
     /** Owner pointer the reads resolve from when an owner or a fragment declared the predicate for this field. */

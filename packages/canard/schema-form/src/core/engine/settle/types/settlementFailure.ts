@@ -1,5 +1,7 @@
 import type { SchemaFormError } from '@/schema-form/errors';
 
+import type { PropertyDeclaration } from '../../blueprint';
+
 import type {
   DeclarationKey,
   FieldPath,
@@ -14,6 +16,10 @@ export interface DeclarationEvaluation {
   readonly declaration: DeclarationKey;
   /** The field or host lifetime that owns the evaluation. */
   readonly instance: InstanceId;
+  /** Authored position common to the clauses of this declaration. */
+  readonly reportingDeclaration?: Pick<PropertyDeclaration, 'id' | 'order'>;
+  /** Typed address where a failed evaluation occurred. */
+  readonly occurrence?: FieldPath;
   /** Target when the condition is evaluated separately for each target. */
   readonly target?: {
     /** Bound address of the separately evaluated target. */

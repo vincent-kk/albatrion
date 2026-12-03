@@ -35,7 +35,11 @@ export function invokeInject(
 ): InjectEvaluation {
   const { context, handler, rule, inputTemplate, inputState } = attachment;
   const { instance, declaration, schemaPath } = rule;
-  const evaluation = { instance, declaration };
+  const evaluation = {
+    instance,
+    declaration,
+    reportingDeclaration: { id: attachment.preorder, order: attachment.order },
+  };
   try {
     const returned = handler(
       copyCallerInput(value),

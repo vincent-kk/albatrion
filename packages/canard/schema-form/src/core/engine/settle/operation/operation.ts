@@ -42,6 +42,7 @@ import { CYCLIC_INPUT } from '../utils/writes/copyCallerInput';
 import { readArrayResult } from './utils/arrays/readArrayResult';
 import { MapKeys } from './utils/budget/MapKeys';
 import { chargeLineage } from './utils/budget/chargeLineage';
+import { compareDeclarationFailures } from './utils/budget/compareDeclarationFailures';
 import { readBudgetParticipants } from './utils/budget/readBudgetParticipants';
 import { readCausalLineage } from './utils/budget/readCausalLineage';
 import { readRecursiveShapeError } from './utils/budget/readRecursiveShapeError';
@@ -120,12 +121,16 @@ export function operation(
     layer: 0,
   };
   const inheritedLineage = new Map<InstanceId, LineageCounts>();
-  const failures = new Map<string, FailedEvaluation>();
-  const refusedValuePaths =
-    prepared.refusedValuePath === undefined ? [] : [prepared.refusedValuePath];
+  const failures = new Map<string, FailedEvaluation | undefined>();
+  const warnings: Extract<
+    SettlementOutcome,
+    { kind: 'settled' }
+  >['reports'][number][] = [];
   const refuseValue = (path: string) => {
-    refusedValuePaths.push(path);
+    warnings.push({ kind: 'valueRefused', path });
   };
+  if (prepared.refusedValuePath !== undefined)
+    refuseValue(prepared.refusedValuePath);
   const refusedDeclarations = new Set<string>();
   const refusedDefaults = new Set<InstanceId>();
   const recordRefusals = (evaluations: readonly DeclarationEvaluation[]) => {
@@ -137,10 +142,6 @@ export function operation(
       refuseValue(refusedValuePath);
     }
   };
-  const warnings: Extract<
-    SettlementOutcome,
-    { kind: 'settled' }
-  >['reports'][number][] = [];
   const marks = new Set<InstanceId>();
   for (const { instance } of callerSources.values())
     if (instance !== undefined && callerMemory.get(instance)?.hasTakenDefault)
@@ -232,8 +233,7 @@ export function operation(
       kind: 'settled',
       checkpoint: 'final',
       published: state.diagnostic ?? state.baseline,
-      reports: [],
-      ...(refusedValuePaths.length && { refusedValuePaths }),
+      reports: warnings,
       clearedInteractions: [],
       arrayResult: readArrayResult(state, prepared),
       ...(addressedWrites.size || emission
@@ -470,10 +470,12 @@ export function operation(
       break;
     }
     const returned = layer.collectWrites(
-      (invoke) => {
+      (invoke, rule) => {
         let refusedPath: string | undefined;
         const result = runGuardedCallback(state, invoke, (path) => {
-          refusedPath ??= path;
+          if (refusedPath !== undefined) return;
+          refusedPath = path;
+          warnings.push({ kind: 'handlerWriteRefused', rule, path });
         });
         return { result, refusedPath };
       },
@@ -485,9 +487,7 @@ export function operation(
           refusal,
         ),
     );
-    for (const refusal of returned.refusedWrites ?? [])
-      warnings.push({ kind: 'handlerWriteRefused', ...refusal });
-    recordEvaluations(failures, returned.evaluations);
+    recordEvaluations(failures, returned.evaluations, current.fields);
     if (writes.length === 0) break;
     step.sources.flush((slot, source) => sources.set(slot, source));
     if (inputInstance !== undefined)
@@ -554,6 +554,7 @@ export function operation(
             runGuardedCallback(state, invoke, (path) => {
               warnings.push({ kind: 'resolverWriteRefused', path });
             }),
+          refuseValue,
           loadScopes:
             chosen.view.loadProtection?.scopes ?? prepared.load?.scopes ?? [],
           disableAutomaticWrites: automaticOff,
@@ -609,10 +610,10 @@ export function operation(
   const reports: Extract<
     SettlementOutcome,
     { kind: 'settled' }
-  >['reports'][number][] = [...failures.values()].map((evaluation) => ({
-    kind: 'declaration',
-    evaluation,
-  }));
+  >['reports'][number][] = [...failures.values()]
+    .filter((evaluation) => evaluation !== undefined)
+    .sort(compareDeclarationFailures)
+    .map((evaluation) => ({ kind: 'declaration', evaluation }));
   if (budget)
     reports.push({
       kind: 'budget',
@@ -637,7 +638,6 @@ export function operation(
     kind: 'settled',
     checkpoint,
     reports: [...warnings, ...reports],
-    ...(refusedValuePaths.length && { refusedValuePaths }),
     published: result.published,
     clearedInteractions: result.clearedInteractions,
     arrayResult: readArrayResult(state, prepared),

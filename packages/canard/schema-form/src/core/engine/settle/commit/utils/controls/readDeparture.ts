@@ -33,6 +33,8 @@ export function readDeparture(
     evaluations.push({
       instance,
       declaration,
+      reportingDeclaration: departure.reportingDeclaration,
+      occurrence: field.path,
       error: new SchemaFormError(FormErrorCode.ExpressionThrew, message, {
         path: context.dataPath,
         schemaPath: declaration,
@@ -80,13 +82,10 @@ export function readDeparture(
         field.path,
         input,
       );
-      if (copy === CYCLIC_INPUT)
-        evaluations.push({
-          instance,
-          declaration,
-          refusedValuePath: context.dataPath,
-        });
-      else {
+      if (copy === CYCLIC_INPUT) {
+        input.refuseValue?.(context.dataPath);
+        evaluations.push({ instance, declaration });
+      } else {
         if (copy !== undefined) result = copy;
         evaluations.push({ instance, declaration });
       }
@@ -110,11 +109,8 @@ export function readDeparture(
       input,
     );
     if (copy === CYCLIC_INPUT) {
-      evaluations.push({
-        instance,
-        declaration,
-        refusedValuePath: context.dataPath,
-      });
+      input.refuseValue?.(context.dataPath);
+      evaluations.push({ instance, declaration });
       return null;
     }
     if (isResolver) evaluations.push({ instance, declaration });

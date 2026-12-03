@@ -5,11 +5,16 @@ import {
   resolvePointer,
 } from '@/schema-form/helpers/jsonPointer';
 
-import type { BlueprintExpression } from '../../../../blueprint';
+import type {
+  BlueprintExpression,
+  PropertyDeclaration,
+} from '../../../../blueprint';
 import type { InstanceId } from '../../../types/address';
-import type { FormContext, ModelValue } from '../../../types/modelData';
+import type { FormContext } from '../../../types/modelData';
 import type { DeclarationEvaluation } from '../../../types/settlementFailure';
 import { readOutput } from '../../../utils/readings/readOutput';
+import type { ProjectedField } from '../../types/projectedField';
+import { findProjectedField } from '../projection/findProjectedField';
 
 /** Evaluator of one solution's flag expressions and the outcomes it produced. */
 export interface FlagEvaluator {
@@ -17,30 +22,35 @@ export interface FlagEvaluator {
    * Evaluate a flag expression at its host, at most once per host and schema path.
    * @param schemaPath - Authored address of the flag control
    * @param host - Concrete pointer that anchors the expression's relative reads
+   * @param declaration - Authored contribution owning the flag
    * @returns Truth of the result, or undefined when the expression threw or is not compiled
    */
-  readonly evaluate: (schemaPath: string, host: string) => boolean | undefined;
+  readonly evaluate: (
+    schemaPath: string,
+    host: string,
+    declaration: PropertyDeclaration,
+  ) => boolean | undefined;
   /** Outcomes in evaluation order, a success included so that it clears an earlier failure. */
   readonly evaluations: readonly DeclarationEvaluation[];
 }
 
 /**
  * Create the flag evaluator of one completed solution.
- * @param output - Root output of the solution; flag expressions read only published output
+ * @param root - Solution with published output and typed host addresses
  * @param context - Form context of the same solution
  * @param expressions - Compiled controls by authored schema path
  * @param instances - Lifetimes by pointer, holding each host before its targets are read
  * @returns Evaluator whose outcomes the caller reports with the solution
  */
 export const createFlagEvaluator = (
-  output: ModelValue,
+  root: ProjectedField,
   context: FormContext,
   expressions: ReadonlyMap<string, BlueprintExpression>,
   instances: ReadonlyMap<string, InstanceId>,
 ): FlagEvaluator => {
   const results = new Map<string, boolean | undefined>();
   const evaluations: DeclarationEvaluation[] = [];
-  const evaluate = (schemaPath: string, host: string): boolean | undefined => {
+  const evaluate: FlagEvaluator['evaluate'] = (schemaPath, host, declaration) => {
     const key = JSON.stringify([host, schemaPath]);
     if (results.has(key)) return results.get(key);
     const expression = expressions.get(schemaPath);
@@ -54,7 +64,7 @@ export const createFlagEvaluator = (
               const path = resolvePointer(host, dependency);
               return readPointerSegment(path, 0) === PointerOperator.Context
                 ? context
-                : readOutput(output, path);
+                : readOutput(root.output, path);
             }),
           ),
         );
@@ -68,7 +78,15 @@ export const createFlagEvaluator = (
     results.set(key, value);
     const instance = instances.get(host);
     if (expression && instance !== undefined)
-      evaluations.push({ declaration: schemaPath, instance, error });
+      evaluations.push({
+        declaration: schemaPath,
+        instance,
+        error,
+        ...(error && {
+          reportingDeclaration: declaration,
+          occurrence: findProjectedField(root, host)?.source.path,
+        }),
+      });
     return value;
   };
   return { evaluate, evaluations };

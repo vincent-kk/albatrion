@@ -83,7 +83,7 @@ export const collectSolvedView = (
   const instancesByPath = new Map<string, InstanceId>();
   const instancesBySlot = new Map<string, InstanceId>();
   const flagEvaluator = createFlagEvaluator(
-    root.output,
+    root,
     input.context,
     expressions,
     instancesByPath,

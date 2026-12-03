@@ -23,7 +23,14 @@ export const collectEquationEvaluations = (
       targets.set(field.pointer, field);
   }
   return outcomes.flatMap(
-    ({ pointer, declaration, target, error, refusedValuePath }) => {
+    ({
+      pointer,
+      declaration,
+      reportingDeclaration,
+      target,
+      error,
+      refusedValuePath,
+    }) => {
       const instance = instances.get(pointer);
       if (instance === undefined) return [];
       const field = target === undefined ? undefined : targets.get(target);
@@ -32,6 +39,10 @@ export const collectEquationEvaluations = (
           instance,
           declaration,
           error,
+          ...(error && {
+            reportingDeclaration,
+            occurrence: targets.get(pointer)?.source.path,
+          }),
           ...(refusedValuePath !== undefined && { refusedValuePath }),
           ...(field && {
             target: {

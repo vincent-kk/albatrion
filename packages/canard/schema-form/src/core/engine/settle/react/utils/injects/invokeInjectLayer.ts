@@ -27,20 +27,19 @@ export function invokeInjectLayer(
 ): InjectReturns {
   const writes: InjectReturns['writes'][number][] = [];
   const evaluations: InjectReturns['evaluations'][number][] = [];
-  const refusedWrites: NonNullable<InjectReturns['refusedWrites']>[number][] =
-    [];
   const invoked = firing.map((attachment) => {
     const invoke = () =>
       invokeInject(attachment, fields.get(attachment.rule.instance)?.output);
     return {
       attachment,
-      ...(run ? run(invoke) : { result: invoke(), refusedPath: undefined }),
+      ...(run
+        ? run(invoke, attachment.rule)
+        : { result: invoke(), refusedPath: undefined }),
     };
   });
   for (const { attachment, result, refusedPath } of invoked) {
     const { rule, context } = attachment;
     if (refusedPath !== undefined) {
-      refusedWrites.push({ rule, path: refusedPath });
       evaluations.push(result.evaluation);
       continue;
     }
@@ -90,6 +89,5 @@ export function invokeInjectLayer(
   return {
     writes,
     evaluations,
-    ...(refusedWrites.length > 0 && { refusedWrites }),
   };
 }
