@@ -7,6 +7,8 @@ type TypeName = keyof typeof TYPE_MASK;
 
 /**
  * Union type restrictions in first-seen order, absorbing integer into number.
+ * Returns a fresh copy at final length so the retained array has no spare capacity;
+ * order and elements equal the computed list.
  * @param sets - Accepted sets in declaration order
  * @returns Ordered JSON type set preserving integer only without number
  */

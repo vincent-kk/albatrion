@@ -21,6 +21,8 @@ const kinds: readonly SchemaTypeName[] = [
 
 /**
  * Read the accepted types serialized by the engine's effective-schema intersection.
+ * Returns a fresh copy at final length so the retained array has no spare capacity;
+ * order and elements equal the computed list.
  * @param templates - Every layout at the address, including inactive routes
  * @param effective - Immutable selected schema and conflict result
  * @param rowTypes - First selected kinds on conflict, or static kinds when none supply a kind
