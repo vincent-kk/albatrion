@@ -36,7 +36,7 @@ export function readScene(
   const reports: string[] = [];
   const schemaForReference = withExplicitTypeRestatements(schema);
   const updaterInputs: unknown[] = [];
-  const warnings: NonNullable<Result['warnings']> = [];
+  const pendingReports: NonNullable<Result['reports']> = [];
   if (
     scene.steps.some((next) => 'validate' in next || 'close' in next) &&
     scene.steps.every(
@@ -54,7 +54,8 @@ export function readScene(
   );
   let lastError: Result['error'] = result.error;
   if (lastError) recordBudget('load', lastError);
-  collectReports('load');
+  collectThrownDeclarations('load');
+  deliverReports('load', result.reports);
   log.length = 0;
   const held = new Map(
     Object.entries(scene.hold ?? {}).map(([name, path]) => {
@@ -78,10 +79,10 @@ export function readScene(
     if (where === undefined) {
       batchFailures.push(...(result.failures ?? []));
       if (result.error) batchErrors.push(result.error);
-      warnings.push(...(result.warnings ?? []));
+      pendingReports.push(...(result.reports ?? []));
     } else {
-      collectReports(where);
-      deliverWarnings(result.warnings);
+      collectThrownDeclarations(where);
+      deliverReports(where, result.reports);
       if (result.error) {
         lastError = result.error;
         recordBudget(where, result.error);
@@ -93,8 +94,8 @@ export function readScene(
    * Report settlement errors when the scene closes its batch.
    */
   function closeBatch(): void {
-    collectReports('batch', batchFailures);
-    deliverWarnings(warnings);
+    collectThrownDeclarations('batch', batchFailures);
+    deliverReports('batch', pendingReports);
     for (const error of batchErrors) {
       lastError = error;
       recordBudget('batch', error);
@@ -102,13 +103,21 @@ export function readScene(
   }
 
   /**
-   * Record warning codes produced by calls in the current edge.
-   * @param delivered - Reference diagnostics with engine-equivalent warning names.
+   * Emit the member's diagnostics in the order provided by the interpreter.
+   * @param where - Fixture origin attached to this edge.
+   * @param delivered - Diagnostics for this member or concatenated batch.
    */
-  function deliverWarnings(delivered: Result['warnings']): void {
-    for (const warning of delivered ?? [])
-      if (warning === 'detached-write')
+  function deliverReports(where: string, delivered: Result['reports']): void {
+    for (const report of delivered ?? []) {
+      if (report.kind === 'warning')
         reports.push(`warning ${FormWarningCode.DetachedNodeWrite} write`);
+      else if (report.kind === 'settlement')
+        reports.push(`error ${FormErrorCode.BudgetExceeded} ${where}`);
+      else
+        reports.push(
+          `error ${'code' in report.failure ? report.failure.code : FormErrorCode.ExpressionThrew} ${where}`,
+        );
+    }
   }
 
   for (const [index, next] of scene.steps.entries()) {
@@ -144,7 +153,8 @@ export function readScene(
     reports.length = 0;
     lastError = result.error;
     if (result.error) recordBudget('fresh', result.error);
-    collectReports('fresh');
+    collectThrownDeclarations('fresh');
+    deliverReports('fresh', result.reports);
   }
   observeScene(
     scene.probes,
@@ -165,7 +175,7 @@ export function readScene(
   return { readings, unanswered };
 
   /**
-   * Record a budget failure on both the phase and public report channels.
+   * Record a budget failure on the fixture's throwable channel.
    * @param where - Fixture origin attached to this edge.
    * @param error - Reference budget diagnostic reported by this operation.
    */
@@ -174,14 +184,13 @@ export function readScene(
     error: NonNullable<Result['error']>,
   ): void {
     thrown.push(`${where} ${error.kind}`);
-    reports.push(`error ${FormErrorCode.BudgetExceeded} ${where}`);
   }
 
   /**
    * Observe declaration failures after the operation's state is readable.
    * @param where - Fixture origin attached to this edge.
    */
-  function collectReports(
+  function collectThrownDeclarations(
     where: string,
     failures = result.failures ?? [],
   ): void {
@@ -194,7 +203,6 @@ export function readScene(
         ' ' +
         (codes.length === 1 ? codes[0] : FormErrorCode.MultipleErrors),
     );
-    for (const code of codes) reports.push('error ' + code + ' ' + where);
   }
 }
 

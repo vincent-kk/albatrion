@@ -520,6 +520,27 @@ export type DeclarationFailure = Member & {
       }
   );
 
+/** One public diagnostic in its operation member's delivery order. */
+export type MemberReport =
+  | {
+      /** Operation warning. */
+      kind: 'warning';
+      /** Warning produced by a refused operation. */
+      warning: NonNullable<Result['warnings']>[number];
+    }
+  | {
+      /** Surviving authored declaration exception. */
+      kind: 'declaration';
+      /** Declaration and its original cause. */
+      failure: DeclarationFailure;
+    }
+  | {
+      /** Budget or recursive shape refusal. */
+      kind: 'settlement';
+      /** Error that ends this member's settlement. */
+      error: NonNullable<Result['error']>;
+    };
+
 /** The outcome of a complete operation. */
 export interface Result {
   /** State to pass into the next operation. */
@@ -528,7 +549,9 @@ export interface Result {
   readings: Map<string, Reading>;
   /** Handler invocations in step and merge order. */
   calls: Call[];
-  /** Edge reports for this operation, independent of its persistent state. */
+  /** Diagnostics in member call order, with each member's settlement error last. */
+  reports?: MemberReport[];
+  /** Surviving declaration failures for this operation. */
   failures?: DeclarationFailure[];
   /** Budget phase and canonical members, if settlement exhausted it. */
   error?: {

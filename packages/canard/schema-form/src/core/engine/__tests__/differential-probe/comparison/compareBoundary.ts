@@ -131,18 +131,24 @@ export function compareBoundary(
       }
     }
   }
-  const diagnostics = [
-    ...(result.errors ?? (result.error ? [result.error] : [])).map(
-      ({ members }) => ({
+  const diagnostics: {
+    kind: string;
+    members: ReturnType<typeof normalizeBudgetMembers>;
+  }[] = [];
+  for (const report of result.reports ?? []) {
+    if (report.kind === 'settlement')
+      diagnostics.push({
         kind: 'budget',
-        members: normalizeBudgetMembers(members),
-      }),
-    ),
-    ...(result.failures ?? []).map(({ path, schemaPath }) => ({
-      kind: 'declaration',
-      members: [{ path, schemaPath }],
-    })),
-  ];
+        members: normalizeBudgetMembers(report.error.members),
+      });
+    else if (report.kind === 'declaration') {
+      const { path, schemaPath } = report.failure;
+      diagnostics.push({
+        kind: 'declaration',
+        members: [{ path, schemaPath }],
+      });
+    }
+  }
   const previousReadings = compareIdentity
     ? (previous?.failedReadings ?? previous?.committed)
     : undefined;

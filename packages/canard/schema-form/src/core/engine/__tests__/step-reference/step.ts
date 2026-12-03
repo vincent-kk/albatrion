@@ -1,8 +1,17 @@
 import { OutsideReferenceError } from './OutsideReferenceError';
 import { copyState } from './copyState';
+import { memberReports } from './memberReports';
 import { settleInput } from './settleInput';
 import type { TraceListener } from './traceTypes';
-import type { Call, Operation, Result, Schema, State, Switches } from './types';
+import type {
+  Call,
+  MemberReport,
+  Operation,
+  Result,
+  Schema,
+  State,
+  Switches,
+} from './types';
 
 /**
  * Interpret one operation using only the authored schema and the explicit commit state.
@@ -22,9 +31,20 @@ export function step(
   seed = 0,
   trace?: TraceListener,
 ): Result {
-  if (!('kind' in operation) || operation.kind !== 'batch')
-    return settleInput(schema, previous, operation, switches, seed, trace);
+  if (!('kind' in operation) || operation.kind !== 'batch') {
+    const result = settleInput(
+      schema,
+      previous,
+      operation,
+      switches,
+      seed,
+      trace,
+    );
+    const reports = memberReports(result);
+    return reports.length ? { ...result, reports } : result;
+  }
   const calls: Call[] = [];
+  const reports: MemberReport[] = [];
   const errors: NonNullable<Result['error']>[] = [];
   const failures: NonNullable<Result['failures']> = [];
   const warnings: NonNullable<Result['warnings']> = [];
@@ -47,6 +67,7 @@ export function step(
     );
     result = next;
     calls.push(...next.calls);
+    reports.push(...memberReports(next));
     if (next.error) errors.push(next.error);
     if (next.failures) failures.push(...next.failures);
     if (next.warnings) warnings.push(...next.warnings);
@@ -57,6 +78,7 @@ export function step(
   return {
     ...result,
     calls,
+    ...(reports.length ? { reports } : {}),
     ...(errors.length ? { error: errors.at(-1), errors } : {}),
     ...(failures.length ? { failures } : {}),
     ...(warnings.length ? { warnings } : {}),
