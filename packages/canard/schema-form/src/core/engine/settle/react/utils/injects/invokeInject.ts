@@ -35,11 +35,7 @@ export function invokeInject(
 ): InjectEvaluation {
   const { context, handler, rule, inputTemplate, inputState } = attachment;
   const { instance, declaration, schemaPath } = rule;
-  const evaluation = {
-    instance,
-    declaration,
-    reportingDeclaration: { id: attachment.preorder, order: attachment.order },
-  };
+  const evaluation = { instance, declaration };
   try {
     const returned = handler(
       copyCallerInput(value),
@@ -65,6 +61,10 @@ export function invokeInject(
       writes: EMPTY_ARRAY,
       evaluation: {
         ...evaluation,
+        reportingDeclaration: {
+          id: attachment.preorder,
+          order: attachment.order,
+        },
         error: new SchemaFormError(
           FormErrorCode.ExpressionThrew,
           `Derive expression failed at ${schemaPath}`,

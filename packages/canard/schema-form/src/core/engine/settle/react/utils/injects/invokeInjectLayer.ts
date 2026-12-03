@@ -47,11 +47,13 @@ export function invokeInjectLayer(
       (result.writes.length > 0
         ? apply?.(result.writes, rule, result.refusal)
         : undefined) ?? result.refusal;
+    const { preorder: id, order } = attachment;
     if (missing instanceof SchemaFormError) {
       const { path, expected, received } = missing.details;
       writes.push(...result.writes);
       evaluations.push({
         ...result.evaluation,
+        reportingDeclaration: { id, order },
         error: new SchemaFormError(
           FormErrorCode.InvalidVirtualNodeValues,
           missing.message,
@@ -70,6 +72,7 @@ export function invokeInjectLayer(
     if (missing) {
       evaluations.push({
         ...result.evaluation,
+        reportingDeclaration: { id, order },
         error: new SchemaFormError(
           FormErrorCode.InjectTargetMissing,
           `Injection target missing at ${rule.schemaPath}`,
