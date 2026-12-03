@@ -37,13 +37,14 @@ it('retains an uncoded throw after a declaration report', () => {
 });
 
 it('retains the ordered codes transported from a batch', () => {
+  const exits = new Map<string, ReturnType<typeof observeBoundaryExit>>();
   const report = compareStrategyHistory({
     ...form,
     operations: [{ kind: 'batch', writes: [{ path: '/s', value: 1 }, { path: '/s', value: 2 }] }],
     boundaries: 4,
-  });
+  }, (label, exit) => exits.set(label, exit));
   expect(report.differences).toStrictEqual([]);
-  expect(report.exits.get('1 batch')).toStrictEqual({
+  expect(exits.get('1 batch')).toStrictEqual({
     threw: true,
     error: { code: FormErrorCode.MultipleErrors, errors: [
       { code: FormErrorCode.InjectTargetMissing },
