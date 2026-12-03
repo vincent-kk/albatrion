@@ -4,7 +4,11 @@ import type { InstanceId } from '../../../types/address';
 import type { LineageCounts } from '../../../types/budget';
 import type { DeclarationEvaluation } from '../../../types/settlementFailure';
 import type { SolveInput, SolveResult } from '../../../types/solve';
-import type { FieldReading, SolvedView } from '../../../types/solvedState';
+import type {
+  FieldReading,
+  InjectAttachment,
+  SolvedView,
+} from '../../../types/solvedState';
 import type {
   LoadProtection,
   StrategyOpening,
@@ -15,10 +19,11 @@ import type { EquationResult } from '../../types/equationResult';
 import type { ProjectedField } from '../../types/projectedField';
 import { inheritLineage } from '../source/inheritLineage';
 import { canAllocateChildren } from './canAllocateChildren';
+import { captureDefaultProjection } from './captureDefaultProjection';
 import { collectAttachments } from './collectAttachments';
-import { collectDefaultDependencies } from './collectDefaultDependencies';
 import { createDefaultPlacesReader } from './createDefaultPlacesReader';
 import { createFlagEvaluator } from './createFlagEvaluator';
+import { createSolvedView } from './createSolvedView';
 import { readActiveGatedBranches } from './readActiveGatedBranches';
 import { readDepartureSettings } from './readDepartureSettings';
 import { readFieldSettings } from './readFieldSettings';
@@ -39,6 +44,8 @@ type LineageAdvance = Extract<
 
 /**
  * Attach canonical identities and metadata to the projected tree.
+ * Captured facts reproduce the projection's ordered reads, with the same lazy
+ * default proposals and attachment identities throughout this solution.
  * @param input - Incoming instance supply and working form context
  * @param solution - Complete projection, graph and charged recursive requests
  * @returns Published solution, canonical allocation facts and the flag evaluations of the solution
@@ -55,7 +62,7 @@ export const collectSolvedView = (
   flagEvaluations: readonly DeclarationEvaluation[];
 } => {
   const { load } = input;
-  const { root, demands } = solution;
+  const { root, demands, equations, edges, trimmed } = solution;
   const fields = new Map<InstanceId, FieldReading>();
   let loadTypes = load && new Map<string, FieldReading['types']>();
   let loadStrategies: Map<string, FieldReading['strategy']> | undefined;
@@ -70,7 +77,8 @@ export const collectSolvedView = (
       expression,
     ]),
   );
-  const readAttachments: (() => ReturnType<typeof collectAttachments>)[] = [];
+  const injects: InjectAttachment[] = [];
+  const resets: SolvedView['resetInteraction'][number][] = [];
   const lineageAdvances: LineageAdvance[] = [];
   const instancesByPath = new Map<string, InstanceId>();
   const instancesBySlot = new Map<string, InstanceId>();
@@ -177,9 +185,6 @@ export const collectSolvedView = (
         source.nodeType !== selectedSource.nodeType)
     )
       lineageAdvances.push({ kind: 'selected', source: selectedSource });
-    let attachments: ReturnType<typeof collectAttachments> | undefined;
-    const getAttachments = () =>
-      (attachments ??= collectAttachments(field, reading, expressions));
     const activeGatedBranches = field.isLive
       ? readActiveGatedBranches(field.selected)
       : undefined;
@@ -193,6 +198,7 @@ export const collectSolvedView = (
             ({ id, controlHost }) =>
               id === conflictDeclaration && controlHost === undefined,
           )?.schemaPath;
+    let attachments: ReturnType<typeof collectAttachments>;
     const reading: Omit<FieldReading, 'strategy'> = {
       instance,
       slot: source.slot,
@@ -244,7 +250,7 @@ export const collectSolvedView = (
           : readOutput(root.output, field.pointer),
       departure: readDepartureSettings(field, expressions),
       get injectDeclarations() {
-        return getAttachments().injects.map(({ rule }) => rule.declaration);
+        return attachments?.injects?.map(({ rule }) => rule.declaration) ?? [];
       },
       context: {
         dataPath: field.pointer,
@@ -258,11 +264,15 @@ export const collectSolvedView = (
       },
     };
     if (field.isLive) {
+      attachments = collectAttachments(field, reading, expressions);
       fields.set(
         instance,
         Object.assign(reading, { strategy: field.strategy }),
       );
-      readAttachments.push(getAttachments);
+      if (attachments?.injects)
+        for (const attachment of attachments.injects) injects.push(attachment);
+      if (attachments?.resets)
+        for (const attachment of attachments.resets) resets.push(attachment);
     }
     const canAllocate =
       current.canAllocate &&
@@ -294,10 +304,10 @@ export const collectSolvedView = (
         ),
       }
     : undefined;
-  // Closures and getters created here must never reference input. The shared
-  // closure scope would let each field reading keep the previous solution alive.
+  const defaultLoad = loadProtection ?? load;
   const getDefaults = createDefaultPlacesReader(
-    root,
+    captureDefaultProjection(root, defaultLoad),
+    root.output,
     instancesBySlot,
     loadTypes,
     loadStrategies,
@@ -311,40 +321,26 @@ export const collectSolvedView = (
         instancesBySlot,
       },
     },
-    loadProtection ?? load,
+    defaultLoad,
   );
   return {
-    view: {
-      context: input.context,
-      output: root.output,
-      fields,
-      instancesBySlot,
-      ...(loadTypes && { loadTypes }),
-      ...(loadStrategies && { loadStrategies }),
-      ...(strategyOpenings && { strategyOpenings }),
-      ...(terminalSources && { terminalSources }),
-      ...(loadProtection && { loadProtection }),
-      get defaultPlaces() {
-        return getDefaults().selected;
+    view: createSolvedView(
+      {
+        context: input.context,
+        output: root.output,
+        fields,
+        instancesBySlot,
+        ...(loadTypes && { loadTypes }),
+        ...(loadStrategies && { loadStrategies }),
+        ...(strategyOpenings && { strategyOpenings }),
+        ...(terminalSources && { terminalSources }),
+        ...(loadProtection && { loadProtection }),
       },
-      get latentDefaultPlaces() {
-        return getDefaults().latent;
-      },
-      get defaultDependencies() {
-        const { latent, heldLoadFormulaSlots } = getDefaults();
-        return collectDefaultDependencies(
-          solution,
-          latent,
-          heldLoadFormulaSlots,
-        );
-      },
-      get injects() {
-        return readAttachments.flatMap((read) => read().injects);
-      },
-      get resetInteraction() {
-        return readAttachments.flatMap((read) => read().resets);
-      },
-    },
+      getDefaults,
+      { equations, edges, trimmed },
+      injects,
+      resets,
+    ),
     lineageAdvances,
     nextInstance,
     instancesByPath,

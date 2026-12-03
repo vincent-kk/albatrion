@@ -1,20 +1,17 @@
 import type { ModelValue } from '../../../types/modelData';
 import { isPlainValueObject } from '../../../utils/readings/isPlainValueObject';
-import type { ProjectedField } from '../../types/projectedField';
+import type { DefaultRawSource } from '../../types/defaultProjection';
 
 /**
  * Collect the raw stored children attached to an installed object envelope.
- * @param field - Current projection of the default's recipient
+ * @param field - Stored raw facts of the default's recipient
  * @returns Source with its stored children, before value interpretation
  */
-export const readProjectedRawSource = (field: ProjectedField): ModelValue => {
+export const readProjectedRawSource = (field: DefaultRawSource): ModelValue => {
   if (!isPlainValueObject(field.held)) return field.held;
-  if (!field.hasChildLayout) return field.held;
+  if (!field.children) return field.held;
   const entries = Object.entries(field.held);
-  for (const child of field.children) {
-    const token = child.source.path.at(-1);
-    if (typeof token !== 'string' || child.template.kind === 'virtual')
-      continue;
+  for (const [token, child] of field.children) {
     const value = readProjectedRawSource(child);
     if (value !== undefined) entries.push([token, value]);
   }

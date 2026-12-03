@@ -4,7 +4,7 @@ import { readAcceptedValue } from '../../../../behaviors';
 import type { LoadProtection } from '../../../types/sourceState';
 import { isLoadScope } from '../../../utils/loadProtection/isLoadScope';
 import { isPlainValueObject } from '../../../utils/readings/isPlainValueObject';
-import type { ProjectedField } from '../../types/projectedField';
+import type { DefaultProjection } from '../../types/defaultProjection';
 
 /**
  * Inspect the unprotected source place before considering a default fill.
@@ -13,7 +13,7 @@ import type { ProjectedField } from '../../types/projectedField';
  * @returns Whether its raw source is unaccepted or a compound may admit a scoped fill
  */
 export const isEmptyDefaultPlace = (
-  field: ProjectedField,
+  field: DefaultProjection,
   load?: LoadProtection,
 ): boolean => {
   if (field.template.kind === 'virtual') return false;

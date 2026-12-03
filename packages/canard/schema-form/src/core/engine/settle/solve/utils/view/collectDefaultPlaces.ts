@@ -1,6 +1,7 @@
 import type { BlueprintNode } from '../../../../blueprint';
 import type { InstanceId } from '../../../types/address';
 import type { InputCopyState } from '../../../types/inputCopyState';
+import type { ModelValue } from '../../../types/modelData';
 import type {
   DefaultPlace,
   LatentDefaultPlace,
@@ -23,14 +24,14 @@ import {
   copyCallerInput,
 } from '../../../utils/writes/copyCallerInput';
 import { isEqualWrite } from '../../../utils/writes/isEqualWrite';
-import type { ProjectedField } from '../../types/projectedField';
-import { readSelectedDefault } from '../selection/readSelectedDefault';
+import type { DefaultProjection } from '../../types/defaultProjection';
 import { isEmptyDefaultPlace } from './isEmptyDefaultPlace';
 import { readProjectedRawSource } from './readProjectedRawSource';
 
 /**
  * Identify selected and potential default-capable slots for the reaction chooser.
- * @param root - Complete field layout, including latent alternatives
+ * @param root - Pruned default layout with ancestors needed for protected load reads
+ * @param output - Root output of the same solution
  * @param instances - Canonical lifetime bindings by stable slot
  * @param readTypes - Selected kinds at concrete field addresses
  * @param inputTemplate - Authored root used to copy recognized default edges
@@ -39,7 +40,8 @@ import { readProjectedRawSource } from './readProjectedRawSource';
  * @returns Selected and latent places, and formulas held by load defaults or protection
  */
 export const collectDefaultPlaces = (
-  root: ProjectedField,
+  root: DefaultProjection | undefined,
+  output: ModelValue,
   instances: ReadonlyMap<string, InstanceId>,
   readTypes: ReadProtectionTypes,
   inputTemplate: BlueprintNode,
@@ -54,9 +56,9 @@ export const collectDefaultPlaces = (
   const potential = new Map<string, LatentDefaultPlace>();
   const heldLoadFormulaSlots = new Set<string>();
   const seen = new Set<string>();
-  const pending: { field: ProjectedField; carried?: InitialPortions }[] = [
-    { field: root },
-  ];
+  const pending: { field: DefaultProjection; carried?: InitialPortions }[] = root
+    ? [{ field: root }]
+    : [];
   for (const { field, carried } of pending) {
     const { slot, path } = field.source;
     const isVirtual = field.template.kind === 'virtual';
@@ -71,17 +73,14 @@ export const collectDefaultPlaces = (
     if (
       isLoading &&
       (field.defaultChoice?.rule.value !== undefined ||
-        (field.derivedChoice?.value !== undefined &&
+        (field.hasSelectedFormula &&
           readProtectedValue(load, path, readTypes) !== undefined))
     )
       heldLoadFormulaSlots.add(slot);
     const instance = instances.get(slot);
     const isEmpty = isEmptyDefaultPlace(field, load);
     if (
-      field.declarations.some(
-        (declaration) =>
-          readSelectedDefault([declaration])?.value !== undefined,
-      ) &&
+      field.hasPotentialDefault &&
       (field.isLive || !potential.has(slot))
     )
       potential.set(slot, { path, slot, instance, isEmpty });
@@ -128,11 +127,14 @@ export const collectDefaultPlaces = (
             value,
             field.template,
             readTypes,
-            { readCurrent: () => readProjectedRawSource(field) },
+            {
+              readCurrent: () =>
+                field.rawSource && readProjectedRawSource(field.rawSource),
+            },
             initial,
           )
         : { value };
-      const published = readOutput(root.output, field.pointer);
+      const published = readOutput(output, field.pointer);
       return (prepared = {
         value: fill.value === undefined ? value : fill.value,
         initial: fill.supplied,

@@ -20,7 +20,7 @@ import { isAtOrBelow } from '../selection/isAtOrBelow';
  * @returns Direct slot prerequisites; the reaction chooser follows pending-place closure
  */
 export const collectDefaultDependencies = (
-  solved: EquationResult,
+  solved: Pick<EquationResult, 'equations' | 'edges' | 'trimmed'>,
   latent: readonly LatentDefaultPlace[],
   heldLoadFormulaSlots: ReadonlySet<string>,
 ): DefaultDependency[] => {
