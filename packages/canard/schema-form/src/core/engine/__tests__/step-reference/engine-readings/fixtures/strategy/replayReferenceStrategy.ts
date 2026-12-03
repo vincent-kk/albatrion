@@ -6,6 +6,7 @@ import { ajvConditionProvider } from '../../../ajvConditionProvider';
 import { compileSchema } from '../../../compileSchema';
 import { step } from '../../../step';
 import type { Result, State, TerminalVerdict } from '../../../types';
+import { alignReferenceLoadIdentities } from './alignReferenceLoadIdentities';
 import { isStrategyBatch } from './isStrategyBatch';
 import { readReferenceStrategy } from './readReferenceStrategy';
 import { readReferenceWarnings } from './readReferenceWarnings';
@@ -44,18 +45,24 @@ export function replayReferenceStrategy(form: StrategyHistory) {
   ];
   return operations.map((operation) => {
     const entry = state;
-    const entryIdentities = identities;
+    let entryIdentities = identities;
     const isBatch = isStrategyBatch(operation);
     const members = isBatch ? operation.writes : [operation];
     const steps = members.map((member) => {
       const previous = state;
+      const action = referenceAction(member);
+      const isLoad = 'kind' in action && action.kind === 'load';
       const result: Result = step(
         form.schema,
         previous,
-        referenceAction(member),
+        action,
         fixtures,
       );
       state = result.state;
+      if (isLoad) {
+        identities = alignReferenceLoadIdentities(previous, result, identities);
+        entryIdentities = alignReferenceLoadIdentities(previous, result, entryIdentities);
+      }
       const reading = readReferenceStrategy(
         result,
         identities,
@@ -68,10 +75,7 @@ export function replayReferenceStrategy(form: StrategyHistory) {
       return {
         ...reading,
         result,
-        previous:
-          'kind' in member && (member.kind === 'load' || member.kind === 'form-reset')
-            ? undefined
-            : previous,
+        previous: isLoad ? undefined : previous,
         callArguments: form.takeCalls?.() ?? [],
         warnings: readReferenceWarnings(previous, result, member),
       };
