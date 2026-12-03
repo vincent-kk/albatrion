@@ -8,6 +8,12 @@ export const workNotes = {
     'Counts compiled evaluator execution and admitted non-expression tests. Memo hits and internal predicate work are excluded.',
   sourceLookups:
     'Counts logical source gets in Solve. Overlay delegation and source access outside Solve are excluded.',
+  wholeRootReprojections:
+    'Counts full root projections inside an equation component. Initial layout and diagnostic projections are excluded.',
+  projectionRepairs:
+    'Counts local projection repairs attempted after a changed register.',
+  projectionKeysCopied:
+    'Counts own keys and positions written by branch assembly, including initial layouts. Split raw reconstruction is separate.',
   dependencyPairTests:
     'Counts visits to the general dependency predicate for one reader and one writer.',
   dependencyRegistrations:

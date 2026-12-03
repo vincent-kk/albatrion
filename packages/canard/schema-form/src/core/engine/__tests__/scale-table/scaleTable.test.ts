@@ -5,6 +5,7 @@ import { buildGrowth } from './fixtures/buildGrowth';
 import './fixtures/counts/countCommitWork';
 import './fixtures/counts/countDeliveryWork';
 import './fixtures/counts/countGraphWork';
+import './fixtures/counts/countProjectionWork';
 import './fixtures/counts/countPublicationWork';
 import './fixtures/counts/countSolverWork';
 import type { WorkCounts } from './fixtures/counts/counts';
@@ -102,6 +103,9 @@ it('counts the work of one changed record and one subscriber by hand', () => {
     solves: 1,
     equationEvaluations: evaluations,
     sourceLookups: 1,
+    wholeRootReprojections: 0,
+    projectionRepairs: 0,
+    projectionKeysCopied: 0,
     dependencyPairTests: 0,
     dependencyRegistrations: 0,
     dependencyWriterLookups: 0,

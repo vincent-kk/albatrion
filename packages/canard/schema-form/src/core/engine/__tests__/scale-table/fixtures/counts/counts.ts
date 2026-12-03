@@ -6,6 +6,12 @@ export interface WorkCounts {
   equationEvaluations: number;
   /** Logical field-source reads in Solve, including caller and candidate views. */
   sourceLookups: number;
+  /** Complete root projections triggered from an equation component. */
+  wholeRootReprojections: number;
+  /** Local projection repair calls triggered from an equation component. */
+  projectionRepairs: number;
+  /** Own keys and positions written to assembled branch values. */
+  projectionKeysCopied: number;
   /** Reader and writer pairs tested by the dependency construction. */
   dependencyPairTests: number;
   /** Bound occurrences registered in the dependency index. */
@@ -34,5 +40,6 @@ export interface WorkCounts {
 export const measurement: {
   current?: WorkCounts;
   isSolving?: boolean;
+  isSettlingComponent?: boolean;
   isReadingSource?: boolean;
 } = {};

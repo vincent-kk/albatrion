@@ -17,6 +17,9 @@ export function measureScenario(
     solves: 0,
     equationEvaluations: 0,
     sourceLookups: 0,
+    wholeRootReprojections: 0,
+    projectionRepairs: 0,
+    projectionKeysCopied: 0,
     dependencyPairTests: 0,
     dependencyRegistrations: 0,
     dependencyWriterLookups: 0,
@@ -53,6 +56,7 @@ export function measureScenario(
   } finally {
     measurement.current = undefined;
     measurement.isSolving = false;
+    measurement.isSettlingComponent = false;
     measurement.isReadingSource = false;
   }
 }
