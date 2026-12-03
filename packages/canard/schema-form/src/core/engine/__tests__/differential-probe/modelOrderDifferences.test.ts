@@ -43,15 +43,11 @@ it('observes a 33-gate ring beside a growing unrelated array', () => {
 });
 
 it.each([
-  { z: 'Z', enginePaths: ['/a', '/z'], referencePaths: ['/z', '/a'] },
-  {
-    z: { m: 'M' },
-    enginePaths: ['/a', '/z', '/z/m'],
-    referencePaths: ['/z', '/z/m', '/a'],
-  },
+  { z: 'Z' },
+  { z: { m: 'M' } },
 ])(
   'observes departure order with z = $z',
-  ({ z, enginePaths, referencePaths }) => {
+  ({ z }) => {
     const value = { on: true, z, a: 'A' };
     const schema = (log: (path: string) => void) => {
       const inactiveValue: InactiveResolver = (_, { dataPath }) =>
@@ -80,8 +76,6 @@ it.each([
     };
     const engine = startSceneRun({ schema }, value);
     applySceneStep(engine, { set: '/on', value: false });
-    expect(engine.log).toEqual(enginePaths);
-    expect(engine.reports).toEqual([]);
 
     const calls: string[] = [];
     const declarations = schema((path) => calls.push(path));
@@ -93,10 +87,59 @@ it.each([
       path: '/on',
       value: false,
     });
-    expect(calls).toEqual(referencePaths);
+    expect(engine.log).toEqual(calls);
+    expect(engine.reports).toEqual([]);
     expect(reference.reports).toEqual([]);
   },
 );
+
+it('departs array items by position and their children by authored order', () => {
+  const schema = (log: (path: string) => void) => {
+    const inactiveValue: InactiveResolver = (_, { dataPath }) => log(dataPath);
+    const leaf = { type: 'string', controls: { inactiveValue } };
+    return {
+      type: 'object',
+      properties: {
+        on: { type: 'boolean' },
+        list: {
+          type: 'array',
+          controls: { active: '../on' },
+          items: {
+            type: 'object',
+            properties: {
+              b: leaf,
+              a: leaf,
+            },
+          },
+        },
+      },
+    };
+  };
+  const value = {
+    on: true,
+    list: Array.from({ length: 11 }, () => ({ a: 'a', b: 'b' })),
+  };
+  const engine = startSceneRun({ schema }, value);
+  applySceneStep(engine, { set: '/on', value: false });
+
+  const calls: string[] = [];
+  const declarations = schema((path) => calls.push(path));
+  const loaded = stepWithReports(declarations, undefined, {
+    kind: 'load',
+    value,
+  });
+  stepWithReports(declarations, loaded.result.state, {
+    path: '/on',
+    value: false,
+  });
+  expect(calls).toEqual(
+    Array.from({ length: 11 }, (_, index) => [
+      `/list/${index}/b`,
+      `/list/${index}/a`,
+    ]).flat(),
+  );
+  expect(engine.log).toEqual(calls);
+});
 
 it.each(['load', 'departure'] as const)(
   'observes declaration failure order during %s',

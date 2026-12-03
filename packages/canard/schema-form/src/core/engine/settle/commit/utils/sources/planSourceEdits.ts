@@ -3,7 +3,7 @@ import type { CommitInput, CommitSourceEdit } from '../../../types/commit';
 import type { ModelValue } from '../../../types/modelData';
 import type { DeclarationEvaluation } from '../../../types/settlementFailure';
 import type { FieldSource } from '../../../types/sourceState';
-import { compareFieldPaths } from '../../../utils/order/compareFieldPaths';
+import { comparePosition } from '../../../utils/order/comparePosition';
 import { readPathValue } from '../../../utils/readings/readPathValue';
 import { StoreOverlay } from '../../../utils/sources/StoreOverlay';
 import { installRawSource } from '../../../utils/sources/installRawSource';
@@ -71,12 +71,7 @@ export function planSourceEdits(
     return [...edits.values()];
   const departing = [...input.baseline.fields.values()]
     .filter(({ instance }) => !input.solved.fields.has(instance))
-    .sort(
-      (left, right) =>
-        compareFieldPaths(left.path, right.path) ||
-        (sources.get(left.instance)?.template ?? 0) -
-          (sources.get(right.instance)?.template ?? 0),
-    );
+    .sort((left, right) => comparePosition(left.rank, right.rank));
   const restored = new StoreOverlay(input.sources);
   for (const [slot, { source, reason }] of edits)
     if (reason === 'restoreCallerSource') restored.set(slot, source);
