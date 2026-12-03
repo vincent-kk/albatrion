@@ -53,10 +53,13 @@ vi.mock('../../../../../settle/publish', async (importOriginal) => {
 /**
  * Compare production with the complete reference history and collect exact differences.
  * @param form - Shared authored input, with the expected boundary count pinned.
+ * @param onExit - Optional engine-only observation of synchronous binding transport.
  * @returns Differences and the number of reference and engine boundaries actually observed.
  */
-export function compareStrategyHistory(form: StrategyHistory) {
-  const exits = new Map<string, ReturnType<typeof observeBoundaryExit>>();
+export function compareStrategyHistory(
+  form: StrategyHistory,
+  onExit?: (label: string, exit: ReturnType<typeof observeBoundaryExit>) => void,
+) {
   const reference = replayReferenceStrategy(form);
   const referenceCount = reference.reduce(
     (count, { steps, operation }) =>
@@ -71,7 +74,6 @@ export function compareStrategyHistory(form: StrategyHistory) {
     return {
       referenceCount,
       comparedCount: 1,
-      exits,
       differences: compareStrategyObservations(
         form.name,
         'construction',
@@ -199,16 +201,17 @@ export function compareStrategyHistory(form: StrategyHistory) {
             comparedCount++;
           }
         }));
-        exits.set(label, exit);
+        onExit?.(label, exit);
       } else {
         spies.begin();
-        exits.set(label, observeBoundaryExit(() => {
+        const exit = observeBoundaryExit(() => {
           if (index === 0)
             mountFieldNode(engine.root, undefined, undefined, {
               deferValidation: true,
             });
           else applyAction(engine.root, operation);
-        }));
+        });
+        onExit?.(label, exit);
         differences.push(
           ...compareHandlerCounts(
             form.name,
@@ -276,5 +279,5 @@ export function compareStrategyHistory(form: StrategyHistory) {
     capture.outcomes = undefined;
     for (const unwatch of engine.listeners.values()) unwatch();
   }
-  return { referenceCount, comparedCount, differences, exits };
+  return { referenceCount, comparedCount, differences };
 }
