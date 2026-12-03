@@ -12,7 +12,14 @@ export function readMemberReportOrder(
   reports: readonly PendingFormErrorRecord[],
 ) {
   return reports.flatMap((report) => {
-    const { code, level, path, schemaPath } = report;
+    const { code, level } = report;
+    // Public write and input boundary diagnostics are outside the calculation model.
+    if (
+      code === FormErrorCode.WriteInObserver ||
+      code === FormWarningCode.WriteInInactiveResolver ||
+      code === FormWarningCode.NonJsonWholeValue
+    )
+      return [];
     if (level === 'error') {
       // Shared-node conflicts are compared separately against the selected readings.
       if (code === FormErrorCode.SharedNodeConflict) return [];
@@ -20,12 +27,6 @@ export function readMemberReportOrder(
     }
     if (code === FormWarningCode.DetachedNodeWrite)
       return [{ kind: 'detached-write', members: [] }];
-    if (
-      code === FormErrorCode.WriteInObserver ||
-      code === FormWarningCode.WriteInInactiveResolver ||
-      code === FormWarningCode.NonJsonWholeValue
-    )
-      return [{ kind: code, members: [{ path, schemaPath }] }];
     return [];
   });
 }
