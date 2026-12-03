@@ -20,11 +20,15 @@ import {
   CYCLIC_WRITE_INPUT,
   copyWriteInput,
 } from './settleInput/copyWriteInput';
+import type { CompletedLoop } from './solve/CompletedLoop';
+import { consumedFacts } from './solve/consumedFacts';
 import {
   type TupleEvaluations,
   evaluateTupleElement,
 } from './solve/evaluateTupleElement';
 import { isConstantAdmission } from './solve/isConstantAdmission';
+import { occurrenceIdentity } from './solve/occurrenceIdentity';
+import { sameConsumedFact } from './solve/sameConsumedFact';
 import { solveFacts } from './solveFacts';
 import type { TraceListener } from './traceTypes';
 import type {
@@ -90,7 +94,7 @@ export interface SolveContext {
 }
 
 /** Last distinct input tuple and spent evaluations of a loop member in this Solve. */
-type LoopBudget = Map<string, { inputs: Value[]; count: number }>;
+type LoopBudget = Map<string, { inputs?: Value[]; count: number }>;
 
 /** Working registers retained only while one Solve discovers its final layout. */
 export interface SolveRegisters {
@@ -98,6 +102,8 @@ export interface SolveRegisters {
   loopBudget: LoopBudget;
   /** Virtual tuple evaluations across visited layouts. */
   tupleEvaluations: TupleEvaluations;
+  /** Completed sweeps in the preceding layout of this Solve. */
+  completedLoops?: CompletedLoop[];
 }
 
 /** Provisional results and the final fixed-point observation. */
@@ -126,8 +132,11 @@ export interface Solved {
 export function solve(
   fields: Field[],
   context: SolveContext,
-  { loopBudget: budget, tupleEvaluations }: SolveRegisters,
+  registers: SolveRegisters,
 ): Solved {
+  const { loopBudget: budget, tupleEvaluations, completedLoops } = registers;
+  const completed: CompletedLoop[] = [];
+  registers.completedLoops = completed;
   const rules = declarations(fields);
   const effects: Effects = {
     gates: new Map(),
@@ -168,6 +177,16 @@ export function solve(
     context.automatic === 'off' ? undefined : context.loadInitial?.hasValue,
   );
   const remaining = new Set(graph.keys());
+  const identities = rules.map(occurrenceIdentity);
+  const topologies = graph.map(({ members }) =>
+    members.map((index) => [
+      identities[index],
+      edges[index].map((predecessor) => identities[predecessor]),
+    ]),
+  );
+  for (const loop of completedLoops ?? [])
+    if (topologies.some((topology) => sameConsumedFact(loop.topology, topology)))
+      completed.push(loop);
   const blocked = new Set<number>();
   const failed: number[] = [];
   const swept: number[] = [];
@@ -200,10 +219,41 @@ export function solve(
       )
     )
       return { effects, projection, rules, edges, needsLayout: true };
+    const topology = topologies[next];
+    const inputs = component.members.map((index) =>
+      consumedFacts(rules[index], fields, projection, context, read),
+    );
+    const preceding = completed.findIndex((loop) =>
+      sameConsumedFact(loop.topology, topology),
+    );
+    const previous = completed[preceding];
+    if (previous && sameConsumedFact(previous.inputs, inputs)) {
+      for (const [position, ordinal] of component.members.entries()) {
+        const { gates, computed } = previous.registers[position];
+        if (gates) effects.gates.set(ordinal, gates);
+        if (computed) effects.computed.set(ordinal, computed);
+      }
+      projection = project(fields, effects, context.closing);
+      continue;
+    }
+    if (preceding >= 0) completed.splice(preceding, 1);
+    for (const index of component.members) {
+      const spent = budget.get(loopChargeKey(index));
+      if (spent) delete spent.inputs;
+    }
     if (context.trace) swept.push(...component.members);
     if (!sweep(component.members)) {
       blocked.add(next);
       failed.push(...component.members);
+    } else {
+      completed.push({
+        topology,
+        inputs,
+        registers: component.members.map((index) => ({
+          gates: effects.gates.get(index),
+          computed: effects.computed.get(index),
+        })),
+      });
     }
   }
   if (failed.length > 0) {
@@ -504,16 +554,25 @@ export function solve(
    * @returns Whether this is its 65th charged evaluation.
    */
   function exceeded(index: number, inputs: Value[]): boolean {
+    const key = loopChargeKey(index);
+    const previous = budget.get(key);
+    if (previous?.inputs && same(previous.inputs, inputs)) return false;
+    const count = (previous?.count ?? 0) + 1;
+    budget.set(key, { inputs, count });
+    return count > CHARGE_BUDGET;
+  }
+
+  /**
+   * Identify the charge coordinate of a bound declaration.
+   * @param index - Ordinal of the current declaration occurrence.
+   * @returns Slot and authored declaration for this Solve.
+   */
+  function loopChargeKey(index: number): string {
     const rule = rules[index];
     const target =
       rule.kind === 'gate'
         ? (rule.branches[0][0]?.field ?? rule.field)
         : rule.field;
-    const key = target.slot.id + ':' + rule.order;
-    const previous = budget.get(key);
-    if (previous && same(previous.inputs, inputs)) return false;
-    const count = (previous?.count ?? 0) + 1;
-    budget.set(key, { inputs, count });
-    return count > CHARGE_BUDGET;
+    return target.slot.id + ':' + rule.order;
   }
 }
