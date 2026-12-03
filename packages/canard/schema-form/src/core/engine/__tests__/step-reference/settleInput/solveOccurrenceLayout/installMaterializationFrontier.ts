@@ -51,6 +51,7 @@ export function installMaterializationFrontier(
       );
     }
   }
+  return undefined;
 }
 
 /**
