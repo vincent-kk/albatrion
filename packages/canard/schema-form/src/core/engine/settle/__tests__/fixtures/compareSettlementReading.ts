@@ -12,7 +12,8 @@ import { compareEffectiveSchema } from './compareEffectiveSchema';
 import { compareOperationReports } from './compareOperationReports';
 import { compareOwnedSources } from './compareOwnedSources';
 import { compareSelectedSettings } from './compareSelectedSettings';
-import { indexReferenceDeclarations } from './indexReferenceDeclarations';
+import { compareSettlementMemory } from './compareSettlementMemory';
+import { readCommittedReferenceBindings } from './readCommittedReferenceBindings';
 import { readComparedSource } from './readComparedSource';
 import { indexInactiveStorage } from './indexInactiveStorage';
 import { readEngineInactiveStorage } from './readEngineInactiveStorage';
@@ -31,9 +32,16 @@ export function compareSettlementReading(
   reference: Result,
 ): void {
   if (actual.kind !== 'settled') throw Error('Expected a completed operation');
+  const schema = state.blueprint.schema;
+  if (!isPlainObject<Schema>(schema))
+    throw Error('Reference comparison requires an authored record');
+  const template = compileSchema(schema);
+  const referenceFields = listFields(template, reference.state.sources);
+  const bindings = readCommittedReferenceBindings(reference.state, referenceFields);
   expect(actual.published.output).toStrictEqual(
     reference.readings.get('')?.output,
   );
+  compareOperationReports(actual, reference, template);
   const isDiagnostic = state.diagnostic !== undefined;
   expect(isDiagnostic, 'diagnostic endpoint').toBe(
     reference.state.failedReadings !== undefined,
@@ -55,16 +63,6 @@ export function compareSettlementReading(
   expect([...fields.keys()].sort()).toStrictEqual(
     live.map(([path]) => path).sort(),
   );
-  const schema = state.blueprint.schema;
-  if (!isPlainObject<Schema>(schema))
-    throw Error('Reference comparison requires an authored record');
-  const template = compileSchema(schema);
-  compareOperationReports(actual, reference, template);
-  const referenceFields = listFields(template, reference.state.sources);
-  const referenceSlots = new Map(
-    referenceFields.map(({ slot }) => [slot.instance, slot.id]),
-  );
-  const declarations = indexReferenceDeclarations(referenceFields);
   compareOwnedSources(state);
   for (const [path, reading] of live) {
     const field = fields.get(path);
@@ -129,31 +127,7 @@ export function compareSettlementReading(
     }
     const callback = reference.state.committedCallbacks?.schemas.get(path);
     if (callback) compareEffectiveSchema(field, callback.jsonSchema, reading);
-    const memory = state.memory.get(field.instance);
-    const slot = referenceSlots.get(reading.instance);
-    const formula =
-      slot === undefined
-        ? undefined
-        : reference.state.memory.keys.get(slot)?.declaration;
-    expect(field.settings?.derived, path + ' published derived settings').toBe(
-      formula === undefined ? undefined : declarations.get(formula),
-    );
-    if (slot === undefined) continue;
-    expect(memory?.hasTakenDefault === true, path).toBe(
-      reference.state.memory.marks.has(slot),
-    );
-    const key = reference.state.memory.keys.get(slot);
-    expect(memory?.derivedKey, path).toStrictEqual(
-      key && {
-        declaration: declarations.get(key.declaration),
-        inputs: key.inputs,
-      },
-    );
-    const selectedFormula = key && declarations.get(key.declaration);
-    if (selectedFormula !== undefined)
-      expect(field.settings?.derived, path + ' selected formula').toBe(
-        selectedFormula,
-      );
+    compareSettlementMemory(state, field, reference.state.memory, reading, bindings);
   }
   expect(
     indexInactiveStorage(readEngineInactiveStorage(state, actual.published)),
