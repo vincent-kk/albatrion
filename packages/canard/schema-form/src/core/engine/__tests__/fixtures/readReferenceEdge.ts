@@ -10,7 +10,8 @@ import type { Result, State } from '../step-reference/types';
 export function readReferenceEdge(previous: State | undefined, result: Result) {
   const edge = observeEdge(previous, result);
   const prior = previous?.failedReadings ?? previous?.committed;
-  const subscribed = (path: string) => prior ? prior.get(path)?.isLive === true : path === '';
+  const subscribed = (path: string) =>
+    prior ? prior.get(path)?.isLive === true : path === '';
   return {
     ...edge,
     values: edge.values.filter(subscribed),

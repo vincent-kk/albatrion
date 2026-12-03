@@ -7,13 +7,22 @@ it('compares both member calls and the empty closing interval', () => {
   const log = createStrategyCallLog();
   const observed = compareStrategyHistory({
     name: 'two reversible handler calls',
-    schema: { type: 'object', properties: {
-      s: { type: 'string', controls: { injectTo: log.capture(() => ({})) } },
-    } },
+    schema: {
+      type: 'object',
+      properties: {
+        s: { type: 'string', controls: { injectTo: log.capture(() => ({})) } },
+      },
+    },
     data: { s: 'A' },
-    operations: [{ kind: 'batch', writes: [
-      { path: '/s', value: 'B' }, { path: '/s', value: 'A' },
-    ] }],
+    operations: [
+      {
+        kind: 'batch',
+        writes: [
+          { path: '/s', value: 'B' },
+          { path: '/s', value: 'A' },
+        ],
+      },
+    ],
     boundaries: 4,
     takeCalls: log.take,
   });

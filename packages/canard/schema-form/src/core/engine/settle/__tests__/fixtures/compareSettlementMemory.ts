@@ -31,9 +31,13 @@ export function compareSettlementMemory(
   const declaration = key && bindings.declarations.get(key.declaration);
   if (key && declaration === undefined)
     throw new Error('Missing authored formula declaration at ' + path);
-  expect(actual.mark, path + ' default mark').toBe(slot !== undefined && reference.marks.has(slot));
+  expect(actual.mark, path + ' default mark').toBe(
+    slot !== undefined && reference.marks.has(slot),
+  );
   expect(actual.key, path + ' derived key').toStrictEqual(
     key && { declaration, inputs: key.inputs },
   );
-  expect(field.settings?.derived, path + ' published derived settings').toBe(declaration);
+  expect(field.settings?.derived, path + ' published derived settings').toBe(
+    declaration,
+  );
 }

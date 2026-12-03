@@ -14,12 +14,18 @@ const form: StrategyHistory = {
     properties: {
       force: { type: 'boolean' },
       loop: { type: 'boolean' },
-      p: { type: 'object', title: 'Branch', properties: { x: { type: 'number' } } },
+      p: {
+        type: 'object',
+        title: 'Branch',
+        properties: { x: { type: 'number' } },
+      },
     },
-    allOf: [{
-      controls: { active: './force || (./loop && ./p/x === 2)' },
-      properties: { p: { title: 'Opaque', options: { terminal: true } } },
-    }],
+    allOf: [
+      {
+        controls: { active: './force || (./loop && ./p/x === 2)' },
+        properties: { p: { title: 'Opaque', options: { terminal: true } } },
+      },
+    ],
   },
   data: { force: true, loop: true, p: { x: '2' } },
   operations: [{ path: '/force', value: false }],
@@ -29,11 +35,17 @@ const form: StrategyHistory = {
 it.each(['/p', { terminalOptionAt: '/p' }])(
   'compares the successful callback metadata of %j after a failed solve',
   (address) => {
-    const observed = compareStrategyHistory({ ...form, metadataPaths: [address] });
+    const observed = compareStrategyHistory({
+      ...form,
+      metadataPaths: [address],
+    });
     expect(observed.comparedCount).toBe(2);
-    expect(observed.differences.filter(({ channel }) =>
-      channel === 'callbackSchema' || channel === 'terminalOption',
-    )).toStrictEqual([]);
+    expect(
+      observed.differences.filter(
+        ({ channel }) =>
+          channel === 'callbackSchema' || channel === 'terminalOption',
+      ),
+    ).toStrictEqual([]);
   },
 );
 
@@ -43,7 +55,12 @@ it('publishes the diagnostic field schema after a failed solve', () => {
   const node = engine.root.find('/p');
   if (!node) throw Error('Expected /p to mount');
   expect(readPublicStrategySchema(node)).toMatchObject({ title: 'Opaque' });
-  const failed = runBoundary(engine, { path: '/force', value: false }, false, undefined);
+  const failed = runBoundary(
+    engine,
+    { path: '/force', value: false },
+    false,
+    undefined,
+  );
   expect(failed.exit.threw).toBe(true);
   expect(readPublicStrategySchema(node)).toMatchObject({ title: 'Branch' });
 });

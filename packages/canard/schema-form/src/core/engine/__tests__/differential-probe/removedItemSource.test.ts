@@ -113,7 +113,9 @@ it.each([
     expect(referenceValue).toStrictEqual(expected);
 
     const engine = createEngine(form);
-    expect(runBoundary(engine, load, true, undefined).exit).toStrictEqual({ threw: false });
+    expect(runBoundary(engine, load, true, undefined).exit).toStrictEqual({
+      threw: false,
+    });
     applyAction(engine.root, action);
     const actual = engine.root.inactiveValues.find(
       ({ path }) => path === '/o/y',

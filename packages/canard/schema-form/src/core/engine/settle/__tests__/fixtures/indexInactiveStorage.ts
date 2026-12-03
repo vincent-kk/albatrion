@@ -11,18 +11,22 @@ export function indexInactiveStorage(rows: readonly InactiveStorageRow[]) {
     const route = JSON.stringify(row.address);
     const peers = groups.get(route) ?? [];
     if (peers.some(({ owner }) => owner === row.owner))
-      throw new Error('Ambiguous inactive storage owner at ' + route + ' ' + row.owner);
+      throw new Error(
+        'Ambiguous inactive storage owner at ' + route + ' ' + row.owner,
+      );
     peers.push(row);
     groups.set(route, peers);
   }
-  return new Map([...groups].map(([route, peers]) => [
-    route,
-    peers
-      .sort((a, b) => a.owner.localeCompare(b.owner))
-      .map(({ owner, value, extent }) => ({
-        value,
-        ...(extent !== undefined && { extent }),
-        ...(peers.length > 1 && { owner }),
-      })),
-  ]));
+  return new Map(
+    [...groups].map(([route, peers]) => [
+      route,
+      peers
+        .sort((a, b) => a.owner.localeCompare(b.owner))
+        .map(({ owner, value, extent }) => ({
+          value,
+          ...(extent !== undefined && { extent }),
+          ...(peers.length > 1 && { owner }),
+        })),
+    ]),
+  );
 }

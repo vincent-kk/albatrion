@@ -9,8 +9,8 @@ import { applyAction } from '../../../../differential-probe/engine/applyAction';
 import { createEngine } from '../../../../differential-probe/engine/createEngine';
 import { readPaths } from '../../../../differential-probe/engine/readPaths';
 import { spySettlement } from '../../../../differential-probe/engine/spySettlement';
-import { readEngineSettlement } from '../../../../fixtures/readEngineSettlement';
 import { observeBoundaryExit } from '../../../../fixtures/observeBoundaryExit';
+import { readEngineSettlement } from '../../../../fixtures/readEngineSettlement';
 import { compareHandlerCounts } from './compareHandlerCounts';
 import { compareStrategyObservations } from './compareStrategyObservations';
 import { isStrategyBatch } from './isStrategyBatch';
@@ -23,8 +23,8 @@ import { replayReferenceStrategy } from './replayReferenceStrategy';
 import { sumHandlerCounts } from './sumHandlerCounts';
 import type {
   PublishedInteractionOutcome,
-  StrategyHandlerCall,
   StrategyDifference,
+  StrategyHandlerCall,
   StrategyHistory,
 } from './types';
 
@@ -62,7 +62,10 @@ vi.mock('../../../../../settle/publish', async (importOriginal) => {
  */
 export function compareStrategyHistory(
   form: StrategyHistory,
-  onExit?: (label: string, exit: ReturnType<typeof observeBoundaryExit>) => void,
+  onExit?: (
+    label: string,
+    exit: ReturnType<typeof observeBoundaryExit>,
+  ) => void,
 ) {
   const reference = replayReferenceStrategy(form);
   const referenceCount = reference.reduce(
@@ -115,7 +118,9 @@ export function compareStrategyHistory(
       { operation, entry, steps, final, delivered, callArguments, budget },
     ] of reference.entries()) {
       const before = index === 0 ? new Map() : readPaths(engine.root);
-      const beforeDiagnostic = index !== 0 && readEngineSettlement(engine.root).state.diagnostic !== undefined;
+      const beforeDiagnostic =
+        index !== 0 &&
+        readEngineSettlement(engine.root).state.diagnostic !== undefined;
       const entryIdentities = identities;
       const entryEpochs = interactionEpochs;
       outcomes.length = 0;
@@ -134,91 +139,101 @@ export function compareStrategyHistory(
       if (isBatch) {
         const counts: Readonly<Record<string, number>>[] = [];
         const args: StrategyHandlerCall[] = [];
-        const exit = observeBoundaryExit(() => engine.root.batch(() => {
-          for (const [prefix, action] of operation.writes.entries()) {
+        const exit = observeBoundaryExit(() =>
+          engine.root.batch(() => {
+            for (const [prefix, action] of operation.writes.entries()) {
+              spies.begin();
+              const publicationCount = outcomes.length;
+              const occurrenceCount =
+                readFieldNodeRuntime(engine.root).chainOccurrences?.length ?? 0;
+              applyAction(engine.root, action);
+              const reports =
+                readFieldNodeRuntime(engine.root)
+                  .chainOccurrences?.slice(occurrenceCount)
+                  .flatMap((item) =>
+                    item.kind === 'record' ? [item.record] : [],
+                  ) ?? [];
+              const actual = readEngineStrategy(
+                engine.root,
+                identities,
+                interactionEpochs,
+                readPublishedInteractionResets(
+                  outcomes.slice(publicationCount),
+                ),
+                form.metadataPaths,
+              );
+              identities = actual.identities;
+              interactionEpochs = actual.interactionEpochs;
+              const expected = steps[prefix];
+              const memberCounts = spies.read().handlers;
+              const memberArguments = form.takeCalls?.() ?? [];
+              counts.push(memberCounts);
+              args.push(...memberArguments);
+              const member =
+                label +
+                ' member ' +
+                (prefix + 1) +
+                ('kind' in action ? ' ' + action.kind : ' write') +
+                ('path' in action ? ' ' + action.path : '');
+              differences.push(
+                ...compareStrategyObservations(
+                  form.name,
+                  member,
+                  actual.observations,
+                  expected.observations,
+                ),
+                ...compareHandlerCounts(
+                  form.name,
+                  member,
+                  memberCounts,
+                  expected.result,
+                ),
+                ...compareStrategyObservations(
+                  form.name,
+                  member,
+                  new Map([
+                    [
+                      '',
+                      {
+                        deliveries: [
+                          engine.deliveries.length,
+                          engine.changes.length,
+                          engine.reports.length,
+                        ],
+                        callArguments: memberArguments,
+                        warnings: readEngineWarnings(reports),
+                      },
+                    ],
+                  ]),
+                  new Map([
+                    [
+                      '',
+                      {
+                        deliveries: [0, 0, 0],
+                        callArguments: expected.callArguments,
+                        warnings: expected.warnings,
+                      },
+                    ],
+                  ]),
+                ),
+              );
+              comparedCount++;
+            }
             spies.begin();
-            const publicationCount = outcomes.length;
-            const occurrenceCount =
-              readFieldNodeRuntime(engine.root).chainOccurrences?.length ?? 0;
-            applyAction(engine.root, action);
-            const reports =
-              readFieldNodeRuntime(engine.root)
-                .chainOccurrences?.slice(occurrenceCount)
-                .flatMap((item) =>
-                  item.kind === 'record' ? [item.record] : [],
-                ) ?? [];
-            const actual = readEngineStrategy(
-              engine.root,
-              identities,
-              interactionEpochs,
-              readPublishedInteractionResets(outcomes.slice(publicationCount)),
-              form.metadataPaths,
-            );
-            identities = actual.identities;
-            interactionEpochs = actual.interactionEpochs;
-            const expected = steps[prefix];
-            const memberCounts = spies.read().handlers;
-            const memberArguments = form.takeCalls?.() ?? [];
-            counts.push(memberCounts);
-            args.push(...memberArguments);
-            const member =
-              label +
-              ' member ' +
-              (prefix + 1) +
-              ('kind' in action ? ' ' + action.kind : ' write') +
-              ('path' in action ? ' ' + action.path : '');
-            differences.push(
-              ...compareStrategyObservations(
-                form.name,
-                member,
-                actual.observations,
-                expected.observations,
-              ),
-              ...compareHandlerCounts(
-                form.name,
-                member,
-                memberCounts,
-                expected.result,
-              ),
-              ...compareStrategyObservations(
-                form.name,
-                member,
-                new Map([
-                  [
-                    '',
-                    {
-                      deliveries: [
-                        engine.deliveries.length,
-                        engine.changes.length,
-                        engine.reports.length,
-                      ],
-                      callArguments: memberArguments,
-                      warnings: readEngineWarnings(reports),
-                    },
-                  ],
-                ]),
-                new Map([
-                  [
-                    '',
-                    {
-                      deliveries: [0, 0, 0],
-                      callArguments: expected.callArguments,
-                      warnings: expected.warnings,
-                    },
-                  ],
-                ]),
-              ),
-            );
-            comparedCount++;
-          }
-          spies.begin();
-        }));
+          }),
+        );
         onExit?.(label, exit);
         const closing = readClosingStrategyCalls(spies, form.takeCalls);
         differences.push(
-          ...compareHandlerCounts(form.name, label, sumHandlerCounts([...counts, closing.counts]), final),
+          ...compareHandlerCounts(
+            form.name,
+            label,
+            sumHandlerCounts([...counts, closing.counts]),
+            final,
+          ),
           ...compareStrategyObservations(
-            form.name, label,
+            form.name,
+            label,
             new Map([['', { callArguments: [...args, ...closing.args] }]]),
             new Map([['', { callArguments }]]),
           ),
@@ -276,9 +291,11 @@ export function compareStrategyHistory(
         final,
         steps,
         budget,
-        !beforeDiagnostic && readEngineSettlement(engine.root).state.diagnostic === undefined,
+        !beforeDiagnostic &&
+          readEngineSettlement(engine.root).state.diagnostic === undefined,
         index === 0,
-        'kind' in operation && (operation.kind === 'load' || operation.kind === 'form-reset'),
+        'kind' in operation &&
+          (operation.kind === 'load' || operation.kind === 'form-reset'),
       );
       const warnings = readEngineWarnings(engine.reports);
       differences.push(

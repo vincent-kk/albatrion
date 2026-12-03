@@ -29,7 +29,8 @@ export function readPaths(
     if (!solved) throw new Error('Missing published reading at ' + node.path);
     const children = node.children ?? [];
     const inactive = children.find((child) => !child.isActive);
-    if (inactive) throw new Error('Published inactive child at ' + inactive.path);
+    if (inactive)
+      throw new Error('Published inactive child at ' + inactive.path);
     const prior = paths.get(node.path);
     if (prior && prior.node !== node)
       throw new Error('Duplicate live path at ' + node.path);

@@ -49,7 +49,9 @@ it.each([
     expect(reference.readings.get('/f1')?.value).toBe('w');
 
     const engine = createEngine(form);
-    expect(runBoundary(engine, load, true, undefined).exit).toStrictEqual({ threw: false });
+    expect(runBoundary(engine, load, true, undefined).exit).toStrictEqual({
+      threw: false,
+    });
     applyAction(engine.root, action);
     const actual = isActive
       ? engine.root.find('/f0')?.value

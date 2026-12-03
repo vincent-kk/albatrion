@@ -20,16 +20,29 @@ export function readEngineStrategyMetadata(
   metadataPaths: readonly StrategyMetadataPath[],
 ) {
   const path = node.path;
-  if (!metadataPaths.some((selection) =>
-    typeof selection === 'string' ? selection === path : selection.terminalOptionAt === path,
-  )) return {};
+  if (
+    !metadataPaths.some((selection) =>
+      typeof selection === 'string'
+        ? selection === path
+        : selection.terminalOptionAt === path,
+    )
+  )
+    return {};
   const instance = record.instances.get(node);
-  if (instance === undefined) throw new Error('Missing schema lifetime at ' + path);
+  if (instance === undefined)
+    throw new Error('Missing schema lifetime at ' + path);
   const committed = record.state.baseline.fields.get(instance);
-  const published = (record.state.diagnostic ?? record.state.baseline).fields.get(instance);
+  const published = (
+    record.state.diagnostic ?? record.state.baseline
+  ).fields.get(instance);
   if (!published) throw new Error('Missing public schema reading at ' + path);
-  const effective = published.effectiveSchema?.schema ?? published.context.jsonSchema;
+  const effective =
+    published.effectiveSchema?.schema ?? published.context.jsonSchema;
   if (!isDeepStrictEqual(readPublicStrategySchema(node), effective))
     throw new Error('Public schema differs from its solved reading at ' + path);
-  return readStrategyMetadata(path, committed?.context.jsonSchema, metadataPaths);
+  return readStrategyMetadata(
+    path,
+    committed?.context.jsonSchema,
+    metadataPaths,
+  );
 }

@@ -35,7 +35,11 @@ export function compareOperationReports(
     ];
   });
   const expected = (reference.failures ?? []).map((failure) => {
-    const { kind: code, members: [member], ...details } = readReferenceFailure(failure);
+    const {
+      kind: code,
+      members: [member],
+      ...details
+    } = readReferenceFailure(failure);
     return { code, ...member, ...details };
   });
   expect(declarations, 'declaration reports').toStrictEqual(expected);

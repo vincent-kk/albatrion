@@ -16,21 +16,31 @@ describe('declaration observations', () => {
         s: {
           type: 'number',
           controls: {
-            injectTo: (value: unknown) => value === 0 ? {} : { ['../absent' + String(value)]: 1 },
+            injectTo: (value: unknown) =>
+              value === 0 ? {} : { ['../absent' + String(value)]: 1 },
           },
         },
       },
     };
     const spies = spySettlement();
     try {
-      const observed = runForm({
-        name: 'two different refused addresses',
-        schema,
-        data: { s: 0 },
-        operations: [{ kind: 'batch', writes: [
-          { path: '/s', value: 1 }, { path: '/s', value: 2 },
-        ] }],
-      }, spies);
+      const observed = runForm(
+        {
+          name: 'two different refused addresses',
+          schema,
+          data: { s: 0 },
+          operations: [
+            {
+              kind: 'batch',
+              writes: [
+                { path: '/s', value: 1 },
+                { path: '/s', value: 2 },
+              ],
+            },
+          ],
+        },
+        spies,
+      );
       expect(observed.differences).toStrictEqual([]);
     } finally {
       spies.restore();
@@ -43,17 +53,31 @@ describe('declaration observations', () => {
       if: {},
       then: { properties: { x: { type: 'number' } } },
       properties: {
-        y: { type: 'number', controls: { active: '{ throw new Error("active"); }' } },
+        y: {
+          type: 'number',
+          controls: { active: '{ throw new Error("active"); }' },
+        },
       },
     };
-    const result = step(schema, undefined, { kind: 'load', value: {} }, {
-      conditionProvider: () => () => { throw Error('guard'); },
-    });
+    const result = step(
+      schema,
+      undefined,
+      { kind: 'load', value: {} },
+      {
+        conditionProvider: () => () => {
+          throw Error('guard');
+        },
+      },
+    );
     expect(readReferenceDiagnostics([{ result }])).toStrictEqual([
-      { kind: FormErrorCode.ExpressionThrew, members: [
-        { path: '/y', schemaPath: '#/properties/y/controls/active' },
-      ] },
-      { kind: FormErrorCode.GuardFailed, members: [{ path: '', schemaPath: '#/if' }] },
+      {
+        kind: FormErrorCode.ExpressionThrew,
+        members: [{ path: '/y', schemaPath: '#/properties/y/controls/active' }],
+      },
+      {
+        kind: FormErrorCode.GuardFailed,
+        members: [{ path: '', schemaPath: '#/if' }],
+      },
     ]);
   });
 });
