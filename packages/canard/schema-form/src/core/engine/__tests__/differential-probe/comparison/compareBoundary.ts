@@ -5,7 +5,7 @@ import { FormErrorCode } from '@/schema-form/errors';
 import { observeEdge } from '../../step-reference/observeEdge';
 import { readReferenceInactiveSources } from '../../step-reference/readReferenceInactiveSources';
 import { same } from '../../step-reference/same';
-import type { Result, State } from '../../step-reference/types';
+import type { MemberReport, Result, State } from '../../step-reference/types';
 import type { createEngine } from '../engine/createEngine';
 import { readDiagnostics } from '../engine/readDiagnostics';
 import { readEdge } from '../engine/readEdge';
@@ -30,6 +30,7 @@ import { valueDifferences } from './valueDifferences';
  * @param after - Engine paths after delivery.
  * @param previous - Previous reference commit.
  * @param result - Current reference result.
+ * @param reports - Reference diagnostics in member delivery order.
  * @param intermediate - Reference output and misfit read across batch member boundaries.
  * @param handlerCounts - Actual handler invocations grouped by addressed path.
  * @param form - Form requesting identity observations.
@@ -44,6 +45,7 @@ export function compareBoundary(
   after: ReturnType<typeof readPaths>,
   previous: State | undefined,
   result: Result,
+  reports: readonly MemberReport[],
   intermediate: readonly BatchMemberReading[],
   handlerCounts: Readonly<Record<string, number>>,
   form: Pick<ProbeForm, 'identityPaths'>,
@@ -135,7 +137,7 @@ export function compareBoundary(
     kind: string;
     members: ReturnType<typeof normalizeBudgetMembers>;
   }[] = [];
-  for (const report of result.reports ?? []) {
+  for (const report of reports) {
     if (report.kind === 'settlement')
       diagnostics.push({
         kind: 'budget',

@@ -8,8 +8,8 @@ import { FormErrorCode, FormWarningCode } from '@/schema-form/errors';
 
 import { OutsideReferenceError } from '../OutsideReferenceError';
 import { isRecord } from '../isRecord';
-import { step } from '../step';
-import type { Result, Schema, Settlement, Switches } from '../types';
+import { stepWithReports } from '../stepWithReports';
+import type { MemberReport, Result, Schema, Settlement, Switches } from '../types';
 import { freshSource } from './freshSource';
 import { observeScene } from './observeScene';
 import { sceneOperation } from './sceneOperation';
@@ -36,7 +36,7 @@ export function readScene(
   const reports: string[] = [];
   const schemaForReference = withExplicitTypeRestatements(schema);
   const updaterInputs: unknown[] = [];
-  const pendingReports: NonNullable<Result['reports']> = [];
+  const pendingReports: MemberReport[] = [];
   if (
     scene.steps.some((next) => 'validate' in next || 'close' in next) &&
     scene.steps.every(
@@ -46,16 +46,17 @@ export function readScene(
     throw new OutsideReferenceError(
       'scene: only validation or delivery control',
     );
-  let result = step(
+  const loaded = stepWithReports(
     schemaForReference,
     undefined,
     { kind: 'load', value: scene.load, context: scene.context },
     switches,
   );
+  let result = loaded.result;
   let lastError: Result['error'] = result.error;
   if (lastError) recordBudget('load', lastError);
   collectThrownDeclarations('load');
-  deliverReports('load', result.reports);
+  deliverReports('load', loaded.reports);
   log.length = 0;
   const held = new Map(
     Object.entries(scene.hold ?? {}).map(([name, path]) => {
@@ -75,14 +76,15 @@ export function readScene(
    * @param where - Step index, or undefined while the batch edge is deferred.
    */
   function apply(operation: Settlement, where: string | undefined): void {
-    result = step(schemaForReference, result.state, operation, switches);
+    const member = stepWithReports(schemaForReference, result.state, operation, switches);
+    result = member.result;
     if (where === undefined) {
       batchFailures.push(...(result.failures ?? []));
       if (result.error) batchErrors.push(result.error);
-      pendingReports.push(...(result.reports ?? []));
+      pendingReports.push(...member.reports);
     } else {
       collectThrownDeclarations(where);
-      deliverReports(where, result.reports);
+      deliverReports(where, member.reports);
       if (result.error) {
         lastError = result.error;
         recordBudget(where, result.error);
@@ -107,8 +109,8 @@ export function readScene(
    * @param where - Fixture origin attached to this edge.
    * @param delivered - Diagnostics for this member or concatenated batch.
    */
-  function deliverReports(where: string, delivered: Result['reports']): void {
-    for (const report of delivered ?? []) {
+  function deliverReports(where: string, delivered: readonly MemberReport[]): void {
+    for (const report of delivered) {
       if (report.kind === 'warning')
         reports.push(`warning ${FormWarningCode.DetachedNodeWrite} write`);
       else if (report.kind === 'settlement')
@@ -139,7 +141,7 @@ export function readScene(
   }
   if (mode === 'batch' && end === scene.steps.length) closeBatch();
   if (mode === 'fresh') {
-    result = step(
+    const fresh = stepWithReports(
       schemaForReference,
       undefined,
       {
@@ -149,12 +151,13 @@ export function readScene(
       },
       switches,
     );
+    result = fresh.result;
     thrown.length = 0;
     reports.length = 0;
     lastError = result.error;
     if (result.error) recordBudget('fresh', result.error);
     collectThrownDeclarations('fresh');
-    deliverReports('fresh', result.reports);
+    deliverReports('fresh', fresh.reports);
   }
   observeScene(
     scene.probes,

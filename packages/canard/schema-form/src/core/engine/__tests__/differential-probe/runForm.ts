@@ -59,7 +59,7 @@ export function runForm(
       form.bindEngine?.(undefined);
       reportBoundary?.(form.name, count, 'reference');
       const started = performance.now();
-      const { result, intermediate } = stepOperation(
+      const { result, reports, intermediate } = stepOperation(
         form,
         previous,
         operation,
@@ -91,6 +91,7 @@ export function runForm(
           after,
           previous,
           result,
+          reports,
           intermediate,
           observedWork.handlers,
           form,

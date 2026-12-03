@@ -1,5 +1,6 @@
 import { ajvConditionProvider } from '../../step-reference/ajvConditionProvider';
 import { step } from '../../step-reference/step';
+import { stepWithReports } from '../../step-reference/stepWithReports';
 import type { State, Switches } from '../../step-reference/types';
 import type { BatchMemberReading, ProbeForm, ProbeOperation } from '../types';
 import { referenceAction } from './referenceAction';
@@ -45,7 +46,7 @@ export function stepOperation(
       cursor = next.state;
     }
     return {
-      result: step(form.schema, previous, { kind: 'batch', writes }, switches),
+      ...stepWithReports(form.schema, previous, { kind: 'batch', writes }, switches),
       intermediate,
     };
   }
@@ -54,7 +55,7 @@ export function stepOperation(
       ? ({ kind: 'load', value: saved } satisfies ProbeOperation)
       : operation;
   return {
-    result: step(form.schema, previous, referenceAction(action), switches),
+    ...stepWithReports(form.schema, previous, referenceAction(action), switches),
     intermediate: [],
   };
 }
