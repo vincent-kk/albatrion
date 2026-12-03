@@ -17,7 +17,6 @@ export const discardFieldNodeChainWork = <Self extends FieldNodeRecord<Self>>(
   runtime.queuedNonSettleEvents = undefined;
   runtime.pendingExternalErrorNodes = undefined;
   runtime.pendingWarningRecords = undefined;
-  runtime.guardFailureRecords = undefined;
   runtime.hasStateChanged = false;
   if (runtime.isValidationPending)
     runtime.validationStamp = (runtime.validationStamp ?? 0) + 1;
