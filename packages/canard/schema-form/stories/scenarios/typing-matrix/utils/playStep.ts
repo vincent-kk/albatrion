@@ -16,6 +16,7 @@ const keys: Record<PressKey, string> = {
   Home: '{Home}',
   End: '{End}',
   Backspace: '{Backspace}',
+  'ControlOrMeta+a': '{ControlOrMeta>}a{/ControlOrMeta}',
   Enter: '{Enter}',
 };
 
@@ -34,6 +35,12 @@ export async function playStep(
   matrix: TypingMatrix,
   browser: BrowserContext,
 ): Promise<void> {
+  // Native number drafts and select-all require the browser's keyboard.
+  const typing = root.ownerDocument.activeElement?.matches(
+    'input[type="number"]',
+  )
+    ? browser.userEvent
+    : userEvent;
   switch (step.step) {
     case 'focus': {
       const input = findInput(root, step.handle);
@@ -42,10 +49,10 @@ export async function playStep(
       break;
     }
     case 'type':
-      for (const key of step.text) await userEvent.keyboard(key);
+      for (const key of step.text) await typing.keyboard(key);
       break;
     case 'press':
-      await userEvent.keyboard(keys[step.key]);
+      await typing.keyboard(keys[step.key]);
       break;
     case 'caret':
       await userEvent.keyboard(`{Home}${'{ArrowRight}'.repeat(step.offset)}`);

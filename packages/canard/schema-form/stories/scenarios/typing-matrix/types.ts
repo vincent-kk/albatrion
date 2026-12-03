@@ -24,6 +24,7 @@ export type PressKey =
   | 'Home'
   | 'End'
   | 'Backspace'
+  | 'ControlOrMeta+a'
   | 'Enter';
 
 /** Browser and public Form state at one checkpoint. Map entries use field handles. */

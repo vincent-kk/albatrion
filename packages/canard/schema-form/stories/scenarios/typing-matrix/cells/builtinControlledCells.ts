@@ -20,7 +20,7 @@ const scenarios = [
 ];
 
 /**
- * Reuse the shared editing scenarios and add the native negative number draft.
+ * Reuse the shared editing scenarios and exercise native numeric drafts.
  * @returns The matrix cells using a built-in controlled input.
  */
 export function builtinControlledCells(): CellFixture[] {
@@ -59,6 +59,41 @@ export function builtinControlledCells(): CellFixture[] {
             sameAsMarked: true,
             sameElements: { '/t': true },
           },
+        ),
+      ],
+    ),
+    cellFixture(
+      kind,
+      'number-replace-negative',
+      'Replace an existing number with a minus sign and digit',
+      ['/t'],
+      { t: fieldSchema(kind, { type: 'number' }) },
+      { t: 42 },
+      [
+        ...openField('/t'),
+        { step: 'press', key: 'ControlOrMeta+a' },
+        { step: 'type', text: '-3' },
+        checkpoint(
+          'the negative draft replaces the selected number',
+          'No draft in the engine',
+          { texts: { '/t': '-3' }, value: { t: -3 } },
+        ),
+      ],
+    ),
+    cellFixture(
+      kind,
+      'number-exponent',
+      'Type an exponent into an empty number input',
+      ['/t'],
+      { t: fieldSchema(kind, { type: 'number' }) },
+      {},
+      [
+        ...openField('/t'),
+        { step: 'type', text: '1e3' },
+        checkpoint(
+          'the exponent draft becomes one thousand',
+          'No draft in the engine',
+          { texts: { '/t': '1e3' }, value: { t: 1000 } },
         ),
       ],
     ),
