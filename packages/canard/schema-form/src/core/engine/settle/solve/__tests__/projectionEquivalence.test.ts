@@ -1,0 +1,245 @@
+// sort-imports-ignore
+import './fixtures/generalProjection/observeProjection';
+
+import { expect, it } from 'vitest';
+
+import { generateCorpus } from '../../../__tests__/differential-probe/corpus/generateCorpus';
+import { createEngine } from '../../../__tests__/differential-probe/engine/createEngine';
+import { runBoundary } from '../../../__tests__/differential-probe/engine/runBoundary';
+import type { ProbeForm } from '../../../__tests__/differential-probe/types';
+import { projectionObservation } from './fixtures/generalProjection/projectionObservation';
+import { recordProjection } from './fixtures/generalProjection/recordProjection';
+
+/** Repeated positional holders and deferred children in a fixed layout. */
+const recursiveHolders: ProbeForm = {
+  name: 'recursive holders with formulas at repeated positions',
+  schema: {
+    type: 'object',
+    properties: {
+      tree: { $ref: '#/$defs/branch' },
+    },
+    $defs: {
+      branch: {
+        type: 'object',
+        properties: {
+          seed: { type: 'number' },
+          own: { type: 'number', controls: { derived: '../seed + 1' } },
+          children: { type: 'array', items: { $ref: '#/$defs/branch' } },
+        },
+      },
+    },
+  },
+  data: { tree: { seed: 1, children: [{ seed: 2 }, { seed: 3 }] } },
+  operations: [
+    { path: '/tree/children/1/seed', value: 4 },
+    { kind: 'insert', path: '/tree/children', index: 0, value: { seed: 5 } },
+    { kind: 'remove', path: '/tree/children', index: 0 },
+    { path: '/tree', value: { seed: 6 } },
+  ],
+};
+
+/** Selection can change direct metadata without changing the published value. */
+const facetChange: ProbeForm = {
+  name: 'a conditional facet changes while its output stays equal',
+  schema: {
+    type: 'object',
+    properties: {
+      on: { type: 'boolean' },
+      value: {
+        type: 'number',
+        allOf: [{ minimum: 1, controls: { active: '../on' } }],
+      },
+      reader: { type: 'number', controls: { derived: '../value + 1' } },
+    },
+  },
+  data: { on: false, value: 2 },
+  operations: [
+    { path: '/on', value: true },
+    { path: '/on', value: false },
+  ],
+};
+
+/** A derived extent grows before its item gates and shrink leaves bound inactive positions. */
+const extentAndDeactivation: ProbeForm = {
+  name: 'growing and shrinking extent with a kept inactive contribution',
+  schema: {
+    type: 'object',
+    properties: {
+      size: { type: 'number' },
+      on: { type: 'boolean' },
+      list: {
+        type: 'array',
+        items: {
+          type: 'object',
+          properties: {
+            value: { type: 'number', controls: { active: '/on' } },
+          },
+        },
+        controls: {
+          derived: 'Array.from({ length: ../size }, () => ({ value: 3 }))',
+        },
+      },
+      reader: { type: 'number', controls: { derived: '../list.length' } },
+    },
+  },
+  data: { size: 1, on: true, list: [{ value: 1 }] },
+  operations: [
+    { path: '/size', value: 3 },
+    { path: '/on', value: false },
+    { path: '/size', value: 0 },
+    { path: '/on', value: true },
+  ],
+};
+
+/**
+ * Read an isolated mount and its operations through one projection implementation.
+ * @param form - Authored field shape and ordered writes
+ * @param frozen - Whether to use the frozen whole-root algorithm
+ * @param readEarly - Whether to read at each intra-sweep boundary
+ * @returns Intermediate projected metadata and final published outputs
+ */
+function replay(form: ProbeForm, frozen: boolean, readEarly = true) {
+  Object.assign(projectionObservation, {
+    frozen,
+    solves: 0,
+    readings: [],
+    identities: new Map(),
+    read: readEarly ? recordProjection : undefined,
+  });
+  try {
+    const engine = createEngine(form);
+    const root = engine.root;
+    const boundaries = [];
+    for (const operation of [
+      { kind: 'load', value: form.data } as const,
+      ...(form.operations ?? []),
+    ]) {
+      const boundary = runBoundary(
+        engine,
+        operation,
+        boundaries.length === 0,
+        root.outputValue,
+      );
+      boundaries.push([
+        root.outputValue,
+        boundary.intermediate,
+        boundary.reportMembers.map((reports) =>
+          reports.map(({ code }) => code),
+        ),
+      ]);
+    }
+    return {
+      solves: projectionObservation.solves,
+      readings: projectionObservation.readings,
+      boundaries,
+    };
+  } finally {
+    projectionObservation.read = undefined;
+  }
+}
+
+it('matches general projection at every equation read in the generated and recursive corpus', () => {
+  const forms = [...generateCorpus(false), recursiveHolders];
+  let solves = 0;
+  let reads = 0;
+  for (const form of forms) {
+    const general = replay(form, true);
+    const actual = replay(form, false);
+    expect(actual, form.name).toEqual(general);
+    solves += actual.solves;
+    reads += actual.readings.length;
+  }
+  expect(solves).toBeGreaterThan(forms.length);
+  expect(reads).toBeGreaterThan(solves);
+  console.info(
+    'Projection corpus:',
+    forms.length,
+    'forms,',
+    solves,
+    'Solves,',
+    reads,
+    'reads',
+  );
+});
+
+it('matches facet changes without an output change and with no early reads', () => {
+  const general = replay(facetChange, true);
+  expect(replay(facetChange, false)).toEqual(general);
+  expect(replay(facetChange, false, false).boundaries).toEqual(
+    general.boundaries,
+  );
+  expect(general.boundaries[1][0]).toMatchObject({ value: 2 });
+});
+
+it('matches changed extents and contributions after conditional deactivation', () => {
+  const general = replay(extentAndDeactivation, true);
+  expect(replay(extentAndDeactivation, false)).toEqual(general);
+  expect(general.boundaries[1][0]).toMatchObject({
+    list: [{ value: 3 }, { value: 3 }, { value: 3 }],
+  });
+  expect(general.boundaries[2][0]).toMatchObject({ list: [{}, {}, {}] });
+});
+
+it('gives the second handler private containers after the first mutates its readings', () => {
+  /** Mutations and subsequent reads are observed outside this isolated mount. */
+  const replayHandlers = (frozen: boolean) => {
+    const calls: unknown[] = [];
+    const form: ProbeForm = {
+      name: 'adjacent handlers read one solved output',
+      schema: {
+        type: 'object',
+        properties: {
+          source: { type: 'number' },
+          first: {
+            type: 'object',
+            properties: {
+              value: { type: 'number', controls: { derived: '/source' } },
+            },
+            controls: {
+              injectTo(
+                value: unknown,
+                context: { parentValue: object; rootValue: object },
+              ) {
+                if (typeof value !== 'object' || value === null)
+                  throw new Error('Expected the first handler object');
+                calls.push('first');
+                Reflect.set(value, 'value', -1);
+                Reflect.set(context.parentValue, 'added', -2);
+                Reflect.set(context.rootValue, 'added', -3);
+              },
+            },
+          },
+          second: {
+            type: 'object',
+            properties: {
+              value: { type: 'number', controls: { derived: '/source' } },
+            },
+            controls: {
+              injectTo(
+                value: unknown,
+                context: { parentValue: unknown; rootValue: unknown },
+              ) {
+                calls.push([
+                  'second',
+                  value,
+                  context.parentValue,
+                  context.rootValue,
+                ]);
+              },
+            },
+          },
+        },
+      },
+      data: { source: 1, first: { value: 1 }, second: { value: 1 } },
+      operations: [{ path: '/source', value: 2 }],
+    };
+    return { ...replay(form, frozen), calls };
+  };
+  const general = replayHandlers(true);
+  expect(replayHandlers(false)).toEqual(general);
+  const complete = { source: 2, first: { value: 2 }, second: { value: 2 } };
+  expect(general.calls.slice(-2)).toEqual([
+    'first',
+    ['second', { value: 2 }, complete, complete],
+  ]);
+});
