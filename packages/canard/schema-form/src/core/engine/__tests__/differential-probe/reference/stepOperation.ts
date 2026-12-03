@@ -1,27 +1,22 @@
-import { ajvConditionProvider } from '../../step-reference/ajvConditionProvider';
 import { step } from '../../step-reference/step';
 import type { State, Switches } from '../../step-reference/types';
 import type { BatchMemberReading, ProbeForm, ProbeOperation } from '../types';
 import { referenceAction } from './referenceAction';
-
-/** Synchronous schema predicate compiler reused across the replay corpus. */
-const conditionProvider = ajvConditionProvider();
 
 /**
  * Run an operation and capture the published outputs after each batch member.
  * @param form - Authored declarations.
  * @param previous - Prior reference commit, absent for the initial load.
  * @param operation - Shared public operation or saved-output request.
- * @param options - Policy and mounted inactive resolvers for this run.
+ * @param switches - Predicate provider, policy and inactive resolvers for this run.
  * @returns Reference commit and in-batch outputs.
  */
 export function stepOperation(
   form: ProbeForm,
   previous: State | undefined,
   operation: ProbeOperation,
-  options: Switches,
+  switches: Switches,
 ) {
-  const switches = { ...options, conditionProvider };
   if ('kind' in operation && operation.kind === 'batch') {
     const writes = operation.writes.map(referenceAction);
     // The interpreter's batch retains failures from each member. Replaying its

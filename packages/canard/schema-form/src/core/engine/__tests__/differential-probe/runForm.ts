@@ -1,7 +1,10 @@
 import { clone } from '@winglet/common-utils/object';
 import { getValue } from '@winglet/json/pointer';
 
+import { readReferenceBudgets } from '../fixtures/readReferenceBudgets';
 import { OutsideReferenceError } from '../step-reference/OutsideReferenceError';
+import { ajvConditionProvider } from '../step-reference/ajvConditionProvider';
+import { compileSchema } from '../step-reference/compileSchema';
 import { same } from '../step-reference/same';
 import type { State, Switches } from '../step-reference/types';
 import { compareBoundary } from './comparison/compareBoundary';
@@ -14,6 +17,9 @@ import { stepOperation } from './reference/stepOperation';
 import { operationTimeoutMs } from './replay/limits';
 import type { ReportBoundary } from './replay/limits';
 import type { Difference, ProbeForm, ProbeOperation } from './types';
+
+/** Synchronous schema predicate compiler reused across the replay corpus. */
+const conditionProvider = ajvConditionProvider();
 
 /**
  * Replay a form through both entry points while retaining the first rejection.
@@ -35,12 +41,13 @@ export function runForm(
     ...(form.operations ?? []),
   ];
   let previous: State | undefined;
-  const switches: Switches = {};
+  const switches: Switches = { conditionProvider };
   let count = 0;
   const work: ReturnType<typeof spies.read>[] = [];
   reportBoundary?.(form.name, 0, 'construction');
   const engine = createEngine(form);
   try {
+    const template = compileSchema(form.schema, conditionProvider);
     for (const operation of operations) {
       reportBoundary?.(form.name, count, 'engine');
       const engineStarted = performance.now();
@@ -94,6 +101,9 @@ export function runForm(
           intermediate,
           observedWork.handlers,
           readReferenceDiagnostics(members),
+          members.flatMap(({ result }) =>
+            readReferenceBudgets(result, template),
+          ),
           form,
         ),
       );
