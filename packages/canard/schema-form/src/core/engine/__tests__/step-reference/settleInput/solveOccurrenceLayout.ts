@@ -97,7 +97,7 @@ export function solveOccurrenceLayout(
     if (result.error) return result;
     const free = pending.filter(({ demand }) => !demand);
     if (free.length > 0) {
-      installFreeExpansions(free, allocate, lineage, expansions);
+      installFreeExpansions(fields[0], free, allocate, lineage, expansions);
       continue;
     }
     const replaced = new Set<number>();
