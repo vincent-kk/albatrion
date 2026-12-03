@@ -11,8 +11,11 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-/** Mount a controlled number input and simulate the browser's unreadable display. */
-function mount() {
+/**
+ * Mount a controlled number input and simulate the browser's unreadable display.
+ * @param defaultValue - Number loaded into the field, or undefined for an empty field.
+ */
+function mount(defaultValue?: number) {
   const setNativeValue = Object.getOwnPropertyDescriptor(
     HTMLInputElement.prototype,
     'value',
@@ -28,7 +31,7 @@ function mount() {
     <Form
       ref={ref}
       jsonSchema={schema}
-      defaultValue={42}
+      defaultValue={defaultValue}
       readOnly={readOnly}
       validationMode={ValidationMode.None}
     />
@@ -62,7 +65,7 @@ function mount() {
 }
 
 it('leaves a bad draft alone until it becomes a readable number', () => {
-  const { input, node, valueWrites, inputBadDraft, inputNumber } = mount();
+  const { input, node, valueWrites, inputBadDraft, inputNumber } = mount(42);
   expect(input.value).toBe('42');
   inputBadDraft();
   expect(node.value).toBe(42);
@@ -77,7 +80,7 @@ it('leaves a bad draft alone until it becomes a readable number', () => {
 });
 
 it('retires the draft when the field value changes, even if it later returns', () => {
-  const { input, node, inputBadDraft } = mount();
+  const { input, node, inputBadDraft } = mount(42);
   inputBadDraft();
   expect(input.value).toBe('');
 
@@ -88,7 +91,7 @@ it('retires the draft when the field value changes, even if it later returns', (
 });
 
 it('restores the field value on blur and keeps it on a later render', () => {
-  const { input, node, inputBadDraft, rerender } = mount();
+  const { input, node, inputBadDraft, rerender } = mount(42);
   inputBadDraft();
   expect(input.value).toBe('');
 
@@ -98,4 +101,16 @@ it('restores the field value on blur and keeps it on a later render', () => {
   rerender();
   expect(input.readOnly).toBe(true);
   expect(input.value).toBe('42');
+});
+
+it('clears an unreadable draft on blur when the field is empty', () => {
+  const { input, node, valueWrites, inputBadDraft } = mount();
+  inputBadDraft();
+  expect(node.value).toBeUndefined();
+  expect(input.value).toBe('');
+  valueWrites.mockClear();
+
+  fireEvent.blur(input);
+  expect(valueWrites).toHaveBeenCalledWith('');
+  expect(node.value).toBeUndefined();
 });
