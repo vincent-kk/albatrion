@@ -94,7 +94,7 @@ export interface SolveContext {
 }
 
 /** Last distinct input tuple and spent evaluations of a loop member in this Solve. */
-type LoopBudget = Map<string, { inputs?: Value[]; count: number }>;
+type LoopBudget = Map<string, { inputs: Value[]; count: number }>;
 
 /** Working registers retained only while one Solve discovers its final layout. */
 export interface SolveRegisters {
@@ -240,10 +240,6 @@ export function solve(
       continue;
     }
     if (preceding >= 0) completed.splice(preceding, 1);
-    for (const index of component.members) {
-      const spent = budget.get(loopChargeKey(index));
-      if (spent) delete spent.inputs;
-    }
     if (context.trace) swept.push(...component.members);
     if (!sweep(component.members)) {
       blocked.add(next);
@@ -551,7 +547,7 @@ export function solve(
   }
 
   /**
-   * Charge the first evaluation and every change of a loop member's input tuple.
+   * Charge the first tuple in this Solve and each change from the latest charged tuple.
    * @param index - Identity in the running loop.
    * @param inputs - Complete state read by this member.
    * @returns Whether this is its 65th charged evaluation.
@@ -559,7 +555,7 @@ export function solve(
   function exceeded(index: number, inputs: Value[]): boolean {
     const key = loopChargeKey(index);
     const previous = budget.get(key);
-    if (previous?.inputs && same(previous.inputs, inputs)) return false;
+    if (previous && same(previous.inputs, inputs)) return false;
     const count = (previous?.count ?? 0) + 1;
     budget.set(key, { inputs, count });
     return count > CHARGE_BUDGET;
