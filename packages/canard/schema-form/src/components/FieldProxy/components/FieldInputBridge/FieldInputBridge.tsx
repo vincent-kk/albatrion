@@ -81,13 +81,16 @@ export const FieldInputBridge = memo(
       virtualizationManager,
       childValueRevision,
     ] = useChildFields(node, NodeProxy, mountedChildren, terminalChildren);
-    if (
+    const hasInputSelectionChanged =
       childValueRevision.node !== node ||
       childValueRevision.strategy !== strategy ||
       childValueRevision.input !== FieldInput ||
       childValueRevision.frame !== Frame ||
-      childValueRevision.isControlled !== (controlled === true)
-    ) {
+      childValueRevision.isControlled !== (controlled === true);
+    const hasControlledSelectionChanged =
+      hasInputSelectionChanged &&
+      (childValueRevision.isControlled === true || controlled === true);
+    if (hasInputSelectionChanged) {
       childValueRevision.node = node;
       childValueRevision.strategy = strategy;
       childValueRevision.input = FieldInput;
@@ -119,12 +122,16 @@ export const FieldInputBridge = memo(
       update,
       releaseComposition,
       isOwnRefreshHeld,
+      deliveredValue,
+      stageCompositionEmission,
     ] = useFieldInputControl(
       node,
       mountedChildren,
       controlled,
       childValueRevision,
       selectionRef,
+      inputPositions,
+      hasControlledSelectionChanged,
     );
     const lifecycle = useFieldLifecycleContext();
     const position = useFieldLifecycle(
@@ -196,6 +203,7 @@ export const FieldInputBridge = memo(
         )
           return;
         const onChange = onChangeRef.current || overrideOnChangeRef?.current;
+        stageCompositionEmission(onChange ? undefined : value, selection);
         if (!onChange) writeFieldNodeInput(node, value, option, selection);
         else relayFieldNodeInput(node, value, option, onChange, selection);
       },
@@ -206,6 +214,7 @@ export const FieldInputBridge = memo(
         onChangeRef,
         overrideOnChangeRef,
         selection,
+        stageCompositionEmission,
       ],
     );
     const handleFileAttach = useCallback(
@@ -301,7 +310,7 @@ export const FieldInputBridge = memo(
           {...inputProps}
           {...overrideProps}
           focusRef={position.focusRef}
-          value={node.value}
+          value={deliveredValue}
           required={required}
           onChange={handleChange}
           onFileAttach={handleFileAttach}
