@@ -285,6 +285,7 @@ it('returns to the same incidence count after repeated positional insertions and
   graphObservation.inspectIndex = (index) => {
     let entries =
       index.publishedPointers.length +
+      index.rawPointers.length +
       index.inheritedPointers.length +
       index.initialPointers.length +
       index.strategyPointers.length;
@@ -333,4 +334,52 @@ it('returns to the same incidence count after repeated positional insertions and
     inserted,
     counts.at(-1),
   );
+});
+
+it('reads an exact raw target through an ancestor writer and excludes its descendant writer', () => {
+  const schema = {
+    type: 'object',
+    properties: {
+      p: {
+        type: 'object',
+        controls: { derived: '({ x: { leaf: 1 } })' },
+        properties: {
+          x: {
+            type: ['object', 'string'],
+            properties: {
+              leaf: { type: 'number', controls: { derived: '2' } },
+            },
+          },
+        },
+        allOf: [
+          {
+            controls: { active: 'typeof ./x === "object"' },
+            properties: { x: { type: 'object' } },
+          },
+        ],
+      },
+    },
+  };
+  let witnesses = 0;
+  graphObservation.inspect = (equations, edges) => {
+    const raw = equations.findIndex(
+      ({ rule }) => 'rawTarget' in rule && rule.rawTarget === '/p/x',
+    );
+    const ancestor = equations.findIndex(
+      ({ rule }) => 'pointer' in rule && rule.pointer === '/p',
+    );
+    const descendant = equations.findIndex(
+      ({ rule }) => 'pointer' in rule && rule.pointer === '/p/x/leaf',
+    );
+    if (raw < 0 || ancestor < 0 || descendant < 0) return;
+    expect(edges[raw]).toContain(ancestor);
+    expect(edges[raw]).not.toContain(descendant);
+    witnesses++;
+  };
+  replay({
+    name: 'raw selector nested in a derived object',
+    schema,
+    data: { p: { x: { leaf: 3 } } },
+  });
+  expect(witnesses).toBeGreaterThan(0);
 });

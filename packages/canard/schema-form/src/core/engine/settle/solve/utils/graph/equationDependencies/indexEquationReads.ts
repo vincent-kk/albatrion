@@ -26,6 +26,7 @@ export function indexEquationReads(
     admission: new Map(),
     suffixes: new Map(),
     publishedPointers: [],
+    rawPointers: [],
     inheritedPointers: [],
     initialPointers: [],
     strategyPointers: [],
@@ -34,12 +35,14 @@ export function indexEquationReads(
     registerEquationReads(index, equation, ordinal, hosts, load);
   for (const readers of index.suffixes.values())
     readers.sort((left, right) => left.position - right.position);
-  const { published, inherited, initial, strategy } = index;
+  const { published, raw, inherited, initial, strategy } = index;
   for (const pointer of published.keys()) index.publishedPointers.push(pointer);
+  for (const pointer of raw.keys()) index.rawPointers.push(pointer);
   for (const pointer of inherited.keys()) index.inheritedPointers.push(pointer);
   for (const pointer of initial.keys()) index.initialPointers.push(pointer);
   for (const pointer of strategy.keys()) index.strategyPointers.push(pointer);
   index.publishedPointers.sort();
+  index.rawPointers.sort();
   index.inheritedPointers.sort();
   index.initialPointers.sort();
   index.strategyPointers.sort();

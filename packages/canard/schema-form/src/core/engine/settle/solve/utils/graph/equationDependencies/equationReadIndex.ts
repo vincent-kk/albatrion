@@ -18,6 +18,8 @@ export interface EquationReadIndex {
   readonly suffixes: Map<string, PositionedReader[]>;
   /** Address order for the contiguous runs of published descendant reads. */
   readonly publishedPointers: string[];
+  /** Address order for exact raw readers below a writer's target. */
+  readonly rawPointers: string[];
   /** Address order for derived readers that consume an ancestor's effect. */
   readonly inheritedPointers: string[];
   /** Address order for derived readers protected by a loaded ancestor. */
