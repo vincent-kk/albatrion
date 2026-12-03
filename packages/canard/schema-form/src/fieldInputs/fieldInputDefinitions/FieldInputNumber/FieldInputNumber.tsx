@@ -8,6 +8,7 @@ import type { Nullable } from '@aileron/declare';
 import type { FieldInputProps } from '@/schema-form/types';
 
 import { readArrayItemTitleId } from '../../utils/readArrayItemTitleId';
+import { useBadInputHold } from './hooks/useBadInputHold';
 
 /** Render a number input whose empty field writes undefined and whose bad input stays a draft. */
 export const FieldInputNumber = ({
@@ -27,8 +28,16 @@ export const FieldInputNumber = ({
   className,
 }: FieldInputProps<Nullable<number>>): ReactElement => {
   const isControlled = jsonSchema.presentation?.controlled === true;
+  const [isBadInputHeld, holdBadInput, releaseBadInput] = useBadInputHold(
+    value,
+    isControlled,
+  );
   const handleChange = useHandle((event: ChangeEvent<HTMLInputElement>) => {
-    if (event.target.validity.badInput) return;
+    if (event.target.validity.badInput) {
+      holdBadInput();
+      return;
+    }
+    releaseBadInput();
     onChange(
       event.target.value === '' ? undefined : event.target.valueAsNumber,
     );
@@ -46,7 +55,9 @@ export const FieldInputNumber = ({
       aria-invalid={misfit || undefined}
       value={
         isControlled
-          ? typeof value === 'number' && Number.isFinite(value)
+          ? !isBadInputHeld &&
+            typeof value === 'number' &&
+            Number.isFinite(value)
             ? value
             : ''
           : undefined
@@ -60,6 +71,10 @@ export const FieldInputNumber = ({
       }
       onChange={handleChange}
       onBlur={(event) => {
+        if (isControlled) {
+          releaseBadInput();
+          return;
+        }
         if (event.target.validity.badInput)
           event.target.value =
             value == null ||
