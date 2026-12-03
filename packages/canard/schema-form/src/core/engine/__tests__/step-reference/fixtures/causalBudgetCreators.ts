@@ -115,3 +115,49 @@ export const resetBudgetRows: CausalBudgetForm = {
   write: { kind: 'push', path: '/rows', value: 0 },
   maxLayers: 12,
 };
+
+/**
+ * Write empty rows while the original row's child fires in the same round.
+ * @param length - Number of empty objects written to the list.
+ * @returns A form with one initial row and a write that grows the list.
+ */
+export function writtenEmptyBudgetRows(length: number): CausalBudgetForm {
+  return {
+    name: length + ' written empty rows',
+    schema: {
+      type: 'object',
+      properties: {
+        mode: {
+          type: 'number',
+          controls: {
+            injectTo: (value: unknown) =>
+              typeof value === 'number' && value > 1
+                ? {
+                    '../rows': Array.from({ length: value }, () => ({})),
+                  }
+                : {},
+          },
+        },
+        rows: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              marker: { type: 'number' },
+              trigger: {
+                type: 'number',
+                controls: {
+                  derived: '../../../mode',
+                  injectTo: (value: unknown) => ({ '../marker': value }),
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+    data: { mode: 1, rows: [{}] },
+    write: { path: '/mode', value: length },
+    maxLayers: 5,
+  };
+}

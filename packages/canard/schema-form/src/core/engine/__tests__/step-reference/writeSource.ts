@@ -72,7 +72,14 @@ export function writeSource(
       context.supplied.set(slot, 'descendant');
     establishBirth(slot, context.lineage);
     if ('pendingChildren' in slot)
-      createSlot(template, context.allocate, context.lineage, slot);
+      createSlot(
+        template,
+        context.allocate,
+        context.lineage,
+        slot,
+        undefined,
+        'children',
+      );
     const name = decodeToken(token);
     const named = template.properties.get(name);
     const kind = selectedContainer(context.before.get(path)?.types);
@@ -87,7 +94,8 @@ export function writeSource(
       if (!Number.isSafeInteger(index) || index >= 2 ** 32 - 1)
         throw new OutsideReferenceError('path: ' + write.path);
       const raw: Value[] = Array.isArray(slot.raw) ? slot.raw : [];
-      const length = Math.max(slot.itemCount ?? 0, index + 1);
+      const previousExtent = slot.itemCount ?? 0;
+      const length = Math.max(previousExtent, index + 1);
       if (raw !== slot.raw || length !== slot.itemCount)
         replaceOwnSource(slot, raw, length);
       childTemplate = arrayItemTemplate(template, index);
@@ -98,12 +106,30 @@ export function writeSource(
         return;
       }
       const items = arraySlots(slot);
-      for (let indexToAdd = items.size; indexToAdd <= index; indexToAdd++) {
+      for (
+        let indexToAdd = Math.min(items.size, previousExtent);
+        indexToAdd <= index;
+        indexToAdd++
+      ) {
+        const position = String(indexToAdd);
+        const reserved = items.get(position);
+        if (reserved) {
+          if (indexToAdd >= previousExtent)
+            establishBirth(reserved, context.lineage);
+          continue;
+        }
         const item = arrayItemTemplate(template, indexToAdd);
         if (!item) throw new OutsideReferenceError('prefixItems: list tail');
         items.set(
-          String(indexToAdd),
-          createSlot(item, context.allocate, context.lineage),
+          position,
+          createSlot(
+            item,
+            context.allocate,
+            context.lineage,
+            undefined,
+            undefined,
+            'children',
+          ),
         );
       }
       child = items.get(name);
@@ -163,7 +189,14 @@ function replace(
   if (context.before.get(path)?.strategy === 'terminal')
     context = { ...context, replacesOpaqueMembership: true };
   if ('pendingChildren' in slot && (isRecord(value) || Array.isArray(value)))
-    createSlot(template, context.allocate, context.lineage, slot);
+    createSlot(
+      template,
+      context.allocate,
+      context.lineage,
+      slot,
+      undefined,
+      'children',
+    );
   const reading = context.before.get(path);
   const kind = selectedContainer(reading?.types);
   const previousValue = reading?.isLive ? reading.value : undefined;
@@ -231,13 +264,23 @@ function replace(
             ? items.get(name)
             : undefined;
         const child =
-          existing ?? createSlot(item, context.allocate, context.lineage);
+          existing ??
+          createSlot(
+            item,
+            context.allocate,
+            context.lineage,
+            undefined,
+            undefined,
+            'children',
+          );
         if (context.preserveChildSources && existing) continue;
         const childContext = context.preserveChildSources
           ? { ...itemContext, preserveChildSources: undefined }
           : itemContext;
-        if (index < value.length)
+        if (index < value.length) {
+          establishBirth(child, childContext.lineage);
           replace(child, item, target, value[index], childContext);
+        }
         next.set(name, child);
       }
       if (slot.itemChildren) slot.itemChildren = next;
@@ -303,6 +346,7 @@ function replace(
     if (!childTemplate) continue;
     const target = append(path, name);
     if (hasOwnProperty(keys, name)) {
+      establishBirth(child, context.lineage);
       replace(child, childTemplate, target, keys[name], context);
     } else if (!context.defaultMode && !(context.isMerge && isRecord(value))) {
       if (

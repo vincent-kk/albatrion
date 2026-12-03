@@ -16,7 +16,7 @@ interface DeferredSlot extends Slot {
  * @param lineage - Counts from the reaction which created this subtree.
  * @param target - Existing empty placeholder whose declaration has become live or received data.
  * @param ancestors - Shapes already encountered from the root through the owning parent.
- * @param reserve - Reserve the initial structural layout before writes and selection.
+ * @param reserve - Reserve descendants, or the entire initial layout, before their births.
  * @returns The allocated or expanded slot.
  */
 export function createSlot(
@@ -25,19 +25,24 @@ export function createSlot(
   lineage: Lineage,
   target?: Slot,
   ancestors?: ReadonlySet<string>,
-  reserve = false,
+  reserve?: 'all' | 'children',
 ): Slot {
   const parents = new Set(ancestors);
   const birth = createLineage([lineage]);
-  return populate(template, target);
+  return populate(template, target, reserve === 'all');
 
   /**
    * Allocate ordinary children or defer a repeated shape without changing its address.
    * @param shape - Template for the current slot.
    * @param existing - Previously allocated placeholder to populate in place.
+   * @param pending - Whether the lifetime is still a structural reservation.
    * @returns Slot with all children through its next back edge.
    */
-  function populate(shape: Template, existing?: Slot): Slot {
+  function populate(
+    shape: Template,
+    existing?: Slot,
+    pending = reserve !== undefined,
+  ): Slot {
     const id = existing?.id ?? allocate();
     const slot: DeferredSlot = existing ?? {
       id,
@@ -45,7 +50,7 @@ export function createSlot(
       raw: undefined,
       children: new Map(),
       lineage: birth,
-      ...(reserve && { birthPending: true }),
+      ...(pending && { birthPending: true }),
     };
     const key = shape.recursionKey;
     const repeats = key !== undefined && parents.has(key);

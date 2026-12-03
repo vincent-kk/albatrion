@@ -186,7 +186,7 @@ export function settleInput(
         createLineage([]),
         undefined,
         undefined,
-        true,
+        'all',
       );
   const start =
     resetTargets === undefined
