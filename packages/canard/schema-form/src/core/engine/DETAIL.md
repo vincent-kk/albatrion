@@ -168,6 +168,8 @@ AuthoredSchema의 options는 알려진 옵션 형에 소비자 Options 제네릭
 
 정착 예산은 구성원별 모든 예산 기록의 단계와 순서 있는 위치·작성 선언·인과 기원을 대조합니다. 참조가 선언 주소 대신 순번을 제공하면 그 구성원의 독립 템플릿에서 해석합니다. 해석할 수 없는 순번은 비교를 실패시킵니다.
 
+정착 메모리는 성공 기준의 저장 수명마다 정확히 하나의 자체 슬롯 대응에서 기본값 표식과 순서 있는 파생 입력 키를 읽습니다. 첫 Solve 실패 때는 진단 슬롯이 아닌 마지막 성공 시점에 기록한 대응을 사용합니다. 가상 그룹은 원본 슬롯과 파생 메모리를 소유하지 않습니다.
+
 ## Boundary Exemptions
 
 ### `blueprint/buildNodes/utils/declarations/collectSchemaCapabilities.ts` — 같은 입력의 일반 분석 대조
