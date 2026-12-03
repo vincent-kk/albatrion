@@ -1,11 +1,11 @@
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
 import { readFieldNodeRuntime } from '@/schema-form/__tests__/helpers/readFieldNodeRuntime';
 import { isArrayNode } from '@/schema-form/core/surface';
 
 import { readEngineCheckpoint } from '../../../__tests__/fixtures/readEngineCheckpoint';
-import { solve } from '../solve';
+import * as solver from '../solve';
 import { makeSolveInput } from './makeSolveInput';
 
 /** Render the fixture's acyclic values with functions identified by their authored names. */
@@ -162,8 +162,8 @@ it('keeps default and attachment contents and reference reuse after a later solv
     },
     { attached: 2 },
   );
-  const early = solve(input);
-  const late = solve(input);
+  const early = solver.solve(input);
+  const late = solver.solve(input);
   if (early.kind !== 'solved' || late.kind !== 'solved')
     throw new Error('Expected both solutions');
   const priorDefaults = early.view.defaultPlaces;
@@ -171,7 +171,7 @@ it('keeps default and attachment contents and reference reuse after a later solv
   const priorValue = priorDefaults[0]?.value;
   const priorInjection = early.view.injects[0];
   const priorReset = early.view.resetInteraction[0];
-  solve({ ...input, nextInstance: input.nextInstance + 10 });
+  solver.solve({ ...input, nextInstance: input.nextInstance + 10 });
   expect(late.view.defaultPlaces).toEqual(priorDefaults);
   expect(late.view.latentDefaultPlaces).toEqual(priorLatent);
   expect(late.view.defaultDependencies).toEqual(early.view.defaultDependencies);
@@ -190,4 +190,69 @@ it('keeps default and attachment contents and reference reuse after a later solv
   expect(priorInjection?.handler).toBe(handler);
   expect(field?.injectDeclarations).toEqual([priorInjection?.rule.declaration]);
   expect(field?.injectDeclarations).not.toBe(field?.injectDeclarations);
+});
+
+it('retains separate default paths for active and inactive union alternatives', () => {
+  const result = solver.solve(
+    makeSolveInput(
+      {
+        type: 'object',
+        controls: { discriminator: 'kind' },
+        properties: { kind: { type: 'string' } },
+        oneOf: [
+          {
+            properties: {
+              kind: { const: 'open' },
+              live: { type: 'string', default: 'live' },
+            },
+          },
+          {
+            properties: {
+              kind: { const: 'closed' },
+              latent: { type: 'string', default: 'latent' },
+            },
+          },
+        ],
+      },
+      { kind: 'open' },
+    ),
+  );
+  if (result.kind !== 'solved') throw new Error('Expected a complete solution');
+  const { defaultPlaces, latentDefaultPlaces } = result.view;
+  expect(latentDefaultPlaces.map(({ path }) => path)).toEqual([
+    ['live'],
+    ['latent'],
+  ]);
+  expect(defaultPlaces.map(({ path }) => path)).toEqual([['live']]);
+  expect(latentDefaultPlaces[0]?.path).not.toBe(latentDefaultPlaces[1]?.path);
+});
+
+it('retains a supplied child in the object default proposed during mount', () => {
+  const observedSolve = vi.spyOn(solver, 'solve');
+  try {
+    nodeFromJSONSchema({
+      jsonSchema: {
+        type: 'object',
+        properties: {
+          box: {
+            type: 'object',
+            properties: {
+              keep: { type: 'number' },
+              empty: { type: 'number' },
+            },
+            default: { keep: 1, empty: 2, extra: 3 },
+          },
+        },
+      },
+      defaultValue: { box: { keep: 4 } },
+    });
+    const result = observedSolve.mock.results[0];
+    if (result?.type !== 'return' || result.value.kind !== 'solved')
+      throw new Error('Expected the first mount solution');
+    const proposal = result.value.view.defaultPlaces[0];
+    expect(proposal?.path).toEqual(['box']);
+    expect(proposal?.value).toStrictEqual({ keep: 4, empty: 2 });
+  } finally {
+    observedSolve.mockRestore();
+  }
 });
