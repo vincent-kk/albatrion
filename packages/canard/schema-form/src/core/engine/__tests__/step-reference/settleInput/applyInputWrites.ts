@@ -1,6 +1,7 @@
 import { atOrBelow } from '../atOrBelow';
 import type { CompiledTemplate } from '../compileSchema/compiledTemplate';
 import { copySources } from '../copySources';
+import { createLineage } from '../createLineage';
 import { fieldAtPath } from '../fieldAtPath';
 import type { initialSources } from '../initialSources';
 import type { ReactionWrite } from '../inject';
@@ -8,12 +9,12 @@ import { isArrayTemplate } from '../isArrayTemplate';
 import { isEqualWrite } from '../isEqualWrite';
 import { keptSource } from '../keptSource';
 import { listFields } from '../listFields';
-import { mergeLineage } from '../mergeLineage';
 import { mergeTargets } from '../mergeTargets';
 import { mergeValue } from '../mergeValue';
 import { pointer } from '../pointer';
 import { same } from '../same';
 import { templateAtPath } from '../templateAtPath';
+import type { Lineage } from '../types';
 import type { Reading, Slot, Value, Write } from '../types';
 import { workingOutput } from '../workingOutput';
 import { writeSource } from '../writeSource';
@@ -72,7 +73,7 @@ export function applyInputWrites(
       : undefined;
   let changed = false;
   const replacements: string[] = [];
-  work.lineage = new Map();
+  const creators: Lineage[] = [];
   for (const write of writes.flatMap((entry) =>
     expandVirtualWrite(template, entry, before),
   )) {
@@ -121,9 +122,8 @@ export function applyInputWrites(
       )
         work.whole.add(target);
     }
-    const inherited =
-      'lineage' in write ? write.lineage : new Map<number, number>();
-    mergeLineage(work.lineage, inherited);
+    const inherited = 'lineage' in write ? write.lineage : createLineage([]);
+    creators.push(inherited);
     writeSource(
       sources,
       template,
@@ -160,5 +160,6 @@ export function applyInputWrites(
         wholeInputs.set(slot, working.read(path));
     work.replacements = wholeInputs;
   }
+  work.lineage = createLineage(creators);
   return changed;
 }

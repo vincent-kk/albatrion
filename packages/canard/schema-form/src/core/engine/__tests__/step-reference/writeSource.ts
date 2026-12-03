@@ -5,6 +5,7 @@ import { acceptsSource } from './acceptsSource';
 import { append } from './append';
 import { arrayItemTemplate } from './arrayItemTemplate';
 import { arraySlots } from './arraySlots';
+import { createLineage } from './createLineage';
 import { createSlot } from './createSlot';
 import { decodeToken } from './decodeToken';
 import { fillMissing } from './fillMissing';
@@ -69,6 +70,7 @@ export function writeSource(
       );
     if (context.supplied && !context.supplied.has(slot))
       context.supplied.set(slot, 'descendant');
+    establishBirth(slot, context.lineage);
     if ('pendingChildren' in slot)
       createSlot(template, context.allocate, context.lineage, slot);
     const name = decodeToken(token);
@@ -144,6 +146,7 @@ function replace(
     (!isRecord(slot.raw) || !isRecord(value))
   )
     return;
+  if (value !== undefined) establishBirth(slot, context.lineage);
   context.supplied?.set(slot, 'whole');
   context.openingSources?.set(slot, value);
   if (template.isTerminal || slot.isOpaque) {
@@ -381,4 +384,15 @@ function retainOutOfExtentItems(
       (keepLive || !before.get(append(path, key))?.isLive)
     )
       item.isRetainedItem = true;
+}
+
+/**
+ * Give a structural reservation its ancestry when a write installs the place.
+ * @param slot - Addressed slot or enclosing container.
+ * @param lineage - Ancestry carried by the allocating write.
+ */
+function establishBirth(slot: Slot, lineage: Lineage): void {
+  if (!slot.birthPending) return;
+  slot.lineage = createLineage([lineage]);
+  delete slot.birthPending;
 }

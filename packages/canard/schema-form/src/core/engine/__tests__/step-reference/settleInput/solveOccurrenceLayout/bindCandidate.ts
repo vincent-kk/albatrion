@@ -1,5 +1,6 @@
+import { createLineage } from '../../createLineage';
 import { createSlot } from '../../createSlot';
-import type { Field, Reading, Slot, Value } from '../../types';
+import type { Field, Lineage, Reading, Slot, Value } from '../../types';
 import { writeSource } from '../../writeSource';
 import type { CandidatePosition } from './candidatePosition';
 import { readSuppliedSource } from './readSuppliedSource';
@@ -12,6 +13,7 @@ import { readSuppliedSource } from './readSuppliedSource';
  * @param supplied - Portions written before this Solve.
  * @param callerSupplied - Payload assigned by the caller before the first Solve.
  * @param allocate - Allocates source and lifetime identities.
+ * @param lineage - Ancestry of the effective writes in this step.
  * @returns Whether source or lifetime changed and selection must be evaluated again.
  */
 export function bindCandidate(
@@ -21,6 +23,7 @@ export function bindCandidate(
   supplied: WeakMap<Slot, 'whole' | 'descendant'>,
   callerSupplied: WeakMap<Slot, Value>,
   allocate: () => number,
+  lineage: Lineage,
 ): boolean {
   const { slot, template } = field;
   const type = reading?.isLive
@@ -28,6 +31,10 @@ export function bindCandidate(
     : (position.original ?? slot.nodeType);
   if (slot.nodeType === type) return false;
   if (slot.nodeType === undefined && position.displaced.size === 0) {
+    if (slot.birthPending) {
+      slot.lineage = createLineage([field.parent?.slot.lineage, lineage]);
+      delete slot.birthPending;
+    }
     slot.nodeType = type;
     return false;
   }
@@ -38,7 +45,8 @@ export function bindCandidate(
   const input = supplied.has(slot)
     ? readSuppliedSource(slot, supplied)
     : callerSupplied.get(slot);
-  const entering = next ?? createSlot(template, allocate, slot.lineage);
+  const birth = createLineage([field.parent?.slot.lineage, lineage]);
+  const entering = next ?? createSlot(template, allocate, birth);
   if (!next && (supplied.has(slot) || callerSupplied.has(slot)))
     writeSource(
       entering,
@@ -47,7 +55,7 @@ export function bindCandidate(
       {
         before: new Map(),
         allocate,
-        lineage: slot.lineage,
+        lineage: birth,
       },
     );
   supplied.delete(slot);
@@ -58,6 +66,7 @@ export function bindCandidate(
     lastStrategy: undefined,
     isOpaque: undefined,
     pendingChildren: undefined,
+    birthPending: undefined,
     ...entering,
     nodeType: type,
   });

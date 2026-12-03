@@ -1,6 +1,6 @@
 import { atOrBelow } from '../../atOrBelow';
 import type { Projection } from '../../project';
-import type { Field, Slot, Value } from '../../types';
+import type { Field, Lineage, Slot, Value } from '../../types';
 import { openingSource } from '../openingSource';
 import type { OpeningSource } from '../openingSource';
 
@@ -11,6 +11,7 @@ import type { OpeningSource } from '../openingSource';
  * @param allocate - Allocator for newly encountered child slots.
  * @param openings - Saved terminal payloads available for rollback.
  * @param openingSources - Exact source portions used by the entering slots.
+ * @param lineage - Ancestry of the effective writes in this step.
  * @param reads - Loop inputs that need the layout before evaluation, when supplied.
  * @returns Whether source distribution changed the working layout.
  */
@@ -20,6 +21,7 @@ export function openProjectedBranches(
   allocate: () => number,
   openings: Map<number, OpeningSource>,
   openingSources: WeakMap<Slot, Value>,
+  lineage: Lineage,
   reads?: readonly string[],
 ): boolean {
   let hasOpened = false;
@@ -35,7 +37,7 @@ export function openProjectedBranches(
       continue;
     openings.set(
       slot.id,
-      openingSource(field, reading, allocate, openingSources),
+      openingSource(field, reading, allocate, openingSources, lineage),
     );
     hasOpened = true;
   }

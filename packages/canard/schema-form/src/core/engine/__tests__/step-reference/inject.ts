@@ -15,6 +15,7 @@ import { hasTerminalAncestor } from './settleInput/hasTerminalAncestor';
 import { invalidVirtualWrite } from './settleInput/invalidVirtualWrite';
 import type { Emission } from './traceTypes';
 import type {
+  BudgetLedger,
   Call,
   DeclarationFailure,
   Field,
@@ -37,7 +38,7 @@ interface Context {
   /** Solved baseline when this layer last ran. */
   seen: Map<number, Reading>;
   /** Counts per field identity and declaration, including detached rules. */
-  counts: Map<string, number>;
+  counts: BudgetLedger;
   /** Log shared over the entire operation. */
   calls: Call[];
   /** Explicit context shared during the solved layer. */

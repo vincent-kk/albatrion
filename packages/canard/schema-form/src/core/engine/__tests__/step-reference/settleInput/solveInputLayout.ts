@@ -1,9 +1,10 @@
 import { advanceDerived } from '../advanceDerived';
 import type { CompiledTemplate } from '../compileSchema/compiledTemplate';
+import { createLineage } from '../createLineage';
 import { listFields } from '../listFields';
 import { pruneCapacity } from '../pruneCapacity';
 import type { SolveContext, Solved } from '../solve';
-import type { Reading, Slot, State } from '../types';
+import type { BudgetLedger, Reading, Slot, State } from '../types';
 import type { SettlementWork } from './SettlementWork';
 import type { OpeningSource } from './openingSource';
 import { readWorkingBaseline } from './readWorkingBaseline';
@@ -32,7 +33,7 @@ interface Input {
   /** Allocates new or revived lifetimes. */
   allocate: () => number;
   /** Reaction counts held for the entire settlement. */
-  counts: Map<string, number>;
+  counts: BudgetLedger;
   /** Whether this operation materializes automatic writes. */
   automatic: 'on' | 'off';
   /** Terminal input anchors held through every pass of the operation. */
@@ -106,7 +107,10 @@ export function solveInputLayout(work: SettlementWork, input: Input): Solved {
     ) {
       refreshed.add(field.slot.id);
       reading.instance = field.slot.instance = allocate();
-      field.slot.lineage = work.lineage;
+      field.slot.lineage = createLineage([
+        field.parent?.slot.lineage,
+        work.lineage,
+      ]);
       const opening = openings?.get(field.slot.id);
       if (opening) opening.instance = field.slot.instance;
     }

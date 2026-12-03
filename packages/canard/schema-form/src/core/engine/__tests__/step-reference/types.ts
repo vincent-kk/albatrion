@@ -215,7 +215,27 @@ export interface Template {
 /** Budget lineage inherited by slots created by a reaction. */
 export type Lineage = Map<number, number> & {
   /** First charged lifetime per authored declaration when inherited from creation. */
-  origins?: Map<number, number>;
+  origins?: Map<number, ChargeOrigin>;
+};
+
+/** The identity and frozen order of a declaration's first charge. */
+export interface ChargeOrigin {
+  /** Identity of the lifetime making the first charge. */
+  readonly instance: number;
+  /** Pointer used by budget reports. */
+  readonly path: string;
+  /** Typed path used to compare origins. */
+  readonly address: readonly (string | number)[];
+  /** Settlement layer in which the origin first charged. */
+  readonly layer: number;
+}
+
+/** Settlement budget, including spent counts and origins of detached lifetimes. */
+export type BudgetLedger = Map<string, number> & {
+  /** Frozen origin for each owner and declaration already charged. */
+  origins?: Map<string, ChargeOrigin>;
+  /** Next layer ordinal. */
+  layer?: number;
 };
 
 /** One storage slot and the source channels of its current subtree. */
@@ -244,6 +264,8 @@ export interface Slot {
   itemChildren?: Map<string, Slot>;
   /** Reaction lineage at creation within this operation. */
   lineage: Lineage;
+  /** An empty structural reservation whose lifetime has yet to be created. */
+  birthPending?: true;
 }
 
 /** Runtime address pairing a source slot and its schema template. */
@@ -445,10 +467,10 @@ export interface Member {
   schemaPath?: string;
 }
 
-/** A refused charge and its first charging lifetime when the volume is exhausted. */
+/** A refused charge and the first charge on its lineage. */
 export interface BudgetMember extends Member {
-  /** First charged lifetime when this layer exhausts that origin's volume. */
-  origin?: number;
+  /** Frozen first-charge path when a lineage budget is exhausted. */
+  origin?: string;
 }
 
 /** One actual invocation of a change-type handler, including discarded work. */

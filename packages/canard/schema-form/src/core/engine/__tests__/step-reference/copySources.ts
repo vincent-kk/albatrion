@@ -1,3 +1,4 @@
+import { createLineage } from './createLineage';
 import { copyWriteInput } from './settleInput/copyWriteInput';
 import type { Slot } from './types';
 
@@ -11,10 +12,7 @@ export function copySources(slot: Slot): Slot {
     ...slot,
     raw: copyWriteInput(slot.raw),
     children: copyChildren(slot.children),
-    lineage: Object.assign(
-      new Map(slot.lineage),
-      slot.lineage.origins && { origins: new Map(slot.lineage.origins) },
-    ),
+    lineage: createLineage([slot.lineage]),
   };
   if (slot.itemChildren) sources.itemChildren = copyChildren(slot.itemChildren);
   return sources;

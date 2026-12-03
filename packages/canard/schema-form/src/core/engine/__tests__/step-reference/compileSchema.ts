@@ -196,7 +196,11 @@ export function compileSchema(
     const orderAddress = origin ?? address;
     const numberRule = (slot: string) =>
       numberAuthoredRules(orderAddress, slot);
-    Object.defineProperty(template, 'recursionKey', { value: shape });
+    const holder = inputs.find(({ schema }) => schema.$ref !== undefined);
+    if (holder)
+      Object.defineProperty(template, 'recursionKey', {
+        value: holder.schemaPath,
+      });
     if (recurring) isRecursive = true;
     template.schema = source.schema;
     template.schemaPath = source.schemaPath;

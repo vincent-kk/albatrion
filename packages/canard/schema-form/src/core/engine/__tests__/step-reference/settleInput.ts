@@ -9,6 +9,7 @@ import { compileSchema } from './compileSchema';
 import { copyMemory } from './copyMemory';
 import { copySources } from './copySources';
 import { copyState } from './copyState';
+import { createLineage } from './createLineage';
 import { createSlot } from './createSlot';
 import { editArray } from './editArray';
 import { fieldAtPath } from './fieldAtPath';
@@ -58,6 +59,7 @@ import { terminalArrayValue } from './settleInput/terminalArrayValue';
 import type { TraceListener } from './traceTypes';
 import type {
   ArrayEdit,
+  BudgetLedger,
   Call,
   Reading,
   Result,
@@ -178,7 +180,14 @@ export function settleInput(
   const allocate = () => nextInstance++;
   const sources = baseline
     ? copySources(baseline.sources)
-    : createSlot(template, allocate, new Map());
+    : createSlot(
+        template,
+        allocate,
+        createLineage([]),
+        undefined,
+        undefined,
+        true,
+      );
   const start =
     resetTargets === undefined
       ? (baseline?.committed ?? new Map<string, Reading>())
@@ -195,7 +204,7 @@ export function settleInput(
   const calls: Call[] = [];
   const failureTracker = createFailureTracker();
   const { recordFailure, clearFailure } = failureTracker;
-  const counts = new Map<string, number>();
+  const counts: BudgetLedger = new Map();
   const refusedDefaults = new Set<number>();
   const refreshed = new Set<number>();
   const work: SettlementWork = {
@@ -205,7 +214,7 @@ export function settleInput(
     whole: new Set(),
     supplied: new WeakMap(),
     callerSupplied: new WeakMap(),
-    lineage: new Map(),
+    lineage: createLineage([]),
   };
   const shadowed = new Set(
     work.fields
@@ -404,7 +413,7 @@ export function settleInput(
         {
           before: start,
           allocate,
-          lineage: new Map(),
+          lineage: createLineage([]),
           supplied: work.supplied,
         },
         (id) => {

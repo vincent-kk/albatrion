@@ -1,7 +1,9 @@
 import { append } from './append';
 import { arraySlots } from './arraySlots';
 import { CHARGE_BUDGET } from './chargeBudget';
+import { createLineage } from './createLineage';
 import { createSlot } from './createSlot';
+import { fieldBudgetPath } from './fieldBudgetPath';
 import { listFields } from './listFields';
 import { solve } from './solve';
 import type { SolveContext, SolveRegisters, Solved } from './solve';
@@ -9,7 +11,7 @@ import {
   type MaterializationRequest,
   chargeMaterialization,
 } from './solveLayout/chargeMaterialization';
-import type { Field, Lineage, Slot, Template } from './types';
+import type { BudgetLedger, Field, Lineage, Slot, Template } from './types';
 
 /**
  * Give arrays supplied by formulas enough slots for their item declarations.
@@ -29,7 +31,7 @@ export function solveLayout(
   context: SolveContext,
   allocate: () => number,
   lineage: Lineage,
-  counts: Map<string, number>,
+  counts: BudgetLedger,
   expansions = new Map<number, number>(),
   registers: SolveRegisters = {
     loopBudget: new Map(),
@@ -42,6 +44,7 @@ export function solveLayout(
     if (result.needsLayout) continue;
     if (result.error) return result;
     const positions: {
+      owner: Field;
       slots: Map<string, Slot>;
       name: string;
       items: Template;
@@ -79,7 +82,7 @@ export function solveLayout(
       const demand = result.projection.shapeDemands.get(field.slot.id);
       const isRecursive = demand !== undefined && repeats(field, items);
       for (let index = slots.size; index < requested; index++) {
-        const position = { slots, name: String(index), items };
+        const position = { owner: field, slots, name: String(index), items };
         positions.push(position);
         if (isRecursive)
           demands.push({
@@ -88,6 +91,7 @@ export function solveLayout(
             declaration: demand.declaration,
             materialized: {
               path: append(field.path, position.name),
+              address: [...fieldBudgetPath(field), index],
               schemaPath: demand.schemaPath,
             },
           });
@@ -110,7 +114,12 @@ export function solveLayout(
     for (const position of positions)
       position.slots.set(
         position.name,
-        createSlot(position.items, allocate, charged.get(position) ?? lineage),
+        createSlot(
+          position.items,
+          allocate,
+          charged.get(position) ??
+            createLineage([position.owner.slot.lineage, lineage]),
+        ),
       );
   }
 }
@@ -122,12 +131,9 @@ export function solveLayout(
  * @returns Whether this materialization repeats a shape on the chain.
  */
 function repeats(field: Field, items: Template): boolean {
+  const key = items.recursionKey;
+  if (key === undefined) return false;
   for (let owner: Field | undefined = field; owner; owner = owner.parent)
-    if (
-      owner.template === items ||
-      (items.recursionKey !== undefined &&
-        items.recursionKey === owner.template.recursionKey)
-    )
-      return true;
+    if (key === owner.template.recursionKey) return true;
   return false;
 }

@@ -1,5 +1,6 @@
 import { admitChargeLayer } from '../admitChargeLayer';
-import type { Field, Lineage, Result } from '../types';
+import type { BudgetPath } from '../compareBudgetPaths';
+import type { BudgetLedger, Field, Lineage, Result } from '../types';
 
 /** Authored identity and address of a recursive request in a discovery layer. */
 export interface MaterializationRequest {
@@ -8,7 +9,7 @@ export interface MaterializationRequest {
   /** Authored identity of the selected condition or formula. */
   declaration: number;
   /** Address of the requested shape and the declaration's location. */
-  materialized: { path: string; schemaPath: string };
+  materialized: { path: string; address: BudgetPath; schemaPath: string };
 }
 
 /**
@@ -20,19 +21,14 @@ export interface MaterializationRequest {
  */
 export function chargeMaterialization<Request extends MaterializationRequest>(
   requests: readonly Request[],
-  counts: Map<string, number>,
+  counts: BudgetLedger,
   lineage: Lineage,
 ) {
   const admission = admitChargeLayer(requests, counts, lineage);
   if (admission.members) {
-    const volume = admission.members.filter(
-      ({ origin }) => origin !== undefined,
-    );
     const error: NonNullable<Result['error']> = {
       kind: 'materialize',
-      members: volume.length
-        ? admission.members
-        : admission.members.slice(0, 1),
+      members: admission.members,
     };
     return { error };
   }

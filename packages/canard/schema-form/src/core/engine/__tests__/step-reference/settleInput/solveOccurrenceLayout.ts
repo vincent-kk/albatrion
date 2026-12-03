@@ -1,5 +1,7 @@
 import { CHARGE_BUDGET } from '../chargeBudget';
+import { createLineage } from '../createLineage';
 import { createSlot } from '../createSlot';
+import { fieldBudgetPath } from '../fieldBudgetPath';
 import { isRecord } from '../isRecord';
 import { listFields } from '../listFields';
 import type { Projection } from '../project';
@@ -9,7 +11,14 @@ import {
   type MaterializationRequest,
   chargeMaterialization,
 } from '../solveLayout/chargeMaterialization';
-import type { Field, Lineage, Slot, Template, Value } from '../types';
+import type {
+  BudgetLedger,
+  Field,
+  Lineage,
+  Slot,
+  Template,
+  Value,
+} from '../types';
 import type { OpeningSource } from './openingSource';
 import { bindCandidate } from './solveOccurrenceLayout/bindCandidate';
 import type { CandidatePosition } from './solveOccurrenceLayout/candidatePosition';
@@ -35,7 +44,7 @@ export function solveOccurrenceLayout(
   context: SolveContext,
   allocate: () => number,
   lineage: Lineage,
-  counts: Map<string, number>,
+  counts: BudgetLedger,
   supplied: WeakMap<Slot, 'whole' | 'descendant'>,
   positions: WeakMap<Slot, CandidatePosition>,
   callerSupplied = new WeakMap<Slot, Value>(),
@@ -61,6 +70,7 @@ export function solveOccurrenceLayout(
             allocate,
             openings,
             openingSources,
+            lineage,
             reads,
           )
       : undefined;
@@ -113,6 +123,7 @@ export function solveOccurrenceLayout(
           supplied,
           callerSupplied,
           allocate,
+          lineage,
         )
       )
         continue;
@@ -156,7 +167,11 @@ export function solveOccurrenceLayout(
           field,
           owner: parent ?? field,
           declaration: demand.declaration,
-          materialized: { path, schemaPath: demand.schemaPath },
+          materialized: {
+            path,
+            address: fieldBudgetPath(field),
+            schemaPath: demand.schemaPath,
+          },
         });
     }
     if (pending.length === 0) return result;
@@ -167,13 +182,23 @@ export function solveOccurrenceLayout(
         kind: 'materialize',
         paths: demands.map(({ materialized }) => materialized.path),
       });
-    for (const [request, spent] of charge.accepted)
-      request.field.slot.lineage = spent.lineage;
-    for (const { slot, template, parent } of pending) {
-      const ancestors = new Set<Template | string>();
-      for (let owner = parent; owner; owner = owner.parent)
-        ancestors.add(owner.template.recursionKey ?? owner.template);
-      createSlot(template, allocate, slot.lineage, slot, ancestors);
+    const charged = new Map(
+      Array.from(charge.accepted, ([request, spent]) => [
+        request.field,
+        spent.lineage,
+      ]),
+    );
+    for (const field of pending) {
+      const { slot, template, parent } = field;
+      const birth =
+        charged.get(field) ?? createLineage([slot.lineage, lineage]);
+      if (charged.has(field)) slot.lineage = birth;
+      const ancestors = new Set<string>();
+      for (let owner = parent; owner; owner = owner.parent) {
+        const key = owner.template.recursionKey;
+        if (key !== undefined) ancestors.add(key);
+      }
+      createSlot(template, allocate, birth, slot, ancestors);
     }
   }
 }

@@ -1,4 +1,5 @@
 import { arraySlots } from './arraySlots';
+import { createLineage } from './createLineage';
 import { isArrayTemplate } from './isArrayTemplate';
 import type { Lineage, Slot, Template } from './types';
 
@@ -15,6 +16,7 @@ interface DeferredSlot extends Slot {
  * @param lineage - Counts from the reaction which created this subtree.
  * @param target - Existing empty placeholder whose declaration has become live or received data.
  * @param ancestors - Shapes already encountered from the root through the owning parent.
+ * @param reserve - Reserve the initial structural layout before writes and selection.
  * @returns The allocated or expanded slot.
  */
 export function createSlot(
@@ -22,9 +24,11 @@ export function createSlot(
   allocate: () => number,
   lineage: Lineage,
   target?: Slot,
-  ancestors?: ReadonlySet<Template | string>,
+  ancestors?: ReadonlySet<string>,
+  reserve = false,
 ): Slot {
   const parents = new Set(ancestors);
+  const birth = createLineage([lineage]);
   return populate(template, target);
 
   /**
@@ -40,16 +44,17 @@ export function createSlot(
       instance: id,
       raw: undefined,
       children: new Map(),
-      lineage,
+      lineage: birth,
+      ...(reserve && { birthPending: true }),
     };
-    const key = shape.recursionKey ?? shape;
-    const repeats = parents.has(key);
+    const key = shape.recursionKey;
+    const repeats = key !== undefined && parents.has(key);
     if (!existing && repeats) {
       slot.pendingChildren = true;
       return slot;
     }
     delete slot.pendingChildren;
-    parents.add(key);
+    if (key !== undefined) parents.add(key);
     if (shape.properties.size > 0 && isArrayTemplate(shape))
       slot.itemChildren ??= new Map();
     for (const [name, child] of shape.properties)
@@ -59,7 +64,7 @@ export function createSlot(
       const name = String(index);
       if (!items.has(name)) items.set(name, populate(item));
     });
-    if (!repeats) parents.delete(key);
+    if (key !== undefined && !repeats) parents.delete(key);
     return slot;
   }
 }

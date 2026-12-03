@@ -1,3 +1,4 @@
+import { createLineage } from './createLineage';
 import { isArrayTemplate } from './isArrayTemplate';
 import type { Projection } from './project';
 import { replaceOwnSource } from './replaceOwnSource';
@@ -60,7 +61,7 @@ export function advanceDerived(
         {
           before,
           allocate,
-          lineage,
+          lineage: createLineage([slot.lineage, lineage]),
         },
       );
     }

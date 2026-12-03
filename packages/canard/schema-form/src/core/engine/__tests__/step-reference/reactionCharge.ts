@@ -1,49 +1,48 @@
-import { mergeLineage } from './mergeLineage';
-import type { Field, Lineage, Member } from './types';
+import { createLineage } from './createLineage';
+import { fieldBudgetPath } from './fieldBudgetPath';
+import type {
+  BudgetLedger,
+  ChargeOrigin,
+  Field,
+  Lineage,
+  Member,
+} from './types';
 
 /**
- * Propose a charge against the current layer's provisional budget ledger.
- * @param field - The reacting occurrence or the owner of a demanded place.
- * @param declaration - Identity shared by all occurrences of the authored rule.
- * @param read - Reads charges in this layer and the preceding admitted layers.
- * @param stage - Records a charge for admission of this whole layer.
- * @param inherited - Effective writes that also created this demand.
- * @param authoredPath - Declaration address, when several bindings have separate evaluation ordinals.
- * @returns Both budget coordinates and the ancestry carried by this charge.
+ * Propose one charge from the ledger before a layer.
+ * @param field - Reacting field or immediate owner of a demanded place.
+ * @param declaration - Authored declaration at this occurrence.
+ * @param coordinate - Shared budget coordinate for this authored declaration.
+ * @param ledger - Operation charges before the layer.
+ * @param inherited - Additional ancestry of the effective writes for a demand.
+ * @returns Both charge keys and the proposed ancestry.
  */
 export function reactionCharge(
   field: Field,
   declaration: number,
-  read: (key: string) => number | undefined,
-  stage: Map<string, number>,
+  coordinate: number,
+  ledger: BudgetLedger,
   inherited?: Lineage,
-  authoredPath?: string,
 ) {
   const { instance, lineage } = field.slot;
-  const authored =
-    authoredPath === undefined ? undefined : 'declaration:' + authoredPath;
-  const coordinate =
-    (authored === undefined ? undefined : read(authored)) ?? declaration;
-  if (authored !== undefined) stage.set(authored, coordinate);
   const key = instance + ':' + coordinate;
-  const next: Lineage = new Map();
-  mergeLineage(next, lineage);
-  if (inherited) mergeLineage(next, inherited);
-  const originKey = 'origin:' + key;
-  const recorded = read(originKey);
-  const inheritedOrigin = next.origins?.get(coordinate);
-  const origin = Math.min(
-    recorded ?? inheritedOrigin ?? instance,
-    inheritedOrigin ?? recorded ?? instance,
-  );
-  const volumeKey = 'volume:' + origin + ':' + coordinate;
-  const count = Math.max(read(key) ?? 0, next.get(coordinate) ?? 0) + 1;
-  const volume = (read(volumeKey) ?? 0) + 1;
-  stage.set(key, count);
-  stage.set(originKey, origin);
-  stage.set(volumeKey, volume);
-  next.set(coordinate, count);
-  (next.origins ??= new Map()).set(coordinate, origin);
+  const recorded = ledger.origins?.get(key);
+  const own: Lineage = new Map();
+  if (recorded) own.origins = new Map([[coordinate, recorded]]);
+  const before = createLineage([lineage, inherited, own]);
+  const origin: ChargeOrigin = before.origins?.get(coordinate) ?? {
+    instance,
+    path: field.path,
+    address: fieldBudgetPath(field),
+    layer: ledger.layer ?? 0,
+  };
+  const volumeKey = 'volume:' + origin.instance + ':' + coordinate;
+  const count = Math.max(ledger.get(key) ?? 0, before.get(coordinate) ?? 0) + 1;
   const member: Member = { path: field.path, instance, declaration };
-  return { count, volumeKey, origin, member, lineage: next };
+  const next = createLineage([before], {
+    declaration: coordinate,
+    count,
+    origin,
+  });
+  return { key, count, volumeKey, origin, member, lineage: next };
 }

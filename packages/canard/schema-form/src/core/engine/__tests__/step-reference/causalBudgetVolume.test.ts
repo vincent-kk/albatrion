@@ -49,11 +49,7 @@ it('refuses a recursive layer shared by both targets of one fields gate', () => 
     new Set(['#/$defs/node/controls/fields/0/controls/active']),
   );
   expect(new Set(members.map(({ origin }) => origin))).toEqual(
-    new Set(
-      ['/left', '/left/right', '/right', '/right/left'].map(
-        (path) => result.readings.get(path)?.instance,
-      ),
-    ),
+    new Set(['/left', '/left/right', '/right', '/right/left']),
   );
 }, 20_000);
 
@@ -70,8 +66,8 @@ it('refuses the whole tenth branching injection layer', () => {
   expect(members?.map(({ path }) => path)).toEqual(
     Array.from({ length: 512 }, (_, index) => '/rows/' + (511 + index)),
   );
-  const origin = forward.result.readings.get('/rows/0')?.instance;
-  expect(origin).toBeDefined();
+  const origin = '/rows/0';
+  expect(forward.result.readings.get(origin)?.instance).toBeDefined();
   expect(new Set(members?.map((member) => member.origin))).toEqual(
     new Set([origin]),
   );
@@ -85,14 +81,19 @@ it('admits and reports the same shared budget under sibling permutations', () =>
   const fields = listFields(compileSchema(schema), state.sources);
   const root = fields[0];
   if (!root) throw new Error('Missing caller-supplied root');
-  const origin = root.slot.instance;
+  const origin = {
+    instance: root.slot.instance,
+    path: root.path,
+    address: [],
+    layer: 0,
+  };
   const declaration = root.template.order;
   const requests = fields.slice(1).map((owner) => {
     owner.slot.lineage.set(declaration, 4);
     owner.slot.lineage.origins = new Map([[declaration, origin]]);
     return { owner, declaration };
   });
-  const key = 'volume:' + origin + ':' + declaration;
+  const key = 'volume:' + origin.instance + ':' + declaration;
   const initial = new Map([[key, ORIGIN_VOLUME_BUDGET - 2]]);
   const forward = admitChargeLayer(requests, initial);
   const reverse = admitChargeLayer([...requests].reverse(), initial);
@@ -102,7 +103,7 @@ it('admits and reports the same shared budget under sibling permutations', () =>
       path: owner.path,
       instance: owner.slot.instance,
       declaration,
-      origin,
+      origin: origin.path,
     })),
   );
   expect([...initial]).toEqual([[key, ORIGIN_VOLUME_BUDGET - 2]]);
