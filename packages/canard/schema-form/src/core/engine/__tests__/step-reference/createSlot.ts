@@ -14,6 +14,7 @@ interface DeferredSlot extends Slot {
  * @param allocate - Returns the next unused structural ID.
  * @param lineage - Counts from the reaction which created this subtree.
  * @param target - Existing empty placeholder whose declaration has become live or received data.
+ * @param ancestors - Shapes already encountered from the root through the owning parent.
  * @returns The allocated or expanded slot.
  */
 export function createSlot(
@@ -21,8 +22,9 @@ export function createSlot(
   allocate: () => number,
   lineage: Lineage,
   target?: Slot,
+  ancestors?: ReadonlySet<Template | string>,
 ): Slot {
-  const parents = new Set<Template | string>();
+  const parents = new Set(ancestors);
   return populate(template, target);
 
   /**
@@ -41,7 +43,8 @@ export function createSlot(
       lineage,
     };
     const key = shape.recursionKey ?? shape;
-    if (parents.has(key)) {
+    const repeats = parents.has(key);
+    if (!existing && repeats) {
       slot.pendingChildren = true;
       return slot;
     }
@@ -56,7 +59,7 @@ export function createSlot(
       const name = String(index);
       if (!items.has(name)) items.set(name, populate(item));
     });
-    parents.delete(key);
+    if (!repeats) parents.delete(key);
     return slot;
   }
 }

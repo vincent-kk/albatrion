@@ -39,6 +39,12 @@ export type TraceEvent =
       gateInfluences: readonly Influence[];
     }
   | {
+      /** Recursive places admitted by a declaration in the current discovery layer. */
+      kind: 'materialize';
+      /** Current paths of the places whose demand spent a charge. */
+      paths: readonly string[];
+    }
+  | {
       /** Default chosen before the next Solve. */
       kind: 'default';
       /** Output path filled by this default. */

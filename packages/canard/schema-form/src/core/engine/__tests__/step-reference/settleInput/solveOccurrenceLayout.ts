@@ -134,6 +134,7 @@ export function solveOccurrenceLayout(
     if (replaced.size > 0) continue;
     if (openBranches?.(fields, result.projection)) continue;
     let hasExpanded = false;
+    const chargedPaths: string[] = [];
     for (const field of fields) {
       const { path, slot, parent } = field;
       const { bySlot, closingChildren, closingOutputs } = result.projection;
@@ -155,11 +156,17 @@ export function solveOccurrenceLayout(
           lineage,
         );
         if (charged.error) return { ...result, error: charged.error };
+        chargedPaths.push(path);
         slot.lineage = charged.lineage;
       }
-      createSlot(field.template, allocate, slot.lineage, slot);
+      const ancestors = new Set<Template | string>();
+      for (let owner = parent; owner; owner = owner.parent)
+        ancestors.add(owner.template.recursionKey ?? owner.template);
+      createSlot(field.template, allocate, slot.lineage, slot, ancestors);
       hasExpanded = true;
     }
+    if (chargedPaths.length)
+      context.trace?.({ kind: 'materialize', paths: chargedPaths });
     if (!hasExpanded) return result;
   }
 }
