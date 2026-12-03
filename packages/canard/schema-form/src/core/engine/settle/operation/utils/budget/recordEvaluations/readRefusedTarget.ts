@@ -1,6 +1,8 @@
-import { unescapeSegment } from '@winglet/json/pointer-escape';
-
-import { isDescendantPath } from '@/schema-form/helpers/jsonPointer';
+import {
+  isDescendantPath,
+  joinPointer,
+  parsePointerSegments,
+} from '@/schema-form/helpers/jsonPointer';
 
 import type { FieldPath, InstanceId } from '../../../../types/address';
 import type { FieldReading } from '../../../../types/solvedState';
@@ -28,6 +30,8 @@ export function readRefusedTarget(
   const suffix = path.slice(prefix?.context.dataPath.length ?? 0);
   return [
     ...(prefix?.path ?? []),
-    ...suffix.replace(/^\//, '').split('/').map(unescapeSegment),
+    ...parsePointerSegments(suffix).map((segment) =>
+      typeof segment === 'string' ? segment : joinPointer([segment]).slice(1),
+    ),
   ];
 }

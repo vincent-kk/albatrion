@@ -1,3 +1,8 @@
+import {
+  joinPointer,
+  parsePointerSegments,
+} from '@/schema-form/helpers/jsonPointer';
+
 import type { FieldPath } from '../../../types/address';
 import { compareFieldPaths } from '../../../utils/order/compareFieldPaths';
 import { comparePosition } from '../../../utils/order/comparePosition';
@@ -9,7 +14,8 @@ import type { FailedEvaluation } from './recordEvaluations';
  * @returns Comparable names and positions
  */
 function schemaPathTokens(path: string): FieldPath {
-  return path.split('/').map((token) => {
+  return parsePointerSegments(path).map((token) => {
+    if (typeof token !== 'string') return joinPointer([token]).slice(1);
     const position = Number(token);
     return /^-?\d+$/.test(token) && Number.isSafeInteger(position)
       ? position
