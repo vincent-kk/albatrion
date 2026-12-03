@@ -74,6 +74,28 @@ const growingLoop: ProbeForm = {
   ],
 };
 
+/** A derived item field reads a sibling at its own trailing position, which gives its equation a self-edge. */
+const equalPositionTrailingRead: ProbeForm = {
+  name: 'equal-position trailing read',
+  schema: {
+    type: 'object',
+    properties: {
+      list: {
+        type: 'array',
+        options: { omitTrailingEmpty: true },
+        items: {
+          type: 'object',
+          properties: {
+            v: { type: 'number' },
+            w: { type: 'number', controls: { derived: '../v ?? 0' } },
+          },
+        },
+      },
+    },
+  },
+  data: { list: [{ v: 1 }] },
+};
+
 beforeEach(() => {
   Object.assign(graphObservation, {
     solves: 0,
@@ -101,7 +123,12 @@ function replay(form: ProbeForm): void {
 }
 
 it('matches ordered bindings, direct edges and condensation throughout Solve histories', () => {
-  const forms = [...generateCorpus(false), repeatedHolders, growingLoop];
+  const forms = [
+    ...generateCorpus(false),
+    repeatedHolders,
+    growingLoop,
+    equalPositionTrailingRead,
+  ];
   for (const form of forms) replay(form);
   expect(graphObservation.solves).toBeGreaterThan(forms.length);
   expect(graphObservation.discoveryRestarts).toBeGreaterThan(0);
