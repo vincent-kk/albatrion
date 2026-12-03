@@ -2,17 +2,22 @@ import { expect } from 'vitest';
 
 import { FormErrorCode } from '@/schema-form/errors';
 
-import type { Result } from '../../../__tests__/step-reference/types';
+import { readReferenceBudgets } from '../../../__tests__/fixtures/readReferenceBudgets';
+import { readReferenceFailure } from '../../../__tests__/fixtures/readReferenceFailure';
+import type { Result, Template } from '../../../__tests__/step-reference/types';
 import type { SettlementOutcome } from '../../types/operation';
+import { readSettlementBudgets } from './readSettlementBudgets';
 
 /**
  * Compare names and locations of failed declaration occurrences and budget reports.
  * @param actual - Product outcome before the public edge formats errors
  * @param reference - Independent result of the same member
+ * @param template - Authored reference template for resolving the member's budget declarations
  */
 export function compareOperationReports(
   actual: Extract<SettlementOutcome, { kind: 'settled' }>,
   reference: Result,
+  template?: Template,
 ): void {
   const declarations = actual.reports.flatMap((report) => {
     if (report.kind !== 'declaration') return [];
@@ -29,40 +34,12 @@ export function compareOperationReports(
       },
     ];
   });
-  const expected =
-    reference.failures?.map((failure) => ({
-      path: failure.path,
-      schemaPath: failure.schemaPath,
-      ...(failure.kind === 'injectTarget'
-        ? {
-            code: failure.code,
-            cause: failure.details.cause,
-            sourcePath: failure.details.sourcePath,
-          }
-        : {
-            code:
-              failure.kind === 'injectVirtual'
-                ? failure.code
-                : failure.kind === 'gate' && failure.schemaPath.endsWith('/if')
-                  ? FormErrorCode.GuardFailed
-                  : FormErrorCode.ExpressionThrew,
-          }),
-    })) ?? [];
-  expect(declarations).toEqual(expected);
-
-  const budget = actual.reports.find((report) => report.kind === 'budget');
-  expect(budget?.phase).toBe(reference.error?.kind);
-  if (!budget || !reference.error) return;
-  const materialization = budget.phase === 'materialize';
-  expect(
-    budget.participants.map(({ path, schemaPath }) => ({
-      path,
-      ...(materialization && { schemaPath }),
-    })),
-  ).toEqual(
-    reference.error.members.map(({ path, schemaPath }) => ({
-      path,
-      ...(materialization && { schemaPath }),
-    })),
+  const expected = (reference.failures ?? []).map((failure) => {
+    const { kind: code, members: [member], ...details } = readReferenceFailure(failure);
+    return { code, ...member, ...details };
+  });
+  expect(declarations, 'declaration reports').toStrictEqual(expected);
+  expect(readSettlementBudgets(actual), 'budget reports').toStrictEqual(
+    readReferenceBudgets(reference, template),
   );
 }
