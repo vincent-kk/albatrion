@@ -1,3 +1,9 @@
+import {
+  JSONPointer,
+  readFormattedPointerSegment,
+  resolvePointer,
+} from '@/schema-form/helpers/jsonPointer';
+
 import { isCanonicalArrayIndex } from '../../../../../utils/paths/isCanonicalArrayIndex';
 
 /**
@@ -12,14 +18,14 @@ export function visitArrayPositions(
   listener: (host: string, position: number) => void,
 ): void {
   if (hosts.size === 0) return;
-  let separator = pointer.indexOf('/');
-  while (separator >= 0) {
-    const next = pointer.indexOf('/', separator + 1);
-    const host = pointer.slice(0, separator);
+  let child = pointer;
+  while (child.length > 0) {
+    const host = resolvePointer(child, JSONPointer.Parent);
     if (hosts.has(host)) {
-      const segment = pointer.slice(separator + 1, next < 0 ? undefined : next);
-      if (isCanonicalArrayIndex(segment)) listener(host, Number(segment));
+      const segment = readFormattedPointerSegment(child, -1);
+      if (segment !== undefined && isCanonicalArrayIndex(segment))
+        listener(host, Number(segment));
     }
-    separator = next;
+    child = host;
   }
 }

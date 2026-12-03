@@ -1,3 +1,5 @@
+import { JSONPointer, resolvePointer } from '@/schema-form/helpers/jsonPointer';
+
 /**
  * Visit readers on the chain from a pointer toward the document root.
  * @param buckets - Readers keyed by exact canonical pointer
@@ -12,10 +14,14 @@ export function visitAncestorReaders(
   listener: (reader: number) => void,
 ): void {
   if (buckets.size === 0) return;
-  let end = includeExact ? pointer.length : pointer.lastIndexOf('/');
-  while (end >= 0) {
-    const readers = buckets.get(pointer.slice(0, end));
+  if (!includeExact && pointer.length === 0) return;
+  let ancestor = includeExact
+    ? pointer
+    : resolvePointer(pointer, JSONPointer.Parent);
+  for (;;) {
+    const readers = buckets.get(ancestor);
     if (readers) for (const reader of readers) listener(reader);
-    end = end === 0 ? -1 : pointer.lastIndexOf('/', end - 1);
+    if (ancestor.length === 0) return;
+    ancestor = resolvePointer(ancestor, JSONPointer.Parent);
   }
 }

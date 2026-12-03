@@ -1,3 +1,5 @@
+import { appendFormattedSegment } from '@/schema-form/helpers/jsonPointer';
+
 /**
  * Visit readers in the contiguous address interval of a writer's strict descendants.
  * @param buckets - Readers keyed by exact canonical pointer
@@ -12,7 +14,7 @@ export function visitDescendantReaders(
   listener: (reader: number) => void,
 ): void {
   if (pointers.length === 0) return;
-  const prefix = pointer + '/';
+  const prefix = appendFormattedSegment(pointer, '');
   let low = 0;
   let high = pointers.length;
   while (low < high) {

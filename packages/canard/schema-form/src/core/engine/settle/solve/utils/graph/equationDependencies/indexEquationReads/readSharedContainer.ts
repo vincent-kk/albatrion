@@ -1,4 +1,8 @@
-import { isDescendantPath } from '@/schema-form/helpers/jsonPointer';
+import {
+  JSONPointer,
+  isDescendantPath,
+  resolvePointer,
+} from '@/schema-form/helpers/jsonPointer';
 
 /**
  * Find the deepest strict common container of all gate targets.
@@ -12,9 +16,8 @@ export function readSharedContainer(
   for (const target of targets) {
     container ??= target;
     while (!isDescendantPath(target, container)) {
-      const separator = container.lastIndexOf('/');
-      if (separator < 0) return undefined;
-      container = container.slice(0, separator);
+      if (container.length === 0) return undefined;
+      container = resolvePointer(container, JSONPointer.Parent);
     }
   }
   return container;
