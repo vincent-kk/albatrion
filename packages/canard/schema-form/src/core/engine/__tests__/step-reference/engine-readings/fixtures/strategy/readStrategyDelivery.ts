@@ -25,6 +25,7 @@ import { readLivenessDeliveries } from './readLivenessDeliveries';
  * @param members - Independently settled reference batch members.
  * @param budget - Reference budget records resolved against each member's own declarations.
  * @param compareEngineSchema - Whether both engine endpoints have a successful baseline.
+ * @param isMount - Whether this is the initial public boundary.
  * @param reload - Whether the outer operation reloaded the form.
  * @returns Comparable engine and reference effect channels.
  */
@@ -37,11 +38,12 @@ export function readStrategyDelivery(
   members: Parameters<typeof readReferenceDiagnostics>[0],
   budget: ReturnType<typeof readReferenceBudgets>,
   compareEngineSchema: boolean,
+  isMount: boolean,
   reload: boolean,
 ) {
   const actual = readEdge(engine, before, after);
   const expected = readReferenceEdge(previous, result);
-  const subscribable = previous ? before : new Map([['', after.get('')]]);
+  const subscribable = isMount ? new Map([['', after.get('')]]) : before;
   const values: string[] = [];
   const types: string[] = [];
   for (const { path, type } of engine.deliveries) {
@@ -57,14 +59,14 @@ export function readStrategyDelivery(
       changes: [...engine.changes],
       values: values.filter((path) => subscribable.has(path)),
       types: types.filter((path) => subscribable.has(path)),
-      liveness: previous
-        ? readLivenessDeliveries(
+      liveness: isMount
+        ? []
+        : readLivenessDeliveries(
             engine.deliveries,
             before,
             after,
             actual.liveness,
-          )
-        : [],
+          ),
       diagnostics: readDiagnostics(engine.reports),
       budget: readEngineBudgets(engine.reports),
     },

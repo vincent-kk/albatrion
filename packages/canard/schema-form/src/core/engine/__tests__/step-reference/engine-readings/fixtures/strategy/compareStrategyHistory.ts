@@ -277,6 +277,7 @@ export function compareStrategyHistory(
         steps,
         budget,
         !beforeDiagnostic && readEngineSettlement(engine.root).state.diagnostic === undefined,
+        index === 0,
         'kind' in operation && (operation.kind === 'load' || operation.kind === 'form-reset'),
       );
       const warnings = readEngineWarnings(engine.reports);
