@@ -5,6 +5,7 @@ import type { createEngine } from '../../../../differential-probe/engine/createE
 import { readDiagnostics } from '../../../../differential-probe/engine/readDiagnostics';
 import { readEdge } from '../../../../differential-probe/engine/readEdge';
 import type { readPaths } from '../../../../differential-probe/engine/readPaths';
+import { readReferenceDiagnostics } from '../../../../differential-probe/reference/readReferenceDiagnostics';
 import { observeEdge } from '../../../observeEdge';
 import type { Result, State } from '../../../types';
 import { insertInferredValueChanges } from './insertInferredValueChanges';
@@ -18,6 +19,7 @@ import { readLivenessDeliveries } from './readLivenessDeliveries';
  * @param after - Paths observed at delivery.
  * @param previous - Reference state at the same window's entry.
  * @param result - Reference final commit and accumulated reports.
+ * @param members - Independently settled reference batch members.
  * @param error - Escaped synchronous error, if present.
  * @returns Comparable engine and reference effect channels.
  */
@@ -27,6 +29,7 @@ export function readStrategyDelivery(
   after: ReturnType<typeof readPaths>,
   previous: State | undefined,
   result: Result,
+  members: Parameters<typeof readReferenceDiagnostics>[0],
   error: unknown,
 ) {
   const actual = readEdge(engine, before, after);
@@ -65,19 +68,7 @@ export function readStrategyDelivery(
       values: expected.values.filter((path) => subscribable.has(path)),
       types: expected.types.filter((path) => subscribable.has(path)),
       liveness: previous ? expected.liveness.filter((path) => path !== '') : [],
-      diagnostics: [
-        ...budget.map(({ members }) => ({
-          kind: 'budget',
-          members: members.map(({ path, schemaPath }) => ({
-            path,
-            schemaPath,
-          })),
-        })),
-        ...(result.failures ?? []).map((failure) => ({
-          kind: 'code' in failure ? failure.code : 'declaration',
-          members: [{ path: failure.path, schemaPath: failure.schemaPath }],
-        })),
-      ],
+      diagnostics: readReferenceDiagnostics(members),
       budget: budget.map(({ kind }) => kind),
     },
   };

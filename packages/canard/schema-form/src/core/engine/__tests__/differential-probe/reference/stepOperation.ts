@@ -29,6 +29,7 @@ export function stepOperation(
     // The interpreter's batch retains failures from each member. Replaying its
     // pure operations also exposes the published state at every call boundary.
     const intermediate: BatchMemberReading[] = [];
+    const members: { result: ReturnType<typeof step>; previous?: State }[] = [];
     let cursor = previous;
     for (const write of writes) {
       const next = step(form.schema, cursor, write, switches);
@@ -42,19 +43,25 @@ export function stepOperation(
           ])
           .sort(),
       });
+      members.push({ result: next, previous: cursor });
       cursor = next.state;
     }
     return {
       result: step(form.schema, previous, { kind: 'batch', writes }, switches),
       intermediate,
+      members,
     };
   }
   const action =
     'kind' in operation && operation.kind === 'reload-output'
       ? ({ kind: 'load', value: saved } satisfies ProbeOperation)
       : operation;
+  const result = step(form.schema, previous, referenceAction(action), switches);
   return {
-    result: step(form.schema, previous, referenceAction(action), switches),
+    result,
     intermediate: [],
+    members: [
+      { result, previous: 'kind' in action && action.kind === 'load' ? undefined : previous },
+    ],
   };
 }

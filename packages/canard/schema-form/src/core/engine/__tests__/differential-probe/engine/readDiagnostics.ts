@@ -19,12 +19,11 @@ export function readDiagnostics(
   const issues = reports
     .filter(({ level }) => level === 'error')
     .map(({ code, path, schemaPath, details }) => ({
-      kind:
-        code === FormErrorCode.BudgetExceeded
-          ? 'budget'
-          : code === FormErrorCode.ExpressionThrew
-            ? 'declaration'
-            : code,
+      kind: code === FormErrorCode.BudgetExceeded ? 'budget' : code,
+      ...(code === FormErrorCode.InjectTargetMissing && {
+        cause: details?.cause,
+        sourcePath: details?.sourcePath,
+      }),
       members:
         code === FormErrorCode.BudgetExceeded &&
         details?.cause === 'lineage' &&

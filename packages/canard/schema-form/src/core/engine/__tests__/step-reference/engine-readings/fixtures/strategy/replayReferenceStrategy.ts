@@ -64,6 +64,10 @@ export function replayReferenceStrategy(form: StrategyHistory) {
       return {
         ...reading,
         result,
+        previous:
+          'kind' in member && (member.kind === 'load' || member.kind === 'form-reset')
+            ? undefined
+            : previous,
         callArguments: form.takeCalls?.() ?? [],
         warnings: readReferenceWarnings(previous, result, member),
       };
