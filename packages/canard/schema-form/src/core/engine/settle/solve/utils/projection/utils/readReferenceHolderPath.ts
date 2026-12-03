@@ -1,4 +1,6 @@
-import { getValue } from '@winglet/json/pointer';
+import { hasOwnProperty } from '@winglet/common-utils/lib';
+
+import { parsePointerSegments } from '@/schema-form/helpers/jsonPointer';
 
 import type {
   BlueprintChildEntry,
@@ -27,7 +29,17 @@ export function readReferenceHolderPath(
   if (holder) return holder.schemaPath;
   const first = declarations[0];
   if (!entry || !first || first.schemaPath === entry.node.schemaPath) return;
-  const authored = getValue(schema, first.schemaPath.slice(1));
+  let authored: unknown = schema;
+  for (const name of parsePointerSegments(first.schemaPath)) {
+    if (
+      typeof name !== 'string' ||
+      authored === null ||
+      typeof authored !== 'object' ||
+      !hasOwnProperty(authored, name)
+    )
+      return undefined;
+    authored = Reflect.get(authored, name);
+  }
   if (isPlainValueObject(authored) && typeof authored.$ref === 'string')
     return first.schemaPath;
   return undefined;
