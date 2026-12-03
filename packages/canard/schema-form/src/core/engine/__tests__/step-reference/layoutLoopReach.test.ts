@@ -69,15 +69,40 @@ it('settles a 33-gate ring beside a growing derived array', () => {
   expect(result.error).toBeUndefined();
   expect(result.readings.get('/c')?.output).toBe(33);
   expect(result.readings.get('/arr')?.output).toEqual([0]);
+  const fresh = step(schema, undefined, {
+    kind: 'load',
+    value: { ...value, on: true },
+  });
+  expect(fresh.error).toBeUndefined();
+  expect(fresh.readings.get('/c')?.output).toBe(33);
+  expect(fresh.readings.get('/arr')?.output).toEqual([0]);
 });
 
-it('does not charge the ring until discovery binds its first item reader', () => {
+it('charges the ring again when discovery binds its first item reader', () => {
   const { schema, value } = ring(33, true);
   const loaded = step(schema, undefined, { kind: 'load', value });
   const result = step(schema, loaded.state, { path: '/on', value: true });
-  expect(result.error).toBeUndefined();
-  expect(result.readings.get('/c')?.output).toBe(33);
+  const members = ['/c', ...Array.from({ length: 33 }, (_, index) => `/b${33 - index}`)];
+  expect(result.error?.kind).toBe('solve');
+  expect(result.error?.members.map(({ path }) => path)).toEqual(members);
+  expect(result.readings.get('/c')?.output).toBe(29);
   expect(result.readings.get('/arr')?.output).toEqual([{ x: 0 }]);
+});
+
+it('exhausts the same ring on a narrow write, a whole write and a fresh load', () => {
+  const { schema, value } = ring(33, true);
+  const loaded = step(schema, undefined, { kind: 'load', value });
+  const next = { ...value, on: true };
+  const edited = step(schema, loaded.state, { path: '/on', value: true });
+  const whole = step(schema, loaded.state, { path: '', value: next });
+  const fresh = step(schema, undefined, { kind: 'load', value: next });
+  const members = ['/c', ...Array.from({ length: 33 }, (_, index) => `/b${33 - index}`)];
+  for (const result of [edited, whole, fresh]) {
+    expect(result.error?.kind).toBe('solve');
+    expect(result.error?.members.map(({ path }) => path)).toEqual(members);
+    expect(result.readings.get('/c')?.output).toBe(29);
+    expect(result.readings.get('/arr')?.output).toEqual([{ x: 0 }]);
+  }
 });
 
 it('does not restart unrelated converged rings during array discovery', () => {
@@ -97,6 +122,10 @@ it('does not restart unrelated converged rings during array discovery', () => {
     );
     expect(result.readings.get('/c')?.output).toBe(size);
     expect(sweeps.length).toBeGreaterThan(1);
+    expect(sweeps[0]).toEqual([
+      '/c',
+      ...Array.from({ length: size }, (_, index) => `/b${size - index}`),
+    ]);
     expect(sweeps.slice(1).flat()).toEqual([]);
   }
 });

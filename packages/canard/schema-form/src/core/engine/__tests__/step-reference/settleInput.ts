@@ -282,7 +282,6 @@ export function settleInput(
   const layoutContext = {
     template,
     sources,
-    baseline,
     startByInstance,
     shadowed,
     refreshed,
