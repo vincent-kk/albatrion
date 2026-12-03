@@ -170,6 +170,8 @@ AuthoredSchema의 options는 알려진 옵션 형에 소비자 Options 제네릭
 
 정착 메모리는 성공 기준의 저장 수명마다 정확히 하나의 자체 슬롯 대응에서 기본값 표식과 순서 있는 파생 입력 키를 읽습니다. 첫 Solve 실패 때는 진단 슬롯이 아닌 마지막 성공 시점에 기록한 대응을 사용합니다. 가상 그룹은 원본 슬롯과 파생 메모리를 소유하지 않습니다.
 
+예산 기록의 실패 진단 이름은 공개 BudgetExceeded의 참조 표기인 budget으로 정규화합니다. 각 단계와 참가자의 상세 좌표는 별도 예산 채널에서 그대로 대조합니다.
+
 ## Boundary Exemptions
 
 ### `blueprint/buildNodes/utils/declarations/collectSchemaCapabilities.ts` — 같은 입력의 일반 분석 대조
