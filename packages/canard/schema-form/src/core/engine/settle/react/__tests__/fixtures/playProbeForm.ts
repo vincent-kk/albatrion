@@ -2,6 +2,7 @@ import { referenceAction } from '../../../../__tests__/differential-probe/refere
 import type { ProbeForm } from '../../../../__tests__/differential-probe/types';
 import { ajvConditionProvider } from '../../../../__tests__/step-reference/ajvConditionProvider';
 import type { step } from '../../../../__tests__/step-reference/step';
+import type { InactiveResolver } from '../../../../__tests__/step-reference/types';
 
 /** Synchronous predicate compiler used by the differential probe. */
 const conditionProvider = ajvConditionProvider();
@@ -19,15 +20,17 @@ export function playProbeForm(form: ProbeForm, run: typeof step): void {
     { conditionProvider },
   );
   for (const operation of form.operations ?? []) {
-    const { inactiveResolver } = form;
-    const reading =
-      inactiveResolver && result.readings.get(inactiveResolver.path);
+    const inactiveResolvers = new Map<number, InactiveResolver[]>();
+    for (const { path, resolve } of form.inactiveResolvers ?? []) {
+      const reading = result.readings.get(path);
+      if (!reading) continue;
+      const resolvers = inactiveResolvers.get(reading.instance);
+      if (resolvers) resolvers.push(resolve);
+      else inactiveResolvers.set(reading.instance, [resolve]);
+    }
     const switches = {
       conditionProvider,
-      inactiveResolvers:
-        reading && inactiveResolver
-          ? new Map([[reading.instance, [inactiveResolver.resolve]]])
-          : undefined,
+      inactiveResolvers,
     };
     const action =
       'kind' in operation && operation.kind === 'batch'

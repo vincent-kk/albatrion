@@ -1,7 +1,7 @@
 import { isArray } from '@winglet/common-utils/filter';
 
 import { FormErrorCode } from '@/schema-form/errors';
-import type { FormErrorRecord } from '@/schema-form/errors';
+import type { PendingFormErrorRecord } from '@/schema-form/errors';
 
 import { isRecord } from '../../step-reference/isRecord';
 import { normalizeBudgetMembers } from '../comparison/normalizeBudgetMembers';
@@ -11,7 +11,7 @@ import { normalizeBudgetMembers } from '../comparison/normalizeBudgetMembers';
  * @param reports - Issues delivered during the current chain.
  * @returns Ordered named failures with vocabulary normalized to the reference.
  */
-export function readDiagnostics(reports: readonly FormErrorRecord[]) {
+export function readDiagnostics(reports: readonly PendingFormErrorRecord[]) {
   return reports
     .filter(({ level }) => level === 'error')
     .map(({ code, path, schemaPath, details }) => ({

@@ -35,7 +35,7 @@ export function reactionWriteForms(): ProbeForm[] {
       name: 'final-departure-resolver-replaces-revival-write',
       schema: revivalThenDeparture.schema,
       data: revivalThenDeparture.initial,
-      inactiveResolver: { path: '/o/y', resolve: () => 'resolved' },
+      inactiveResolvers: [{ path: '/o/y', resolve: () => 'resolved' }],
       operations: [
         { path: '', value: revivalThenDeparture.write, merge: true },
       ],

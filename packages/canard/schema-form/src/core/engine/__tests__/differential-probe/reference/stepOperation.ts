@@ -1,5 +1,5 @@
 import { step } from '../../step-reference/step';
-import type { State, Switches } from '../../step-reference/types';
+import type { MemberReport, State, Switches } from '../../step-reference/types';
 import type { BatchMemberReading, ProbeForm, ProbeOperation } from '../types';
 import { referenceAction } from './referenceAction';
 
@@ -9,6 +9,7 @@ import { referenceAction } from './referenceAction';
  * @param previous - Prior reference commit, absent for the initial load.
  * @param operation - Shared public operation or saved-output request.
  * @param switches - Predicate provider, policy and inactive resolvers for this run.
+ * @param beginObservation - Reset callback observations before the authoritative replay.
  * @returns Reference commit and in-batch outputs.
  */
 export function stepOperation(
@@ -16,7 +17,12 @@ export function stepOperation(
   previous: State | undefined,
   operation: ProbeOperation,
   switches: Switches,
+  beginObservation?: () => void,
 ) {
+  const reportMembers: (readonly MemberReport[])[] = [];
+  const record = (reports: readonly MemberReport[]) => {
+    reportMembers.push(reports);
+  };
   if ('kind' in operation && operation.kind === 'batch') {
     const writes = operation.writes.map(referenceAction);
     // The interpreter's batch retains failures from each member. Replaying its
@@ -39,8 +45,19 @@ export function stepOperation(
       members.push({ result: next, previous: cursor });
       cursor = next.state;
     }
+    beginObservation?.();
+    const result = step(
+      form.schema,
+      previous,
+      { kind: 'batch', writes },
+      switches,
+      0,
+      undefined,
+      record,
+    );
     return {
-      result: step(form.schema, previous, { kind: 'batch', writes }, switches),
+      result,
+      reportMembers,
       intermediate,
       members,
     };
@@ -53,9 +70,19 @@ export function stepOperation(
             ?.output,
         } satisfies ProbeOperation)
       : operation;
-  const result = step(form.schema, previous, referenceAction(action), switches);
+  beginObservation?.();
+  const result = step(
+    form.schema,
+    previous,
+    referenceAction(action),
+    switches,
+    0,
+    undefined,
+    record,
+  );
   return {
     result,
+    reportMembers,
     intermediate: [],
     members: [
       {

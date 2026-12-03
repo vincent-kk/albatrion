@@ -35,10 +35,18 @@ export interface ProbeForm {
   identityPaths?: readonly string[];
   /** Judge reload against the model when its projection allows a new fill. */
   compareReloadToReference?: boolean;
-  /** Resolver registered on the addressed live occurrence after mounting. */
-  inactiveResolver?: { path: string; resolve: InactiveResolver };
+  /** Resolvers registered on live occurrences after mounting, in the supplied order. */
+  inactiveResolvers?: readonly { path: string; resolve: InactiveResolver }[];
   /** Supplies the imperative callback witness with an engine-only entry. */
   bindEngine?: (root: FieldNode | undefined) => void;
+}
+
+/** One invocation of an authored or registered resolver in a boundary. */
+export interface DepartureCall {
+  /** Address of the departing field at the preceding commit. */
+  path: string;
+  /** Authored control or registration ordinal in the fixture. */
+  resolver: string;
 }
 
 /** Per-address observations shared by both paths. */

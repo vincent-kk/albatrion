@@ -1,15 +1,18 @@
 import { clone } from '@winglet/common-utils/object';
 
+import { readFieldNodeRuntime } from '@/schema-form/__tests__/helpers/readFieldNodeRuntime';
 import { collectFieldNodes } from '@/schema-form/core/__tests__/boundary-scenes/fixtures/utils/collectFieldNodes';
 import {
   mountFieldNode,
   reloadFieldNodeForm,
 } from '@/schema-form/core/surface';
+import type { PendingFormErrorRecord } from '@/schema-form/errors';
 
 import { observeBoundaryExit } from '../../fixtures/observeBoundaryExit';
 import type { BatchMemberReading, ProbeOperation } from '../types';
 import { applyAction } from './applyAction';
 import type { createEngine } from './createEngine';
+import { readQueuedReport } from './runBoundary/readQueuedReport';
 
 /**
  * Run one synchronous public operation and record its delivery window.
@@ -26,8 +29,11 @@ export function runBoundary(
   saved: unknown,
 ) {
   const { root, deliveries, changes, reports } = engine;
+  const runtime = readFieldNodeRuntime(root);
   deliveries.length = changes.length = reports.length = 0;
   const intermediate: BatchMemberReading[] = [];
+  const reportMembers: PendingFormErrorRecord[][] = [];
+  const isBatch = 'kind' in operation && operation.kind === 'batch';
   const exit = observeBoundaryExit(() => {
     if (isMount)
       mountFieldNode(root, undefined, undefined, { deferValidation: true });
@@ -36,7 +42,18 @@ export function runBoundary(
     else if ('kind' in operation && operation.kind === 'batch')
       root.batch(() => {
         for (const action of operation.writes) {
-          applyAction(root, action);
+          const publishedCount = reports.length;
+          const queuedCount = runtime.chainOccurrences?.length ?? 0;
+          try {
+            applyAction(root, action);
+          } finally {
+            reportMembers.push([
+              ...reports.slice(publishedCount),
+              ...(runtime.chainOccurrences
+                ?.slice(queuedCount)
+                .map(readQueuedReport) ?? []),
+            ]);
+          }
           intermediate.push({
             output: clone(root.outputValue),
             misfit: collectFieldNodes(root)
@@ -48,5 +65,9 @@ export function runBoundary(
       });
     else applyAction(root, operation);
   });
-  return { intermediate, exit };
+  return {
+    intermediate,
+    exit,
+    reportMembers: isBatch ? reportMembers : [reports.slice()],
+  };
 }
