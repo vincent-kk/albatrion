@@ -243,3 +243,29 @@ it('gives the second handler private containers after the first mutates its read
     ['second', { value: 2 }, complete, complete],
   ]);
 });
+
+it('matches the array extent contributed by an optional derived position', () => {
+  const form: ProbeForm = {
+    name: 'a missing tuple position supplies the array extent',
+    schema: {
+      type: 'object',
+      properties: {
+        on: { type: 'boolean' },
+        list: {
+          type: 'array',
+          prefixItems: [
+            { type: 'number', controls: { derived: '/on ? 7 : undefined' } },
+          ],
+        },
+      },
+    },
+    data: { on: false, list: [] },
+    operations: [
+      { path: '/on', value: true },
+      { path: '/on', value: false },
+    ],
+  };
+  const general = replay(form, true);
+  expect(replay(form, false)).toEqual(general);
+  expect(general.boundaries[1][0]).toMatchObject({ list: [7] });
+});
