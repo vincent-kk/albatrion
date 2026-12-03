@@ -427,3 +427,84 @@ it('keeps a third empty place through removal and insertion that shift members',
   );
   expect(inserted.readings.get('/focus/2')?.instance).toBe(third.instance);
 });
+
+it('renews an empty fixed place when its discriminated tuple returns', () => {
+  const schema = {
+    type: 'object',
+    properties: {
+      focus: {
+        type: 'object',
+        controls: { discriminator: 'kind' },
+        properties: { kind: { type: 'string' } },
+        oneOf: [
+          {
+            properties: {
+              kind: { const: 'a' },
+              t: { type: 'array', prefixItems: [{ type: 'string' }] },
+            },
+          },
+          {
+            properties: {
+              kind: { const: 'b' },
+              t: {
+                type: 'array',
+                prefixItems: [
+                  { type: 'string' },
+                  { type: 'number' },
+                  { type: 'object', properties: { z: { type: 'string' } } },
+                ],
+              },
+            },
+          },
+        ],
+      },
+    },
+  };
+  const loaded = play(schema, { focus: { kind: 'b', t: ['x'] } });
+  const empty = loaded.readings.get('/focus/t/2');
+  if (!empty?.isLive) throw new Error('expected a live empty fixed place');
+
+  const narrowed = step(schema, loaded.state, {
+    path: '/focus/kind',
+    value: 'a',
+  });
+  const reopened = step(schema, narrowed.state, {
+    path: '/focus/kind',
+    value: 'b',
+  });
+  const returned = reopened.readings.get('/focus/t/2');
+
+  expect(narrowed.readings.get('/focus/t/2')?.isLive).not.toBe(true);
+  expect(returned).toMatchObject({ isLive: true });
+  expect(returned?.instance).not.toBe(empty.instance);
+});
+
+it('renews an empty fixed place after its parent departs and returns', () => {
+  const schema = {
+    type: 'object',
+    properties: {
+      show: { type: 'boolean' },
+      focus: {
+        type: 'object',
+        controls: { active: '../show' },
+        properties: {
+          t: {
+            type: 'array',
+            prefixItems: [{ type: 'string' }, { type: 'number' }],
+          },
+        },
+      },
+    },
+  };
+  const loaded = play(schema, { show: true, focus: { t: ['x'] } });
+  const empty = loaded.readings.get('/focus/t/1');
+  if (!empty?.isLive) throw new Error('expected a live empty fixed place');
+
+  const hidden = step(schema, loaded.state, { path: '/show', value: false });
+  const reopened = step(schema, hidden.state, { path: '/show', value: true });
+  const returned = reopened.readings.get('/focus/t/1');
+
+  expect(hidden.readings.get('/focus/t/1')?.isLive).not.toBe(true);
+  expect(returned).toMatchObject({ isLive: true });
+  expect(returned?.instance).not.toBe(empty.instance);
+});
