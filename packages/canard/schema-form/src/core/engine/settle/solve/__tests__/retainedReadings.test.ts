@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
 import { readFieldNodeRuntime } from '@/schema-form/__tests__/helpers/readFieldNodeRuntime';
-import { FieldNode } from '@/schema-form/core/surface/runtime/FieldNode';
+import { isArrayNode } from '@/schema-form/core/surface';
 
 import { readEngineCheckpoint } from '../../../__tests__/fixtures/readEngineCheckpoint';
 import { solve } from '../solve';
@@ -21,18 +21,21 @@ function readValue(value: unknown): unknown {
 }
 
 /** Read every instance getter, pairing its value with its identity on a repeated read. */
-function readNode(node: object) {
-  return Object.entries(Object.getOwnPropertyDescriptors(FieldNode.prototype))
+function readNode(node: object, rootPrototype: object | null) {
+  const isNode = (value: unknown): value is object =>
+    typeof value === 'object' &&
+    value !== null &&
+    Object.getPrototypeOf(value) === rootPrototype;
+  return Object.entries(
+    Object.getOwnPropertyDescriptors(Object.getPrototypeOf(node)),
+  )
     .filter(([, descriptor]) => descriptor.get)
     .map(([key]) => {
       const value: unknown = Reflect.get(node, key);
       const repeated: unknown = Reflect.get(node, key);
-      if (value instanceof FieldNode)
-        return [key, value.path, value === repeated];
-      if (
-        Array.isArray(value) &&
-        value.some((item) => item instanceof FieldNode)
-      )
+      if (isNode(value))
+        return [key, Reflect.get(value, 'path'), value === repeated];
+      if (Array.isArray(value) && value.some(isNode))
         return [key, value.map((item) => item.path), value === repeated];
       if (key === 'runtime' || key === 'behavior' || key === 'blueprintNode')
         return [key, typeof value, value === repeated];
@@ -80,10 +83,12 @@ it('preserves settled node reads and identities across early and deferred observ
       nested: root.find('/child/nested'),
       item: root.find('/list/1'),
     };
+    const rootPrototype = Object.getPrototypeOf(root);
     if (
       !show ||
       !keep ||
-      !(list instanceof FieldNode) ||
+      !isArrayNode(list) ||
+      Object.getPrototypeOf(list) !== rootPrototype ||
       !child ||
       !nested ||
       !item
@@ -92,14 +97,15 @@ it('preserves settled node reads and identities across early and deferred observ
         'Expected a mounted tree with both array items and the gated field',
       );
     const nodes = [root, show, keep, list, child, nested, item];
+    const readGetters = (node: object) => readNode(node, rootPrototype);
     if (early) {
-      nodes.forEach(readNode);
+      nodes.forEach(readGetters);
       readEngineCheckpoint(root);
     }
     nested.setValue('next');
     show.setValue(false);
     if (early) {
-      nodes.forEach(readNode);
+      nodes.forEach(readGetters);
       readEngineCheckpoint(root);
     }
     const popped = list.pop();
@@ -109,7 +115,7 @@ it('preserves settled node reads and identities across early and deferred observ
       calls,
       popped,
       inactive: root.inactiveValues,
-      final: nodes.map(readNode),
+      final: nodes.map(readGetters),
       checkpoint,
       identities: [
         root.find('/keep') === keep,
