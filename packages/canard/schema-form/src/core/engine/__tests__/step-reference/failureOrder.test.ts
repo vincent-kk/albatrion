@@ -2,6 +2,7 @@ import { expect, it } from 'vitest';
 
 import { createFailureTracker } from './settleInput/createFailureTracker';
 import { step } from './step';
+import { stepWithReports } from './stepWithReports';
 
 /** Throw whichever declaration label called this context function. */
 function fail(label: string): never {
@@ -160,7 +161,7 @@ it('keeps each batch member’s diagnostics together and ends a failed member wi
     value: { mode: 'ok' },
     context: { fail },
   });
-  const result = step(schema, loaded.state, {
+  const { reports } = stepWithReports(schema, loaded.state, {
     kind: 'batch',
     writes: [
       { kind: 'setHeld', instance: -1, value: 'refused' },
@@ -168,7 +169,7 @@ it('keeps each batch member’s diagnostics together and ends a failed member wi
       { path: '/mode', value: 'later' },
     ],
   });
-  expect(result.reports).toEqual([
+  expect(reports).toEqual([
     { kind: 'warning', warning: 'detached-write' },
     { kind: 'declaration', failure: expect.objectContaining({ path: '/a' }) },
     {

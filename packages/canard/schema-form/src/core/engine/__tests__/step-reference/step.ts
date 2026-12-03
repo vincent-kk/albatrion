@@ -21,6 +21,7 @@ import type {
  * @param switches - Interpretation options for this operation.
  * @param seed - Permutes only compatible Solve work and rule collection.
  * @param trace - Optional observation of the settled effects and reaction layers.
+ * @param report - Optional observer of each member's diagnostics in delivery order.
  * @returns Committed view and state, the handler log, and any budget error.
  */
 export function step(
@@ -30,6 +31,7 @@ export function step(
   switches: Switches = {},
   seed = 0,
   trace?: TraceListener,
+  report?: (reports: readonly MemberReport[]) => void,
 ): Result {
   if (!('kind' in operation) || operation.kind !== 'batch') {
     const result = settleInput(
@@ -40,11 +42,10 @@ export function step(
       seed,
       trace,
     );
-    const reports = memberReports(result);
-    return reports.length ? { ...result, reports } : result;
+    report?.(memberReports(result));
+    return result;
   }
   const calls: Call[] = [];
-  const reports: MemberReport[] = [];
   const errors: NonNullable<Result['error']>[] = [];
   const failures: NonNullable<Result['failures']> = [];
   const warnings: NonNullable<Result['warnings']> = [];
@@ -67,7 +68,7 @@ export function step(
     );
     result = next;
     calls.push(...next.calls);
-    reports.push(...memberReports(next));
+    report?.(memberReports(next));
     if (next.error) errors.push(next.error);
     if (next.failures) failures.push(...next.failures);
     if (next.warnings) warnings.push(...next.warnings);
@@ -78,7 +79,6 @@ export function step(
   return {
     ...result,
     calls,
-    ...(reports.length ? { reports } : {}),
     ...(errors.length ? { error: errors.at(-1), errors } : {}),
     ...(failures.length ? { failures } : {}),
     ...(warnings.length ? { warnings } : {}),

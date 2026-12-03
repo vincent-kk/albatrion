@@ -549,8 +549,6 @@ export interface Result {
   readings: Map<string, Reading>;
   /** Handler invocations in step and merge order. */
   calls: Call[];
-  /** Diagnostics in member call order, with each member's settlement error last. */
-  reports?: MemberReport[];
   /** Surviving declaration failures for this operation. */
   failures?: DeclarationFailure[];
   /** Budget phase and canonical members, if settlement exhausted it. */
