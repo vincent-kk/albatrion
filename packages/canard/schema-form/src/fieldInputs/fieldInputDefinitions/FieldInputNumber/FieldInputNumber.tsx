@@ -71,10 +71,7 @@ export const FieldInputNumber = ({
       }
       onChange={handleChange}
       onBlur={(event) => {
-        if (isControlled) {
-          releaseBadInput();
-          return;
-        }
+        if (isControlled) releaseBadInput();
         if (event.target.validity.badInput)
           event.target.value =
             value == null ||
