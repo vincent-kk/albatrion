@@ -1,7 +1,5 @@
 import { clone } from '@winglet/common-utils/object';
 
-import { FormErrorCode } from '@/schema-form/errors';
-
 import { observeEdge } from '../../step-reference/observeEdge';
 import { readReferenceInactiveSources } from '../../step-reference/readReferenceInactiveSources';
 import { same } from '../../step-reference/same';
@@ -17,7 +15,7 @@ import type {
   ProbeForm,
   ProbeOperation,
 } from '../types';
-import { normalizeBudgetMembers } from './normalizeBudgetMembers';
+import type { readReferenceDiagnostics } from '../reference/readReferenceDiagnostics';
 import { valueDifferences } from './valueDifferences';
 
 /**
@@ -32,6 +30,7 @@ import { valueDifferences } from './valueDifferences';
  * @param result - Current reference result.
  * @param intermediate - Reference output and misfit read across batch member boundaries.
  * @param handlerCounts - Actual handler invocations grouped by addressed path.
+ * @param diagnostics - Independently ordered reference failure records.
  * @param form - Form requesting identity observations.
  * @returns Observed differences, including named failures.
  */
@@ -46,6 +45,7 @@ export function compareBoundary(
   result: Result,
   intermediate: readonly BatchMemberReading[],
   handlerCounts: Readonly<Record<string, number>>,
+  diagnostics: ReturnType<typeof readReferenceDiagnostics>,
   form: Pick<ProbeForm, 'identityPaths'>,
 ): Difference[] {
   // The reference allocates fresh bookkeeping IDs on a root load.
@@ -130,30 +130,6 @@ export function compareBoundary(
           );
       }
     }
-  }
-  const diagnostics = [
-    ...(result.errors ?? (result.error ? [result.error] : [])).map(
-      ({ members }) => ({
-        kind: 'budget',
-        members: normalizeBudgetMembers(members),
-      }),
-    ),
-    ...(result.failures ?? []).map(({ path, schemaPath }) => ({
-      kind: 'declaration',
-      members: [{ path, schemaPath }],
-    })),
-  ];
-  const previousReadings = compareIdentity
-    ? (previous?.failedReadings ?? previous?.committed)
-    : undefined;
-  for (const [path, reading] of result.readings) {
-    if (!reading.isLive || !reading.hasTypeConflict) continue;
-    const prior = previousReadings?.get(path);
-    if (prior?.hasTypeConflict && prior.instance === reading.instance) continue;
-    diagnostics.push({
-      kind: FormErrorCode.SharedNodeConflict,
-      members: [{ path, schemaPath: reading.typeConflictSchemaPath }],
-    });
   }
   compare(
     'failure',

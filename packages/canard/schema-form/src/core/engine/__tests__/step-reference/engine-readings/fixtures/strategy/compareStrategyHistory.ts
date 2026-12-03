@@ -249,6 +249,7 @@ export function compareStrategyHistory(form: StrategyHistory) {
         after.paths,
         entry,
         final,
+        steps,
         error,
       );
       const warnings = readEngineWarnings(engine.reports);

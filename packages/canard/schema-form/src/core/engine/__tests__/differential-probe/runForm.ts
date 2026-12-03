@@ -9,6 +9,7 @@ import { createEngine } from './engine/createEngine';
 import { readPaths } from './engine/readPaths';
 import { runBoundary } from './engine/runBoundary';
 import type { spySettlement } from './engine/spySettlement';
+import { readReferenceDiagnostics } from './reference/readReferenceDiagnostics';
 import { stepOperation } from './reference/stepOperation';
 import { operationTimeoutMs } from './replay/limits';
 import type { ReportBoundary } from './replay/limits';
@@ -59,7 +60,7 @@ export function runForm(
       form.bindEngine?.(undefined);
       reportBoundary?.(form.name, count, 'reference');
       const started = performance.now();
-      const { result, intermediate } = stepOperation(
+      const { result, intermediate, members } = stepOperation(
         form,
         previous,
         operation,
@@ -93,6 +94,7 @@ export function runForm(
           result,
           intermediate,
           observedWork.handlers,
+          readReferenceDiagnostics(members),
           form,
         ),
       );
