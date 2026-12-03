@@ -51,10 +51,6 @@ export function settleLoop(
       exhausted: false,
     };
   }
-  for (const { rule } of members) {
-    const spent = budget.get(rule.key);
-    if (spent) budget.set(rule.key, { count: spent.count });
-  }
   const result = settleComponent(state, root, members, budget);
   if (!result.exhausted)
     loops.completed.push({
