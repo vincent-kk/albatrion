@@ -212,10 +212,8 @@ export interface FieldNodeRuntime<Self> extends FieldNodeRootRuntimeState {
   pendingWarningRecords?: Map<string, PendingFormErrorRecord>;
   /** Data-path ancestor to warning keys, for change-proportional moves/pruning. */
   warningKeysByPath?: Map<string, Set<string>>;
-  /** Guard failures awaiting the current public entry's final delivery. */
+  /** Pending guard records seeded by the interrupted-chain cleanup test. */
   guardFailureRecords?: Map<string, PendingFormErrorRecord>;
-  /** Failed guards already reported by this consuming tree. */
-  reportedGuardFailures?: Set<string>;
   /** Host observer for structured failures and warnings. */
   errorReporter?: FormErrorReporter;
   /** Selected validation engine, narrowed by the validation layer. */
