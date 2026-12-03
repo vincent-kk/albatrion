@@ -187,6 +187,8 @@ visible·readOnly·fields 선언과 if/then 게이트는 해당 아이템에만 
 
 전체 배열 쓰기는 자리·키·상호작용 상태를 유지하고 새 꼬리만 채우며, 로드 reset은 살아남은 아이템 정체성을 유지합니다.
 
+### settle-tuple-place-lifetime — 전체 쓰기와 고정 자리의 수명
+
 튜플을 직접 쓰거나 조상의 전체 쓰기로 교체할 때, 입력 노드의 수명은 [계산 모델의 배열 멤버십 규칙](../assets/MODEL.md#objects)을 따릅니다. 아이템 멤버십과 고정 자리를 구별해야 데이터가 없던 입력을 다시 마운트하지 않습니다.
 
 ### settle-array-empty-item-null — 호출자 로드의 null 아이템

@@ -16,7 +16,7 @@ const schema: BlueprintSchema = {
   properties: { focus: tuple },
 };
 
-// filid:contract settle-array-writes
+// filid:contract settle-tuple-place-lifetime
 it('keeps both empty tuple nodes when replacing a rejected source', () => {
   const { at } = mountPublicTree(schema, { focus: 'bad' });
   const focus = at('/focus');
