@@ -1,3 +1,4 @@
+import { map as mapArray } from '@winglet/common-utils/array';
 import { isArray } from '@winglet/common-utils/filter';
 
 import type {
@@ -40,5 +41,5 @@ export const readSelectedTypes = (
     (entry): entry is SchemaTypeName => kinds.some((kind) => kind === entry),
   );
   if (nullable === true && !types.includes('null')) types.push('null');
-  return types;
+  return mapArray(types, (type) => type);
 };

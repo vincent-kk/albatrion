@@ -1,3 +1,5 @@
+import { map as mapArray } from '@winglet/common-utils/array';
+
 import type { TYPE_MASK } from './foldAllowedTypes';
 
 /** A JSON kind accepted by the engine. */
@@ -21,5 +23,5 @@ export const unionAllowedTypes = (
       }
       if (!result.includes(type)) result.push(type);
     }
-  return result;
+  return mapArray(result, (type) => type);
 };

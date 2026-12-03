@@ -5,6 +5,7 @@ import { hasOwnProperty } from '@winglet/common-utils/lib';
 import type { BlueprintChildEntry, BlueprintNode } from '../../../../blueprint';
 import type { FieldPath } from '../../../types/address';
 import type { ModelValue } from '../../../types/modelData';
+import { appendArrayEntry } from '../../../utils/arrays/appendArrayEntry';
 import { isLoadScope } from '../../../utils/loadProtection/isLoadScope';
 import { isSuppliedDepthAdmitted } from '../../../utils/loadProtection/suppliedRecursiveDepth';
 import { isMisfitSource } from '../../../utils/readings/isMisfitSource';
@@ -278,7 +279,7 @@ export const projectField = (
       : { named: new Map(), items: new Map(), load: undefined };
   const children: ProjectedField[] = [];
   for (const [childName, routes] of named) {
-    const childPath = [...path, childName];
+    const childPath = appendArrayEntry(path, childName);
     const value =
       object && hasOwnProperty(object, childName)
         ? object[childName]
@@ -299,7 +300,7 @@ export const projectField = (
     const childParent = {
       ...routes[0].parent,
       openingLoad: load ?? routes[0].parent.openingLoad,
-      rank: [...rank, children.length],
+      rank: appendArrayEntry(rank, children.length),
     };
     children.push(
       projectField(
@@ -315,7 +316,7 @@ export const projectField = (
   }
   for (const [position, routes] of items) {
     const value = array?.[position];
-    const itemPath = [...path, position];
+    const itemPath = appendArrayEntry(path, position);
     const solved = solveFieldProjection(
       state,
       routes.map(({ entry, parent }) =>
@@ -332,7 +333,7 @@ export const projectField = (
     const itemParent = {
       ...routes[0].parent,
       openingLoad: load ?? routes[0].parent.openingLoad,
-      rank: [...rank, named.size + position],
+      rank: appendArrayEntry(rank, named.size + position),
     };
     children.push(
       projectField(
