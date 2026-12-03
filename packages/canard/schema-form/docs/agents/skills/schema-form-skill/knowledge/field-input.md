@@ -75,9 +75,10 @@ const valueReading: FieldInputDefinition[] = [
 - A schema declares the same thing per field with `presentation.controlled`; that is the only place to declare it for an inline `presentation.FieldInput`, a `fieldInputMap` component, or a `FieldInput` passed to `Form.Input`, `Form.Field` or `Form.Render`. `false` on either side wins, so a schema can switch a controlled definition back to remounting for one field.
 - A direct input write preserves the emitting input. For a parent override, use the [hybrid parent contract](#hybrid-parents-write-child-values-through-the-parent).
 
-Built-in string, number and date-format inputs draw from `value` with `presentation.controlled: true`. React's native input comparison has these limits:
+Built-in string, number and date-format inputs draw from `value` with `presentation.controlled: true`. With the field value unchanged, the controlled built-in number input keeps text the browser cannot read yet, such as `-` or `1e`, until it becomes a number or the input loses focus.
 
-- Typing an incomplete minus sign or exponent over an existing number restores the current value at that input event.
+React's native input comparison has these limits:
+
 - Resetting to the same number can preserve text such as `1.0`.
 - Replacing text while the caret is in the middle moves the caret to the end.
 - An incomplete segment of a native date input reverts to the delivered value.
