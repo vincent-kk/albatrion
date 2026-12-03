@@ -2,13 +2,13 @@ import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
 
 import { FormErrorCode, SchemaFormError } from '@/schema-form/errors';
 
-import type { ModelValue } from '../../../types/modelData';
 import type {
   InjectFiring,
   InjectReturns,
   InjectionRefusal,
 } from '../../../types/reactions';
 import type { DeclarationEvaluation } from '../../../types/settlementFailure';
+import type { FieldReading } from '../../../types/solvedState';
 import { copyCallerInput } from '../../../utils/writes/copyCallerInput';
 import { isolateHandlerContext } from './isolateHandlerContext';
 import { normalizeInjectWrites } from './normalizeInjectWrites';
@@ -26,19 +26,19 @@ interface InjectEvaluation {
 /**
  * Run one handler against private data and attribute an exception to its rule.
  * @param attachment - Charged declaration with shared context and destination candidates.
- * @param value - Published reading of the attached field, possibly absent.
+ * @param field - Published reading and typed address of the attached field.
  * @returns All entries from this call or one failure outcome and no entries.
  */
 export function invokeInject(
   attachment: InjectFiring,
-  value: ModelValue,
+  field: Pick<FieldReading, 'output' | 'path'>,
 ): InjectEvaluation {
   const { context, handler, rule, inputTemplate, inputState } = attachment;
   const { instance, declaration, schemaPath } = rule;
   const evaluation = { instance, declaration };
   try {
     const returned = handler(
-      copyCallerInput(value),
+      copyCallerInput(field.output),
       isolateHandlerContext(context),
     );
     const { writes, rejectedAddress } = normalizeInjectWrites(
@@ -65,6 +65,7 @@ export function invokeInject(
           id: attachment.preorder,
           order: attachment.order,
         },
+        occurrence: field.path,
         error: new SchemaFormError(
           FormErrorCode.ExpressionThrew,
           `Derive expression failed at ${schemaPath}`,

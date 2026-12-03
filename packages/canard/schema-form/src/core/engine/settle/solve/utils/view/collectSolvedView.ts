@@ -90,7 +90,7 @@ export const collectSolvedView = (
   );
   const pending: {
     field: ProjectedField;
-    parent?: Omit<FieldReading, 'strategy'>;
+    parent?: Pick<FieldReading, 'instance' | 'output' | 'localOutput' | 'context'>;
     lineage?: LineageCounts;
     canAllocate: boolean;
   }[] = [{ field: root, canAllocate: true }];
@@ -199,7 +199,7 @@ export const collectSolvedView = (
               id === conflictDeclaration && controlHost === undefined,
           )?.schemaPath;
     let attachments: ReturnType<typeof collectAttachments>;
-    const reading: Omit<FieldReading, 'strategy'> = {
+    const reading: Omit<FieldReading, 'strategy' | 'departure'> = {
       instance,
       slot: source.slot,
       template: field.template.id,
@@ -248,7 +248,6 @@ export const collectSolvedView = (
         field.template.kind === 'virtual'
           ? undefined
           : readOutput(root.output, field.pointer),
-      departure: readDepartureSettings(field, expressions),
       get injectDeclarations() {
         return attachments?.injects?.map(({ rule }) => rule.declaration) ?? [];
       },
@@ -267,7 +266,10 @@ export const collectSolvedView = (
       attachments = collectAttachments(field, reading, expressions);
       fields.set(
         instance,
-        Object.assign(reading, { strategy: field.strategy }),
+        Object.assign(reading, {
+          strategy: field.strategy,
+          departure: readDepartureSettings(field, expressions),
+        }),
       );
       if (attachments?.injects)
         for (const attachment of attachments.injects) injects.push(attachment);

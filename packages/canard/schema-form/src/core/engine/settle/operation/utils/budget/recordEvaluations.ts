@@ -6,8 +6,10 @@ import type { FieldReading } from '../../../types/solvedState';
 import { readRefusedTarget } from './recordEvaluations/readRefusedTarget';
 
 /** Current failure with a statically present error for the edge. */
-export type FailedEvaluation = DeclarationEvaluation & {
-  readonly error: NonNullable<DeclarationEvaluation['error']>;
+export type FailedEvaluation = Extract<
+  DeclarationEvaluation,
+  { readonly error: NonNullable<DeclarationEvaluation['error']> }
+> & {
   /** Refused handler destination, used for ordering without changing occurrence identity. */
   readonly reportTarget?: FieldPath;
 };
@@ -32,7 +34,6 @@ export function recordEvaluations(
       failures.set(key, {
         ...evaluation,
         error,
-        occurrence: evaluation.occurrence ?? fields?.get(instance)?.path,
         ...(fields &&
           (error.code === FormErrorCode.InjectTargetMissing ||
             error.code === FormErrorCode.InvalidVirtualNodeValues) &&

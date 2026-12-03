@@ -44,6 +44,7 @@ export function readBaseline(
       departure: {
         hasOwnSetting: false,
         declaration: String(field.template.order),
+        reportingDeclaration: { id: field.template.order, order: [] },
       },
       context: {
         dataPath: field.path,

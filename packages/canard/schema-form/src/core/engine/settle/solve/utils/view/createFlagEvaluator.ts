@@ -77,16 +77,19 @@ export const createFlagEvaluator = (
       }
     results.set(key, value);
     const instance = instances.get(host);
-    if (expression && instance !== undefined)
-      evaluations.push({
-        declaration: schemaPath,
-        instance,
-        error,
-        ...(error && {
+    if (expression && instance !== undefined) {
+      const evaluation = { declaration: schemaPath, instance };
+      if (error) {
+        const field = findProjectedField(root, host);
+        if (!field) throw new Error(`Missing flag occurrence at ${host}`);
+        evaluations.push({
+          ...evaluation,
+          error,
           reportingDeclaration: declaration,
-          occurrence: findProjectedField(root, host)?.source.path,
-        }),
-      });
+          occurrence: field.source.path,
+        });
+      } else evaluations.push({ ...evaluation, error });
+    }
     return value;
   };
   return { evaluate, evaluations };

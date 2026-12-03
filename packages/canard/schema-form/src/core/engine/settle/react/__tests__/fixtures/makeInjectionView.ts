@@ -64,7 +64,11 @@ export function makeInjectionView(
     output,
     flags: { visible: true, readOnly: false, disabled: false },
     injectDeclarations: injects.map(({ rule }) => rule.declaration),
-    departure: { hasOwnSetting: false, declaration: 'source' },
+    departure: {
+      hasOwnSetting: false,
+      declaration: 'source',
+      reportingDeclaration: { id: 0, order: [] },
+    },
     context,
   };
   return makeReactionView({

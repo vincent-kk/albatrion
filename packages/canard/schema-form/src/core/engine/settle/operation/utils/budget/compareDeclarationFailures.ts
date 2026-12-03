@@ -37,12 +37,11 @@ export function compareDeclarationFailures(
   const rightTarget = right.target?.path ?? right.reportTarget;
   return (
     comparePosition(
-      left.reportingDeclaration?.order ?? [],
-      right.reportingDeclaration?.order ?? [],
+      left.reportingDeclaration.order,
+      right.reportingDeclaration.order,
     ) ||
-    (left.reportingDeclaration?.id ?? -1) -
-      (right.reportingDeclaration?.id ?? -1) ||
-    compareFieldPaths(left.occurrence ?? [], right.occurrence ?? []) ||
+    left.reportingDeclaration.id - right.reportingDeclaration.id ||
+    compareFieldPaths(left.occurrence, right.occurrence) ||
     Number(leftTarget !== undefined) - Number(rightTarget !== undefined) ||
     compareFieldPaths(leftTarget ?? [], rightTarget ?? []) ||
     compareFieldPaths(

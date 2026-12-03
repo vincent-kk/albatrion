@@ -7,12 +7,12 @@ import { readSelectedControl } from '../selection/readSelectedControl';
 
 /**
  * Capture departure controls from the current selected field.
- * @param field - The field whose settings a later commit may use
+ * @param field - Admitted field with at least one authored declaration
  * @param expressions - Compiled controls from the current blueprint
  * @returns Presence-aware clear and replacement settings
  */
 export const readDepartureSettings = (
-  field: ProjectedField,
+  field: Extract<ProjectedField, { isLive: true }>,
   expressions: ReadonlyMap<string, BlueprintExpression>,
 ): DepartureSettings => {
   const unset = readSelectedControl(field.facets, 'unsetOnInactive');
@@ -38,8 +38,6 @@ export const readDepartureSettings = (
       typeof unset?.value === 'boolean' ? unset.value : boundPredicate,
     inactiveValue: replacement,
     inactiveValueDeclaration: replace?.schemaPath,
-    ...(authored && {
-      reportingDeclaration: { id: authored.id, order: authored.order },
-    }),
+    reportingDeclaration: { id: authored.id, order: authored.order },
   };
 };

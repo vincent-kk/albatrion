@@ -10,16 +10,12 @@ import type {
 } from './address';
 import type { CausalOrigin } from './budget';
 
-/** One evaluation occurrence. A later success clears only the same key's error. */
-export interface DeclarationEvaluation {
+/** Occurrence identity shared by successful and failed evaluations. */
+interface EvaluationOccurrence {
   /** Authored declaration or condition-clause key. */
   readonly declaration: DeclarationKey;
   /** The field or host lifetime that owns the evaluation. */
   readonly instance: InstanceId;
-  /** Authored position common to the clauses of this declaration. */
-  readonly reportingDeclaration?: Pick<PropertyDeclaration, 'id' | 'order'>;
-  /** Typed address where a failed evaluation occurred. */
-  readonly occurrence?: FieldPath;
   /** Target when the condition is evaluated separately for each target. */
   readonly target?: {
     /** Bound address of the separately evaluated target. */
@@ -29,11 +25,25 @@ export interface DeclarationEvaluation {
     /** Live target identity, when one is installed. */
     readonly instance?: InstanceId;
   };
-  /** Latest failure, or absent to clear the occurrence's previous failure. */
-  readonly error?: SchemaFormError;
   /** Data pointer of a declaration result refused by the shared copy. */
   readonly refusedValuePath?: string;
 }
+
+/** One evaluation occurrence. A later success clears only the same key's error. */
+export type DeclarationEvaluation = EvaluationOccurrence &
+  (
+    | {
+        readonly error?: undefined;
+      }
+    | {
+        /** Latest failure, if this evaluation threw or was refused. */
+        readonly error: SchemaFormError;
+        /** Authored position common to the clauses of this declaration. */
+        readonly reportingDeclaration: Pick<PropertyDeclaration, 'id' | 'order'>;
+        /** Typed address at the time of evaluation. */
+        readonly occurrence: FieldPath;
+      }
+  );
 
 /** Exhaustion before an attempted action. Published error vocabulary is mapped at the edge. */
 export type BudgetFailure =

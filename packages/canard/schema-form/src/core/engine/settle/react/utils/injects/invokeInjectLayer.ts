@@ -28,16 +28,21 @@ export function invokeInjectLayer(
   const writes: InjectReturns['writes'][number][] = [];
   const evaluations: InjectReturns['evaluations'][number][] = [];
   const invoked = firing.map((attachment) => {
-    const invoke = () =>
-      invokeInject(attachment, fields.get(attachment.rule.instance)?.output);
+    const field = fields.get(attachment.rule.instance);
+    if (!field)
+      throw new Error(
+        `Missing handler occurrence at ${attachment.context.dataPath}`,
+      );
+    const invoke = () => invokeInject(attachment, field);
     return {
       attachment,
+      occurrence: field.path,
       ...(run
         ? run(invoke, attachment.rule)
         : { result: invoke(), refusedPath: undefined }),
     };
   });
-  for (const { attachment, result, refusedPath } of invoked) {
+  for (const { attachment, occurrence, result, refusedPath } of invoked) {
     const { rule, context } = attachment;
     if (refusedPath !== undefined) {
       evaluations.push(result.evaluation);
@@ -54,6 +59,7 @@ export function invokeInjectLayer(
       evaluations.push({
         ...result.evaluation,
         reportingDeclaration: { id, order },
+        occurrence,
         error: new SchemaFormError(
           FormErrorCode.InvalidVirtualNodeValues,
           missing.message,
@@ -73,6 +79,7 @@ export function invokeInjectLayer(
       evaluations.push({
         ...result.evaluation,
         reportingDeclaration: { id, order },
+        occurrence,
         error: new SchemaFormError(
           FormErrorCode.InjectTargetMissing,
           `Injection target missing at ${rule.schemaPath}`,

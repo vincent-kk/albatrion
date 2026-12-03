@@ -22,7 +22,7 @@ export const collectEquationEvaluations = (
     if (field.isLive || !targets.has(field.pointer))
       targets.set(field.pointer, field);
   }
-  return outcomes.flatMap(
+  return outcomes.flatMap<DeclarationEvaluation>(
     ({
       pointer,
       declaration,
@@ -34,23 +34,27 @@ export const collectEquationEvaluations = (
       const instance = instances.get(pointer);
       if (instance === undefined) return [];
       const field = target === undefined ? undefined : targets.get(target);
+      const evaluation = {
+        instance,
+        declaration,
+        ...(refusedValuePath !== undefined && { refusedValuePath }),
+        ...(field && {
+          target: {
+            path: field.source.path,
+            slot: field.source.slot,
+            instance: instances.get(field.pointer),
+          },
+        }),
+      };
+      if (!error) return [{ ...evaluation, error }];
+      const host = targets.get(pointer);
+      if (!host) throw new Error(`Missing equation occurrence at ${pointer}`);
       return [
         {
-          instance,
-          declaration,
+          ...evaluation,
           error,
-          ...(error && {
-            reportingDeclaration,
-            occurrence: targets.get(pointer)?.source.path,
-          }),
-          ...(refusedValuePath !== undefined && { refusedValuePath }),
-          ...(field && {
-            target: {
-              path: field.source.path,
-              slot: field.source.slot,
-              instance: instances.get(field.pointer),
-            },
-          }),
+          reportingDeclaration,
+          occurrence: host.source.path,
         },
       ];
     },
