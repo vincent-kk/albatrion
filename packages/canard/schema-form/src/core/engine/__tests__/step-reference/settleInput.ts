@@ -42,6 +42,7 @@ import {
   copyWriteInput,
 } from './settleInput/copyWriteInput';
 import { createFailureTracker } from './settleInput/createFailureTracker';
+import { failureAddress } from './settleInput/createFailureTracker/failureAddress';
 import { expandVirtualWrite } from './settleInput/expandVirtualWrite';
 import { finishInteractionCommit } from './settleInput/finishInteractionCommit';
 import { hasTerminalAncestor } from './settleInput/hasTerminalAncestor';
@@ -202,7 +203,28 @@ export function settleInput(
     ? copyMemory(baseline.memory)
     : { keys: new Map(), marks: new Set() };
   const calls: Call[] = [];
-  const failureTracker = createFailureTracker();
+  const failureTracker = createFailureTracker((failure, target) => {
+    const fields = listFields(
+      template,
+      failure.kind === 'inactive' && baseline ? baseline.sources : sources,
+    );
+    const refusedTarget =
+      failure.kind === 'injectTarget' || failure.kind === 'injectVirtual';
+    return {
+      occurrence: failureAddress(
+        fields,
+        failure.instance,
+        failure.kind === 'injectTarget'
+          ? failure.details.sourcePath
+          : failure.path,
+      ),
+      target: failureAddress(
+        fields,
+        target,
+        refusedTarget ? failure.path : undefined,
+      ),
+    };
+  });
   const { recordFailure, clearFailure } = failureTracker;
   const counts: BudgetLedger = new Map();
   const refusedDefaults = new Set<number>();
