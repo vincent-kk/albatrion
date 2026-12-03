@@ -4,6 +4,23 @@ import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSO
 import { readFieldNodeRuntime } from '@/schema-form/__tests__/helpers/readFieldNodeRuntime';
 import { isArrayNode } from '@/schema-form/core/surface';
 
+import type { AuthoredSchema } from '../../types/jsonSchema';
+import { SettlementRecord } from '../utils/modelState/SettlementRecord';
+
+/**
+ * Unwrap the runtime's opaque settlement record after mounting a source form.
+ * @param root - Root created and mounted by the form binding
+ * @returns Typed settlement state and its form's blueprint
+ */
+function readMountedSettlement(
+  root: Parameters<typeof readFieldNodeRuntime>[0],
+) {
+  const { blueprint, settlementState } = readFieldNodeRuntime(root);
+  if (!(settlementState instanceof SettlementRecord))
+    throw new Error('Expected a mounted settlement record');
+  return { blueprint, state: settlementState.state };
+}
+
 /**
  * Check the indexed layout independently of value equality.
  * @param actual - Retained array to inspect
@@ -25,7 +42,7 @@ it('preserves settled paths, ranks and types through selection and array edits',
   const initialList = new Array<number | string>(3);
   initialList[1] = 'two';
   initialList[2] = 3;
-  const root = nodeFromJSONSchema({
+  const root = nodeFromJSONSchema<AuthoredSchema>({
     jsonSchema: {
       type: 'object',
       properties: {
@@ -51,9 +68,8 @@ it('preserves settled paths, ranks and types through selection and array edits',
   const list = root.find('/list');
   if (!flag || !isArrayNode(list))
     throw new Error('Expected the flag and tuple');
-  const runtime = readFieldNodeRuntime(root);
   const read = () => {
-    const { baseline, sources } = runtime.settlementState.state;
+    const { baseline, sources } = readMountedSettlement(root).state;
     return [...baseline.fields.values()].map(
       ({ path, rank, types, context, slot }) => {
         expectDenseArray(path, path.length, false);
@@ -100,8 +116,8 @@ it('preserves dense frozen template, entry and fragment declaration arrays', () 
     },
     defaultValue: { a: 3 },
   });
-  const { blueprint, settlementState } = readFieldNodeRuntime(root);
-  const reading = [...settlementState.state.baseline.fields.values()].find(
+  const { blueprint, state } = readMountedSettlement(root);
+  const reading = [...state.baseline.fields.values()].find(
     ({ context }) => context.dataPath === '/a',
   );
   if (!reading?.entry) throw new Error('Expected a bound reference');
@@ -134,8 +150,8 @@ it('keeps equal addresses and ranks independent across mounts and siblings', () 
       jsonSchema: { type: 'array', items: { type: 'number' } },
       defaultValue,
     });
-  const first = readFieldNodeRuntime(mount([1, 2])).settlementState.state;
-  const second = readFieldNodeRuntime(mount([3, 4])).settlementState.state;
+  const first = readMountedSettlement(mount([1, 2])).state;
+  const second = readMountedSettlement(mount([3, 4])).state;
   const firstFields = [...first.baseline.fields.values()];
   const secondFields = [...second.baseline.fields.values()];
   const item = firstFields.find(({ context }) => context.dataPath === '/0');
