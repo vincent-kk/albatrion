@@ -154,10 +154,10 @@ export const projectField = (
     : readSelectedSourceValue(
         sourceInput,
         source,
-        template,
         hasSplitLayout ? types : [],
         isLive && strategy === 'terminal' && !isClosing,
         templates,
+        state.computed,
       );
   const isSuppliedByFormula =
     applied !== undefined || parent?.origin !== undefined;
