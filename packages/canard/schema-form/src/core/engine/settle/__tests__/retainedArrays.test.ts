@@ -170,4 +170,10 @@ it('keeps equal addresses and ranks independent across mounts and siblings', () 
     expect(sibling[key]).toStrictEqual([1]);
     expect(other[key]).toStrictEqual([0]);
   }
+
+  const itemPath = [...item.path];
+  const siblingPath = [...sibling.path];
+  expect(Reflect.set(other.path, 0, 7)).toBe(true);
+  expect(item.path).toEqual(itemPath);
+  expect(sibling.path).toEqual(siblingPath);
 });
