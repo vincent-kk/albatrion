@@ -40,6 +40,41 @@ it('counts one chain step for all places demanded by one owner and declaration',
   }
 });
 
+it('records the greatest proposed chain count in either member order', () => {
+  const { state } = step(schema, undefined, { kind: 'load', value: [] });
+  const [owner] = listFields(compileSchema(schema), state.sources);
+  if (!owner) throw new Error('Missing demand owner');
+  const declaration = owner.template.order;
+  const key = owner.slot.instance + ':' + declaration;
+  const requests = [1, 5].map((count) => ({
+    owner: {
+      ...owner,
+      slot: { ...owner.slot, lineage: new Map([[declaration, count]]) },
+    },
+    declaration,
+  }));
+
+  const [forward, reversed] = [requests, [...requests].reverse()].map(
+    (permutation) => {
+      const ledger: BudgetLedger = new Map();
+      const result = admitChargeLayer(permutation, ledger);
+      expect(result.members).toBeUndefined();
+      expect(result.accepted?.size).toBe(2);
+      return {
+        counts: [...ledger],
+        origins: [...(ledger.origins ?? [])],
+        layer: ledger.layer,
+      };
+    },
+  );
+
+  expect(forward).toEqual(reversed);
+  expect(forward?.counts).toEqual([
+    [key, 6],
+    ['volume:' + key, 2],
+  ]);
+});
+
 it('reports chain and volume offenders in declaration and typed path order', () => {
   const { state } = step(schema, undefined, {
     kind: 'load',

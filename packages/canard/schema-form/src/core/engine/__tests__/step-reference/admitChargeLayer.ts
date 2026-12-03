@@ -3,7 +3,13 @@ import { compareBudgetPaths } from './compareBudgetPaths';
 import type { BudgetPath } from './compareBudgetPaths';
 import { fieldBudgetPath } from './fieldBudgetPath';
 import { reactionCharge } from './reactionCharge';
-import type { BudgetLedger, BudgetMember, Field, Lineage } from './types';
+import type {
+  BudgetLedger,
+  BudgetMember,
+  ChargeOrigin,
+  Field,
+  Lineage,
+} from './types';
 
 /** One authored charge due in a layer, addressed at the affected field. */
 interface ChargeRequest {
@@ -56,7 +62,7 @@ export function admitChargeLayer<Request extends ChargeRequest>(
         compareBudgetPaths(left.address, right.address),
     );
   const accepted = new Map<Request, ReturnType<typeof reactionCharge>>();
-  const owners = new Map<string, ReturnType<typeof reactionCharge>>();
+  const owners = new Map<string, { count: number; origin: ChargeOrigin }>();
   for (const { request, authored: path } of ordered) {
     const { owner, declaration } = request;
     const authored = path === undefined ? undefined : 'declaration:' + path;
@@ -73,7 +79,11 @@ export function admitChargeLayer<Request extends ChargeRequest>(
       inherited,
     );
     accepted.set(request, charge);
-    if (!owners.has(charge.key)) owners.set(charge.key, charge);
+    const previous = owners.get(charge.key);
+    owners.set(charge.key, {
+      count: Math.max(previous?.count ?? 0, charge.count),
+      origin: previous?.origin ?? charge.origin,
+    });
     const { volumeKey } = charge;
     volumes.set(
       volumeKey,

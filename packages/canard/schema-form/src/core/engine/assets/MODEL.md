@@ -283,7 +283,7 @@ t = count(a, d) + size of group (a, d)
 k > 64 or t > 512  →  budget error
 ```
 
-If either limit is exceeded, the whole layer is refused before any invocation or ledger change. Admission records `own(n, d) = k` once per owner and declaration and `count(a, d) = t` once per group. The error lists each member exceeding the chain limit and each member of an overflowing group once, ordered by authored declaration then typed place path. It names each origin by its frozen first-charge path. Defaults, injections and discovery use the same admission rule. Counts and origins last one settlement, including through detachment. `budget.test.ts` checks lineage, and `ruleLifetimeAndFormulaRecovery.test.ts` checks that 65 distinct defaults followed by a recomputed formula raise no error:
+If either limit is exceeded, the whole layer is refused before any invocation or ledger change. Admission records `own(n, d) = k` once per owner and declaration; when they propose different `k`, the largest. It records `count(a, d) = t` once per group. The error lists each member exceeding the chain limit and each member of an overflowing group once, ordered by authored declaration then typed place path. It names each origin by its frozen first-charge path. Defaults, injections and discovery use the same admission rule. Counts and origins last one settlement, including through detachment. `budget.test.ts` checks lineage, and `ruleLifetimeAndFormulaRecovery.test.ts` checks that 65 distinct defaults followed by a recomputed formula raise no error:
 
 ```
 rows: { items: { controls: { injectTo: (v) => typeof v === 'number' ? { ['../' + (v + 1)]: v + 1 } : {} } } }
