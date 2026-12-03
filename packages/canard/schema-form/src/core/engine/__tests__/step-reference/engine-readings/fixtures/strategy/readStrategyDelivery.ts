@@ -1,11 +1,12 @@
 import { FieldNodeEventType } from '@/schema-form/core/surface';
-import { FormErrorCode } from '@/schema-form/errors';
 
 import type { createEngine } from '../../../../differential-probe/engine/createEngine';
+import { readEngineBudgets } from '../../../../differential-probe/engine/readEngineBudgets';
 import { readDiagnostics } from '../../../../differential-probe/engine/readDiagnostics';
 import { readEdge } from '../../../../differential-probe/engine/readEdge';
 import type { readPaths } from '../../../../differential-probe/engine/readPaths';
 import { readReferenceDiagnostics } from '../../../../differential-probe/reference/readReferenceDiagnostics';
+import type { readReferenceBudgets } from '../../../../fixtures/readReferenceBudgets';
 import { observeEdge } from '../../../observeEdge';
 import type { Result, State } from '../../../types';
 import { readEngineStructuralEvents } from './readEngineStructuralEvents';
@@ -22,6 +23,7 @@ import { readLivenessDeliveries } from './readLivenessDeliveries';
  * @param previous - Reference state at the same window's entry.
  * @param result - Reference final commit and accumulated reports.
  * @param members - Independently settled reference batch members.
+ * @param budget - Reference budget records resolved against each member's own declarations.
  * @param compareEngineSchema - Whether both engine endpoints have a successful baseline.
  * @param reload - Whether the outer operation reloaded the form.
  * @returns Comparable engine and reference effect channels.
@@ -33,12 +35,12 @@ export function readStrategyDelivery(
   previous: State | undefined,
   result: Result,
   members: Parameters<typeof readReferenceDiagnostics>[0],
+  budget: ReturnType<typeof readReferenceBudgets>,
   compareEngineSchema: boolean,
   reload: boolean,
 ) {
   const actual = readEdge(engine, before, after);
   const expected = observeEdge(previous, result);
-  const budget = result.errors ?? (result.error ? [result.error] : []);
   const subscribable = previous ? before : new Map([['', after.get('')]]);
   const values: string[] = [];
   const types: string[] = [];
@@ -64,9 +66,7 @@ export function readStrategyDelivery(
           )
         : [],
       diagnostics: readDiagnostics(engine.reports),
-      budget: engine.reports.flatMap(({ code, details }) =>
-        code === FormErrorCode.BudgetExceeded ? [details?.phase] : [],
-      ),
+      budget: readEngineBudgets(engine.reports),
     },
     reference: {
       ...readReferenceStructuralEvents(previous, result, reload),
@@ -75,7 +75,7 @@ export function readStrategyDelivery(
       types: expected.types.filter((path) => subscribable.has(path)),
       liveness: previous ? expected.liveness.filter((path) => path !== '') : [],
       diagnostics: readReferenceDiagnostics(members),
-      budget: budget.map(({ kind }) => kind),
+      budget,
     },
   };
 }

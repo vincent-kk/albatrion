@@ -112,7 +112,7 @@ export function compareStrategyHistory(
   try {
     for (const [
       index,
-      { operation, entry, steps, final, delivered, callArguments },
+      { operation, entry, steps, final, delivered, callArguments, budget },
     ] of reference.entries()) {
       const before = index === 0 ? new Map() : readPaths(engine.root);
       const beforeDiagnostic = index !== 0 && readEngineSettlement(engine.root).state.diagnostic !== undefined;
@@ -275,6 +275,7 @@ export function compareStrategyHistory(
         entry,
         final,
         steps,
+        budget,
         !beforeDiagnostic && readEngineSettlement(engine.root).state.diagnostic === undefined,
         'kind' in operation && (operation.kind === 'load' || operation.kind === 'form-reset'),
       );

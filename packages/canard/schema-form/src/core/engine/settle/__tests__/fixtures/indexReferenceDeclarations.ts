@@ -11,6 +11,7 @@ export const indexReferenceDeclarations = (
 ): Map<number, string> => {
   const paths = new Map<number, string>();
   for (const { template } of fields) {
+    paths.set(template.order, template.schemaPath);
     readFacets(template.base, template.schemaPath);
     for (const gate of template.gates)
       for (const branch of gate.branches)

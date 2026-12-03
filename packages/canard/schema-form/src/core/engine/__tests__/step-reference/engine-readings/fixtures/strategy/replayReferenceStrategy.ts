@@ -1,5 +1,6 @@
 import { isRenderTerminal } from '@/schema-form/helpers/schemaIdentity';
 
+import { readReferenceBudgets } from '../../../../fixtures/readReferenceBudgets';
 import { referenceAction } from '../../../../differential-probe/reference/referenceAction';
 import { ajvConditionProvider } from '../../../ajvConditionProvider';
 import { compileSchema } from '../../../compileSchema';
@@ -93,6 +94,7 @@ export function replayReferenceStrategy(form: StrategyHistory) {
         )
       : steps[0];
     const callArguments = isBatch ? form.takeCalls?.() ?? [] : steps[0].callArguments;
-    return { operation, entry, steps, final, delivered, callArguments };
+    const budget = steps.flatMap(({ result }) => readReferenceBudgets(result, template));
+    return { operation, entry, steps, final, delivered, callArguments, budget };
   });
 }
