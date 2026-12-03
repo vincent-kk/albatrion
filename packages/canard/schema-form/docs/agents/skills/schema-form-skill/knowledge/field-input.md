@@ -75,6 +75,16 @@ const valueReading: FieldInputDefinition[] = [
 - A schema declares the same thing per field with `presentation.controlled`; that is the only place to declare it for an inline `presentation.FieldInput`, a `fieldInputMap` component, or a `FieldInput` passed to `Form.Input`, `Form.Field` or `Form.Render`. `false` on either side wins, so a schema can switch a controlled definition back to remounting for one field.
 - A direct input write preserves the emitting input. For a parent override, use the [hybrid parent contract](#hybrid-parents-write-child-values-through-the-parent).
 
+Built-in string, number and date-format inputs draw from `value` with `presentation.controlled: true`. React's native input comparison has these limits:
+
+- Typing an incomplete minus sign or exponent over an existing number restores the current value at that input event.
+- Resetting to the same number can preserve text such as `1.0`.
+- Replacing text while the caret is in the middle moves the caret to the end.
+- An incomplete segment of a native date input reverts to the delivered value.
+- A native date input switches to text after receiving a value the format cannot display. A remount selects the native type again when the value fits.
+
+For a custom controlled input, the bridge keeps the composing input's own emitted text while a rule on that field rewrites it. When composition ends, the input receives the current field value. The input owns drafts outside composition, such as an incomplete number like `1.`, and the caret position after a replacement in the middle of the text.
+
 ## Custom Input Contract
 
 The default union input renders live child fields when available. Its text fallback keeps the draft locally and sends the typed text once per readable edit, or `undefined` on clear. It keeps unread drafts in the box until blur restores the field's current reading. A change to the accepted types sends no input write. If the reading changes, the binding replaces the input once. Use `setValue` or a custom input to explicitly choose a value's kind.
@@ -158,7 +168,7 @@ A synchronous parent commit preserves the emitting child's DOM, focus and local 
 
 For an input without a controlled declaration, these limits apply:
 
-- **The parent transforms the value, or a `derived`/`injectTo` rule changes it:** the final value differs, so the child remounts to display it. Use an input that draws from `value` and declare `controlled: true` on its definition, or `presentation.controlled: true` on its schema ([controlled inputs](#skip-remounts-for-a-controlled-input-controlled)). The declaration alone does not make a `defaultValue` input controlled.
+- **The parent transforms the value, or a `derived`/`injectTo` rule changes it:** the final value differs, so the child remounts to display it. Use an input that draws from `value` and declare `controlled: true` on its definition, or `presentation.controlled: true` on its schema ([controlled inputs](#skip-remounts-for-a-controlled-input-controlled)). Custom inputs must read `value` themselves for the declaration to control their display.
 - **The callback writes later, for example after a debounce:** the later write remounts the child if it changes what the input shows. Commit the input value synchronously and debounce a separate side effect, or use a value-driven controlled input when delayed display is intentional.
 - **The parent copies an emitted object or array:** the refresh comparison checks the contents of plain objects and arrays. An equal copy keeps the input.
 - **The parent rejects the input by making no write:** the node keeps its previous value, but the undeclared input's typed draft stays on screen. Rejection alone does not restore the displayed value; explicitly refresh it if that is the desired behavior.
