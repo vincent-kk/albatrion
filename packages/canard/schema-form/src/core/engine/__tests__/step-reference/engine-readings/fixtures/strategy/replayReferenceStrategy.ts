@@ -2,7 +2,6 @@ import { isRenderTerminal } from '@/schema-form/helpers/schemaIdentity';
 
 import { referenceAction } from '../../../../differential-probe/reference/referenceAction';
 import { readReferenceBudgets } from '../../../../fixtures/readReferenceBudgets';
-import { referenceAction } from '../../../../differential-probe/reference/referenceAction';
 import { ajvConditionProvider } from '../../../ajvConditionProvider';
 import { compileSchema } from '../../../compileSchema';
 import { step } from '../../../step';
