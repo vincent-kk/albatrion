@@ -1,0 +1,60 @@
+import { expect, it } from 'vitest';
+
+import { FormErrorCode } from '@/schema-form/errors';
+
+import { observeBoundaryExit } from '../fixtures/observeBoundaryExit';
+import { compareStrategyHistory } from '../step-reference/engine-readings/fixtures/strategy/compareStrategyHistory';
+import { createEngine } from './engine/createEngine';
+import { readDiagnostics } from './engine/readDiagnostics';
+import { runBoundary } from './engine/runBoundary';
+import type { ProbeForm } from './types';
+
+/** A source whose positive writes produce a refused sibling address. */
+const form: ProbeForm = {
+  name: 'reported failure and transport',
+  schema: { type: 'object', properties: {
+    s: { type: 'number', controls: {
+      injectTo: (value: unknown) => value === 0 ? {} : { ['../missing' + String(value)]: 1 },
+    } },
+  } },
+  data: { s: 0 },
+};
+
+it('retains an uncoded throw after a declaration report', () => {
+  const engine = createEngine(form);
+  expect(runBoundary(engine, { kind: 'load', value: form.data }, true, undefined).exit)
+    .toStrictEqual({ threw: false });
+  const exit = observeBoundaryExit(() => {
+    runBoundary(engine, { path: '/s', value: 1 }, false, undefined);
+    throw new Error('after');
+  });
+  expect(readDiagnostics(engine.reports)).toStrictEqual([
+    { kind: FormErrorCode.InjectTargetMissing,
+      members: [{ path: '/missing1', schemaPath: '#/properties/s/controls/injectTo' }],
+      cause: '../missing1', sourcePath: '/s' },
+  ]);
+  expect(exit).toStrictEqual({ threw: true, error: { name: 'Error', message: 'after' } });
+});
+
+it('retains the ordered codes transported from a batch', () => {
+  const report = compareStrategyHistory({
+    ...form,
+    operations: [{ kind: 'batch', writes: [{ path: '/s', value: 1 }, { path: '/s', value: 2 }] }],
+    boundaries: 4,
+  });
+  expect(report.differences).toStrictEqual([]);
+  expect(report.exits.get('1 batch')).toStrictEqual({
+    threw: true,
+    error: { code: FormErrorCode.MultipleErrors, errors: [
+      { code: FormErrorCode.InjectTargetMissing },
+      { code: FormErrorCode.InjectTargetMissing },
+    ] },
+  });
+});
+
+it('distinguishes throwing undefined from returning normally', () => {
+  expect(observeBoundaryExit(() => {})).toStrictEqual({ threw: false });
+  expect(observeBoundaryExit(() => { throw undefined; })).toStrictEqual({
+    threw: true, error: { value: undefined },
+  });
+});

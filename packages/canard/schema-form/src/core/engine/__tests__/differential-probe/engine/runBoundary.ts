@@ -6,6 +6,7 @@ import {
   reloadFieldNodeForm,
 } from '@/schema-form/core/surface';
 
+import { observeBoundaryExit } from '../../fixtures/observeBoundaryExit';
 import type { BatchMemberReading, ProbeOperation } from '../types';
 import { applyAction } from './applyAction';
 import type { createEngine } from './createEngine';
@@ -27,8 +28,7 @@ export function runBoundary(
   const { root, deliveries, changes, reports } = engine;
   deliveries.length = changes.length = reports.length = 0;
   const intermediate: BatchMemberReading[] = [];
-  let error: unknown;
-  try {
+  const exit = observeBoundaryExit(() => {
     if (isMount)
       mountFieldNode(root, undefined, undefined, { deferValidation: true });
     else if ('kind' in operation && operation.kind === 'reload-output')
@@ -47,8 +47,6 @@ export function runBoundary(
         }
       });
     else applyAction(root, operation);
-  } catch (cause) {
-    error = cause;
-  }
-  return { intermediate, error };
+  });
+  return { intermediate, exit };
 }

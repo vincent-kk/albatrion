@@ -9,14 +9,10 @@ import { normalizeBudgetMembers } from '../comparison/normalizeBudgetMembers';
 /**
  * Identify failures and their addressed declarations from the engine's public records.
  * @param reports - Issues delivered during the current chain.
- * @param error - Synchronous throwable, if one escaped the binding.
  * @returns Ordered named failures with vocabulary normalized to the reference.
  */
-export function readDiagnostics(
-  reports: readonly FormErrorRecord[],
-  error: unknown,
-) {
-  const issues = reports
+export function readDiagnostics(reports: readonly FormErrorRecord[]) {
+  return reports
     .filter(({ level }) => level === 'error')
     .map(({ code, path, schemaPath, details }) => ({
       kind: code === FormErrorCode.BudgetExceeded ? 'budget' : code,
@@ -53,14 +49,4 @@ export function readDiagnostics(
                 },
               ],
     }));
-  if (issues.length || error === undefined) return issues;
-  return [
-    {
-      kind:
-        error instanceof Error
-          ? error.name + ': ' + error.message
-          : String(error),
-      members: [],
-    },
-  ];
 }

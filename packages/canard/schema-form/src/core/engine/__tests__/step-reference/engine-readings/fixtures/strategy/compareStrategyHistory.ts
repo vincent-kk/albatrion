@@ -9,6 +9,7 @@ import { applyAction } from '../../../../differential-probe/engine/applyAction';
 import { createEngine } from '../../../../differential-probe/engine/createEngine';
 import { readPaths } from '../../../../differential-probe/engine/readPaths';
 import { spySettlement } from '../../../../differential-probe/engine/spySettlement';
+import { observeBoundaryExit } from '../../../../fixtures/observeBoundaryExit';
 import { compareHandlerCounts } from './compareHandlerCounts';
 import { compareStrategyObservations } from './compareStrategyObservations';
 import { isStrategyBatch } from './isStrategyBatch';
@@ -55,6 +56,7 @@ vi.mock('../../../../../settle/publish', async (importOriginal) => {
  * @returns Differences and the number of reference and engine boundaries actually observed.
  */
 export function compareStrategyHistory(form: StrategyHistory) {
+  const exits = new Map<string, ReturnType<typeof observeBoundaryExit>>();
   const reference = replayReferenceStrategy(form);
   const referenceCount = reference.reduce(
     (count, { steps, operation }) =>
@@ -69,6 +71,7 @@ export function compareStrategyHistory(form: StrategyHistory) {
     return {
       referenceCount,
       comparedCount: 1,
+      exits,
       differences: compareStrategyObservations(
         form.name,
         'construction',
@@ -121,9 +124,8 @@ export function compareStrategyHistory(form: StrategyHistory) {
         ' ' +
         ('kind' in operation ? operation.kind : 'write') +
         ('path' in operation ? ' ' + operation.path : '');
-      let error: unknown;
       if (isBatch) {
-        engine.root.batch(() => {
+        const exit = observeBoundaryExit(() => engine.root.batch(() => {
           for (const [prefix, action] of operation.writes.entries()) {
             spies.begin();
             const publicationCount = outcomes.length;
@@ -196,18 +198,17 @@ export function compareStrategyHistory(form: StrategyHistory) {
             );
             comparedCount++;
           }
-        });
+        }));
+        exits.set(label, exit);
       } else {
         spies.begin();
-        try {
+        exits.set(label, observeBoundaryExit(() => {
           if (index === 0)
             mountFieldNode(engine.root, undefined, undefined, {
               deferValidation: true,
             });
           else applyAction(engine.root, operation);
-        } catch (cause) {
-          error = cause;
-        }
+        }));
         differences.push(
           ...compareHandlerCounts(
             form.name,
@@ -250,7 +251,6 @@ export function compareStrategyHistory(form: StrategyHistory) {
         entry,
         final,
         steps,
-        error,
       );
       const warnings = readEngineWarnings(engine.reports);
       differences.push(
@@ -276,5 +276,5 @@ export function compareStrategyHistory(form: StrategyHistory) {
     capture.outcomes = undefined;
     for (const unwatch of engine.listeners.values()) unwatch();
   }
-  return { referenceCount, comparedCount, differences };
+  return { referenceCount, comparedCount, differences, exits };
 }
