@@ -4,7 +4,8 @@ import type { LoopCharge } from '../../types/loopCharge';
 import type { ProjectedField } from '../../types/projectedField';
 import type { ProjectionState } from '../../types/projectionState';
 import { hasOpaqueAncestor } from '../projection/hasOpaqueAncestor';
-import { projectField } from '../projection/projectField';
+import { discardProjectionRecipe } from '../projection/discardProjectionRecipe';
+import { repairProjection } from '../projection/repairProjection';
 import { applyEquation } from './applyEquation';
 import { chargeLoopEvaluation } from './chargeLoopEvaluation';
 import { readEquationInputs } from './readEquationInputs';
@@ -44,6 +45,7 @@ export const settleComponent = (
       ) {
         if (member.kind === 'gate' && state.decisions.get(key) !== undefined) {
           state.decisions.delete(key);
+          discardProjectionRecipe(state, projected);
           changed = true;
         }
         continue;
@@ -63,7 +65,10 @@ export const settleComponent = (
       const evaluation = applyEquation(state, member, projected);
       if (evaluation.fact) facts.set(key, evaluation.fact);
       if (!evaluation.changed) continue;
-      projected = projectField(state, state.input.blueprint.root, []);
+      projected = repairProjection(state, projected, {
+        targets: member.targets,
+        decision: member.kind === 'gate' ? key : undefined,
+      });
       changed = true;
     }
     if (!budget || !changed)

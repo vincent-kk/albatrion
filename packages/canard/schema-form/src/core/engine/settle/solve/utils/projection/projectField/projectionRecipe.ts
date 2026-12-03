@@ -1,0 +1,77 @@
+import type { BlueprintChildEntry } from '../../../../../blueprint';
+import type { StaticChoices } from '../../../../../types/staticChoices';
+import type { FieldPath } from '../../../../types/address';
+import type { ModelValue } from '../../../../types/modelData';
+import type { LoadProtection } from '../../../../types/sourceState';
+import type {
+  ProjectedField,
+  UnboundProjectedField,
+} from '../../../types/projectedField';
+import type { ProjectionParent } from '../../../types/projectionParent';
+import type { ProjectionState } from '../../../types/projectionState';
+
+/** Authored routes at one typed child position of a selected branch. */
+export interface ChildRoute {
+  /** Full typed path used by source membership. */
+  readonly path: FieldPath;
+  /** Occurrence order, including the current child position. */
+  readonly rank: readonly number[];
+  /** All authored bindings contributing to selection at the child position. */
+  readonly bindings: readonly {
+    readonly entry: BlueprintChildEntry;
+    readonly parent: ProjectionParent;
+  }[];
+}
+
+/** Latest contribution and original supplied portion for one branch position. */
+export interface ChildContribution {
+  /** Binding inputs inherited from the selected branch. */
+  readonly route: ChildRoute;
+  /** What the branch supplied when this child was projected. */
+  readonly supplied: ModelValue;
+  /** Child before a virtual field's tuple is composed. */
+  readonly field: ProjectedField;
+}
+
+/** Reassembly inputs for a branch with a fixed own interpretation at one layout. */
+export interface BranchRecipe {
+  /** Metadata and source aliases from the same register projection as the children. */
+  readonly facts: UnboundProjectedField;
+  /** Ordered child contributions, including inactive or alternate bindings. */
+  readonly contributions: readonly ChildContribution[];
+  /** Object assembly uses names even when their child is inactive or deferred. */
+  readonly entries: readonly BlueprintChildEntry[];
+  /** Selected output masks and key priority. */
+  readonly choices: StaticChoices;
+  /** Original source reader. Arrays reconstruct a fresh raw container on each read. */
+  readonly readHeld: () => ModelValue;
+  /** Selected branch kind. */
+  readonly kind: 'object' | 'array';
+  /** Raw array length before descendants supply their output contributions. */
+  readonly inputLength: number | undefined;
+  /** Retained positions admitted independently of installed raw extent. */
+  readonly retainedCount: number;
+  /** Load supplied by the original grouping, if present. */
+  readonly load: LoadProtection | undefined;
+}
+
+/** Reuse evidence indexed by field within one local register table. */
+export type ProjectionRecipes = WeakMap<ProjectedField, ProjectionRecipe>;
+
+/** Selection evidence and optional branch replay for a projected occurrence. */
+export interface ProjectionRecipe {
+  /** Decisions read by this occurrence, including metadata-only gates. */
+  readonly gateKeys: ReadonlySet<string> | undefined;
+  /** Replay inputs when this occurrence assembles a stable branch. */
+  readonly branch?: BranchRecipe;
+  /** Rerun scalar projection with the same bound selection after its formula changes. */
+  readonly projectLeaf?: (state: ProjectionState) => ProjectedField;
+}
+
+/** Register invalidation and the addresses named by the equation graph. */
+export interface ProjectionChange {
+  /** Direct affected field addresses. */
+  readonly targets: ReadonlySet<string>;
+  /** Condition register whose changed decision invalidates selected facets. */
+  readonly decision?: string;
+}
