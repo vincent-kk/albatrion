@@ -1,3 +1,4 @@
+import { readReferenceFailure } from '../../fixtures/readReferenceFailure';
 import type { MemberReport } from '../../step-reference/types';
 import { normalizeBudgetMembers } from '../comparison/normalizeBudgetMembers';
 
@@ -14,10 +15,6 @@ export function readMemberReportOrder(reports: readonly MemberReport[]) {
         kind: 'budget',
         members: normalizeBudgetMembers(report.error.members),
       };
-    const { failure } = report;
-    return {
-      kind: 'code' in failure ? failure.code : 'declaration',
-      members: [{ path: failure.path, schemaPath: failure.schemaPath }],
-    };
+    return readReferenceFailure(report.failure);
   });
 }
