@@ -30,7 +30,9 @@ export function readPaths(
     const children = node.children ?? [];
     const inactive = children.find((child) => !child.isActive);
     if (inactive) throw new Error('Published inactive child at ' + inactive.path);
-    if (paths.has(node.path)) throw new Error('Duplicate live path at ' + node.path);
+    const prior = paths.get(node.path);
+    if (prior && prior.node !== node)
+      throw new Error('Duplicate live path at ' + node.path);
     paths.set(node.path, {
       node,
       children: children.map(({ path }) => path),
