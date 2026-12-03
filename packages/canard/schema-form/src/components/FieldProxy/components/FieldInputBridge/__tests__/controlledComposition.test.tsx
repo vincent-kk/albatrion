@@ -2,13 +2,16 @@ import * as React from 'react';
 import { createRef } from 'react';
 
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
-import { afterEach, expect, it } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 
 import { Form, type FormHandle } from '@/schema-form/components/Form';
 import { ValidationMode } from '@/schema-form/core';
 import type { FieldInputProps, JSONSchema } from '@/schema-form/types';
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
 /** Draw the delivered value directly in the native input. */
 function ValueInput({ value, onChange }: FieldInputProps<string>) {
@@ -72,12 +75,15 @@ function edit(input: HTMLElement, value: string) {
 it.each(['injectTo', 'derived'] as const)(
   'keeps each preedit through a field’s own %s rewrite',
   (rule) => {
+    const setNativeValue = vi.spyOn(HTMLInputElement.prototype, 'value', 'set');
     const { input, node, form, view } = mount(rule);
     fireEvent.compositionStart(input);
     for (const draft of ['ABcㅎ', 'ABc하', 'ABc한', 'ABc한ㄱ', 'ABc한글']) {
+      setNativeValue.mockClear();
       edit(input, draft);
       expect(node.value).toBe(draft.toUpperCase());
       expect(input).toHaveProperty('value', draft);
+      expect(setNativeValue).toHaveBeenCalledExactlyOnceWith(draft);
       expect(view.getByRole('textbox')).toBe(input);
       expect(document.activeElement).toBe(input);
     }
@@ -148,6 +154,10 @@ it('renders a rewritten emission even when the field reading stays equal', () =>
   edit(input, 'ABab');
   expect(node.value).toBe('AB');
   expect(input).toHaveProperty('value', 'ABab');
+  edit(input, 'AB');
+  expect(input).toHaveProperty('value', 'AB');
+  edit(input, 'ABa');
+  expect(input).toHaveProperty('value', 'ABa');
   fireEvent.compositionEnd(input);
   expect(input).toHaveProperty('value', 'AB');
   expect(view.getByRole('textbox')).toBe(input);
