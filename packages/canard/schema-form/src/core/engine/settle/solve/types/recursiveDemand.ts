@@ -1,4 +1,5 @@
 import type { DeclarationKey, FieldPath } from '../../types/address';
+import type { AdmittedCharge, ChargeIdentity } from '../../types/budget';
 
 /** A selected declaration requests a shape at a recursive back edge. */
 export interface RecursiveDemand {
@@ -11,7 +12,12 @@ export interface RecursiveDemand {
 }
 
 /** An admitted request and the exact charge after inheriting the causative writes. */
-export interface RecursiveAdmission extends RecursiveDemand {
-  /** Repetitions of the demanding declaration carried by the admitted binding. */
-  readonly count: number;
+export interface RecursiveAdmission
+  extends RecursiveDemand,
+    AdmittedCharge<ChargeIdentity> {}
+
+/** A recursive demand refused in its complete discovery layer. */
+export interface RefusedRecursiveDemand extends RecursiveDemand {
+  /** First charged lifetime when this declaration exhausts its origin's volume. */
+  readonly origin?: ChargeIdentity;
 }

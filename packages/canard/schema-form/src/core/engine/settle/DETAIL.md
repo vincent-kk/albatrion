@@ -119,7 +119,9 @@
 
 ### settle-budget — 나감과 예산
 
-최종 형상에 없는 채움은 거두고, 나가는 노드는 자기 원본을 지우되 떼어진 읽기는 고정합니다. 나감 정책은 직전 확정 선언을 읽습니다. 반복 실행 예산(고리 평가와 주입 핸들러 발화)이 소진되면 그 상한을 진단의 `iterations`로 게시합니다. 재귀 기본값, 실체화와 배열 확장의 구조 예산에는 횟수를 두지 않습니다. 고리가 평가 상한을 소진한 경우에는 고리의 선언을 오류 `details.participants`(선언 키워드인 `kind`, `path`, `schemaPath`)로 함께 게시합니다. 계보(`LINEAGE_LIMIT`)·고리 평가(`LOOP_EVALUATION_LIMIT`)·배열 확장(`ARRAY_EXPANSION_LIMIT`)·재귀 실체화(`RECURSION_LIMIT`)의 네 상한은 `MODEL.md`가 한 번 정하는 한 수이므로, 그 수는 공용 기반 주제 `utils/budget`의 `SETTLEMENT_BUDGET` 한 곳에만 선언하고 네 상한은 무엇을 세는지 말하는 자기 이름으로 그 선언을 읽습니다. 공급된 재귀 입력의 깊이 512도 `utils/loadProtection`의 `SUPPLIED_RECURSIVE_DEPTH` 한 곳에만 둡니다. 같은 수를 여러 곳에 적으면 한 곳만 바뀐 날 모델과 다른 지점에서 예산 오류나 깊이 거절이 납니다. `src/__tests__/importModel.test.ts`의 구조 가드가 settle과 write에서 이름이 `LIMIT`·`CAP`·`BUDGET`·`DEPTH`로 끝나는 상수에 수 리터럴을 주는 다른 선언을 막고, 참조 해석기의 시험이 참조의 예산과 이 수가 같은지 확인합니다.
+최종 형상에 없는 채움은 거두고, 나가는 노드는 자기 원본을 지우되 떼어진 읽기는 고정합니다. 나감 정책은 직전 확정 선언을 읽습니다. 고리 평가나 주입 핸들러 발화에서 예산이 소진되면 기존 경로 상한을 진단의 `iterations`로 게시합니다. 재귀 기본값, 실체화와 배열 확장의 진단은 단계로 원인을 표시합니다. 고리가 평가 상한을 소진하면 오류의 `details.participants`에 각 선언의 `kind`, `path`, `schemaPath`를 게시합니다. 기점별 총량이 소진되면 오류의 `details.declarations`에 참여자가 공유한 선언과 기점 수명의 ID를 함께 게시합니다.
+
+[계산 모델의 예산](../assets/MODEL.md#the-budget-with-lineage)은 한 계보의 반복, 고리 평가 및 배열 확장에 쓸 `SETTLEMENT_BUDGET`과 한 기점에서 갈라진 선언의 총량에 쓸 `ORIGIN_VOLUME_BUDGET`을 구별합니다. 공급된 재귀 입력의 깊이는 별도 한도입니다. 상수 선언 위치를 검증해 같은 한도의 사본이 각자 바뀌면서 참조와 제품이 서로 다른 곳에서 실패하는 일을 막습니다.
 
 ### settle-derive — 공식의 실행
 

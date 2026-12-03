@@ -443,6 +443,10 @@ export interface Member {
   declaration: number;
   /** Authored location of the declaration, when reported by shape admission. */
   schemaPath?: string;
+}
+
+/** A refused charge and its first charging lifetime when the volume is exhausted. */
+export interface BudgetMember extends Member {
   /** First charged lifetime when this layer exhausts that origin's volume. */
   origin?: number;
 }
@@ -507,7 +511,7 @@ export interface Result {
   /** Budget phase and canonical members, if settlement exhausted it. */
   error?: {
     kind: 'solve' | 'default' | 'inject' | 'materialize';
-    members: Member[];
+    members: BudgetMember[];
   };
   /** Errors raised by individual settlements, in call order at the batch edge. */
   errors?: NonNullable<Result['error']>[];

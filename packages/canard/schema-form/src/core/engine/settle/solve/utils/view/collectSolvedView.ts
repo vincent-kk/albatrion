@@ -1,8 +1,12 @@
 import { isArray } from '@winglet/common-utils/filter';
 
-import type { InstanceId, RuleInstance } from '../../../types/address';
+import type { InstanceId } from '../../../types/address';
 import type { DeclarationEvaluation } from '../../../types/settlementFailure';
-import type { SolveInput, SolveResult } from '../../../types/solve';
+import type {
+  CreatedInstance,
+  SolveInput,
+  SolveResult,
+} from '../../../types/solve';
 import type { FieldReading, SolvedView } from '../../../types/solvedState';
 import type {
   LoadProtection,
@@ -82,7 +86,7 @@ export const collectSolvedView = (
   const pending: {
     field: ProjectedField;
     parent?: Omit<FieldReading, 'strategy'>;
-    inheritedDemands: readonly RuleInstance[];
+    inheritedDemands: CreatedInstance['demands'];
     followsMaterialization?: boolean;
     canAllocate: boolean;
   }[] = [{ field: root, inheritedDemands: [], canAllocate: true }];
@@ -137,13 +141,20 @@ export const collectSolvedView = (
         declaration: demand.declaration,
         schemaPath: demand.declaration,
       };
+      const origin =
+        typeof demand.origin === 'number'
+          ? demand.origin
+          : instancesBySlot.get(demand.origin);
+      if (origin === undefined)
+        throw new Error('Materialization origin has no allocated lifetime');
+      const admitted = { count: demand.count, origin, volume: demand.volume };
       charged.add(source.slot);
       lineageAdvances.push({
         kind: 'charged',
         demand: charge,
-        count: demand.count,
+        ...admitted,
       });
-      causes.push(charge);
+      causes.push({ ...charge, charge: admitted });
     }
     const origin = field.origin;
     const formulaOwner =

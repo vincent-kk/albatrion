@@ -1,7 +1,7 @@
 import { CHARGE_BUDGET, ORIGIN_VOLUME_BUDGET } from './chargeBudget';
 import { comparePosition } from './comparePosition';
 import { reactionCharge } from './reactionCharge';
-import type { Field, Lineage, Member } from './types';
+import type { BudgetMember, Field, Lineage } from './types';
 
 /** One authored charge due in a layer, addressed at the affected field. */
 interface ChargeRequest {
@@ -51,7 +51,7 @@ export function admitChargeLayer<Request extends ChargeRequest>(
       ),
     ]),
   );
-  const members: Member[] = [];
+  const members: BudgetMember[] = [];
   for (const [request, charge] of proposed) {
     const exhaustedOrigin =
       (staged.get(charge.volumeKey) ?? 0) > ORIGIN_VOLUME_BUDGET;
@@ -59,7 +59,12 @@ export function admitChargeLayer<Request extends ChargeRequest>(
       members.push({
         ...charge.member,
         ...request.materialized,
-        ...(exhaustedOrigin && { origin: charge.origin }),
+        ...(exhaustedOrigin && {
+          origin: charge.origin,
+          ...(request.authoredPath !== undefined && {
+            schemaPath: request.authoredPath,
+          }),
+        }),
       });
   }
   if (members.length) return { members };

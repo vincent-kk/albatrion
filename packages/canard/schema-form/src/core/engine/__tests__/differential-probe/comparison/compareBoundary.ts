@@ -17,6 +17,7 @@ import type {
   ProbeForm,
   ProbeOperation,
 } from '../types';
+import { normalizeBudgetMembers } from './normalizeBudgetMembers';
 import { valueDifferences } from './valueDifferences';
 
 /**
@@ -134,7 +135,7 @@ export function compareBoundary(
     ...(result.errors ?? (result.error ? [result.error] : [])).map(
       ({ members }) => ({
         kind: 'budget',
-        members: members.map(({ path, schemaPath }) => ({ path, schemaPath })),
+        members: normalizeBudgetMembers(members),
       }),
     ),
     ...(result.failures ?? []).map(({ path, schemaPath }) => ({

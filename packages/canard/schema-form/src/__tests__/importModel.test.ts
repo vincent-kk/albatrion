@@ -222,10 +222,14 @@ function readLimitLiterals(file: string): string[] {
   return names;
 }
 
-it('declares the settlement budget and the supplied recursive depth once, and every other limit in settle and write reads them', () => {
+it('declares the settlement budget, origin volume budget and supplied recursive depth once, and every other limit in settle and write reads them', () => {
   const engine = join(sourceRoot, 'core/engine');
   const homes = new Map([
     [join(engine, 'settle/utils/budget/settlementBudget.ts'), 'SETTLEMENT_BUDGET'],
+    [
+      join(engine, 'settle/utils/budget/originVolumeBudget.ts'),
+      'ORIGIN_VOLUME_BUDGET',
+    ],
     [
       join(engine, 'settle/utils/loadProtection/suppliedRecursiveDepth.ts'),
       'SUPPLIED_RECURSIVE_DEPTH',

@@ -6,6 +6,7 @@ import { closeSettlement } from '../commit';
 import { collectInjects, selectDefault } from '../react';
 import { solve } from '../solve';
 import type { InstanceId } from '../types/address';
+import type { ChargeLedger } from '../types/budget';
 import type { CommitInput } from '../types/commit';
 import type { FieldMemory } from '../types/fieldMemory';
 import type {
@@ -111,6 +112,10 @@ export function operation(
         });
     }
   const lineage = new Map<InstanceId, LineageCounts>();
+  const chargeLedger: ChargeLedger<InstanceId> = {
+    lineage,
+    volumes: new Map(),
+  };
   const inheritedLineage = new Map<InstanceId, LineageCounts>();
   const failures = new Map<string, FailedEvaluation>();
   const refusedValuePaths =
@@ -286,6 +291,7 @@ export function operation(
       strategyOpenings,
       nextInstance,
       lineage,
+      originVolumes: chargeLedger.volumes,
       load,
       refusedDefaults,
       invalidatedAncestors: writes
@@ -316,7 +322,7 @@ export function operation(
       result,
       sources,
       memory,
-      lineage,
+      chargeLedger,
       inheritedLineage,
       candidates,
       writes,
@@ -383,7 +389,7 @@ export function operation(
       }
       applyStepWrite(step, pending, new Map());
       if (writes.length > 0) {
-        budget = chargeLineage(lineage, [origin.rule]);
+        budget = chargeLineage(chargeLedger, [origin.rule]);
         if (budget) {
           budgetPhase = 'default';
           break;
@@ -447,7 +453,7 @@ export function operation(
       }
     }
     const layer = collectInjects(seen, current, state.blueprint.root, step);
-    budget = chargeLineage(lineage, layer.firings);
+    budget = chargeLineage(chargeLedger, layer.firings);
     if (budget) {
       budgetPhase = 'inject';
       break;

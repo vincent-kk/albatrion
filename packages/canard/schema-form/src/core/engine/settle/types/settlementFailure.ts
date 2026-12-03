@@ -50,11 +50,13 @@ export type BudgetFailure =
       readonly path: FieldPath;
     }
   | {
-      /** The first attempted 65th charge for an occurrence's lineage. */
+      /** A layer whose path count or per-origin volume exceeds its allowance. */
       readonly kind: 'lineage';
       /** Repeated authored declaration and the involved lifetimes. */
       readonly members: readonly (RuleInstance & {
         /** Requested address when a recursive materialization would exceed the budget. */
         readonly materializedPath?: FieldPath;
+        /** First charging lifetime when this member belongs to an exhausted origin. */
+        readonly origin?: InstanceId;
       })[];
     };

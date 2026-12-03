@@ -40,6 +40,7 @@ export function freshCauses(
     ]),
   );
   return trace.flatMap((event): Evidence[] => {
+    if (event.kind === 'materialize') return [];
     if (event.kind === 'solve')
       return event.filledByFormula
         .filter((path) => {

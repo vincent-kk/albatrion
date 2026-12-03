@@ -5,6 +5,7 @@ import type {
   InstanceId,
   RuleInstance,
 } from './address';
+import type { AdmittedCharge, LineageCounts } from './budget';
 import type { DerivedKey, MemoryByInstance } from './fieldMemory';
 import type { FormContext, ModelData, ModelValue } from './modelData';
 import type { BudgetFailure, DeclarationEvaluation } from './settlementFailure';
@@ -17,8 +18,7 @@ import type {
   StrategyOpening,
 } from './sourceState';
 
-/** One lifetime's inherited and spent counts by authored declaration key. */
-export type LineageCounts = ReadonlyMap<DeclarationKey, number>;
+export type { LineageCounts } from './budget';
 
 /** A newly allocated lifetime and the causes whose count maxima it inherits. */
 export interface CreatedInstance {
@@ -29,7 +29,10 @@ export interface CreatedInstance {
   /** Causative effective writes, identified by the operation's write ordinals. */
   readonly writeOrdinals: readonly number[];
   /** Materializations or formula proposals that contributed inherited lineage. */
-  readonly demands: readonly RuleInstance[];
+  readonly demands: readonly (RuleInstance & {
+    /** Exact ancestry installed at a charged materialization. */
+    readonly charge?: AdmittedCharge<InstanceId>;
+  })[];
 }
 
 /** Advance of a held formula's memory and optional source, applied by the operation. */
@@ -84,6 +87,10 @@ export type SolveResult = Readonly<{
               readonly demand: RuleInstance;
               /** Repetitions at the admitted shape after the effective writes' lineage. */
               readonly count: number;
+              /** First lifetime on the causal chain to charge this declaration. */
+              readonly origin: InstanceId;
+              /** Total charges of the same declaration from this origin. */
+              readonly volume: number;
             }
         )[];
         /** Next free mount-local identity after the completed solve. */
@@ -166,6 +173,11 @@ export interface SolveInput {
   readonly callerProvenance?: SolveInput['provenance'];
   /** Counts by mount-local lifetime, including temporarily departed lifetimes. */
   readonly lineage: ReadonlyMap<InstanceId, LineageCounts>;
+  /** Spent volume by origin and declaration through the preceding completed step. */
+  readonly originVolumes?: ReadonlyMap<
+    InstanceId,
+    ReadonlyMap<DeclarationKey, number>
+  >;
   /** Scoped load anchors, when this operation is a load. */
   readonly load?: LoadProtection;
   /** Lifetimes whose selected default was refused and no longer holds a formula in this load. */

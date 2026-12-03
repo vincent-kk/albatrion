@@ -19,12 +19,14 @@ import type { Difference, ProbeForm, ProbeOperation } from './types';
  * @param form - Generated or focused authored workload.
  * @param spies - Operation-scoped engine instrumentation owned by the test.
  * @param reportBoundary - Optional external clock checkpoint before synchronous work.
+ * @param timeoutMs - Allowance for one operation in both executions.
  * @returns Differences and number of attempted public operations.
  */
 export function runForm(
   form: ProbeForm,
   spies: ReturnType<typeof spySettlement>,
   reportBoundary?: ReportBoundary,
+  timeoutMs = operationTimeoutMs,
 ) {
   const differences: Difference[] = [];
   const operations: ProbeOperation[] = [
@@ -48,9 +50,9 @@ export function runForm(
       for (const { node } of before.values()) engine.watch(node);
       spies.begin();
       const actual = runBoundary(engine, operation, count === 0, clone(saved));
-      if (performance.now() - engineStarted > operationTimeoutMs)
+      if (performance.now() - engineStarted > timeoutMs)
         throw new Error(
-          `Probe operation exceeded ${operationTimeoutMs} ms: ${form.name}, operation ${count} (engine)`,
+          `Probe operation exceeded ${timeoutMs} ms: ${form.name}, operation ${count} (engine)`,
         );
       const observedWork = spies.read();
       work.push(observedWork);
@@ -64,9 +66,9 @@ export function runForm(
         saved,
         switches,
       );
-      if (performance.now() - started > operationTimeoutMs)
+      if (performance.now() - started > timeoutMs)
         throw new Error(
-          `Probe operation exceeded ${operationTimeoutMs} ms: ${form.name}, operation ${count} (reference)`,
+          `Probe operation exceeded ${timeoutMs} ms: ${form.name}, operation ${count} (reference)`,
         );
       reportBoundary?.(form.name, count, 'observation');
       const after = readPaths(engine.root);

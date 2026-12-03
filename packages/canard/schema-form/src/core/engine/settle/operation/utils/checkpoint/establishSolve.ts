@@ -1,10 +1,12 @@
 import type { FieldPath, InstanceId } from '../../../types/address';
+import type { ChargeLedger, MutableLineage } from '../../../types/budget';
 import type { FieldMemory } from '../../../types/fieldMemory';
 import type { SettlementState } from '../../../types/settlementState';
 import type { LineageCounts, SolveResult } from '../../../types/solve';
 import type { SourceCandidate } from '../../../types/sourceCandidate';
 import type { FieldSource } from '../../../types/sourceState';
 import type { AppliedWrite } from '../../../types/writeStep';
+import { mergeLineageCounts } from '../../../utils/budget/mergeLineageCounts';
 import { EMPTY_FIELD_MEMORY } from '../../../utils/modelState/emptyFieldMemory';
 import type { StoreOverlay } from '../../../utils/sources/StoreOverlay';
 import { installRawSource } from '../../../utils/sources/installRawSource';
@@ -18,7 +20,7 @@ import { installSelectedSource } from './installSelectedSource';
  * @param result - Completed solution with ordered allocation and derived effects
  * @param sources - Writable version to advance after Solve returns
  * @param memory - Working derived and interaction memories
- * @param lineage - Counts of the operation's occurrences
+ * @param ledger - Both budget coordinates of the operation's occurrences
  * @param inheritedLineage - Counts inherited when each lifetime was created
  * @param candidates - Displaced source candidates in this operation
  * @param writes - Causes that supplied the previous step
@@ -30,7 +32,7 @@ export function establishSolve(
   result: Extract<SolveResult, { kind: 'solved' }>,
   sources: StoreOverlay<string, FieldSource>,
   memory: StoreOverlay<InstanceId, FieldMemory>,
-  lineage: Map<InstanceId, LineageCounts>,
+  ledger: ChargeLedger<InstanceId>,
   inheritedLineage: Map<InstanceId, LineageCounts>,
   candidates: Map<
     string,
@@ -39,6 +41,7 @@ export function establishSolve(
   writes: readonly AppliedWrite[],
   recordSourceWrite?: (path: FieldPath) => void,
 ): void {
+  const { lineage, volumes } = ledger;
   for (const { source } of result.view.strategyOpenings ?? [])
     installRawSource(
       {
@@ -55,12 +58,28 @@ export function establishSolve(
   for (const advance of result.lineageAdvances) {
     if (advance.kind === 'charged') {
       const { instance, declaration } = advance.demand;
-      const current = new Map(lineage.get(instance));
+      const current: MutableLineage<InstanceId> = new Map();
+      mergeLineageCounts(
+        current,
+        lineage.get(instance),
+        (left, right) => left - right,
+      );
       current.set(
         declaration,
         Math.max(current.get(declaration) ?? 0, advance.count),
       );
+      const origins = (current.origins ??= new Map());
+      origins.set(
+        declaration,
+        Math.min(origins.get(declaration) ?? advance.origin, advance.origin),
+      );
       lineage.set(instance, current);
+      const totals = new Map(volumes.get(advance.origin));
+      totals.set(
+        declaration,
+        Math.max(totals.get(declaration) ?? 0, advance.volume),
+      );
+      volumes.set(advance.origin, totals);
       continue;
     }
     if (advance.kind === 'selected') {
@@ -92,7 +111,7 @@ export function establishSolve(
           }
         : source,
     );
-    const inherited = new Map<string, number>();
+    const inherited: MutableLineage<InstanceId> = new Map();
     const causes = [
       replaces === undefined ? undefined : lineage.get(replaces),
       ...demands.map((rule) =>
@@ -101,9 +120,7 @@ export function establishSolve(
       ...writeOrdinals.map((index) => writes[index]?.inheritedCounts),
     ];
     for (const counts of causes)
-      for (const [declaration, count] of counts ?? [])
-        if (count > (inherited.get(declaration) ?? 0))
-          inherited.set(declaration, count);
+      mergeLineageCounts(inherited, counts, (left, right) => left - right);
     if (inherited.size > 0) {
       lineage.set(source.instance, inherited);
       inheritedLineage.set(source.instance, inherited);

@@ -1,5 +1,7 @@
 import type { InstanceId, RuleInstance } from '../../../types/address';
+import type { AdmittedCharge, MutableLineage } from '../../../types/budget';
 import type { LineageCounts } from '../../../types/solve';
+import { mergeLineageCounts } from '../../../utils/budget/mergeLineageCounts';
 
 /**
  * Read the lineage transmitted by this declaration's effective write or shape demand.
@@ -11,10 +13,17 @@ import type { LineageCounts } from '../../../types/solve';
 export function readCausalLineage(
   used: ReadonlyMap<InstanceId, LineageCounts>,
   inherited: ReadonlyMap<InstanceId, LineageCounts>,
-  rule: RuleInstance,
+  rule: RuleInstance & { readonly charge?: AdmittedCharge<InstanceId> },
 ): LineageCounts {
   const counts = inherited.get(rule.instance);
-  const charge = used.get(rule.instance)?.get(rule.declaration);
+  const spent = used.get(rule.instance);
+  const charge = rule.charge?.count ?? spent?.get(rule.declaration);
   if (charge === undefined) return counts ?? new Map();
-  return new Map(counts).set(rule.declaration, charge);
+  const next: MutableLineage<InstanceId> = new Map();
+  mergeLineageCounts(next, counts, (left, right) => left - right);
+  next.set(rule.declaration, charge);
+  const origin = rule.charge?.origin ?? spent?.origins?.get(rule.declaration);
+  if (origin !== undefined)
+    (next.origins ??= new Map()).set(rule.declaration, origin);
+  return next;
 }

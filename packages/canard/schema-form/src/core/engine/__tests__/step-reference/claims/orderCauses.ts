@@ -21,6 +21,7 @@ interface OrderEvidence {
  */
 export function orderCauses(trace: readonly TraceEvent[]): OrderEvidence[] {
   return trace.flatMap((event): OrderEvidence[] => {
+    if (event.kind === 'materialize') return [];
     if (event.kind === 'solve')
       return [
         ...event.sweptLoopPaths.map(

@@ -2,7 +2,10 @@ import type { DerivedResult } from './derivedResult';
 import type { Equation } from './equation';
 import type { EquationFact } from './equationFact';
 import type { ProjectedField } from './projectedField';
-import type { RecursiveAdmission, RecursiveDemand } from './recursiveDemand';
+import type {
+  RecursiveAdmission,
+  RefusedRecursiveDemand,
+} from './recursiveDemand';
 
 /** Last complete sweep and the registers and facts computed within the solve. */
 export interface EquationResult {
@@ -22,8 +25,8 @@ export interface EquationResult {
   readonly arrayFailure?: ProjectedField;
   /** Additional charges spent to admit deferred recursive positions. */
   readonly demands?: ReadonlyMap<string, RecursiveAdmission>;
-  /** Attempted recursive shape expansion that exceeded its lineage cap. */
-  readonly lineageFailure?: RecursiveDemand;
+  /** Recursive places participating in a refused discovery layer. */
+  readonly lineageFailure?: readonly RefusedRecursiveDemand[];
   /** Members of components that did not stabilize. */
   readonly exhausted: readonly Equation[];
 }

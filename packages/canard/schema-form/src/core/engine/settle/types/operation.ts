@@ -119,6 +119,8 @@ type SettlementReport =
         readonly path: string | undefined;
         /** Authored occurrence distinguished from other rules at the same pointer. */
         readonly schemaPath: string;
+        /** First charging lifetime for an exhausted per-origin volume. */
+        readonly origin?: InstanceId;
       }[];
     };
 

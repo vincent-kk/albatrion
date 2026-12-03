@@ -32,21 +32,29 @@ export const calculateSolution = (
     ...flagEvaluations,
   ];
   if (lineageFailure) {
-    const { path, ownerSlot, declaration } = lineageFailure;
     return {
       kind: 'budget',
       diagnostic: view,
       evaluations,
       failure: {
         kind: 'lineage',
-        members: [
-          {
-            instance: instancesBySlot.get(ownerSlot) ?? input.nextInstance,
-            declaration,
-            schemaPath: declaration,
-            materializedPath: path,
+        members: lineageFailure.map(
+          ({ path, ownerSlot, declaration, origin }) => {
+            const causalOrigin =
+              typeof origin === 'string' ? instancesBySlot.get(origin) : origin;
+            if (origin !== undefined && causalOrigin === undefined)
+              throw new Error(
+                'Refused materialization origin has no allocated lifetime',
+              );
+            return {
+              instance: instancesBySlot.get(ownerSlot) ?? input.nextInstance,
+              declaration,
+              schemaPath: declaration,
+              materializedPath: path,
+              ...(causalOrigin !== undefined && { origin: causalOrigin }),
+            };
           },
-        ],
+        ),
       },
     };
   }

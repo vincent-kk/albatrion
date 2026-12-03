@@ -1,6 +1,10 @@
 import { joinPointer } from '@/schema-form/helpers/jsonPointer';
 
-import type { FieldPath, RuleInstance } from '../../../types/address';
+import type {
+  FieldPath,
+  InstanceId,
+  RuleInstance,
+} from '../../../types/address';
 import type { BudgetFailure } from '../../../types/settlementFailure';
 import type { PublishedReadings } from '../../../types/solvedState';
 
@@ -16,13 +20,17 @@ export function readBudgetParticipants(
 ): readonly {
   readonly path: string | undefined;
   readonly schemaPath: string;
+  readonly origin?: InstanceId;
 }[] {
   if (failure.kind === 'loop')
     return failure.members.map(({ dataPath, schemaPath }) => ({
       path: dataPath,
       schemaPath,
     }));
-  const members: readonly (RuleInstance & { materializedPath?: FieldPath })[] =
+  const members: readonly (RuleInstance & {
+    materializedPath?: FieldPath;
+    origin?: InstanceId;
+  })[] =
     failure.kind === 'arrayExpansion' ? [failure.formula] : failure.members;
   return members.map((member) => {
     const path =
@@ -30,6 +38,7 @@ export function readBudgetParticipants(
     return {
       path: path && joinPointer(path.map(String)),
       schemaPath: member.schemaPath,
+      ...(member.origin !== undefined && { origin: member.origin }),
     };
   });
 }

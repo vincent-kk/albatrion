@@ -1,3 +1,4 @@
+import type { ChargeIdentity, ChargeLedger } from '../../../types/budget';
 import type { SolveInput } from '../../../types/solve';
 import type { EquationFact } from '../../types/equationFact';
 import type { EquationResult } from '../../types/equationResult';
@@ -27,6 +28,12 @@ export const settleEquations = (
   );
   const arrayPositions = new Map<string, number>();
   const recursivePositions = new Map<string, RecursiveAdmission>();
+  const recursiveLedger: ChargeLedger<ChargeIdentity> = {
+    lineage: new Map(),
+    volumes: new Map(),
+    readVolume: (origin) =>
+      typeof origin === 'number' ? input.originVolumes?.get(origin) : undefined,
+  };
   const expansions = new Map<string, number>();
   const budget = new Map<string, LoopCharge>();
   const tupleEvaluations = new Map<string, TupleEvaluation>();
@@ -68,6 +75,7 @@ export const settleEquations = (
       input,
       result.root,
       recursivePositions,
+      recursiveLedger,
     );
     if (recursion.exhausted)
       return { ...result, lineageFailure: recursion.exhausted };
