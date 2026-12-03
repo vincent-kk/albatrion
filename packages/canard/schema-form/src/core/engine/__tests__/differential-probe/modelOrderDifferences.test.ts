@@ -314,6 +314,11 @@ it('observes the named supplier when two derived arrays exhaust their extents', 
   };
   const engine = startSceneRun({ schema, context: context() }, {});
   expect(engine.thrownErrors).toEqual([`load ${FormErrorCode.BudgetExceeded}`]);
+  const reference = stepWithReports(schema, undefined, {
+    kind: 'load',
+    value: {},
+    context: context(),
+  });
   expect(
     engine.reports.map(({ code, path, details }) => ({
       code,
@@ -321,25 +326,16 @@ it('observes the named supplier when two derived arrays exhaust their extents', 
       cause: details?.cause,
       members: details?.members,
     })),
-  ).toEqual([
-    {
-      code: FormErrorCode.BudgetExceeded,
-      path: '',
-      cause: 'arrayExpansion',
-      members: [{ path: '/shallow' }],
-    },
-  ]);
-
-  const reference = stepWithReports(schema, undefined, {
-    kind: 'load',
-    value: {},
-    context: context(),
-  });
-  expect(
+  ).toEqual(
     reference.reports.map((report) =>
-      report.kind === 'settlement'
-        ? [report.error.kind, report.error.members.map(({ path }) => path)]
-        : [report.kind],
+      report.kind === 'settlement' && report.error.kind === 'solve'
+        ? {
+            code: FormErrorCode.BudgetExceeded,
+            path: '',
+            cause: 'arrayExpansion',
+            members: report.error.members.map(({ path }) => ({ path })),
+          }
+        : report,
     ),
-  ).toEqual([['solve', ['/x/deep']]]);
+  );
 });
