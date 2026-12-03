@@ -12,20 +12,35 @@ export function readEngineInactiveStorage(
   state: SettlementState,
   published: PublishedReadings,
 ): InactiveStorageRow[] {
+  const liveSlots = new Set(
+    [...published.fields.values()].map(({ slot }) => slot),
+  );
   const rows: InactiveStorageRow[] = [];
   for (const source of state.sources.values()) {
-    if (source.instance !== undefined && published.fields.has(source.instance))
+    if (
+      liveSlots.has(source.slot) ||
+      (source.instance !== undefined && published.fields.has(source.instance))
+    )
       continue;
-    if (source.value === undefined && source.rawContainer === undefined) continue;
+    if (source.value === undefined && source.rawContainer === undefined)
+      continue;
     const template = state.blueprint.nodes[source.template];
-    if (!template) throw Error('Missing engine storage template at ' + JSON.stringify(source.path));
+    if (!template)
+      throw Error(
+        'Missing engine storage template at ' + JSON.stringify(source.path),
+      );
     const array = source.array;
     rows.push({
       address: source.path,
       owner: template.schemaPath,
-      value: source.rawContainer === 'object'
-        ? source.object
-        : array ? Object.fromEntries(array.rawExtras.map(({ index, value }) => [index, value])) : source.value,
+      value:
+        source.rawContainer === 'object'
+          ? source.object
+          : array
+            ? Object.fromEntries(
+                array.rawExtras.map(({ index, value }) => [index, value]),
+              )
+            : source.value,
       ...(array && { extent: array.length }),
     });
   }
