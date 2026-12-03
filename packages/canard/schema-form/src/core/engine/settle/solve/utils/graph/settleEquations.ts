@@ -2,6 +2,7 @@ import type { ChargeIdentity, ChargeLedger } from '../../../types/budget';
 import type { SolveInput } from '../../../types/solve';
 import type { EquationFact } from '../../types/equationFact';
 import type { EquationResult } from '../../types/equationResult';
+import type { CompletedLoop } from '../../types/layoutLoops';
 import type { LoopCharge } from '../../types/loopCharge';
 import type { RecursiveAdmission } from '../../types/recursiveDemand';
 import type { TupleEvaluation } from '../../types/tupleEvaluation';
@@ -11,7 +12,7 @@ import { growRecursiveLayout } from './growRecursiveLayout';
 import { settleLayout } from './settleLayout';
 
 /**
- * Solve each discovered layout from the same held sources and memory.
+ * Solve discovered layouts from fixed sources and invocation-local loop registers.
  * @param input - Fixed blueprint, source store and operation context
  * @param reverseIndependent - Alternative dependency-compatible component traversal
  * @returns Complete solution or last diagnostic, with charges preserved across discovery
@@ -42,7 +43,9 @@ export const settleEquations = (
   const budget = new Map<string, LoopCharge>();
   const tupleEvaluations = new Map<string, TupleEvaluation>();
   const outcomes = new Map<string, EquationFact>();
+  let previous: readonly CompletedLoop[] = [];
   for (;;) {
+    const completed: CompletedLoop[] = [];
     const next = settleLayout(
       {
         input,
@@ -55,7 +58,9 @@ export const settleEquations = (
       },
       budget,
       reverseIndependent,
+      { previous, completed },
     );
+    previous = completed;
     for (const fact of next.outcomes)
       outcomes.set(
         JSON.stringify([fact.pointer, fact.declaration, fact.target]),

@@ -7,9 +7,14 @@ import { isPlainValueObject } from './isPlainValueObject';
  * Compare model values by content and opaque values by their identity.
  * @param left - Reading or raw input for the first endpoint
  * @param right - Reading or raw input for the second endpoint
+ * @param compareKeyOrder - Whether the consumer also reads object key enumeration order
  * @returns Whether both values contain the same data
  */
-export function sameModelValue(left: unknown, right: unknown): boolean {
+export function sameModelValue(
+  left: unknown,
+  right: unknown,
+  compareKeyOrder = false,
+): boolean {
   const pending: [unknown, unknown][] = [[left, right]];
   for (const [before, after] of pending) {
     if (before === after || (Number.isNaN(before) && Number.isNaN(after)))
@@ -23,7 +28,12 @@ export function sameModelValue(left: unknown, right: unknown): boolean {
       }
     } else if (isPlainValueObject(before) && isPlainValueObject(after)) {
       const keys = Reflect.ownKeys(before);
-      if (keys.length !== Reflect.ownKeys(after).length) return false;
+      const afterKeys = Reflect.ownKeys(after);
+      if (
+        keys.length !== afterKeys.length ||
+        (compareKeyOrder && keys.some((key, index) => key !== afterKeys[index]))
+      )
+        return false;
       for (const key of keys) {
         if (!hasOwnProperty(after, key)) return false;
         pending.push([Reflect.get(before, key), Reflect.get(after, key)]);

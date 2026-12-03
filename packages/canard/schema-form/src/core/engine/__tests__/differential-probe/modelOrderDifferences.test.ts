@@ -1,7 +1,7 @@
 // The engine alignment unit turns each pair of readings into one equality.
 import { expect, it } from 'vitest';
 
-import { FormErrorCode } from '@/schema-form/errors';
+import { FormErrorCode, SchemaFormError } from '@/schema-form/errors';
 
 import { applySceneStep } from '../../../__tests__/boundary-scenes/fixtures/utils/applySceneStep';
 import { startSceneRun } from '../../../__tests__/boundary-scenes/fixtures/utils/startSceneRun';
@@ -9,37 +9,68 @@ import { createLoopRing } from '../step-reference/fixtures/createLoopRing';
 import { stepWithReports } from '../step-reference/stepWithReports';
 import type { InactiveResolver } from '../step-reference/types';
 
-it('observes a 33-gate ring beside a growing unrelated array', () => {
-  const { schema, value } = createLoopRing(33);
-  const engine = startSceneRun({ schema }, value);
-  expect(engine.reports).toEqual([]);
-  expect(() => applySceneStep(engine, { set: '/on', value: true })).toThrow();
-  const members = [
-    { path: '/c' },
-    ...Array.from({ length: 33 }, (_, index) => ({ path: `/b${33 - index}` })),
-  ];
-  expect(
-    engine.reports.map(({ code, path, details }) => ({
-      code,
-      path,
-      cause: details?.cause,
-      members: details?.members,
-    })),
-  ).toEqual([
-    { code: FormErrorCode.BudgetExceeded, path: '/on', cause: 'loop', members },
-  ]);
-  expect(engine.root.find('/c')?.outputValue).toBe(29);
-  expect(engine.root.find('/arr')?.outputValue).toEqual([0]);
-
+it.each([
+  { readsItem: false, description: 'reuses an unrelated ring' },
+  { readsItem: true, description: 'restarts a ring that gains an item reader' },
+])('$description on a write and a fresh load', ({ readsItem }) => {
+  const { schema, value } = createLoopRing(33, readsItem);
+  const next = { ...value, on: true };
+  const edited = startSceneRun({ schema }, value);
+  expect(edited.reports).toEqual([]);
+  try {
+    applySceneStep(edited, { set: '/on', value: true });
+  } catch (error) {
+    if (
+      !(error instanceof SchemaFormError) ||
+      error.code !== FormErrorCode.BudgetExceeded
+    )
+      throw error;
+  }
+  const fresh = startSceneRun({ schema }, next);
   const loaded = stepWithReports(schema, undefined, { kind: 'load', value });
   expect(loaded.reports).toEqual([]);
-  const reference = stepWithReports(schema, loaded.result.state, {
+  const editedReference = stepWithReports(schema, loaded.result.state, {
     path: '/on',
     value: true,
   });
-  expect(reference.reports).toEqual([]);
-  expect(reference.result.readings.get('/c')?.output).toBe(33);
-  expect(reference.result.readings.get('/arr')?.output).toEqual([0]);
+  const freshReference = stepWithReports(schema, undefined, {
+    kind: 'load',
+    value: next,
+  });
+  const expectedMembers = readsItem
+    ? [
+        { path: '/c' },
+        ...Array.from({ length: 33 }, (_, index) => ({
+          path: `/b${33 - index}`,
+        })),
+      ]
+    : undefined;
+  for (const [engine, reference] of [
+    [edited, editedReference],
+    [fresh, freshReference],
+  ] as const) {
+    const { readings, error } = reference.result;
+    expect(error?.members.map(({ path }) => ({ path }))).toEqual(
+      expectedMembers,
+    );
+    expect(readings.get('/c')?.output).toBe(readsItem ? 29 : 33);
+    expect(readings.get('/arr')?.output).toEqual(readsItem ? [{ x: 0 }] : [0]);
+    expect({
+      reports: engine.reports.map(({ code, details }) => [
+        code,
+        details?.cause,
+        details?.members,
+      ]),
+      c: engine.root.find('/c')?.outputValue,
+      arr: engine.root.find('/arr')?.outputValue,
+    }).toEqual({
+      reports: error
+        ? [[FormErrorCode.BudgetExceeded, 'loop', expectedMembers]]
+        : [],
+      c: readings.get('/c')?.output,
+      arr: readings.get('/arr')?.output,
+    });
+  }
 });
 
 it.each([
