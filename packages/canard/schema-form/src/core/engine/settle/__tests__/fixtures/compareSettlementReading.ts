@@ -29,6 +29,7 @@ const bindingsByCommit = new WeakMap<
 /**
  * Compare a completed operation from each interpreter without sharing their state; an address
  * with two live readings fails, as the model gives one field per address.
+ * Reads the module-level commit cache that preserves bindings across a failed first Solve.
  * @param state - Mounted engine store after its own operation
  * @param actual - Engine outcome before the edge delivers reports
  * @param reference - Reference outcome on its independent history
