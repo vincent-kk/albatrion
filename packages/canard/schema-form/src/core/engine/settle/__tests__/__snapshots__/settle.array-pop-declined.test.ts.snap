@@ -22,8 +22,8 @@ exports[`pop admission declines and the general path settles > a detached array 
 exports[`pop admission declines and the general path settles > a pop from one past the tuple prefix length takes the truncation path and a pop at the prefix length falls back 1`] = `
 {
   "digest": {
-    "length": 6458,
-    "sha256": "ea4b601215858c21b21d331b73c2f6497c8005454ef6650f0257ce500f12ef6c",
+    "length": 6325,
+    "sha256": "3891ea549198793ad58775892699d2a7378ada5ad48e3f505965ea70045f0b53",
   },
   "probes": {
     "counts": {
@@ -814,8 +814,8 @@ exports[`pop admission declines and the general path settles > terminal array 1`
 exports[`pop admission declines and the general path settles > tuple position 1`] = `
 {
   "digest": {
-    "length": 4312,
-    "sha256": "d5f5491ccd5bd056eb2974b8c0cc807ba3c6a817eba47d8fe6fd4ee065b03233",
+    "length": 4179,
+    "sha256": "880bdcb7578529cc158e144d73ef22e82f2679fb1823415134ad097ab7a32e74",
   },
   "probes": {
     "counts": {
