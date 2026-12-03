@@ -46,4 +46,8 @@ Each write remounts the target's input unless it declares `controlled: true` (`f
 
 ## Cycles
 
-A cycle is not detected. Each settlement re-runs rules until no source value changes; a cycle that converges (the same value comes back) stops on its own. One `injectTo` declaration may fire at most 64 times along a causal chain and at most 512 times across the branches spawned by its first firing, including firings whose handlers throw. When a layer would exceed either allowance, the caller's write is kept, every automatic write from that settlement is reverted, `diagnostics` becomes `degraded` with `exceededBudget: 'inject'`, and the write throws `Settlement budget exceeded at <path>`. Design chains as DAGs.
+A cycle is not detected. Each settlement re-runs rules until no source value changes; a cycle that converges (the same value comes back) stops on its own. One `injectTo` declaration may fire at most 64 times along a causal chain and at most 512 times across the branches spawned by its first firing, including firings whose handlers throw.
+
+When a rule's write makes a calculated list gain rows or a condition open a field, firings on those new fields count toward the allowance of matching rules that fired alongside the write. If a rule writes a calculated list's length and 512 or more new rows appear at once carrying a rule that already fired in that round, the form raises a budget error naming those rows. To avoid this, use `derived` to compute the length or let the caller write it. A rule on a directly written list item uses only the allowances carried by the rule that writes that item.
+
+When a layer would exceed either allowance, the caller's write is kept, every automatic write from that settlement is reverted, `diagnostics` becomes `degraded` with `exceededBudget: 'inject'`, and the write throws `Settlement budget exceeded at <path>`. Design chains as DAGs.
