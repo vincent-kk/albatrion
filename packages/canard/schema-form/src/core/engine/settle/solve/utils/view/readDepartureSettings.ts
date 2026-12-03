@@ -19,6 +19,8 @@ export const readDepartureSettings = (
   const replace = readSelectedControl(field.facets, 'inactiveValue');
   const replacement = replace?.value;
   const authored = field.declarations[0];
+  if (!authored)
+    throw new Error('Missing authored declaration at ' + field.pointer);
   const predicate =
     typeof unset?.value === 'string'
       ? expressions.get(unset.schemaPath)
