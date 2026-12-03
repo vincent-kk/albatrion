@@ -7,7 +7,8 @@ import {
 
 import { readPaths } from '../../../../differential-probe/engine/readPaths';
 import { readEngineCheckpoint } from '../../../../fixtures/readEngineCheckpoint';
-import { readStrategyMetadata } from './readStrategyMetadata';
+import { readEngineSettlement } from '../../../../fixtures/readEngineSettlement';
+import { readEngineStrategyMetadata } from './readEngineStrategyMetadata';
 import type { StrategyMetadataPath } from './types';
 
 /**
@@ -27,6 +28,7 @@ export function readEngineStrategy(
   metadataPaths: readonly StrategyMetadataPath[] = [],
 ) {
   const checkpoint = readEngineCheckpoint(root);
+  const record = readEngineSettlement(root);
   const paths = readPaths(root, checkpoint);
   const identities = new Map(prior);
   const interactionEpochs = new Map<FieldNode, number>();
@@ -52,7 +54,7 @@ export function readEngineStrategy(
       nodeType: node.type,
       types: node.type === 'virtual' ? [] : types,
       strategy: node.strategy,
-      ...readStrategyMetadata(path, node.jsonSchema, metadataPaths),
+      ...readEngineStrategyMetadata(node, record, metadataPaths),
       children: node.type === 'virtual' ? undefined : [...children].sort(),
       source: node.source,
       value,

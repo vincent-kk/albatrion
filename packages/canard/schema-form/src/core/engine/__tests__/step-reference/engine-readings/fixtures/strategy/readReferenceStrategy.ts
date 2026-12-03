@@ -34,6 +34,11 @@ export function readReferenceStrategy(
           .map(({ instance }) => instance),
       )
     : undefined;
+  const committedPaths = new Map(
+    [...result.state.committed]
+      .filter(([, reading]) => reading.isLive)
+      .map(([path, reading]) => [reading.instance, path]),
+  );
   const children = new Map<string, string[]>();
   for (const [path, reading] of result.readings) {
     if (!reading.isLive || path === '') continue;
@@ -56,6 +61,7 @@ export function readReferenceStrategy(
       continue;
     }
     identities.set(reading.instance, path);
+    const committedPath = committedPaths.get(reading.instance);
     observations.set(path, {
       isLive: true,
       nodeType: reading.nodeType,
@@ -63,7 +69,7 @@ export function readReferenceStrategy(
       strategy: reading.strategy,
       ...readStrategyMetadata(
         path,
-        result.state.committedCallbacks?.schemas.get(path)?.jsonSchema,
+        committedPath === undefined ? undefined : result.state.committedCallbacks?.schemas.get(committedPath)?.jsonSchema,
         metadataPaths,
       ),
       children:
