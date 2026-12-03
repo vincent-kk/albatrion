@@ -1,10 +1,12 @@
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 
+import * as edge from './engine/readEdge';
 import { spySettlement } from './engine/spySettlement';
 import { runForm } from './runForm';
 
 it('compares a reference value edge with its own subscriptions', () => {
   const spies = spySettlement();
+  const readEdge = vi.spyOn(edge, 'readEdge');
   try {
     const observed = runForm(
       {
@@ -20,7 +22,9 @@ it('compares a reference value edge with its own subscriptions', () => {
         ({ channel, path }) => channel === 'edge values' && path === '/x',
       ),
     ).toStrictEqual([]);
+    expect(readEdge.mock.results[1]?.value.values.has('/x')).toBe(true);
   } finally {
+    readEdge.mockRestore();
     spies.restore();
   }
 });

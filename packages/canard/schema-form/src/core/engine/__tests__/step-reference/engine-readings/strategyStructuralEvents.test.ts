@@ -1,6 +1,7 @@
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 
 import { compareStrategyHistory } from './fixtures/strategy/compareStrategyHistory';
+import * as structuralEvents from './fixtures/strategy/readEngineStructuralEvents';
 import type { StrategyHistory } from './fixtures/strategy/types';
 
 it('publishes a title change without changing accepted types', () => {
@@ -23,10 +24,16 @@ it('publishes a title change without changing accepted types', () => {
     operations: [{ path: '/open', value: true }],
     boundaries: 2,
   };
-  const result = compareStrategyHistory(form);
-  expect(
-    result.differences.filter(({ channel }) => channel === 'schemaEvents'),
-  ).toStrictEqual([]);
+  const events = vi.spyOn(structuralEvents, 'readEngineStructuralEvents');
+  try {
+    const result = compareStrategyHistory(form);
+    expect(events.mock.results[1]?.value.schemaEvents).toStrictEqual(['/x']);
+    expect(
+      result.differences.filter(({ channel }) => channel === 'schemaEvents'),
+    ).toStrictEqual([]);
+  } finally {
+    events.mockRestore();
+  }
 });
 
 it('publishes a departure once and stays silent on an unchanged child list', () => {
@@ -46,8 +53,14 @@ it('publishes a departure once and stays silent on an unchanged child list', () 
     ],
     boundaries: 3,
   };
-  const result = compareStrategyHistory(form);
-  expect(
-    result.differences.filter(({ channel }) => channel === 'childrenEvents'),
-  ).toStrictEqual([]);
+  const events = vi.spyOn(structuralEvents, 'readEngineStructuralEvents');
+  try {
+    const result = compareStrategyHistory(form);
+    expect(
+      result.differences.filter(({ channel }) => channel === 'childrenEvents'),
+    ).toStrictEqual([]);
+    expect(events.mock.results[2]?.value.childrenEvents).toStrictEqual([]);
+  } finally {
+    events.mockRestore();
+  }
 });
