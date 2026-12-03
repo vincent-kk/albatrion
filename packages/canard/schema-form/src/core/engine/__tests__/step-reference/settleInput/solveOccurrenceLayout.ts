@@ -1,8 +1,8 @@
 import { CHARGE_BUDGET } from '../chargeBudget';
 import type { Projection } from '../project';
 import type { SolveContext, SolveRegisters, Solved } from '../solve';
-import { solveLayout } from '../solveLayout';
 import { installFreeExpansions } from '../solveLayout/installFreeExpansions';
+import { settleCandidateLayout } from '../solveLayout/settleCandidateLayout';
 import type {
   BudgetLedger,
   Field,
@@ -18,6 +18,14 @@ import { installMaterializationFrontier } from './solveOccurrenceLayout/installM
 import { openProjectedBranches } from './solveOccurrenceLayout/openProjectedBranches';
 import { readMaterializationFrontier } from './solveOccurrenceLayout/readMaterializationFrontier';
 
+/** Counters supplied when resuming a Solve that already spent charges. */
+interface SolveContinuation {
+  /** Extent charges already spent by each array occurrence. */
+  expansions: Map<number, number>;
+  /** Loop and tuple registers already evaluated by this Solve. */
+  registers: SolveRegisters;
+}
+
 /**
  * Discover admitted lifetimes and materialize their recursive descendants.
  * @param template - Compiled form defining layouts and their selection.
@@ -30,6 +38,7 @@ import { readMaterializationFrontier } from './solveOccurrenceLayout/readMateria
  * @param positions - Operation-local candidates indexed by aligned occurrence.
  * @param callerSupplied - Payload assigned by the caller before the first Solve.
  * @param openings - Operation-local storage of distributed terminal inputs.
+ * @param continuation - Charges and registers from an already started Solve.
  * @returns Settled shape or the first exhausted expansion.
  */
 export function solveOccurrenceLayout(
@@ -43,10 +52,11 @@ export function solveOccurrenceLayout(
   positions: WeakMap<Slot, CandidatePosition>,
   callerSupplied = new WeakMap<Slot, Value>(),
   openings?: Map<number, OpeningSource>,
+  continuation?: SolveContinuation,
 ): Solved {
   const replacements = new Map<number, number>();
-  const expansions = new Map<number, number>();
-  const registers: SolveRegisters = {
+  const expansions = continuation?.expansions ?? new Map<number, number>();
+  const registers: SolveRegisters = continuation?.registers ?? {
     loopBudget: new Map(),
     tupleEvaluations: new Map(),
   };
@@ -77,7 +87,7 @@ export function solveOccurrenceLayout(
         }
       : context;
   for (;;) {
-    const { fields, result, pending } = solveLayout(
+    const { fields, result, pending } = settleCandidateLayout(
       template,
       root,
       solveContext,
