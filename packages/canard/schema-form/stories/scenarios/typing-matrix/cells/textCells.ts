@@ -113,26 +113,22 @@ export function textCells(kind: InputKind): CellFixture[] {
             ]
           : []),
         observe('text, value and caret after 5'),
-        ...(kind === 'builtin-controlled'
-          ? []
-          : ([
-              { step: 'press', key: 'Backspace' },
-              observe('text, value and caret after deleting the 5'),
-              { step: 'press', key: 'Backspace' },
-              ...(kind === 'uncontrolled'
-                ? [
-                    checkpoint(
-                      'remove the draft point and keep 1',
-                      'No draft in the engine',
-                      {
-                        texts: { '/t': '1' },
-                        value: { t: 1 },
-                      },
-                    ),
-                  ]
-                : []),
-              observe('text, value and caret after the second backspace'),
-            ] as const)),
+        { step: 'press', key: 'Backspace' },
+        observe('text, value and caret after deleting the 5'),
+        { step: 'press', key: 'Backspace' },
+        ...(kind === 'uncontrolled'
+          ? [
+              checkpoint(
+                'remove the draft point and keep 1',
+                'No draft in the engine',
+                {
+                  texts: { '/t': '1' },
+                  value: { t: 1 },
+                },
+              ),
+            ]
+          : []),
+        observe('text, value and caret after the second backspace'),
       ],
     ),
     cellFixture(
