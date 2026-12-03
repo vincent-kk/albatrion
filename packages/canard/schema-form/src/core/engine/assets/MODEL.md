@@ -370,7 +370,7 @@ A surviving moved instance has no departure. An installed empty non-nullable lea
 
 ### Interaction
 
-Each attached `resetInteraction` predicate is evaluated once, on the committed state. When true, it clears Edited and Touched on a scoped load of its source, on entry or revival of its target, or when the same attached predicate was false at the preceding commit. The cleared instance is recorded for the edge; no value is written.
+At each commit, use the value of every attached `resetInteraction` predicate on that commit’s readings. An unchanged successful value may be reused. Evaluate on changed dependencies, including scoped initialization, entry, revival or reattachment, positional rebinding after a move, and a changed context for a context reader. Attempt prior failures again. When true, the predicate clears Edited and Touched on a scoped load of its source, on entry or revival of its target, or when the same attached predicate was false at the preceding commit. Apply the clearing rule at every commit, including to an already clean field. Record the cleared instance for the edge. The predicate writes no value.
 
 ### A load
 
