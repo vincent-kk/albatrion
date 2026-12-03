@@ -157,7 +157,8 @@ export function solveOccurrenceLayout(
       result.projection,
       pending,
     );
-    if (frontier.length === 0) return result;
+    if (frontier.length === 0)
+      return { ...result, completedLoops: registers.completedLoops };
     const error = installMaterializationFrontier(
       frontier,
       counts,

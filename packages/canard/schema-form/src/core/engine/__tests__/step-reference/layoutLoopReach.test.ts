@@ -12,9 +12,13 @@ import type { Schema } from './types';
 /**
  * Arrange a backwards-authored ring beside a derived array.
  * @param size - Number of gated scalar fields that admit one successor each.
+ * @param readsAppearingChild - Whether the ring first reads a new dependency after array discovery.
  * @returns The schema and input with all ring sources held at one.
  */
-function ring(size: number): {
+function ring(
+  size: number,
+  readsAppearingChild = false,
+): {
   schema: Schema;
   value: Record<string, number | boolean>;
 } {
@@ -23,7 +27,9 @@ function ring(size: number): {
     c: {
       type: 'number',
       controls: {
-        derived: names.map((name) => `(../${name} ?? 0)`).join(' + '),
+        derived:
+          names.map((name) => `(../${name} ?? 0)`).join(' + ') +
+          (readsAppearingChild ? ' + (../arr/0/x ?? 0) * 0' : ''),
       },
     },
   };
@@ -36,11 +42,20 @@ function ring(size: number): {
   }
   properties.b1 = { type: 'number', controls: { active: '../c !== -1' } };
   properties.on = { type: 'boolean' };
-  properties.arr = {
-    type: 'array',
-    items: { type: 'number' },
-    controls: { derived: '../on ? [0] : []' },
-  };
+  properties.arr = readsAppearingChild
+    ? {
+        type: 'array',
+        items: {
+          type: 'object',
+          properties: { x: { type: 'number', controls: { derived: '0' } } },
+        },
+        controls: { derived: '../on ? [{}] : []' },
+      }
+    : {
+        type: 'array',
+        items: { type: 'number' },
+        controls: { derived: '../on ? [0] : []' },
+      };
   return {
     schema: { type: 'object', properties },
     value: { on: false, ...Object.fromEntries(names.map((name) => [name, 1])) },
@@ -54,6 +69,15 @@ it('settles a 33-gate ring beside a growing derived array', () => {
   expect(result.error).toBeUndefined();
   expect(result.readings.get('/c')?.output).toBe(33);
   expect(result.readings.get('/arr')?.output).toEqual([0]);
+});
+
+it('does not charge the ring until discovery binds its first item reader', () => {
+  const { schema, value } = ring(33, true);
+  const loaded = step(schema, undefined, { kind: 'load', value });
+  const result = step(schema, loaded.state, { path: '/on', value: true });
+  expect(result.error).toBeUndefined();
+  expect(result.readings.get('/c')?.output).toBe(33);
+  expect(result.readings.get('/arr')?.output).toEqual([{ x: 0 }]);
 });
 
 it('does not restart unrelated converged rings during array discovery', () => {
@@ -99,6 +123,31 @@ it('starts reached mutually exclusive gates suppressed after an environment chan
   expect(opened.readings.get('')?.output).toEqual({ a: 1 });
   const edited = step(schema, opened.state, { path: '/other', value: 1 });
   expect(edited.readings.get('')?.output).toEqual({ a: 1, other: 1 });
+});
+
+it('retries a throwing gate in an otherwise unchanged loop on the next operation', () => {
+  const schema = {
+    type: 'object',
+    properties: {
+      a: { type: 'number', controls: { active: '@.permit(../b)' } },
+      b: { type: 'number', controls: { active: '../a === 1' } },
+      other: { type: 'number' },
+    },
+  };
+  const loaded = step(schema, undefined, {
+    kind: 'load',
+    value: { a: 1, b: 1 },
+    context: {
+      permit() {
+        throw new Error('gate failed');
+      },
+    },
+  });
+  const report = { path: '/a', kind: 'gate', cause: new Error('gate failed') };
+  expect(loaded.failures).toEqual([expect.objectContaining(report)]);
+  const edited = step(schema, loaded.state, { path: '/other', value: 1 });
+  expect(edited.failures).toEqual([expect.objectContaining(report)]);
+  expect(edited.readings.get('')?.output).toEqual({ other: 1 });
 });
 
 it('restarts the whole closed component and both sides of a broken return path', () => {

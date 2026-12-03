@@ -91,6 +91,8 @@ export interface SolveContext {
   ) => boolean;
   /** Optional observation of the actual Solve graph and effects. */
   trace?: TraceListener;
+  /** Reconstruct preceding successful registers when the first layout contains a loop. */
+  reconstructPrecedingLoops?: () => readonly CompletedLoop[];
 }
 
 /** Last distinct input tuple and spent evaluations of a loop member in this Solve. */
@@ -120,6 +122,8 @@ export interface Solved {
   needsLayout?: true;
   /** Members of the exhausted Solve loop, when applicable. */
   error?: Result['error'];
+  /** Completed registers within this settlement, separate from the committed state. */
+  completedLoops?: readonly CompletedLoop[];
 }
 
 /**
@@ -137,6 +141,7 @@ export function solve(
   const { loopBudget: budget, tupleEvaluations, completedLoops } = registers;
   const completed: CompletedLoop[] = [];
   registers.completedLoops = completed;
+  let loopFailures: Set<string> | undefined;
   const rules = declarations(fields);
   const effects: Effects = {
     gates: new Map(),
@@ -184,7 +189,12 @@ export function solve(
       edges[index].map((predecessor) => identities[predecessor]),
     ]),
   );
-  for (const loop of completedLoops ?? [])
+  const precedingLoops =
+    completedLoops ??
+    (graph.some(({ isLoop }) => isLoop)
+      ? context.reconstructPrecedingLoops?.()
+      : undefined);
+  for (const loop of precedingLoops ?? [])
     if (topologies.some((topology) => sameConsumedFact(loop.topology, topology)))
       completed.push(loop);
   const blocked = new Set<number>();
@@ -242,6 +252,7 @@ export function solve(
       if (spent) delete spent.inputs;
     }
     if (context.trace) swept.push(...component.members);
+    loopFailures = new Set();
     if (!sweep(component.members)) {
       blocked.add(next);
       failed.push(...component.members);
@@ -249,12 +260,14 @@ export function solve(
       completed.push({
         topology,
         inputs,
+        needsRetry: loopFailures.size > 0,
         registers: component.members.map((index) => ({
           gates: effects.gates.get(index),
           computed: effects.computed.get(index),
         })),
       });
     }
+    loopFailures = undefined;
   }
   if (failed.length > 0) {
     const members = failed
@@ -384,10 +397,10 @@ export function solve(
                 inputs,
               )
             : expression.run(inputs);
-          context.clearFailure?.(host.slot.instance, schemaPath);
+          clearFailure(host.slot.instance, schemaPath);
         } catch (cause) {
           didThrow = true;
-          context.recordFailure?.({
+          recordFailure({
             kind: 'derived',
             path: host.path,
             instance: host.slot.instance,
@@ -452,10 +465,10 @@ export function solve(
           }
           try {
             const value = run();
-            context.clearFailure?.(host.slot.instance, schemaPath, rawTarget);
+            clearFailure(host.slot.instance, schemaPath, rawTarget);
             return value;
           } catch (cause) {
-            context.recordFailure?.(
+            recordFailure(
               {
                 kind: 'gate',
                 path: host.path,
@@ -494,10 +507,10 @@ export function solve(
               ),
             ),
           );
-          context.clearFailure?.(target.slot.instance, schemaPath);
+          clearFailure(target.slot.instance, schemaPath);
         } catch (cause) {
           isLive = false;
-          context.recordFailure?.({
+          recordFailure({
             kind: 'gate',
             path: target.path,
             instance: target.slot.instance,
@@ -525,6 +538,27 @@ export function solve(
           : {}),
       };
     });
+  }
+
+  /**
+   * Record a loop's latest failed clause alongside its operation report.
+   * @param failure - Thrown declaration occurrence.
+   * @param target - Separately typed target when the clause reads one.
+   */
+  function recordFailure(failure: DeclarationFailure, target?: number): void {
+    loopFailures?.add(JSON.stringify([failure.instance, failure.schemaPath, target]));
+    context.recordFailure?.(failure, target);
+  }
+
+  /**
+   * Clear a failure when the same occurrence and clause completes.
+   * @param instance - Declaring lifetime.
+   * @param schemaPath - Clause that completed.
+   * @param target - Separately typed target when the clause reads one.
+   */
+  function clearFailure(instance: number, schemaPath: string, target?: number): void {
+    loopFailures?.delete(JSON.stringify([instance, schemaPath, target]));
+    context.clearFailure?.(instance, schemaPath, target);
   }
 
   /**
