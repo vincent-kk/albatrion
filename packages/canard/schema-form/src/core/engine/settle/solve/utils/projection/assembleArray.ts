@@ -1,5 +1,6 @@
 import type { ModelValue } from '../../../types/modelData';
 import type { ProjectedField } from '../../types/projectedField';
+import { emptyPosition } from './assembleArray/emptyPosition';
 
 /**
  * Assemble projected positions and raw extras in index order.
@@ -36,21 +37,4 @@ export function assembleArray(
       : child.output;
     return value === undefined ? emptyPosition(child) : value;
   });
-}
-
-/**
- * Supply the empty value of a position's solved kind, or the first authored kind while inactive.
- * @param field - A single position's current reading
- * @returns An empty container for an unambiguous container kind, otherwise null
- */
-function emptyPosition(field: ProjectedField): ModelValue {
-  const kinds = field.types.filter((type) => type !== 'null');
-  const kind = field.isLive
-    ? kinds.length === 1
-      ? kinds[0]
-      : undefined
-    : field.inactiveKind;
-  if (kind === 'array') return [];
-  if (kind === 'object') return {};
-  return null;
 }

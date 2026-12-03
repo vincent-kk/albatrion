@@ -3,11 +3,21 @@ import type { FieldSource } from '../../../../types/sourceState';
 
 /** The selected value channels with child storage bindings resolved. */
 export type SourceReading =
-  | { readonly kind: 'value'; readonly value: ModelValue }
-  | { readonly kind: 'array'; readonly positions: readonly SourceReading[] }
+  | {
+      readonly kind: 'value';
+      /** Source value shared directly with every reader of this binding. */
+      readonly value: ModelValue;
+    }
+  | {
+      readonly kind: 'array';
+      /** Resolved readings for the raw length, including missing positions. */
+      readonly positions: readonly SourceReading[];
+    }
   | {
       readonly kind: 'object';
+      /** Extra keys owned by the installed object itself. */
       readonly source: NonNullable<FieldSource['object']>;
+      /** Declared child channels appended in storage order. */
       readonly properties: readonly (readonly [string, SourceReading])[];
     };
 

@@ -8,7 +8,10 @@ import { materializeSourceReading } from './readSelectedSourceValue/materializeS
 import type { SourceReadingIndex } from './readSelectedSourceValue/sourceReading';
 
 /** Binding plans scoped to the register table and the selected source store of one layout. */
-const sourceReadings = new WeakMap<object, WeakMap<SolveInput['sources'], SourceReadingIndex>>();
+const sourceReadings = new WeakMap<
+  object,
+  WeakMap<SolveInput['sources'], SourceReadingIndex>
+>();
 
 /**
  * Read retained content through its only storage home, before interpretation.

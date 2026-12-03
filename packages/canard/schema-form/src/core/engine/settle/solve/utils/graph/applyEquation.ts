@@ -1,11 +1,10 @@
-import { sameModelValue } from '../../../utils/readings/sameModelValue';
-import type { DerivedResult } from '../../types/derivedResult';
 import type { Equation } from '../../types/equation';
 import type { EquationFact } from '../../types/equationFact';
 import type { ProjectedField } from '../../types/projectedField';
 import type { ProjectionState } from '../../types/projectionState';
 import { evaluateDerived } from '../derived/evaluateDerived';
 import { evaluateCondition } from '../selection/evaluateCondition';
+import { sameComputation } from './applyEquation/sameComputation';
 
 /**
  * Evaluate one equation and replace the local register it owns.
@@ -52,24 +51,3 @@ export const applyEquation = (
     },
   };
 };
-
-/**
- * Check register convergence separately from the diagnostic cause object.
- * @param previous - Previously selected formula result, if evaluated
- * @param result - Most recent evaluation or held reading
- * @returns Whether the register supplies the same key, source and error status
- */
-function sameComputation(
-  previous: DerivedResult | undefined,
-  result: DerivedResult,
-): boolean {
-  return (
-    previous !== undefined &&
-    previous.strategy === result.strategy &&
-    previous.isFormula === result.isFormula &&
-    previous.isInitialHold === result.isInitialHold &&
-    Boolean(previous.evaluation?.error) === Boolean(result.evaluation?.error) &&
-    sameModelValue(previous.key, result.key) &&
-    sameModelValue(previous.value, result.value)
-  );
-}
