@@ -1,5 +1,5 @@
+import { indexReferenceDeclarations } from '../../../__tests__/fixtures/indexReferenceDeclarations';
 import type { Field, State } from '../../../__tests__/step-reference/types';
-import { indexReferenceDeclarations } from './indexReferenceDeclarations';
 
 /** Authored slot and declaration addresses captured at a reference commit. */
 interface CommittedReferenceBindings {

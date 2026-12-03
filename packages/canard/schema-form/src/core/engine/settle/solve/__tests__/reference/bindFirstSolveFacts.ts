@@ -4,7 +4,7 @@ import type {
   Field,
   Lineage,
 } from '../../../../__tests__/step-reference/types';
-import { indexReferenceDeclarations } from '../../../__tests__/fixtures/indexReferenceDeclarations';
+import { indexReferenceDeclarations } from '../../../../__tests__/fixtures/indexReferenceDeclarations';
 import type { LineageCounts, SolveInput } from '../../../types/solve';
 import type { FieldSource, LoadProtection } from '../../../types/sourceState';
 import {

@@ -3,6 +3,7 @@ import { isDeepStrictEqual } from 'node:util';
 import type { FieldNode } from '@/schema-form/core/surface';
 
 import type { readEngineSettlement } from '../../../../fixtures/readEngineSettlement';
+import { isRecord } from '../../../isRecord';
 import { readPublicStrategySchema } from './readPublicStrategySchema';
 import { readStrategyMetadata } from './readStrategyMetadata';
 import type { StrategyMetadataPath } from './types';
@@ -31,18 +32,20 @@ export function readEngineStrategyMetadata(
   const instance = record.instances.get(node);
   if (instance === undefined)
     throw new Error('Missing schema lifetime at ' + path);
-  const committed = record.state.baseline.fields.get(instance);
-  const published = (
-    record.state.diagnostic ?? record.state.baseline
-  ).fields.get(instance);
-  if (!published) throw new Error('Missing public schema reading at ' + path);
+  const committed = record.baselineFields.get(instance);
+  const published = record.publishedFields.get(instance);
+  if (!isRecord(published) || !isRecord(published.context))
+    throw new Error('Missing public schema reading at ' + path);
+  const { effectiveSchema } = published;
+  if (effectiveSchema !== undefined && !isRecord(effectiveSchema))
+    throw new Error('Malformed effective schema reading at ' + path);
   const effective =
-    published.effectiveSchema?.schema ?? published.context.jsonSchema;
+    effectiveSchema?.schema ?? published.context.jsonSchema;
   if (!isDeepStrictEqual(readPublicStrategySchema(node), effective))
     throw new Error('Public schema differs from its solved reading at ' + path);
-  return readStrategyMetadata(
-    path,
-    committed?.context.jsonSchema,
-    metadataPaths,
-  );
+  if (committed === undefined)
+    return readStrategyMetadata(path, undefined, metadataPaths);
+  if (!isRecord(committed) || !isRecord(committed.context))
+    throw new Error('Missing committed schema reading at ' + path);
+  return readStrategyMetadata(path, committed.context.jsonSchema, metadataPaths);
 }

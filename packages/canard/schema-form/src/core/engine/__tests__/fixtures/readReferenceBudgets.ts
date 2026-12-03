@@ -1,6 +1,6 @@
-import { indexReferenceDeclarations } from '../../settle/__tests__/fixtures/indexReferenceDeclarations';
 import { listFields } from '../step-reference/listFields';
 import type { Result, Template } from '../step-reference/types';
+import { indexReferenceDeclarations } from './indexReferenceDeclarations';
 
 /**
  * Read budget outcomes with addresses from the independent reference declarations.

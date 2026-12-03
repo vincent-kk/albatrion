@@ -1,5 +1,5 @@
-import { declarations } from '../../../__tests__/step-reference/declarations';
-import type { Facets, Field } from '../../../__tests__/step-reference/types';
+import { declarations } from '../step-reference/declarations';
+import type { Facets, Field } from '../step-reference/types';
 
 /**
  * Give inherited reference order keys their authored identities.
