@@ -2,4 +2,4 @@
 "@canard/schema-form": patch
 ---
 
-Report a settlement budget error when a rule repeatedly branches or demands recursive fields without end. One declaration can repeat up to 64 times along a causal chain and up to 512 times across the branches spawned by its first firing. Supplied data keeps its own limits.
+A declaration that fires or demands recursive places more than 512 times from one first firing, or more than 64 times along one chain, now ends the settlement in a budget error, including finite forms that previously committed. The error lists every participant in an exceeded chain or first-firing group. Fields created by solving one step share the ancestry of that step's rule writes.

@@ -27,11 +27,8 @@ export function readDiagnostics(
             : code,
       members:
         code === FormErrorCode.BudgetExceeded &&
-        isArray(details?.declarations) &&
-        details.declarations.some(
-          (member: unknown) =>
-            isRecord(member) && typeof member.origin === 'number',
-        )
+        details?.cause === 'lineage' &&
+        isArray(details.declarations)
           ? normalizeBudgetMembers(
               details.declarations.filter(isRecord).map((member) => ({
                 path: typeof member.path === 'string' ? member.path : undefined,
@@ -39,7 +36,7 @@ export function readDiagnostics(
                   typeof member.schemaPath === 'string'
                     ? member.schemaPath
                     : undefined,
-                ...(typeof member.origin === 'number' && {
+                ...(typeof member.origin === 'string' && {
                   origin: member.origin,
                 }),
               })),
