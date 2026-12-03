@@ -25,9 +25,9 @@ it('retains the transient misfit warning of the first batch member', () => {
     ],
   } as const;
   const engine = createEngine({ name: 'transient misfit', schema, data });
-  expect(runBoundary(engine, load, true, undefined).error).toBeUndefined();
+  expect(runBoundary(engine, load, true, undefined).exit).toStrictEqual({ threw: false });
   const result = runBoundary(engine, batch, false, undefined);
-  expect(result.error).toBeUndefined();
+  expect(result.exit).toStrictEqual({ threw: false });
   expect(result.intermediate.map(({ misfit }) => misfit)).toStrictEqual([
     [
       ['', false],
@@ -57,7 +57,7 @@ it('reads a null numeric array position as an empty item with misfit off', () =>
   const data = [null];
   const load = { kind: 'load', value: data } as const;
   const engine = createEngine({ name: 'empty item', schema, data });
-  expect(runBoundary(engine, load, true, undefined).error).toBeUndefined();
+  expect(runBoundary(engine, load, true, undefined).exit).toStrictEqual({ threw: false });
   expect(engine.root.find('/0')?.isMisfit).toBe(false);
   expect(
     step(schema, undefined, load).readings.get('/0')?.isMisfit,
@@ -78,14 +78,14 @@ it('compares a detached warning and checks its engine address', () => {
   const load = { kind: 'load', value: data } as const;
   const remove = { kind: 'remove', path: '', index: 0 } as const;
   const engine = createEngine({ name: 'detached warning', schema, data });
-  expect(runBoundary(engine, load, true, undefined).error).toBeUndefined();
+  expect(runBoundary(engine, load, true, undefined).exit).toStrictEqual({ threw: false });
   const held = engine.root.find('/0');
   if (!held || !isArrayNode(engine.root)) throw Error('Missing numeric item');
 
   const initial = step(schema, undefined, load);
   const instance = initial.readings.get('/0')?.instance;
   if (instance === undefined) throw Error('Missing reference lifetime');
-  expect(runBoundary(engine, remove, false, undefined).error).toBeUndefined();
+  expect(runBoundary(engine, remove, false, undefined).exit).toStrictEqual({ threw: false });
   const prior = step(schema, initial.state, remove);
   const write = { kind: 'setHeld', instance, value: 2 } as const;
   const written = step(schema, prior.state, write);

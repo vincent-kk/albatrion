@@ -68,11 +68,11 @@ it.each(histories)(
     const form = { name, schema, data, operations };
     const load = { kind: 'load', value: data } as const;
     const engine = createEngine(form);
-    expect(runBoundary(engine, load, true, undefined).error).toBeUndefined();
+    expect(runBoundary(engine, load, true, undefined).exit).toStrictEqual({ threw: false });
     const initial = step(schema, undefined, load);
     expect(
-      runBoundary(engine, operations[0], false, undefined).error,
-    ).toBeUndefined();
+      runBoundary(engine, operations[0], false, undefined).exit,
+    ).toStrictEqual({ threw: false });
     const closed = step(schema, initial.state, operations[0]);
     expect(
       engine.root.inactiveValues.map(({ path, value }) => [path, value]),
@@ -82,8 +82,8 @@ it.each(histories)(
     );
 
     expect(
-      runBoundary(engine, operations[1], false, undefined).error,
-    ).toBeUndefined();
+      runBoundary(engine, operations[1], false, undefined).exit,
+    ).toStrictEqual({ threw: false });
     const reopened = step(schema, closed.state, operations[1]);
     expect(engine.root.inactiveValues).toStrictEqual([]);
     expect([...readReferenceInactiveSources(reopened.readings)]).toStrictEqual(

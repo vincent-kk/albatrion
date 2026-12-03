@@ -37,8 +37,8 @@ it.each(actions)('refuses a %s whose target is not live', (_, action) => {
   });
   const engine = { root, ...observers };
   expect(
-    runBoundary(engine, { kind: 'load', value: data }, true, undefined).error,
-  ).toBeUndefined();
+    runBoundary(engine, { kind: 'load', value: data }, true, undefined).exit,
+  ).toStrictEqual({ threw: false });
   applyAction(root, { path: '/open', value: false });
   if (!('path' in action)) throw Error('Missing addressed action');
   expect(root.find(action.path)).toBeNull();
