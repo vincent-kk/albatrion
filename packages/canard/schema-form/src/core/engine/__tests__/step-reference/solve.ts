@@ -175,23 +175,26 @@ export function solve(
   }
   let projection = project(fields, effects, context.closing);
 
-  const { graph, edges } = components(
+  const { graph, edges, hasTrailingScopes } = components(
     rules,
     fields,
     context.automatic === 'off' ? undefined : context.loadInitial?.covers,
     context.automatic === 'off' ? undefined : context.loadInitial?.hasValue,
   );
   const remaining = new Set(graph.keys());
-  const identities = rules.map(occurrenceIdentity);
-  const topologies = graph.map(({ members }) =>
-    members.map((index) => [
-      identities[index],
-      edges[index].map((predecessor) => identities[predecessor]),
-    ]),
+  const hasLoops = graph.some(({ isLoop }) => isLoop);
+  const identities = hasLoops ? rules.map(occurrenceIdentity) : [];
+  const topologies = graph.map(({ isLoop, members }) =>
+    isLoop
+      ? members.map((index) => [
+          identities[index],
+          edges[index].map((predecessor) => identities[predecessor]),
+        ])
+      : [],
   );
   const precedingLoops =
     completedLoops ??
-    (graph.some(({ isLoop }) => isLoop)
+    (hasLoops
       ? context.reconstructPrecedingLoops?.()
       : undefined);
   for (const loop of precedingLoops ?? [])
@@ -231,7 +234,7 @@ export function solve(
       return { effects, projection, rules, edges, needsLayout: true };
     const topology = topologies[next];
     const inputs = component.members.map((index) =>
-      consumedFacts(rules[index], fields, projection, context, read),
+      consumedFacts(rules[index], fields, projection, context, read, hasTrailingScopes),
     );
     const preceding = completed.findIndex((loop) =>
       sameConsumedFact(loop.topology, topology),
