@@ -6,20 +6,19 @@ import type { InputKind } from '../types';
  * Use the ordinary package input unless the cell specifies direct value control.
  * @param kind - The fixture's input policy.
  * @param schema - The leaf schema and the settings under test.
- * @returns A leaf schema with the story input installed only for the controlled kind.
+ * @returns A leaf schema declaring control for either controlled kind.
  */
 export function fieldSchema(
   kind: InputKind,
   schema: JSONSchema = { type: 'string' },
 ): JSONSchema {
-  return kind === 'controlled'
-    ? {
-        ...schema,
-        presentation: {
-          ...schema.presentation,
-          FieldInput: ControlledText,
-          controlled: true,
-        },
-      }
-    : schema;
+  if (kind === 'uncontrolled') return schema;
+  return {
+    ...schema,
+    presentation: {
+      ...schema.presentation,
+      ...(kind === 'controlled' ? { FieldInput: ControlledText } : {}),
+      controlled: true,
+    },
+  };
 }

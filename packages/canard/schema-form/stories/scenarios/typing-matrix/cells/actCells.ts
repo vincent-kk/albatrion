@@ -140,14 +140,20 @@ export function actCells(kind: InputKind): CellFixture[] {
         checkpoint('other write is reflected in T', 'Input refresh', {
           value: { t: 'elsewhere' },
           texts: { '/t': 'elsewhere' },
-          sameElements: { '/t': kind === 'controlled' },
-          ...(kind === 'controlled'
+          sameElements: { '/t': kind !== 'uncontrolled' },
+          ...(kind !== 'uncontrolled'
             ? { focused: '/t', sameAsMarked: true }
             : {}),
         }),
         observe('focus and caret after the other write'),
         { step: 'type', text: 'y' },
-        observe('whether y lands in T'),
+        kind === 'builtin-controlled'
+          ? checkpoint(
+              'y lands in the same focused input after the write',
+              'Input refresh',
+              screen('/t', 'elsewherey', 10, { value: { t: 'elsewherey' } }),
+            )
+          : observe('whether y lands in T'),
       ],
     ),
     cellFixture(
@@ -177,18 +183,24 @@ export function actCells(kind: InputKind): CellFixture[] {
         ),
         checkpoint(
           'reset reflects the original reading in T',
-          kind === 'controlled' ? 'Input refresh' : 'Reset',
+          kind === 'uncontrolled' ? 'Reset' : 'Input refresh',
           {
             texts: { '/t': 'abcde' },
-            sameElements: { '/t': kind === 'controlled' },
-            ...(kind === 'controlled'
+            sameElements: { '/t': kind !== 'uncontrolled' },
+            ...(kind !== 'uncontrolled'
               ? { focused: '/t', sameAsMarked: true }
               : {}),
           },
         ),
         observe('focus and caret after reset'),
         { step: 'type', text: 'y' },
-        observe('whether y lands in T after reset'),
+        kind === 'builtin-controlled'
+          ? checkpoint(
+              'y lands in the same focused input after reset',
+              'Input refresh',
+              screen('/t', 'abcdey', 6, { value: { t: 'abcdey' } }),
+            )
+          : observe('whether y lands in T after reset'),
       ],
     ),
   ];

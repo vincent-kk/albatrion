@@ -100,14 +100,20 @@ export function reactionCells(kind: InputKind): CellFixture[] {
         checkpoint('upper-case reading refreshes T', 'Input refresh', {
           texts: { '/t': text },
           value: { t: text },
-          sameElements: { '/t': kind === 'controlled' },
-          ...(kind === 'controlled'
+          sameElements: { '/t': kind !== 'uncontrolled' },
+          ...(kind !== 'uncontrolled'
             ? { focused: '/t', sameAsMarked: true }
             : {}),
         }),
         observe('focus and caret after the rewrite'),
         { step: 'type', text: 'y' },
-        observe('whether the next key lands in T and where'),
+        kind === 'builtin-controlled' && rewritesAtEnd
+          ? checkpoint(
+              'the next key lands in the same focused T',
+              'Input refresh',
+              screen('/t', 'ABCDEXY', 7, { value: { t: 'ABCDEXY' } }),
+            )
+          : observe('whether the next key lands in T and where'),
       ],
     );
   });
@@ -125,15 +131,41 @@ export function reactionCells(kind: InputKind): CellFixture[] {
         ...openField('/t', 2),
         { step: 'compose', text: '한글' },
         { step: 'frame' },
-        observe('Expected AB한글 in the input and form after the first commit'),
+        kind === 'uncontrolled'
+          ? observe(
+              'Expected AB한글 in the input and form after the first commit',
+            )
+          : checkpoint(
+              'the first commit preserves the focused input',
+              'Input refresh',
+              {
+                texts: { '/t': 'AB한글' },
+                value: { t: 'AB한글' },
+                sameElements: { '/t': true },
+                focused: '/t',
+                sameAsMarked: true,
+              },
+            ),
         observe('focus and caret after the composed rewrite'),
         { step: 'focus', handle: '/t' },
         { step: 'press', key: 'End' },
         { step: 'compose', text: ' 입력' },
         { step: 'frame' },
-        observe(
-          'Expected AB한글 입력 in the input and form after the second commit',
-        ),
+        kind === 'uncontrolled'
+          ? observe(
+              'Expected AB한글 입력 in the input and form after the second commit',
+            )
+          : checkpoint(
+              'the second commit preserves the focused input',
+              'Input refresh',
+              {
+                texts: { '/t': 'AB한글 입력' },
+                value: { t: 'AB한글 입력' },
+                sameElements: { '/t': true },
+                focused: '/t',
+                sameAsMarked: true,
+              },
+            ),
         observe('caret after the second Korean commit'),
       ],
     ),

@@ -1,7 +1,7 @@
 import type { JSONSchema } from '../../../src';
 
-/** Selects the package field input or the story's value-driven input. */
-export type InputKind = 'uncontrolled' | 'controlled';
+/** Selects a built-in input mode or the story's value-driven input. */
+export type InputKind = 'uncontrolled' | 'controlled' | 'builtin-controlled';
 
 /** A leaf field's rendered handle is its JSON Pointer. */
 export type FieldHandle = `/${string}`;

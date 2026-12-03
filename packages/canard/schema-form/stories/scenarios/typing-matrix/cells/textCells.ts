@@ -81,7 +81,7 @@ export function textCells(kind: InputKind): CellFixture[] {
         ...openField('/t'),
         { step: 'press', key: 'End' },
         { step: 'type', text: '1' },
-        ...(kind === 'uncontrolled'
+        ...(kind !== 'controlled'
           ? [
               checkpoint('read numeric 1', 'No draft in the engine', {
                 texts: { '/t': '1' },
@@ -93,7 +93,7 @@ export function textCells(kind: InputKind): CellFixture[] {
         { step: 'type', text: '.' },
         observe('text, value and caret after decimal point'),
         { step: 'type', text: '5' },
-        ...(kind === 'uncontrolled'
+        ...(kind !== 'controlled'
           ? [
               checkpoint(
                 'fraction continues the native draft',
@@ -101,27 +101,38 @@ export function textCells(kind: InputKind): CellFixture[] {
                 {
                   texts: { '/t': '1.5' },
                   value: { t: 1.5 },
+                  ...(kind === 'builtin-controlled'
+                    ? {
+                        focused: '/t',
+                        sameAsMarked: true,
+                        sameElements: { '/t': true },
+                      }
+                    : {}),
                 },
               ),
             ]
           : []),
         observe('text, value and caret after 5'),
-        { step: 'press', key: 'Backspace' },
-        observe('text, value and caret after deleting the 5'),
-        { step: 'press', key: 'Backspace' },
-        ...(kind === 'uncontrolled'
-          ? [
-              checkpoint(
-                'remove the draft point and keep 1',
-                'No draft in the engine',
-                {
-                  texts: { '/t': '1' },
-                  value: { t: 1 },
-                },
-              ),
-            ]
-          : []),
-        observe('text, value and caret after the second backspace'),
+        ...(kind === 'builtin-controlled'
+          ? []
+          : ([
+              { step: 'press', key: 'Backspace' },
+              observe('text, value and caret after deleting the 5'),
+              { step: 'press', key: 'Backspace' },
+              ...(kind === 'uncontrolled'
+                ? [
+                    checkpoint(
+                      'remove the draft point and keep 1',
+                      'No draft in the engine',
+                      {
+                        texts: { '/t': '1' },
+                        value: { t: 1 },
+                      },
+                    ),
+                  ]
+                : []),
+              observe('text, value and caret after the second backspace'),
+            ] as const)),
       ],
     ),
     cellFixture(
