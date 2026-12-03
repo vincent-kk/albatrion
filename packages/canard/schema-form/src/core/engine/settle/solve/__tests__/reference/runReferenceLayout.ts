@@ -2,6 +2,7 @@ import { clone } from '@winglet/common-utils/object';
 
 import { listFields } from '../../../../__tests__/step-reference/listFields';
 import { createFailureTracker } from '../../../../__tests__/step-reference/settleInput/createFailureTracker';
+import { locateFailure } from '../../../../__tests__/step-reference/settleInput/createFailureTracker/locateFailure';
 import { solveOccurrenceLayout } from '../../../../__tests__/step-reference/settleInput/solveOccurrenceLayout';
 import type {
   DeclarationFailure,
@@ -44,7 +45,9 @@ export const runReferenceLayout = (
       callerSupplied.set(slot, clone(facts.callerSupplied.get(original)));
   }
   let nextInstance = state.nextInstance;
-  const tracker = createFailureTracker();
+  const tracker = createFailureTracker((failure, target) =>
+    locateFailure(listFields(facts.template, raw), failure, target),
+  );
   const failures = new Map<string, DeclarationFailure>();
   const solution = solveOccurrenceLayout(
     facts.template,
