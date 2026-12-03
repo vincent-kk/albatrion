@@ -24,6 +24,10 @@ import {
 import type { ChildInputOwnership } from '../type';
 import { REACTIVE_RERENDERING_EVENTS } from '../type';
 import { applyOwnInputRefresh } from '../utils/applyOwnInputRefresh';
+import {
+  type CompositionEmission,
+  readCompositionHold,
+} from '../utils/readCompositionHold';
 import { readFieldInputGeneration } from '../utils/readFieldInputGeneration';
 
 /** Input props, child lists and applied Refresh share one delivery snapshot. */
@@ -42,16 +46,6 @@ const COMPOSING = BIT_FLAG_00;
 const CLEAR_COMPOSING_MASK = ~COMPOSING;
 /** Caller refresh waits while child proxies remain attached. */
 const MOUNTED_CHILDREN = BIT_FLAG_01;
-
-/** String awaiting the Refresh from its direct write at this position. */
-interface CompositionEmission {
-  /** Raw input lifetime that accepted the emission. */
-  lifetime: FieldNodeInputLifetime;
-  /** Next Refresh revision that can deliver the result of this write. */
-  revision: number;
-  /** Complete text the input emitted. */
-  text: string;
-}
 
 /** Position-local Refresh bookkeeping shared by events, snapshots and cleanup. */
 interface RefreshDeferral {
@@ -147,14 +141,12 @@ export const useFieldInputControl = <Node extends FieldNode>(
             const reading = emission && node.value;
             refreshDeferral.emission = undefined;
             refreshDeferral.setText(
-              emission &&
-                cause?.lifetime === emission.lifetime &&
-                cause.revision === emission.revision &&
-                selectionRef?.current === emission.lifetime &&
-                typeof reading === 'string' &&
-                reading !== emission.text
-                ? emission.text
-                : undefined,
+              readCompositionHold(
+                emission,
+                cause,
+                selectionRef?.current,
+                reading,
+              ),
             );
           }
         }
