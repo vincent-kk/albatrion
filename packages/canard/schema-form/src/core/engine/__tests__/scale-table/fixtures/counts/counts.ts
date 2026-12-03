@@ -10,6 +10,8 @@ export interface WorkCounts {
   dependencyPairTests: number;
   /** Bound occurrences registered in the dependency index. */
   dependencyRegistrations: number;
+  /** Indexed expansions of one writer's effect into the reader relation. */
+  dependencyWriterLookups: number;
   /** Records indexed before publication. */
   publicationIndexVisits: number;
   /** Readings published to public records. */

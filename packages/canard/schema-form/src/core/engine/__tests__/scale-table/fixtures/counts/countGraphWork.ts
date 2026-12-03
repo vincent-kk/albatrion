@@ -46,3 +46,35 @@ vi.mock(
     return { ...actual, equationDependencies };
   },
 );
+
+vi.mock(
+  '../../../../settle/solve/utils/graph/equationDependencies/indexEquationReads/registerEquationReads',
+  async (importOriginal) => {
+    const actual = await importOriginal<{
+      registerEquationReads: (...args: unknown[]) => void;
+    }>();
+    const registerEquationReads: typeof actual.registerEquationReads = (
+      ...args
+    ) => {
+      if (measurement.current) measurement.current.dependencyRegistrations++;
+      actual.registerEquationReads(...args);
+    };
+    return { ...actual, registerEquationReads };
+  },
+);
+
+vi.mock(
+  '../../../../settle/solve/utils/graph/equationDependencies/collectWriterReaders',
+  async (importOriginal) => {
+    const actual = await importOriginal<{
+      collectWriterReaders: (...args: unknown[]) => void;
+    }>();
+    const collectWriterReaders: typeof actual.collectWriterReaders = (
+      ...args
+    ) => {
+      if (measurement.current) measurement.current.dependencyWriterLookups++;
+      actual.collectWriterReaders(...args);
+    };
+    return { ...actual, collectWriterReaders };
+  },
+);

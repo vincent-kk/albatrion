@@ -1,16 +1,9 @@
-import {
-  PointerOperator,
-  readPointerSegment,
-} from '@/schema-form/helpers/jsonPointer';
-
 import type { LoadProtection } from '../../../types/sourceState';
-import { isLoadScope } from '../../../utils/loadProtection/isLoadScope';
-import { readInitialPortion } from '../../../utils/loadProtection/readInitialPortion';
 import type { Equation } from '../../types/equation';
 import type { ProjectedField } from '../../types/projectedField';
-import { isAtOrBelow } from '../selection/isAtOrBelow';
 import { collectReplacementPointers } from './collectReplacementPointers';
-import { hasTrailingReadInfluence } from './hasTrailingReadInfluence';
+import { collectWriterReaders } from './equationDependencies/collectWriterReaders';
+import { indexEquationReads } from './equationDependencies/indexEquationReads';
 
 /**
  * Find each predecessor that could change a read, declaration or inherited base.
@@ -26,89 +19,17 @@ export const equationDependencies = (
   trimmed: readonly string[],
   load: LoadProtection | undefined,
 ): number[][] => {
-  const rawReads = new Set(
-    equations.flatMap((equation) =>
-      equation.kind === 'gate' && equation.rule.rawTarget !== undefined
-        ? [equation.rule.rawTarget]
-        : [],
-    ),
+  if (equations.length === 0) return [];
+  const index = indexEquationReads(equations.entries(), trimmed, load);
+  const replacements = collectReplacementPointers(
+    root,
+    new Set(index.raw.keys()),
   );
-  const replacements = collectReplacementPointers(root, rawReads);
-  return equations.map((reader) => {
-    const path =
-      reader.kind === 'derived' ? reader.rule.source.path : undefined;
-    const isLoading = path !== undefined && isLoadScope(load, path);
-    const hasInitial =
-      load &&
-      isLoading &&
-      (readInitialPortion(load, path, () => undefined, 'input') !== undefined ||
-        readInitialPortion(load, path, () => undefined, 'default') !==
-          undefined);
-    return equations.flatMap((writer, index) => {
-      if (
-        reader.kind === 'gate' &&
-        writer.kind === 'gate' &&
-        writer !== reader &&
-        writer.strategyTargets &&
-        [...writer.strategyTargets].some(
-          (target) =>
-            reader.targets.size > 0 &&
-            [...reader.targets].every(
-              (address) => address !== target && isAtOrBelow(target, address),
-            ),
-        )
-      )
-        return [index];
-      if (
-        reader.kind === 'derived' &&
-        writer.kind === 'gate' &&
-        isLoading &&
-        (writer.defaultTargets.has(reader.rule.pointer) ||
-          (hasInitial &&
-            ([...writer.typeTargets].some((target) =>
-              isAtOrBelow(target, reader.rule.pointer),
-            ) ||
-              (writer.strategyTargets &&
-                [...writer.strategyTargets].some(
-                  (target) =>
-                    target !== reader.rule.pointer &&
-                    isAtOrBelow(target, reader.rule.pointer),
-                )))))
-      )
-        return [index];
-      const outputTargets =
-        writer.kind === 'gate' ? writer.readingTargets : writer.targets;
-      for (const target of outputTargets) {
-        if (
-          reader.kind === 'derived' &&
-          isAtOrBelow(target, reader.rule.pointer) &&
-          (writer.kind === 'gate' || target !== reader.rule.pointer)
-        )
-          return [index];
-        if (
-          reader.rule.reads.some(
-            (path) =>
-              readPointerSegment(path, 0) !== PointerOperator.Context &&
-              (reader.kind === 'gate' && reader.rule.rawTarget === path
-                ? isAtOrBelow(target, path) &&
-                  (writer.kind === 'derived' ||
-                    writer.rawTargets.has(target) ||
-                    replacements.has(target) ||
-                    (target !== path &&
-                      (writer.typeTargets.has(target) ||
-                        writer.strategyTargets?.has(target))))
-                : isAtOrBelow(target, path) ||
-                  isAtOrBelow(path, target) ||
-                  hasTrailingReadInfluence(path, target, trimmed)),
-          )
-        )
-          return [index];
-      }
-      return reader.kind === 'gate' &&
-        (reader.rule.admission?.dependencyKeys.has(writer.rule.key) ??
-          reader.rule.prerequisites.some(({ key }) => key === writer.rule.key))
-        ? [index]
-        : [];
+  const edges: number[][] = equations.map(() => []);
+  for (const [ordinal, writer] of equations.entries())
+    collectWriterReaders(index, writer, ordinal, replacements, (reader) => {
+      const predecessors = edges[reader];
+      if (predecessors.at(-1) !== ordinal) predecessors.push(ordinal);
     });
-  });
+  return edges;
 };

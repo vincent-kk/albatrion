@@ -12,6 +12,8 @@ export const workNotes = {
     'Counts visits to the general dependency predicate for one reader and one writer.',
   dependencyRegistrations:
     'Counts bound occurrences inserted into an invocation-local dependency index.',
+  dependencyWriterLookups:
+    'Counts expansions of one writer through the indexed output and auxiliary channels.',
   publicationIndexVisits:
     'Counts the pre-publication live-record index walk. Other publication passes are excluded.',
   publicationFieldVisits:

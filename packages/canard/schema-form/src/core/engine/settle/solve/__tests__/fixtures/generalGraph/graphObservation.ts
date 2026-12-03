@@ -1,4 +1,5 @@
 import type { Equation } from '../../../types/equation';
+import type { EquationReadIndex } from '../../../utils/graph/equationDependencies/equationReadIndex';
 
 /** Invocation counts and the first divergence in one test history. */
 export const graphObservation: {
@@ -13,6 +14,10 @@ export const graphObservation: {
   ) => void;
   /** Number of discovered layouts with compared edges. */
   layouts: number;
+  /** Whether to register bound readers from the last ordinal down. */
+  reverseRegistration?: boolean;
+  /** Optional inspection of a fresh layout's actual incidence buckets. */
+  inspectIndex?: (index: EquationReadIndex) => void;
   /** Number of layouts whose graph contains a self-edge. */
   selfEdges: number;
   /** Number of layouts with distinct positions of the same declaration. */

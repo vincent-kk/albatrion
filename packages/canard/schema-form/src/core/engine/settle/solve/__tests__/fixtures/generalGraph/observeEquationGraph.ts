@@ -59,6 +59,15 @@ vi.mock('../../../utils/graph/equationDependencies', async (importOriginal) => {
         expect(received, 'ordered reader-to-writer edges').toEqual(
           generalEquationDependencies(...args),
         );
+        graphObservation.reverseRegistration = true;
+        try {
+          expect(
+            actual.equationDependencies(...args),
+            'edges after reversing registration without changing occurrence ordinals',
+          ).toEqual(received);
+        } finally {
+          graphObservation.reverseRegistration = false;
+        }
         graphObservation.inspect?.(args[0], received);
       } catch (error) {
         graphObservation.failure = error;
@@ -98,3 +107,28 @@ vi.mock('../../../utils/graph/stronglyConnected', async (importOriginal) => {
   };
   return { ...actual, stronglyConnected };
 });
+
+vi.mock(
+  '../../../utils/graph/equationDependencies/indexEquationReads',
+  async (importOriginal) => {
+    const actual =
+      await importOriginal<
+        typeof import('../../../utils/graph/equationDependencies/indexEquationReads')
+      >();
+    const indexEquationReads: typeof actual.indexEquationReads = (
+      equations,
+      ...inputs
+    ) => {
+      const index = actual.indexEquationReads(
+        graphObservation.reverseRegistration
+          ? [...equations].reverse()
+          : equations,
+        ...inputs,
+      );
+      if (!graphObservation.reverseRegistration)
+        graphObservation.inspectIndex?.(index);
+      return index;
+    };
+    return { ...actual, indexEquationReads };
+  },
+);

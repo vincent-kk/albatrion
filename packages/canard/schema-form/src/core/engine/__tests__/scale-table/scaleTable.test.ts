@@ -104,6 +104,7 @@ it('counts the work of one changed record and one subscriber by hand', () => {
     sourceLookups: 1,
     dependencyPairTests: 0,
     dependencyRegistrations: 0,
+    dependencyWriterLookups: 0,
     publicationIndexVisits: 1,
     publicationFieldVisits: 1,
     publicationVisits: 2,
