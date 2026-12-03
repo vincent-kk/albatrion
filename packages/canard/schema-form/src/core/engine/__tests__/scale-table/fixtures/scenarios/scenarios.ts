@@ -3,6 +3,7 @@ import { createFlatSchema } from './createFlatSchema';
 import { createFlatValue } from './createFlatValue';
 import { createLeafWrite } from './createLeafWrite';
 import { createLoad } from './createLoad';
+import { createLoopDiscovery } from './createLoopDiscovery';
 import { createSubtreeReset } from './createSubtreeReset';
 import { requireNode } from './requireNode';
 import type { Scenario } from './types';
@@ -10,6 +11,7 @@ import type { Scenario } from './types';
 /** The target-order workloads shared by source counting and frozen-bundle timing. */
 export const scenarios = {
   'leaf-write': createLeafWrite,
+  'loop-discovery': createLoopDiscovery,
   'object-write': (size: number): Scenario => {
     const initialValue = { source: 1, changed: 1, ...createFlatValue(size, 1) };
     const replacement = { ...initialValue, changed: 2 };
