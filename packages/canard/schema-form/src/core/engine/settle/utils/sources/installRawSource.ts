@@ -7,6 +7,7 @@ import type { ModelValue } from '../../types/modelData';
 import type { SourceInstall } from '../../types/sourceInstall';
 import type { SourceMerge } from '../../types/sourceMerge';
 import type { FieldSource } from '../../types/sourceState';
+import { appendArrayEntry } from '../arrays/appendArrayEntry';
 import { isPlainValueObject } from '../readings/isPlainValueObject';
 import { readObjectInputKeys } from '../writes/readObjectInputKeys';
 import { collectSourceSubtree } from './collectSourceSubtree';
@@ -173,7 +174,7 @@ export function installRawSource(
       : context;
   if (installsNamedChildren)
     for (const [name, entries] of groupNamedStorageEntries(branches)) {
-      const path: FieldPath = [...source.path, name];
+      const path: FieldPath = appendArrayEntry(source.path, name);
       const node =
         isObject || isArrayValue
           ? findTemplate(
@@ -243,7 +244,7 @@ export function installRawSource(
     if (!context.isDeparture)
       discardItemSubtrees(context, branches, source, value.length);
     for (let index = 0; index < installedLength; index++) {
-      const path = [...source.path, index];
+      const path = appendArrayEntry(source.path, index);
       const entries = readStorageEntries(branches, index);
       const item = findTemplate(
         template,

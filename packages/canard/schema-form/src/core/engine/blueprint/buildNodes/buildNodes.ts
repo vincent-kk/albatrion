@@ -63,7 +63,9 @@ export const buildNodes = (
     const { kind, schemaType, isNullable } = readNodeType(group.allowed);
     const bindUnionChildren =
       kind === 'union' && hasUnionChildren(group.allowed, group.declarations);
-    const ownedDeclarations = [];
+    const ownedDeclarations = new Array<PropertyDeclaration>(
+      group.declarations.length,
+    );
     const conjunctions = [];
     for (let item = 0; item < group.declarations.length; item++) {
       const declaration = group.declarations[item];
@@ -89,7 +91,7 @@ export const buildNodes = (
           Object.freeze(owned);
         }
       }
-      ownedDeclarations.push(owned);
+      ownedDeclarations[item] = owned;
       if (owned.context === 'conjunction') conjunctions.push(owned);
     }
     validateIntrinsicTerminalOptions(
