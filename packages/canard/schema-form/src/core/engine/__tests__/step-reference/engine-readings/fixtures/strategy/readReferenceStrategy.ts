@@ -80,6 +80,7 @@ export function readReferenceStrategy(
               ?.jsonSchema,
         metadataPaths,
       ),
+      // The real parent carries these constituents in the child-list comparison.
       children:
         reading.nodeType === 'virtual'
           ? undefined

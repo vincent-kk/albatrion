@@ -55,6 +55,7 @@ export function readEngineStrategy(
       types: node.type === 'virtual' ? [] : types,
       strategy: node.strategy,
       ...readEngineStrategyMetadata(node, record, metadataPaths),
+      // A virtual group shares its constituents with the real parent.
       children: node.type === 'virtual' ? undefined : [...children].sort(),
       source: node.source,
       value,
