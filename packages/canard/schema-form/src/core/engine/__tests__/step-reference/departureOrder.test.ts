@@ -1,5 +1,9 @@
 import { expect, it } from 'vitest';
 
+import { compileSchema } from './compileSchema';
+import { copySources } from './copySources';
+import { indexReadings } from './indexReadings';
+import { solveLayout } from './solveLayout';
 import { step } from './step';
 import type { InactiveResolver } from './types';
 
@@ -107,4 +111,58 @@ it('uses registered departure resolvers in registration order before the authore
   );
   expect(calls).toEqual(['first', 'second', 'authored']);
   expect(result.readings.get('/a')?.keptSource).toBe('after');
+});
+
+it('allocates additions to an existing item before a later sibling item', () => {
+  const schema = {
+    type: 'object',
+    properties: {
+      on: { type: 'boolean' },
+      outer: {
+        type: 'array',
+        controls: { derived: '../on ? [{}, {}] : undefined' },
+        items: {
+          type: 'object',
+          properties: {
+            inner: {
+              type: 'array',
+              items: { type: 'number' },
+              controls: { derived: '/on ? [1] : []' },
+            },
+          },
+        },
+      },
+    },
+  };
+  const loaded = step(schema, undefined, {
+    kind: 'load',
+    value: { on: false, outer: [{}] },
+  });
+  const root = copySources(loaded.state.sources);
+  const trigger = root.children.get('on');
+  if (!trigger) throw new Error('Missing layout trigger');
+  trigger.raw = true;
+  let nextInstance = loaded.state.nextInstance;
+  const result = solveLayout(
+    compileSchema(schema),
+    root,
+    {
+      previous: indexReadings(loaded.readings),
+      context: loaded.state.context,
+      keys: loaded.state.memory.keys,
+      whole: new Set(),
+      shuffle: (values) => [...values],
+    },
+    () => nextInstance++,
+    new Map(),
+    new Map(),
+  );
+  expect(result.error).toBeUndefined();
+  const nested = result.projection.readings.get('/outer/0/inner/0')?.instance;
+  const sibling = result.projection.readings.get('/outer/1')?.instance;
+  expect(nested).toEqual(expect.any(Number));
+  expect(sibling).toEqual(expect.any(Number));
+  if (nested === undefined || sibling === undefined)
+    throw new Error('Expected both entering instances');
+  expect(nested).toBeLessThan(sibling);
 });
