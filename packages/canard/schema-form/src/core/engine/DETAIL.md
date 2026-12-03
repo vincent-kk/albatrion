@@ -152,6 +152,8 @@ AuthoredSchema의 options는 알려진 옵션 형에 소비자 Options 제네릭
 
 전략 배치의 바깥 경계에서는 각 구성원의 실제 핸들러 인수와 호출수를 배달 뒤 추가 호출까지 합쳐 참조의 독립 배치 재생과 대조합니다. 인수는 호출 순서대로 읽고 호출수는 호출 시점의 주소로 따로 합계합니다.
 
+전략 비교의 콜백 스키마와 own terminal 옵션은 각자의 성공 커밋에서 읽습니다. 성공 시 공개 스키마도 해당 해와 확인합니다. 첫 Solve 실패의 공개 스키마는 엔진 진단 해로 독립 확인하며 참조에는 대응 공개 스키마가 없습니다. 진단에서만 등장한 수명에는 이전 커밋의 콜백 스키마를 부여하지 않습니다.
+
 ## Boundary Exemptions
 
 ### `blueprint/buildNodes/utils/declarations/collectSchemaCapabilities.ts` — 같은 입력의 일반 분석 대조
