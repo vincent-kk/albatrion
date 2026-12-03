@@ -13,6 +13,7 @@ import { readsTrailingExtent } from './readsTrailingExtent';
  * @param projection - Canonical registers plus settled predecessor components.
  * @param context - Incoming memory, write provenance and load settings.
  * @param read - Resolve a projection read, including private closing branches.
+ * @param hasTrailingScopes - Whether any installed position has a potentially trimming ancestor.
  * @returns Facts in authored read and layout order.
  */
 export function consumedFacts(
@@ -21,6 +22,7 @@ export function consumedFacts(
   projection: Projection,
   context: SolveContext,
   read: (path: string, target: Field | undefined) => Value,
+  hasTrailingScopes: boolean,
 ): readonly unknown[] {
   const target =
     rule.kind === 'gate'
@@ -28,6 +30,9 @@ export function consumedFacts(
       : rule.field;
   const binding = fields.flatMap((field) => {
     const { path, slot } = field;
+    const exposesSource = rule.changes.some((changed) =>
+      atOrBelow(changed.path, path),
+    );
     const readsContent = rule.reads.some(
       (address, index) =>
         address !== '@' &&
@@ -37,17 +42,14 @@ export function consumedFacts(
     const readsMask = [target.path, ...rule.reads].some((address) =>
       atOrBelow(path, address),
     );
-    const readsExtent = rule.reads.some(
-      (address, index) =>
-        !(rule.kind === 'gate' && rule.rawConditionInputs.has(index)) &&
-        readsTrailingExtent(field, address, projection),
-    );
-    if (
-      !readsContent &&
-      !readsMask &&
-      !readsExtent &&
-      !rule.changes.includes(field)
-    )
+    const readsExtent =
+      hasTrailingScopes &&
+      rule.reads.some(
+        (address, index) =>
+          !(rule.kind === 'gate' && rule.rawConditionInputs.has(index)) &&
+          readsTrailingExtent(field, address, projection),
+      );
+    if (!readsContent && !readsMask && !readsExtent && !exposesSource)
       return [];
     const reading =
       projection.bySlot.get(slot.id) ?? projection.closingChildren.get(slot.id);
@@ -64,6 +66,9 @@ export function consumedFacts(
         reading?.omitTrailingEmpty,
         field.itemIndex,
         field.template.schemaPath,
+        ...(exposesSource
+          ? [slot.raw, slot.itemCount, slot.retainedItemCount, slot.isOpaque]
+          : []),
         ...(readsExtent ? [reading?.output !== undefined] : []),
         ...(readsContent
           ? [reading?.output, projection.computed.get(slot.id)?.key.declaration]
