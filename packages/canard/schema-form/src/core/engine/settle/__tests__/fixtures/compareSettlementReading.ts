@@ -34,7 +34,6 @@ export function compareSettlementReading(
   expect(actual.published.output).toStrictEqual(
     reference.readings.get('')?.output,
   );
-  compareOperationReports(actual, reference);
   const isDiagnostic = state.diagnostic !== undefined;
   expect(isDiagnostic, 'diagnostic endpoint').toBe(
     reference.state.failedReadings !== undefined,
@@ -59,10 +58,9 @@ export function compareSettlementReading(
   const schema = state.blueprint.schema;
   if (!isPlainObject<Schema>(schema))
     throw Error('Reference comparison requires an authored record');
-  const referenceFields = listFields(
-    compileSchema(schema),
-    reference.state.sources,
-  );
+  const template = compileSchema(schema);
+  compareOperationReports(actual, reference, template);
+  const referenceFields = listFields(template, reference.state.sources);
   const referenceSlots = new Map(
     referenceFields.map(({ slot }) => [slot.instance, slot.id]),
   );
