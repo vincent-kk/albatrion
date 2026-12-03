@@ -108,7 +108,7 @@ it.each(['load', 'departure'] as const)(
     const schema = {
       type: 'object',
       properties: {
-        on: { type: 'boolean' },
+        ...(isLoad ? {} : { on: { type: 'boolean' } }),
         a: {
           type: 'string',
           controls: isLoad
