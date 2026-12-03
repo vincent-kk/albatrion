@@ -13,19 +13,12 @@ import { observeResolver } from './observeResolver';
  * @returns Control objects that declare potential resolver slots
  */
 function departureControls(schema: Schema) {
-  return schemaNodes(schema).flatMap(({ controls }) =>
-    !isRecord(controls)
-      ? []
-      : [
-          controls,
-          ...(isArray(controls.fields)
-            ? controls.fields
-                .filter(isRecord)
-                .map((field) => field.controls)
-                .filter(isRecord)
-            : []),
-        ],
-  );
+  return schemaNodes(schema).flatMap(({ controls }) => {
+    if (!isRecord(controls)) return [];
+    const fields = isArray(controls.fields) ? controls.fields : [];
+    const layers = fields.filter(isRecord).map((field) => field.controls);
+    return [controls, ...layers.filter(isRecord)];
+  });
 }
 
 /**
