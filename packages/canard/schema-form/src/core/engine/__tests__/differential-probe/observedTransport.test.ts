@@ -4,6 +4,7 @@ import { readFieldNodeRuntime } from '@/schema-form/__tests__/helpers/readFieldN
 import { FormErrorCode } from '@/schema-form/errors';
 
 import { observeBoundaryExit } from '../fixtures/observeBoundaryExit';
+import { readUnreportedExit } from '../fixtures/readUnreportedExit';
 import { compareStrategyHistory } from '../step-reference/engine-readings/fixtures/strategy/compareStrategyHistory';
 import { createEngine } from './engine/createEngine';
 import { readDiagnostics } from './engine/readDiagnostics';
@@ -45,7 +46,8 @@ it('retains an uncoded throw after a declaration report', () => {
     },
   };
   const { exit } = runBoundary(engine, { path: '/s', value: 1 }, false, undefined);
-  expect(readDiagnostics(engine.reports)).toStrictEqual([
+  const diagnostics = readDiagnostics(engine.reports);
+  expect(diagnostics).toStrictEqual([
     {
       kind: FormErrorCode.InjectTargetMissing,
       members: [
@@ -65,6 +67,7 @@ it('retains an uncoded throw after a declaration report', () => {
       ],
     },
   });
+  expect(readUnreportedExit(exit, diagnostics)).toStrictEqual(exit);
 });
 
 it('retains the ordered codes transported from a batch', () => {
@@ -86,7 +89,8 @@ it('retains the ordered codes transported from a batch', () => {
     (label, exit) => exits.set(label, exit),
   );
   expect(report.differences).toStrictEqual([]);
-  expect(exits.get('1 batch')).toStrictEqual({
+  const exit = exits.get('1 batch');
+  expect(exit).toStrictEqual({
     threw: true,
     error: {
       code: FormErrorCode.MultipleErrors,
@@ -96,6 +100,8 @@ it('retains the ordered codes transported from a batch', () => {
       ],
     },
   });
+  if (!exit) throw new Error('Expected the batch transport');
+  expect(readUnreportedExit(exit, [])).toStrictEqual(exit);
 });
 
 it('distinguishes throwing undefined from returning normally', () => {

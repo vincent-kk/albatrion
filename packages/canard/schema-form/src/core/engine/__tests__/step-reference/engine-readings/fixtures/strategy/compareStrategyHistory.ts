@@ -11,6 +11,7 @@ import { readPaths } from '../../../../differential-probe/engine/readPaths';
 import { spySettlement } from '../../../../differential-probe/engine/spySettlement';
 import { observeBoundaryExit } from '../../../../fixtures/observeBoundaryExit';
 import { readEngineSettlement } from '../../../../fixtures/readEngineSettlement';
+import { readUnreportedExit } from '../../../../fixtures/readUnreportedExit';
 import { compareHandlerCounts } from './compareHandlerCounts';
 import { compareStrategyObservations } from './compareStrategyObservations';
 import { isStrategyBatch } from './isStrategyBatch';
@@ -136,10 +137,11 @@ export function compareStrategyHistory(
         ' ' +
         ('kind' in operation ? operation.kind : 'write') +
         ('path' in operation ? ' ' + operation.path : '');
+      let exit: ReturnType<typeof observeBoundaryExit>;
       if (isBatch) {
         const counts: Readonly<Record<string, number>>[] = [];
         const args: StrategyHandlerCall[] = [];
-        const exit = observeBoundaryExit(() =>
+        exit = observeBoundaryExit(() =>
           engine.root.batch(() => {
             for (const [prefix, action] of operation.writes.entries()) {
               spies.begin();
@@ -240,7 +242,7 @@ export function compareStrategyHistory(
         );
       } else {
         spies.begin();
-        const exit = observeBoundaryExit(() => {
+        exit = observeBoundaryExit(() => {
           if (index === 0)
             mountFieldNode(engine.root, undefined, undefined, {
               deferValidation: true,
@@ -298,17 +300,19 @@ export function compareStrategyHistory(
           (operation.kind === 'load' || operation.kind === 'form-reset'),
       );
       const warnings = readEngineWarnings(engine.reports);
+      const transport = readUnreportedExit(exit, delivery.engine.diagnostics);
       differences.push(
         ...compareStrategyObservations(
           form.name,
           label + ' delivery',
-          new Map([['', { ...delivery.engine, warnings }]]),
+          new Map([['', { ...delivery.engine, warnings, transport }]]),
           new Map([
             [
               '',
               {
                 ...delivery.reference,
                 warnings: steps.flatMap((member) => member.warnings),
+                transport: undefined,
               },
             ],
           ]),

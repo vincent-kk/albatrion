@@ -1,6 +1,7 @@
 import { clone } from '@winglet/common-utils/object';
 
 import { readReferenceEdge } from '../../fixtures/readReferenceEdge';
+import { readUnreportedExit } from '../../fixtures/readUnreportedExit';
 import { readReferenceInactiveSources } from '../../step-reference/readReferenceInactiveSources';
 import { same } from '../../step-reference/same';
 import type { Result, State } from '../../step-reference/types';
@@ -132,7 +133,14 @@ export function compareBoundary(
       }
     }
   }
-  compare('failure', '', readDiagnostics(engine.reports), diagnostics);
+  const actualDiagnostics = readDiagnostics(engine.reports);
+  compare('failure', '', actualDiagnostics, diagnostics);
+  compare(
+    'transport',
+    '',
+    readUnreportedExit(engineBoundary.exit, actualDiagnostics),
+    undefined,
+  );
   const calls = new Map<string, number>();
   for (const { path } of result.calls)
     calls.set(path, (calls.get(path) ?? 0) + 1);
