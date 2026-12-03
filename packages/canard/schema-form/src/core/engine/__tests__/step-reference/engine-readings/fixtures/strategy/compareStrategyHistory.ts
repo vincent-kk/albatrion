@@ -9,6 +9,7 @@ import { applyAction } from '../../../../differential-probe/engine/applyAction';
 import { createEngine } from '../../../../differential-probe/engine/createEngine';
 import { readPaths } from '../../../../differential-probe/engine/readPaths';
 import { spySettlement } from '../../../../differential-probe/engine/spySettlement';
+import { readEngineSettlement } from '../../../../fixtures/readEngineSettlement';
 import { observeBoundaryExit } from '../../../../fixtures/observeBoundaryExit';
 import { compareHandlerCounts } from './compareHandlerCounts';
 import { compareStrategyObservations } from './compareStrategyObservations';
@@ -111,6 +112,7 @@ export function compareStrategyHistory(
       { operation, entry, steps, final, delivered },
     ] of reference.entries()) {
       const before = index === 0 ? new Map() : readPaths(engine.root);
+      const beforeDiagnostic = index !== 0 && readEngineSettlement(engine.root).state.diagnostic !== undefined;
       const entryIdentities = identities;
       const entryEpochs = interactionEpochs;
       outcomes.length = 0;
@@ -254,6 +256,8 @@ export function compareStrategyHistory(
         entry,
         final,
         steps,
+        !beforeDiagnostic && readEngineSettlement(engine.root).state.diagnostic === undefined,
+        'kind' in operation && (operation.kind === 'load' || operation.kind === 'form-reset'),
       );
       const warnings = readEngineWarnings(engine.reports);
       differences.push(

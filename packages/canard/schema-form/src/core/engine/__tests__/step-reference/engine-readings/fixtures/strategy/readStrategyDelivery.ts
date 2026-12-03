@@ -8,6 +8,8 @@ import type { readPaths } from '../../../../differential-probe/engine/readPaths'
 import { readReferenceDiagnostics } from '../../../../differential-probe/reference/readReferenceDiagnostics';
 import { observeEdge } from '../../../observeEdge';
 import type { Result, State } from '../../../types';
+import { readEngineStructuralEvents } from './readEngineStructuralEvents';
+import { readReferenceStructuralEvents } from './readReferenceStructuralEvents';
 import { insertInferredValueChanges } from './insertInferredValueChanges';
 import { readLivenessDeliveries } from './readLivenessDeliveries';
 
@@ -20,6 +22,8 @@ import { readLivenessDeliveries } from './readLivenessDeliveries';
  * @param previous - Reference state at the same window's entry.
  * @param result - Reference final commit and accumulated reports.
  * @param members - Independently settled reference batch members.
+ * @param compareEngineSchema - Whether both engine endpoints have a successful baseline.
+ * @param reload - Whether the outer operation reloaded the form.
  * @returns Comparable engine and reference effect channels.
  */
 export function readStrategyDelivery(
@@ -29,6 +33,8 @@ export function readStrategyDelivery(
   previous: State | undefined,
   result: Result,
   members: Parameters<typeof readReferenceDiagnostics>[0],
+  compareEngineSchema: boolean,
+  reload: boolean,
 ) {
   const actual = readEdge(engine, before, after);
   const expected = observeEdge(previous, result);
@@ -45,6 +51,7 @@ export function readStrategyDelivery(
   for (const path of actual.types) if (!types.includes(path)) types.push(path);
   return {
     engine: {
+      ...readEngineStructuralEvents(engine.deliveries, after, compareEngineSchema),
       changes: [...engine.changes],
       values: values.filter((path) => subscribable.has(path)),
       types: types.filter((path) => subscribable.has(path)),
@@ -62,6 +69,7 @@ export function readStrategyDelivery(
       ),
     },
     reference: {
+      ...readReferenceStructuralEvents(previous, result, reload),
       changes: expected.onChangeCount ? [result.readings.get('')?.output] : [],
       values: expected.values.filter((path) => subscribable.has(path)),
       types: expected.types.filter((path) => subscribable.has(path)),

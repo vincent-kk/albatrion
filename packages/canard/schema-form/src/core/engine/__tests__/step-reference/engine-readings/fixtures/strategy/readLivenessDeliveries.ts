@@ -18,10 +18,11 @@ export function readLivenessDeliveries(
   const paths: string[] = [];
   for (const { path, children } of deliveries) {
     if (children === undefined) continue;
+    const current = children ?? [];
     const previous = before.get(path)?.children ?? [];
     const roots = [
-      ...previous.filter((child) => !children.includes(child)),
-      ...children.filter(
+      ...previous.filter((child) => !current.includes(child)),
+      ...current.filter(
         (child) => before.get(child)?.node !== after.get(child)?.node,
       ),
     ];

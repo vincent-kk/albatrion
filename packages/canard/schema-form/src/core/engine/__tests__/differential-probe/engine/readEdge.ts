@@ -35,11 +35,12 @@ export function readEdge(
     )
       types.add(event.path);
     if (event.type & FieldNodeEventType.UpdatePath) movement.add(event.node);
-    if (event.children) {
+    if (event.children !== undefined) {
+      const children = event.children ?? [];
       const previous = left?.children ?? [];
       for (const removed of previous)
-        if (!event.children.includes(removed)) membership.add(removed);
-      for (const child of event.children)
+        if (!children.includes(removed)) membership.add(removed);
+      for (const child of children)
         if (
           !previous.includes(child) ||
           before.get(child)?.node !== after.get(child)?.node

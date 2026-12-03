@@ -21,7 +21,7 @@ export interface EngineDelivery {
   /** Public event bits. */
   type: number;
   /** Child membership reported by this notification, if any. */
-  children?: readonly string[];
+  children?: readonly string[] | null;
   /** Public local value and output while an UpdateValue listener runs. */
   reading?: readonly [unknown, unknown];
 }
@@ -66,7 +66,7 @@ export function createEngine(form: ProbeForm) {
             path: node.path,
             type,
             ...(type & FieldNodeEventType.UpdateChildren && {
-              children: node.children?.map(({ path }) => path) ?? [],
+              children: node.children?.map(({ path }) => path) ?? null,
             }),
             ...(type & FieldNodeEventType.UpdateValue && {
               reading: [clone(node.value), clone(node.outputValue)],
