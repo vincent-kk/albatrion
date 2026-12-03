@@ -2,23 +2,21 @@ import { expect } from 'vitest';
 
 import { isPlainObject } from '@winglet/common-utils/filter';
 
-import { joinPointer } from '@/schema-form/helpers/jsonPointer';
-
 import { readClearedInteractionPaths } from '../../../__tests__/fixtures/readClearedInteractionPaths';
 import { compileSchema } from '../../../__tests__/step-reference/compileSchema';
 import { listFields } from '../../../__tests__/step-reference/listFields';
 import type { Result, Schema } from '../../../__tests__/step-reference/types';
 import type { SettlementOutcome } from '../../types/operation';
 import type { SettlementState } from '../../types/settlementState';
-import { isWithinTerminalSource } from '../../utils/sources/isWithinTerminalSource';
-import { readInstalledSource } from '../../utils/sources/readInstalledSource';
-import { readStorageTemplates } from '../../utils/sources/readStorageTemplates';
 import { compareEffectiveSchema } from './compareEffectiveSchema';
 import { compareOperationReports } from './compareOperationReports';
 import { compareOwnedSources } from './compareOwnedSources';
 import { compareSelectedSettings } from './compareSelectedSettings';
 import { indexReferenceDeclarations } from './indexReferenceDeclarations';
 import { readComparedSource } from './readComparedSource';
+import { indexInactiveStorage } from './indexInactiveStorage';
+import { readEngineInactiveStorage } from './readEngineInactiveStorage';
+import { readReferenceInactiveStorage } from './readReferenceInactiveStorage';
 
 /**
  * Compare a completed operation from each interpreter without sharing their state; an address
@@ -159,42 +157,8 @@ export function compareSettlementReading(
         selectedFormula,
       );
   }
-  const inactive = new Map(
-    [...state.sources.values()]
-      .filter(
-        (source) =>
-          (source.instance === undefined ||
-            !actual.published.fields.has(source.instance)) &&
-          !isWithinTerminalSource(state.sources, source, actual.published),
-      )
-      .map((source) => [joinPointer(source.path.map(String)), source]),
-  );
-  for (const [path, source] of inactive)
-    if (
-      !fields.has(path) &&
-      source.parentSlot !== undefined &&
-      (source.value !== undefined || source.rawContainer !== undefined)
-    )
-      expect(
-        reference.readings.get(path)?.isLive,
-        path + ' inactive listing',
-      ).toBe(false);
-  for (const [path, reading] of reference.readings) {
-    if (reading.isLive) continue;
-    const source = inactive.get(path);
-    const template = source && state.blueprint.nodes[source.template];
-    expect(
-      source?.rawContainer === 'object'
-        ? source.object
-        : source &&
-            template &&
-            readInstalledSource(
-              state.sources,
-              template,
-              source,
-              readStorageTemplates(state.blueprint.root, source.path),
-            ),
-      path,
-    ).toStrictEqual(reading.keptSource);
-  }
+  expect(
+    indexInactiveStorage(readEngineInactiveStorage(state, actual.published)),
+    'inactive installed storage',
+  ).toStrictEqual(indexInactiveStorage(readReferenceInactiveStorage(referenceFields, reference)));
 }

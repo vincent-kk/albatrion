@@ -164,6 +164,8 @@ AuthoredSchema의 options는 알려진 옵션 형에 소비자 Options 제네릭
 
 전체 폼 리셋의 이전 경로는 리셋 전후 같은 주소에서 같은 노드 종류로 살아 있는 수명에만 이어집니다. 리셋 때 사라졌거나 이미 비활성인 주소의 기록은 참조의 재할당 번호와 대응하지 않도록 폐기합니다.
 
+정착 비교는 비활성 설치 슬롯의 원본을 양쪽 저장소에서 독립적으로 열거해 타입이 있는 경로로 대조합니다. 이름과 배열 위치는 별도 주소이며 한 주소의 여러 소유자는 작성된 경로로 구별합니다. 통째 값, 분기 객체의 자체 원본, 배열 extent와 자체 extra를 포함합니다. 설치된 원본이 없는 시험 슬롯은 목록에 넣지 않습니다.
+
 ## Boundary Exemptions
 
 ### `blueprint/buildNodes/utils/declarations/collectSchemaCapabilities.ts` — 같은 입력의 일반 분석 대조
