@@ -23,7 +23,7 @@ import { valueDifferences } from './valueDifferences';
  * @param index - Boundary index in the operation log.
  * @param kind - Public operation kind, absent for an addressed write.
  * @param engine - Mounted engine and observers.
- * @param engineBoundary - Engine batch reads and throwable.
+ * @param engineBoundary - Engine batch member readings.
  * @param before - Subscribable engine occurrences at operation entry.
  * @param after - Engine paths after delivery.
  * @param previous - Previous reference commit.
@@ -134,7 +134,7 @@ export function compareBoundary(
   compare(
     'failure',
     '',
-    readDiagnostics(engine.reports, engineBoundary.error),
+    readDiagnostics(engine.reports),
     diagnostics,
   );
   const calls = new Map<string, number>();

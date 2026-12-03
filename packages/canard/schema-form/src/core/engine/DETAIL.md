@@ -146,6 +146,8 @@ AuthoredSchema의 options는 알려진 옵션 형에 소비자 Options 제네릭
 
 선언 실패는 발생한 구성원 순서대로 각 보고의 공개 코드와 주소를 비교합니다. `if` 가드 예외는 GuardFailed, 그 밖의 선언 예외는 ExpressionThrew이며, 거부한 주입은 원인과 발신 주소를 함께 비교합니다. 구성원 안에서는 생존 선언과 새 타입 충돌을 발생 순서대로 읽고 예산 기록을 뒤에 붙입니다.
 
+동기 반환과 예외 전송은 정착 실패 보고와 별개입니다. 반환과 undefined 예외도 구별하며, 코드가 있는 예외 묶음은 구성 요소 순서대로, 코드가 없는 예외는 이름과 메시지 또는 값으로 기록합니다. 참조는 전송을 구현하지 않으므로 엔진 경계의 직접 검증으로 확인합니다.
+
 ## Boundary Exemptions
 
 ### `blueprint/buildNodes/utils/declarations/collectSchemaCapabilities.ts` — 같은 입력의 일반 분석 대조

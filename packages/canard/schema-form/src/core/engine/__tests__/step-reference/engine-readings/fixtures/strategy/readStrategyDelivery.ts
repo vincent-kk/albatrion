@@ -20,7 +20,6 @@ import { readLivenessDeliveries } from './readLivenessDeliveries';
  * @param previous - Reference state at the same window's entry.
  * @param result - Reference final commit and accumulated reports.
  * @param members - Independently settled reference batch members.
- * @param error - Escaped synchronous error, if present.
  * @returns Comparable engine and reference effect channels.
  */
 export function readStrategyDelivery(
@@ -30,7 +29,6 @@ export function readStrategyDelivery(
   previous: State | undefined,
   result: Result,
   members: Parameters<typeof readReferenceDiagnostics>[0],
-  error: unknown,
 ) {
   const actual = readEdge(engine, before, after);
   const expected = observeEdge(previous, result);
@@ -58,7 +56,7 @@ export function readStrategyDelivery(
             actual.liveness,
           )
         : [],
-      diagnostics: readDiagnostics(engine.reports, error),
+      diagnostics: readDiagnostics(engine.reports),
       budget: engine.reports.flatMap(({ code, details }) =>
         code === FormErrorCode.BudgetExceeded ? [details?.phase] : [],
       ),
