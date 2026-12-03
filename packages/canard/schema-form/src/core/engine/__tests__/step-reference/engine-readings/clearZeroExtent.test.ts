@@ -14,7 +14,7 @@ it('keeps an accepted null on a clear at zero extent', () => {
     schema,
     data: load.value,
   });
-  expect(runBoundary(engine, load, true, undefined).error).toBeUndefined();
+  expect(runBoundary(engine, load, true, undefined).exit).toStrictEqual({ threw: false });
   if (!isArrayNode(engine.root)) throw Error('Expected an array field');
   expect(engine.root.children).toEqual([]);
   engine.root.clear();

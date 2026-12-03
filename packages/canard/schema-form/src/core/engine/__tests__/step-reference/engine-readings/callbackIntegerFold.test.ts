@@ -12,7 +12,7 @@ it('publishes number alone for a declaration that includes integer and number', 
     schema,
     data: load.value,
   });
-  expect(runBoundary(engine, load, true, undefined).error).toBeUndefined();
+  expect(runBoundary(engine, load, true, undefined).exit).toStrictEqual({ threw: false });
   expect(engine.root.value).toBe(1.5);
   expect(engine.root.jsonSchema).toEqual({ type: 'number' });
 
