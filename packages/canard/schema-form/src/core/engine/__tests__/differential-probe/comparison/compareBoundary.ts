@@ -15,6 +15,7 @@ import type {
   ProbeForm,
   ProbeOperation,
 } from '../types';
+import { readReferenceReplacements } from '../reference/readReferenceReplacements';
 import type { readReferenceDiagnostics } from '../reference/readReferenceDiagnostics';
 import { valueDifferences } from './valueDifferences';
 
@@ -180,15 +181,14 @@ export function compareBoundary(
     engine.changes.length,
     expectedEdge.onChangeCount,
   );
-  if (engine.changes.length === 1 && expectedEdge.onChangeCount)
-    differences.push(
-      ...valueDifferences(
-        index,
-        'onChange value',
-        '',
-        engine.changes[0],
-        referenceOutput,
-      ),
-    );
+  const replacements = readReferenceReplacements(previous, result, !compareIdentity);
+  for (const path of new Set([...actualEdge.replacements.keys(), ...replacements.keys()]))
+    compare('edge replacement', path, actualEdge.replacements.get(path), replacements.get(path));
+  compare(
+    'onChange value',
+    '',
+    engine.changes,
+    expectedEdge.onChangeCount ? [referenceOutput] : [],
+  );
   return differences;
 }
