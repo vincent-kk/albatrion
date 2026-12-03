@@ -1,4 +1,4 @@
-// The engine alignment unit turns each pair of readings into one equality.
+// Exercise the model's discovery, departure, and report orders through the mounted engine.
 import { expect, it } from 'vitest';
 
 import { FormErrorCode, SchemaFormError } from '@/schema-form/errors';
