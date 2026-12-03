@@ -11,6 +11,7 @@ import { readChildControlDeclarations } from '../selection/readChildControlDecla
 import { readVirtualMemberDeclarations } from '../selection/readVirtualMemberDeclarations';
 import { selectDeclarations } from '../selection/selectDeclarations';
 import { readFieldSource } from '../source/readFieldSource';
+import { bindOwnDeclaration } from './prepareFieldProjection/bindOwnDeclaration';
 
 /**
  * Bind an occurrence and select its declarations without interpreting its source or visiting children.
@@ -58,30 +59,19 @@ export function prepareFieldProjection(
           parent.itemEdge ?? 'property',
         )
       : EMPTY_ARRAY;
-  const declarations = [
-    ...own.map((declaration) => ({
-      ...declaration,
-      ownTypes: declaration.ownTypes,
-      ...(declaration.strategyVote !== undefined && {
-        strategyVote: declaration.strategyVote,
-      }),
-      ...(declaration.isDeclaredInFragment && {
-        isDeclaredInFragment: declaration.isDeclaredInFragment,
-      }),
-      ...(typeAnchor !== undefined && { typeAnchor }),
+  const declarations = own.map((declaration) =>
+    bindOwnDeclaration(declaration, gateFrame, typeAnchor),
+  );
+  for (const control of controls) declarations.push(control);
+  if (parent?.groups?.length && typeof name === 'string')
+    for (const member of readVirtualMemberDeclarations(
+      parent.groups,
+      parent,
+      own,
+      name,
       gateFrame,
-    })),
-    ...controls,
-    ...(parent?.groups?.length && typeof name === 'string'
-      ? readVirtualMemberDeclarations(
-          parent.groups,
-          parent,
-          own,
-          name,
-          gateFrame,
-        )
-      : EMPTY_ARRAY),
-  ];
+    ))
+      declarations.push(member);
   const selected = selectDeclarations(state, declarations, pointer);
   const isAdmitted = parent?.isLive ?? true;
   const isLive =
