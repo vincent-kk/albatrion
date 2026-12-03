@@ -17,6 +17,8 @@ export function measureScenario(
     solves: 0,
     equationEvaluations: 0,
     sourceLookups: 0,
+    dependencyPairTests: 0,
+    dependencyRegistrations: 0,
     publicationIndexVisits: 0,
     publicationFieldVisits: 0,
     publicationVisits: 0,

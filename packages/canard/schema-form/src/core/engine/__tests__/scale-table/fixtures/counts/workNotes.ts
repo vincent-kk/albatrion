@@ -8,6 +8,10 @@ export const workNotes = {
     'Counts compiled evaluator execution and admitted non-expression tests. Memo hits and internal predicate work are excluded.',
   sourceLookups:
     'Counts logical source gets in Solve. Overlay delegation and source access outside Solve are excluded.',
+  dependencyPairTests:
+    'Counts visits to the general dependency predicate for one reader and one writer.',
+  dependencyRegistrations:
+    'Counts bound occurrences inserted into an invocation-local dependency index.',
   publicationIndexVisits:
     'Counts the pre-publication live-record index walk. Other publication passes are excluded.',
   publicationFieldVisits:

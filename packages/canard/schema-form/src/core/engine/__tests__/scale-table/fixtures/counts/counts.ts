@@ -6,6 +6,10 @@ export interface WorkCounts {
   equationEvaluations: number;
   /** Logical field-source reads in Solve, including caller and candidate views. */
   sourceLookups: number;
+  /** Reader and writer pairs tested by the dependency construction. */
+  dependencyPairTests: number;
+  /** Bound occurrences registered in the dependency index. */
+  dependencyRegistrations: number;
   /** Records indexed before publication. */
   publicationIndexVisits: number;
   /** Readings published to public records. */

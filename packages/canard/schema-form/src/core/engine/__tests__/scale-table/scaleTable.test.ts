@@ -4,6 +4,7 @@ import { afterAll, expect, it } from 'vitest';
 import { buildGrowth } from './fixtures/buildGrowth';
 import './fixtures/counts/countCommitWork';
 import './fixtures/counts/countDeliveryWork';
+import './fixtures/counts/countGraphWork';
 import './fixtures/counts/countPublicationWork';
 import './fixtures/counts/countSolverWork';
 import type { WorkCounts } from './fixtures/counts/counts';
@@ -101,6 +102,8 @@ it('counts the work of one changed record and one subscriber by hand', () => {
     solves: 1,
     equationEvaluations: evaluations,
     sourceLookups: 1,
+    dependencyPairTests: 0,
+    dependencyRegistrations: 0,
     publicationIndexVisits: 1,
     publicationFieldVisits: 1,
     publicationVisits: 2,
