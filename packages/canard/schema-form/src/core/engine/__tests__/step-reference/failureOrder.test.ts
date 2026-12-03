@@ -139,3 +139,45 @@ it('orders two failing departure clauses of the same field declaration by schema
     result.failures?.[1]?.declaration,
   );
 });
+
+it('keeps each batch member’s diagnostics together and ends a failed member with its budget error', () => {
+  const schema = {
+    type: 'object',
+    properties: {
+      mode: { type: 'string' },
+      a: {
+        type: 'number',
+        controls: { derived: '../mode === "ok" ? 1 : @.fail("a")' },
+      },
+      b: {
+        type: 'number',
+        controls: { derived: '../mode === "loop" ? 1 - (../b ?? 0) : 0' },
+      },
+    },
+  };
+  const loaded = step(schema, undefined, {
+    kind: 'load',
+    value: { mode: 'ok' },
+    context: { fail },
+  });
+  const result = step(schema, loaded.state, {
+    kind: 'batch',
+    writes: [
+      { kind: 'setHeld', instance: -1, value: 'refused' },
+      { path: '/mode', value: 'loop' },
+      { path: '/mode', value: 'later' },
+    ],
+  });
+  expect(result.reports).toEqual([
+    { kind: 'warning', warning: 'detached-write' },
+    { kind: 'declaration', failure: expect.objectContaining({ path: '/a' }) },
+    {
+      kind: 'settlement',
+      error: {
+        kind: 'solve',
+        members: [expect.objectContaining({ path: '/b' })],
+      },
+    },
+    { kind: 'declaration', failure: expect.objectContaining({ path: '/a' }) },
+  ]);
+});
