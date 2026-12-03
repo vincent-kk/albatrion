@@ -305,6 +305,8 @@ export const collectSolvedView = (
       }
     : undefined;
   const defaultLoad = loadProtection ?? load;
+  // Closures and getters created here must never reference input or the projected
+  // tree; a shared closure scope would keep the previous solution alive.
   const getDefaults = createDefaultPlacesReader(
     captureDefaultProjection(root, defaultLoad),
     root.output,
