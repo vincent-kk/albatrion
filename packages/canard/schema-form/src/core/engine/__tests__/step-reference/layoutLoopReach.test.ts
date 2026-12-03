@@ -2,68 +2,18 @@ import { expect, it } from 'vitest';
 
 import { arraySlots } from './arraySlots';
 import { compileSchema } from './compileSchema';
+import { copySources } from './copySources';
 import { createLineage } from './createLineage';
 import { createSlot } from './createSlot';
+import { createLoopRing } from './fixtures/createLoopRing';
+import { indexReadings } from './indexReadings';
 import { listFields } from './listFields';
 import { type SolveContext, type SolveRegisters, solve } from './solve';
+import { solveLayout } from './solveLayout';
 import { step } from './step';
-import type { Schema } from './types';
-
-/**
- * Arrange a backwards-authored ring beside a derived array.
- * @param size - Number of gated scalar fields that admit one successor each.
- * @param readsAppearingChild - Whether the ring first reads a new dependency after array discovery.
- * @returns The schema and input with all ring sources held at one.
- */
-function ring(
-  size: number,
-  readsAppearingChild = false,
-): {
-  schema: Schema;
-  value: Record<string, number | boolean>;
-} {
-  const names = Array.from({ length: size }, (_, index) => `b${index + 1}`);
-  const properties: Record<string, Schema> = {
-    c: {
-      type: 'number',
-      controls: {
-        derived:
-          names.map((name) => `(../${name} ?? 0)`).join(' + ') +
-          (readsAppearingChild ? ' + (../arr/0/x ?? 0) * 0' : ''),
-      },
-    },
-  };
-  for (const name of names.slice(1).reverse()) {
-    const predecessor = Number(name.slice(1)) - 1;
-    properties[name] = {
-      type: 'number',
-      controls: { active: `../b${predecessor} === 1` },
-    };
-  }
-  properties.b1 = { type: 'number', controls: { active: '../c !== -1' } };
-  properties.on = { type: 'boolean' };
-  properties.arr = readsAppearingChild
-    ? {
-        type: 'array',
-        items: {
-          type: 'object',
-          properties: { x: { type: 'number', controls: { derived: '0' } } },
-        },
-        controls: { derived: '../on ? [{}] : []' },
-      }
-    : {
-        type: 'array',
-        items: { type: 'number' },
-        controls: { derived: '../on ? [0] : []' },
-      };
-  return {
-    schema: { type: 'object', properties },
-    value: { on: false, ...Object.fromEntries(names.map((name) => [name, 1])) },
-  };
-}
 
 it('settles a 33-gate ring beside a growing derived array', () => {
-  const { schema, value } = ring(33);
+  const { schema, value } = createLoopRing(33);
   const loaded = step(schema, undefined, { kind: 'load', value });
   const result = step(schema, loaded.state, { path: '/on', value: true });
   expect(result.error).toBeUndefined();
@@ -79,10 +29,13 @@ it('settles a 33-gate ring beside a growing derived array', () => {
 });
 
 it('charges the ring again when discovery binds its first item reader', () => {
-  const { schema, value } = ring(33, true);
+  const { schema, value } = createLoopRing(33, true);
   const loaded = step(schema, undefined, { kind: 'load', value });
   const result = step(schema, loaded.state, { path: '/on', value: true });
-  const members = ['/c', ...Array.from({ length: 33 }, (_, index) => `/b${33 - index}`)];
+  const members = [
+    '/c',
+    ...Array.from({ length: 33 }, (_, index) => `/b${33 - index}`),
+  ];
   expect(result.error?.kind).toBe('solve');
   expect(result.error?.members.map(({ path }) => path)).toEqual(members);
   expect(result.readings.get('/c')?.output).toBe(29);
@@ -90,13 +43,16 @@ it('charges the ring again when discovery binds its first item reader', () => {
 });
 
 it('exhausts the same ring on a narrow write, a whole write and a fresh load', () => {
-  const { schema, value } = ring(33, true);
+  const { schema, value } = createLoopRing(33, true);
   const loaded = step(schema, undefined, { kind: 'load', value });
   const next = { ...value, on: true };
   const edited = step(schema, loaded.state, { path: '/on', value: true });
   const whole = step(schema, loaded.state, { path: '', value: next });
   const fresh = step(schema, undefined, { kind: 'load', value: next });
-  const members = ['/c', ...Array.from({ length: 33 }, (_, index) => `/b${33 - index}`)];
+  const members = [
+    '/c',
+    ...Array.from({ length: 33 }, (_, index) => `/b${33 - index}`),
+  ];
   for (const result of [edited, whole, fresh]) {
     expect(result.error?.kind).toBe('solve');
     expect(result.error?.members.map(({ path }) => path)).toEqual(members);
@@ -107,7 +63,7 @@ it('exhausts the same ring on a narrow write, a whole write and a fresh load', (
 
 it('does not restart unrelated converged rings during array discovery', () => {
   for (let size = 2; size <= 12; size += 2) {
-    const { schema, value } = ring(size);
+    const { schema, value } = createLoopRing(size);
     const loaded = step(schema, undefined, { kind: 'load', value });
     const sweeps: (readonly string[])[] = [];
     const result = step(
@@ -127,6 +83,84 @@ it('does not restart unrelated converged rings during array discovery', () => {
       ...Array.from({ length: size }, (_, index) => `/b${size - index}`),
     ]);
     expect(sweeps.slice(1).flat()).toEqual([]);
+  }
+});
+
+it('charges only the reached ring again when discovery binds a reader', () => {
+  for (let size = 2; size <= 12; size++) {
+    const reached = createLoopRing(size, true);
+    const untouched = createLoopRing(size);
+    const schema = {
+      type: 'object',
+      properties: { reached: reached.schema, untouched: untouched.schema },
+    };
+    const loaded = step(schema, undefined, {
+      kind: 'load',
+      value: { reached: reached.value, untouched: untouched.value },
+    });
+    const root = copySources(loaded.state.sources);
+    const reachedSlot = root.children.get('reached');
+    const trigger = reachedSlot?.children.get('on');
+    const reachedFormula = reachedSlot?.children.get('c');
+    const untouchedFormula = root.children.get('untouched')?.children.get('c');
+    if (!trigger || !reachedFormula || !untouchedFormula)
+      throw new Error('Missing ring sources');
+    trigger.raw = true;
+    let next = loaded.state.nextInstance;
+    const registers: SolveRegisters = {
+      loopBudget: new Map(),
+      tupleEvaluations: new Map(),
+    };
+    const sweeps: (readonly string[])[] = [];
+    const charges: (number | undefined)[][] = [];
+    const solved = solveLayout(
+      compileSchema(schema),
+      root,
+      {
+        previous: indexReadings(loaded.readings),
+        keys: loaded.state.memory.keys,
+        whole: new Set(),
+        context: loaded.state.context,
+        shuffle: (values) => [...values],
+        trace(event) {
+          if (event.kind !== 'solve') return;
+          sweeps.push(event.sweptLoopPaths);
+          charges.push(
+            [reachedFormula, untouchedFormula].map(
+              ({ id }) =>
+                [...registers.loopBudget].find(([key]) =>
+                  key.startsWith(`${id}:`),
+                )?.[1].count,
+            ),
+          );
+        },
+      },
+      () => next++,
+      createLineage([]),
+      new Map(),
+      new Map(),
+      registers,
+    );
+    const members = [
+      '/c',
+      ...Array.from({ length: size }, (_, i) => `/b${size - i}`),
+    ];
+    const reachedMembers = members.map((path) => '/reached' + path);
+    const untouchedMembers = members.map((path) => '/untouched' + path);
+    expect(solved.error).toBeUndefined();
+    expect(solved.projection.readings.get('/reached/c')?.output).toBe(size);
+    expect(solved.projection.readings.get('/untouched/c')?.output).toBe(size);
+    expect(solved.projection.readings.get('/reached/arr')?.output).toEqual([
+      { x: 0 },
+    ]);
+    expect(sweeps[0]?.toSorted()).toEqual(
+      [...reachedMembers, ...untouchedMembers].toSorted(),
+    );
+    expect(sweeps.slice(1).flat()).toEqual(reachedMembers);
+    expect(charges).toEqual([
+      [size + 1, size + 1],
+      [2 * (size + 1), size + 1],
+    ]);
   }
 });
 
