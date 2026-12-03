@@ -4,6 +4,7 @@ import { keptSource } from '../keptSource';
 import type { Projection } from '../project';
 import type { SolveContext } from '../solve';
 import type { Field, Value } from '../types';
+import { readsTrailingExtent } from './readsTrailingExtent';
 
 /**
  * Project the canonical inputs of an occurrence, before any member of its loop runs.
@@ -36,7 +37,18 @@ export function consumedFacts(
     const readsMask = [target.path, ...rule.reads].some((address) =>
       atOrBelow(path, address),
     );
-    if (!readsContent && !readsMask && !rule.changes.includes(field)) return [];
+    const readsExtent = rule.reads.some(
+      (address, index) =>
+        !(rule.kind === 'gate' && rule.rawConditionInputs.has(index)) &&
+        readsTrailingExtent(field, address, projection),
+    );
+    if (
+      !readsContent &&
+      !readsMask &&
+      !readsExtent &&
+      !rule.changes.includes(field)
+    )
+      return [];
     const reading =
       projection.bySlot.get(slot.id) ?? projection.closingChildren.get(slot.id);
     return [
@@ -51,6 +63,8 @@ export function consumedFacts(
         reading?.omitEmpty,
         reading?.omitTrailingEmpty,
         field.itemIndex,
+        field.template.schemaPath,
+        ...(readsExtent ? [reading?.output !== undefined] : []),
         ...(readsContent
           ? [reading?.output, projection.computed.get(slot.id)?.key.declaration]
           : []),
@@ -102,7 +116,7 @@ export function consumedFacts(
     context.automatic,
     load?.owns(path),
     load?.read(path),
-    context.refusedDefaults?.has(slot.id),
+    context.refusedDefaults?.has(slot.id) ?? false,
     context.closing?.supplied.get(slot),
     context.closing?.replacements?.get(slot),
     context.closing?.openingSources?.get(slot),
