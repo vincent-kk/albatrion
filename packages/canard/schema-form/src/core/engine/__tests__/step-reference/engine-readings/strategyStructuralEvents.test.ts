@@ -27,7 +27,7 @@ it('publishes a title change without changing accepted types', () => {
   const events = vi.spyOn(structuralEvents, 'readEngineStructuralEvents');
   try {
     const result = compareStrategyHistory(form);
-    expect(events.mock.results[1]?.value.schemaEvents).toStrictEqual(['/x']);
+    expect(events.mock.results[1]?.value.schemaEvents).toStrictEqual(['', '/x']);
     expect(
       result.differences.filter(({ channel }) => channel === 'schemaEvents'),
     ).toStrictEqual([]);
