@@ -19,6 +19,7 @@ import type { ResolvedWritePath } from './resolveWritePath';
  * @param target - The patch's current bound field and its candidate layouts
  * @param previous - Working value carried down for branch and data keys
  * @param patch - Value or named keys to overlay
+ * @param recordAllocation - Stage a newly allocated binding touched by this patch.
  * @returns Comparison value and a plan that can be installed without evaluating the patch again
  */
 export function mergeStepValue(
@@ -26,6 +27,7 @@ export function mergeStepValue(
   target: ResolvedWritePath[number],
   previous: ModelValue,
   patch: ModelValue,
+  recordAllocation?: (slot: string) => void,
 ): SourceMerge {
   const { source, template, layouts } = target;
   const { baseline, sources } = step;
@@ -62,10 +64,10 @@ export function mergeStepValue(
     if (child) {
       const bound = {
         template: child,
-        source: readSourceAt(sources, child, path, source),
+        source: readSourceAt(sources, child, path, source, recordAllocation),
         layouts: entries.map(({ node }) => node),
       };
-      const merge = mergeStepValue(step, bound, base, update);
+      const merge = mergeStepValue(step, bound, base, update, recordAllocation);
       named.set(key, { ...bound, merge });
       return merge.value;
     }

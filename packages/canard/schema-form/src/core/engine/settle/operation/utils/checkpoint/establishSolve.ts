@@ -1,17 +1,15 @@
 import type { FieldPath, InstanceId } from '../../../types/address';
-import type { ChargeLedger, MutableLineage } from '../../../types/budget';
+import type { ChargeLedger } from '../../../types/budget';
 import type { FieldMemory } from '../../../types/fieldMemory';
 import type { SettlementState } from '../../../types/settlementState';
 import type { LineageCounts, SolveResult } from '../../../types/solve';
 import type { SourceCandidate } from '../../../types/sourceCandidate';
 import type { FieldSource } from '../../../types/sourceState';
-import type { AppliedWrite } from '../../../types/writeStep';
-import { mergeLineageCounts } from '../../../utils/budget/mergeLineageCounts';
+import { createLineage } from '../../../utils/budget/createLineage';
 import { EMPTY_FIELD_MEMORY } from '../../../utils/modelState/emptyFieldMemory';
 import type { StoreOverlay } from '../../../utils/sources/StoreOverlay';
 import { installRawSource } from '../../../utils/sources/installRawSource';
 import { readStorageTemplates } from '../../../utils/sources/readStorageTemplates';
-import { readCausalLineage } from '../budget/readCausalLineage';
 import { installSelectedSource } from './installSelectedSource';
 
 /**
@@ -23,7 +21,6 @@ import { installSelectedSource } from './installSelectedSource';
  * @param ledger - Both budget coordinates of the operation's occurrences
  * @param inheritedLineage - Counts inherited when each lifetime was created
  * @param candidates - Displaced source candidates in this operation
- * @param writes - Causes that supplied the previous step
  * @param recordSourceWrite - Collect addresses where the Solve installs derived values
  * @returns Slot bindings indexed only for the advances handed back by Solve
  */
@@ -38,10 +35,10 @@ export function establishSolve(
     string,
     Map<NonNullable<FieldSource['nodeType']>, SourceCandidate>
   >,
-  writes: readonly AppliedWrite[],
   recordSourceWrite?: (path: FieldPath) => void,
 ): void {
   const { lineage, volumes } = ledger;
+  ledger.layer = result.budgetLayer;
   for (const { source } of result.view.strategyOpenings ?? [])
     installRawSource(
       {
@@ -58,22 +55,11 @@ export function establishSolve(
   for (const advance of result.lineageAdvances) {
     if (advance.kind === 'charged') {
       const { instance, declaration } = advance.demand;
-      const current: MutableLineage<InstanceId> = new Map();
-      mergeLineageCounts(
-        current,
-        lineage.get(instance),
-        (left, right) => left - right,
+      const { count, origin } = advance;
+      lineage.set(
+        instance,
+        createLineage([lineage.get(instance)], { declaration, count, origin }),
       );
-      current.set(
-        declaration,
-        Math.max(current.get(declaration) ?? 0, advance.count),
-      );
-      const origins = (current.origins ??= new Map());
-      origins.set(
-        declaration,
-        Math.min(origins.get(declaration) ?? advance.origin, advance.origin),
-      );
-      lineage.set(instance, current);
       const totals = new Map(volumes.get(advance.origin));
       totals.set(
         declaration,
@@ -97,7 +83,7 @@ export function establishSolve(
       );
       continue;
     }
-    const { source, demands, writeOrdinals, replaces } = advance.instance;
+    const { source, lineage: inherited } = advance.instance;
     const supplied = sources.get(source.slot);
     sources.set(
       source.slot,
@@ -111,20 +97,7 @@ export function establishSolve(
           }
         : source,
     );
-    const inherited: MutableLineage<InstanceId> = new Map();
-    const causes = [
-      replaces === undefined ? undefined : lineage.get(replaces),
-      ...demands.map((rule) =>
-        readCausalLineage(lineage, inheritedLineage, rule),
-      ),
-      ...writeOrdinals.map((index) => writes[index]?.inheritedCounts),
-    ];
-    for (const counts of causes)
-      mergeLineageCounts(inherited, counts, (left, right) => left - right);
-    if (inherited.size > 0) {
-      lineage.set(source.instance, inherited);
-      inheritedLineage.set(source.instance, inherited);
-    }
+    if (inherited.size > 0) inheritedLineage.set(source.instance, inherited);
   }
   for (const advance of result.derivedAdvance) {
     const { instance, key, value } = advance;

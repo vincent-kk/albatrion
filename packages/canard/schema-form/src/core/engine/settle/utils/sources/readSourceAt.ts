@@ -10,6 +10,7 @@ import { sourceSlot } from './sourceSlot';
  * @param template - Schema that supplies this binding
  * @param path - Concrete token path
  * @param parent - Enclosing bound source, absent for the root
+ * @param recordAllocation - Collect a missing raw binding when it is being written.
  * @returns Installed or empty slot
  */
 export function readSourceAt(
@@ -17,17 +18,19 @@ export function readSourceAt(
   template: BlueprintNode,
   path: FieldPath,
   parent?: FieldSource,
+  recordAllocation?: (slot: string) => void,
 ): FieldSource {
   const slot = sourceSlot(path, template.id, parent?.slot);
-  return (
-    sources.get(slot) ?? {
-      slot,
-      path,
-      template: template.id,
-      parentSlot: parent?.slot,
-      parent: parent?.instance,
-      ...allocateSourceMembership(path, parent),
-      value: undefined,
-    }
-  );
+  const current = sources.get(slot);
+  if (current) return current;
+  recordAllocation?.(slot);
+  return {
+    slot,
+    path,
+    template: template.id,
+    parentSlot: parent?.slot,
+    parent: parent?.instance,
+    ...allocateSourceMembership(path, parent),
+    value: undefined,
+  };
 }

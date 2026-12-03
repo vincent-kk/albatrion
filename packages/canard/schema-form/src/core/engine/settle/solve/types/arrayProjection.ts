@@ -6,6 +6,8 @@ export interface FormulaOrigin {
   readonly pointer: string;
   /** Authored declaration that produced the proposal. */
   readonly declaration: DeclarationKey;
+  /** Authored order of the supplying formula. */
+  readonly order?: readonly number[];
 }
 
 /** Array layout currently available and the extent requested by a complete projection. */

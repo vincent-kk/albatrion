@@ -28,6 +28,7 @@ export type ResolvedWritePath = readonly {
  * @param baseline - Step's preceding complete solution
  * @param working - Read with earlier writes overlaid
  * @param target - Token path, decoded names or current lifetime
+ * @param recordAllocation - Stage any binding absent from the raw store.
  * @returns Parent-first chain, or absence if the write address is refused
  */
 export function resolveWritePath(
@@ -36,6 +37,7 @@ export function resolveWritePath(
   baseline: SolvedBaseline,
   working: (path: FieldPath) => ModelValue,
   target: WriteTarget,
+  recordAllocation?: (slot: string) => void,
 ): ResolvedWritePath | undefined {
   const names =
     'instance' in target
@@ -46,7 +48,7 @@ export function resolveWritePath(
   if (!names) return undefined;
   let template = blueprint.root;
   let layouts = [template];
-  let source = readSourceAt(sources, template, []);
+  let source = readSourceAt(sources, template, [], undefined, recordAllocation);
   const chain = [{ template, source, layouts }];
   for (const name of names) {
     if (readSlotStrategy(source, baseline, layouts) === 'terminal')
@@ -77,7 +79,7 @@ export function resolveWritePath(
     if (next === undefined) return undefined;
     template = next;
     layouts = entries.map(({ node }) => node);
-    source = readSourceAt(sources, template, path, source);
+    source = readSourceAt(sources, template, path, source, recordAllocation);
     chain.push({ template, source, layouts });
   }
   return chain;

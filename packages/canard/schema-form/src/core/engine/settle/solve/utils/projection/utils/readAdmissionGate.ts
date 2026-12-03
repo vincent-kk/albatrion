@@ -6,20 +6,30 @@ import { isFieldsActivePath } from '../../selection/isFieldsActivePath';
 /** The authored suffix below the fragment that owns an active or if gate. */
 const GATE_LOCATION_SUFFIX = /\/controls\/active$|\/if$/;
 
+/** Authored address and rank of a gate that admits a place. */
+interface AdmissionGate {
+  /** Authored gate pointer. */
+  schemaPath: string;
+  /** Canonical order of the declaring contribution. */
+  order: readonly number[];
+}
+
 /**
  * Attribute admission to a field gate or to a fragment that supplies the place.
  * @param selected - Eligible contributions in authored order
+ * @param enclosing - Contributions that author controls bound at their children.
  * @returns The authored location of a gate that admits this place, if needed
  */
 export function readAdmissionGate(
   selected: readonly PropertyDeclaration[],
-): string | undefined {
-  let fragmentGate: string | undefined;
+  enclosing: readonly PropertyDeclaration[] = [],
+): AdmissionGate | undefined {
+  let fragmentGate: AdmissionGate | undefined;
   let hasUngatedDeclaration = false;
   for (let index = selected.length - 1; index >= 0; index--) {
     const declaration = selected[index];
     if (declaration.role !== 'declaration') continue;
-    let enclosing: string | undefined;
+    let fragment: AdmissionGate | undefined;
     for (
       let gateIndex = declaration.gates.length - 1;
       gateIndex >= 0;
@@ -28,22 +38,34 @@ export function readAdmissionGate(
       const { kind, hostEdges, schemaPath } = declaration.gates[gateIndex];
       if (kind === 'active') {
         if (hostEdges.length === 0) {
-          if (!declaration.isDeclaredInFragment) return schemaPath;
-          enclosing ??= schemaPath;
+          if (!declaration.isDeclaredInFragment)
+            return { schemaPath, order: declaration.order };
+          fragment ??= { schemaPath, order: declaration.order };
           continue;
         }
-        if (hostEdges.length === 1 && isFieldsActivePath(schemaPath))
-          return schemaPath;
+        if (hostEdges.length === 1 && isFieldsActivePath(schemaPath)) {
+          const authored = enclosing.find(({ childActiveGates }) =>
+            childActiveGates?.some((gate) => gate?.schemaPath === schemaPath),
+          );
+          return { schemaPath, order: authored?.order ?? declaration.order };
+        }
       }
       const owner = schemaPath.replace(GATE_LOCATION_SUFFIX, '');
       if (
         declaration.schemaPath === owner ||
         isDescendantPath(declaration.schemaPath, owner)
-      )
-        enclosing ??= schemaPath;
+      ) {
+        const authored = enclosing.find(
+          (parent) => parent.schemaPath === owner,
+        );
+        fragment ??= {
+          schemaPath,
+          order: authored?.order ?? declaration.order,
+        };
+      }
     }
-    if (enclosing === undefined) hasUngatedDeclaration = true;
-    else fragmentGate ??= enclosing;
+    if (fragment === undefined) hasUngatedDeclaration = true;
+    else fragmentGate ??= fragment;
   }
   return hasUngatedDeclaration ? undefined : fragmentGate;
 }

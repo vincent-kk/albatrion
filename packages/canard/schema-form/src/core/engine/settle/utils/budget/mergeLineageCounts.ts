@@ -1,28 +1,25 @@
-import type {
-  ChargeIdentity,
-  LineageCounts,
-  MutableLineage,
-} from '../../types/budget';
+import type { LineageCounts, MutableLineage } from '../../types/budget';
+import { compareFieldPaths } from '../order/compareFieldPaths';
 
 /**
- * Inherit an additional cause of a created lifetime.
- * @param target - Path counts and origins of the lifetime being created.
- * @param cause - Effective write, replacement or charged demand creating it.
- * @param compare - Canonical ordering of mounted or provisional lifetimes.
+ * Add one cause to a lineage under construction.
+ * @param target - Construction-owned ancestry.
+ * @param cause - Effective write, enclosing lifetime or admitted charge.
  */
-export function mergeLineageCounts<Identity extends ChargeIdentity>(
-  target: MutableLineage<Identity>,
-  cause: LineageCounts<Identity> | undefined,
-  compare: (left: Identity, right: Identity) => number,
+export function mergeLineageCounts(
+  target: MutableLineage,
+  cause: LineageCounts,
 ): void {
-  if (!cause) return;
   for (const [declaration, count] of cause)
     target.set(declaration, Math.max(target.get(declaration) ?? 0, count));
-  if (!cause.origins?.size) return;
-  const origins = (target.origins ??= new Map());
-  for (const [declaration, origin] of cause.origins) {
+  for (const [declaration, origin] of cause.origins ?? []) {
+    const origins = (target.origins ??= new Map());
     const previous = origins.get(declaration);
-    if (previous === undefined || compare(origin, previous) < 0)
+    if (
+      !previous ||
+      (compareFieldPaths(origin.path, previous.path) ||
+        origin.layer - previous.layer) < 0
+    )
       origins.set(declaration, origin);
   }
 }

@@ -32,6 +32,7 @@ import { solveFieldProjection } from './solveFieldProjection';
 import { bindProjectedSchema } from './utils/bindProjectedSchema';
 import { groupChildProjections } from './utils/groupChildProjections';
 import { hasInstalledChildren } from './utils/hasInstalledChildren';
+import { readReferenceHolderPath } from './utils/readReferenceHolderPath';
 
 /**
  * Read a field and assemble its children without modifying any store slot.
@@ -110,7 +111,11 @@ export const projectField = (
       : undefined;
   const origin = applied
     ? applied.isFormula
-      ? { pointer, declaration: applied.key.declaration }
+      ? {
+          pointer,
+          declaration: applied.key.declaration,
+          order: derivedChoice?.declaration.order,
+        }
       : undefined
     : parent?.origin;
   const templates = layouts.map((layout) => layout.template);
@@ -201,10 +206,14 @@ export const projectField = (
     (types.includes('object') && isPlainValueObject(suppliedValue)) ||
     (types.includes('array') && isArray(suppliedValue));
   // A property shape repeats when its referring holder repeats, as the model compiles a reference per holder.
-  const shapeKeys = layouts.map(
-    ({ entry, template }) =>
-      entry?.declarations[0]?.schemaPath ?? template.schemaPath,
-  );
+  const shapeKeys = layouts.flatMap(({ entry, template }) => {
+    const holder = readReferenceHolderPath(
+      input.blueprint.schema,
+      template,
+      entry,
+    );
+    return holder === undefined ? [] : [holder];
+  });
   const isRecursive = shapeKeys.some((key) => parent?.ancestors.has(key));
   const isDeferred =
     isRecursive &&
@@ -213,7 +222,7 @@ export const projectField = (
     !(accepted !== undefined && wasSupplied(state.input.provenance, path));
   const demand =
     isDeferred && isLive && (isObjectBranch || isArrayBranch)
-      ? readRecursiveDemand(source, selected, origin)
+      ? readRecursiveDemand(source, selected, origin, parent?.declarations)
       : undefined;
   const canReuseChildren =
     demand !== undefined &&

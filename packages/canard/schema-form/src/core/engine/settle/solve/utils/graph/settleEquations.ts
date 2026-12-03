@@ -31,8 +31,12 @@ export const settleEquations = (
   const recursiveLedger: ChargeLedger<ChargeIdentity> = {
     lineage: new Map(),
     volumes: new Map(),
-    readVolume: (origin) =>
-      typeof origin === 'number' ? input.originVolumes?.get(origin) : undefined,
+    layer: input.budgetLayer ?? 0,
+    readLineage: (instance) =>
+      typeof instance === 'number'
+        ? input.spentLineage?.get(instance)
+        : undefined,
+    readVolume: (origin) => input.originVolumes?.get(origin),
   };
   const expansions = new Map<string, number>();
   const budget = new Map<string, LoopCharge>();
@@ -66,6 +70,7 @@ export const settleEquations = (
         ),
       ),
       demands: recursivePositions,
+      budgetLayer: recursiveLedger.layer,
     };
     if (result.exhausted.length > 0) return result;
     const growth = growArrayLayout(result.root, arrayPositions, expansions);

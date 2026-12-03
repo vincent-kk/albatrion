@@ -31,6 +31,8 @@ import type {
   StrategyOpening,
 } from '../types/sourceState';
 import type { AppliedWrite, WriteStep } from '../types/writeStep';
+import { createLineage } from '../utils/budget/createLineage';
+import { createWriteBirths } from '../utils/budget/createWriteBirths';
 import { createProtectionTypeReader } from '../utils/loadProtection/createProtectionTypeReader';
 import { isLoadScope } from '../utils/loadProtection/isLoadScope';
 import { sameModelValue } from '../utils/readings/sameModelValue';
@@ -115,6 +117,7 @@ export function operation(
   const chargeLedger: ChargeLedger<InstanceId> = {
     lineage,
     volumes: new Map(),
+    layer: 0,
   };
   const inheritedLineage = new Map<InstanceId, LineageCounts>();
   const failures = new Map<string, FailedEvaluation>();
@@ -197,7 +200,7 @@ export function operation(
     applyStepWrite(
       caller,
       write,
-      new Map(),
+      createLineage([]),
       load !== undefined || prepared.installedValue,
     );
   caller.sources.flush((slot, source) => sources.set(slot, source));
@@ -258,22 +261,18 @@ export function operation(
   sources = new StoreOverlay(callerSources);
   for (;;) {
     const provenance = writes.map(
-      (
-        {
-          path,
-          suppliedPaths,
-          suppliedValue,
-          write: { mode },
-          inheritedCounts,
-        },
-        writeOrdinal,
-      ) => ({
+      ({
+        path,
+        suppliedPaths,
+        suppliedValue,
+        write: { mode },
+        inheritedCounts,
+      }) => ({
         path,
         suppliedPaths,
         suppliedValue,
         mode,
         inheritedCounts,
-        writeOrdinal,
       }),
     );
     const result = solve({
@@ -290,7 +289,10 @@ export function operation(
       }),
       strategyOpenings,
       nextInstance,
-      lineage,
+      lineage: inheritedLineage,
+      spentLineage: lineage,
+      budgetLayer: chargeLedger.layer,
+      writeBirths: createWriteBirths(writes),
       originVolumes: chargeLedger.volumes,
       load,
       refusedDefaults,
@@ -325,7 +327,6 @@ export function operation(
       chargeLedger,
       inheritedLineage,
       candidates,
-      writes,
       (path) => checkpointPaths.add(joinPointer(path.map(String))),
     );
     current = result.view;
@@ -387,9 +388,14 @@ export function operation(
           memory.set(origin.rule.instance, { ...held, derivedKey: undefined });
         continue;
       }
-      applyStepWrite(step, pending, new Map());
+      applyStepWrite(step, pending, createLineage([]));
       if (writes.length > 0) {
-        budget = chargeLineage(chargeLedger, [origin.rule]);
+        budget = chargeLineage(
+          chargeLedger,
+          [origin.rule],
+          current,
+          inheritedLineage,
+        );
         if (budget) {
           budgetPhase = 'default';
           break;
@@ -453,7 +459,12 @@ export function operation(
       }
     }
     const layer = collectInjects(seen, current, state.blueprint.root, step);
-    budget = chargeLineage(chargeLedger, layer.firings);
+    budget = chargeLineage(
+      chargeLedger,
+      layer.firings,
+      current,
+      inheritedLineage,
+    );
     if (budget) {
       budgetPhase = 'inject';
       break;

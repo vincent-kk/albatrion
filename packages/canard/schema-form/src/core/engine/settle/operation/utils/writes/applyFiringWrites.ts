@@ -4,6 +4,7 @@ import { joinPointer } from '@/schema-form/helpers/jsonPointer';
 import type { InjectReturns, InjectionRefusal } from '../../../types/reactions';
 import type { LineageCounts } from '../../../types/solve';
 import type { WriteStep } from '../../../types/writeStep';
+import { createLineage } from '../../../utils/budget/createLineage';
 import { StoreOverlay } from '../../../utils/sources/StoreOverlay';
 import { applyStepWrite } from './applyStepWrite';
 
@@ -36,7 +37,7 @@ export function applyFiringWrites(
       refusedValuePaths.push(path);
     },
   };
-  const inherited = lineage ?? new Map();
+  const inherited = createLineage([lineage]);
   let refused: SchemaFormError | undefined;
   for (const write of writes) {
     let isValid: boolean;

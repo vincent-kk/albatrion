@@ -3,33 +3,43 @@ import type { DeclarationKey, FieldPath, InstanceId } from './address';
 /** A lifetime already installed or identified by its provisional Solve slot. */
 export type ChargeIdentity = InstanceId | string;
 
-/** Counts and causal origins of one lifetime, by authored declaration. */
-export interface LineageCounts<Identity extends ChargeIdentity = InstanceId>
-  extends ReadonlyMap<DeclarationKey, number> {
-  /** First charged lifetime inherited from the creation of this lifetime. */
-  readonly origins?: ReadonlyMap<DeclarationKey, Identity>;
+/** Identity and frozen ordering key of a declaration's first charge. */
+export interface CausalOrigin {
+  /** The owner's typed path at its first charge. */
+  readonly path: FieldPath;
+  /** Settlement layer at which the declaration first fired or demanded a place. */
+  readonly layer: number;
 }
 
-/** Operation-owned or Solve-local map that receives inherited causes and charges. */
-export interface MutableLineage<Identity extends ChargeIdentity>
-  extends Map<DeclarationKey, number> {
-  /** Sparse origins, present only for declarations with an observed charge. */
-  origins?: Map<DeclarationKey, Identity>;
+/** Counts and causal origins of one lifetime, by authored declaration. */
+export interface LineageCounts extends ReadonlyMap<DeclarationKey, number> {
+  /** First charges inherited from the lifetime's causes. */
+  readonly origins?: ReadonlyMap<DeclarationKey, CausalOrigin>;
+}
+
+/** Construction-time representation of counts and their independent origin join. */
+export interface MutableLineage extends Map<DeclarationKey, number> {
+  /** Sparse origins, present for declarations with an observed charge. */
+  origins?: Map<DeclarationKey, CausalOrigin>;
 }
 
 /** The two coordinates admitted together for one layer. */
 export interface ChargeLedger<Identity extends ChargeIdentity> {
-  /** Inherited and spent counts, including detached lifetimes. */
-  readonly lineage: Map<Identity, LineageCounts<Identity>>;
-  /** Cross-branch charges by origin and declaration of each first firing. */
-  readonly volumes: Map<Identity, ReadonlyMap<DeclarationKey, number>>;
-  /** Spend available before this Solve for origins whose totals it has not advanced. */
+  /** Own spend of each lifetime, including detached lifetimes. */
+  readonly lineage: Map<Identity, LineageCounts>;
+  /** Cross-branch charges keyed by the identity of the first charge. */
+  readonly volumes: Map<CausalOrigin, ReadonlyMap<DeclarationKey, number>>;
+  /** Next layer ordinal, advanced only by nonempty admitted layers. */
+  layer: number;
+  /** Own spend available before this Solve. */
+  readonly readLineage?: (instance: Identity) => LineageCounts | undefined;
+  /** Origin volumes available before this Solve. */
   readonly readVolume?: (
-    origin: Identity,
+    origin: CausalOrigin,
   ) => ReadonlyMap<DeclarationKey, number> | undefined;
 }
 
-/** A reaction or a recursive demand that proposes one authored charge. */
+/** A reaction or recursive demand proposing a charge against its owner. */
 export interface ChargeRequest<Identity extends ChargeIdentity> {
   /** Lifetime whose path count is charged. */
   readonly instance: Identity;
@@ -37,18 +47,28 @@ export interface ChargeRequest<Identity extends ChargeIdentity> {
   readonly declaration: DeclarationKey;
   /** Authored pointer used in failures. */
   readonly schemaPath: string;
-  /** Address of the requested recursive place. */
+  /** Declaration order, independent of the occurrence's allocation and visit order. */
+  readonly order: readonly number[];
+  /** Typed address of the lifetime supplying the charge. */
+  readonly path: FieldPath;
+  /** Requested address of a recursive place. */
   readonly materializedPath?: FieldPath;
-  /** Causative lineages entering this demand during discovery. */
-  readonly inherited?: LineageCounts<Identity>;
+  /** Causative ancestry entering this charge. */
+  readonly inherited?: LineageCounts;
+}
+
+/** A line of ancestry originating in an admitted charge. */
+export interface LineageCharge {
+  /** Declaration of the charge. */
+  readonly declaration: DeclarationKey;
+  /** Repetitions along this charged path. */
+  readonly count: number;
+  /** First charge on the lineage. */
+  readonly origin: CausalOrigin;
 }
 
 /** Coordinates installed after an entire layer has passed budget admission. */
-export interface AdmittedCharge<Identity extends ChargeIdentity> {
-  /** Repetitions along this charged path. */
-  readonly count: number;
-  /** First lifetime charging this declaration on the causal lineage. */
-  readonly origin: Identity;
-  /** Charges spent by this origin and declaration, including this action. */
+export interface AdmittedCharge extends LineageCharge {
+  /** Total after admitting the whole group of this origin and declaration. */
   readonly volume: number;
 }

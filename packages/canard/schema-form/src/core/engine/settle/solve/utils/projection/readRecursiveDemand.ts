@@ -11,17 +11,25 @@ import { readAdmissionGate } from './utils/readAdmissionGate';
  * @param source - Addressed source with a nearest enclosing binding
  * @param selected - Eligible declarations from the field's solved projection
  * @param origin - Formula proposal when it supplies the field's current shape
+ * @param enclosing - Authored contributions at the enclosing field.
  * @returns A lineage demand if selection or a formula, rather than supplied input, creates the shape
  */
 export const readRecursiveDemand = (
   source: FieldSource,
   selected: readonly PropertyDeclaration[],
   origin: FormulaOrigin | undefined,
+  enclosing: readonly PropertyDeclaration[] | undefined,
 ): RecursiveDemand | undefined => {
   const ownerSlot = source.parentSlot;
   if (ownerSlot === undefined) return undefined;
-  const declaration = origin?.declaration ?? readAdmissionGate(selected);
+  const gate = origin ? undefined : readAdmissionGate(selected, enclosing);
+  const declaration = origin?.declaration ?? gate?.schemaPath;
   return declaration === undefined
     ? undefined
-    : { declaration, path: source.path, ownerSlot };
+    : {
+        declaration,
+        order: origin?.order ?? gate?.order ?? [],
+        path: source.path,
+        ownerSlot,
+      };
 };

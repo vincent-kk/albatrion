@@ -28,6 +28,14 @@ export interface SourceInstall {
   readonly isDeparture?: boolean;
   /** Observe each source installation, including the recursive constituents of a whole write. */
   readonly recordSourceWrite?: (path: FieldPath) => void;
+  /** Stamp a newly supplied raw binding with the allocating write. */
+  readonly recordAllocation?: (slot: string) => void;
+  /** Stamp positions implied by a descendant write extending an array. */
+  readonly recordArrayGap?: (
+    parent: string,
+    start: number,
+    end: number,
+  ) => void;
   /**
    * Whether an earlier same-step write supplied this source.
    * @param source - Candidate whose address is in the write scope

@@ -8,7 +8,7 @@ import type { ModelValue } from '../../../types/modelData';
 import type { LineageCounts } from '../../../types/solve';
 import type { SourceInstall } from '../../../types/sourceInstall';
 import type { Write, WriteTarget } from '../../../types/write';
-import type { WriteStep } from '../../../types/writeStep';
+import type { WriteAllocations, WriteStep } from '../../../types/writeStep';
 import { boundSuppliedInput } from '../../../utils/loadProtection/boundSuppliedInput';
 import { fillProtectedValue } from '../../../utils/loadProtection/fillProtectedValue';
 import { isLoadScope } from '../../../utils/loadProtection/isLoadScope';
@@ -51,6 +51,11 @@ export function applyStepWrite(
   const incoming = member ? member.value : write.value;
   if (write.origin.kind === 'inject' && isOmittedInjectValue(incoming))
     return true;
+  const slots: string[] = [];
+  const gaps: WriteAllocations['gaps'][number][] = [];
+  const recordAllocation = (slot: string) => {
+    slots.push(slot);
+  };
   const readWorking = (path: FieldPath) => readWorkingValue(step, path);
   const chain = resolveWritePath(
     step.blueprint,
@@ -58,6 +63,7 @@ export function applyStepWrite(
     step.baseline,
     readWorking,
     member?.target ?? write.target,
+    recordAllocation,
   );
   const target = chain?.at(-1);
   if (!chain || !target) return false;
@@ -144,7 +150,7 @@ export function applyStepWrite(
   }
   const merge =
     write.mode === 'merge'
-      ? mergeStepValue(step, target, previous, proposed)
+      ? mergeStepValue(step, target, previous, proposed, recordAllocation)
       : undefined;
   const working = merge ? merge.value : proposed;
   if (step.addressedWrites)
@@ -172,6 +178,10 @@ export function applyStepWrite(
     mode,
     resetsScope: forceLoad,
     recordSourceWrite,
+    recordAllocation,
+    recordArrayGap: (parent, start, end) => {
+      gaps.push({ parent, start, end });
+    },
     wasSuppliedInStep: ({ path }, includeDescendants) =>
       step.applied.some(({ suppliedPaths }) =>
         suppliedPaths.some(
@@ -204,6 +214,7 @@ export function applyStepWrite(
       write.mode === 'replace' &&
       !sameModelValue(readPathValue(step.baseline.output, path), working),
     inheritedCounts: lineage,
+    ...((slots.length || gaps.length) && { allocations: { slots, gaps } }),
   });
   return true;
 }

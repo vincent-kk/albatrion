@@ -1,40 +1,28 @@
-import type {
-  ChargeIdentity,
-  LineageCounts,
-  MutableLineage,
-} from '../../../types/budget';
+import type { LineageCharge, LineageCounts } from '../../../types/budget';
 import type { SolveInput } from '../../../types/solve';
 import type { FieldSource } from '../../../types/sourceState';
-import { mergeLineageCounts } from '../../../utils/budget/mergeLineageCounts';
-import { isWithinPath } from '../../../utils/readings/isWithinPath';
+import { createLineage } from '../../../utils/budget/createLineage';
+import { readWriteBirth } from '../../../utils/budget/readWriteBirth';
 
 /**
- * Combine inherited charges coordinatewise for one current occurrence.
- * @param input - Existing lifetimes and effective write lineage
- * @param source - Bound position, potentially allocated by the current solve
- * @param parent - Counts inherited from the enclosing creation
- * @param compareOrigins - Canonical lifetime order for competing causes
- * @returns Calculation-owned counts for this binding
+ * Read existing ancestry or construct it at a new lifetime's birth.
+ * @param input - Birth ancestry inherited by installed lifetimes and by this step.
+ * @param source - Current source binding, provisionally allocated when it has no lifetime.
+ * @param parent - Birth ancestry of the immediately enclosing projected lifetime.
+ * @param charge - Admitted demand that makes this place recursive.
+ * @returns Ancestry of the binding in this Solve.
  */
-export const inheritLineage = (
+export function inheritLineage(
   input: SolveInput,
   source: FieldSource,
-  parent: LineageCounts<ChargeIdentity> | undefined,
-  compareOrigins: (left: ChargeIdentity, right: ChargeIdentity) => number,
-): MutableLineage<ChargeIdentity> => {
-  const existing =
-    source.instance === undefined
-      ? undefined
-      : input.lineage.get(source.instance);
-  const counts: MutableLineage<ChargeIdentity> = new Map();
-  mergeLineageCounts(
-    counts,
-    source.instance === undefined ? parent : existing,
-    compareOrigins,
+  parent: LineageCounts | undefined,
+  charge?: LineageCharge,
+): LineageCounts {
+  if (source.instance !== undefined)
+    return createLineage([input.lineage.get(source.instance)], charge);
+  const write = readWriteBirth(input.writeBirths, source);
+  return createLineage(
+    write ? [write.lineage] : [parent, input.stepLineage],
+    charge,
   );
-  for (const write of input.provenance) {
-    if (!isWithinPath(write.path, source.path)) continue;
-    mergeLineageCounts(counts, write.inheritedCounts, compareOrigins);
-  }
-  return counts;
-};
+}

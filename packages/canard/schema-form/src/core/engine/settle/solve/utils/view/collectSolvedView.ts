@@ -1,22 +1,19 @@
 import { isArray } from '@winglet/common-utils/filter';
 
 import type { InstanceId } from '../../../types/address';
+import type { LineageCounts } from '../../../types/budget';
 import type { DeclarationEvaluation } from '../../../types/settlementFailure';
-import type {
-  CreatedInstance,
-  SolveInput,
-  SolveResult,
-} from '../../../types/solve';
+import type { SolveInput, SolveResult } from '../../../types/solve';
 import type { FieldReading, SolvedView } from '../../../types/solvedState';
 import type {
   LoadProtection,
   StrategyOpening,
 } from '../../../types/sourceState';
-import { isWithinPath } from '../../../utils/readings/isWithinPath';
 import { readOutput } from '../../../utils/readings/readOutput';
 import { readSlotStrategy } from '../../../utils/sources/readSlotStrategy';
 import type { EquationResult } from '../../types/equationResult';
 import type { ProjectedField } from '../../types/projectedField';
+import { inheritLineage } from '../source/inheritLineage';
 import { canAllocateChildren } from './canAllocateChildren';
 import { collectAttachments } from './collectAttachments';
 import { collectDefaultDependencies } from './collectDefaultDependencies';
@@ -86,10 +83,9 @@ export const collectSolvedView = (
   const pending: {
     field: ProjectedField;
     parent?: Omit<FieldReading, 'strategy'>;
-    inheritedDemands: CreatedInstance['demands'];
-    followsMaterialization?: boolean;
+    lineage?: LineageCounts;
     canAllocate: boolean;
-  }[] = [{ field: root, inheritedDemands: [], canAllocate: true }];
+  }[] = [{ field: root, canAllocate: true }];
   const charged = new Set<string>();
   let nextInstance = input.nextInstance;
   while (pending.length > 0) {
@@ -130,51 +126,23 @@ export const collectSolvedView = (
     instancesBySlot.set(source.slot, instance);
     if (field.isLive || !instancesByPath.has(field.pointer))
       instancesByPath.set(field.pointer, instance);
-    const causes = [...current.inheritedDemands];
     const demand = demands?.get(source.slot);
-    const followsMaterialization =
-      current.followsMaterialization === true || demand !== undefined;
+    const lineage = inheritLineage(input, source, current.lineage, demand);
     if (demand && !charged.has(source.slot)) {
       const owner = instancesBySlot.get(demand.ownerSlot) ?? instance;
-      const charge = {
-        instance: owner,
-        declaration: demand.declaration,
-        schemaPath: demand.declaration,
-      };
-      const origin =
-        typeof demand.origin === 'number'
-          ? demand.origin
-          : instancesBySlot.get(demand.origin);
-      if (origin === undefined)
-        throw new Error('Materialization origin has no allocated lifetime');
-      const admitted = { count: demand.count, origin, volume: demand.volume };
       charged.add(source.slot);
       lineageAdvances.push({
         kind: 'charged',
-        demand: charge,
-        ...admitted,
+        demand: {
+          instance: owner,
+          declaration: demand.declaration,
+          schemaPath: demand.declaration,
+        },
+        count: demand.count,
+        origin: demand.origin,
+        volume: demand.volume,
       });
-      causes.push({ ...charge, charge: admitted });
     }
-    const origin = field.origin;
-    const formulaOwner =
-      origin && origin.pointer !== field.pointer
-        ? instancesByPath.get(origin.pointer)
-        : undefined;
-    if (
-      origin &&
-      formulaOwner !== undefined &&
-      !causes.some(
-        (cause) =>
-          cause.instance === formulaOwner &&
-          cause.declaration === origin.declaration,
-      )
-    )
-      causes.push({
-        instance: formulaOwner,
-        declaration: origin.declaration,
-        schemaPath: origin.declaration,
-      });
     const selectedSource = {
       ...source,
       instance,
@@ -198,16 +166,7 @@ export const collectSolvedView = (
     if (existing === undefined) {
       lineageAdvances.push({
         kind: 'created',
-        instance: {
-          source: selectedSource,
-          replaces: field.transition?.previous.instance,
-          demands: causes,
-          writeOrdinals: input.provenance.flatMap((write) =>
-            followsMaterialization || isWithinPath(write.path, source.path)
-              ? [write.writeOrdinal]
-              : [],
-          ),
-        },
+        instance: { source: selectedSource, lineage },
       });
     }
     if (
@@ -313,8 +272,7 @@ export const collectSolvedView = (
       pending.push({
         field: field.children[index],
         parent: reading,
-        inheritedDemands: causes,
-        followsMaterialization,
+        lineage,
         canAllocate,
       });
   }

@@ -5,7 +5,7 @@ import type {
   InstanceId,
   RuleInstance,
 } from './address';
-import type { AdmittedCharge, LineageCounts } from './budget';
+import type { CausalOrigin, LineageCounts } from './budget';
 import type { DerivedKey, MemoryByInstance } from './fieldMemory';
 import type { FormContext, ModelData, ModelValue } from './modelData';
 import type { BudgetFailure, DeclarationEvaluation } from './settlementFailure';
@@ -17,6 +17,7 @@ import type {
   LoadProtection,
   StrategyOpening,
 } from './sourceState';
+import type { WriteBirths } from './writeStep';
 
 export type { LineageCounts } from './budget';
 
@@ -24,15 +25,8 @@ export type { LineageCounts } from './budget';
 export interface CreatedInstance {
   /** Installed slot with a canonically allocated identity. */
   readonly source: FieldSource & { readonly instance: InstanceId };
-  /** Previous working lifetime at this position, when replaced by type. */
-  readonly replaces?: InstanceId;
-  /** Causative effective writes, identified by the operation's write ordinals. */
-  readonly writeOrdinals: readonly number[];
-  /** Materializations or formula proposals that contributed inherited lineage. */
-  readonly demands: readonly (RuleInstance & {
-    /** Exact ancestry installed at a charged materialization. */
-    readonly charge?: AdmittedCharge<InstanceId>;
-  })[];
+  /** Lineage fixed when the new lifetime was created. */
+  readonly lineage: LineageCounts;
 }
 
 /** Advance of a held formula's memory and optional source, applied by the operation. */
@@ -88,13 +82,15 @@ export type SolveResult = Readonly<{
               /** Repetitions at the admitted shape after the effective writes' lineage. */
               readonly count: number;
               /** First lifetime on the causal chain to charge this declaration. */
-              readonly origin: InstanceId;
+              readonly origin: CausalOrigin;
               /** Total charges of the same declaration from this origin. */
               readonly volume: number;
             }
         )[];
         /** Next free mount-local identity after the completed solve. */
         readonly nextInstance: InstanceId;
+        /** Next admitted budget layer after recursive discovery. */
+        readonly budgetLayer: number;
       }
     | {
         /** A failed solve cannot be passed to reactions as a complete solution. */
@@ -162,8 +158,6 @@ export interface SolveInput {
     readonly suppliedValue?: ModelValue;
     /** Replacement, merge or default rule used to apply the payload. */
     readonly mode?: 'replace' | 'merge' | 'fill';
-    /** Write ordinal used when returning a newly installed lifetime. */
-    readonly writeOrdinal: number;
     /** Actual supplied positions that do not incur a recursive declaration charge. */
     readonly suppliedPaths: readonly FieldPath[];
     /** Counts inherited from this write, allowing discovery within this Solve to charge correctly. */
@@ -171,11 +165,19 @@ export interface SolveInput {
   }[];
   /** Effective caller payloads remain available if a later reaction changes selection. */
   readonly callerProvenance?: SolveInput['provenance'];
-  /** Counts by mount-local lifetime, including temporarily departed lifetimes. */
+  /** Birth ancestry of installed lifetimes. */
   readonly lineage: ReadonlyMap<InstanceId, LineageCounts>;
+  /** Own charges through the preceding completed Solve or reaction. */
+  readonly spentLineage?: ReadonlyMap<InstanceId, LineageCounts>;
+  /** Next ordinal of an admitted budget layer. */
+  readonly budgetLayer?: number;
+  /** Join of the effective writes of the current step. */
+  readonly stepLineage?: LineageCounts;
+  /** Allocations stamped while effective writes are applied. */
+  readonly writeBirths?: WriteBirths;
   /** Spent volume by origin and declaration through the preceding completed step. */
   readonly originVolumes?: ReadonlyMap<
-    InstanceId,
+    CausalOrigin,
     ReadonlyMap<DeclarationKey, number>
   >;
   /** Scoped load anchors, when this operation is a load. */

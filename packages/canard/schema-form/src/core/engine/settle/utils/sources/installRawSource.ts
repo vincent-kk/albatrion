@@ -185,7 +185,13 @@ export function installRawSource(
             )
           : entries[0].node;
       if (!node) continue;
-      const child = readSourceAt(sources, node, path, source);
+      const child = readSourceAt(
+        sources,
+        node,
+        path,
+        source,
+        isObject && inputKeys?.has(name) ? context.recordAllocation : undefined,
+      );
       const childLayouts = entries.map(({ node }) => node);
       if (isObject && inputKeys?.has(name)) {
         installRawSource(
@@ -252,7 +258,13 @@ export function installRawSource(
           rawExtras.push({ index, value: value[index] });
         continue;
       }
-      const child = readSourceAt(sources, item, path, source);
+      const child = readSourceAt(
+        sources,
+        item,
+        path,
+        source,
+        index < value.length ? context.recordAllocation : undefined,
+      );
       const childLayouts = entries.map(({ node }) => node);
       if (context.isDeparture && sources.has(child.slot)) continue;
       if (index >= value.length) {

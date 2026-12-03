@@ -115,7 +115,6 @@ it('inherits source and write lineage when charging one more recursive occurrenc
   ).toMatchObject(witness);
   const write = {
     path: [],
-    writeOrdinal: 0,
     inheritedCounts: new Map([[declaration, 64]]),
   };
   expect(

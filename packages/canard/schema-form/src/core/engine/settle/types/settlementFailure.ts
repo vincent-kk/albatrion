@@ -6,6 +6,7 @@ import type {
   InstanceId,
   RuleInstance,
 } from './address';
+import type { CausalOrigin } from './budget';
 
 /** One evaluation occurrence. A later success clears only the same key's error. */
 export interface DeclarationEvaluation {
@@ -57,6 +58,6 @@ export type BudgetFailure =
         /** Requested address when a recursive materialization would exceed the budget. */
         readonly materializedPath?: FieldPath;
         /** First charging lifetime when this member belongs to an exhausted origin. */
-        readonly origin?: InstanceId;
+        readonly origin?: CausalOrigin;
       })[];
     };

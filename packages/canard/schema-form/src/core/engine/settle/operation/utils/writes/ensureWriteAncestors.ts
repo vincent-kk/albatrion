@@ -21,6 +21,8 @@ export function ensureWriteAncestors(
     if (typeof next === 'number') {
       const { array } = source;
       if (array && array.length > next) continue;
+      const start = array?.length ?? 0;
+      if (start < next) install.recordArrayGap?.(source.slot, start, next);
       own = {
         storage: 'split',
         rawContainer: 'array',

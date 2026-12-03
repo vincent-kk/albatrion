@@ -62,19 +62,16 @@ export const bindFirstSolveFacts = (
     );
   return {
     invalidatedAncestors: [...facts.whole].map(path),
-    provenance: facts.writes.map(
-      ({ path: pointer, value, merge, lineage }, writeOrdinal) => {
-        const copied = copyCallerInput(value);
-        return {
-          path: path(pointer),
-          writeOrdinal,
-          suppliedValue: copied === CYCLIC_INPUT ? undefined : copied,
-          mode: merge ? 'merge' : 'replace',
-          suppliedPaths: collectSuppliedPaths(path(pointer), value),
-          inheritedCounts: bindLineage(lineage),
-        };
-      },
-    ),
+    provenance: facts.writes.map(({ path: pointer, value, merge, lineage }) => {
+      const copied = copyCallerInput(value);
+      return {
+        path: path(pointer),
+        suppliedValue: copied === CYCLIC_INPUT ? undefined : copied,
+        mode: merge ? 'merge' : 'replace',
+        suppliedPaths: collectSuppliedPaths(path(pointer), value),
+        inheritedCounts: bindLineage(lineage),
+      };
+    }),
     lineage: new Map(
       before.flatMap(({ slot }) =>
         slot.lineage.size ? [[slot.instance, bindLineage(slot.lineage)]] : [],

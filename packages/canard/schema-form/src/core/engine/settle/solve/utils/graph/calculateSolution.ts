@@ -1,4 +1,5 @@
 import type { SolveInput, SolveResult } from '../../../types/solve';
+import { createLineage } from '../../../utils/budget/createLineage';
 import { LOOP_EVALUATION_LIMIT } from '../../constants/loopEvaluationLimit';
 import { collectDerivedAdvances } from '../view/collectDerivedAdvances';
 import { collectEquationEvaluations } from '../view/collectEquationEvaluations';
@@ -8,14 +9,22 @@ import { settleEquations } from './settleEquations';
 
 /**
  * Calculate a solution from a blueprint and its current sources.
- * @param input - Immutable store, declarations and working state for one Solve
+ * @param requested - Immutable store, declarations and working state for one Solve
  * @param reverseIndependent - Use the reverse dependency-compatible independent order
  * @returns Completed readings and the facts produced by their calculation
  */
 export const calculateSolution = (
-  input: SolveInput,
+  requested: SolveInput,
   reverseIndependent: boolean,
 ): SolveResult => {
+  const input = requested.stepLineage
+    ? requested
+    : {
+        ...requested,
+        stepLineage: createLineage(
+          requested.provenance.map(({ inheritedCounts }) => inheritedCounts),
+        ),
+      };
   const solution = settleEquations(input, reverseIndependent);
   const { root, outcomes, computed, exhausted, arrayFailure, lineageFailure } =
     solution;
@@ -39,21 +48,13 @@ export const calculateSolution = (
       failure: {
         kind: 'lineage',
         members: lineageFailure.map(
-          ({ path, ownerSlot, declaration, origin }) => {
-            const causalOrigin =
-              typeof origin === 'string' ? instancesBySlot.get(origin) : origin;
-            if (origin !== undefined && causalOrigin === undefined)
-              throw new Error(
-                'Refused materialization origin has no allocated lifetime',
-              );
-            return {
-              instance: instancesBySlot.get(ownerSlot) ?? input.nextInstance,
-              declaration,
-              schemaPath: declaration,
-              materializedPath: path,
-              ...(causalOrigin !== undefined && { origin: causalOrigin }),
-            };
-          },
+          ({ path, ownerSlot, declaration, origin }) => ({
+            instance: instancesBySlot.get(ownerSlot) ?? input.nextInstance,
+            declaration,
+            schemaPath: declaration,
+            materializedPath: path,
+            ...(origin !== undefined && { origin }),
+          }),
         ),
       },
     };
@@ -96,6 +97,7 @@ export const calculateSolution = (
     view,
     lineageAdvances,
     nextInstance,
+    budgetLayer: solution.budgetLayer ?? input.budgetLayer ?? 0,
     evaluations,
     derivedAdvance: collectDerivedAdvances(
       input,

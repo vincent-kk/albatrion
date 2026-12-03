@@ -1,10 +1,7 @@
 import { joinPointer } from '@/schema-form/helpers/jsonPointer';
 
-import type {
-  FieldPath,
-  InstanceId,
-  RuleInstance,
-} from '../../../types/address';
+import type { FieldPath, RuleInstance } from '../../../types/address';
+import type { CausalOrigin } from '../../../types/budget';
 import type { BudgetFailure } from '../../../types/settlementFailure';
 import type { PublishedReadings } from '../../../types/solvedState';
 
@@ -20,7 +17,7 @@ export function readBudgetParticipants(
 ): readonly {
   readonly path: string | undefined;
   readonly schemaPath: string;
-  readonly origin?: InstanceId;
+  readonly origin?: string;
 }[] {
   if (failure.kind === 'loop')
     return failure.members.map(({ dataPath, schemaPath }) => ({
@@ -29,7 +26,7 @@ export function readBudgetParticipants(
     }));
   const members: readonly (RuleInstance & {
     materializedPath?: FieldPath;
-    origin?: InstanceId;
+    origin?: CausalOrigin;
   })[] =
     failure.kind === 'arrayExpansion' ? [failure.formula] : failure.members;
   return members.map((member) => {
@@ -38,7 +35,9 @@ export function readBudgetParticipants(
     return {
       path: path && joinPointer(path.map(String)),
       schemaPath: member.schemaPath,
-      ...(member.origin !== undefined && { origin: member.origin }),
+      ...(member.origin !== undefined && {
+        origin: joinPointer(member.origin.path.map(String)),
+      }),
     };
   });
 }

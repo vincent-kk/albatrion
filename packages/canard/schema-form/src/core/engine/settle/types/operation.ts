@@ -120,7 +120,7 @@ type SettlementReport =
         /** Authored occurrence distinguished from other rules at the same pointer. */
         readonly schemaPath: string;
         /** First charging lifetime for an exhausted per-origin volume. */
-        readonly origin?: InstanceId;
+        readonly origin?: string;
       }[];
     };
 

@@ -9,6 +9,8 @@ import type {
 
 /** Last complete sweep and the registers and facts computed within the solve. */
 export interface EquationResult {
+  /** Next layer ordinal after admitted discovery in this Solve. */
+  readonly budgetLayer?: number;
   /** Most recent complete projection. */
   readonly root: ProjectedField;
   /** Latest result of evaluated declaration occurrences. */

@@ -1,20 +1,24 @@
 import type { DeclarationKey } from '../../types/address';
 import type {
   AdmittedCharge,
+  CausalOrigin,
   ChargeIdentity,
   ChargeLedger,
   ChargeRequest,
-  MutableLineage,
+  LineageCharge,
+  LineageCounts,
 } from '../../types/budget';
+import { compareFieldPaths } from '../order/compareFieldPaths';
+import { comparePosition } from '../order/comparePosition';
+import { createLineage } from './createLineage';
 import { ORIGIN_VOLUME_BUDGET } from './originVolumeBudget';
 import { SETTLEMENT_BUDGET } from './settlementBudget';
 
 /**
- * Compute both charges for every action before installing or invoking a layer.
+ * Propose all chain counts from one ledger and refuse before installing any charges.
  * @param ledger - Settlement or Solve-local charges through the preceding layer.
- * @param requests - Complete layer in canonical order.
- * @param compareOrigins - Stable ordering when the current lifetime has several causes.
- * @returns Admitted coordinates for each request, or all members of its exhausted groups.
+ * @param requests - Complete layer of reactions or demanded places.
+ * @returns Accepted charges or all offending requests in authored and typed path order.
  */
 export function chargeLineageLayer<
   Identity extends ChargeIdentity,
@@ -22,39 +26,44 @@ export function chargeLineageLayer<
 >(
   ledger: ChargeLedger<Identity>,
   requests: readonly Request[],
-  compareOrigins: (left: Identity, right: Identity) => number,
 ):
-  | {
-      kind: 'admitted';
-      charges: ReadonlyMap<Request, AdmittedCharge<Identity>>;
-    }
+  | { kind: 'admitted'; charges: ReadonlyMap<Request, AdmittedCharge> }
   | {
       kind: 'exhausted';
-      members: readonly { request: Request; origin?: Identity }[];
+      members: readonly { request: Request; origin?: CausalOrigin }[];
     } {
-  const lineage = new Map<Identity, MutableLineage<Identity>>();
-  const volumes = new Map<Identity, Map<DeclarationKey, number>>();
-  const charges = new Map<Request, AdmittedCharge<Identity>>();
+  const nextOwn = new Map<Identity, LineageCounts>();
+  const firstCharges = new Map<Identity, Map<DeclarationKey, CausalOrigin>>();
+  const volumes = new Map<CausalOrigin, Map<DeclarationKey, number>>();
+  const proposals = new Map<Request, LineageCharge>();
+  const orders = new Map<DeclarationKey, readonly number[]>();
+  const readOwn = (instance: Identity) =>
+    ledger.lineage.get(instance) ?? ledger.readLineage?.(instance);
   for (const request of requests) {
-    const { instance, declaration, inherited } = request;
-    let own = lineage.get(instance);
-    if (!own) {
-      const previous = ledger.lineage.get(instance);
-      own = new Map(previous);
-      if (previous?.origins) own.origins = new Map(previous.origins);
-      lineage.set(instance, own);
-    }
-    const existing = own.origins?.get(declaration);
-    const created = inherited?.origins?.get(declaration);
-    const origin =
-      existing !== undefined &&
-      created !== undefined &&
-      compareOrigins(created, existing) < 0
-        ? created
-        : (existing ?? created ?? instance);
-    const count =
-      Math.max(own.get(declaration) ?? 0, inherited?.get(declaration) ?? 0) + 1;
+    const { instance, declaration, inherited, path, order } = request;
+    const earlier = orders.get(declaration);
+    if (!earlier || comparePosition(order, earlier) < 0)
+      orders.set(declaration, order);
 
+    const previous = readOwn(instance);
+    const before = createLineage([previous, inherited]);
+    let origin = before.origins?.get(declaration);
+    if (!origin) {
+      let first = firstCharges.get(instance);
+      if (!first) firstCharges.set(instance, (first = new Map()));
+      origin = first.get(declaration);
+      if (!origin)
+        first.set(declaration, (origin = { path, layer: ledger.layer }));
+    }
+    const charge = {
+      declaration,
+      count: (before.get(declaration) ?? 0) + 1,
+      origin,
+    };
+    nextOwn.set(
+      instance,
+      createLineage([nextOwn.get(instance) ?? previous], charge),
+    );
     let totals = volumes.get(origin);
     if (!totals) {
       totals = new Map(
@@ -62,22 +71,41 @@ export function chargeLineageLayer<
       );
       volumes.set(origin, totals);
     }
-    const volume = (totals.get(declaration) ?? 0) + 1;
-    totals.set(declaration, volume);
-    own.set(declaration, count);
-    (own.origins ??= new Map()).set(declaration, origin);
-    charges.set(request, { count, origin, volume });
+    totals.set(declaration, (totals.get(declaration) ?? 0) + 1);
+    proposals.set(request, charge);
   }
 
-  const exhausted: { request: Request; origin?: Identity }[] = [];
-  for (const [request, { count, origin }] of charges) {
-    const volume = volumes.get(origin)?.get(request.declaration) ?? 0;
-    if (volume > ORIGIN_VOLUME_BUDGET) exhausted.push({ request, origin });
-    else if (count > SETTLEMENT_BUDGET) exhausted.push({ request });
+  const members: { request: Request; origin?: CausalOrigin }[] = [];
+  const charges = new Map<Request, AdmittedCharge>();
+  for (const [request, charge] of proposals) {
+    const volume = volumes.get(charge.origin)?.get(charge.declaration) ?? 0;
+    if (volume > ORIGIN_VOLUME_BUDGET)
+      members.push({ request, origin: charge.origin });
+    else if (charge.count > SETTLEMENT_BUDGET) members.push({ request });
+    charges.set(request, { ...charge, volume });
   }
-  if (exhausted.length) return { kind: 'exhausted', members: exhausted };
-  for (const [instance, counts] of lineage)
-    ledger.lineage.set(instance, counts);
+  if (members.length) {
+    members.sort(
+      ({ request: left }, { request: right }) =>
+        comparePosition(
+          orders.get(left.declaration) ?? [],
+          orders.get(right.declaration) ?? [],
+        ) ||
+        (left.declaration < right.declaration
+          ? -1
+          : left.declaration > right.declaration
+            ? 1
+            : 0) ||
+        compareFieldPaths(
+          left.materializedPath ?? left.path,
+          right.materializedPath ?? right.path,
+        ),
+    );
+    return { kind: 'exhausted', members };
+  }
+  for (const [instance, lineage] of nextOwn)
+    ledger.lineage.set(instance, lineage);
   for (const [origin, counts] of volumes) ledger.volumes.set(origin, counts);
+  if (charges.size) ledger.layer++;
   return { kind: 'admitted', charges };
 }
