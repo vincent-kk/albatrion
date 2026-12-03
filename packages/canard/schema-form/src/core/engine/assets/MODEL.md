@@ -291,6 +291,8 @@ t = count(a, d) + size of group (a, d)
 k > 64 or t > 512  →  budget error
 ```
 
+After settling the equations, loop exhaustion takes precedence over extent growth. Of the simultaneously exhausted array extents, the first in layout preorder names its supplying formula. Once extents and candidate bindings expose the next recursive frontier, assess every currently demanded recursive item and property together against the ledger before that layer. A refusal installs and charges none of them.
+
 If either limit is exceeded, the whole layer is refused before any invocation or ledger change. Admission records `own(n, d) = k` once per owner and declaration; when they propose different `k`, the largest. It records `count(a, d) = t` once per group. The error lists each member exceeding the chain limit and each member of an overflowing group once, ordered by authored declaration then typed place path. It names each origin by its frozen first-charge path. Defaults, injections and discovery use the same admission rule. Counts and origins last one settlement, including through detachment. `budget.test.ts` checks lineage, and `ruleLifetimeAndFormulaRecovery.test.ts` checks that 65 distinct defaults followed by a recomputed formula raise no error:
 
 ```
