@@ -28,7 +28,8 @@ export function readReferenceDiagnostics(
         continue;
       const rank = paths.indexOf(path);
       const next = declarations.findIndex(
-        ({ members: [member] }) => paths.indexOf(member.path) >= rank,
+        ({ sourcePath, members: [member] }) =>
+          paths.indexOf(sourcePath ?? member.path) >= rank,
       );
       declarations.splice(next === -1 ? declarations.length : next, 0, {
         kind: FormErrorCode.SharedNodeConflict,
