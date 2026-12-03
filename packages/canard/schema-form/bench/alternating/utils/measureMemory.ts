@@ -13,12 +13,13 @@ function createWidth(fieldCount: number) {
 
 /**
  * Compare retained heap at two field counts with mounted forms held across collection.
+ * Each reading measures the same live form and mounted read set after four collections.
  * @param arm - Frozen bundle that owns each mounted tree
  * @param small - Positive count of numbered leaves in the small tree
  * @param large - Count of numbered leaves in the large tree, greater than small
  * @param repeats - Number of independent paired differences
  * @param collect - Available only when Node enables forced collection
- * @returns Bytes per field, summarized over the paired differences
+ * @returns Bytes per field and the individual paired slopes in acquisition order
  */
 export async function measureMemory(
   arm: Arm,
@@ -30,17 +31,20 @@ export async function measureMemory(
   const { engine } = arm;
   const smaller = createWidth(small);
   const larger = createWidth(large);
+  /** Read the live heap after giving prior mounts four chances to be collected. */
+  const readHeap = () => {
+    for (let pass = 0; pass < 4; pass++) collect();
+    return process.memoryUsage().heapUsed;
+  };
   /** Keep one fresh root live until after measuring its heap difference. */
   const readRetainedBytes = async ({
     schema,
     initialValue,
   }: ReturnType<typeof createWidth>) => {
-    collect();
-    const before = process.memoryUsage().heapUsed;
+    const before = readHeap();
     const root = engine.create(schema, initialValue);
     if (engine.settle) await engine.settle();
-    collect();
-    const after = process.memoryUsage().heapUsed;
+    const after = readHeap();
     void root.value;
     return after - before;
   };
@@ -52,5 +56,9 @@ export async function measureMemory(
     const largeBytes = await readRetainedBytes(larger);
     differences.push((largeBytes - smallBytes) / (large - small));
   }
-  return { arm: arm.name, bytesPerField: summarizeSamples(differences) };
+  return {
+    arm: arm.name,
+    bytesPerField: summarizeSamples(differences),
+    samples: differences,
+  };
 }
