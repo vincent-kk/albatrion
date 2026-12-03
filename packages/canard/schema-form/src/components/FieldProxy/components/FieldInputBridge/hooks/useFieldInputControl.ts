@@ -122,7 +122,11 @@ export const useFieldInputControl = <Node extends FieldNode>(
   const [, update] = useVersion();
   const ref = useRef<HTMLDivElement>(null);
   const refreshDeferral = useTruthyConstant(createRefreshDeferral);
-  if (hasControlledSelectionChanged) refreshDeferral.release();
+  // A mode transition can still defer replacement through the same composing element.
+  if (hasControlledSelectionChanged) {
+    refreshDeferral.emission = undefined;
+    refreshDeferral.setText(undefined);
+  }
   synchronizeMountedChildren(refreshDeferral, mountedChildren.current);
   if (generationStrategy.current !== strategy) {
     refreshDeferral.release();
