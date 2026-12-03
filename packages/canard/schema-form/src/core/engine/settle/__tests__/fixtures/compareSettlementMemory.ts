@@ -12,6 +12,7 @@ import { readEngineSettlementMemory } from './readEngineSettlementMemory';
  * @param field - Engine field of the successful commit.
  * @param reference - Reference memory for the independently captured binding.
  * @param reading - Reference field of the corresponding successful commit.
+ * @param mark - Reference default mark at that committed lifetime.
  * @param bindings - Independent reference indices captured at that commit.
  */
 export function compareSettlementMemory(
@@ -19,21 +20,18 @@ export function compareSettlementMemory(
   field: FieldReading,
   reference: State['memory'],
   reading: Reading,
+  mark: boolean,
   bindings: ReturnType<typeof captureCommittedReferenceBindings>,
 ): void {
   const path = field.context.dataPath;
   const virtual = state.blueprint.nodes[field.template]?.kind === 'virtual';
   const actual = readEngineSettlementMemory(state, field, virtual);
   const slot = bindings.slots.get(reading.instance);
-  if (slot === undefined && reading.nodeType !== 'virtual')
-    throw new Error('Missing reference storage slot at ' + path);
   const key = slot === undefined ? undefined : reference.keys.get(slot);
   const declaration = key && bindings.declarations.get(key.declaration);
   if (key && declaration === undefined)
     throw new Error('Missing authored formula declaration at ' + path);
-  expect(actual.mark, path + ' default mark').toBe(
-    slot !== undefined && reference.marks.has(slot),
-  );
+  expect(actual.mark, path + ' default mark').toBe(mark);
   expect(actual.key, path + ' derived key').toStrictEqual(
     key && { declaration, inputs: key.inputs },
   );

@@ -3,6 +3,7 @@ import { expect } from 'vitest';
 import { isPlainObject } from '@winglet/common-utils/filter';
 
 import { readClearedInteractionPaths } from '../../../__tests__/fixtures/readClearedInteractionPaths';
+import { readReferenceMarks } from '../../../__tests__/fixtures/readReferenceMarks';
 import { compileSchema } from '../../../__tests__/step-reference/compileSchema';
 import { listFields } from '../../../__tests__/step-reference/listFields';
 import type { Result, Schema } from '../../../__tests__/step-reference/types';
@@ -48,6 +49,7 @@ export function compareSettlementReading(
     referenceFields,
     bindingsByCommit,
   );
+  const marks = readReferenceMarks(reference.state, bindings.slots);
   expect(actual.published.output).toStrictEqual(
     reference.readings.get('')?.output,
   );
@@ -137,11 +139,15 @@ export function compareSettlementReading(
     }
     const callback = reference.state.committedCallbacks?.schemas.get(path);
     if (callback) compareEffectiveSchema(field, callback.jsonSchema, reading);
+    const mark = marks.get(reading.instance);
+    if (mark === undefined)
+      throw Error('Missing committed reference mark at ' + path);
     compareSettlementMemory(
       state,
       field,
       reference.state.memory,
       reading,
+      mark,
       bindings,
     );
   }

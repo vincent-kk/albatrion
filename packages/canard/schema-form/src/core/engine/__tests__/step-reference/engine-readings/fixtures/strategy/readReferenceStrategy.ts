@@ -1,9 +1,11 @@
 import { getValue } from '@winglet/json/pointer';
 
+import { indexReferenceSlots } from '../../../../fixtures/indexReferenceSlots';
+import { readReferenceMarks } from '../../../../fixtures/readReferenceMarks';
+import { listFields } from '../../../listFields';
 import { readReferenceInactiveSources } from '../../../readReferenceInactiveSources';
 import type { Result, Template } from '../../../types';
 import { readReferenceAttachments } from './readReferenceAttachments';
-import { readReferenceMarks } from './readReferenceMarks';
 import { readStrategyMetadata } from './readStrategyMetadata';
 import type { StrategyMetadataPath } from './types';
 
@@ -25,8 +27,11 @@ export function readReferenceStrategy(
 ) {
   const identities = new Map(prior);
   const observations = new Map<string, Record<string, unknown>>();
-  const marks = readReferenceMarks(result.state, previousMarks);
-  const attachments = readReferenceAttachments(template, result.state);
+  const fields = listFields(template, result.state.sources);
+  const marks = result.state.failedReadings
+    ? previousMarks
+    : readReferenceMarks(result.state, indexReferenceSlots(fields));
+  const attachments = readReferenceAttachments(fields);
   const output = result.readings.get('')?.output;
   const inactive = readReferenceInactiveSources(result.readings);
   const committedRecords = result.state.failedReadings

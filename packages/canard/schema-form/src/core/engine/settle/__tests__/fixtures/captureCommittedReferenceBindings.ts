@@ -1,4 +1,5 @@
 import { indexReferenceDeclarations } from '../../../__tests__/fixtures/indexReferenceDeclarations';
+import { indexReferenceSlots } from '../../../__tests__/fixtures/indexReferenceSlots';
 import type { Field, State } from '../../../__tests__/step-reference/types';
 
 /** Authored slot and declaration addresses captured at a reference commit. */
@@ -25,13 +26,10 @@ export function captureCommittedReferenceBindings(
   if (saved !== undefined) return saved;
   if (state.failedReadings && state.committed.size)
     throw new Error('Missing reference slot snapshot of the successful commit');
-  const slots = new Map<number, number>();
-  for (const { slot } of fields) {
-    if (slots.has(slot.instance))
-      throw new Error('Ambiguous reference slot for lifetime ' + slot.instance);
-    slots.set(slot.instance, slot.id);
-  }
-  const bindings = { slots, declarations: indexReferenceDeclarations(fields) };
+  const bindings = {
+    slots: indexReferenceSlots(fields),
+    declarations: indexReferenceDeclarations(fields),
+  };
   byCommit.set(state.committed, bindings);
   return bindings;
 }
