@@ -46,6 +46,9 @@ export function recordProjection(label: string, root: ProjectedField): void {
       field.source.slot,
       field.source.instance,
       field.source.storage,
+      field.source.rawContainer,
+      field.source.array?.length,
+      field.source.retainedItemCount,
       field.transition?.returning?.root.slot,
       field.opening?.source.slot,
       field.isClosing,
@@ -54,16 +57,17 @@ export function recordProjection(label: string, root: ProjectedField): void {
       describe(field.facets),
       field.children.map(({ pointer }) => pointer),
       field.equationChildren?.map(({ pointer }) => pointer),
+      field.loadChildren && [...field.loadChildren.keys()],
+      recordValue(field.schema),
       recordValue(field.held),
       recordValue(field.raw),
+      recordValue(interpretValue(field.raw, field.types)),
       recordValue(field.value),
       recordValue(field.output),
       recordValue(field.closureValue),
       recordValue(field.terminalSource?.value),
     ]);
-    // Acceptance is inspected independently without assigning a new identity to its result.
-    readings.push(interpretValue(field.raw, field.types));
-    pending.push(...(field.equationChildren ?? field.children).toReversed());
+    pending.push(...[...(field.equationChildren ?? field.children)].reverse());
   }
   projectionObservation.readings.push([
     projectionObservation.solves,

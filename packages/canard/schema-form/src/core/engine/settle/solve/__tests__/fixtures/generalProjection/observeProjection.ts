@@ -44,6 +44,7 @@ vi.mock('../../../utils/graph/settleLayout', async (importOriginal) => {
   const settleLayout: typeof actual.settleLayout = (...args) => {
     const result = actual.settleLayout(...args);
     projectionObservation.read?.('complete layout', result.root);
+    projectionObservation.inspectLayout?.(result);
     return result;
   };
   return { ...actual, settleLayout };

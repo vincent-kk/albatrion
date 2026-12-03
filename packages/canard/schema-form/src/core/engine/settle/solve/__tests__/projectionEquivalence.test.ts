@@ -6,7 +6,13 @@ import { expect, it } from 'vitest';
 import { generateCorpus } from '../../../__tests__/differential-probe/corpus/generateCorpus';
 import { createEngine } from '../../../__tests__/differential-probe/engine/createEngine';
 import { runBoundary } from '../../../__tests__/differential-probe/engine/runBoundary';
-import type { ProbeForm } from '../../../__tests__/differential-probe/types';
+import type {
+  Action,
+  ProbeForm,
+} from '../../../__tests__/differential-probe/types';
+import { terminalChildOpening } from '../../../__tests__/step-reference/engine-readings/fixtures/strategy/terminalChildOpening';
+import type { ProjectedField } from '../types/projectedField';
+import { ensureProjectionRecipes } from '../utils/projection/projectField/ensureProjectionRecipes';
 import { projectionObservation } from './fixtures/generalProjection/projectionObservation';
 import { recordProjection } from './fixtures/generalProjection/recordProjection';
 
@@ -95,17 +101,25 @@ const extentAndDeactivation: ProbeForm = {
  * Read an isolated mount and its operations through one projection implementation.
  * @param form - Authored field shape and ordered writes
  * @param frozen - Whether to use the frozen whole-root algorithm
- * @param readEarly - Whether to read at each intra-sweep boundary
+ * @param observation - Read during equations, at completion only, or only at public boundaries
  * @returns Intermediate projected metadata and final published outputs
  */
-function replay(form: ProbeForm, frozen: boolean, readEarly = true) {
+function replay(
+  form: ProbeForm,
+  frozen: boolean,
+  observation: 'early' | 'late' | 'public' = 'early',
+) {
   Object.assign(projectionObservation, {
     frozen,
     solves: 0,
     readings: [],
     identities: new Map(),
-    read: readEarly ? recordProjection : undefined,
+    read: observation === 'early' ? recordProjection : undefined,
   });
+  if (observation === 'late')
+    projectionObservation.read = (label, root) => {
+      if (label === 'complete layout') recordProjection(label, root);
+    };
   try {
     const engine = createEngine(form);
     const root = engine.root;
@@ -139,7 +153,11 @@ function replay(form: ProbeForm, frozen: boolean, readEarly = true) {
 }
 
 it('matches general projection at every equation read in the generated and recursive corpus', () => {
-  const forms = [...generateCorpus(false), recursiveHolders];
+  const forms = [
+    ...generateCorpus(true),
+    recursiveHolders,
+    terminalChildOpening,
+  ];
   let solves = 0;
   let reads = 0;
   for (const form of forms) {
@@ -162,11 +180,14 @@ it('matches general projection at every equation read in the generated and recur
   );
 });
 
-it('matches facet changes without an output change and with no early reads', () => {
+it('matches facet changes without an output change at early, late and public reads', () => {
   const general = replay(facetChange, true);
   expect(replay(facetChange, false)).toEqual(general);
-  expect(replay(facetChange, false, false).boundaries).toEqual(
+  expect(replay(facetChange, false, 'public').boundaries).toEqual(
     general.boundaries,
+  );
+  expect(replay(facetChange, false, 'late')).toEqual(
+    replay(facetChange, true, 'late'),
   );
   expect(general.boundaries[1][0]).toMatchObject({ value: 2 });
 });
@@ -268,4 +289,100 @@ it('matches the array extent contributed by an optional derived position', () =>
   const general = replay(form, true);
   expect(replay(form, false)).toEqual(general);
   expect(general.boundaries[1][0]).toMatchObject({ list: [7] });
+});
+
+it('keeps the inactive field reading while removing its output contribution', () => {
+  const form: ProbeForm = {
+    name: 'an ordinary object child deactivates with a stored source',
+    schema: {
+      type: 'object',
+      properties: {
+        on: { type: 'boolean' },
+        kept: {
+          type: 'number',
+          controls: { active: '../on', inactiveValue: 9 },
+        },
+      },
+    },
+    data: { on: true, kept: 5 },
+    operations: [
+      { path: '/on', value: false },
+      { path: '/on', value: true },
+    ],
+  };
+  const general = replay(form, true);
+  expect(replay(form, false)).toEqual(general);
+  expect(general.boundaries[1][0]).toEqual({ on: false });
+  expect(general.boundaries[2][0]).toEqual({ on: true, kept: 9 });
+});
+
+it('bounds live repair entries across repeated positional replacements', () => {
+  const counts: number[] = [];
+  let prior: ProjectedField | undefined;
+  projectionObservation.inspectLayout = ({ computed, root }) => {
+    const recipes = ensureProjectionRecipes(computed);
+    if (prior) expect(recipes.has(prior)).toBe(false);
+    prior = root;
+    const pending = [root];
+    let entries = 0;
+    for (const field of pending) {
+      if (recipes.has(field)) entries++;
+      pending.push(...field.children);
+    }
+    counts.push(entries);
+  };
+  const operations: Action[] = [];
+  for (let cycle = 0; cycle < 24; cycle++) {
+    operations.push({
+      kind: 'insert',
+      path: '/rows',
+      index: 0,
+      value: { seed: cycle + 3 },
+    });
+    operations.push({ kind: 'remove', path: '/rows', index: 0 });
+  }
+  try {
+    replay(
+      {
+        name: 'repair entries follow current array membership',
+        schema: {
+          type: 'object',
+          properties: {
+            rows: {
+              type: 'array',
+              items: {
+                type: 'object',
+                properties: {
+                  seed: { type: 'number' },
+                  total: {
+                    type: 'number',
+                    controls: { derived: '../seed + 1' },
+                  },
+                },
+              },
+            },
+          },
+        },
+        data: { rows: [{ seed: 1 }, { seed: 2 }] },
+        operations,
+      },
+      false,
+      'public',
+    );
+    const [steady, inserted] = counts;
+    expect(steady).toBeGreaterThan(0);
+    expect(inserted - steady).toBe(3);
+    expect(counts).toEqual([
+      steady,
+      ...Array.from({ length: 24 }, () => [inserted, steady]).flat(),
+    ]);
+    console.info(
+      'Live projection recipes at steady, inserted and retired sizes:',
+      steady,
+      inserted,
+      counts.at(-1),
+    );
+  } finally {
+    projectionObservation.inspectLayout = undefined;
+  }
 });
