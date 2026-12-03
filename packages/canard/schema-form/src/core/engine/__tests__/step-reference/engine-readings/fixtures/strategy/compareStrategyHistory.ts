@@ -14,13 +14,16 @@ import { observeBoundaryExit } from '../../../../fixtures/observeBoundaryExit';
 import { compareHandlerCounts } from './compareHandlerCounts';
 import { compareStrategyObservations } from './compareStrategyObservations';
 import { isStrategyBatch } from './isStrategyBatch';
+import { readClosingStrategyCalls } from './readClosingStrategyCalls';
 import { readEngineStrategy } from './readEngineStrategy';
 import { readEngineWarnings } from './readEngineWarnings';
 import { readPublishedInteractionResets } from './readPublishedInteractionResets';
 import { readStrategyDelivery } from './readStrategyDelivery';
 import { replayReferenceStrategy } from './replayReferenceStrategy';
+import { sumHandlerCounts } from './sumHandlerCounts';
 import type {
   PublishedInteractionOutcome,
+  StrategyHandlerCall,
   StrategyDifference,
   StrategyHistory,
 } from './types';
@@ -109,7 +112,7 @@ export function compareStrategyHistory(
   try {
     for (const [
       index,
-      { operation, entry, steps, final, delivered },
+      { operation, entry, steps, final, delivered, callArguments },
     ] of reference.entries()) {
       const before = index === 0 ? new Map() : readPaths(engine.root);
       const beforeDiagnostic = index !== 0 && readEngineSettlement(engine.root).state.diagnostic !== undefined;
@@ -129,6 +132,8 @@ export function compareStrategyHistory(
         ('kind' in operation ? operation.kind : 'write') +
         ('path' in operation ? ' ' + operation.path : '');
       if (isBatch) {
+        const counts: Readonly<Record<string, number>>[] = [];
+        const args: StrategyHandlerCall[] = [];
         const exit = observeBoundaryExit(() => engine.root.batch(() => {
           for (const [prefix, action] of operation.writes.entries()) {
             spies.begin();
@@ -152,6 +157,10 @@ export function compareStrategyHistory(
             identities = actual.identities;
             interactionEpochs = actual.interactionEpochs;
             const expected = steps[prefix];
+            const memberCounts = spies.read().handlers;
+            const memberArguments = form.takeCalls?.() ?? [];
+            counts.push(memberCounts);
+            args.push(...memberArguments);
             const member =
               label +
               ' member ' +
@@ -168,7 +177,7 @@ export function compareStrategyHistory(
               ...compareHandlerCounts(
                 form.name,
                 member,
-                spies.read().handlers,
+                memberCounts,
                 expected.result,
               ),
               ...compareStrategyObservations(
@@ -183,7 +192,7 @@ export function compareStrategyHistory(
                         engine.changes.length,
                         engine.reports.length,
                       ],
-                      callArguments: form.takeCalls?.() ?? [],
+                      callArguments: memberArguments,
                       warnings: readEngineWarnings(reports),
                     },
                   ],
@@ -202,8 +211,18 @@ export function compareStrategyHistory(
             );
             comparedCount++;
           }
+          spies.begin();
         }));
         onExit?.(label, exit);
+        const closing = readClosingStrategyCalls(spies, form.takeCalls);
+        differences.push(
+          ...compareHandlerCounts(form.name, label, sumHandlerCounts([...counts, closing.counts]), final),
+          ...compareStrategyObservations(
+            form.name, label,
+            new Map([['', { callArguments: [...args, ...closing.args] }]]),
+            new Map([['', { callArguments }]]),
+          ),
+        );
       } else {
         spies.begin();
         const exit = observeBoundaryExit(() => {
