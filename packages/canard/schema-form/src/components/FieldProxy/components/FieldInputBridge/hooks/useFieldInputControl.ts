@@ -1,5 +1,4 @@
 import {
-  type CompositionEvent,
   type RefObject,
   useCallback,
   useRef,
@@ -21,12 +20,10 @@ import {
   type FieldNodeInputLifetime,
   readFieldNodeRefreshCause,
 } from '@/schema-form/core';
-import type { InputPositions } from '@/schema-form/helpers/focusTarget';
 
 import type { ChildInputOwnership } from '../type';
 import { REACTIVE_RERENDERING_EVENTS } from '../type';
 import { applyOwnInputRefresh } from '../utils/applyOwnInputRefresh';
-import { ownsCompositionTarget } from '../utils/ownsCompositionTarget';
 import { readFieldInputGeneration } from '../utils/readFieldInputGeneration';
 
 /** Input props, child lists and applied Refresh share one delivery snapshot. */
@@ -97,7 +94,6 @@ interface RefreshDeferral {
  * @param controlled - Combined declaration; only `true` stops Refresh from replacing the input
  * @param childValueRevision - Sticky engine revision owned by the selected raw input.
  * @param selectionRef - Committed selection at this input position.
- * @param inputPositions - Registered containers used to recognize nested inputs.
  * @param hasControlledSelectionChanged - Whether this render replaces a controlled selection or switches to one.
  * @returns Container ref, key, composition handlers, dispatch, cleanup, own-request check, delivered value and emission staging callback.
  */
@@ -107,7 +103,6 @@ export const useFieldInputControl = <Node extends FieldNode>(
   controlled?: Optional<boolean>,
   childValueRevision?: ChildInputOwnership,
   selectionRef?: RefObject<FieldNodeInputLifetime | null>,
-  inputPositions?: InputPositions,
   hasControlledSelectionChanged = false,
 ) => {
   let refreshRevision = readFieldInputGeneration(
@@ -231,36 +226,26 @@ export const useFieldInputControl = <Node extends FieldNode>(
     else generation.current = refreshRevision;
     refreshDeferral.refreshCause = undefined;
   }
-  const handleCompositionStart = useCallback(
-    (event: CompositionEvent<HTMLDivElement>) => {
-      if (controlled !== true || ownsCompositionTarget(event, inputPositions))
-        refreshDeferral.current |= COMPOSING;
-    },
-    [controlled, inputPositions, refreshDeferral],
-  );
-  const handleCompositionEnd = useCallback(
-    (event: CompositionEvent<HTMLDivElement>) => {
-      if (controlled === true && !ownsCompositionTarget(event, inputPositions))
-        return;
-      const hadText = refreshDeferral.release();
-      if (
-        hadText ||
-        (mountedChildren.current === 0 &&
-          generation.current !==
-            readFieldInputGeneration(node, controlled, childValueRevision))
-      )
-        update();
-    },
-    [
-      mountedChildren,
-      node,
-      update,
-      refreshDeferral,
-      controlled,
-      childValueRevision,
-      inputPositions,
-    ],
-  );
+  const handleCompositionStart = useCallback(() => {
+    refreshDeferral.current |= COMPOSING;
+  }, [refreshDeferral]);
+  const handleCompositionEnd = useCallback(() => {
+    const hadText = refreshDeferral.release();
+    if (
+      hadText ||
+      (mountedChildren.current === 0 &&
+        generation.current !==
+          readFieldInputGeneration(node, controlled, childValueRevision))
+    )
+      update();
+  }, [
+    mountedChildren,
+    node,
+    update,
+    refreshDeferral,
+    controlled,
+    childValueRevision,
+  ]);
   const stageCompositionEmission = useCallback(
     (value: unknown, lifetime: FieldNodeInputLifetime) => {
       if (controlled !== true || !(refreshDeferral.current & COMPOSING)) return;

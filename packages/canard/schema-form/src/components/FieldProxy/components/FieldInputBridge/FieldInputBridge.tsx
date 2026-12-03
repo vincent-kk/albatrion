@@ -130,7 +130,6 @@ export const FieldInputBridge = memo(
       controlled,
       childValueRevision,
       selectionRef,
-      inputPositions,
       hasControlledSelectionChanged,
     );
     const lifecycle = useFieldLifecycleContext();

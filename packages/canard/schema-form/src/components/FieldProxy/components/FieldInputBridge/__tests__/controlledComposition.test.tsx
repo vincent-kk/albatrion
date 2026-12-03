@@ -2,6 +2,7 @@ import * as React from 'react';
 import { createRef } from 'react';
 
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
+import { createPortal } from 'react-dom';
 import { afterEach, expect, it, vi } from 'vitest';
 
 import { Form, type FormHandle } from '@/schema-form/components/Form';
@@ -27,6 +28,7 @@ function ValueInput({ value, onChange }: FieldInputProps<string>) {
 function mount(
   rule: 'injectTo' | 'derived' | 'strip' = 'injectTo',
   twoPositions = false,
+  FieldInput = ValueInput,
 ) {
   const ref = createRef<FormHandle>();
   const view = render(
@@ -37,7 +39,7 @@ function mount(
         properties: {
           text: {
             type: 'string',
-            presentation: { controlled: true, FieldInput: ValueInput },
+            presentation: { controlled: true, FieldInput },
             controls:
               rule === 'derived'
                 ? { derived: 'String((/text) ?? "").toUpperCase()' }
@@ -100,6 +102,21 @@ it('delivers a rewrite immediately outside composition', () => {
   edit(input, 'ABc');
   expect(node.value).toBe('ABC');
   expect(input).toHaveProperty('value', 'ABC');
+  expect(view.getByRole('textbox')).toBe(input);
+  expect(document.activeElement).toBe(input);
+});
+
+it('keeps and releases a composing input’s own text through a portal', () => {
+  const PortalInput = (props: FieldInputProps<string>) =>
+    createPortal(<ValueInput {...props} />, document.body);
+  const { input, node, view } = mount('injectTo', false, PortalInput);
+  expect(view.container.contains(input)).toBe(false);
+  fireEvent.compositionStart(input);
+  edit(input, 'ABcか');
+  expect(node.value).toBe('ABCか');
+  expect(input).toHaveProperty('value', 'ABcか');
+  fireEvent.compositionEnd(input);
+  expect(input).toHaveProperty('value', 'ABCか');
   expect(view.getByRole('textbox')).toBe(input);
   expect(document.activeElement).toBe(input);
 });
