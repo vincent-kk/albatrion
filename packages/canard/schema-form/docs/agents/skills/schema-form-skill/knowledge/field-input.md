@@ -83,7 +83,7 @@ Built-in string, number and date-format inputs draw from `value` with `presentat
 - An incomplete segment of a native date input reverts to the delivered value.
 - A native date input switches to text after receiving a value the format cannot display. A remount selects the native type again when the value fits.
 
-For a custom controlled input, the bridge keeps the composing input's own emitted text while a rule on that field rewrites it. When composition ends, the input receives the current field value. The input owns drafts outside composition, such as an incomplete number like `1.`, and the caret position after a replacement in the middle of the text.
+For a custom controlled input, the bridge keeps the composing input's own emitted text while a rule on that field rewrites it. A child whose callback a hybrid parent relays receives the field value during composition. When composition ends, the input receives the current field value. The input owns drafts outside composition, such as an incomplete number like `1.`, and the caret position after a replacement in the middle of the text.
 
 ## Custom Input Contract
 
