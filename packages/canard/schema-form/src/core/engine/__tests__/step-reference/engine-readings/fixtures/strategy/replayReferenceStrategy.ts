@@ -36,6 +36,7 @@ export function replayReferenceStrategy(form: StrategyHistory) {
   );
   let state: State | undefined;
   let identities = new Map<number, string>();
+  let marks: ReadonlyMap<number, boolean> = new Map();
   const operations: readonly StrategyOperation[] = [
     { kind: 'load', value: form.data, context: form.context },
     ...form.operations,
@@ -58,9 +59,11 @@ export function replayReferenceStrategy(form: StrategyHistory) {
         result,
         identities,
         template,
+        marks,
         form.metadataPaths,
       );
       identities = reading.identities;
+      marks = reading.marks;
       return {
         ...reading,
         result,
@@ -85,6 +88,7 @@ export function replayReferenceStrategy(form: StrategyHistory) {
           final,
           entryIdentities,
           template,
+          marks,
           form.metadataPaths,
         )
       : steps[0];

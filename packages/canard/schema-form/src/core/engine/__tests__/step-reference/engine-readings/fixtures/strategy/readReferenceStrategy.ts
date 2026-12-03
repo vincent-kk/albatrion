@@ -12,6 +12,7 @@ import type { StrategyMetadataPath } from './types';
  * @param result - Independent reference operation result.
  * @param prior - Reference instance-to-address relationships from the preceding reading.
  * @param template - Independent compilation of the same authored schema.
+ * @param previousMarks - Default readings of the reference's last successful baseline.
  * @param metadataPaths - Addresses with a comparable selected schema in both mounts.
  * @returns Comparable path rows and the current reference-only identity map.
  */
@@ -19,11 +20,12 @@ export function readReferenceStrategy(
   result: Result,
   prior: ReadonlyMap<number, string>,
   template: Template,
+  previousMarks: ReadonlyMap<number, boolean>,
   metadataPaths: readonly StrategyMetadataPath[] = [],
 ) {
   const identities = new Map(prior);
   const observations = new Map<string, Record<string, unknown>>();
-  const marked = readReferenceMarks(result.state);
+  const marks = readReferenceMarks(result.state, previousMarks);
   const attachments = readReferenceAttachments(template, result.state);
   const output = result.readings.get('')?.output;
   const inactive = readReferenceInactiveSources(result.readings);
@@ -62,6 +64,9 @@ export function readReferenceStrategy(
     }
     identities.set(reading.instance, path);
     const committedPath = committedPaths.get(reading.instance);
+    const mark = marks.get(reading.instance);
+    if (committedPath !== undefined && mark === undefined)
+      throw new Error('Missing committed reference mark at ' + path);
     observations.set(path, {
       isLive: true,
       nodeType: reading.nodeType,
@@ -88,7 +93,7 @@ export function readReferenceStrategy(
           throw new Error('Missing reference handler declaration ' + id);
         return path;
       }),
-      hasTakenDefault: marked.has(reading.instance),
+      hasTakenDefault: mark ?? false,
     });
   }
   const cleared = new Set(result.interactionResets);
@@ -99,5 +104,5 @@ export function readReferenceStrategy(
       .map(([path]) => path)
       .sort(),
   });
-  return { identities, observations };
+  return { identities, observations, marks };
 }

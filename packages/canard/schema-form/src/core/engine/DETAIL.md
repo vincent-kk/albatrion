@@ -154,6 +154,8 @@ AuthoredSchema의 options는 알려진 옵션 형에 소비자 Options 제네릭
 
 전략 비교의 콜백 스키마와 own terminal 옵션은 각자의 성공 커밋에서 읽습니다. 성공 시 공개 스키마도 해당 해와 확인합니다. 첫 Solve 실패의 공개 스키마는 엔진 진단 해로 독립 확인하며 참조에는 대응 공개 스키마가 없습니다. 진단에서만 등장한 수명에는 이전 커밋의 콜백 스키마를 부여하지 않습니다.
 
+전략 구성원은 공개된 직접 자식의 활성 여부와 중복 없는 주소 목록, 연결된 핸들러의 작성 주소와 순서, 각 확정 수명의 기본값 표식을 확인합니다. 참조의 기본값 표식은 성공 시 확정 슬롯에서 읽고 첫 Solve 실패 시 성공 경계의 대응표를 유지합니다. 진단에서 처음 보이는 수명과 저장 메모리가 없는 가상 그룹의 표식은 false입니다.
+
 ## Boundary Exemptions
 
 ### `blueprint/buildNodes/utils/declarations/collectSchemaCapabilities.ts` — 같은 입력의 일반 분석 대조
