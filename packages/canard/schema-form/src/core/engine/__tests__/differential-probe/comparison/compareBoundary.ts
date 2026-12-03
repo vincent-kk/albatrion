@@ -1,6 +1,6 @@
 import { clone } from '@winglet/common-utils/object';
 
-import { observeEdge } from '../../step-reference/observeEdge';
+import { readReferenceEdge } from '../../fixtures/readReferenceEdge';
 import { readReferenceInactiveSources } from '../../step-reference/readReferenceInactiveSources';
 import { same } from '../../step-reference/same';
 import type { Result, State } from '../../step-reference/types';
@@ -157,23 +157,16 @@ export function compareBoundary(
         committed.output,
       ]);
   }
-  const expectedEdge = observeEdge(previous, result);
+  const expectedEdge = readReferenceEdge(previous, result);
   const subscribable = new Set(before.keys());
   if (index === 0) subscribable.add('');
   for (const channel of ['values', 'types', 'liveness'] as const) {
-    if (index === 0 && channel === 'liveness') continue;
-    const observed = actualEdge[channel];
-    const expected = expectedEdge[channel].filter((path) =>
-      channel !== 'liveness' ? subscribable.has(path) : path !== '',
-    );
+    const observed = new Set([...actualEdge[channel]].filter((path) =>
+      channel === 'liveness' ? index !== 0 && path !== '' : subscribable.has(path),
+    ));
+    const expected = new Set(expectedEdge[channel]);
     for (const path of new Set([...observed, ...expected]))
-      if ((channel === 'liveness' && path !== '') || subscribable.has(path))
-        compare(
-          'edge ' + channel,
-          path,
-          observed.has(path),
-          expected.includes(path),
-        );
+      compare('edge ' + channel, path, observed.has(path), expected.has(path));
   }
   compare(
     'onChange count',

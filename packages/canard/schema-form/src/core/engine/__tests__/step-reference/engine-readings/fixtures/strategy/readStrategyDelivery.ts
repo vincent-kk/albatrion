@@ -7,7 +7,7 @@ import { readEdge } from '../../../../differential-probe/engine/readEdge';
 import type { readPaths } from '../../../../differential-probe/engine/readPaths';
 import { readReferenceDiagnostics } from '../../../../differential-probe/reference/readReferenceDiagnostics';
 import type { readReferenceBudgets } from '../../../../fixtures/readReferenceBudgets';
-import { observeEdge } from '../../../observeEdge';
+import { readReferenceEdge } from '../../../../fixtures/readReferenceEdge';
 import type { Result, State } from '../../../types';
 import { readEngineStructuralEvents } from './readEngineStructuralEvents';
 import { readReferenceStructuralEvents } from './readReferenceStructuralEvents';
@@ -40,7 +40,7 @@ export function readStrategyDelivery(
   reload: boolean,
 ) {
   const actual = readEdge(engine, before, after);
-  const expected = observeEdge(previous, result);
+  const expected = readReferenceEdge(previous, result);
   const subscribable = previous ? before : new Map([['', after.get('')]]);
   const values: string[] = [];
   const types: string[] = [];
@@ -71,9 +71,9 @@ export function readStrategyDelivery(
     reference: {
       ...readReferenceStructuralEvents(previous, result, reload),
       changes: expected.onChangeCount ? [result.readings.get('')?.output] : [],
-      values: expected.values.filter((path) => subscribable.has(path)),
-      types: expected.types.filter((path) => subscribable.has(path)),
-      liveness: previous ? expected.liveness.filter((path) => path !== '') : [],
+      values: expected.values,
+      types: expected.types,
+      liveness: expected.liveness,
       diagnostics: readReferenceDiagnostics(members),
       budget,
     },

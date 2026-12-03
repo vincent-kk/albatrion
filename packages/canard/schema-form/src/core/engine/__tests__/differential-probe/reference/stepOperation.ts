@@ -12,7 +12,6 @@ const conditionProvider = ajvConditionProvider();
  * @param form - Authored declarations.
  * @param previous - Prior reference commit, absent for the initial load.
  * @param operation - Shared public operation or saved-output request.
- * @param saved - Engine's saved output when a reload is requested.
  * @param options - Policy and mounted inactive resolvers for this run.
  * @returns Reference commit and in-batch outputs.
  */
@@ -20,7 +19,6 @@ export function stepOperation(
   form: ProbeForm,
   previous: State | undefined,
   operation: ProbeOperation,
-  saved: unknown,
   options: Switches,
 ) {
   const switches = { ...options, conditionProvider };
@@ -54,7 +52,10 @@ export function stepOperation(
   }
   const action =
     'kind' in operation && operation.kind === 'reload-output'
-      ? ({ kind: 'load', value: saved } satisfies ProbeOperation)
+      ? ({
+          kind: 'load',
+          value: (previous?.failedReadings ?? previous?.committed)?.get('')?.output,
+        } satisfies ProbeOperation)
       : operation;
   const result = step(form.schema, previous, referenceAction(action), switches);
   return {
