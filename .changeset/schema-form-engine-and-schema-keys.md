@@ -49,3 +49,5 @@ const schema = {
 ```
 
 Migrate schema configuration first, component and type imports next, and node state and validation-issue handling last. The [migration guide](https://vincent-kk.github.io/albatrion/docs/canard/schema-form/migration-from-0x) maps the renamed schema keys, components, types, hooks and node state flags, and lists the behavior to re-check after conversion; the entry on renamed and removed field node members lists the other node members. The other entries of this release that begin with "Breaking change" each describe one of those changes with its own migration.
+
+A failing `if` guard at Form mount now throws an error with code `FormErrorCode.GuardFailed` in development as well as production. The Form reports the failure through `onError`, delivers the error to the host, and remains degraded. If your condition uses custom AJV keywords, register them on the instance before the Form mounts so the guard can compile.
