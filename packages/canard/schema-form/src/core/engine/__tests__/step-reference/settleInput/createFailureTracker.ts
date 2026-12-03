@@ -33,7 +33,7 @@ export function createFailureTracker(
 ): FailureTracker {
   const failures = new Map<
     string,
-    { failure: DeclarationFailure; location: FailureLocation }
+    { failure: DeclarationFailure; location: FailureLocation } | undefined
   >();
   return {
     recordFailure(failure: DeclarationFailure, targetInstance?: number): void {
@@ -55,10 +55,13 @@ export function createFailureTracker(
       schemaPath: string,
       targetInstance?: number,
     ): void {
-      failures.delete(JSON.stringify([instance, schemaPath, targetInstance]));
+      const key = JSON.stringify([instance, schemaPath, targetInstance]);
+      // Keep the insertion order if this occurrence throws again.
+      if (failures.has(key)) failures.set(key, undefined);
     },
     reports(): Pick<Result, 'failures'> {
       const ordered = [...failures.values()]
+        .filter((entry) => entry !== undefined)
         .sort(
           (a, b) =>
             a.failure.declaration - b.failure.declaration ||
@@ -66,11 +69,16 @@ export function createFailureTracker(
               a.location.occurrence ?? [],
               b.location.occurrence ?? [],
             ) ||
+            Number(a.location.target !== undefined) -
+              Number(b.location.target !== undefined) ||
             compareBudgetPaths(
               a.location.target ?? [],
               b.location.target ?? [],
             ) ||
-            compareSchemaPaths(a.failure.schemaPath, b.failure.schemaPath),
+            compareBudgetPaths(
+              schemaPathTokens(a.failure.schemaPath),
+              schemaPathTokens(b.failure.schemaPath),
+            ),
         )
         .map(({ failure }) => failure);
       return ordered.length ? { failures: ordered } : {};
@@ -79,11 +87,15 @@ export function createFailureTracker(
 }
 
 /**
- * Order authored schema pointers without depending on the host locale.
- * @param left - First schema pointer.
- * @param right - Second schema pointer.
- * @returns Zero for equal pointers and the sign of their code-unit order otherwise.
+ * Read the comparable coordinates of an authored schema pointer.
+ * @param path - Slash-delimited schema pointer.
+ * @returns Integer positions as numbers and all other tokens as names.
  */
-function compareSchemaPaths(left: string, right: string): number {
-  return left === right ? 0 : left < right ? -1 : 1;
+function schemaPathTokens(path: string): BudgetPath {
+  return path.split('/').map((token) => {
+    const position = Number(token);
+    return /^-?\d+$/.test(token) && Number.isSafeInteger(position)
+      ? position
+      : token;
+  });
 }

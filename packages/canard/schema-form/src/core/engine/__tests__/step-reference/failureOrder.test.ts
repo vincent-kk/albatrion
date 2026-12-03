@@ -109,7 +109,65 @@ it('orders separately evaluated targets that share an authored occurrence', () =
   ]);
 });
 
-it('orders two failing departure clauses of the same field declaration by schema path', () => {
+it('orders an absent target before a target at the root', () => {
+  const tracker = createFailureTracker((_, target) => ({
+    target: target === undefined ? undefined : [],
+  }));
+  const failure = {
+    kind: 'gate' as const,
+    path: '',
+    instance: 1,
+    declaration: 0,
+    schemaPath: '#/controls/active',
+    cause: new Error('gate failed'),
+  };
+  tracker.recordFailure(failure, 2);
+  tracker.recordFailure(failure);
+  expect(tracker.reports().failures?.map(({ target }) => target)).toEqual([
+    undefined,
+    2,
+  ]);
+});
+
+it('orders a position before a name at the same path token', () => {
+  const tracker = createFailureTracker(({ instance }) => ({
+    occurrence: ['items', instance === 1 ? '0' : 2],
+  }));
+  const failure = {
+    kind: 'derived' as const,
+    path: '/items/0',
+    instance: 1,
+    declaration: 2,
+    schemaPath: '#/properties/items/controls/derived',
+    cause: new Error('formula failed'),
+  };
+  tracker.recordFailure(failure);
+  tracker.recordFailure({ ...failure, path: '/items/2', instance: 2 });
+  expect(tracker.reports().failures?.map(({ path }) => path)).toEqual([
+    '/items/2',
+    '/items/0',
+  ]);
+});
+
+it('keeps the first failure order for lifetimes with equal report keys', () => {
+  const tracker = createFailureTracker(() => ({ occurrence: ['a'] }));
+  const first = {
+    kind: 'derived' as const,
+    path: '/a',
+    instance: 10,
+    declaration: 2,
+    schemaPath: '#/properties/a/controls/derived',
+    cause: new Error('formula failed'),
+  };
+  tracker.recordFailure(first);
+  tracker.recordFailure({ ...first, instance: 2 });
+  tracker.clearFailure(first.instance, first.schemaPath);
+  const latest = { ...first, cause: new Error('formula failed again') };
+  tracker.recordFailure(latest);
+  expect(tracker.reports().failures).toEqual([latest, { ...first, instance: 2 }]);
+});
+
+it('orders failing departure clauses by typed schema path', () => {
   const schema = {
     type: 'object',
     properties: {
@@ -130,11 +188,18 @@ it('orders two failing departure clauses of the same field declaration by schema
     schema,
     loaded.state,
     { path: '/on', value: false },
-    { inactiveResolvers: new Map([[instance, [() => fail('registered')]]]) },
+    {
+      inactiveResolvers: new Map([
+        [instance, Array.from({ length: 11 }, () => () => fail('registered'))],
+      ]),
+    },
   );
   expect(result.failures?.map(({ schemaPath }) => schemaPath)).toEqual([
     '#/properties/a/controls/inactiveValue',
-    '#/properties/a/onInactive/0',
+    ...Array.from(
+      { length: 11 },
+      (_, index) => `#/properties/a/onInactive/${index}`,
+    ),
   ]);
   expect(result.failures?.[0]?.declaration).toBe(
     result.failures?.[1]?.declaration,
