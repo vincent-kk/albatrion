@@ -82,7 +82,7 @@ export function solveInputLayout(work: SettlementWork, input: Input): Solved {
     whole: work.whole,
     reconstructPrecedingLoops: preceding
       ? () => preceding.completedLoops?.filter(({ needsRetry }) => !needsRetry) ?? []
-      : baseline
+      : baseline?.committed.size
         ? () => reconstructCommittedLoops(template, baseline, solveContext)
         : undefined,
     closing: {
