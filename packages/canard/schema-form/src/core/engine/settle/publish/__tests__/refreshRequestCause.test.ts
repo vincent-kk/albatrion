@@ -75,3 +75,30 @@ it.each(['own', 'mixed', 'other-reaction', 'command'])(
     unsubscribe();
   },
 );
+
+it('treats derivation on the emitting field as own and a caller write as other', () => {
+  const { root } = createDispatchTree({
+    type: 'object',
+    properties: {
+      text: {
+        type: 'string',
+        controls: { derived: 'String((/text) ?? "").toUpperCase()' },
+      },
+    },
+  });
+  dispatchMount(root, { text: 'AB' });
+  const node = root.__childrenByName__?.text;
+  if (!node) throw new Error('Expected a live text field');
+  const causes = vi.fn();
+  const unsubscribe = subscribeFieldNode(node, (event) => {
+    if (event.type & FieldNodeEventType.RequestRefresh)
+      causes(readFieldNodeRefreshCause(event)?.lifetime ?? null);
+  });
+  const lifetime = { active: true };
+  dispatchWriteInput(node, 'ABc', WriteOption.Overwrite, lifetime);
+  expect(node.__value__).toBe('ABC');
+  dispatchSetValue(node, 'caller');
+  expect(node.__value__).toBe('CALLER');
+  expect(causes.mock.calls.map(([cause]) => cause)).toEqual([lifetime, null]);
+  unsubscribe();
+});
