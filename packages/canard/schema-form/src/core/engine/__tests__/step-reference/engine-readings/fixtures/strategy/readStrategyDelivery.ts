@@ -3,6 +3,7 @@ import { FieldNodeEventType } from '@/schema-form/core/surface';
 import type { createEngine } from '../../../../differential-probe/engine/createEngine';
 import { readDiagnostics } from '../../../../differential-probe/engine/readDiagnostics';
 import { readEdge } from '../../../../differential-probe/engine/readEdge';
+import { readEngineBudgets } from '../../../../differential-probe/engine/readEngineBudgets';
 import type { readPaths } from '../../../../differential-probe/engine/readPaths';
 import { readReferenceDiagnostics } from '../../../../differential-probe/reference/readReferenceDiagnostics';
 import type { readReferenceBudgets } from '../../../../fixtures/readReferenceBudgets';
@@ -12,8 +13,6 @@ import { insertInferredValueChanges } from './insertInferredValueChanges';
 import { readEngineStructuralEvents } from './readEngineStructuralEvents';
 import { readLivenessDeliveries } from './readLivenessDeliveries';
 import { readReferenceStructuralEvents } from './readReferenceStructuralEvents';
-import { insertInferredValueChanges } from './insertInferredValueChanges';
-import { readLivenessDeliveries } from './readLivenessDeliveries';
 
 /**
  * Keep callback order and multiplicity. Supplement callbacks with net changes

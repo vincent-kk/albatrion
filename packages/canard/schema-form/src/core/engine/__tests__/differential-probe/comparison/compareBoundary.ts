@@ -9,6 +9,8 @@ import { readDiagnostics } from '../engine/readDiagnostics';
 import { readEdge } from '../engine/readEdge';
 import type { readPaths } from '../engine/readPaths';
 import type { runBoundary } from '../engine/runBoundary';
+import type { readReferenceDiagnostics } from '../reference/readReferenceDiagnostics';
+import { readReferenceReplacements } from '../reference/readReferenceReplacements';
 import type {
   BatchMemberReading,
   Difference,
