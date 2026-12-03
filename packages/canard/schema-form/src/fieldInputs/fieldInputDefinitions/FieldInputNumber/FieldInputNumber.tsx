@@ -26,6 +26,7 @@ export const FieldInputNumber = ({
   style,
   className,
 }: FieldInputProps<Nullable<number>>): ReactElement => {
+  const isControlled = jsonSchema.presentation?.controlled === true;
   const handleChange = useHandle((event: ChangeEvent<HTMLInputElement>) => {
     if (event.target.validity.badInput) return;
     onChange(
@@ -43,7 +44,15 @@ export const FieldInputNumber = ({
       placeholder={placeholder}
       aria-labelledby={readArrayItemTitleId(node, labelId)}
       aria-invalid={misfit || undefined}
+      value={
+        isControlled
+          ? typeof value === 'number' && Number.isFinite(value)
+            ? value
+            : ''
+          : undefined
+      }
       defaultValue={
+        isControlled ||
         defaultValue == null ||
         (typeof defaultValue === 'number' && !Number.isFinite(defaultValue))
           ? undefined
