@@ -88,7 +88,7 @@ export function replayReferenceStrategy(form: StrategyHistory) {
           form.metadataPaths,
         )
       : steps[0];
-    if (isBatch) form.takeCalls?.();
-    return { operation, entry, steps, final, delivered };
+    const callArguments = isBatch ? form.takeCalls?.() ?? [] : steps[0].callArguments;
+    return { operation, entry, steps, final, delivered, callArguments };
   });
 }
