@@ -1,5 +1,6 @@
 import { same } from '../../../same';
-import type { Reading, Result, State } from '../../../types';
+import type { Result, State } from '../../../types';
+import { indexChildren } from './readReferenceStructuralEvents/indexChildren';
 
 /**
  * Read ordered notifications implied by each subscribed reference lifetime.
@@ -65,17 +66,4 @@ export function readReferenceStructuralEvents(
     schemaEvents: compareSchema ? schemaEvents : undefined,
     childrenEvents,
   };
-}
-
-/** Index direct live children by parent while retaining canonical tree order. */
-function indexChildren(readings: ReadonlyMap<string, Reading> | undefined) {
-  const parents = new Map<string, [string, number][]>();
-  for (const [path, { isLive, instance }] of readings ?? []) {
-    if (!isLive || !path) continue;
-    const parent = path.slice(0, path.lastIndexOf('/'));
-    const children = parents.get(parent) ?? [];
-    children.push([path, instance]);
-    parents.set(parent, children);
-  }
-  return parents;
 }

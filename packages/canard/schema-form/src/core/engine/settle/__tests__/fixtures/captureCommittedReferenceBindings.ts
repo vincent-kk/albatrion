@@ -9,18 +9,17 @@ interface CommittedReferenceBindings {
   readonly declarations: ReadonlyMap<number, string>;
 }
 
-/** The reference preserves a committed map object across failing first solves. */
-const byCommit = new WeakMap<State['committed'], CommittedReferenceBindings>();
-
 /**
  * Record successful reference bindings for comparing memory after diagnostic solves.
  * @param state - Reference state and its current commit identity.
  * @param fields - Reference layout at the endpoint.
+ * @param byCommit - Cache owned by the comparison, keyed by successful commit identity.
  * @returns The successful commit's slot and declaration indices.
  */
-export function readCommittedReferenceBindings(
+export function captureCommittedReferenceBindings(
   state: State,
   fields: Field[],
+  byCommit: WeakMap<State['committed'], CommittedReferenceBindings>,
 ): CommittedReferenceBindings {
   const saved = byCommit.get(state.committed);
   if (saved !== undefined) return saved;

@@ -8,16 +8,22 @@ import { listFields } from '../../../__tests__/step-reference/listFields';
 import type { Result, Schema } from '../../../__tests__/step-reference/types';
 import type { SettlementOutcome } from '../../types/operation';
 import type { SettlementState } from '../../types/settlementState';
+import { captureCommittedReferenceBindings } from './captureCommittedReferenceBindings';
 import { compareEffectiveSchema } from './compareEffectiveSchema';
 import { compareOperationReports } from './compareOperationReports';
 import { compareOwnedSources } from './compareOwnedSources';
 import { compareSelectedSettings } from './compareSelectedSettings';
 import { compareSettlementMemory } from './compareSettlementMemory';
 import { indexInactiveStorage } from './indexInactiveStorage';
-import { readCommittedReferenceBindings } from './readCommittedReferenceBindings';
 import { readComparedSource } from './readComparedSource';
 import { readEngineInactiveStorage } from './readEngineInactiveStorage';
 import { readReferenceInactiveStorage } from './readReferenceInactiveStorage';
+
+/** Bindings keyed by the commit object preserved across a failed first Solve. */
+const bindingsByCommit = new WeakMap<
+  Result['state']['committed'],
+  ReturnType<typeof captureCommittedReferenceBindings>
+>();
 
 /**
  * Compare a completed operation from each interpreter without sharing their state; an address
@@ -37,9 +43,10 @@ export function compareSettlementReading(
     throw Error('Reference comparison requires an authored record');
   const template = compileSchema(schema);
   const referenceFields = listFields(template, reference.state.sources);
-  const bindings = readCommittedReferenceBindings(
+  const bindings = captureCommittedReferenceBindings(
     reference.state,
     referenceFields,
+    bindingsByCommit,
   );
   expect(actual.published.output).toStrictEqual(
     reference.readings.get('')?.output,

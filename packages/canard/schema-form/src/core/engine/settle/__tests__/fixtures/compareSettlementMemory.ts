@@ -3,7 +3,7 @@ import { expect } from 'vitest';
 import type { Reading, State } from '../../../__tests__/step-reference/types';
 import type { SettlementState } from '../../types/settlementState';
 import type { FieldReading } from '../../types/solvedState';
-import type { readCommittedReferenceBindings } from './readCommittedReferenceBindings';
+import type { captureCommittedReferenceBindings } from './captureCommittedReferenceBindings';
 import { readEngineSettlementMemory } from './readEngineSettlementMemory';
 
 /**
@@ -19,7 +19,7 @@ export function compareSettlementMemory(
   field: FieldReading,
   reference: State['memory'],
   reading: Reading,
-  bindings: ReturnType<typeof readCommittedReferenceBindings>,
+  bindings: ReturnType<typeof captureCommittedReferenceBindings>,
 ): void {
   const path = field.context.dataPath;
   const virtual = state.blueprint.nodes[field.template]?.kind === 'virtual';
