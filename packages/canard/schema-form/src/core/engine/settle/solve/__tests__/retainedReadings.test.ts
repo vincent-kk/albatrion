@@ -256,3 +256,49 @@ it('retains a supplied child in the object default proposed during mount', () =>
     observedSolve.mockRestore();
   }
 });
+
+it('retains an own declaration getter for each field with attachments', () => {
+  const handler = () => ({});
+  const result = solver.solve(
+    makeSolveInput(
+      {
+        type: 'object',
+        properties: {
+          a: { type: 'number', controls: { injectTo: handler } },
+          b: { type: 'number', controls: { injectTo: handler } },
+        },
+      },
+      { a: 1, b: 2 },
+    ),
+  );
+  if (result.kind !== 'solved') throw new Error('Expected a complete solution');
+  const getters = ['/a', '/b'].map((path, index) => {
+    const field = [...result.view.fields.values()].find(
+      ({ context }) => context.dataPath === path,
+    );
+    if (!field) throw new Error('Expected an attached field');
+    const descriptor = Object.getOwnPropertyDescriptor(
+      field,
+      'injectDeclarations',
+    );
+    if (!descriptor?.get) throw new Error('Expected an own getter');
+    expect(Reflect.ownKeys(descriptor)).toEqual([
+      'get',
+      'set',
+      'enumerable',
+      'configurable',
+    ]);
+    expect(descriptor.enumerable).toBe(true);
+    expect(descriptor.configurable).toBe(true);
+    expect(descriptor.set).toBeUndefined();
+    expect(descriptor.get.name).toBe('get injectDeclarations');
+    expect(field.injectDeclarations).toEqual([
+      `#/properties${path}/controls/injectTo`,
+    ]);
+    expect(field.injectDeclarations).not.toBe(field.injectDeclarations);
+    expect(result.view.injects[index]?.context).toBe(field.context);
+    expect(result.view.injects[index]?.handler).toBe(handler);
+    return descriptor.get;
+  });
+  expect(getters[0]).not.toBe(getters[1]);
+});
