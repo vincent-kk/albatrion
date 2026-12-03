@@ -195,6 +195,16 @@ describe('an if condition the supplied AJV 8 instance cannot compile', () => {
   ] as const)(
     'evaluates on a strict instance with the keyword only %s type: "object" in the condition',
     async (_, typed, fields, codes) => {
+      const hostErrors: unknown[] = [];
+      const hostSink = new AbortController();
+      window.addEventListener(
+        'error',
+        (event) => {
+          hostErrors.push(event.error);
+          event.preventDefault();
+        },
+        { signal: hostSink.signal },
+      );
       const ajv = new Ajv({ strict: true });
       ajv.addKeyword(isEvenKeyword);
       const { ifSchema } = createIsEvenBranchSchemas();
@@ -207,9 +217,10 @@ describe('an if condition the supplied AJV 8 instance cannot compile', () => {
         },
         defaultValue: { n: 2 },
         validatorFactory: createValidator(ajv),
-      });
+      }).finally(() => hostSink.abort());
       expect(branchFields(form)).toEqual(fields);
       expect(records.map((record) => record.code)).toEqual(codes);
+      expect(hostErrors).toEqual(records.map((record) => record.error));
       await unmount();
     },
   );
