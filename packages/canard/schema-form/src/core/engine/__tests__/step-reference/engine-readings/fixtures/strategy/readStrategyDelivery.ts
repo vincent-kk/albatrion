@@ -1,7 +1,6 @@
 import { FieldNodeEventType } from '@/schema-form/core/surface';
 
 import type { createEngine } from '../../../../differential-probe/engine/createEngine';
-import { readEngineBudgets } from '../../../../differential-probe/engine/readEngineBudgets';
 import { readDiagnostics } from '../../../../differential-probe/engine/readDiagnostics';
 import { readEdge } from '../../../../differential-probe/engine/readEdge';
 import type { readPaths } from '../../../../differential-probe/engine/readPaths';
@@ -9,7 +8,9 @@ import { readReferenceDiagnostics } from '../../../../differential-probe/referen
 import type { readReferenceBudgets } from '../../../../fixtures/readReferenceBudgets';
 import { readReferenceEdge } from '../../../../fixtures/readReferenceEdge';
 import type { Result, State } from '../../../types';
+import { insertInferredValueChanges } from './insertInferredValueChanges';
 import { readEngineStructuralEvents } from './readEngineStructuralEvents';
+import { readLivenessDeliveries } from './readLivenessDeliveries';
 import { readReferenceStructuralEvents } from './readReferenceStructuralEvents';
 import { insertInferredValueChanges } from './insertInferredValueChanges';
 import { readLivenessDeliveries } from './readLivenessDeliveries';
@@ -55,7 +56,11 @@ export function readStrategyDelivery(
   for (const path of actual.types) if (!types.includes(path)) types.push(path);
   return {
     engine: {
-      ...readEngineStructuralEvents(engine.deliveries, after, compareEngineSchema),
+      ...readEngineStructuralEvents(
+        engine.deliveries,
+        after,
+        compareEngineSchema,
+      ),
       changes: [...engine.changes],
       values: values.filter((path) => subscribable.has(path)),
       types: types.filter((path) => subscribable.has(path)),

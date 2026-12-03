@@ -68,7 +68,9 @@ it.each(histories)(
     const form = { name, schema, data, operations };
     const load = { kind: 'load', value: data } as const;
     const engine = createEngine(form);
-    expect(runBoundary(engine, load, true, undefined).exit).toStrictEqual({ threw: false });
+    expect(runBoundary(engine, load, true, undefined).exit).toStrictEqual({
+      threw: false,
+    });
     const initial = step(schema, undefined, load);
     expect(
       runBoundary(engine, operations[0], false, undefined).exit,

@@ -1,6 +1,10 @@
 import { isArray } from '@winglet/common-utils/filter';
 
-import { FormErrorCode, isJSONSchemaError, isSchemaFormError } from '@/schema-form/errors';
+import {
+  FormErrorCode,
+  isJSONSchemaError,
+  isSchemaFormError,
+} from '@/schema-form/errors';
 
 /** Captured synchronous control flow, including an explicitly thrown undefined. */
 type BoundaryExit =
@@ -30,8 +34,14 @@ export function observeBoundaryExit(invoke: () => void): BoundaryExit {
 /** Encode a known domain issue, an ordinary Error or an arbitrary thrown value. */
 function readEscapedFailure(value: unknown): EscapedFailure {
   if (isSchemaFormError(value) || isJSONSchemaError(value)) {
-    const errors = value.code === FormErrorCode.MultipleErrors && value.details.errors;
-    return { code: value.code, ...(isArray(errors) && { errors: errors.map(readEscapedFailure) }) };
+    const errors =
+      value.code === FormErrorCode.MultipleErrors && value.details.errors;
+    return {
+      code: value.code,
+      ...(isArray(errors) && { errors: errors.map(readEscapedFailure) }),
+    };
   }
-  return value instanceof Error ? { name: value.name, message: value.message } : { value };
+  return value instanceof Error
+    ? { name: value.name, message: value.message }
+    : { value };
 }

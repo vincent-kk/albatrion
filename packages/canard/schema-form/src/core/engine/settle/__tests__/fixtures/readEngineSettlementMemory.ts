@@ -15,7 +15,8 @@ export function readEngineSettlementMemory(
 ) {
   const path = field.context.dataPath;
   if (!virtual) {
-    if (field.slot === undefined) throw new Error('Missing engine storage slot at ' + path);
+    if (field.slot === undefined)
+      throw new Error('Missing engine storage slot at ' + path);
     const binding = state.baseline.instancesBySlot?.get(field.slot);
     if (binding !== undefined && binding !== field.instance)
       throw new Error('Engine slot bound to a different lifetime at ' + path);

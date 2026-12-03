@@ -74,7 +74,10 @@ export function readReferenceStrategy(
       strategy: reading.strategy,
       ...readStrategyMetadata(
         path,
-        committedPath === undefined ? undefined : result.state.committedCallbacks?.schemas.get(committedPath)?.jsonSchema,
+        committedPath === undefined
+          ? undefined
+          : result.state.committedCallbacks?.schemas.get(committedPath)
+              ?.jsonSchema,
         metadataPaths,
       ),
       children:

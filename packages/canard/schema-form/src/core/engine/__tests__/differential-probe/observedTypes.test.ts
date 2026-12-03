@@ -18,7 +18,9 @@ it('reads solved kinds of an explicit union and a nullable integer', () => {
   const reference = step(schema, undefined, load).readings;
   expect(reference.get('/x')?.isLive).toBe(true);
   const engine = createEngine({ name: 'solved types', schema, data });
-  expect(runBoundary(engine, load, true, undefined).exit).toStrictEqual({ threw: false });
+  expect(runBoundary(engine, load, true, undefined).exit).toStrictEqual({
+    threw: false,
+  });
   const paths = readPaths(engine.root);
   expect(paths.get('/x')?.types).toStrictEqual(['number', 'string']);
   expect(reference.get('/x')?.types).toStrictEqual(['number', 'string']);
@@ -34,7 +36,9 @@ it('reads accepted types independently of the callback schema encoding', () => {
   const data = { x: 1, i: 1 };
   const load = { kind: 'load', value: data } as const;
   const engine = createEngine({ name: 'callback encoding', schema, data });
-  expect(runBoundary(engine, load, true, undefined).exit).toStrictEqual({ threw: false });
+  expect(runBoundary(engine, load, true, undefined).exit).toStrictEqual({
+    threw: false,
+  });
   const field = engine.root.find('/x');
   if (!field) throw Error('Missing inferred field');
   const getter = vi

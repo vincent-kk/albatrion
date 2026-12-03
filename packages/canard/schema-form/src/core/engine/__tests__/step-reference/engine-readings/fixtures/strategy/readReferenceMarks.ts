@@ -17,13 +17,17 @@ export function readReferenceMarks(
     if (slots.has(slot.instance))
       throw new Error('Multiple reference slots for lifetime ' + slot.instance);
     slots.set(slot.instance, slot.id);
-    pending.push(...slot.children.values(), ...(slot.itemChildren?.values() ?? []));
+    pending.push(
+      ...slot.children.values(),
+      ...(slot.itemChildren?.values() ?? []),
+    );
   }
   const marks = new Map<number, boolean>();
   for (const [path, reading] of state.committed) {
     if (!reading.isLive) continue;
     const slot = slots.get(reading.instance);
-    if (slot === undefined) throw new Error('Missing committed reference slot at ' + path);
+    if (slot === undefined)
+      throw new Error('Missing committed reference slot at ' + path);
     marks.set(reading.instance, state.memory.marks.has(slot));
   }
   return marks;

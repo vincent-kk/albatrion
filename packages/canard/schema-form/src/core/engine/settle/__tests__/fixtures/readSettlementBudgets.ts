@@ -10,11 +10,15 @@ export function readSettlementBudgets(
 ) {
   return outcome.reports.flatMap((report) => {
     if (report.kind !== 'budget') return [];
-    return [{
-      phase: report.phase,
-      members: report.participants.map(({ path, schemaPath, origin }) => ({
-        path, schemaPath, ...(origin !== undefined && { origin }),
-      })),
-    }];
+    return [
+      {
+        phase: report.phase,
+        members: report.participants.map(({ path, schemaPath, origin }) => ({
+          path,
+          schemaPath,
+          ...(origin !== undefined && { origin }),
+        })),
+      },
+    ];
   });
 }

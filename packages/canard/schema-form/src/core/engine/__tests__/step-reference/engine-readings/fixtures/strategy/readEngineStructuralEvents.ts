@@ -18,9 +18,16 @@ export function readEngineStructuralEvents(
   const schemaEvents: string[] = [];
   const childrenEvents: [string, readonly string[] | null][] = [];
   for (const { node, path, type, children } of deliveries) {
-    if (compareSchema && after.get(path)?.node === node && type & FieldNodeEventType.UpdateJsonSchema)
+    if (
+      compareSchema &&
+      after.get(path)?.node === node &&
+      type & FieldNodeEventType.UpdateJsonSchema
+    )
       schemaEvents.push(path);
     if (children !== undefined) childrenEvents.push([path, children]);
   }
-  return { schemaEvents: compareSchema ? schemaEvents : undefined, childrenEvents };
+  return {
+    schemaEvents: compareSchema ? schemaEvents : undefined,
+    childrenEvents,
+  };
 }

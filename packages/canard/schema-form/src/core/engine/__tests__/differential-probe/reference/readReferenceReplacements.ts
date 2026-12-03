@@ -13,10 +13,16 @@ export function readReferenceReplacements(
   reload: boolean,
 ) {
   const replacements = new Map<string, readonly ['departure', 'entry']>();
-  for (const [path, before] of previous?.failedReadings ?? previous?.committed ?? []) {
+  for (const [path, before] of previous?.failedReadings ??
+    previous?.committed ??
+    []) {
     const after = result.readings.get(path);
     if (!before.isLive || !after?.isLive) continue;
-    if (reload ? before.nodeType !== after.nodeType : before.instance !== after.instance)
+    if (
+      reload
+        ? before.nodeType !== after.nodeType
+        : before.instance !== after.instance
+    )
       replacements.set(path, ['departure', 'entry']);
   }
   return replacements;

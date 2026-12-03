@@ -15,8 +15,6 @@ import type {
   ProbeForm,
   ProbeOperation,
 } from '../types';
-import { readReferenceReplacements } from '../reference/readReferenceReplacements';
-import type { readReferenceDiagnostics } from '../reference/readReferenceDiagnostics';
 import { valueDifferences } from './valueDifferences';
 
 /**
@@ -132,12 +130,7 @@ export function compareBoundary(
       }
     }
   }
-  compare(
-    'failure',
-    '',
-    readDiagnostics(engine.reports),
-    diagnostics,
-  );
+  compare('failure', '', readDiagnostics(engine.reports), diagnostics);
   const calls = new Map<string, number>();
   for (const { path } of result.calls)
     calls.set(path, (calls.get(path) ?? 0) + 1);
@@ -161,9 +154,13 @@ export function compareBoundary(
   const subscribable = new Set(before.keys());
   if (index === 0) subscribable.add('');
   for (const channel of ['values', 'types', 'liveness'] as const) {
-    const observed = new Set([...actualEdge[channel]].filter((path) =>
-      channel === 'liveness' ? index !== 0 && path !== '' : subscribable.has(path),
-    ));
+    const observed = new Set(
+      [...actualEdge[channel]].filter((path) =>
+        channel === 'liveness'
+          ? index !== 0 && path !== ''
+          : subscribable.has(path),
+      ),
+    );
     const expected = new Set(expectedEdge[channel]);
     for (const path of new Set([...observed, ...expected]))
       compare('edge ' + channel, path, observed.has(path), expected.has(path));
@@ -174,9 +171,21 @@ export function compareBoundary(
     engine.changes.length,
     expectedEdge.onChangeCount,
   );
-  const replacements = readReferenceReplacements(previous, result, !compareIdentity);
-  for (const path of new Set([...actualEdge.replacements.keys(), ...replacements.keys()]))
-    compare('edge replacement', path, actualEdge.replacements.get(path), replacements.get(path));
+  const replacements = readReferenceReplacements(
+    previous,
+    result,
+    !compareIdentity,
+  );
+  for (const path of new Set([
+    ...actualEdge.replacements.keys(),
+    ...replacements.keys(),
+  ]))
+    compare(
+      'edge replacement',
+      path,
+      actualEdge.replacements.get(path),
+      replacements.get(path),
+    );
   compare(
     'onChange value',
     '',

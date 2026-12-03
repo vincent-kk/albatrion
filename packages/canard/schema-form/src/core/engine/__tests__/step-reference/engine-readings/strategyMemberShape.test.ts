@@ -6,10 +6,13 @@ import type { StrategyHistory } from './fixtures/strategy/types';
 it('compares direct live children after a closed field departs', () => {
   const form: StrategyHistory = {
     name: 'closed child is absent',
-    schema: { type: 'object', properties: {
-      open: { type: 'boolean' },
-      p: { type: 'string', controls: { active: '../open' } },
-    } },
+    schema: {
+      type: 'object',
+      properties: {
+        open: { type: 'boolean' },
+        p: { type: 'string', controls: { active: '../open' } },
+      },
+    },
     data: { open: true, p: 'v' },
     operations: [{ path: '/open', value: false }],
     boundaries: 2,
@@ -36,9 +39,15 @@ it('compares ordered attachments of the same live field', () => {
 it('carries the default mark with a moved item', () => {
   const form: StrategyHistory = {
     name: 'marked item moves',
-    schema: { type: 'array', items: { type: 'object', properties: {
-      x: { type: 'string', default: 'd' },
-    } } },
+    schema: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          x: { type: 'string', default: 'd' },
+        },
+      },
+    },
     data: [{}],
     operations: [{ kind: 'insert', path: '', index: 0, value: { x: 'v' } }],
     boundaries: 2,

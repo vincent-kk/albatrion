@@ -13,9 +13,9 @@ import { compareOperationReports } from './compareOperationReports';
 import { compareOwnedSources } from './compareOwnedSources';
 import { compareSelectedSettings } from './compareSelectedSettings';
 import { compareSettlementMemory } from './compareSettlementMemory';
+import { indexInactiveStorage } from './indexInactiveStorage';
 import { readCommittedReferenceBindings } from './readCommittedReferenceBindings';
 import { readComparedSource } from './readComparedSource';
-import { indexInactiveStorage } from './indexInactiveStorage';
 import { readEngineInactiveStorage } from './readEngineInactiveStorage';
 import { readReferenceInactiveStorage } from './readReferenceInactiveStorage';
 
@@ -37,7 +37,10 @@ export function compareSettlementReading(
     throw Error('Reference comparison requires an authored record');
   const template = compileSchema(schema);
   const referenceFields = listFields(template, reference.state.sources);
-  const bindings = readCommittedReferenceBindings(reference.state, referenceFields);
+  const bindings = readCommittedReferenceBindings(
+    reference.state,
+    referenceFields,
+  );
   expect(actual.published.output).toStrictEqual(
     reference.readings.get('')?.output,
   );
@@ -127,10 +130,20 @@ export function compareSettlementReading(
     }
     const callback = reference.state.committedCallbacks?.schemas.get(path);
     if (callback) compareEffectiveSchema(field, callback.jsonSchema, reading);
-    compareSettlementMemory(state, field, reference.state.memory, reading, bindings);
+    compareSettlementMemory(
+      state,
+      field,
+      reference.state.memory,
+      reading,
+      bindings,
+    );
   }
   expect(
     indexInactiveStorage(readEngineInactiveStorage(state, actual.published)),
     'inactive installed storage',
-  ).toStrictEqual(indexInactiveStorage(readReferenceInactiveStorage(referenceFields, reference)));
+  ).toStrictEqual(
+    indexInactiveStorage(
+      readReferenceInactiveStorage(referenceFields, reference),
+    ),
+  );
 }

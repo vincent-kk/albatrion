@@ -1,5 +1,6 @@
 import { isRenderTerminal } from '@/schema-form/helpers/schemaIdentity';
 
+import { referenceAction } from '../../../../differential-probe/reference/referenceAction';
 import { readReferenceBudgets } from '../../../../fixtures/readReferenceBudgets';
 import { referenceAction } from '../../../../differential-probe/reference/referenceAction';
 import { ajvConditionProvider } from '../../../ajvConditionProvider';
@@ -52,16 +53,15 @@ export function replayReferenceStrategy(form: StrategyHistory) {
       const previous = state;
       const action = referenceAction(member);
       const isLoad = 'kind' in action && action.kind === 'load';
-      const result: Result = step(
-        form.schema,
-        previous,
-        action,
-        fixtures,
-      );
+      const result: Result = step(form.schema, previous, action, fixtures);
       state = result.state;
       if (isLoad) {
         identities = alignReferenceLoadIdentities(previous, result, identities);
-        entryIdentities = alignReferenceLoadIdentities(previous, result, entryIdentities);
+        entryIdentities = alignReferenceLoadIdentities(
+          previous,
+          result,
+          entryIdentities,
+        );
       }
       const reading = readReferenceStrategy(
         result,
@@ -97,8 +97,12 @@ export function replayReferenceStrategy(form: StrategyHistory) {
           form.metadataPaths,
         )
       : steps[0];
-    const callArguments = isBatch ? form.takeCalls?.() ?? [] : steps[0].callArguments;
-    const budget = steps.flatMap(({ result }) => readReferenceBudgets(result, template));
+    const callArguments = isBatch
+      ? (form.takeCalls?.() ?? [])
+      : steps[0].callArguments;
+    const budget = steps.flatMap(({ result }) =>
+      readReferenceBudgets(result, template),
+    );
     return { operation, entry, steps, final, delivered, callArguments, budget };
   });
 }

@@ -54,7 +54,8 @@ export function stepOperation(
     'kind' in operation && operation.kind === 'reload-output'
       ? ({
           kind: 'load',
-          value: (previous?.failedReadings ?? previous?.committed)?.get('')?.output,
+          value: (previous?.failedReadings ?? previous?.committed)?.get('')
+            ?.output,
         } satisfies ProbeOperation)
       : operation;
   const result = step(form.schema, previous, referenceAction(action), switches);
@@ -62,7 +63,11 @@ export function stepOperation(
     result,
     intermediate: [],
     members: [
-      { result, previous: 'kind' in action && action.kind === 'load' ? undefined : previous },
+      {
+        result,
+        previous:
+          'kind' in action && action.kind === 'load' ? undefined : previous,
+      },
     ],
   };
 }
