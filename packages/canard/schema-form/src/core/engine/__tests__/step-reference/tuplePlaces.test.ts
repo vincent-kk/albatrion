@@ -5,6 +5,44 @@ import { tupleWithTemplatedTail } from './fixtures/tupleWithTemplatedTail';
 import { play } from './play';
 import { step } from './step';
 
+it('keeps fixed places outside the installed extent on whole writes', () => {
+  const schema = {
+    type: 'object',
+    properties: {
+      focus: {
+        type: 'array',
+        prefixItems: [{ type: 'string' }, { type: 'number' }],
+      },
+    },
+  };
+  const before = play(schema, { focus: 'bad' });
+  const first = before.readings.get('/focus/0');
+  const second = before.readings.get('/focus/1');
+  if (!first?.isLive || !second?.isLive)
+    throw new Error('expected both fixed places to be live');
+
+  const rejected = step(schema, before.state, {
+    path: '/focus',
+    value: { '0': 'left' },
+  });
+  expect(rejected.readings.get('/focus')).toMatchObject({
+    keptSource: { '0': 'left' },
+    isMisfit: true,
+    value: [],
+  });
+  expect(rejected.readings.get('/focus/0')?.instance).toBe(first.instance);
+  expect(rejected.readings.get('/focus/1')?.instance).toBe(second.instance);
+
+  const short = step(schema, rejected.state, { path: '/focus', value: ['a'] });
+  const replaced = step(schema, short.state, { path: '/focus', value: ['b'] });
+  expect(short.readings.get('/focus/1')?.instance).toBe(second.instance);
+  expect(replaced.readings.get('/focus/1')?.instance).toBe(second.instance);
+
+  const empty = step(schema, before.state, { path: '/focus', value: [] });
+  expect(empty.readings.get('/focus/0')?.instance).toBe(first.instance);
+  expect(empty.readings.get('/focus/1')?.instance).toBe(second.instance);
+});
+
 it('gives an absent tuple presence through its fixed defaults like an object', () => {
   const schema = {
     type: 'object',
