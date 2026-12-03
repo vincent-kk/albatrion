@@ -45,7 +45,7 @@ function mount(
                     injectTo: (value) => ({
                       '.':
                         rule === 'strip'
-                          ? String(value).replace(/[a-z]/g, '')
+                          ? String(value).replace(/\p{Ll}/gu, '')
                           : String(value).toUpperCase(),
                     }),
                   },

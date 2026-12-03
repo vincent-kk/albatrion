@@ -52,7 +52,7 @@ it.each(inputs)(
       />,
     );
     const readInput = () =>
-      view.container.querySelector('input[name="target"]');
+      view.container.querySelector<HTMLInputElement>('input[name="target"]');
     const input = readInput();
     const form = ref.current;
     const node = form?.findNode('/target');
@@ -162,10 +162,11 @@ it('falls back from a native controlled date to text until remount', () => {
   );
   const input = view.container.querySelector('input');
   const form = ref.current;
-  if (!input || !form) throw new Error('Expected a live date input');
+  const node = form?.node;
+  if (!input || !form || !node) throw new Error('Expected a live date input');
   input.focus();
   expect(input.type).toBe('date');
-  act(() => form.node.setValue('invalid'));
+  act(() => node.setValue('invalid'));
   expect(input.type).toBe('text');
   expect(input.value).toBe('invalid');
   expect(document.activeElement).toBe(input);
