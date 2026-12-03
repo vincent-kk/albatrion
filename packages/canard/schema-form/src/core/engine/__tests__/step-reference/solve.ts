@@ -24,6 +24,7 @@ import {
   type TupleEvaluations,
   evaluateTupleElement,
 } from './solve/evaluateTupleElement';
+import { isConstantAdmission } from './solve/isConstantAdmission';
 import { solveFacts } from './solveFacts';
 import type { TraceListener } from './traceTypes';
 import type {
@@ -133,6 +134,31 @@ export function solve(
     computed: new Map(),
     undecidedDirectStartsLive: context.undecidedDirectStartsLive,
   };
+  if (
+    rules.length > 0 &&
+    rules.every(isConstantAdmission) &&
+    fields.every(
+      ({ children, slot, template }) =>
+        children.length === 0 ||
+        (!template.isTerminal &&
+          !slot.isOpaque &&
+          slot.lastStrategy !== 'terminal' &&
+          template.staticNodeTypes?.length === 1 &&
+          (template.staticNodeTypes[0] === 'object' ||
+            template.staticNodeTypes[0] === 'array')),
+    )
+  ) {
+    for (const ordinal of context.shuffle(rules.map((_, index) => index)))
+      effects.gates.set(ordinal, evaluateGate(rules[ordinal], []));
+    const result = {
+      effects,
+      projection: project(fields, effects, context.closing),
+      rules,
+      edges: rules.map(() => []),
+    };
+    context.trace?.(solveFacts(rules, [], [], result));
+    return result;
+  }
   let projection = project(fields, effects, context.closing);
 
   const { graph, edges } = components(

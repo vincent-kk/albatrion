@@ -71,6 +71,7 @@ export function solveFacts(
         if (
           key === 'handlers' ||
           key === 'defaultOrder' ||
+          key === 'defaultPath' ||
           key === 'schema' ||
           key === 'watch' ||
           value === undefined

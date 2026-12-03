@@ -11,7 +11,10 @@ export function copySources(slot: Slot): Slot {
     ...slot,
     raw: copyWriteInput(slot.raw),
     children: copyChildren(slot.children),
-    lineage: new Map(slot.lineage),
+    lineage: Object.assign(
+      new Map(slot.lineage),
+      slot.lineage.origins && { origins: new Map(slot.lineage.origins) },
+    ),
   };
   if (slot.itemChildren) sources.itemChildren = copyChildren(slot.itemChildren);
   return sources;

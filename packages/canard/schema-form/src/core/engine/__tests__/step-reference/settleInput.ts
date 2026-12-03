@@ -1,10 +1,10 @@
 import { FormErrorCode, SchemaFormError } from '@/schema-form/errors';
 
 import { OutsideReferenceError } from './OutsideReferenceError';
+import { admitChargeLayer } from './admitChargeLayer';
 import { append } from './append';
 import { arrayItemTemplate } from './arrayItemTemplate';
 import { atOrBelow } from './atOrBelow';
-import { CHARGE_BUDGET } from './chargeBudget';
 import { compileSchema } from './compileSchema';
 import { copyMemory } from './copyMemory';
 import { copySources } from './copySources';
@@ -24,7 +24,6 @@ import { permutation } from './permutation';
 import { pointer } from './pointer';
 import { project } from './project';
 import { pruneCapacity } from './pruneCapacity';
-import { reactionCharge } from './reactionCharge';
 import { readOriginAddress } from './readOriginAddress';
 import { readResetValue } from './readResetValue';
 import { replaceOwnSource } from './replaceOwnSource';
@@ -562,9 +561,16 @@ export function settleInput(
         continue;
       }
       const declaration = selected?.defaultOrder ?? field.template.order;
-      const charge = reactionCharge(field, declaration, counts);
-      if (charge.count > CHARGE_BUDGET)
-        return fallback({ kind: 'default', members: [charge.member] });
+      const request = {
+        owner: field,
+        declaration,
+        authoredPath: selected?.defaultPath,
+      };
+      const admission = admitChargeLayer([request], counts);
+      if (admission.members)
+        return fallback({ kind: 'default', members: admission.members });
+      const charge = admission.accepted.get(request);
+      if (!charge) throw new Error('Admitted default is missing its charge');
       const initial = loadInitial?.forReadings(last.projection.readings);
       const load = initial?.covers(field.path) ? initial : undefined;
       const supplied = load?.defaultEntries(field.path, value);
@@ -576,7 +582,7 @@ export function settleInput(
         value: input,
         declaration,
         source: field.path,
-        lineage: charge.spend(),
+        lineage: charge.lineage,
       };
       if (applyInputWrites(work, writeContext, [write], 'default')) {
         load?.recordDefault(field.path, supplied);

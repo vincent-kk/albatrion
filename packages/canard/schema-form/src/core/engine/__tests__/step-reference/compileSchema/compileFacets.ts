@@ -26,6 +26,10 @@ export function compileFacets(
   if (hasOwnProperty(schema, 'default')) {
     result.defaultValue = schema.default;
     result.defaultOrder = next();
+    result.defaultPath = append(
+      controlsPath.slice(0, controlsPath.lastIndexOf('/')),
+      'default',
+    );
   }
   if (hasOwnProperty(schema, 'nullable')) {
     if (typeof schema.nullable !== 'boolean')
@@ -46,6 +50,7 @@ export function compileFacets(
       case 'default':
         result.defaultValue = value;
         result.defaultOrder = next();
+        result.defaultPath = append(controlsPath, 'default');
         break;
       case 'watch':
         if (typeof value === 'string') break;

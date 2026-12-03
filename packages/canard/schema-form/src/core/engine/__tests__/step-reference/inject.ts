@@ -1,14 +1,13 @@
 import { FormErrorCode } from '@/schema-form/errors';
 
 import { OutsideReferenceError } from './OutsideReferenceError';
-import { CHARGE_BUDGET } from './chargeBudget';
+import { admitChargeLayer } from './admitChargeLayer';
 import { comparePosition } from './comparePosition';
 import { handlerContext } from './handlerContext';
 import { resolveInjectionAddress } from './inject/resolveInjectionAddress';
 import { resolveInjectionTarget } from './inject/resolveInjectionTarget';
 import { isRecord } from './isRecord';
 import type { Projection } from './project';
-import { reactionCharge } from './reactionCharge';
 import { readProjection } from './readProjection';
 import { same } from './same';
 import { copyWriteInput } from './settleInput/copyWriteInput';
@@ -96,26 +95,31 @@ export function inject(
           {
             field,
             handler,
-            charge: reactionCharge(field, handler.order, context.counts),
+            owner: field,
+            declaration: handler.order,
+            authoredPath: handler.schemaPath,
             value,
           },
         ];
       },
     );
   });
-  const members = firing
-    .filter(({ charge }) => charge.count > CHARGE_BUDGET)
-    .sort(compareAuthored)
-    .map(({ charge }) => charge.member);
-  if (members.length > 0)
-    return { writes: [], error: { kind: 'inject', members } };
+  const admission = admitChargeLayer(firing, context.counts);
+  if (admission.members)
+    return {
+      writes: [],
+      error: { kind: 'inject', members: admission.members },
+    };
 
   const emissions: OrderedEmission[] = [];
   const invocation = context.shuffle
     ? context.shuffle(firing)
     : firing.sort(compareAuthored);
-  invoke: for (const { field, handler, charge, value } of invocation) {
-    const lineage = charge.spend();
+  invoke: for (const firing of invocation) {
+    const { field, handler, value } = firing;
+    const charge = admission.accepted.get(firing);
+    if (!charge) throw new Error('Injection layer is missing its charge');
+    const { lineage } = charge;
     context.calls.push({ ...charge.member, value: copyWriteInput(value) });
     let returned: Value;
     try {

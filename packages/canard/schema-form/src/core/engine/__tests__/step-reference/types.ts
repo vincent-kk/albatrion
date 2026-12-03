@@ -127,6 +127,8 @@ export interface Facets {
   defaultValue?: Value;
   /** Declaration identity for the selected default. */
   defaultOrder?: number;
+  /** Authored location of the selected default, shared by its specialized bindings. */
+  defaultPath?: string;
   /** Value calculated by Solve. */
   derived?: Derived;
   /** Paths listed in an authored array watch. */
@@ -211,7 +213,10 @@ export interface Template {
 }
 
 /** Budget lineage inherited by slots created by a reaction. */
-export type Lineage = Map<number, number>;
+export type Lineage = Map<number, number> & {
+  /** First charged lifetime per authored declaration when inherited from creation. */
+  origins?: Map<number, number>;
+};
 
 /** One storage slot and the source channels of its current subtree. */
 export interface Slot {
@@ -438,6 +443,8 @@ export interface Member {
   declaration: number;
   /** Authored location of the declaration, when reported by shape admission. */
   schemaPath?: string;
+  /** First charged lifetime when this layer exhausts that origin's volume. */
+  origin?: number;
 }
 
 /** One actual invocation of a change-type handler, including discarded work. */

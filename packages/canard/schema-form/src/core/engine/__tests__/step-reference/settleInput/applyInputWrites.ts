@@ -8,6 +8,7 @@ import { isArrayTemplate } from '../isArrayTemplate';
 import { isEqualWrite } from '../isEqualWrite';
 import { keptSource } from '../keptSource';
 import { listFields } from '../listFields';
+import { mergeLineage } from '../mergeLineage';
 import { mergeTargets } from '../mergeTargets';
 import { mergeValue } from '../mergeValue';
 import { pointer } from '../pointer';
@@ -122,8 +123,7 @@ export function applyInputWrites(
     }
     const inherited =
       'lineage' in write ? write.lineage : new Map<number, number>();
-    for (const [rule, count] of inherited)
-      work.lineage.set(rule, Math.max(work.lineage.get(rule) ?? 0, count));
+    mergeLineage(work.lineage, inherited);
     writeSource(
       sources,
       template,

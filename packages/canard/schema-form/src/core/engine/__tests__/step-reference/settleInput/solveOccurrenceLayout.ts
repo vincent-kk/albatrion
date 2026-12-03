@@ -5,7 +5,10 @@ import { listFields } from '../listFields';
 import type { Projection } from '../project';
 import type { SolveContext, SolveRegisters, Solved } from '../solve';
 import { solveLayout } from '../solveLayout';
-import { chargeMaterialization } from '../solveLayout/chargeMaterialization';
+import {
+  type MaterializationRequest,
+  chargeMaterialization,
+} from '../solveLayout/chargeMaterialization';
 import type { Field, Lineage, Slot, Template, Value } from '../types';
 import type { OpeningSource } from './openingSource';
 import { bindCandidate } from './solveOccurrenceLayout/bindCandidate';
@@ -133,8 +136,8 @@ export function solveOccurrenceLayout(
     }
     if (replaced.size > 0) continue;
     if (openBranches?.(fields, result.projection)) continue;
-    let hasExpanded = false;
-    const chargedPaths: string[] = [];
+    const pending: Field[] = [];
+    const demands: (MaterializationRequest & { field: Field })[] = [];
     for (const field of fields) {
       const { path, slot, parent } = field;
       const { bySlot, closingChildren, closingOutputs } = result.projection;
@@ -147,26 +150,30 @@ export function solveOccurrenceLayout(
       const demand = result.projection.shapeDemands.get(slot.id);
       const supplied = isRecord(slot.raw) || Array.isArray(slot.raw);
       if (!supplied && !demand) continue;
-      if (!supplied && demand) {
-        const charged = chargeMaterialization(
-          parent ?? field,
-          path,
-          demand,
-          counts,
-          lineage,
-        );
-        if (charged.error) return { ...result, error: charged.error };
-        chargedPaths.push(path);
-        slot.lineage = charged.lineage;
-      }
+      pending.push(field);
+      if (!supplied && demand)
+        demands.push({
+          field,
+          owner: parent ?? field,
+          declaration: demand.declaration,
+          materialized: { path, schemaPath: demand.schemaPath },
+        });
+    }
+    if (pending.length === 0) return result;
+    const charge = chargeMaterialization(demands, counts, lineage);
+    if (charge.error) return { ...result, error: charge.error };
+    if (demands.length)
+      context.trace?.({
+        kind: 'materialize',
+        paths: demands.map(({ materialized }) => materialized.path),
+      });
+    for (const [request, spent] of charge.accepted)
+      request.field.slot.lineage = spent.lineage;
+    for (const { slot, template, parent } of pending) {
       const ancestors = new Set<Template | string>();
       for (let owner = parent; owner; owner = owner.parent)
         ancestors.add(owner.template.recursionKey ?? owner.template);
-      createSlot(field.template, allocate, slot.lineage, slot, ancestors);
-      hasExpanded = true;
+      createSlot(template, allocate, slot.lineage, slot, ancestors);
     }
-    if (chargedPaths.length)
-      context.trace?.({ kind: 'materialize', paths: chargedPaths });
-    if (!hasExpanded) return result;
   }
 }

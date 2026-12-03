@@ -5,3 +5,6 @@
  * the number, independent of the engine's.
  */
 export const CHARGE_BUDGET = 64;
+
+/** Total charges of one authored declaration spawned by one first firing. */
+export const ORIGIN_VOLUME_BUDGET = 512;

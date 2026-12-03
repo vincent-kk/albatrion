@@ -5,7 +5,10 @@ import { createSlot } from './createSlot';
 import { listFields } from './listFields';
 import { solve } from './solve';
 import type { SolveContext, SolveRegisters, Solved } from './solve';
-import { chargeMaterialization } from './solveLayout/chargeMaterialization';
+import {
+  type MaterializationRequest,
+  chargeMaterialization,
+} from './solveLayout/chargeMaterialization';
 import type { Field, Lineage, Slot, Template } from './types';
 
 /**
@@ -38,7 +41,14 @@ export function solveLayout(
     const result = solve(fields, context, registers);
     if (result.needsLayout) continue;
     if (result.error) return result;
-    let hasExpanded = false;
+    const positions: {
+      slots: Map<string, Slot>;
+      name: string;
+      items: Template;
+    }[] = [];
+    const demands: (MaterializationRequest & {
+      position: (typeof positions)[number];
+    })[] = [];
     for (const field of fields) {
       const items = field.template.items;
       const requested = result.projection.arraySizes.get(field.slot.id) ?? 0;
@@ -69,25 +79,39 @@ export function solveLayout(
       const demand = result.projection.shapeDemands.get(field.slot.id);
       const isRecursive = demand !== undefined && repeats(field, items);
       for (let index = slots.size; index < requested; index++) {
-        const name = String(index);
-        let itemLineage = lineage;
-        if (isRecursive) {
-          const path = append(field.path, name);
-          const charged = chargeMaterialization(
-            field,
-            path,
-            demand,
-            counts,
-            lineage,
-          );
-          if (charged.error) return { ...result, error: charged.error };
-          itemLineage = charged.lineage;
-        }
-        slots.set(name, createSlot(items, allocate, itemLineage));
+        const position = { slots, name: String(index), items };
+        positions.push(position);
+        if (isRecursive)
+          demands.push({
+            position,
+            owner: field,
+            declaration: demand.declaration,
+            materialized: {
+              path: append(field.path, position.name),
+              schemaPath: demand.schemaPath,
+            },
+          });
       }
-      hasExpanded = true;
     }
-    if (!hasExpanded) return result;
+    if (positions.length === 0) return result;
+    const charge = chargeMaterialization(demands, counts, lineage);
+    if (charge.error) return { ...result, error: charge.error };
+    if (demands.length)
+      context.trace?.({
+        kind: 'materialize',
+        paths: demands.map(({ materialized }) => materialized.path),
+      });
+    const charged = new Map(
+      Array.from(charge.accepted, ([request, spent]) => [
+        request.position,
+        spent.lineage,
+      ]),
+    );
+    for (const position of positions)
+      position.slots.set(
+        position.name,
+        createSlot(position.items, allocate, charged.get(position) ?? lineage),
+      );
   }
 }
 

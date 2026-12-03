@@ -106,7 +106,7 @@ export function solveInputLayout(work: SettlementWork, input: Input): Solved {
     ) {
       refreshed.add(field.slot.id);
       reading.instance = field.slot.instance = allocate();
-      field.slot.lineage = new Map(work.lineage);
+      field.slot.lineage = work.lineage;
       const opening = openings?.get(field.slot.id);
       if (opening) opening.instance = field.slot.instance;
     }
