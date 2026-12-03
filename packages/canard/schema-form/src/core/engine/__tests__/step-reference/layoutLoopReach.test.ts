@@ -153,8 +153,8 @@ it('charges only the reached ring again when discovery binds a reader', () => {
     expect(solved.projection.readings.get('/reached/arr')?.output).toEqual([
       { x: 0 },
     ]);
-    expect(sweeps[0]?.toSorted()).toEqual(
-      [...reachedMembers, ...untouchedMembers].toSorted(),
+    expect([...(sweeps[0] ?? [])].sort()).toEqual(
+      [...reachedMembers, ...untouchedMembers].sort(),
     );
     expect(sweeps.slice(1).flat()).toEqual(reachedMembers);
     expect(charges).toEqual([
