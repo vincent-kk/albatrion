@@ -2,18 +2,18 @@ import { expect, it, vi } from 'vitest';
 
 import { FormErrorCode } from '@/schema-form/errors';
 
-import { createTestTree } from '../../__tests__/fixtures/createTestTree';
-import { selfReadingRecursiveNode } from '../../__tests__/fixtures/selfReadingRecursiveNode';
-import { writeSettlementFixture } from '../../__tests__/fixtures/writeSettlementFixture';
-import { FieldNodeWriteKind, WriteOption } from '../../types/value';
+import { createTestTree } from '../../../__tests__/fixtures/createTestTree';
+import { selfReadingRecursiveNode } from '../../../__tests__/fixtures/selfReadingRecursiveNode';
+import { writeSettlementFixture } from '../../../__tests__/fixtures/writeSettlementFixture';
+import { FieldNodeWriteKind, WriteOption } from '../../../types/value';
 
 /** Peak loop charge observed during the field write. */
 const measurement = vi.hoisted(() => ({ peak: 0 }));
 
-vi.mock('../solve/utils/graph/chargeLoopEvaluation', async (importOriginal) => {
+vi.mock('../utils/graph/chargeLoopEvaluation', async (importOriginal) => {
   const actual =
     await importOriginal<
-      typeof import('../solve/utils/graph/chargeLoopEvaluation')
+      typeof import('../utils/graph/chargeLoopEvaluation')
     >();
   const chargeLoopEvaluation: typeof actual.chargeLoopEvaluation = (
     budget,
