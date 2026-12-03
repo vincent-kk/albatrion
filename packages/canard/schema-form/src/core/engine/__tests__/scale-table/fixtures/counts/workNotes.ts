@@ -12,6 +12,8 @@ export const workNotes = {
     'Counts full root projections inside an equation component. Initial layout and diagnostic projections are excluded.',
   projectionRepairs:
     'Counts local projection repairs attempted after a changed register.',
+  coldProjectionBindings:
+    'Counts bindings during initial layout projection, independently of register repairs.',
   projectionKeysCopied:
     'Counts own keys and positions written by branch assembly, including initial layouts. Split raw reconstruction is separate.',
   dependencyPairTests:

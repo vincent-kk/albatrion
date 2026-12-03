@@ -10,6 +10,8 @@ export interface WorkCounts {
   wholeRootReprojections: number;
   /** Local projection repair calls triggered from an equation component. */
   projectionRepairs: number;
+  /** Field selections bound during the initial projection of each layout. */
+  coldProjectionBindings: number;
   /** Own keys and positions written to assembled branch values. */
   projectionKeysCopied: number;
   /** Reader and writer pairs tested by the dependency construction. */
@@ -41,5 +43,6 @@ export const measurement: {
   current?: WorkCounts;
   isSolving?: boolean;
   isSettlingComponent?: boolean;
+  isBindingInitialProjection?: boolean;
   isReadingSource?: boolean;
 } = {};

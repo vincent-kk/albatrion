@@ -6,10 +6,9 @@ import { measurement } from './counts';
 vi.mock(
   '../../../../settle/solve/utils/graph/settleComponent',
   async (importOriginal) => {
-    const actual =
-      await importOriginal<
-        typeof import('../../../../settle/solve/utils/graph/settleComponent')
-      >();
+    const actual = await importOriginal<{
+      settleComponent: (...args: unknown[]) => unknown;
+    }>();
     const settleComponent: typeof actual.settleComponent = (...args) => {
       measurement.isSettlingComponent = true;
       try {
@@ -25,10 +24,14 @@ vi.mock(
 vi.mock(
   '../../../../settle/solve/utils/projection/projectField',
   async (importOriginal) => {
-    const actual =
-      await importOriginal<
-        typeof import('../../../../settle/solve/utils/projection/projectField')
-      >();
+    const actual = await importOriginal<{
+      projectField: (
+        state: { readonly isCollectingEquations?: true },
+        template: unknown,
+        path: readonly unknown[],
+        ...remaining: unknown[]
+      ) => unknown;
+    }>();
     const projectField: typeof actual.projectField = (...args) => {
       if (
         measurement.current &&
@@ -36,7 +39,13 @@ vi.mock(
         args[2].length === 0
       )
         measurement.current.wholeRootReprojections++;
-      return actual.projectField(...args);
+      const previous = measurement.isBindingInitialProjection;
+      measurement.isBindingInitialProjection = args[0].isCollectingEquations;
+      try {
+        return actual.projectField(...args);
+      } finally {
+        measurement.isBindingInitialProjection = previous;
+      }
     };
     return { ...actual, projectField };
   },
@@ -45,10 +54,9 @@ vi.mock(
 vi.mock(
   '../../../../settle/solve/utils/projection/assembleObject',
   async (importOriginal) => {
-    const actual =
-      await importOriginal<
-        typeof import('../../../../settle/solve/utils/projection/assembleObject')
-      >();
+    const actual = await importOriginal<{
+      assembleObject: (...args: unknown[]) => Readonly<Record<string, unknown>>;
+    }>();
     const assembleObject: typeof actual.assembleObject = (...args) => {
       const object = actual.assembleObject(...args);
       if (measurement.current)
@@ -62,10 +70,9 @@ vi.mock(
 vi.mock(
   '../../../../settle/solve/utils/projection/assembleArray',
   async (importOriginal) => {
-    const actual =
-      await importOriginal<
-        typeof import('../../../../settle/solve/utils/projection/assembleArray')
-      >();
+    const actual = await importOriginal<{
+      assembleArray: (...args: unknown[]) => readonly unknown[];
+    }>();
     const assembleArray: typeof actual.assembleArray = (...args) => {
       const array = actual.assembleArray(...args);
       if (measurement.current)
@@ -73,5 +80,19 @@ vi.mock(
       return array;
     };
     return { ...actual, assembleArray };
+  },
+);
+
+vi.mock(
+  '../../../../settle/solve/utils/projection/repairProjection',
+  async (importOriginal) => {
+    const actual = await importOriginal<{
+      repairProjection: (...args: unknown[]) => unknown;
+    }>();
+    const repairProjection: typeof actual.repairProjection = (...args) => {
+      if (measurement.current) measurement.current.projectionRepairs++;
+      return actual.repairProjection(...args);
+    };
+    return { ...actual, repairProjection };
   },
 );

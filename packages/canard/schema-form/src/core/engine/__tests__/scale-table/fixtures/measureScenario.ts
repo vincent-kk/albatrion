@@ -19,6 +19,7 @@ export function measureScenario(
     sourceLookups: 0,
     wholeRootReprojections: 0,
     projectionRepairs: 0,
+    coldProjectionBindings: 0,
     projectionKeysCopied: 0,
     dependencyPairTests: 0,
     dependencyRegistrations: 0,
@@ -57,6 +58,7 @@ export function measureScenario(
     measurement.current = undefined;
     measurement.isSolving = false;
     measurement.isSettlingComponent = false;
+    measurement.isBindingInitialProjection = false;
     measurement.isReadingSource = false;
   }
 }

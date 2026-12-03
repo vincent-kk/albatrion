@@ -105,6 +105,7 @@ it('counts the work of one changed record and one subscriber by hand', () => {
     sourceLookups: 1,
     wholeRootReprojections: 0,
     projectionRepairs: 0,
+    coldProjectionBindings: 1,
     projectionKeysCopied: 0,
     dependencyPairTests: 0,
     dependencyRegistrations: 0,

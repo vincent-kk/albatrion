@@ -34,6 +34,8 @@ vi.mock(
         typeof import('../../../../settle/solve/utils/source/bindSelectedSource')
       >();
     const bindSelectedSource: typeof actual.bindSelectedSource = (...args) => {
+      if (measurement.current && measurement.isBindingInitialProjection)
+        measurement.current.coldProjectionBindings++;
       const binding = actual.bindSelectedSource(...args);
       if (!measurement.isSolving || binding.sources === args[4]) return binding;
       return { ...binding, sources: observeSourceLookups(binding.sources) };
