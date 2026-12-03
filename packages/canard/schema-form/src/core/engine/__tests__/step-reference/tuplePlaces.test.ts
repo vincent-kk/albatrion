@@ -311,7 +311,11 @@ const threePlaceTuple = {
   properties: {
     focus: {
       type: 'array',
-      prefixItems: [{ type: 'string' }, { type: 'number' }, { type: 'boolean' }],
+      prefixItems: [
+        { type: 'string' },
+        { type: 'number' },
+        { type: 'boolean' },
+      ],
     },
   },
 };
@@ -327,12 +331,14 @@ it('installs a supplied value into the existing empty fixed place on a whole wri
   });
 
   expect(written.readings.get('/focus/1')).toMatchObject({
+    isLive: true,
     instance: empty.instance,
     keptSource: 5,
+    value: 5,
   });
 });
 
-it('keeps a third empty place through pop and push while renewing the second', () => {
+it('keeps a third empty place through pop, push, and clear', () => {
   const loaded = play(threePlaceTuple, { focus: ['a', 1] });
   const second = loaded.readings.get('/focus/1');
   const third = loaded.readings.get('/focus/2');
@@ -344,7 +350,8 @@ it('keeps a third empty place through pop and push while renewing the second', (
     path: '/focus',
   });
   const emptied = popped.readings.get('/focus/1');
-  if (!emptied?.isLive) throw new Error('expected the emptied place to be live');
+  if (!emptied?.isLive)
+    throw new Error('expected the emptied place to be live');
   expect(emptied.instance).not.toBe(second.instance);
   expect(popped.readings.get('/focus/2')?.instance).toBe(third.instance);
 
@@ -359,6 +366,12 @@ it('keeps a third empty place through pop and push while renewing the second', (
   });
   expect(pushed.readings.get('/focus/1')?.instance).not.toBe(emptied.instance);
   expect(pushed.readings.get('/focus/2')?.instance).toBe(third.instance);
+
+  const cleared = step(threePlaceTuple, pushed.state, {
+    kind: 'clear',
+    path: '/focus',
+  });
+  expect(cleared.readings.get('/focus/2')?.instance).toBe(third.instance);
 });
 
 it('renews only the first fixed place when pushing onto a rejected source', () => {
@@ -395,7 +408,8 @@ it('keeps a third empty place through removal and insertion that shift members',
     index: 0,
   });
   const emptied = removed.readings.get('/focus/1');
-  if (!emptied?.isLive) throw new Error('expected the emptied place to be live');
+  if (!emptied?.isLive)
+    throw new Error('expected the emptied place to be live');
   expect(removed.readings.get('/focus/2')?.instance).toBe(third.instance);
 
   const inserted = step(threePlaceTuple, removed.state, {
@@ -408,6 +422,8 @@ it('keeps a third empty place through removal and insertion that shift members',
     isLive: true,
     keptSource: 1,
   });
-  expect(inserted.readings.get('/focus/1')?.instance).not.toBe(emptied.instance);
+  expect(inserted.readings.get('/focus/1')?.instance).not.toBe(
+    emptied.instance,
+  );
   expect(inserted.readings.get('/focus/2')?.instance).toBe(third.instance);
 });

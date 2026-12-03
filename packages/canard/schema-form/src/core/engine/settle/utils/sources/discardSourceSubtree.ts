@@ -1,6 +1,7 @@
 import type { BlueprintNode } from '../../../blueprint';
 import type { SourceEditor } from '../../types/sourceInstall';
 import { groupNamedStorageEntries } from './groupNamedStorageEntries';
+import { readFixedPrefixLength } from './readFixedPrefixLength';
 import { readStorageEntries } from './readStorageEntries';
 import { sourceSlot } from './sourceSlot';
 
@@ -29,8 +30,8 @@ export function discardSourceSubtree(
       entries.map((entry) => entry.node),
     );
   }
-  const length = layouts.reduce(
-    (extent, { prefixItems }) => Math.max(extent, prefixItems?.length ?? 0),
+  const length = Math.max(
+    readFixedPrefixLength(layouts),
     source.itemBindingCount ?? source.array?.length ?? 0,
   );
   for (let index = 0; index < length; index++) {

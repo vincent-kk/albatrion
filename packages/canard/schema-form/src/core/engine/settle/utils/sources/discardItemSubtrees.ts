@@ -2,6 +2,8 @@ import type { BlueprintNode } from '../../../blueprint';
 import type { SourceInstall } from '../../types/sourceInstall';
 import type { FieldSource } from '../../types/sourceState';
 import { discardSourceSubtree } from './discardSourceSubtree';
+import { isEmptyFixedPlace } from './isEmptyFixedPlace';
+import { readFixedPrefixLength } from './readFixedPrefixLength';
 import { readStorageEntries } from './readStorageEntries';
 import { sourceSlot } from './sourceSlot';
 
@@ -21,13 +23,10 @@ export function discardItemSubtrees(
   keepInactive = false,
 ): void {
   const extent = previous.array?.length ?? 0;
-  const fixed = layouts.reduce(
-    (length, { prefixItems }) => Math.max(length, prefixItems?.length ?? 0),
-    0,
-  );
+  const fixed = readFixedPrefixLength(layouts);
   const length = Math.max(fixed, previous.itemBindingCount ?? extent);
   for (let index = kept; index < length; index++) {
-    if (index >= extent && index < fixed) continue;
+    if (isEmptyFixedPlace(index, fixed, extent)) continue;
     const children = readStorageEntries(layouts, index).map(({ node }) => node);
     for (const node of children) {
       const slot = sourceSlot(

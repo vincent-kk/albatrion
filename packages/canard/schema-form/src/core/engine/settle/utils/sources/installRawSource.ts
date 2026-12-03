@@ -16,6 +16,7 @@ import { findTemplate } from './findTemplate';
 import { groupNamedStorageEntries } from './groupNamedStorageEntries';
 import { installTerminalSource } from './installTerminalSource';
 import { planOmittedObjectSource } from './planOmittedObjectSource';
+import { readFixedPrefixLength } from './readFixedPrefixLength';
 import { readInstallLayouts } from './readInstallLayouts';
 import { readSlotStrategy } from './readSlotStrategy';
 import { readSourceAt } from './readSourceAt';
@@ -235,11 +236,10 @@ export function installRawSource(
   if (isArrayValue && rawExtras) {
     const whole: SourceInstall =
       mode === 'merge' ? { ...context, mode: 'replace' } : context;
-    const fixed = branches.reduce(
-      (length, { prefixItems }) => Math.max(length, prefixItems?.length ?? 0),
-      0,
+    const installedLength = Math.max(
+      readFixedPrefixLength(branches),
+      value.length,
     );
-    const installedLength = Math.max(fixed, value.length);
     if (!context.isDeparture)
       discardItemSubtrees(context, branches, source, value.length);
     for (let index = 0; index < installedLength; index++) {
