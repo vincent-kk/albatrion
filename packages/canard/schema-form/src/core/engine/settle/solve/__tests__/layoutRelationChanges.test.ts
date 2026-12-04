@@ -2,6 +2,7 @@ import { expect, it } from 'vitest';
 
 import type { Equation } from '../types/equation';
 import type { LoadProtection } from '../../types/sourceState';
+import { readLoadProtectionToken } from '../utils/graph/settleLayout/relations/readLoadProtectionToken';
 import { openLayoutRelation } from '../utils/graph/settleLayout/relations/openLayoutRelation';
 import { EquationTable } from '../utils/graph/settleLayout/relations/EquationTable';
 import type { LayoutRelation } from '../utils/graph/settleLayout/relations/layoutRelation';
@@ -107,7 +108,7 @@ it('withdraws a deleted reader from the shared load index', () => {
     frames: [],
     hasGates: true,
     hasLoadIncidences: true,
-    loadScope: new WeakRef(load),
+    loadScope: readLoadProtectionToken(load),
     equations,
     occurrences: new EquationTable(equations),
     trimmed: [],

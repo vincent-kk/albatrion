@@ -1,4 +1,3 @@
-import type { LoadProtection } from '../../../../../types/sourceState';
 import type { Equation } from '../../../../types/equation';
 import type { ComponentEntry } from './readComponentOrder';
 import type { EquationTable } from './EquationTable';
@@ -12,8 +11,8 @@ export interface LayoutRelation {
   readonly frames: LayoutShape['frames'];
   /** True when load protection can contribute default and initial-type incidences. */
   readonly hasLoadIncidences: boolean;
-  /** Fixed protection shared by discovery layouts without keeping its input alive. */
-  readonly loadScope?: WeakRef<LoadProtection>;
+  /** Identity of the fixed protection shared by discovery layouts. */
+  readonly loadScope?: object;
   /** True when an authored gate can consume load-dependent facts. */
   readonly hasGates: boolean;
   /** Current registered readers indexed by the addresses and channels they consume. */

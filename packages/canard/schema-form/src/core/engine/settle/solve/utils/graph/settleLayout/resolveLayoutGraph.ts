@@ -2,6 +2,7 @@ import type { ProjectedField } from '../../../types/projectedField';
 import type { ProjectionState } from '../../../types/projectionState';
 import { collectEquations } from '../collectEquations';
 import { collectTrimmedArrays } from '../collectTrimmedArrays';
+import { readLoadProtectionToken } from './relations/readLoadProtectionToken';
 import { hasSameLoadIncidences } from './relations/hasSameLoadIncidences';
 import { EquationTable } from './relations/EquationTable';
 import type { LayoutShape } from './relations/LayoutShape';
@@ -45,7 +46,7 @@ export function resolveLayoutGraph(
     frames: shape?.frames ?? [],
     hasGates,
     hasLoadIncidences: relationLoad !== undefined,
-    loadScope: relationLoad && new WeakRef(relationLoad),
+    loadScope: relationLoad && readLoadProtectionToken(relationLoad),
     occurrences,
     get equations() { return occurrences.observe(); },
     trimmed,
