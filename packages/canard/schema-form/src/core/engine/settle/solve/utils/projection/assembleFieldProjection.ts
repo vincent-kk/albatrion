@@ -10,7 +10,7 @@ import type { ModelObject } from '../../types/modelObject';
 import { assembleArray } from './assembleArray';
 import { assembleObject } from './assembleObject';
 import { interpretValue } from './interpretValue';
-import { indexLoadChildren } from './projectField/indexLoadChildren';
+import { indexLoadChildren } from './assembleFieldProjection/indexLoadChildren';
 import type { ChildContribution } from './recipes/projectionRecipe';
 import { projectValue } from './projectValue';
 import { readVirtualTuples } from './readVirtualTuples';
