@@ -3,7 +3,7 @@ import type { ChargeIdentity, ChargeLedger } from '../../../types/budget';
 import type { SolveInput } from '../../../types/solve';
 import { StoreOverlay } from '../../../utils/sources/StoreOverlay';
 import type { EquationFact } from '../../types/equationFact';
-import type { EquationResult } from '../../types/equationResult';
+import type { LayoutEquationResult } from '../../types/equationResult';
 import type { DerivedResult } from '../../types/derivedResult';
 import type { CompletedLoop } from '../../types/layoutLoops';
 import type { LoopCharge } from '../../types/loopCharge';
@@ -27,7 +27,7 @@ import type { LayoutSchedule } from './settleLayout/registers/layoutSchedule';
 export const settleEquations = (
   input: SolveInput,
   reverseIndependent: boolean,
-): EquationResult => {
+): LayoutEquationResult => {
   const expressions = readExpressionIndex(input.blueprint);
   const arrayPositions = new Map<string, number>();
   const recursivePositions = new Map<string, RecursiveAdmission>();
@@ -51,7 +51,7 @@ export const settleEquations = (
   let previouslyHeld = new Set<string>();
   let previous: readonly CompletedLoop[] = [];
   /** Release graph evidence containing changes from an uncommitted diagnostic layout. */
-  const abandon = (result: EquationResult): EquationResult => {
+  const abandon = (result: LayoutEquationResult): LayoutEquationResult => {
     layoutRelation.current = undefined;
     layoutRelation.held = undefined;
     return result;
@@ -88,8 +88,15 @@ export const settleEquations = (
         JSON.stringify([fact.pointer, fact.declaration, fact.target]),
         fact,
       );
-    const result = {
-      ...next,
+    const { root, computed, edges, trimmed, exhausted, defaultGraph } = next;
+    const result: LayoutEquationResult = {
+      root,
+      computed,
+      edges,
+      trimmed,
+      exhausted,
+      defaultGraph,
+      get equations() { return defaultGraph.equations; },
       outcomes: [...outcomes.values()].sort((left, right) =>
         compareDeclarations(
           left.reportingDeclaration,

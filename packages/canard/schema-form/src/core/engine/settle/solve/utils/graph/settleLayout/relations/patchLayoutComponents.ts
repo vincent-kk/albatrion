@@ -29,8 +29,11 @@ export function patchLayoutComponents(
         ),
       )
     : stronglyConnected(edges);
+  const components = orderLayoutComponents(edges, partition, false);
   return {
-    components: orderLayoutComponents(edges, partition, false),
-    reverseComponents: orderLayoutComponents(edges, partition, true),
+    components,
+    get reverseComponents() {
+      return orderLayoutComponents(edges, components, true);
+    },
   };
 }

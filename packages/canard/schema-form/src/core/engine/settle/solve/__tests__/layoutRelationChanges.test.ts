@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 
 import type { Equation } from '../types/equation';
+import { EquationTable } from '../utils/graph/settleLayout/relations/EquationTable';
 import type { LayoutRelation } from '../utils/graph/settleLayout/relations/layoutRelation';
 import { patchLayoutRelation } from '../utils/graph/settleLayout/relations/patchLayoutRelation';
 import { settleEquations } from '../utils/graph/settleEquations';
@@ -29,6 +30,7 @@ it('replaces an earlier edge when a retained reader changes its bound input', ()
     hasGates: false,
     hasLoadIncidences: false,
     equations,
+    occurrences: new EquationTable(equations),
     trimmed: [],
     components: [[0], [1], [2]],
     reverseComponents: [[2], [0], [1]],

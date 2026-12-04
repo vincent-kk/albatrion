@@ -17,7 +17,7 @@ import type {
 } from '../../../types/sourceState';
 import { readOutput } from '../../../utils/readings/readOutput';
 import { readSlotStrategy } from '../../../utils/sources/readSlotStrategy';
-import type { EquationResult } from '../../types/equationResult';
+import type { LayoutEquationResult } from '../../types/equationResult';
 import type { ProjectedField } from '../../types/projectedField';
 import { inheritLineage } from '../source/inheritLineage';
 import { canAllocateChildren } from './canAllocateChildren';
@@ -55,7 +55,7 @@ type LineageAdvance = Extract<
  */
 export const collectSolvedView = (
   input: SolveInput,
-  solution: EquationResult,
+  solution: LayoutEquationResult,
 ): {
   view: SolvedView;
   lineageAdvances: readonly LineageAdvance[];
@@ -66,7 +66,7 @@ export const collectSolvedView = (
   derivedAdvance: readonly DerivedAdvance[];
 } => {
   const { load } = input;
-  const { root, demands, equations, edges, trimmed } = solution;
+  const { root, demands, defaultGraph } = solution;
   const fields = new Map<InstanceId, FieldReading>();
   let loadTypes = load && new Map<string, FieldReading['types']>();
   let loadStrategies: Map<string, FieldReading['strategy']> | undefined;
@@ -362,7 +362,7 @@ export const collectSolvedView = (
         ...(loadProtection && { loadProtection }),
       },
       getDefaults,
-      { equations, edges, trimmed },
+      defaultGraph,
       injects,
       resets,
     ),

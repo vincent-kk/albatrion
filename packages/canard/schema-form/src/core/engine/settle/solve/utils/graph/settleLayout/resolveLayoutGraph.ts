@@ -2,6 +2,7 @@ import type { ProjectedField } from '../../../types/projectedField';
 import type { ProjectionState } from '../../../types/projectionState';
 import { collectEquations } from '../collectEquations';
 import { collectTrimmedArrays } from '../collectTrimmedArrays';
+import { EquationTable } from './relations/EquationTable';
 import type { LayoutShape } from './relations/LayoutShape';
 import type { LayoutRelation, LayoutRelationOwner } from './relations/layoutRelation';
 import { patchLayoutComponents } from './relations/patchLayoutComponents';
@@ -34,14 +35,18 @@ export function resolveLayoutGraph(
   const hasGates = equations.some(({ kind }) => kind === 'gate');
   const relationLoad = hasGates ? load : undefined;
   const adjacency = patchLayoutRelation(previous, equations, layout, trimmed, relationLoad);
+  const occurrences = new EquationTable(equations);
+  const partition = patchLayoutComponents(previous, equations, adjacency.edges);
   const relation = {
     frames: shape?.frames ?? [],
     hasGates,
     hasLoadIncidences: relationLoad !== undefined,
-    equations,
+    occurrences,
+    get equations() { return occurrences.observe(); },
     trimmed,
     ...adjacency,
-    ...patchLayoutComponents(previous, equations, adjacency.edges),
+    components: partition.components,
+    get reverseComponents() { return partition.reverseComponents; },
   };
   owner.current = equations.length > 0 ? relation : undefined;
   return relation;

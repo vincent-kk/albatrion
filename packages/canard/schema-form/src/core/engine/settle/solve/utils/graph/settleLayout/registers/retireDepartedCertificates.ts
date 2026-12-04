@@ -16,11 +16,11 @@ export function retireDepartedCertificates(
   completed: StoreOverlay<string, HeldComponent>,
 ): void {
   const live = new Map(current.components.map((component) =>
-    [current.equations[component[0]].rule.key, component],
+    [current.occurrences.rule(component[0]).key, component],
   ));
   for (const component of previous.components) {
     const [first] = component;
-    const key = previous.equations[first].rule.key;
+    const key = previous.occurrences.rule(first).key;
     if (!completed.has(key)) continue;
     const next = live.get(key);
     if (!next || !sameModelValue(

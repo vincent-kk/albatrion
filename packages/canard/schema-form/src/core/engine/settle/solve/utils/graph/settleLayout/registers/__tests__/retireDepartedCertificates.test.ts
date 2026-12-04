@@ -6,11 +6,12 @@ import type { ComponentRelation } from '../readComponentTopology';
 import { retireDepartedCertificates } from '../retireDepartedCertificates';
 
 describe('retireDepartedCertificates', () => {
+  const rules = [
+    { key: 'writer', declaration: { id: 0 } },
+    { key: 'reader', declaration: { id: 1 } },
+  ];
   const relation: ComponentRelation = {
-    equations: [
-      { rule: { key: 'writer', declaration: { id: 0 } } },
-      { rule: { key: 'reader', declaration: { id: 1 } } },
-    ],
+    occurrences: { rule: (ordinal) => rules[ordinal] },
     edges: [[], []],
     components: [[0], [1]],
   };

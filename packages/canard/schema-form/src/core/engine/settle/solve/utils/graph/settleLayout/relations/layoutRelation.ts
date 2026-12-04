@@ -1,4 +1,5 @@
 import type { Equation } from '../../../../types/equation';
+import type { EquationTable } from './EquationTable';
 import type { EquationReadIndex } from '../../equationDependencies/equationReadIndex';
 import type { LayoutShape } from './LayoutShape';
 import type { HeldComponent } from '../registers/heldComponent';
@@ -17,7 +18,9 @@ export interface LayoutRelation {
   readonly replacements: ReadonlySet<string>;
   /** Stable reader identities aligned with current scheduling ordinals. */
   readonly readerIds: readonly number[];
-  /** Current bound occurrences without held source values. */
+  /** Ordered gate and formula bindings without persistent derived wrappers. */
+  readonly occurrences: EquationTable;
+  /** Canonical equation records on explicit whole-relation observation. */
   readonly equations: readonly Equation[];
   /** Array addresses that mask trailing positions. */
   readonly trimmed: readonly string[];

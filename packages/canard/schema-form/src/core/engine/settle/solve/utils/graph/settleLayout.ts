@@ -1,6 +1,6 @@
 import type { DerivedEquation } from '../../types/equation';
 import type { EquationFact } from '../../types/equationFact';
-import type { EquationResult } from '../../types/equationResult';
+import type { LayoutEquationResult } from '../../types/equationResult';
 import type { LayoutLoops } from '../../types/layoutLoops';
 import type { LoopCharge } from '../../types/loopCharge';
 import type { LayoutProjectionState } from '../../types/projectionState';
@@ -32,7 +32,7 @@ export const settleLayout = (
   budget: Map<string, LoopCharge>,
   reverseIndependent: boolean,
   loops?: LayoutLoops,
-): EquationResult => {
+): LayoutEquationResult => {
   const owner = state.layoutRelation ?? {};
   const { isBranchless, hasDerive } = state.input.blueprint.capabilities;
   const shape = isBranchless && !hasDerive
@@ -46,7 +46,7 @@ export const settleLayout = (
   let root = layout;
   const before = owner.current;
   const graph = resolveLayoutGraph(state, layout, shape, owner);
-  const { equations, trimmed, edges } = graph;
+  const { occurrences, trimmed, edges } = graph;
   const components = orderedLayoutComponents(graph, reverseIndependent);
   const facts = new Map<number, EquationFact>();
   const blocked = new Set<number>();
@@ -69,7 +69,7 @@ export const settleLayout = (
     heldTargets.clear();
   };
   for (const component of components) {
-    const key = equations[component[0]].rule.key;
+    const key = occurrences.rule(component[0]).key;
     if (
       component.some((member) =>
         edges[member].some((writer) => blocked.has(writer)),
@@ -79,7 +79,7 @@ export const settleLayout = (
       stageCertificate(key, undefined);
       continue;
     }
-    const members = component.map((ordinal) => equations[ordinal]);
+    const members = component.map((ordinal) => occurrences.read(ordinal));
     const isLoop =
       component.length > 1 || edges[component[0]].includes(component[0]);
     const topology = isLoop ? readComponentTopology(graph, component) : [];
@@ -104,8 +104,7 @@ export const settleLayout = (
         schedule?.completedHeld.add(key);
         if (loops) recordHeldLoop(loops, state, members, topology, root, layout, trimmed);
       }
-      for (const member of members)
-        for (const target of member.targets) heldTargets.add(target);
+      for (const member of derivedMembers) heldTargets.add(member.rule.pointer);
       if (!substituted.batchable) projectHeld();
       continue;
     }
@@ -127,7 +126,7 @@ export const settleLayout = (
     for (const ordinal of component)
       for (const reader of graph.readers[ordinal]) reached.add(reader);
     for (const ordinal of component) {
-      const fact = result.facts.get(equations[ordinal].rule.key);
+      const fact = result.facts.get(occurrences.rule(ordinal).key);
       if (fact) facts.set(ordinal, fact);
     }
     if (result.exhausted) {
@@ -143,7 +142,7 @@ export const settleLayout = (
   projectHeld();
   const exhaustedEquations = [...exhausted]
     .sort((left, right) => left - right)
-    .map((ordinal) => equations[ordinal]);
+    .map((ordinal) => occurrences.read(ordinal));
   if (exhaustedEquations.length > 0) {
     const exhaustedGateTargets = new Set(
       exhaustedEquations.flatMap((equation) =>
@@ -157,12 +156,18 @@ export const settleLayout = (
         [],
       );
   }
+  const defaultGraph = {
+    get equations() { return occurrences.observe(); },
+    edges,
+    trimmed,
+  };
   return {
     root,
     computed: state.computed,
-    equations,
+    get equations() { return defaultGraph.equations; },
     edges,
     trimmed,
+    defaultGraph,
     outcomes: [...facts].sort(([left], [right]) => left - right).map(([, fact]) => fact),
     exhausted: exhaustedEquations,
   };

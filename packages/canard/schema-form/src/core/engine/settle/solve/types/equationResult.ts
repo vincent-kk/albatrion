@@ -32,3 +32,9 @@ export interface EquationResult {
   /** Members of components that did not stabilize. */
   readonly exhausted: readonly Equation[];
 }
+
+/** Production layout result that exposes a compact immutable graph to readiness. */
+export interface LayoutEquationResult extends EquationResult {
+  /** Graph data used independently of working registers and the projection. */
+  readonly defaultGraph: Pick<EquationResult, 'equations' | 'edges' | 'trimmed'>;
+}

@@ -14,7 +14,8 @@ export function alignRelationReaders(
   equations: readonly Equation[],
   rebindAll: boolean,
 ) {
-  const before = new Map(previous?.equations.map(({ rule }, ordinal) => [rule.key, ordinal]));
+  const earlier = previous?.equations;
+  const before = new Map(earlier?.map(({ rule }, ordinal) => [rule.key, ordinal]));
   const aligned = equations.map(({ rule }) => before.get(rule.key));
   const occupied = new Set(aligned.flatMap((ordinal) =>
     ordinal === undefined ? [] : [previous?.readerIds[ordinal] ?? ordinal],
@@ -27,13 +28,13 @@ export function alignRelationReaders(
   });
   const kept = new Set(aligned);
   const withdrawn: number[] = [];
-  if (previous && !rebindAll)
-    for (const ordinal of previous.equations.keys())
+  if (earlier && !rebindAll)
+    for (const ordinal of earlier.keys())
       if (!kept.has(ordinal)) withdrawn.push(ordinal);
   const changed: number[] = [];
   for (const [ordinal, old] of aligned.entries())
-    if (rebindAll || previous === undefined || old === undefined ||
-      !sameRelationBinding(previous.equations[old], equations[ordinal])) {
+    if (rebindAll || earlier === undefined || old === undefined ||
+      !sameRelationBinding(earlier[old], equations[ordinal])) {
       changed.push(ordinal);
       if (old !== undefined && !rebindAll) withdrawn.push(old);
     }

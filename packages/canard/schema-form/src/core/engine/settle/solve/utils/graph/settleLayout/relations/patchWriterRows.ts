@@ -32,6 +32,7 @@ export function patchWriterRows(
   const reached = new Set(changed);
   const edges: number[][] = equations.map(() => []);
   const readers: (readonly number[])[] = [];
+  let hasEdges = false;
   for (const [writer, equation] of equations.entries()) {
     const old = aligned[writer];
     const row = new Set<number>();
@@ -51,7 +52,9 @@ export function patchWriterRows(
     }
     const ordered = row.size ? [...row].sort((left, right) => left - right) : EMPTY_ARRAY;
     readers.push(ordered);
+    hasEdges ||= ordered.length > 0;
     for (const reader of ordered) edges[reader].push(writer);
   }
-  return { edges: edges.map((row) => row.length ? row.slice() : EMPTY_ARRAY), readers };
+  const predecessors = edges.map((row) => row.length ? row.slice() : EMPTY_ARRAY);
+  return { edges: predecessors, readers: hasEdges ? readers : predecessors };
 }

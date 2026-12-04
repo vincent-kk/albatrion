@@ -48,8 +48,9 @@ export function patchLayoutRelation(
   const index = reload || !previous ? additions : previous.index;
   if (index !== additions && previous) {
     const masks = new Set(previous.trimmed);
+    const old = previous.equations;
     for (const ordinal of withdrawn)
-      removeReaderIncidences(index, previous.readerIds[ordinal], previous.equations[ordinal], masks);
+      removeReaderIncidences(index, previous.readerIds[ordinal], old[ordinal], masks);
     appendReaderIndex(index, additions);
   }
   const replacements = collectReplacementPointers(layout, new Set(index.raw.keys()));
