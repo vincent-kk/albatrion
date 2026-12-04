@@ -24,7 +24,7 @@ describe('settlement traversal', () => {
       dispatchSetValue(leaf, 'changed', undefined, FieldNodeWriteKind.Input),
     );
     expect(root.__outputValue__).toEqual({ field0: 'changed' });
-    expect(observed).toEqual({ sourceReads: 51, recordVisits: 51 });
+    expect(observed).toEqual({ sourceReads: 2, recordVisits: 51 });
   });
 
   it('SETTLE-047 includes the gate layout beside 50 unrelated leaf declarations', () => {
