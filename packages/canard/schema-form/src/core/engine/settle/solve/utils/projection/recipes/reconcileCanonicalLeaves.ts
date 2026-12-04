@@ -1,6 +1,5 @@
 import type { SolveInput } from '../../../../types/solve';
 import type { CanonicalLeafBinding } from '../../../types/canonicalLeafBinding';
-import { bindProjectedSchema } from '../utils/bindProjectedSchema';
 
 /** One live binding table per mount, released when its owner disappears. */
 const bindingsByOwner = new WeakMap<
@@ -35,10 +34,9 @@ export function reconcileCanonicalLeaves(
       bindings.delete(slot);
       continue;
     }
-    const { schema: _schema, ...facts } = field;
     bindings.set(slot, {
       ...binding,
-      field: bindProjectedSchema({ ...facts, source }),
+      field: { ...field, source },
       ...(prepared && {
         prepared: {
           ...prepared,

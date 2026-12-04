@@ -93,7 +93,7 @@ export function projectCanonicalChild(
       bindings.set(slot, {
         host,
         entry,
-        field,
+        field: { ...field },
         ...(state.input.blueprint.capabilities.hasDerive && { prepared }),
       });
     return field;
