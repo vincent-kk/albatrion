@@ -90,6 +90,37 @@ it('keeps carried charges when discovery restarts a held loop', () => {
   expect(retained).toEqual(general);
 });
 
+it('replays a gate and formula together after independent array discovery', () => {
+  const form: ProbeForm = {
+    name: 'gate and formula in one loop beside a growing array',
+    schema: {
+      type: 'object',
+      properties: {
+        a: { type: 'number', controls: { active: '../b !== 0' } },
+        b: { type: 'number', controls: { derived: '../a ?? 1' } },
+        grow: { type: 'boolean' },
+        items: {
+          type: 'array',
+          items: { type: 'number' },
+          controls: { derived: '../grow ? [7] : []' },
+        },
+      },
+    },
+    data: { a: 1, b: 1, grow: false, items: [] },
+    operations: [{ path: '/grow', value: true }],
+  };
+  const general = replaySchedule(form, 'frozen');
+  const retained = replaySchedule(form, 'retained');
+  expect(general.layouts.length).toBeGreaterThan(general.solves);
+  expect(general.boundaries.at(-1)?.output).toEqual({
+    a: 1,
+    b: 1,
+    grow: true,
+    items: [7],
+  });
+  expect(retained).toEqual(general);
+});
+
 it('rebinds the register table when a discovered position changes a return edge', () => {
   const general = replaySchedule(changingReturnEdge, 'frozen');
   const retained = replaySchedule(changingReturnEdge, 'retained');

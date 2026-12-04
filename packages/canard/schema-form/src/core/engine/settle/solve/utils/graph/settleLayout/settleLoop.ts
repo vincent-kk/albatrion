@@ -5,6 +5,7 @@ import type { LoopCharge } from '../../../types/loopCharge';
 import type { ProjectedField } from '../../../types/projectedField';
 import type { ProjectionState } from '../../../types/projectionState';
 import { projectField } from '../../projection/projectField';
+import { repairProjection } from '../../projection/repairProjection';
 import { settleComponent } from '../settleComponent';
 import { readLoopFacts } from './settleLoop/readLoopFacts';
 import { replayHeldLoop } from './settleLoop/replayHeldLoop';
@@ -40,16 +41,24 @@ export function settleLoop(
     sameModelValue(entry.topology, topology, true),
   );
   if (previous && sameModelValue(previous.inputs, inputs, true)) {
+    const targets = new Set<string>();
+    let hasGateDecision = false;
     for (const [index, member] of members.entries()) {
       const { decision, computed } = previous.registers[index];
-      if (member.kind === 'gate' && decision !== undefined)
+      if (member.kind === 'gate' && decision !== undefined) {
+        hasGateDecision = true;
         state.decisions.set(member.rule.key, decision);
-      if (member.kind === 'derived' && computed)
+      }
+      if (member.kind === 'derived' && computed) {
         state.computed.set(member.rule.source.slot, computed);
+        for (const target of member.targets) targets.add(target);
+      }
     }
     loops.completed.push(previous);
     return {
-      root: projectField(state, state.input.blueprint.root, []),
+      root: hasGateDecision
+        ? projectField(state, state.input.blueprint.root, [])
+        : repairProjection(state, root, { targets }),
       facts: new Map(),
       exhausted: false,
     };
