@@ -19,7 +19,7 @@ export function seedChangedReaders(
 ): ReadonlySet<number> | undefined {
   const { canonicalBindings: seed } = input;
   const previous = seed?.previous;
-  if (!seed || !previous || seed.isContextChanged || seed.isModeChanged || input.load ||
+  if (!seed || !previous || seed.isModeChanged || input.load ||
     input.strategyOpenings?.size || input.terminalSources?.size)
     return undefined;
 

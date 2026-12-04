@@ -1,4 +1,3 @@
-import { sameModelValue } from '../../../../../utils/readings/sameModelValue';
 import type { DerivedEquation } from '../../../../types/equation';
 import type { LoopCharge } from '../../../../types/loopCharge';
 import type { ProjectedField } from '../../../../types/projectedField';
@@ -37,7 +36,7 @@ export function replayHeldComponent(
       : readHeldCertificate(state, member, root, cell);
     if (!charge) return undefined;
     const charged = budget?.get(member.rule.key);
-    if (charged && (!carriesHeldSweep || !sameModelValue(charged.inputs, charge)))
+    if (charged && !carriesHeldSweep)
       return undefined;
     const field = unchangedReads ? undefined : findProjectedField(root, member.rule.pointer);
     const value = cell.value.value;
