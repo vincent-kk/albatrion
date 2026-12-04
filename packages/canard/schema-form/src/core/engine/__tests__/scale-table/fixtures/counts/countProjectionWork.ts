@@ -7,7 +7,10 @@ vi.mock(
   '../../../../settle/solve/utils/projection/assembleFieldProjection',
   async (importOriginal) => {
     const actual = await importOriginal<{
-      assembleFieldProjection: typeof import('../../../../settle/solve/utils/projection/assembleFieldProjection').assembleFieldProjection;
+      assembleFieldProjection: (
+        contributions: unknown,
+        settings: { pointer: string; shape: { kind: string } },
+      ) => object;
     }>();
     const assembleFieldProjection: typeof actual.assembleFieldProjection = (
       contributions,

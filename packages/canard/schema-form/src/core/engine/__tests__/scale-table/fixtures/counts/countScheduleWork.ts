@@ -63,9 +63,12 @@ vi.mock(
 vi.mock(
   '../../../../settle/solve/utils/graph/settleLayout/orderedLayoutComponents',
   async (importOriginal) => {
-    const actual = await importOriginal<
-      typeof import('../../../../settle/solve/utils/graph/settleLayout/orderedLayoutComponents')
-    >();
+    const actual = await importOriginal<{
+      orderedLayoutComponents: (
+        graph: unknown,
+        reverseIndependent: boolean,
+      ) => Iterable<readonly number[]>;
+    }>();
     const orderedLayoutComponents: typeof actual.orderedLayoutComponents = function* (...args) {
       const counts = measurement.current;
       for (const entry of actual.orderedLayoutComponents(...args)) {
