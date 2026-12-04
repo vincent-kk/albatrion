@@ -24,7 +24,7 @@ describe('settlement traversal', () => {
       dispatchSetValue(leaf, 'changed', undefined, FieldNodeWriteKind.Input),
     );
     expect(root.__outputValue__).toEqual({ field0: 'changed' });
-    expect(observed).toEqual({ sourceReads: 2, recordVisits: 51 });
+    expect(observed).toEqual({ sourceReads: 1, recordVisits: 51 });
   });
 
   it('SETTLE-047 includes the gate layout beside 50 unrelated leaf declarations', () => {
@@ -43,7 +43,7 @@ describe('settlement traversal', () => {
       dispatchSetValue(leaf, 'changed', undefined, FieldNodeWriteKind.Input),
     );
     expect(root.__outputValue__).toEqual({ flag: false, field49: 'changed' });
-    expect(observed).toEqual({ sourceReads: 54, recordVisits: 52 });
+    expect(observed).toEqual({ sourceReads: 3, recordVisits: 52 });
   });
 
   it('SETTLE-047 publishes the full shape for a whole write and keeps an untouched sibling revision', () => {
@@ -64,6 +64,6 @@ describe('settlement traversal', () => {
     expect(right.__revisionLedger__[FieldNodeEventType.UpdateValue]).toBe(
       revision,
     );
-    expect(observed).toEqual({ sourceReads: 103, recordVisits: 103 });
+    expect(observed).toEqual({ sourceReads: 1, recordVisits: 103 });
   });
 });
