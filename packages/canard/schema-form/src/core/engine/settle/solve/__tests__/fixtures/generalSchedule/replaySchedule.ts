@@ -1,0 +1,84 @@
+import { collectFieldNodes } from '@/schema-form/core/__tests__/boundary-scenes/fixtures/utils/collectFieldNodes';
+
+import type { FieldNode } from '@/schema-form/core/surface';
+
+import { createEngine } from '../../../../../__tests__/differential-probe/engine/createEngine';
+import { runBoundary } from '../../../../../__tests__/differential-probe/engine/runBoundary';
+import type { ProbeForm } from '../../../../../__tests__/differential-probe/types';
+import { readEngineStrategy } from '../../../../../__tests__/step-reference/engine-readings/fixtures/strategy/readEngineStrategy';
+import { projectionObservation } from '../generalProjection/projectionObservation';
+import { scheduleObservation } from './scheduleObservation';
+
+/**
+ * Observe an isolated engine history through the selected scheduling implementation.
+ * @param form - Schema, initial state and ordered public operations
+ * @param frozen - Evaluate with the test-only general implementation
+ * @returns Per-layout and per-member observations in their original order
+ */
+export function replaySchedule(form: ProbeForm, frozen: boolean) {
+  Object.assign(scheduleObservation, {
+    frozen,
+    solves: 0,
+    layouts: [],
+    expansions: [],
+    checkpoints: [],
+    attempts: [],
+    calls: [],
+    memberEffects: [],
+  });
+  Object.assign(projectionObservation, {
+    solves: 0,
+    readings: [],
+    identities: new Map(),
+  });
+  const engine = createEngine(form);
+  const { root } = engine;
+  const boundaries = [];
+  let prior = new Map<FieldNode, string>();
+  let epochs = new Map<FieldNode, number>();
+  engine.watch(root);
+  form.bindEngine?.(root);
+  try {
+    for (const operation of [
+      { kind: 'load', value: form.data } as const,
+      ...(form.operations ?? []),
+    ]) {
+      const observation = runBoundary(
+        engine,
+        operation,
+        boundaries.length === 0,
+        root.outputValue,
+      );
+      const nodes = collectFieldNodes(root);
+      const current = readEngineStrategy(root, prior, epochs, []);
+      prior = current.identities;
+      epochs = current.interactionEpochs;
+      boundaries.push({
+        observation,
+        output: root.outputValue,
+        outputKeys: Object.keys(root.outputValue ?? {}),
+        changes: [...engine.changes],
+        deliveries: engine.deliveries.map(({ node, ...event }) => event),
+        readings: [...current.observations],
+        presentation: nodes.map((node) => [
+          node.path,
+          node.defaultValue,
+          node.isDivergent,
+          node.isActive,
+          node.state,
+          node.inactiveValues,
+          epochs.get(node),
+        ]),
+      });
+      for (const node of nodes) engine.watch(node);
+      if (boundaries.length === 1)
+        for (const { path, resolve } of form.inactiveResolvers ?? [])
+          root.find(path)?.onInactive(resolve);
+    }
+    const { frozen: route, ...trace } = scheduleObservation;
+    return { ...trace, projection: projectionObservation.readings, boundaries };
+  } finally {
+    form.bindEngine?.(undefined);
+    scheduleObservation.frozen = false;
+  }
+}

@@ -1,0 +1,118 @@
+// Installed by Vitest before the isolated mounts enter Solve or Commit.
+import { vi } from 'vitest';
+
+import { projectionObservation } from '../generalProjection/projectionObservation';
+import { generalSettleEquations } from './generalSettleEquations';
+import { observeScheduleLayout } from './observeScheduleLayout';
+import { scheduleObservation } from './scheduleObservation';
+
+vi.mock(
+  '../../../../../blueprint/compileBlueprintExpressions',
+  async (importOriginal) => {
+    const actual =
+      await importOriginal<
+        typeof import('../../../../../blueprint/compileBlueprintExpressions')
+      >();
+    const compileBlueprintExpressions: typeof actual.compileBlueprintExpressions =
+      (context) =>
+        actual.compileBlueprintExpressions(context).map((expression) => {
+          const evaluate: typeof expression.evaluate = (...args) => {
+            scheduleObservation.calls.push([expression.schemaPath, ...args]);
+            return expression.evaluate(...args);
+          };
+          return Object.freeze(
+            Object.defineProperty(
+              { ...expression, evaluate },
+              'hasCompleteReads',
+              { value: expression.hasCompleteReads },
+            ),
+          );
+        });
+    return { ...actual, compileBlueprintExpressions };
+  },
+);
+
+vi.mock('../../../utils/graph/settleEquations', async (importOriginal) => {
+  const actual =
+    await importOriginal<
+      typeof import('../../../utils/graph/settleEquations')
+    >();
+  const settleEquations: typeof actual.settleEquations = (...args) => {
+    projectionObservation.solves = ++scheduleObservation.solves;
+    return scheduleObservation.frozen
+      ? generalSettleEquations(...args)
+      : actual.settleEquations(...args);
+  };
+  return { ...actual, settleEquations };
+});
+
+vi.mock('../../../utils/graph/settleLayout', async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import('../../../utils/graph/settleLayout')>();
+  const settleLayout: typeof actual.settleLayout = (...args) => {
+    const result = actual.settleLayout(...args);
+    observeScheduleLayout(result, args[1], args[0].decisions);
+    return result;
+  };
+  return { ...actual, settleLayout };
+});
+
+vi.mock('../../../utils/graph/growArrayLayout', async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import('../../../utils/graph/growArrayLayout')>();
+  const growArrayLayout: typeof actual.growArrayLayout = (...args) => {
+    const result = actual.growArrayLayout(...args);
+    scheduleObservation.expansions.push([...args[2]]);
+    return result;
+  };
+  return { ...actual, growArrayLayout };
+});
+
+vi.mock('../../../utils/graph/applyEquation', async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import('../../../utils/graph/applyEquation')>();
+  const applyEquation: typeof actual.applyEquation = (...args) => {
+    const result = actual.applyEquation(...args);
+    scheduleObservation.attempts.push([args[1].rule.key, result.fact]);
+    return result;
+  };
+  return { ...actual, applyEquation };
+});
+
+vi.mock('../../../../commit', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../../../commit')>();
+  const commit: typeof actual.commit = (...args) => {
+    const input = args[0];
+    scheduleObservation.checkpoints.push(
+      input.kind === 'solved'
+        ? [
+            input.checkpoint,
+            [...input.completedLiveInstances],
+            [...input.solved.fields.keys()],
+          ]
+        : [input.kind, [...input.diagnostic.fields.keys()]],
+    );
+    return actual.commit(...args);
+  };
+  return { ...actual, commit };
+});
+
+vi.mock('../../../../operation', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../../../operation')>();
+  const operation: typeof actual.operation = (...args) => {
+    const result = actual.operation(...args);
+    scheduleObservation.memberEffects.push(
+      result.kind === 'refused'
+        ? result
+        : {
+            checkpoint: result.checkpoint,
+            clearedInteractions: result.clearedInteractions,
+            arrayResult: result.arrayResult,
+            memberEffects: result.memberEffects,
+            automaticWrites: result.automaticWrites,
+          },
+    );
+    return result;
+  };
+  return { ...actual, operation };
+});

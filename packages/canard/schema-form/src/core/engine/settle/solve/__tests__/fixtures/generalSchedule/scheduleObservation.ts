@@ -1,0 +1,31 @@
+/** Per-arm trace from the test harness's synchronous observation points. */
+interface ScheduleObservation {
+  /** Route the equation scheduler through the frozen implementation. */
+  frozen: boolean;
+  /** Solve invocation count, including each successful intermediate checkpoint. */
+  solves: number;
+  /** Ordered trace of completed layouts, their registers and budget effects. */
+  layouts: unknown[];
+  /** Current expansion allowances after each discovered layout. */
+  expansions: unknown[];
+  /** Completed checkpoints and their admitted live sets. */
+  checkpoints: unknown[];
+  /** Ordered entries to equation evaluation with each member's inputs. */
+  attempts: unknown[];
+  /** Actual compiled expression invocations in their evaluation order. */
+  calls: unknown[];
+  /** Member-level effects before delivery folds them across a batch. */
+  memberEffects: unknown[];
+}
+
+/** Test-owned trace populated separately for each isolated schedule invocation. */
+export const scheduleObservation: ScheduleObservation = {
+  frozen: false,
+  solves: 0,
+  layouts: [],
+  expansions: [],
+  checkpoints: [],
+  attempts: [],
+  calls: [],
+  memberEffects: [],
+};
