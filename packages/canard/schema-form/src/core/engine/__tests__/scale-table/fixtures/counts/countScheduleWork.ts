@@ -61,6 +61,23 @@ vi.mock(
 );
 
 vi.mock(
+  '../../../../settle/solve/utils/graph/settleLayout/orderedLayoutComponents',
+  async (importOriginal) => {
+    const actual = await importOriginal<
+      typeof import('../../../../settle/solve/utils/graph/settleLayout/orderedLayoutComponents')
+    >();
+    const orderedLayoutComponents: typeof actual.orderedLayoutComponents = function* (...args) {
+      const counts = measurement.current;
+      for (const entry of actual.orderedLayoutComponents(...args)) {
+        if (counts) counts.componentEntriesVisited++;
+        yield entry;
+      }
+    };
+    return { ...actual, orderedLayoutComponents };
+  },
+);
+
+vi.mock(
   '../../../../settle/solve/utils/graph/settleLayout/settleLoop',
   async (importOriginal) => {
     const actual = await importOriginal<{

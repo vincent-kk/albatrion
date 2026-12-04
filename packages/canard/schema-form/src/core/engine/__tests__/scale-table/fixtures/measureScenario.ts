@@ -17,6 +17,8 @@ export function measureScenario(
     solves: 0,
     componentsEvaluated: 0,
     componentsSubstituted: 0,
+    componentEntriesVisited: 0,
+    maxComponentEntriesVisitedPerSolve: 0,
     maxProjectedNodesVisitedPerSolve: 0,
     projectedNodesVisited: 0,
     registersChanged: 0,

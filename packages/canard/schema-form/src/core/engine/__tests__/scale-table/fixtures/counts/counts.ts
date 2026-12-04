@@ -6,6 +6,10 @@ export interface WorkCounts {
   componentsEvaluated: number;
   /** Components substituted from completed evidence without entering evaluation. */
   componentsSubstituted: number;
+  /** Component entries entered across the measured operation. */
+  componentEntriesVisited: number;
+  /** Largest number of component entries entered in one Solve. */
+  maxComponentEntriesVisitedPerSolve: number;
   /** Largest number of node visits by the projector and replayer in one Solve. */
   maxProjectedNodesVisitedPerSolve: number;
   /** Root entries and child route visits across the measured operation. */

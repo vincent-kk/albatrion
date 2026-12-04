@@ -109,6 +109,8 @@ it('counts the work of one changed record and one subscriber by hand', () => {
     solves: 1,
     componentsEvaluated: 0,
     componentsSubstituted: 0,
+    componentEntriesVisited: 0,
+    maxComponentEntriesVisitedPerSolve: 0,
     maxProjectedNodesVisitedPerSolve: 1,
     projectedNodesVisited: 1,
     registersChanged: 0,

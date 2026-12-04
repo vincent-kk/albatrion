@@ -13,6 +13,7 @@ vi.mock('../../../../settle/solve', async (importOriginal) => {
     counts.solves++;
     const bindings = counts.coldProjectionBindings;
     const projectedNodes = counts.projectedNodesVisited;
+    const componentEntries = counts.componentEntriesVisited;
     measurement.isSolving = true;
     try {
       return actual.solve({
@@ -29,6 +30,10 @@ vi.mock('../../../../settle/solve', async (importOriginal) => {
       counts.maxProjectedNodesVisitedPerSolve = Math.max(
         counts.maxProjectedNodesVisitedPerSolve,
         counts.projectedNodesVisited - projectedNodes,
+      );
+      counts.maxComponentEntriesVisitedPerSolve = Math.max(
+        counts.maxComponentEntriesVisitedPerSolve,
+        counts.componentEntriesVisited - componentEntries,
       );
       measurement.isSolving = false;
     }

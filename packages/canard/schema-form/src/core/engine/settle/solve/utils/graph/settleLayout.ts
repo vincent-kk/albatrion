@@ -7,6 +7,7 @@ import { projectField } from '../projection/projectField';
 import { repairProjection } from '../projection/repairProjection';
 import { settleComponent } from './settleComponent';
 import { LayoutShape } from './settleLayout/relations/LayoutShape';
+import { orderedLayoutComponents } from './settleLayout/orderedLayoutComponents';
 import type { HeldComponent } from './settleLayout/registers/heldComponent';
 import { readComponentTopology } from './settleLayout/registers/readComponentTopology';
 import { replayHeldComponent } from './settleLayout/registers/replayHeldComponent';
@@ -45,7 +46,7 @@ export const settleLayout = (
   const before = owner.current;
   const graph = resolveLayoutGraph(state, layout, shape, owner);
   const { equations, trimmed, edges } = graph;
-  const components = reverseIndependent ? graph.reverseComponents : graph.components;
+  const components = orderedLayoutComponents(graph, reverseIndependent);
   const facts = new Map<number, EquationFact>();
   const blocked = new Set<number>();
   const exhausted = new Set<number>();
