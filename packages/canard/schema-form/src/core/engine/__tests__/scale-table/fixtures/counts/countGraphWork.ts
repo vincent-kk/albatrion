@@ -55,7 +55,13 @@ vi.mock(
   '../../../../settle/solve/utils/graph/settleLayout/relations/patchWriterRows',
   async (importOriginal) => {
     const actual = await importOriginal<
-      typeof import('../../../../settle/solve/utils/graph/settleLayout/relations/patchWriterRows')
+      {
+        patchWriterRows: (
+          previous: { readonly readers: readonly (readonly number[])[] } | undefined,
+          equations: readonly unknown[],
+          ...args: unknown[]
+        ) => unknown;
+      }
     >();
     const patchWriterRows: typeof actual.patchWriterRows = (
       previous,
@@ -82,7 +88,13 @@ vi.mock(
   '../../../../settle/solve/utils/graph/settleLayout/relations/patchLayoutComponents',
   async (importOriginal) => {
     const actual = await importOriginal<
-      typeof import('../../../../settle/solve/utils/graph/settleLayout/relations/patchLayoutComponents')
+      {
+        patchLayoutComponents: (
+          previous: { readonly edges: readonly (readonly number[])[] } | undefined,
+          equations: readonly unknown[],
+          edges: readonly (readonly number[])[],
+        ) => unknown;
+      }
     >();
     const patchLayoutComponents: typeof actual.patchLayoutComponents = (
       previous,
