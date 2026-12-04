@@ -22,20 +22,16 @@ import { readSelectedDefault } from '../selection/readSelectedDefault';
 import { readSelectedOptions } from '../selection/readSelectedOptions';
 import { bindSelectedSource } from '../source/bindSelectedSource';
 import { wasSupplied } from '../source/wasSupplied';
-import { assembleArray } from './assembleArray';
-import { assembleObject } from './assembleObject';
+import { assembleFieldProjection } from './assembleFieldProjection';
 import { interpretValue } from './interpretValue';
 import { prepareFieldProjection } from './prepareFieldProjection';
-import { indexLoadChildren } from './projectField/indexLoadChildren';
 import { projectChild } from './projectField/projectChild';
 import type { ChildRoute } from './projectField/projectionRecipe';
 import { readChildSuppliedValue } from './projectField/readChildSuppliedValue';
 import { readProjectionGateKeys } from './projectField/readProjectionGateKeys';
 import { ensureProjectionRecipes } from './projectField/ensureProjectionRecipes';
 import { readProjectionStrategy } from './projectField/readProjectionStrategy';
-import { projectValue } from './projectValue';
 import { readRecursiveDemand } from './readRecursiveDemand';
-import { readVirtualTuples } from './readVirtualTuples';
 import { solveFieldProjection } from './solveFieldProjection';
 import { bindProjectedSchema } from './utils/bindProjectedSchema';
 import { groupChildProjections } from './utils/groupChildProjections';
@@ -283,36 +279,47 @@ export const projectField = (
       rank: appendArrayEntry(rank, named.size + position),
       bindings,
     });
-  const contributions = routes.map((route) => {
-    const supplied = readChildSuppliedValue(route.path.at(-1), object, array);
-    const field = projectChild(state, route, supplied, load, projectField);
-    return { route, supplied, field };
-  });
-  const children = contributions.map(({ field }) => field);
-  const entries = isObjectBranch
-    ? layouts.flatMap(({ template }) => template.childEntries)
-    : EMPTY_ARRAY;
-  const branchValue = isObjectBranch
-    ? assembleObject(
-        entries,
-        children,
-        choices.propertyOrder,
-        object,
-        composesClosure,
-      )
-    : isArrayBranch
-      ? assembleArray(array, children, composesClosure, retainedCount)
-      : accepted;
-  const terminalSource =
-    isOpaque && (isClosing || terminalInput || hasSplitSource)
-      ? { value: isClosing ? branchValue : raw }
-      : undefined;
-  const value = terminalSource
-    ? interpretValue(terminalSource.value, types)
-    : branchValue;
-  const output = isLive
-    ? projectValue(value, choices, path.length === 0)
-    : undefined;
+  const {
+    contributions,
+    children,
+    publicChildren,
+    entries,
+    terminalSource,
+    value,
+    output,
+    loadChildren,
+  } = assembleFieldProjection(
+    routes,
+    (route) => {
+      const supplied = readChildSuppliedValue(route.path.at(-1), object, array);
+      const field = projectChild(state, route, supplied, load, projectField);
+      return { route, supplied, field };
+    },
+    {
+      shape: isObjectBranch
+        ? {
+            kind: 'object',
+            input: object,
+            readEntries: () =>
+              layouts.flatMap(({ template }) => template.childEntries),
+          }
+        : isArrayBranch
+          ? { kind: 'array', input: array, retainedCount }
+          : { kind: 'value', value: accepted },
+      choices,
+      isLive,
+      isRoot: path.length === 0,
+      isOpaque,
+      indexesLoadChildren:
+        input.load !== undefined &&
+        !isOpaque &&
+        input.blueprint.capabilities.hasDerive,
+      composesClosure,
+      ...(isOpaque && (isClosing || terminalInput || hasSplitSource) && {
+        terminal: { kind: isClosing ? 'closing' : 'retained', raw, types },
+      }),
+    },
+  );
   const arrayTemplate = layouts.find(
     ({ isLive, template }) =>
       isLive &&
@@ -388,17 +395,8 @@ export const projectField = (
       ),
     held: terminalSource ? terminalSource.value : held,
     schemaPath: template.schemaPath,
-    ...(input.load &&
-      !isOpaque &&
-      input.blueprint.capabilities.hasDerive &&
-      children.length && {
-        loadChildren: indexLoadChildren(children),
-      }),
-    children: isOpaque
-      ? EMPTY_ARRAY
-      : isObjectBranch
-        ? readVirtualTuples(children)
-        : children,
+    ...(loadChildren && { loadChildren }),
+    children: publicChildren,
     value,
     output,
   };

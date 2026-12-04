@@ -6,14 +6,10 @@ import type {
   UnboundProjectedField,
 } from '../../../types/projectedField';
 import type { ProjectionState } from '../../../types/projectionState';
-import { assembleArray } from '../assembleArray';
-import { assembleObject } from '../assembleObject';
+import { assembleFieldProjection } from '../assembleFieldProjection';
 import { interpretValue } from '../interpretValue';
 import type { projectField } from '../projectField';
-import { projectValue } from '../projectValue';
-import { readVirtualTuples } from '../readVirtualTuples';
 import { bindProjectedSchema } from '../utils/bindProjectedSchema';
-import { indexLoadChildren } from './indexLoadChildren';
 import { projectChild } from './projectChild';
 import type {
   ProjectionChange,
@@ -51,45 +47,54 @@ export function replayBranchProjection(
   )
     return undefined;
 
-  const contributions = branch.contributions.map((contribution) => {
-    const { route, supplied: previous, field } = contribution;
-    const supplied = readChildSuppliedValue(route.path.at(-1), object, array);
-    const sameSupply =
-      field.source.storage !== undefined || Object.is(previous, supplied);
-    const evidence = sameSupply ? recipes.get(field) : undefined;
-    const isTarget = change.targets.has(field.pointer);
-    const isGateChanged =
-      change.decision !== undefined &&
-      (isTarget || evidence?.gateKeys?.has(change.decision));
-    const refreshed =
-      isGateChanged || !evidence
-        ? undefined
-        : isTarget
-          ? evidence.projectLeaf?.(state)
-          : evidence.branch
-            ? replayBranchProjection(state, evidence, change, recipes, project)
-            : field;
-    const child =
-      refreshed ?? projectChild(state, route, supplied, load, project);
-    return child === field && Object.is(previous, supplied)
-      ? contribution
-      : { route, supplied, field: child };
-  });
-  const children = contributions.map(({ field }) => field);
-  const value =
-    kind === 'object'
-      ? assembleObject(branch.entries, children, choices.propertyOrder, object)
-      : assembleArray(array, children, false, branch.retainedCount);
+  const { contributions, publicChildren, value, output, loadChildren } =
+    assembleFieldProjection(
+      branch.contributions,
+      (contribution) => {
+        const { route, supplied: previous, field } = contribution;
+        const supplied = readChildSuppliedValue(route.path.at(-1), object, array);
+        const sameSupply =
+          field.source.storage !== undefined || Object.is(previous, supplied);
+        const evidence = sameSupply ? recipes.get(field) : undefined;
+        const isTarget = change.targets.has(field.pointer);
+        const isGateChanged =
+          change.decision !== undefined &&
+          (isTarget || evidence?.gateKeys?.has(change.decision));
+        const refreshed =
+          isGateChanged || !evidence
+            ? undefined
+            : isTarget
+              ? evidence.projectLeaf?.(state)
+              : evidence.branch
+                ? replayBranchProjection(state, evidence, change, recipes, project)
+                : field;
+        const child =
+          refreshed ?? projectChild(state, route, supplied, load, project);
+        return child === field && Object.is(previous, supplied)
+          ? contribution
+          : { route, supplied, field: child };
+      },
+      {
+        shape:
+          kind === 'object'
+            ? { kind, input: object, readEntries: () => branch.entries }
+            : { kind, input: array, retainedCount: branch.retainedCount },
+        choices,
+        isLive: facts.isLive,
+        isRoot: facts.pointer === '',
+        isOpaque: false,
+        indexesLoadChildren: facts.loadChildren !== undefined,
+        composesClosure: false,
+      },
+    );
   const nextFacts: UnboundProjectedField = {
     ...facts,
     held,
     raw: held,
     value,
-    output: facts.isLive
-      ? projectValue(value, choices, facts.pointer === '')
-      : undefined,
-    ...(facts.loadChildren && { loadChildren: indexLoadChildren(children) }),
-    children: kind === 'object' ? readVirtualTuples(children) : children,
+    output,
+    ...(loadChildren && { loadChildren }),
+    children: publicChildren,
   };
   const projection = bindProjectedSchema(nextFacts);
   recipes.set(projection, {
