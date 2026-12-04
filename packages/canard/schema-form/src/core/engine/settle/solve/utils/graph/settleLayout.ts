@@ -8,8 +8,10 @@ import { projectField } from '../projection/projectField';
 import { repairProjection } from '../projection/repairProjection';
 import { settleComponent } from './settleComponent';
 import { LayoutShape } from './settleLayout/relations/LayoutShape';
+import type { HeldComponent } from './settleLayout/registers/heldComponent';
 import { replayHeldComponent } from './settleLayout/registers/replayHeldComponent';
 import { recordHeldLoop } from './settleLayout/registers/recordHeldLoop';
+import { retireDepartedCertificates } from './settleLayout/registers/retireDepartedCertificates';
 import { saveHeldComponent } from './settleLayout/registers/saveHeldComponent';
 import { seedChangedReaders } from './settleLayout/registers/seedChangedReaders';
 import { resolveLayoutGraph } from './settleLayout/resolveLayoutGraph';
@@ -48,9 +50,16 @@ export const settleLayout = (
   const blocked = new Set<number>();
   const exhausted = new Set<number>();
   const schedule = state.layoutSchedule;
+  if (before && before !== graph && schedule)
+    retireDepartedCertificates(before, graph, schedule.completed);
   const sourceSeeds = before === graph ? seedChangedReaders(state.input, graph) : undefined;
   const reached = new Set<number>();
   const heldTargets = new Set<string>();
+  /** Stage only certificate edits needed by the next layout. */
+  const stageCertificate = (key: string, certificate: HeldComponent | undefined) => {
+    const journal = schedule?.completed;
+    if (journal && journal.get(key) !== certificate) journal.set(key, certificate);
+  };
   /** Apply the pending scalar registers before an evaluator can read their projection. */
   const projectHeld = () => {
     if (heldTargets.size === 0) return;
@@ -58,18 +67,19 @@ export const settleLayout = (
     heldTargets.clear();
   };
   for (const component of components) {
+    const key = equations[component[0]].rule.key;
     if (
       component.some((member) =>
         edges[member].some((writer) => blocked.has(writer)),
       )
     ) {
       for (const member of component) blocked.add(member);
+      stageCertificate(key, undefined);
       continue;
     }
     const members = component.map((ordinal) => equations[ordinal]);
     const isLoop =
       component.length > 1 || edges[component[0]].includes(component[0]);
-    const key = members[0].rule.key;
     const topology = component.map((ordinal) => [
       equations[ordinal].rule.key,
       equations[ordinal].rule.declaration.id,
@@ -88,10 +98,11 @@ export const settleLayout = (
           !component.some((ordinal) => reached.has(ordinal) || sourceSeeds.has(graph.readerIds[ordinal])),
       );
     if (substituted) {
-      schedule?.completed.set(key, held);
-      schedule?.completedHeld.add(key);
-      if (isLoop && loops)
-        recordHeldLoop(loops, state, members, topology, root, layout, trimmed);
+      stageCertificate(key, held);
+      if (isLoop) {
+        schedule?.completedHeld.add(key);
+        if (loops) recordHeldLoop(loops, state, members, topology, root, layout, trimmed);
+      }
       for (const member of members)
         for (const target of member.targets) heldTargets.add(target);
       if (!substituted.batchable) projectHeld();
@@ -118,14 +129,14 @@ export const settleLayout = (
       const fact = result.facts.get(equations[ordinal].rule.key);
       if (fact) facts.set(ordinal, fact);
     }
-    if (result.exhausted)
+    if (result.exhausted) {
       for (const member of component) {
         blocked.add(member);
         exhausted.add(member);
       }
-    else if (schedule) {
-      const certificate = saveHeldComponent(members, state.computed, topology, root);
-      if (certificate) schedule.completed.set(key, certificate);
+      stageCertificate(key, undefined);
+    } else if (schedule) {
+      stageCertificate(key, saveHeldComponent(members, state.computed, topology, root));
     }
   }
   projectHeld();

@@ -1,6 +1,7 @@
 import { readExpressionIndex } from '../selection/readExpressionIndex';
 import type { ChargeIdentity, ChargeLedger } from '../../../types/budget';
 import type { SolveInput } from '../../../types/solve';
+import { StoreOverlay } from '../../../utils/sources/StoreOverlay';
 import type { EquationFact } from '../../types/equationFact';
 import type { EquationResult } from '../../types/equationResult';
 import type { DerivedResult } from '../../types/derivedResult';
@@ -15,6 +16,7 @@ import { settleLayout } from './settleLayout';
 import { openLayoutRelation } from './settleLayout/relations/openLayoutRelation';
 import { LayoutRegisters } from './settleLayout/registers/LayoutRegisters';
 import type { HeldComponent } from './settleLayout/registers/heldComponent';
+import type { LayoutSchedule } from './settleLayout/registers/layoutSchedule';
 
 /**
  * Solve discovered layouts from fixed sources and invocation-local loop registers.
@@ -44,13 +46,24 @@ export const settleEquations = (
   const tupleEvaluations = new Map<string, TupleEvaluation>();
   const outcomes = new Map<string, EquationFact>();
   const layoutRelation = openLayoutRelation(input.canonicalBindings?.owner);
-  let held = layoutRelation.held ?? new Map<string, HeldComponent>();
+  const installed = layoutRelation.held ?? new Map<string, HeldComponent>();
+  let held: ReadonlyMap<string, HeldComponent> = installed;
   let previouslyHeld = new Set<string>();
   let previous: readonly CompletedLoop[] = [];
+  /** Release graph evidence containing changes from an uncommitted diagnostic layout. */
+  const abandon = (result: EquationResult): EquationResult => {
+    layoutRelation.current = undefined;
+    layoutRelation.held = undefined;
+    return result;
+  };
   for (;;) {
     const completed: CompletedLoop[] = [];
-    const heldHere = new Map<string, HeldComponent>();
-    const completedHeld = new Set<string>();
+    const schedule: LayoutSchedule = {
+      previous: held,
+      previouslyHeld,
+      completed: new StoreOverlay(held),
+      completedHeld: new Set(),
+    };
     const next = settleLayout(
       {
         input,
@@ -61,20 +74,16 @@ export const settleEquations = (
         computed: new LayoutRegisters<DerivedResult>(),
         tupleEvaluations,
         layoutRelation,
-        layoutSchedule: {
-          previous: held,
-          previouslyHeld,
-          completed: heldHere,
-          completedHeld,
-        },
+        layoutSchedule: schedule,
       },
       budget,
       reverseIndependent,
       { previous, completed },
     );
     previous = completed;
+    const heldHere = schedule.completed;
     held = heldHere;
-    previouslyHeld = completedHeld;
+    previouslyHeld = schedule.completedHeld;
     for (const fact of next.outcomes)
       outcomes.set(
         JSON.stringify([fact.pointer, fact.declaration, fact.target]),
@@ -91,9 +100,10 @@ export const settleEquations = (
       demands: recursivePositions,
       budgetLayer: recursiveLedger.layer,
     };
-    if (result.exhausted.length > 0) return result;
+    if (result.exhausted.length > 0) return abandon(result);
     const growth = growArrayLayout(result.root, arrayPositions, expansions);
-    if (growth.exhausted) return { ...result, arrayFailure: growth.exhausted };
+    if (growth.exhausted)
+      return abandon({ ...result, arrayFailure: growth.exhausted });
     if (growth.changed) continue;
     const recursion = growRecursiveLayout(
       input,
@@ -102,9 +112,16 @@ export const settleEquations = (
       recursiveLedger,
     );
     if (recursion.exhausted)
-      return { ...result, lineageFailure: recursion.exhausted };
+      return abandon({ ...result, lineageFailure: recursion.exhausted });
     if (!recursion.changed) {
-      layoutRelation.held = heldHere;
+      const edits = new Map<string, HeldComponent | undefined>();
+      heldHere.flushThrough((key, certificate) => edits.set(key, certificate));
+      for (const [key, certificate] of edits) {
+        if (installed.get(key) === certificate) continue;
+        if (certificate) installed.set(key, certificate);
+        else installed.delete(key);
+      }
+      layoutRelation.held = installed;
       return result;
     }
   }

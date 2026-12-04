@@ -1,8 +1,9 @@
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 
 import { EMPTY_FIELD_MEMORY } from '../../utils/modelState/emptyFieldMemory';
 import { settleEquations } from '../utils/graph/settleEquations';
 import { LayoutRegisters } from '../utils/graph/settleLayout/registers/LayoutRegisters';
+import { openLayoutRelation } from '../utils/graph/settleLayout/relations/openLayoutRelation';
 import { makeSolveInput } from './makeSolveInput';
 
 it.each(['a changed consumed fact', 'a changed incoming key'])(
@@ -53,4 +54,62 @@ it('restores only the touched cells of the last complete sweep in order', () => 
   expect(registers.finishSweep(true)).toBe(2);
   expect([...registers]).toEqual([['first', 1], ['last', 2]]);
   expect(registers.readCell('last')).toBe(untouched);
+});
+
+it('does not rewrite a certificate that the next complete Solve substitutes', () => {
+  const seed = makeSolveInput({ type: 'number', controls: { derived: '@.desired' } }, 0);
+  const expression = seed.blueprint.expressions[0];
+  const source = seed.sources.get('root');
+  if (!expression || !source) throw new Error('Expected an authored root');
+  const context = { desired: 1 };
+  const owner = {};
+  const input = {
+    ...seed,
+    sources: new Map([['root', { ...source, instance: 0 }]]),
+    previouslyLiveInstances: new Set([0]),
+    context,
+    memory: new Map([
+      [0, {
+        ...EMPTY_FIELD_MEMORY,
+        derivedKey: { declaration: expression.schemaPath, inputs: [context] },
+      }],
+    ]),
+    canonicalBindings: { owner, edits: new Map() },
+  };
+  expect(settleEquations(input, false).root.output).toBe(0);
+  const installed = openLayoutRelation(owner).held;
+  if (!installed || installed.size !== 1) throw new Error('Expected one installed certificate');
+  const write = vi.spyOn(installed, 'set');
+  const remove = vi.spyOn(installed, 'delete');
+  try {
+    expect(settleEquations(input, false).root.output).toBe(0);
+    expect(openLayoutRelation(owner).held).toBe(installed);
+    expect(write).not.toHaveBeenCalled();
+    expect(remove).not.toHaveBeenCalled();
+  } finally {
+    write.mockRestore();
+    remove.mockRestore();
+  }
+});
+
+it('discards provisional certificate changes after an exhausted layout', () => {
+  const input = makeSolveInput({
+    type: 'number',
+    controls: { derived: '@.oscillates ? (./ === 1 ? 0 : 1) : ./' },
+  }, 1);
+  const owner = {};
+  const canonicalBindings = { owner, edits: new Map() };
+  const settled = settleEquations({
+    ...input, context: { oscillates: false }, canonicalBindings,
+  }, false);
+  expect(settled.exhausted).toEqual([]);
+  const installed = openLayoutRelation(owner).held;
+  if (!installed || installed.size !== 1) throw new Error('Expected the complete certificate');
+  const checkpoint = [...installed];
+  const diagnostic = settleEquations({
+    ...input, context: { oscillates: true }, canonicalBindings,
+  }, false);
+  expect(diagnostic.exhausted).toHaveLength(1);
+  expect([...installed]).toEqual(checkpoint);
+  expect(openLayoutRelation(owner).held).toBeUndefined();
 });

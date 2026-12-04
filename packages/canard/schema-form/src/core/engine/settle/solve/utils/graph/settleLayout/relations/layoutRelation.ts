@@ -39,7 +39,7 @@ export interface LayoutRelationOwner {
   /** Last candidate relation, released with the mounted or discarded owner. */
   current?: LayoutRelation;
   /** Successful register certificates from the last complete Solve. */
-  held?: ReadonlyMap<string, HeldComponent>;
+  held?: Map<string, HeldComponent>;
 }
 
 /** Previous boundaries required for local splitting and merging. */
