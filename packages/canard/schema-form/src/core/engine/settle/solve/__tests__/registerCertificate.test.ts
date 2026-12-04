@@ -1,6 +1,7 @@
 import { expect, it, vi } from 'vitest';
 
 import { EMPTY_FIELD_MEMORY } from '../../utils/modelState/emptyFieldMemory';
+import { StoreOverlay } from '../../utils/sources/StoreOverlay';
 import { settleEquations } from '../utils/graph/settleEquations';
 import { LayoutRegisters } from '../utils/graph/settleLayout/registers/LayoutRegisters';
 import { openLayoutRelation } from '../utils/graph/settleLayout/relations/openLayoutRelation';
@@ -81,14 +82,17 @@ it('does not rewrite a certificate that the next complete Solve substitutes', ()
   if (!installed || installed.size !== 1) throw new Error('Expected one installed certificate');
   const write = vi.spyOn(installed, 'set');
   const remove = vi.spyOn(installed, 'delete');
+  const stage = vi.spyOn(StoreOverlay.prototype, 'set');
   try {
     expect(settleEquations(input, false).root.output).toBe(0);
     expect(openLayoutRelation(owner).held).toBe(installed);
+    expect(stage).not.toHaveBeenCalled();
     expect(write).not.toHaveBeenCalled();
     expect(remove).not.toHaveBeenCalled();
   } finally {
     write.mockRestore();
     remove.mockRestore();
+    stage.mockRestore();
   }
 });
 
