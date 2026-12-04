@@ -1,6 +1,6 @@
 import type { BoundDeclaration } from '../../../types/boundDeclaration';
 import type { ProjectedField } from '../../../types/projectedField';
-import { interpretValue } from '../../../utils/projection/interpretValue';
+import { interpretValue } from '../frozenSolve/utils/projection/interpretValue';
 import { projectionObservation } from './projectionObservation';
 
 /**

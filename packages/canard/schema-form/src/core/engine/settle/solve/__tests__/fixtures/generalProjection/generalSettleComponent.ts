@@ -4,10 +4,10 @@ import type { LoopCharge } from '../../../types/loopCharge';
 import type { ProjectedField } from '../../../types/projectedField';
 import type { ProjectionState } from '../../../types/projectionState';
 import type { RegisterTable } from '../../../types/registerTable';
-import { applyEquation } from '../../../utils/graph/applyEquation';
-import { chargeLoopEvaluation } from '../../../utils/graph/chargeLoopEvaluation';
-import { readEquationInputs } from '../../../utils/graph/readEquationInputs';
-import { hasOpaqueAncestor } from '../../../utils/projection/hasOpaqueAncestor';
+import { applyEquation } from '../frozenSolve/utils/graph/applyEquation';
+import { chargeLoopEvaluation } from '../frozenSolve/utils/graph/chargeLoopEvaluation';
+import { readEquationInputs } from '../frozenSolve/utils/graph/readEquationInputs';
+import { hasOpaqueAncestor } from '../frozenSolve/utils/projection/hasOpaqueAncestor';
 import { generalProjectField } from './generalProjectField';
 
 /**

@@ -3,13 +3,13 @@ import type { EquationResult } from '../../../types/equationResult';
 import type { LayoutLoops } from '../../../types/layoutLoops';
 import type { LoopCharge } from '../../../types/loopCharge';
 import type { ProjectionState } from '../../../types/projectionState';
-import { projectField } from '../../../utils/projection/projectField';
-import { collectEquations } from '../../../utils/graph/collectEquations';
+import { projectField } from '../frozenSolve/utils/projection/projectField';
+import { collectEquations } from '../frozenSolve/utils/graph/collectEquations';
 import { generalCollectTrimmedArrays } from './generalCollectTrimmedArrays';
 import { indexFreshRelation } from './indexFreshRelation';
-import { settleComponent } from '../../../utils/graph/settleComponent';
+import { settleComponent } from '../frozenSolve/utils/graph/settleComponent';
 import { generalSettleLoop } from './generalSettleLoop';
-import { stronglyConnected } from '../../../utils/graph/stronglyConnected';
+import { stronglyConnected } from '../frozenSolve/utils/graph/stronglyConnected';
 import { scheduleObservation } from './scheduleObservation';
 
 /**

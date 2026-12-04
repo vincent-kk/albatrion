@@ -1,4 +1,5 @@
 import type { EquationResult } from '../../../types/equationResult';
+import type { TupleEvaluation } from '../../../types/tupleEvaluation';
 import type { LoopCharge } from '../../../types/loopCharge';
 import { recordProjection } from '../generalProjection/recordProjection';
 import { scheduleObservation } from './scheduleObservation';
@@ -13,6 +14,7 @@ export function observeScheduleLayout(
   result: EquationResult,
   budget: ReadonlyMap<string, LoopCharge>,
   decisions: ReadonlyMap<string, boolean | undefined>,
+  tupleEvaluations: ReadonlyMap<string, TupleEvaluation>,
 ): void {
   recordProjection('complete layout', result.root);
   scheduleObservation.layouts.push({
@@ -26,5 +28,6 @@ export function observeScheduleLayout(
     decisions: [...decisions],
     computed: [...result.computed],
     charges: [...budget],
+    tupleEvaluations: [...tupleEvaluations],
   });
 }

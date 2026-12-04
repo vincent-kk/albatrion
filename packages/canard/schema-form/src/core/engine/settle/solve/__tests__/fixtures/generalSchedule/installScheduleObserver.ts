@@ -6,6 +6,8 @@ import { expect, vi } from 'vitest';
 
 import { SlotBindings } from '../../../../utils/sources/SlotBindings';
 
+import { calculateSolution as calculateFrozenSolution } from '../frozenSolve/utils/graph/calculateSolution';
+import { readSolutionFields } from './readSolutionFields';
 import { projectionObservation } from '../generalProjection/projectionObservation';
 import { generalReadLoopBindings } from './generalReadLoopBindings';
 import { generalSettleEquations } from './generalSettleEquations';
@@ -15,12 +17,23 @@ import { scheduleObservation } from './scheduleObservation';
 vi.mock('../../../solve', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../../solve')>();
   const solve: typeof actual.solve = (input) => {
-    const result = actual.solve(input);
+    const result = scheduleObservation.mode === 'frozen'
+      ? calculateFrozenSolution(
+          { ...input, canonicalBindings: undefined },
+          false,
+          (frozen, reverse) => {
+            projectionObservation.solves = ++scheduleObservation.solves;
+            const result = generalSettleEquations(frozen, reverse);
+            scheduleObservation.demands.push([...result.demands ?? []]);
+            return result;
+          },
+        )
+      : actual.solve(input);
     scheduleObservation.solutions.push(
       result.kind === 'solved'
         ? {
             kind: result.kind,
-            live: [...result.view.fields.keys()],
+            live: readSolutionFields(result.view),
             nextInstance: result.nextInstance,
             budgetLayer: result.budgetLayer,
             derivedAdvance: result.derivedAdvance,
@@ -28,7 +41,7 @@ vi.mock('../../../solve', async (importOriginal) => {
           }
         : {
             kind: result.kind,
-            diagnostic: [...result.diagnostic.fields.keys()],
+            diagnostic: readSolutionFields(result.diagnostic),
             failure: result.failure,
           },
     );
@@ -74,17 +87,14 @@ vi.mock('../../../utils/graph/settleEquations', async (importOriginal) => {
     work.projectedNodes = 0;
     try {
       const [input, reverseIndependent] = args;
-      if (scheduleObservation.mode === 'frozen')
-        return generalSettleEquations(
-          { ...input, canonicalBindings: undefined },
-          reverseIndependent,
-        );
-      return actual.settleEquations(
+      const result = actual.settleEquations(
         scheduleObservation.mode === 'full'
           ? { ...input, canonicalBindings: undefined }
           : input,
         reverseIndependent,
       );
+      scheduleObservation.demands.push([...result.demands ?? []]);
+      return result;
     } finally {
       work.maxProjectedNodes = Math.max(work.maxProjectedNodes, work.projectedNodes);
     }
@@ -97,7 +107,7 @@ vi.mock('../../../utils/graph/settleLayout', async (importOriginal) => {
     await importOriginal<typeof import('../../../utils/graph/settleLayout')>();
   const settleLayout: typeof actual.settleLayout = (...args) => {
     const result = actual.settleLayout(...args);
-    observeScheduleLayout(result, args[1], args[0].decisions);
+    observeScheduleLayout(result, args[1], args[0].decisions, args[0].tupleEvaluations);
     const completed = args[0].layoutSchedule?.completed;
     if (completed) scheduleObservation.certificateSizes.push(completed.size);
     return result;

@@ -30,6 +30,8 @@ interface ScheduleObservation {
   solutions: unknown[];
   /** Current expansion allowances after each discovered layout. */
   expansions: unknown[];
+  /** Ordered recursive admissions from each Solve. */
+  demands: unknown[];
   /** Completed checkpoints and their admitted live sets. */
   checkpoints: unknown[];
   /** Ordered entries to equation evaluation with each member's inputs. */
@@ -58,6 +60,7 @@ export const scheduleObservation: ScheduleObservation = {
   components: [],
   solutions: [],
   expansions: [],
+  demands: [],
   checkpoints: [],
   attempts: [],
   calls: [],

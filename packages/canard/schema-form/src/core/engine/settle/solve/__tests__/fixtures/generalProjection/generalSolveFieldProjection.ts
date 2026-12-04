@@ -4,13 +4,13 @@ import {
 } from '../../../../../blueprint';
 import type { FieldAdmission } from '../../../types/projectedField';
 import type { ProjectionState } from '../../../types/projectionState';
-import type { prepareFieldProjection } from '../../../utils/projection/prepareFieldProjection';
-import { readSelectedStrategy } from '../../../utils/projection/readSelectedStrategy';
-import { mergeBoundDeclarations } from '../../../utils/projection/utils/mergeBoundDeclarations';
-import { readAuthoredFallbackRow } from '../../../utils/projection/utils/readAuthoredFallbackRow';
-import { readSelectedTypes } from '../../../utils/selection/readSelectedTypes';
-import { readSolvedTypeSchema } from '../../../utils/selection/readSolvedTypeSchema';
-import { readStaticAddressTypes } from '../../../utils/selection/readStaticAddressTypes';
+import type { prepareFieldProjection } from '../frozenSolve/utils/projection/prepareFieldProjection';
+import { readSelectedStrategy } from '../frozenSolve/utils/projection/readSelectedStrategy';
+import { mergeBoundDeclarations } from '../frozenSolve/utils/projection/utils/mergeBoundDeclarations';
+import { readAuthoredFallbackRow } from '../frozenSolve/utils/projection/utils/readAuthoredFallbackRow';
+import { readSelectedTypes } from '../frozenSolve/utils/selection/readSelectedTypes';
+import { readSolvedTypeSchema } from '../frozenSolve/utils/selection/readSolvedTypeSchema';
+import { readStaticAddressTypes } from '../frozenSolve/utils/selection/readStaticAddressTypes';
 
 /** Selection and source binding contributed by one blueprint edge. */
 type FieldProjection = ReturnType<typeof prepareFieldProjection>;

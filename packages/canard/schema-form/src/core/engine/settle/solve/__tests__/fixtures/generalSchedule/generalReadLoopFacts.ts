@@ -3,10 +3,10 @@ import { readProtectedValue } from '../../../../utils/loadProtection/readProtect
 import type { Equation } from '../../../types/equation';
 import type { ProjectedField } from '../../../types/projectedField';
 import type { ProjectionState } from '../../../types/projectionState';
-import { findProjectedField } from '../../../utils/projection/findProjectedField';
-import { readProjectedProtectionTypes } from '../../../utils/projection/readProjectedProtectionTypes';
-import { isGateSelected } from '../../../utils/selection/isGateSelected';
-import { readEquationInputs } from '../../../utils/graph/readEquationInputs';
+import { findProjectedField } from '../frozenSolve/utils/projection/findProjectedField';
+import { readProjectedProtectionTypes } from '../frozenSolve/utils/projection/readProjectedProtectionTypes';
+import { isGateSelected } from '../frozenSolve/utils/selection/isGateSelected';
+import { readEquationInputs } from '../frozenSolve/utils/graph/readEquationInputs';
 import { generalReadLoopBindings } from './generalReadLoopBindings';
 
 /**

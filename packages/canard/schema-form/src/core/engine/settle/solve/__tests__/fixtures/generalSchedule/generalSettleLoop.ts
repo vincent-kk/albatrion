@@ -4,8 +4,8 @@ import type { LayoutLoops } from '../../../types/layoutLoops';
 import type { LoopCharge } from '../../../types/loopCharge';
 import type { ProjectedField } from '../../../types/projectedField';
 import type { ProjectionState } from '../../../types/projectionState';
-import { projectField } from '../../../utils/projection/projectField';
-import { settleComponent } from '../../../utils/graph/settleComponent';
+import { projectField } from '../frozenSolve/utils/projection/projectField';
+import { settleComponent } from '../frozenSolve/utils/graph/settleComponent';
 import { generalReadLoopFacts } from './generalReadLoopFacts';
 
 /**

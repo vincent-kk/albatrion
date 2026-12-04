@@ -14,7 +14,7 @@ import type {
   RecursiveDemand,
   RefusedRecursiveDemand,
 } from '../../../types/recursiveDemand';
-import { inheritLineage } from '../../../utils/source/inheritLineage';
+import { inheritLineage } from '../frozenSolve/utils/source/inheritLineage';
 
 /** Enclosing binding and ancestry available to a new projected place. */
 interface BudgetOwner {

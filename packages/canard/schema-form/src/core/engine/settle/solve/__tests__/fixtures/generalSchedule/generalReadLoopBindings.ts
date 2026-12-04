@@ -5,9 +5,9 @@ import {
 
 import type { Equation } from '../../../types/equation';
 import type { ProjectedField } from '../../../types/projectedField';
-import { isAtOrBelow } from '../../../utils/selection/isAtOrBelow';
-import { readSelectedOptions } from '../../../utils/selection/readSelectedOptions';
-import { hasTrailingReadInfluence } from '../../../utils/graph/hasTrailingReadInfluence';
+import { isAtOrBelow } from '../frozenSolve/utils/selection/isAtOrBelow';
+import { readSelectedOptions } from '../frozenSolve/utils/selection/readSelectedOptions';
+import { hasTrailingReadInfluence } from '../frozenSolve/utils/graph/hasTrailingReadInfluence';
 
 /**
  * Scan every occurrence and collect the bindings visible to this equation.

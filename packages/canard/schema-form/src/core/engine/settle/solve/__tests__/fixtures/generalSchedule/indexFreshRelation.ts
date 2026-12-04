@@ -1,9 +1,9 @@
 import type { LoadProtection } from '../../../../types/sourceState';
 import type { Equation } from '../../../types/equation';
 import type { ProjectedField } from '../../../types/projectedField';
-import { collectReplacementPointers } from '../../../utils/graph/collectReplacementPointers';
-import { collectWriterReaders } from '../../../utils/graph/equationDependencies/collectWriterReaders';
-import { indexEquationReads } from '../../../utils/graph/equationDependencies/indexEquationReads';
+import { collectReplacementPointers } from '../frozenSolve/utils/graph/collectReplacementPointers';
+import { collectWriterReaders } from '../frozenSolve/utils/graph/equationDependencies/collectWriterReaders';
+import { indexEquationReads } from '../frozenSolve/utils/graph/equationDependencies/indexEquationReads';
 
 /**
  * Find each predecessor that could change a read, declaration or inherited base.

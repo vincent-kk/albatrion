@@ -1,6 +1,13 @@
 // Vitest interposes both arms at the same layout, component and read boundaries.
 import { vi } from 'vitest';
 
+import { calculateSolution as calculateFrozenSolution } from '../frozenSolve/utils/graph/calculateSolution';
+import { applyEquation as applyFrozenEquation } from '../frozenSolve/utils/graph/applyEquation';
+import { readEquationInputs as readFrozenInputs } from '../frozenSolve/utils/graph/readEquationInputs';
+import { settleEquations } from '../../../utils/graph/settleEquations';
+import { generalGrowArrayLayout } from '../generalSchedule/generalGrowArrayLayout';
+import { generalGrowRecursiveLayout } from '../generalSchedule/generalGrowRecursiveLayout';
+import { generalCollectTrimmedArrays } from '../generalSchedule/generalCollectTrimmedArrays';
 import { generalProjectField } from './generalProjectField';
 import { generalSettleComponent } from './generalSettleComponent';
 import { projectionObservation } from './projectionObservation';
@@ -9,7 +16,13 @@ vi.mock('../../../solve', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../../solve')>();
   const solve: typeof actual.solve = (...args) => {
     projectionObservation.solves++;
-    return actual.solve(...args);
+    return projectionObservation.frozen
+      ? calculateFrozenSolution(
+          args[0],
+          false,
+          settleEquations,
+        )
+      : actual.solve(...args);
   };
   return { ...actual, solve };
 });
@@ -60,6 +73,7 @@ vi.mock('../../../utils/graph/readEquationInputs', async (importOriginal) => {
     equation,
     root,
   ) => {
+    if (projectionObservation.frozen) return readFrozenInputs(state, equation, root);
     projectionObservation.read?.('loop: ' + equation.rule.key, root);
     return actual.readEquationInputs(state, equation, root);
   };
@@ -74,8 +88,30 @@ vi.mock('../../../utils/graph/applyEquation', async (importOriginal) => {
     equation,
     root,
   ) => {
+    if (projectionObservation.frozen) return applyFrozenEquation(state, equation, root);
     projectionObservation.read?.(equation.rule.key, root);
     return actual.applyEquation(state, equation, root);
   };
   return { ...actual, applyEquation };
+});
+
+vi.mock('../../../utils/graph/growArrayLayout', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../../utils/graph/growArrayLayout')>();
+  const growArrayLayout: typeof actual.growArrayLayout = (...args) =>
+    projectionObservation.frozen ? generalGrowArrayLayout(...args) : actual.growArrayLayout(...args);
+  return { ...actual, growArrayLayout };
+});
+
+vi.mock('../../../utils/graph/growRecursiveLayout', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../../utils/graph/growRecursiveLayout')>();
+  const growRecursiveLayout: typeof actual.growRecursiveLayout = (...args) =>
+    projectionObservation.frozen ? generalGrowRecursiveLayout(...args) : actual.growRecursiveLayout(...args);
+  return { ...actual, growRecursiveLayout };
+});
+
+vi.mock('../../../utils/graph/collectTrimmedArrays', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../../utils/graph/collectTrimmedArrays')>();
+  const collectTrimmedArrays: typeof actual.collectTrimmedArrays = (...args) =>
+    projectionObservation.frozen ? generalCollectTrimmedArrays(...args) : actual.collectTrimmedArrays(...args);
+  return { ...actual, collectTrimmedArrays };
 });

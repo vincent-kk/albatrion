@@ -9,7 +9,7 @@ import type { CompletedLoop } from '../../../types/layoutLoops';
 import type { LoopCharge } from '../../../types/loopCharge';
 import type { RecursiveAdmission } from '../../../types/recursiveDemand';
 import type { TupleEvaluation } from '../../../types/tupleEvaluation';
-import { compareDeclarations } from '../../../utils/selection/compareDeclarations';
+import { compareDeclarations } from '../frozenSolve/utils/selection/compareDeclarations';
 import { generalGrowArrayLayout } from './generalGrowArrayLayout';
 import { generalGrowRecursiveLayout } from './generalGrowRecursiveLayout';
 import { generalSettleLayout } from './generalSettleLayout';
@@ -64,7 +64,7 @@ export const generalSettleEquations = (
       reverseIndependent,
       { previous, completed },
     );
-    observeScheduleLayout(next, budget, state.decisions);
+    observeScheduleLayout(next, budget, state.decisions, tupleEvaluations);
     previous = completed;
     for (const fact of next.outcomes)
       outcomes.set(
