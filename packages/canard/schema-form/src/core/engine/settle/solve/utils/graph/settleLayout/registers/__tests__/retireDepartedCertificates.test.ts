@@ -12,15 +12,28 @@ describe('retireDepartedCertificates', () => {
   ];
   const relation: ComponentRelation = {
     occurrences: { rule: (ordinal) => rules[ordinal] },
+    readerIds: [0, 1],
     edges: [[], []],
     components: [[0], [1]],
   };
   const held: HeldComponent = { cells: [], hasStableScalars: true };
 
   it('withdraws the completed reader when its predecessor set changes', () => {
-    const completed = new StoreOverlay(new Map([['writer', held], ['reader', held]]));
+    const completed = new StoreOverlay(new Map([[0, held], [1, held]]));
     retireDepartedCertificates(relation, { ...relation, edges: [[], [0]] }, completed);
-    expect(completed.get('reader')).toBeUndefined();
-    expect(completed.get('writer')).toBe(held);
+    expect(completed.get(1)).toBeUndefined();
+    expect(completed.get(0)).toBe(held);
+  });
+
+  it('withdraws a certificate when a new binding recycles its representative', () => {
+    const completed = new StoreOverlay(new Map([[0, held], [1, held]]));
+    const moved = {
+      ...relation,
+      occurrences: { rule: (ordinal: number) =>
+        ordinal === 0 ? { ...rules[ordinal], key: 'replacement' } : rules[ordinal] },
+    };
+    retireDepartedCertificates(relation, moved, completed);
+    expect(completed.get(0)).toBeUndefined();
+    expect(completed.get(1)).toBe(held);
   });
 });

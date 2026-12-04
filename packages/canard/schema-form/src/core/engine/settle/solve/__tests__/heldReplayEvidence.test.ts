@@ -98,7 +98,7 @@ it('sweeps a compound held loop before charging a synthetic register replay', ()
     replayHeldComponent(
       state,
       [equation],
-      { cells, hasStableScalars: false },
+      { ...cells, hasStableScalars: false },
       root,
       budget,
       false,

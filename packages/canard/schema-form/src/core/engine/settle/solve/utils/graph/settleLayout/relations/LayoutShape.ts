@@ -2,6 +2,7 @@ import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
 import { isPlainObject } from '@winglet/common-utils/filter';
 
 import { sameModelValue } from '../../../../../utils/readings/sameModelValue';
+import { BoundFormula } from '../../../derived/collectDerived/BoundFormula';
 import type { BoundDerived } from '../../../../types/boundDerived';
 import { expandDeclarationBinding, readDeclarationBinding } from '../../../selection/declarationBinding';
 import type { DeclarationBinding } from '../../../selection/declarationBinding';
@@ -29,22 +30,25 @@ interface LayoutFrame {
   derived?: BoundDerived | readonly BoundDerived[];
 }
 
+/** A leaf whose existing formula already owns the same projection coordinates. */
+type Frame = LayoutFrame | BoundFormula;
+
 /** Writes exact canonical layout evidence while the projector binds the tree. */
 export class LayoutShape {
   /** Ordered coordinates written by the current canonical projection. */
-  readonly frames: LayoutFrame[] = [];
+  readonly frames: Frame[] = [];
   /** Only changed structure prevents relation substitution. */
   private __isUnchanged__ = true;
   /** Coordinates of the shape currently owned by the relation. */
-  private readonly __previous__: readonly LayoutFrame[];
+  private readonly __previous__: readonly Frame[];
   /** Candidate projection objects never escape the current layout collector. */
-  private readonly __byField__ = new WeakMap<ProjectedField, LayoutFrame>();
+  private readonly __byField__ = new WeakMap<ProjectedField, number>();
 
   /**
    * Start a candidate shape relative to the existing relation.
    * @param previous - Complete frames from that layout or an empty initial boundary
    */
-  constructor(previous: readonly LayoutFrame[] = []) {
+  constructor(previous: readonly Frame[] = []) {
     this.__previous__ = previous;
   }
 
@@ -58,12 +62,23 @@ export class LayoutShape {
    * @param field - Canonical projection with both public and alternate bindings
    */
   record(field: ProjectedField): void {
-    const before = this.__previous__[this.frames.length];
+    const ordinal = this.frames.length;
+    const before = this.__previous__[ordinal];
     const { pointer, source: { slot, path }, template: { kind }, types,
       children, equationChildren, declarations } = field;
     const orderedTypes = types.join(',');
     const agrees =
-      before !== undefined &&
+      before instanceof BoundFormula
+        ? before.pointer === pointer &&
+          before.source.slot === slot &&
+          sameModelValue(before.source.path, path, true) &&
+          before.projectedKind === kind &&
+          before.orderedTypes === orderedTypes &&
+          children.length === 0 &&
+          equationChildren === undefined &&
+          declarations.length === 1 &&
+          sameDeclaration(before.binding, declarations[0])
+        : before !== undefined &&
       before.pointer === pointer && before.slot === slot && before.kind === kind &&
       sameModelValue(before.path, path, true) &&
       before.types === orderedTypes &&
@@ -80,7 +95,7 @@ export class LayoutShape {
         : declarations.map(readDeclarationBinding),
     };
     this.frames.push(frame);
-    this.__byField__.set(field, frame);
+    this.__byField__.set(field, ordinal);
   }
 
   /**
@@ -93,9 +108,10 @@ export class LayoutShape {
     field: ProjectedField,
     bind: () => readonly FieldGateTargets[],
   ): readonly FieldGateTargets[] | undefined {
-    const frame = this.__byField__.get(field);
-    if (frame) return (frame.gates ??= bind());
-    return undefined;
+    const ordinal = this.__byField__.get(field);
+    if (ordinal === undefined) return undefined;
+    const frame = this.frames[ordinal];
+    return frame instanceof BoundFormula ? EMPTY_ARRAY : (frame.gates ??= bind());
   }
 
   /**
@@ -108,12 +124,23 @@ export class LayoutShape {
     field: ProjectedField,
     bind: () => readonly BoundDerived[],
   ): Iterable<BoundDerived> | undefined {
-    const frame = this.__byField__.get(field);
-    if (!frame) return undefined;
+    const ordinal = this.__byField__.get(field);
+    if (ordinal === undefined) return undefined;
+    const frame = this.frames[ordinal];
+    if (frame instanceof BoundFormula) return [frame];
     const before = frame.derived;
     if (before) return 'key' in before ? [before] : before;
     const contribution = bind();
-    frame.derived = contribution.length === 1 ? contribution[0] : contribution;
+    const [only] = contribution;
+    if (
+      contribution.length === 1 &&
+      only instanceof BoundFormula &&
+      frame.gates?.length === 0 &&
+      frame.children.length === 0 &&
+      frame.alternates === undefined &&
+      ('id' in frame.declarations || 'authored' in frame.declarations)
+    ) this.frames[ordinal] = only;
+    else frame.derived = contribution.length === 1 ? only : contribution;
     return contribution;
   }
 }
@@ -144,7 +171,8 @@ function sameDeclarations(
 function sameDeclaration(before: DeclarationBinding, current: BoundDeclaration) {
   const next = readDeclarationBinding(current);
   if ('authored' in before && 'authored' in next && before.authored === next.authored)
-    return sameModelValue(before.gateFrame, next.gateFrame, true) &&
+    return before.pointer === next.pointer &&
+      sameModelValue(before.gateParent, next.gateParent, true) &&
       sameModelValue(before.typeAnchor, next.typeAnchor, true);
   const { schema: oldSchema, gates: oldGates, ...oldFrame } = expandDeclarationBinding(before);
   const { schema, gates, ...frame } = current;

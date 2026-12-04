@@ -7,6 +7,7 @@ import type { LayoutProjectionState } from '../../types/projectionState';
 import { projectField } from '../projection/projectField';
 import { repairProjection } from '../projection/repairProjection';
 import { settleComponent } from './settleComponent';
+import { captureEquationGraph } from './settleLayout/relations/captureEquationGraph';
 import { LayoutShape } from './settleLayout/relations/LayoutShape';
 import { orderedLayoutComponents } from './settleLayout/orderedLayoutComponents';
 import type { HeldComponent } from './settleLayout/registers/heldComponent';
@@ -58,7 +59,7 @@ export const settleLayout = (
   const reached = new Set<number>();
   const heldTargets = new Set<string>();
   /** Stage only certificate edits needed by the next layout. */
-  const stageCertificate = (key: string, certificate: HeldComponent | undefined) => {
+  const stageCertificate = (key: number, certificate: HeldComponent | undefined) => {
     const journal = schedule?.completed;
     if (journal && journal.get(key) !== certificate) journal.set(key, certificate);
   };
@@ -69,7 +70,7 @@ export const settleLayout = (
     heldTargets.clear();
   };
   for (const component of components) {
-    const key = occurrences.rule(component[0]).key;
+    const key = graph.readerIds[component[0]];
     if (
       component.some((member) =>
         edges[member].some((writer) => blocked.has(writer)),
@@ -156,11 +157,7 @@ export const settleLayout = (
         [],
       );
   }
-  const defaultGraph = {
-    get equations() { return occurrences.observe(); },
-    edges,
-    trimmed,
-  };
+  const defaultGraph = captureEquationGraph(occurrences, edges, trimmed);
   return {
     root,
     computed: state.computed,

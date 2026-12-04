@@ -1,7 +1,7 @@
 import type { LayoutRelation } from '../relations/layoutRelation';
 
 /** Relation coordinates that are meaningful across adjacent layouts. */
-export interface ComponentRelation extends Pick<LayoutRelation, 'edges' | 'components'> {
+export interface ComponentRelation extends Pick<LayoutRelation, 'edges' | 'components' | 'readerIds'> {
   /** Authored rule coordinates shared by the layout and its completed registers. */
   readonly occurrences: {
     rule(ordinal: number): { readonly key: string; readonly declaration: { readonly id: number } };

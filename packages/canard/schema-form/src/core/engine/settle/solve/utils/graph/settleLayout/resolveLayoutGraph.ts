@@ -5,6 +5,8 @@ import { collectTrimmedArrays } from '../collectTrimmedArrays';
 import { EquationTable } from './relations/EquationTable';
 import type { LayoutShape } from './relations/LayoutShape';
 import type { LayoutRelation, LayoutRelationOwner } from './relations/layoutRelation';
+import { orderLayoutComponents } from './relations/orderLayoutComponents';
+import { readComponentOrder } from './relations/readComponentOrder';
 import { patchLayoutComponents } from './relations/patchLayoutComponents';
 import { patchLayoutRelation } from './relations/patchLayoutRelation';
 
@@ -36,7 +38,8 @@ export function resolveLayoutGraph(
   const relationLoad = hasGates ? load : undefined;
   const adjacency = patchLayoutRelation(previous, equations, layout, trimmed, relationLoad);
   const occurrences = new EquationTable(equations);
-  const partition = patchLayoutComponents(previous, equations, adjacency.edges);
+  const componentOrder = patchLayoutComponents(previous, equations, adjacency.edges)
+    .components.map((members) => members.length === 1 ? members[0] : members);
   const relation = {
     frames: shape?.frames ?? [],
     hasGates,
@@ -45,8 +48,11 @@ export function resolveLayoutGraph(
     get equations() { return occurrences.observe(); },
     trimmed,
     ...adjacency,
-    components: partition.components,
-    get reverseComponents() { return partition.reverseComponents; },
+    componentOrder,
+    get components() { return [...readComponentOrder(componentOrder)]; },
+    get reverseComponents(): readonly (readonly number[])[] {
+      return orderLayoutComponents(adjacency.edges, this.components, true);
+    },
   };
   owner.current = equations.length > 0 ? relation : undefined;
   return relation;

@@ -26,7 +26,7 @@ export function replayHeldComponent(
   carriesHeldSweep: boolean,
   unchangedReads: boolean,
 ): { batchable: boolean } | undefined {
-  const cells = 'value' in certificate.cells ? [certificate.cells] : certificate.cells;
+  const cells = 'value' in certificate ? [certificate] : certificate.cells;
   const charges: (readonly unknown[])[] = [];
   let batchable = true;
   for (const [ordinal, member] of members.entries()) {

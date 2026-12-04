@@ -13,14 +13,14 @@ import type { ComponentRelation } from './readComponentTopology';
 export function retireDepartedCertificates(
   previous: ComponentRelation,
   current: ComponentRelation,
-  completed: StoreOverlay<string, HeldComponent>,
+  completed: StoreOverlay<number, HeldComponent>,
 ): void {
   const live = new Map(current.components.map((component) =>
-    [current.occurrences.rule(component[0]).key, component],
+    [current.readerIds[component[0]], component],
   ));
   for (const component of previous.components) {
     const [first] = component;
-    const key = previous.occurrences.rule(first).key;
+    const key = previous.readerIds[first];
     if (!completed.has(key)) continue;
     const next = live.get(key);
     if (!next || !sameModelValue(

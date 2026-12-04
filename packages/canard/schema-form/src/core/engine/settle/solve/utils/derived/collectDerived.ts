@@ -15,11 +15,12 @@ export const collectDerived = (
 ): BoundDerived[] => {
   const rules = new Map<string, BoundDerived>();
   const pending = [root];
+  const singleReads = new Map<string, readonly string[]>();
   for (const field of pending) {
     pending.push(...(field.equationChildren ?? field.children));
     const contributions =
-      state.layoutShape?.readDerived(field, () => collectFieldDerived(state, field)) ??
-      collectFieldDerived(state, field);
+      state.layoutShape?.readDerived(field, () => collectFieldDerived(state, field, singleReads)) ??
+      collectFieldDerived(state, field, singleReads);
     for (const contribution of contributions)
       if (!rules.has(contribution.key)) rules.set(contribution.key, contribution);
   }

@@ -32,6 +32,7 @@ it('replaces an earlier edge when a retained reader changes its bound input', ()
     equations,
     occurrences: new EquationTable(equations),
     trimmed: [],
+    componentOrder: [0, 1, 2],
     components: [[0], [1], [2]],
     reverseComponents: [[2], [0], [1]],
   };
@@ -50,4 +51,14 @@ it('replaces an earlier edge when a retained reader changes its bound input', ()
   expect(current.readerIds).toEqual(previous.readerIds);
   expect(current.edges).toEqual([[], [2], []]);
   expect(current.readers).toEqual([[], [], [1]]);
+});
+
+it('shares the two adjacency views when every row is empty', () => {
+  const { root, equations } = settleEquations(
+    makeSolveInput({ type: 'number', controls: { derived: '1' } }, 0),
+    false,
+  );
+  const relation = patchLayoutRelation(undefined, equations, root, [], undefined);
+  expect(relation.edges).toEqual([[]]);
+  expect(relation.edges).toBe(relation.readers);
 });

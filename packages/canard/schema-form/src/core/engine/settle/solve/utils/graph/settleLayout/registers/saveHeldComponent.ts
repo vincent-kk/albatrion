@@ -39,7 +39,9 @@ export function saveHeldComponent(
         ? cell
         : { value: { key: register.key, strategy: register.strategy, value: register.value, isFormula: false } };
   }
-  return { cells: cells.length === 1 ? cells[0] : cells, hasStableScalars };
+  return cells.length === 1
+    ? { ...cells[0], hasStableScalars }
+    : { cells, hasStableScalars };
 }
 
 /** Whether a read can be carried without retaining a compound projection. */

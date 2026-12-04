@@ -1,4 +1,5 @@
 import type { Equation } from '../../../../types/equation';
+import type { ComponentEntry } from './readComponentOrder';
 import type { EquationTable } from './EquationTable';
 import type { EquationReadIndex } from '../../equationDependencies/equationReadIndex';
 import type { LayoutShape } from './LayoutShape';
@@ -28,7 +29,9 @@ export interface LayoutRelation {
   readonly edges: readonly (readonly number[])[];
   /** Writer rows containing readers in reader order. */
   readonly readers: readonly (readonly number[])[];
-  /** Canonical order of sorted member ordinals. */
+  /** Kept component sequence with inline singleton ordinals. */
+  readonly componentOrder: readonly ComponentEntry[];
+  /** Canonical order of sorted member ordinals when observed as rows. */
   readonly components: readonly (readonly number[])[];
   /** Component order with the independent authoring traversal reversed. */
   readonly reverseComponents: readonly (readonly number[])[];
@@ -39,7 +42,7 @@ export interface LayoutRelationOwner {
   /** Last candidate relation, released with the mounted or discarded owner. */
   current?: LayoutRelation;
   /** Successful register certificates from the last complete Solve. */
-  held?: Map<string, HeldComponent>;
+  held?: Map<number, HeldComponent>;
 }
 
 /** Previous boundaries required for local splitting and merging. */

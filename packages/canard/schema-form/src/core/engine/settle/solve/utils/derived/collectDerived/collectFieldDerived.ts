@@ -35,11 +35,13 @@ const readAuthoredFormula = ({
  * Bind the possible formulas authored for one candidate occurrence.
  * @param state - Compiled expression index for the form
  * @param field - Concrete address and hosted declaration contributions
+ * @param singleReads - Shared one-address argument or dependency vectors for this layout
  * @returns Deduplicated formula bindings in order of declaration
  */
 export function collectFieldDerived(
   state: ProjectionState,
   field: ProjectedField,
+  singleReads: Map<string, readonly string[]>,
 ): readonly BoundDerived[] {
   const { declarations, pointer, source, template } = field;
   if (template.kind === 'virtual') return EMPTY_ARRAY;
@@ -52,9 +54,10 @@ export function collectFieldDerived(
     if (!expression) continue;
     const key = JSON.stringify([source.slot, schemaPath]);
     if (rules.has(key)) continue;
-    const args = expression.dependencies.map((read) =>
-      resolvePointer(declaration.controlHost ?? pointer, read),
-    );
+    const host = declaration.controlHost ?? pointer;
+    const args = shareReads(singleReads, expression.dependencies.map((read) =>
+      resolvePointer(host, read),
+    ));
     const reads = new Map(
       expression.dependencies.map((read, index) => [read, args[index]]),
     );
@@ -62,17 +65,24 @@ export function collectFieldDerived(
       if (!reads.has(text)) reads.set(text, path);
     const inputs = [...reads.values()];
     rules.set(key, new BoundFormula({
-      key,
       source: { slot: source.slot, path: source.path },
       pointer,
-      reportPointer: declaration.tupleElement?.groupPointer ?? pointer,
       expression,
-      element: declaration.tupleElement,
       arguments: args,
       reads: inputs.length === args.length && inputs.every((path, ordinal) => path === args[ordinal])
         ? args
-        : inputs,
-    }, readDeclarationBinding(declaration)));
+        : shareReads(singleReads, inputs),
+    }, readDeclarationBinding(declaration), template.kind, field.types.join(',')));
   }
   return rules.size ? [...rules.values()] : EMPTY_ARRAY;
+}
+
+/** Reuse immutable vectors for the same single resolved address. */
+function shareReads(cache: Map<string, readonly string[]>, reads: readonly string[]): readonly string[] {
+  if (reads.length === 0) return EMPTY_ARRAY;
+  if (reads.length !== 1) return reads;
+  const prior = cache.get(reads[0]);
+  if (prior) return prior;
+  cache.set(reads[0], reads);
+  return reads;
 }

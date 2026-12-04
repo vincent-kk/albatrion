@@ -1,3 +1,4 @@
+import { readComponentOrder } from './relations/readComponentOrder';
 import type { LayoutRelation } from './relations/layoutRelation';
 
 /**
@@ -10,5 +11,5 @@ export function orderedLayoutComponents(
   graph: LayoutRelation,
   reverseIndependent: boolean,
 ): Iterable<readonly number[]> {
-  return reverseIndependent ? graph.reverseComponents : graph.components;
+  return reverseIndependent ? graph.reverseComponents : readComponentOrder(graph.componentOrder);
 }

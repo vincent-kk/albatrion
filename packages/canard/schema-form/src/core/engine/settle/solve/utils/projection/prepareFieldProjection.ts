@@ -66,13 +66,13 @@ export function prepareFieldProjection(
           parent.itemEdge ?? 'property',
         )
       : EMPTY_ARRAY;
-  const declarations = own.map((authored) =>
-    Object.defineProperty(
-      bindOwnDeclaration(authored, gateFrame, typeAnchor),
-      OWN_DECLARATION,
-      { value: { authored, gateFrame, typeAnchor } },
-    ),
-  );
+  const declarations = own.map((authored) => {
+    const declaration = bindOwnDeclaration(authored, gateFrame, typeAnchor);
+    if (state.layoutShape) Object.defineProperty(declaration, OWN_DECLARATION, {
+      value: { authored, pointer, gateParent: gateFrame.parent, typeAnchor },
+    });
+    return declaration;
+  });
   for (const control of controls) declarations.push(control);
   if (parent?.groups?.length && typeof name === 'string')
     for (const member of readVirtualMemberDeclarations(

@@ -46,9 +46,9 @@ export const settleEquations = (
   const tupleEvaluations = new Map<string, TupleEvaluation>();
   const outcomes = new Map<string, EquationFact>();
   const layoutRelation = openLayoutRelation(input.canonicalBindings?.owner);
-  const installed = layoutRelation.held ?? new Map<string, HeldComponent>();
-  let held: ReadonlyMap<string, HeldComponent> = installed;
-  let previouslyHeld = new Set<string>();
+  const installed = layoutRelation.held ?? new Map<number, HeldComponent>();
+  let held: ReadonlyMap<number, HeldComponent> = installed;
+  let previouslyHeld = new Set<number>();
   let previous: readonly CompletedLoop[] = [];
   /** Release graph evidence containing changes from an uncommitted diagnostic layout. */
   const abandon = (result: LayoutEquationResult): LayoutEquationResult => {
@@ -120,7 +120,7 @@ export const settleEquations = (
     if (recursion.exhausted)
       return abandon({ ...result, lineageFailure: recursion.exhausted });
     if (!recursion.changed) {
-      const edits = new Map<string, HeldComponent | undefined>();
+      const edits = new Map<number, HeldComponent | undefined>();
       heldHere.flushThrough((key, certificate) => edits.set(key, certificate));
       for (const [key, certificate] of edits) {
         if (installed.get(key) === certificate) continue;
