@@ -40,7 +40,7 @@ export function saveHeldComponent(
         : { value: { key: register.key, strategy: register.strategy, value: register.value, isFormula: false } };
   }
   return cells.length === 1
-    ? { ...cells[0], hasStableScalars }
+    ? { value: cells[0].value, hasStableScalars }
     : { cells, hasStableScalars };
 }
 
