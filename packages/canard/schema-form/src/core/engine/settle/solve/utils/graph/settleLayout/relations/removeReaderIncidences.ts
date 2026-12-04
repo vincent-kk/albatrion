@@ -1,3 +1,4 @@
+import type { LoadProtection } from '../../../../../types/sourceState';
 import type { Equation } from '../../../../types/equation';
 import type { EquationReadIndex } from '../../equationDependencies/equationReadIndex';
 import { visitEquationReads } from '../../equationDependencies/indexEquationReads/visitEquationReads';
@@ -7,15 +8,17 @@ import { visitEquationReads } from '../../equationDependencies/indexEquationRead
  * @param index - The current working registration index
  * @param reader - Stable graph identity leaving the buckets
  * @param equation - Previous bound occurrence whose buckets are withdrawn
- * @param trimmed - Mask hosts of the non-load relation that owns this reader
+ * @param trimmed - Mask hosts of the relation that owns this reader
+ * @param load - Protection that contributed this reader’s incidences
  */
 export function removeReaderIncidences(
   index: EquationReadIndex,
   reader: number,
   equation: Equation,
   trimmed: ReadonlySet<string>,
+  load: LoadProtection | undefined,
 ): void {
-  visitEquationReads(equation, trimmed, undefined, (...[channel, pointer]) => {
+  visitEquationReads(equation, trimmed, load, (...[channel, pointer]) => {
     if (channel === 'suffixes') {
       const next = index.suffixes.get(pointer)?.filter((entry) => entry.reader !== reader);
       if (next?.length) index.suffixes.set(pointer, next);

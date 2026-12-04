@@ -5,6 +5,7 @@ import { collectReplacementPointers } from '../../collectReplacementPointers';
 import type { EquationReadIndex } from '../../equationDependencies/equationReadIndex';
 import { indexEquationReads } from '../../equationDependencies/indexEquationReads';
 import { alignRelationReaders } from './alignRelationReaders';
+import { hasSameLoadIncidences } from './hasSameLoadIncidences';
 import { appendReaderIndex } from './appendReaderIndex';
 import type { LayoutRelation } from './layoutRelation';
 import { patchWriterRows } from './patchWriterRows';
@@ -35,7 +36,7 @@ export function patchLayoutRelation(
       replacements: new Set<string>(),
     };
   const reload =
-    previous === undefined || previous.hasLoadIncidences || load !== undefined ||
+    previous === undefined || !hasSameLoadIncidences(previous, load) ||
     trimmed.length !== previous.trimmed.length ||
     trimmed.some((pointer, ordinal) => pointer !== previous.trimmed[ordinal]);
   const alignment = alignRelationReaders(previous, equations, reload);
@@ -50,7 +51,7 @@ export function patchLayoutRelation(
     const masks = new Set(previous.trimmed);
     const old = previous.equations;
     for (const ordinal of withdrawn)
-      removeReaderIncidences(index, previous.readerIds[ordinal], old[ordinal], masks);
+      removeReaderIncidences(index, previous.readerIds[ordinal], old[ordinal], masks, load);
     appendReaderIndex(index, additions);
   }
   const replacements = collectReplacementPointers(layout, new Set(index.raw.keys()));
