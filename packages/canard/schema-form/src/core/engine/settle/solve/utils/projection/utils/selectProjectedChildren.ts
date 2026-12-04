@@ -29,7 +29,7 @@ export function selectProjectedChildren(
   const indexed = directProjectedChildren.get(parent);
   if (!children && !parent.isClosing && indexed) {
     const positions = indexed.pointerPositions;
-    if (positions && !positions.has(undefined)) {
+    if (positions) {
       const matches: ProjectedField[] = [];
       for (const index of positions.get(token) ?? []) {
         const field = indexed.childAt(index);
