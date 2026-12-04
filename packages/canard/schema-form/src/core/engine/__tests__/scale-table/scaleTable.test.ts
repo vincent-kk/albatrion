@@ -180,3 +180,11 @@ it('bounds cold bindings and source reads when only a deep leaf is reached', () 
     expect(reads).toBeLessThanOrEqual(16);
   }
 });
+
+it('evaluates only the reached formula after an unrelated scalar binding is reused', () => {
+  const counts = measureScenario(scenarios['leaf-write'](64));
+  expect(counts).toMatchObject({
+    componentsEvaluated: 1,
+    equationEvaluations: 1,
+  });
+});

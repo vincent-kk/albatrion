@@ -4,10 +4,12 @@ import type { LayoutLoops } from '../../types/layoutLoops';
 import type { LoopCharge } from '../../types/loopCharge';
 import type { ProjectionState } from '../../types/projectionState';
 import { projectField } from '../projection/projectField';
+import { repairProjection } from '../projection/repairProjection';
 import { collectEquations } from './collectEquations';
 import { collectTrimmedArrays } from './collectTrimmedArrays';
 import { equationDependencies } from './equationDependencies';
 import { settleComponent } from './settleComponent';
+import { readHeldRegister } from './settleLayout/readHeldRegister';
 import { settleLoop } from './settleLayout/settleLoop';
 import { stronglyConnected } from './stronglyConnected';
 
@@ -42,6 +44,22 @@ export const settleLayout = (
   const facts = new Map<string, EquationFact>();
   const blocked = new Set<number>();
   const exhausted = new Set<number>();
+  const rootPositions =
+    state.canonicalLeaves &&
+    !state.input.load &&
+    equations.length > 0 &&
+    state.input.invalidatedAncestors.every((path) => path.length > 0)
+      ? new Map(
+          layout.children.map(({ source }, position) => [source.slot, position]),
+        )
+      : undefined;
+  const heldTargets = new Set<string>();
+  /** Apply the pending scalar registers before an evaluator can read their projection. */
+  const projectHeld = () => {
+    if (heldTargets.size === 0) return;
+    root = repairProjection(state, root, { targets: heldTargets });
+    heldTargets.clear();
+  };
   for (const component of stronglyConnected(edges, reverseIndependent)) {
     if (
       component.some((member) =>
@@ -52,6 +70,20 @@ export const settleLayout = (
       continue;
     }
     const members = component.map((ordinal) => equations[ordinal]);
+    if (
+      rootPositions &&
+      component.length === 1 &&
+      edges[component[0]].length === 0
+    ) {
+      const member = members[0];
+      const held = readHeldRegister(state, member, root, rootPositions);
+      if (held && member.kind === 'derived') {
+        state.computed.set(member.rule.source.slot, held);
+        for (const target of member.targets) heldTargets.add(target);
+        continue;
+      }
+    }
+    projectHeld();
     const isLoop =
       component.length > 1 || edges[component[0]].includes(component[0]);
     const result =
@@ -81,6 +113,7 @@ export const settleLayout = (
         exhausted.add(member);
       }
   }
+  projectHeld();
   const exhaustedEquations = equations.filter((_, index) =>
     exhausted.has(index),
   );
