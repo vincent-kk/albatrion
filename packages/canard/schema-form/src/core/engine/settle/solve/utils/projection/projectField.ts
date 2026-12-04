@@ -279,47 +279,36 @@ export const projectField = (
       rank: appendArrayEntry(rank, named.size + position),
       bindings,
     });
-  const {
-    contributions,
-    children,
-    publicChildren,
-    entries,
-    terminalSource,
-    value,
-    output,
-    loadChildren,
-  } = assembleFieldProjection(
-    routes,
-    (route) => {
-      const supplied = readChildSuppliedValue(route.path.at(-1), object, array);
-      const field = projectChild(state, route, supplied, load, projectField);
-      return { route, supplied, field };
-    },
-    {
-      shape: isObjectBranch
-        ? {
-            kind: 'object',
-            input: object,
-            readEntries: () =>
-              layouts.flatMap(({ template }) => template.childEntries),
-          }
-        : isArrayBranch
-          ? { kind: 'array', input: array, retainedCount }
-          : { kind: 'value', value: accepted },
-      choices,
-      isLive,
-      isRoot: path.length === 0,
-      isOpaque,
-      indexesLoadChildren:
-        input.load !== undefined &&
-        !isOpaque &&
-        input.blueprint.capabilities.hasDerive,
-      composesClosure,
-      ...(isOpaque && (isClosing || terminalInput || hasSplitSource) && {
-        terminal: { kind: isClosing ? 'closing' : 'retained', raw, types },
-      }),
-    },
-  );
+  const contributions = routes.map((route) => {
+    const supplied = readChildSuppliedValue(route.path.at(-1), object, array);
+    const field = projectChild(state, route, supplied, load, projectField);
+    return { route, supplied, field };
+  });
+  const assembly = assembleFieldProjection(contributions, {
+    shape: isObjectBranch
+      ? {
+          kind: 'object',
+          input: object,
+          readEntries: () =>
+            layouts.flatMap(({ template }) => template.childEntries),
+        }
+      : isArrayBranch
+        ? { kind: 'array', input: array, retainedCount }
+        : { kind: 'value', value: accepted },
+    choices,
+    isLive,
+    isRoot: path.length === 0,
+    isOpaque,
+    indexesLoadChildren:
+      input.load !== undefined &&
+      !isOpaque &&
+      input.blueprint.capabilities.hasDerive,
+    composesClosure,
+    ...(isOpaque && (isClosing || terminalInput || hasSplitSource) && {
+      terminal: { kind: isClosing ? 'closing' : 'retained', raw, types },
+    }),
+  });
+  const { children, terminalSource } = assembly;
   const arrayTemplate = layouts.find(
     ({ isLive, template }) =>
       isLive &&
@@ -342,7 +331,7 @@ export const projectField = (
       opening: { source, load: load ?? { scopes: [], anchors: [] } },
     }),
     ...(parent?.openingLoad && { openingLoad: parent.openingLoad }),
-    ...(composesClosure && { closureValue: value }),
+    ...(composesClosure && { closureValue: assembly.value }),
     hasChildLayout: hasBranch && !isOpaque,
     canEditArray:
       types.includes('array') &&
@@ -395,10 +384,10 @@ export const projectField = (
       ),
     held: terminalSource ? terminalSource.value : held,
     schemaPath: template.schemaPath,
-    ...(loadChildren && { loadChildren }),
-    children: publicChildren,
-    value,
-    output,
+    ...(assembly.loadChildren && { loadChildren: assembly.loadChildren }),
+    children: assembly.publicChildren,
+    value: assembly.value,
+    output: assembly.output,
   };
   const projected = bindProjectedSchema(facts);
   const { isBranchless, hasDerive } = input.blueprint.capabilities;
@@ -427,7 +416,7 @@ export const projectField = (
       branch: {
         facts,
         contributions,
-        entries,
+        entries: assembly.entries,
         choices,
         readHeld,
         kind: isObjectBranch ? 'object' : 'array',

@@ -47,46 +47,43 @@ export function replayBranchProjection(
   )
     return undefined;
 
-  const { contributions, publicChildren, value, output, loadChildren } =
-    assembleFieldProjection(
-      branch.contributions,
-      (contribution) => {
-        const { route, supplied: previous, field } = contribution;
-        const supplied = readChildSuppliedValue(route.path.at(-1), object, array);
-        const sameSupply =
-          field.source.storage !== undefined || Object.is(previous, supplied);
-        const evidence = sameSupply ? recipes.get(field) : undefined;
-        const isTarget = change.targets.has(field.pointer);
-        const isGateChanged =
-          change.decision !== undefined &&
-          (isTarget || evidence?.gateKeys?.has(change.decision));
-        const refreshed =
-          isGateChanged || !evidence
-            ? undefined
-            : isTarget
-              ? evidence.projectLeaf?.(state)
-              : evidence.branch
-                ? replayBranchProjection(state, evidence, change, recipes, project)
-                : field;
-        const child =
-          refreshed ?? projectChild(state, route, supplied, load, project);
-        return child === field && Object.is(previous, supplied)
-          ? contribution
-          : { route, supplied, field: child };
-      },
-      {
-        shape:
-          kind === 'object'
-            ? { kind, input: object, readEntries: () => branch.entries }
-            : { kind, input: array, retainedCount: branch.retainedCount },
-        choices,
-        isLive: facts.isLive,
-        isRoot: facts.pointer === '',
-        isOpaque: false,
-        indexesLoadChildren: facts.loadChildren !== undefined,
-        composesClosure: false,
-      },
-    );
+  const contributions = branch.contributions.map((contribution) => {
+    const { route, supplied: previous, field } = contribution;
+    const supplied = readChildSuppliedValue(route.path.at(-1), object, array);
+    const sameSupply =
+      field.source.storage !== undefined || Object.is(previous, supplied);
+    const evidence = sameSupply ? recipes.get(field) : undefined;
+    const isTarget = change.targets.has(field.pointer);
+    const isGateChanged =
+      change.decision !== undefined &&
+      (isTarget || evidence?.gateKeys?.has(change.decision));
+    const refreshed =
+      isGateChanged || !evidence
+        ? undefined
+        : isTarget
+          ? evidence.projectLeaf?.(state)
+          : evidence.branch
+            ? replayBranchProjection(state, evidence, change, recipes, project)
+            : field;
+    const child =
+      refreshed ?? projectChild(state, route, supplied, load, project);
+    return child === field && Object.is(previous, supplied)
+      ? contribution
+      : { route, supplied, field: child };
+  });
+  const { publicChildren, value, output, loadChildren } =
+    assembleFieldProjection(contributions, {
+      shape:
+        kind === 'object'
+          ? { kind, input: object, readEntries: () => branch.entries }
+          : { kind, input: array, retainedCount: branch.retainedCount },
+      choices,
+      isLive: facts.isLive,
+      isRoot: facts.pointer === '',
+      isOpaque: false,
+      indexesLoadChildren: facts.loadChildren !== undefined,
+      composesClosure: false,
+    });
   const nextFacts: UnboundProjectedField = {
     ...facts,
     held,

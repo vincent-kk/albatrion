@@ -69,17 +69,14 @@ interface AssemblySettings {
 
 /**
  * Produce a fresh reading from ordered child contributions at either projection entry.
- * @param positions - Authored child bindings or the previous generation's contributions
- * @param project - Resolve one position against the current registers, reusing proven contributions
+ * @param contributions - Ordered readings resolved before assembling this field
  * @param settings - Current ownership and output facts of the field
- * @returns Child contributions, local value, published output and optional terminal payload
+ * @returns Child views, local value, published output and optional terminal payload
  */
-export function assembleFieldProjection<Position>(
-  positions: readonly Position[],
-  project: (position: Position) => ChildContribution,
+export function assembleFieldProjection(
+  contributions: readonly ChildContribution[],
   settings: AssemblySettings,
 ) {
-  const contributions = positions.map(project);
   const children = contributions.map(({ field }) => field);
   const { shape, choices, composesClosure, terminal } = settings;
   const entries = shape.kind === 'object' ? shape.readEntries() : EMPTY_ARRAY;
@@ -120,7 +117,6 @@ export function assembleFieldProjection<Position>(
       ? readVirtualTuples(children)
       : children;
   return {
-    contributions,
     children,
     publicChildren,
     entries,
