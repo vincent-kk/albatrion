@@ -2,6 +2,7 @@ import { expect, it, vi } from 'vitest';
 
 import { EMPTY_FIELD_MEMORY } from '../../utils/modelState/emptyFieldMemory';
 import { StoreOverlay } from '../../utils/sources/StoreOverlay';
+import { solve } from '../solve';
 import { settleEquations } from '../utils/graph/settleEquations';
 import { LayoutRegisters } from '../utils/graph/settleLayout/registers/LayoutRegisters';
 import { openLayoutRelation } from '../utils/graph/settleLayout/relations/openLayoutRelation';
@@ -116,4 +117,52 @@ it('discards provisional certificate changes after an exhausted layout', () => {
   expect(diagnostic.exhausted).toHaveLength(1);
   expect([...installed]).toEqual(checkpoint);
   expect(openLayoutRelation(owner).held).toBeUndefined();
+});
+
+it('pins retained register reads when a later Solve replaces the same slot', () => {
+  const seed = makeSolveInput(
+    { type: 'number', controls: { derived: '2' } },
+    2,
+  );
+  const source = seed.sources.get('root');
+  const expression = seed.blueprint.expressions[0];
+  if (!source || !expression) throw new Error('Expected a bound formula');
+  const installed = { ...source, instance: 0 };
+  const sources = new Map([['root', installed]]);
+  const input = {
+    ...seed,
+    sources,
+    previouslyLiveInstances: new Set([0]),
+    memory: new Map([
+      [0, {
+        ...EMPTY_FIELD_MEMORY,
+        derivedKey: { declaration: expression.schemaPath, inputs: [] },
+      }],
+    ]),
+  };
+  const first = solve(input);
+  if (first.kind !== 'solved') throw new Error('Expected a selected checkpoint');
+  const owner = {};
+  const canonicalBindings = {
+    owner,
+    edits: new Map(),
+    previous: first.view,
+  };
+  settleEquations({ ...input, canonicalBindings }, false);
+  const retained = settleEquations({ ...input, canonicalBindings }, false);
+  expect(retained.computed.get('root')?.value).toBe(2);
+
+  const replaced = { ...installed, value: 3 };
+  const next = settleEquations({
+    ...input,
+    sources: new Map([['root', replaced]]),
+    canonicalBindings: {
+      ...canonicalBindings,
+      edits: new Map([['root', replaced]]),
+      isModeChanged: true,
+    },
+    disableAutomaticWrites: true,
+  }, false);
+  expect(next.computed.get('root')?.value).toBe(3);
+  expect(retained.computed.get('root')?.value).toBe(2);
 });
