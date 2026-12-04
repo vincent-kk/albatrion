@@ -6,6 +6,8 @@ interface ScheduleObservation {
   solves: number;
   /** Ordered trace of completed layouts, their registers and budget effects. */
   layouts: unknown[];
+  /** Complete and failed Solve results before later reactions can change their inputs. */
+  solutions: unknown[];
   /** Current expansion allowances after each discovered layout. */
   expansions: unknown[];
   /** Completed checkpoints and their admitted live sets. */
@@ -27,6 +29,7 @@ export const scheduleObservation: ScheduleObservation = {
   mode: 'retained',
   solves: 0,
   layouts: [],
+  solutions: [],
   expansions: [],
   checkpoints: [],
   attempts: [],

@@ -7,6 +7,31 @@ import { generalSettleEquations } from './generalSettleEquations';
 import { observeScheduleLayout } from './observeScheduleLayout';
 import { scheduleObservation } from './scheduleObservation';
 
+vi.mock('../../../solve', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../../solve')>();
+  const solve: typeof actual.solve = (input) => {
+    const result = actual.solve(input);
+    scheduleObservation.solutions.push(
+      result.kind === 'solved'
+        ? {
+            kind: result.kind,
+            live: [...result.view.fields.keys()],
+            nextInstance: result.nextInstance,
+            budgetLayer: result.budgetLayer,
+            derivedAdvance: result.derivedAdvance,
+            lineageAdvances: result.lineageAdvances,
+          }
+        : {
+            kind: result.kind,
+            diagnostic: [...result.diagnostic.fields.keys()],
+            failure: result.failure,
+          },
+    );
+    return result;
+  };
+  return { ...actual, solve };
+});
+
 vi.mock(
   '../../../../../blueprint/compileBlueprintExpressions',
   async (importOriginal) => {
@@ -147,6 +172,11 @@ vi.mock('../../../../operation', async (importOriginal) => {
         : {
             checkpoint: result.checkpoint,
             clearedInteractions: result.clearedInteractions,
+            budgets: result.reports.flatMap((report) =>
+              report.kind === 'budget'
+                ? [{ phase: report.phase, participants: report.participants }]
+                : [],
+            ),
             arrayResult: result.arrayResult,
             memberEffects: result.memberEffects,
             automaticWrites: result.automaticWrites,

@@ -20,6 +20,7 @@ export function replaySchedule(form: ProbeForm, mode: typeof scheduleObservation
     mode,
     solves: 0,
     layouts: [],
+    solutions: [],
     expansions: [],
     checkpoints: [],
     attempts: [],
