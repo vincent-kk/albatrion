@@ -11,14 +11,12 @@ import type { HeldComponent } from './heldComponent';
  * Prepare cells a later Solve can verify against its canonical starting readings.
  * @param members - Successfully completed component in authored order
  * @param table - Physical formula registers at the completion boundary
- * @param bindings - The component's ordered occurrence and predecessor evidence
  * @param root - Complete projection supplying the held source and its ownership
  * @returns A candidate for future held execution
  */
 export function saveHeldComponent(
   members: readonly Equation[],
   table: RegisterTable<DerivedResult>,
-  bindings: readonly unknown[],
   root: ProjectedField,
 ): HeldComponent | undefined {
   const cells: RegisterCell<DerivedResult>[] = [];
@@ -44,7 +42,7 @@ export function saveHeldComponent(
         : { value: { key: register.key, strategy: register.strategy, value: register.value, isFormula: false } },
     );
   }
-  return { bindings, cells, hasStableScalars };
+  return { cells, hasStableScalars };
 }
 
 /** Whether a read can be carried without retaining a compound projection. */

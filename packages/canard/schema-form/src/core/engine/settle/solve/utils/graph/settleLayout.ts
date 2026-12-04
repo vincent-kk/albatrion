@@ -1,4 +1,3 @@
-import { sameModelValue } from '../../../utils/readings/sameModelValue';
 import type { EquationFact } from '../../types/equationFact';
 import type { EquationResult } from '../../types/equationResult';
 import type { LayoutLoops } from '../../types/layoutLoops';
@@ -9,6 +8,7 @@ import { repairProjection } from '../projection/repairProjection';
 import { settleComponent } from './settleComponent';
 import { LayoutShape } from './settleLayout/relations/LayoutShape';
 import type { HeldComponent } from './settleLayout/registers/heldComponent';
+import { readComponentTopology } from './settleLayout/registers/readComponentTopology';
 import { replayHeldComponent } from './settleLayout/registers/replayHeldComponent';
 import { recordHeldLoop } from './settleLayout/registers/recordHeldLoop';
 import { retireDepartedCertificates } from './settleLayout/registers/retireDepartedCertificates';
@@ -80,13 +80,9 @@ export const settleLayout = (
     const members = component.map((ordinal) => equations[ordinal]);
     const isLoop =
       component.length > 1 || edges[component[0]].includes(component[0]);
-    const topology = component.map((ordinal) => [
-      equations[ordinal].rule.key,
-      equations[ordinal].rule.declaration.id,
-      edges[ordinal].map((writer) => equations[writer].rule.key).sort(),
-    ]);
-    const held = schedule?.previous.get(key);
-    const substituted = held && sameModelValue(held.bindings, topology, true) &&
+    const topology = isLoop ? readComponentTopology(graph, component) : [];
+    const held = schedule?.completed.get(key);
+    const substituted = held &&
       replayHeldComponent(
         state,
         members,
@@ -136,7 +132,7 @@ export const settleLayout = (
       }
       stageCertificate(key, undefined);
     } else if (schedule) {
-      stageCertificate(key, saveHeldComponent(members, state.computed, topology, root));
+      stageCertificate(key, saveHeldComponent(members, state.computed, root));
     }
   }
   projectHeld();

@@ -59,7 +59,6 @@ export const settleEquations = (
   for (;;) {
     const completed: CompletedLoop[] = [];
     const schedule: LayoutSchedule = {
-      previous: held,
       previouslyHeld,
       completed: new StoreOverlay(held),
       completedHeld: new Set(),

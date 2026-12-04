@@ -218,6 +218,28 @@ it('invalidates an edgeless graph when an inserted item installs a writer', () =
   expect(replaySchedule(form, 'retained')).toEqual(general);
 });
 
+it('withdraws a certificate when a new writer preserves its consumed value', () => {
+  const form: ProbeForm = {
+    name: 'new writer supplies the previous fallback value',
+    schema: {
+      type: 'object',
+      properties: {
+        total: { type: 'number', controls: { derived: '../items/0 ?? 1' } },
+        items: {
+          type: 'array',
+          options: { omitTrailingEmpty: true },
+          items: { type: 'number', controls: { derived: 'undefined' } },
+        },
+      },
+    },
+    data: { total: 1, items: [] },
+    operations: [{ kind: 'insert', path: '/items', index: 0, value: undefined }],
+  };
+  const general = replaySchedule(form, 'frozen');
+  expect(replaySchedule(form, 'retained')).toEqual(general);
+  expect(scheduleObservation.work.substituted).toBe(0);
+});
+
 it('retains exactly the live scalar incidences through repeated positional churn', () => {
   const operations: ProbeOperation[] = [];
   for (let cycle = 0; cycle < 24; cycle++) {
