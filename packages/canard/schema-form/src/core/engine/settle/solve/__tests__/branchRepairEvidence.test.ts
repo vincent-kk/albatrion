@@ -115,6 +115,22 @@ it('refreshes the load protection index with the repaired child', () => {
   expect(current?.loadChildren?.get(0)).toBe(current?.children[0]);
 });
 
+it('shares stable load coordinates and resolves them through the new version', () => {
+  const { state, branch, recipes, root } = bindArray(true);
+  const fields = vi.spyOn(BranchContributions.prototype, 'fields');
+  try {
+    const current = refreshBranchProjection(
+      state, branch, undefined, { targets: new Set(['/0']) }, recipes, projectField,
+    );
+    if (!current) throw new Error('Expected the repaired load projection');
+    expect(recipes.get(current)?.branch?.loadRoutes).toBe(branch.loadRoutes);
+    expect(current.loadChildren?.get(0)).not.toBe(root.loadChildren?.get(0));
+    expect(fields).not.toHaveBeenCalled();
+  } finally {
+    fields.mockRestore();
+  }
+});
+
 it('keeps the contribution when both its reading and supply agree', () => {
   const { state, first } = bindArray();
   const replay = replayBranchProjection(
