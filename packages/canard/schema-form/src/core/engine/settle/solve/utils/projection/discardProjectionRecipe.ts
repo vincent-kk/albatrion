@@ -1,6 +1,6 @@
 import type { ProjectedField } from '../../types/projectedField';
 import type { ProjectionState } from '../../types/projectionState';
-import { ensureProjectionRecipes } from './projectField/ensureProjectionRecipes';
+import { ensureProjectionRecipes } from './recipes/ensureProjectionRecipes';
 
 /**
  * Drop replay evidence when an opaque ancestor suppresses a gate without reprojecting.

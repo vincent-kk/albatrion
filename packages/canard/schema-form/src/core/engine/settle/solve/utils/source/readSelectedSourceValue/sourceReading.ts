@@ -4,16 +4,19 @@ import type { FieldSource } from '../../../../types/sourceState';
 /** The selected value channels with child storage bindings resolved. */
 export type SourceReading =
   | {
+      /** Shared source with no container reconstruction. */
       readonly kind: 'value';
       /** Source value shared directly with every reader of this binding. */
       readonly value: ModelValue;
     }
   | {
+      /** Split array reconstructed from its bound positions. */
       readonly kind: 'array';
       /** Resolved readings for the raw length, including missing positions. */
       readonly positions: readonly SourceReading[];
     }
   | {
+      /** Split object reconstructed from extras and bound properties. */
       readonly kind: 'object';
       /** Extra keys owned by the installed object itself. */
       readonly source: NonNullable<FieldSource['object']>;

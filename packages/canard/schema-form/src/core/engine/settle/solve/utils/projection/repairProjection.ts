@@ -1,9 +1,9 @@
 import type { ProjectedField } from '../../types/projectedField';
 import type { ProjectionState } from '../../types/projectionState';
 import { projectField } from './projectField';
-import type { ProjectionChange } from './projectField/projectionRecipe';
-import { ensureProjectionRecipes } from './projectField/ensureProjectionRecipes';
-import { replayBranchProjection } from './projectField/replayBranchProjection';
+import type { ProjectionChange } from './recipes/projectionRecipe';
+import { ensureProjectionRecipes } from './recipes/ensureProjectionRecipes';
+import { replayBranchProjection } from './recipes/replayBranchProjection';
 
 /**
  * Reproject the addressed registers through the current layout.

@@ -12,7 +12,7 @@ import type {
 } from '../../../__tests__/differential-probe/types';
 import { terminalChildOpening } from '../../../__tests__/step-reference/engine-readings/fixtures/strategy/terminalChildOpening';
 import type { ProjectedField } from '../types/projectedField';
-import { ensureProjectionRecipes } from '../utils/projection/projectField/ensureProjectionRecipes';
+import { ensureProjectionRecipes } from '../utils/projection/recipes/ensureProjectionRecipes';
 import { projectionObservation } from './fixtures/generalProjection/projectionObservation';
 import { recordProjection } from './fixtures/generalProjection/recordProjection';
 

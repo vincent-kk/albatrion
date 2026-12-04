@@ -4,7 +4,7 @@ import type { ProjectionState } from '../../../types/projectionState';
 import { prepareFieldProjection } from '../prepareFieldProjection';
 import type { projectField } from '../projectField';
 import { solveFieldProjection } from '../solveFieldProjection';
-import type { ChildRoute } from './projectionRecipe';
+import type { ChildRoute } from '../recipes/projectionRecipe';
 
 /**
  * Project one child using every selected-parent route supplying that position.

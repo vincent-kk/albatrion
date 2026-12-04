@@ -3,7 +3,7 @@ import { expect, it, vi } from 'vitest';
 import { solve } from '../solve';
 import * as invalidation from '../utils/projection/discardProjectionRecipe';
 import { hasOpaqueAncestor } from '../utils/projection/hasOpaqueAncestor';
-import { ensureProjectionRecipes } from '../utils/projection/projectField/ensureProjectionRecipes';
+import { ensureProjectionRecipes } from '../utils/projection/recipes/ensureProjectionRecipes';
 import { makeSolveInput } from './makeSolveInput';
 
 it('discards the projection after an opaque flip suppresses an already decided gate', () => {

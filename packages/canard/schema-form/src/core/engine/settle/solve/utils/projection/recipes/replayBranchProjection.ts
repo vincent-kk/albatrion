@@ -10,13 +10,13 @@ import { assembleFieldProjection } from '../assembleFieldProjection';
 import { interpretValue } from '../interpretValue';
 import type { projectField } from '../projectField';
 import { bindProjectedSchema } from '../utils/bindProjectedSchema';
-import { projectChild } from './projectChild';
+import { projectChild } from '../projectField/projectChild';
 import type {
   ProjectionChange,
   ProjectionRecipe,
   ProjectionRecipes,
 } from './projectionRecipe';
-import { readChildSuppliedValue } from './readChildSuppliedValue';
+import { readChildSuppliedValue } from '../projectField/readChildSuppliedValue';
 
 /**
  * Repair selected child contributions and produce a fresh branch reading.
