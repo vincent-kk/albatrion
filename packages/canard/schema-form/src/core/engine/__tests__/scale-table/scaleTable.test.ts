@@ -7,6 +7,7 @@ import './fixtures/counts/countDeliveryWork';
 import './fixtures/counts/countGraphWork';
 import './fixtures/counts/countProjectionWork';
 import './fixtures/counts/countPublicationWork';
+import './fixtures/counts/countScheduleWork';
 import './fixtures/counts/countSolverWork';
 import type { WorkCounts } from './fixtures/counts/counts';
 import { workNotes } from './fixtures/counts/workNotes';
@@ -101,6 +102,12 @@ it('counts the work of one changed record and one subscriber by hand', () => {
   });
   expect(observed).toEqual({
     solves: 1,
+    componentsEvaluated: 0,
+    registersChanged: 0,
+    maxFieldsBoundPerSolve: 1,
+    unreachedRestarts: 0,
+    liveCertificates: 0,
+    loopBindingVisits: 0,
     equationEvaluations: evaluations,
     sourceLookups: 1,
     wholeRootReprojections: 0,

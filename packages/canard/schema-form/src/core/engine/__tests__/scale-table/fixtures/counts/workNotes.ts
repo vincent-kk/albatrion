@@ -2,6 +2,12 @@ import type { WorkCounts } from './counts';
 
 /** Boundaries of the observed work units, including allocations with no counter. */
 export const workNotes = {
+  componentsEvaluated: 'Components entering evaluation, including discovery restarts.',
+  registersChanged: 'Actual register updates, including replay and rollback writes.',
+  maxFieldsBoundPerSolve: 'Largest count of initial field bindings in one Solve.',
+  unreachedRestarts: 'Replaced certificates with identical canonical reads and topology.',
+  liveCertificates: 'Largest completed certificate collection of any one layout.',
+  loopBindingVisits: 'Occurrence visits by loop member binding scans.',
   solves:
     'Counts Solve entries, including retries. Work within one Solve is separate.',
   equationEvaluations:

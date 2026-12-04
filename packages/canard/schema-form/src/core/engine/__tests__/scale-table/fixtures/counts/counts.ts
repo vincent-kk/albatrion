@@ -2,6 +2,18 @@
 export interface WorkCounts {
   /** Calls entering Solve, including retries chosen by the operation. */
   solves: number;
+  /** Components entering evaluation, including discovery restarts. */
+  componentsEvaluated: number;
+  /** Actual register updates, including replay and rollback writes. */
+  registersChanged: number;
+  /** Largest count of initial field bindings in one Solve. */
+  maxFieldsBoundPerSolve: number;
+  /** Replaced certificates with identical canonical reads and topology. */
+  unreachedRestarts: number;
+  /** Largest completed certificate collection of any one layout. */
+  liveCertificates: number;
+  /** Occurrence visits by loop member binding scans. */
+  loopBindingVisits: number;
   /** Executions of compiled controls and admitted non-expression gate tests. */
   equationEvaluations: number;
   /** Logical field-source reads in Solve, including caller and candidate views. */

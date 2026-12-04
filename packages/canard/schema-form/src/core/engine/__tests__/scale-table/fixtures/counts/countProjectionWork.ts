@@ -10,6 +10,7 @@ vi.mock(
       settleComponent: (...args: unknown[]) => unknown;
     }>();
     const settleComponent: typeof actual.settleComponent = (...args) => {
+      if (measurement.current) measurement.current.componentsEvaluated++;
       measurement.isSettlingComponent = true;
       try {
         return actual.settleComponent(...args);
