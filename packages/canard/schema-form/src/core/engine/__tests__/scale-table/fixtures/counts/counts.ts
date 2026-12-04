@@ -2,6 +2,14 @@
 export interface WorkCounts {
   /** Calls entering Solve, including retries chosen by the operation. */
   solves: number;
+  /** Fixed layouts entering settlement, with each discovery round counted. */
+  discoveryLayouts: number;
+  /** Most layouts visited by one Solve invocation. */
+  maxDiscoveryLayoutsPerSolve: number;
+  /** Frame visits used to assemble successful or diagnostic solved readings. */
+  solvedViewFieldVisits: number;
+  /** Most solved reading frames visited by one Solve invocation. */
+  maxSolvedViewFieldVisitsPerSolve: number;
   /** Components entering evaluation, including discovery restarts. */
   componentsEvaluated: number;
   /** Components substituted from completed evidence without entering evaluation. */

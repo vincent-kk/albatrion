@@ -15,6 +15,10 @@ export const workNotes = {
   loopBindingVisits: 'Occurrence visits by loop member binding scans.',
   solves:
     'Counts Solve entries, including retries. Work within one Solve is separate.',
+  discoveryLayouts: 'Counts fixed layout entries, including each discovery round.',
+  maxDiscoveryLayoutsPerSolve: 'Largest number of layout entries in one Solve.',
+  solvedViewFieldVisits: 'Counts every pending solved or diagnostic reading frame.',
+  maxSolvedViewFieldVisitsPerSolve: 'Largest number of solved or diagnostic frame visits in one Solve.',
   equationEvaluations:
     'Counts compiled evaluator execution and admitted non-expression tests. Memo hits and internal predicate work are excluded.',
   sourceLookups:

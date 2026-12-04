@@ -21,6 +21,7 @@ import type { LayoutEquationResult } from '../../types/equationResult';
 import type { ProjectedField } from '../../types/projectedField';
 import { inheritLineage } from '../source/inheritLineage';
 import { canAllocateChildren } from './canAllocateChildren';
+import { takeProjectedReading } from './takeProjectedReading';
 import { captureDefaultProjection } from './captureDefaultProjection';
 import { collectAttachments } from './collectAttachments';
 import { createDefaultPlacesReader } from './createDefaultPlacesReader';
@@ -101,7 +102,7 @@ export const collectSolvedView = (
   const charged = new Set<string>();
   let nextInstance = input.nextInstance;
   while (pending.length > 0) {
-    const current = pending.pop();
+    const current = takeProjectedReading(pending);
     if (!current) break;
     const { field, parent } = current;
     const { source } = field;

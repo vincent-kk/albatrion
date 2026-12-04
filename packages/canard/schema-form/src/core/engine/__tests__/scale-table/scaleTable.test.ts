@@ -110,6 +110,10 @@ it('counts the work of one changed record and one subscriber by hand', () => {
   });
   expect(observed).toEqual({
     solves: 1,
+    discoveryLayouts: 1,
+    maxDiscoveryLayoutsPerSolve: 1,
+    solvedViewFieldVisits: 1,
+    maxSolvedViewFieldVisitsPerSolve: 1,
     componentsEvaluated: 0,
     componentsSubstituted: 0,
     componentEntriesVisited: 0,

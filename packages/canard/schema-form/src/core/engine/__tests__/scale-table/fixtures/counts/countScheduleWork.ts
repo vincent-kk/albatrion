@@ -46,6 +46,7 @@ vi.mock(
       const counts = measurement.current;
       if (!counts) return actual.settleLayout(...args);
       const [state, , , loops] = args;
+      counts.discoveryLayouts++;
       observeRegisters(state.decisions, counts);
       observeRegisters(state.computed, counts);
       const result = actual.settleLayout(...args);

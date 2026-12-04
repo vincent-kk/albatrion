@@ -15,6 +15,10 @@ export function measureScenario(
 ): WorkCounts | 'over the time cap' {
   const counts: WorkCounts = {
     solves: 0,
+    discoveryLayouts: 0,
+    maxDiscoveryLayoutsPerSolve: 0,
+    solvedViewFieldVisits: 0,
+    maxSolvedViewFieldVisitsPerSolve: 0,
     componentsEvaluated: 0,
     componentsSubstituted: 0,
     componentEntriesVisited: 0,
