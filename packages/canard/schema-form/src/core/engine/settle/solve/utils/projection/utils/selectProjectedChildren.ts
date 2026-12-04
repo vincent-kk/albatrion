@@ -28,12 +28,15 @@ export function selectProjectedChildren(
   const token = readFormattedPointerSegment(pointer, depth);
   const indexed = directProjectedChildren.get(parent);
   if (!children && !parent.isClosing && indexed) {
-    const matches: ProjectedField[] = [];
-    for (const index of indexed.pointerPositions.get(token) ?? []) {
-      const field = indexed.childAt(index);
-      if (field) matches.push(field);
+    const positions = indexed.pointerPositions;
+    if (positions && !positions.has(undefined)) {
+      const matches: ProjectedField[] = [];
+      for (const index of positions.get(token) ?? []) {
+        const field = indexed.childAt(index);
+        if (field) matches.push(field);
+      }
+      return matches;
     }
-    return matches;
   }
   children ??= parent.isClosing ? (parent.equationChildren ?? []) : parent.children;
   let routes = childRoutes.get(children);

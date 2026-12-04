@@ -150,13 +150,25 @@ export function assembleFieldProjection(
   const arrayRoutes = shape.kind === 'array'
     ? settings.arrayRoutes ?? indexArrayRoutes(contributions, settings.pointer)
     : undefined;
-  const objectRoutes = shape.kind === 'object' && settings.isLive && !terminal
-    ? settings.objectRoutes ??
-      indexObjectRoutes(entries, contributions.fields(), choices.propertyOrder, settings.pointer)
+  let objectRoutes = settings.objectRoutes;
+  const object = shape.kind === 'object' && settings.isLive && !terminal
+    ? {
+        childAt,
+        extras: shape.input,
+        get routes() {
+          return (objectRoutes ??= indexObjectRoutes(
+            entries,
+            contributions.fields(),
+            choices.propertyOrder,
+            settings.pointer,
+          ));
+        },
+      }
     : undefined;
-  const pointerPositions = (objectRoutes ?? arrayRoutes)?.pointerPositions;
-  const publicChildAt = hasVirtualTuple && objectRoutes
-    ? readPublicChild(childAt, objectRoutes)
+  let readTuple: ReturnType<typeof readPublicChild> | undefined;
+  const publicChildAt = hasVirtualTuple && object
+    ? (ordinal: number) =>
+        (readTuple ??= readPublicChild(childAt, object.routes))(ordinal)
     : childAt;
   let array: ArrayReadings | undefined;
   if (shape.kind === 'array' && settings.isLive && !terminal && !choices.omitTrailingEmpty) {
@@ -177,24 +189,26 @@ export function assembleFieldProjection(
       return publicChildren ??= settings.isOpaque
         ? EMPTY_ARRAY
         : hasVirtualTuple
-          ? objectRoutes
+          ? object
             ? readChildren().map((child, ordinal) => publicChildAt(ordinal) ?? child)
             : readVirtualTuples(readChildren())
           : readChildren();
     },
     frontier: settings.isOpaque ? undefined : contributions,
     readVersionChild: settings.readVersionChild,
-    directChildren: !settings.isOpaque && (!hasVirtualTuple || objectRoutes) && pointerPositions &&
-      !pointerPositions.has(undefined)
-      ? { childAt: publicChildAt, pointerPositions }
+    directChildren: !settings.isOpaque && (!hasVirtualTuple || object) && (object || arrayRoutes)
+      ? {
+          childAt: publicChildAt,
+          get pointerPositions() {
+            return (object?.routes ?? arrayRoutes)?.pointerPositions;
+          },
+        }
       : undefined,
     entries,
     terminalSource,
     array,
     arrayRoutes,
-    object: shape.kind === 'object' && objectRoutes
-      ? { childAt, extras: shape.input, routes: objectRoutes }
-      : undefined,
+    object,
     get value() {
       return readValue();
     },

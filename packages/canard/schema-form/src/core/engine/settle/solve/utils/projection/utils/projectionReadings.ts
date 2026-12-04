@@ -9,7 +9,7 @@ interface DirectChildren {
   /** Read one contribution from the active version by authored ordinal. */
   readonly childAt: (ordinal: number) => ProjectedField | undefined;
   /** Public child candidates by formatted pointer token in occurrence order. */
-  readonly pointerPositions: ReadonlyMap<string | undefined, readonly number[]>;
+  readonly pointerPositions: ReadonlyMap<string | undefined, readonly number[]> | undefined;
 }
 
 /** The value and public container of one projection version. */
