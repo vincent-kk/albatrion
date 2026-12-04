@@ -32,3 +32,6 @@ export type Equation =
       /** The field whose raw source a proposal may replace. */
       readonly targets: ReadonlySet<string>;
     };
+
+/** An authored formula in the canonical occurrence order. */
+export type DerivedEquation = Extract<Equation, { kind: 'derived' }>;

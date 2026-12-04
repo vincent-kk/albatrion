@@ -1,10 +1,8 @@
 import type { DerivedResult } from '../../../../types/derivedResult';
-import type { Equation } from '../../../../types/equation';
+import type { DerivedEquation } from '../../../../types/equation';
 import type { ProjectedField } from '../../../../types/projectedField';
-import type { RegisterTable } from '../../../../types/registerTable';
 import { findProjectedField } from '../../../projection/findProjectedField';
-import { LayoutRegisters } from './LayoutRegisters';
-import type { RegisterCell } from './LayoutRegisters';
+import type { LayoutRegisters, RegisterCell } from './LayoutRegisters';
 import type { HeldComponent } from './heldComponent';
 
 /**
@@ -15,20 +13,20 @@ import type { HeldComponent } from './heldComponent';
  * @returns A candidate for future held execution
  */
 export function saveHeldComponent(
-  members: readonly Equation[],
-  table: RegisterTable<DerivedResult>,
+  members: readonly DerivedEquation[],
+  table: LayoutRegisters<DerivedResult>,
   root: ProjectedField,
 ): HeldComponent | undefined {
   const cells = new Array<RegisterCell<DerivedResult>>(members.length);
   let hasStableScalars = true;
   for (const [ordinal, member] of members.entries()) {
-    if (member.kind !== 'derived') return undefined;
     const slot = member.rule.source.slot;
-    const register = table.get(slot);
-    if (!register || register.key.declaration !== member.rule.expression.schemaPath ||
+    const cell = table.readCell(slot);
+    if (!cell) return undefined;
+    const register = cell.value;
+    if (register.key.declaration !== member.rule.expression.schemaPath ||
       register.evaluation?.error || register.evaluation?.refusedValuePath !== undefined)
       return undefined;
-    const cell = table instanceof LayoutRegisters ? table.readCell(slot) : undefined;
     if (hasStableScalars) {
       const field = findProjectedField(root, member.rule.pointer);
       hasStableScalars = field?.strategy === 'terminal' && !field.isClosing &&
@@ -37,7 +35,7 @@ export function saveHeldComponent(
         isScalar(register.value) && register.key.inputs.every(isScalar);
     }
     cells[ordinal] =
-      cell && !register.isFormula && !register.isInitialHold && !register.evaluation
+      !register.isFormula && !register.isInitialHold && !register.evaluation
         ? cell
         : { value: { key: register.key, strategy: register.strategy, value: register.value, isFormula: false } };
   }

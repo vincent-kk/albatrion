@@ -1,3 +1,4 @@
+import type { LayoutRegisters } from '../utils/graph/settleLayout/registers/LayoutRegisters';
 import type { LayoutShape } from '../utils/graph/settleLayout/relations/LayoutShape';
 import type { LayoutRelationOwner } from '../utils/graph/settleLayout/relations/layoutRelation';
 import type { LayoutSchedule } from '../utils/graph/settleLayout/registers/layoutSchedule';
@@ -40,4 +41,12 @@ export interface ProjectionState {
   readonly exhaustedGateTargets?: ReadonlySet<string>;
   /** Recursive positions approved by this calculation's lineage checks. */
   readonly recursivePositions: ReadonlyMap<string, RecursiveDemand>;
+}
+
+/** Product layout state whose sweeps journal only modified register cells. */
+export interface LayoutProjectionState extends ProjectionState {
+  /** Gate cells and their sweep-local rollback journal. */
+  readonly decisions: LayoutRegisters<boolean | undefined>;
+  /** Derived cells and their sweep-local rollback journal. */
+  readonly computed: LayoutRegisters<DerivedResult>;
 }

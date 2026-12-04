@@ -1,8 +1,9 @@
+import type { DerivedEquation } from '../../types/equation';
 import type { EquationFact } from '../../types/equationFact';
 import type { EquationResult } from '../../types/equationResult';
 import type { LayoutLoops } from '../../types/layoutLoops';
 import type { LoopCharge } from '../../types/loopCharge';
-import type { ProjectionState } from '../../types/projectionState';
+import type { LayoutProjectionState } from '../../types/projectionState';
 import { projectField } from '../projection/projectField';
 import { repairProjection } from '../projection/repairProjection';
 import { settleComponent } from './settleComponent';
@@ -27,7 +28,7 @@ import { settleLoop } from './settleLayout/settleLoop';
  * @returns Complete readings or diagnostic sweeps of the exhausted components
  */
 export const settleLayout = (
-  state: ProjectionState,
+  state: LayoutProjectionState,
   budget: Map<string, LoopCharge>,
   reverseIndependent: boolean,
   loops?: LayoutLoops,
@@ -82,11 +83,14 @@ export const settleLayout = (
     const isLoop =
       component.length > 1 || edges[component[0]].includes(component[0]);
     const topology = isLoop ? readComponentTopology(graph, component) : [];
-    const held = schedule?.completed.get(key);
-    const substituted = held &&
+    const derivedMembers = members.every((member): member is DerivedEquation =>
+      member.kind === 'derived',
+    ) ? members : undefined;
+    const held = derivedMembers && schedule?.completed.get(key);
+    const substituted = held && derivedMembers &&
       replayHeldComponent(
         state,
-        members,
+        derivedMembers,
         held,
         root,
         isLoop ? budget : undefined,
@@ -133,7 +137,7 @@ export const settleLayout = (
       }
       stageCertificate(key, undefined);
     } else if (schedule) {
-      stageCertificate(key, saveHeldComponent(members, state.computed, root));
+      stageCertificate(key, derivedMembers && saveHeldComponent(derivedMembers, state.computed, root));
     }
   }
   projectHeld();

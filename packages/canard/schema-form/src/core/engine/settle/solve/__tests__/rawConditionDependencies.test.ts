@@ -3,6 +3,7 @@ import { expect, it } from 'vitest';
 import { step } from '../../../__tests__/step-reference/step';
 import { solve } from '../solve';
 import { calculateSolution } from '../utils/graph/calculateSolution';
+import { LayoutRegisters } from '../utils/graph/settleLayout/registers/LayoutRegisters';
 import { settleLayout } from '../utils/graph/settleLayout';
 import { makeSolveInput } from './makeSolveInput';
 
@@ -284,8 +285,8 @@ it('keeps a scoped fields gate as a raw writer for its typed reference overlay',
       ),
       arrayPositions: new Map(),
       recursivePositions: new Map(),
-      decisions: new Map(),
-      computed: new Map(),
+      decisions: new LayoutRegisters(),
+      computed: new LayoutRegisters(),
       tupleEvaluations: new Map(),
     },
     new Map(),

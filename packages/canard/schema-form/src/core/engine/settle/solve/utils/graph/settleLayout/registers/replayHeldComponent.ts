@@ -1,10 +1,9 @@
 import { sameModelValue } from '../../../../../utils/readings/sameModelValue';
-import type { Equation } from '../../../../types/equation';
+import type { DerivedEquation } from '../../../../types/equation';
 import type { LoopCharge } from '../../../../types/loopCharge';
 import type { ProjectedField } from '../../../../types/projectedField';
-import type { ProjectionState } from '../../../../types/projectionState';
+import type { LayoutProjectionState } from '../../../../types/projectionState';
 import { findProjectedField } from '../../../projection/findProjectedField';
-import { LayoutRegisters } from './LayoutRegisters';
 import type { HeldComponent } from './heldComponent';
 import { readHeldCertificate } from './readHeldCertificate';
 
@@ -20,20 +19,18 @@ import { readHeldCertificate } from './readHeldCertificate';
  * @returns Whether it substituted the canonical result, and whether all targets can be repaired together
  */
 export function replayHeldComponent(
-  state: ProjectionState,
-  members: readonly Equation[],
+  state: LayoutProjectionState,
+  members: readonly DerivedEquation[],
   certificate: HeldComponent,
   root: ProjectedField,
   budget: Map<string, LoopCharge> | undefined,
   carriesHeldSweep: boolean,
   unchangedReads: boolean,
 ): { batchable: boolean } | undefined {
-  if (!(state.computed instanceof LayoutRegisters)) return undefined;
   const cells = 'value' in certificate.cells ? [certificate.cells] : certificate.cells;
   const charges: (readonly unknown[])[] = [];
   let batchable = true;
   for (const [ordinal, member] of members.entries()) {
-    if (member.kind !== 'derived') return undefined;
     const cell = cells[ordinal];
     const charge = unchangedReads
       ? [true, cell.value.value, cell.value.key.inputs, cell.value.strategy]
@@ -53,11 +50,9 @@ export function replayHeldComponent(
     charges.push(charge);
   }
   for (const [ordinal, member] of members.entries()) {
-    if (member.kind === 'derived') {
-      state.computed.reuse(member.rule.source.slot, cells[ordinal]);
-      if (budget && !budget.has(member.rule.key))
-        budget.set(member.rule.key, { count: 1, inputs: charges[ordinal] });
-    }
+    state.computed.reuse(member.rule.source.slot, cells[ordinal]);
+    if (budget && !budget.has(member.rule.key))
+      budget.set(member.rule.key, { count: 1, inputs: charges[ordinal] });
   }
   return { batchable };
 }
