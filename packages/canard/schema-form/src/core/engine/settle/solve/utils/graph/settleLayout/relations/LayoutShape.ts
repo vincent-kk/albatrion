@@ -15,12 +15,12 @@ interface LayoutFrame {
   readonly path: ProjectedField['source']['path'];
   /** Selected kind and allowed types affect candidate collection. */
   readonly kind: ProjectedField['template']['kind'];
-  readonly types: ProjectedField['types'];
+  readonly types: string;
   /** Public and latent projection placement in authoring order. */
   readonly children: readonly string[];
   readonly alternates: readonly string[] | undefined;
   /** Authored sources and bound frames used by occurrence collectors. */
-  readonly declarations: readonly BoundDeclaration[];
+  readonly declarations: BoundDeclaration | readonly BoundDeclaration[];
   /** Cached gates authored by this field only. */
   gates?: readonly FieldGateTargets[];
   /** Cached formulas authored by this field only. */
@@ -59,23 +59,21 @@ export class LayoutShape {
     const before = this.__previous__[this.frames.length];
     const { pointer, source: { slot, path }, template: { kind }, types,
       children, equationChildren, declarations } = field;
+    const orderedTypes = types.join(',');
     const agrees =
       before !== undefined &&
       before.pointer === pointer && before.slot === slot && before.kind === kind &&
       sameModelValue(before.path, path, true) &&
-      sameModelValue(before.types, types, true) &&
+      before.types === orderedTypes &&
       sameChildren(before.children, children) &&
       sameChildren(before.alternates, equationChildren) &&
-      before.declarations.length === declarations.length &&
-      declarations.every((declaration, index) =>
-        sameDeclaration(before.declarations[index], declaration),
-      );
+      sameDeclarations(before.declarations, declarations);
     this.__isUnchanged__ &&= agrees;
     const frame = agrees ? before : {
-      pointer, slot, path, kind, types,
+      pointer, slot, path, kind, types: orderedTypes,
       children: children.length ? children.map(({ pointer }) => pointer) : EMPTY_ARRAY,
       alternates: equationChildren?.map(({ pointer }) => pointer),
-      declarations,
+      declarations: declarations.length === 1 ? declarations[0] : declarations,
     };
     this.frames.push(frame);
     this.__byField__.set(field, frame);
@@ -120,6 +118,17 @@ export class LayoutShape {
 function sameChildren(before: readonly string[] | undefined, current: readonly ProjectedField[] | undefined): boolean {
   if (before === undefined || current === undefined) return before === current;
   return before.length === current.length && current.every((field, ordinal) => before[ordinal] === field.pointer);
+}
+
+/** Compare the retained singleton or ordered alternatives with the current bindings. */
+function sameDeclarations(
+  before: LayoutFrame['declarations'],
+  declarations: readonly BoundDeclaration[],
+): boolean {
+  if ('id' in before)
+    return declarations.length === 1 && sameDeclaration(before, declarations[0]);
+  return declarations.length === before.length &&
+    declarations.every((declaration, index) => sameDeclaration(before[index], declaration));
 }
 
 /**

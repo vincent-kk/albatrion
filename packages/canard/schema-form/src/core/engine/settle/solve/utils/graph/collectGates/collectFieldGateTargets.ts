@@ -1,3 +1,5 @@
+import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
+
 import type { BoundGate } from '../../../types/boundGate';
 import type { ProjectedField } from '../../../types/projectedField';
 import type { ProjectionState } from '../../../types/projectionState';
@@ -85,5 +87,5 @@ export function collectFieldGateTargets(
       }
     }
   }
-  return [...gates.values()];
+  return gates.size ? [...gates.values()] : EMPTY_ARRAY;
 }

@@ -33,7 +33,8 @@ export class ReaderBuckets {
   append(key: string, reader: number): void {
     const readers = this.buckets.get(key);
     if (readers === undefined) this.buckets.set(key, reader);
-    else if (typeof readers === 'number') this.buckets.set(key, [readers, reader]);
+    else if (typeof readers === 'number')
+      this.buckets.set(key, [readers, reader]);
     else readers.push(reader);
   }
 
@@ -47,6 +48,7 @@ export class ReaderBuckets {
     }
     const remaining = readers.filter((entry) => entry !== reader);
     if (remaining.length === 0) this.buckets.delete(key);
-    else this.buckets.set(key, remaining.length === 1 ? remaining[0] : remaining);
+    else
+      this.buckets.set(key, remaining.length === 1 ? remaining[0] : remaining);
   }
 }
