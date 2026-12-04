@@ -24,6 +24,7 @@ export const collectDefaultDependencies = (
   latent: readonly LatentDefaultPlace[],
   heldLoadFormulaSlots: ReadonlySet<string>,
 ): DefaultDependency[] => {
+  if (latent.length < 2) return [];
   const { equations, edges, trimmed } = solved;
   const addresses = latent.map((place) => ({
     place,
