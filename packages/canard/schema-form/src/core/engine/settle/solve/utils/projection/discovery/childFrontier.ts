@@ -16,9 +16,15 @@ export const enum ChildFrontier {
 /**
  * Read the reach contributed by one already indexed child.
  * @param field - Child in this projection version
+ * @param publishesTuples - Whether live virtual views are published as separate tuple readings
  * @returns The discovery and default channels that reach this child
  */
-export function readChildFrontier(field: ProjectedField): ChildFrontier {
+export function readChildFrontier(
+  field: ProjectedField,
+  publishesTuples: boolean,
+): ChildFrontier {
+  if (publishesTuples && field.isLive && field.template.fields !== undefined)
+    return ChildFrontier.VirtualTuple;
   const frontier = discoveryFrontiers.get(field);
   const paths = defaultCapturePaths.get(field);
   return (
@@ -26,9 +32,6 @@ export function readChildFrontier(field: ProjectedField): ChildFrontier {
     (frontier?.recursive ? ChildFrontier.Recursive : 0) |
     (frontier?.trimmed ? ChildFrontier.Trimmed : 0) |
     (paths?.hasOrdinaryCandidate ? ChildFrontier.Default : 0) |
-    (paths ? ChildFrontier.Loaded : 0) |
-    (field.isLive && field.template.fields !== undefined
-      ? ChildFrontier.VirtualTuple
-      : 0)
+    (paths ? ChildFrontier.Loaded : 0)
   );
 }

@@ -1,4 +1,5 @@
 import type { ProjectedField } from '../../types/projectedField';
+import { supplyVirtualTuple } from './readVirtualTuples/supplyVirtualTuple';
 
 /**
  * Supply each virtual field with the local readings of its authored members.
@@ -15,11 +16,5 @@ export const readVirtualTuples = (
       .filter((child) => child.isLive && child.template.kind !== 'virtual')
       .map((child) => [child.source.path.at(-1), child]),
   );
-  return children.map((child) => {
-    if (!child.isLive || child.template.fields === undefined) return child;
-    return {
-      ...child,
-      value: child.template.fields.map((name) => live.get(name)?.value),
-    };
-  });
+  return children.map((child) => supplyVirtualTuple(child, (name) => live.get(name)?.value));
 };

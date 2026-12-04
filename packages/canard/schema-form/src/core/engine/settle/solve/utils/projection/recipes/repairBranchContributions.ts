@@ -1,7 +1,7 @@
 import { parsePointerSegments, readFormattedPointerSegment } from '@/schema-form/helpers/jsonPointer';
 import type { ModelObject } from '../../../types/modelObject';
 import { isAtOrBelow } from '../../selection/isAtOrBelow';
-import { BranchContributions } from './BranchContributions';
+import type { BranchContributions } from './BranchContributions';
 import { indexReplayChildren } from './indexReplayChildren';
 import type {
   BranchRecipe,
@@ -34,7 +34,7 @@ export function repairBranchContributions(
       (branch.kind === 'object' && !Object.is(branch.objectInput, object))) {
     const children = Array.from(branch.contributions.entries(), project);
     return {
-      contributions: BranchContributions.from(children),
+      contributions: branch.contributions.rebinding(children),
       replayChildren: indexReplayChildren(children, recipes),
     };
   }

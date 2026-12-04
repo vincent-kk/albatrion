@@ -191,3 +191,32 @@ it('keeps unchanged contribution versions and walks only requested frontier path
   expect(Array.from(version.fields(ChildFrontier.Default), ({ pointer }) => pointer))
     .toEqual(['/candidate']);
 });
+
+it('supplies a virtual tuple at its address without reading unrelated child routes', () => {
+  const { branch, recipes, root, state } = bindBranch(makeSolveInput(
+    {
+      type: 'object',
+      properties: {
+        first: { type: 'number', controls: { derived: '1' } },
+        second: { type: 'number' },
+        spare: { type: 'number' },
+      },
+      options: { virtual: { pair: { fields: ['first', 'second'] } } },
+    },
+    { first: 1, second: 2, spare: 3 },
+  ));
+  const fields = vi.spyOn(BranchContributions.prototype, 'fields');
+  try {
+    const current = refreshBranchProjection(
+      state, branch, undefined, { targets: new Set(['/first']) }, recipes, projectField,
+    );
+    if (!current) throw new Error('Expected a repaired virtual tuple version');
+    const tuple = findProjectedField(current, '/pair');
+    expect(tuple?.value).toEqual([1, 2]);
+    expect(tuple?.value).not.toBe(findProjectedField(root, '/pair')?.value);
+    expect(fields).not.toHaveBeenCalled();
+    expect(current.children.find(({ pointer }) => pointer === '/pair')).toBe(tuple);
+  } finally {
+    fields.mockRestore();
+  }
+});

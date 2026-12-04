@@ -17,6 +17,7 @@ import type { ArrayRoutes } from './assembleFieldProjection/indexArrayRoutes';
 import { indexObjectRoutes } from './assembleFieldProjection/objectRoutes';
 import type { ObjectRoutes } from './assembleFieldProjection/objectRoutes';
 import type { ArrayReadings } from './assembleFieldProjection/readArrayContribution';
+import { readPublicChild } from './assembleFieldProjection/readPublicChild';
 import { ChildFrontier } from './discovery/childFrontier';
 import type { BranchContributions } from './recipes/BranchContributions';
 import { projectValue } from './projectValue';
@@ -138,6 +139,9 @@ export function assembleFieldProjection(
     : undefined;
   const childAt = (ordinal: number) => contributions.at(ordinal)?.field;
   const pointerPositions = (objectRoutes ?? arrayRoutes)?.pointerPositions;
+  const publicChildAt = hasVirtualTuple && objectRoutes
+    ? readPublicChild(childAt, objectRoutes)
+    : childAt;
   let array: ArrayReadings | undefined;
   if (shape.kind === 'array' && settings.isLive && !terminal && !choices.omitTrailingEmpty) {
     array = {
@@ -157,13 +161,15 @@ export function assembleFieldProjection(
       return publicChildren ??= settings.isOpaque
         ? EMPTY_ARRAY
         : hasVirtualTuple
-          ? readVirtualTuples(readChildren())
+          ? objectRoutes
+            ? readChildren().map((child, ordinal) => publicChildAt(ordinal) ?? child)
+            : readVirtualTuples(readChildren())
           : readChildren();
     },
-    frontier: settings.isOpaque || hasVirtualTuple ? undefined : contributions,
-    directChildren: !settings.isOpaque && !hasVirtualTuple && pointerPositions &&
+    frontier: settings.isOpaque ? undefined : contributions,
+    directChildren: !settings.isOpaque && (!hasVirtualTuple || objectRoutes) && pointerPositions &&
       !pointerPositions.has(undefined)
-      ? { childAt, pointerPositions }
+      ? { childAt: publicChildAt, pointerPositions }
       : undefined,
     entries,
     terminalSource,

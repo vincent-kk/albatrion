@@ -282,7 +282,7 @@ export const projectField = (
   const childrenAtRoutes = routes.map(
     replayBranchProjection(state, object, array, load, projectField),
   );
-  const contributions = BranchContributions.from(childrenAtRoutes);
+  const contributions = BranchContributions.from(childrenAtRoutes, isObjectBranch);
   const assembly = assembleFieldProjection(contributions, {
     shape: isObjectBranch
       ? {

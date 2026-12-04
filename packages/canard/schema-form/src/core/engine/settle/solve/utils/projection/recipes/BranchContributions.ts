@@ -14,12 +14,21 @@ type Segment = {
 /** An immutable branch version, sharing the segments outside a repaired position. */
 export class BranchContributions {
   /** The root is absent when the layout has no contributions. */
-  private constructor(private readonly segment: Segment | undefined) {}
+  private constructor(
+    private readonly segment: Segment | undefined,
+    private readonly publishesTuples: boolean,
+  ) {}
 
   /** Bind the ordered contributions of a new layout. */
-  static from(children: readonly ChildContribution[]): BranchContributions {
+  static from(
+    children: readonly ChildContribution[],
+    publishesTuples = false,
+  ): BranchContributions {
     return new BranchContributions(
-      children.length ? this.build(children, 0, children.length) : undefined,
+      children.length
+        ? this.build(children, 0, children.length, publishesTuples)
+        : undefined,
+      publishesTuples,
     );
   }
 
@@ -56,8 +65,19 @@ export class BranchContributions {
     const previous = this.at(ordinal);
     if (!this.segment || !previous || previous === contribution) return this;
     return new BranchContributions(
-      BranchContributions.replace(this.segment, ordinal, contribution),
+      BranchContributions.replace(
+        this.segment,
+        ordinal,
+        contribution,
+        this.publishesTuples,
+      ),
+      this.publishesTuples,
     );
+  }
+
+  /** Replace the entire bound order while preserving its selected publication channel. */
+  rebinding(children: readonly ChildContribution[]): BranchContributions {
+    return BranchContributions.from(children, this.publishesTuples);
   }
 
   /** Observe authored order, pruning segments outside the requested channel. */
@@ -90,12 +110,13 @@ export class BranchContributions {
     children: readonly ChildContribution[],
     from: number,
     to: number,
+    publishesTuples: boolean,
   ): Segment {
-    if (to - from === 1) return leaf(children[from]);
+    if (to - from === 1) return leaf(children[from], publishesTuples);
     const middle = from + Math.floor((to - from) / 2);
     return combine(
-      this.build(children, from, middle),
-      this.build(children, middle, to),
+      this.build(children, from, middle, publishesTuples),
+      this.build(children, middle, to, publishesTuples),
     );
   }
 
@@ -104,20 +125,35 @@ export class BranchContributions {
     segment: Segment,
     ordinal: number,
     contribution: ChildContribution,
+    publishesTuples: boolean,
   ): Segment {
-    if ('contribution' in segment) return leaf(contribution);
+    if ('contribution' in segment) return leaf(contribution, publishesTuples);
     const { left, right } = segment;
     return ordinal < left.length
-      ? combine(this.replace(left, ordinal, contribution), right)
-      : combine(left, this.replace(right, ordinal - left.length, contribution));
+      ? combine(
+          this.replace(left, ordinal, contribution, publishesTuples),
+          right,
+        )
+      : combine(
+          left,
+          this.replace(
+            right,
+            ordinal - left.length,
+            contribution,
+            publishesTuples,
+          ),
+        );
   }
 }
 
 /** Read all channel facts when binding or replacing a single contribution. */
-function leaf(contribution: ChildContribution): Segment {
+function leaf(
+  contribution: ChildContribution,
+  publishesTuples: boolean,
+): Segment {
   return {
     length: 1,
-    frontier: readChildFrontier(contribution.field),
+    frontier: readChildFrontier(contribution.field, publishesTuples),
     contribution,
   };
 }
