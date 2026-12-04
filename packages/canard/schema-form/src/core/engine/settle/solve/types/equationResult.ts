@@ -2,6 +2,7 @@ import type { DerivedResult } from './derivedResult';
 import type { Equation } from './equation';
 import type { EquationFact } from './equationFact';
 import type { ProjectedField } from './projectedField';
+import type { RegisterTable } from './registerTable';
 import type {
   RecursiveAdmission,
   RefusedRecursiveDemand,
@@ -16,7 +17,8 @@ export interface EquationResult {
   /** Latest result of evaluated declaration occurrences. */
   readonly outcomes: readonly EquationFact[];
   /** Held formula registers keyed by the field's current source slot. */
-  readonly computed: ReadonlyMap<string, DerivedResult>;
+  readonly computed: ReadonlyMap<string, DerivedResult> &
+    Pick<RegisterTable<DerivedResult>, 'readDeferredSupply'>;
   /** Concrete graph used to complete this layout. */
   readonly equations: readonly Equation[];
   /** Direct read predecessors indexed by equation ordinal. */

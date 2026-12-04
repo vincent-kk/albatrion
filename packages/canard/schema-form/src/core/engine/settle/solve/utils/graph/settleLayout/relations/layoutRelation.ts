@@ -1,3 +1,4 @@
+import type { Blueprint } from '../../../../../../blueprint';
 import type { Equation } from '../../../../types/equation';
 import type { ComponentEntry } from './readComponentOrder';
 import type { EquationTable } from './EquationTable';
@@ -9,6 +10,8 @@ import type { HeldComponent } from '../registers/heldComponent';
 export interface LayoutRelation {
   /** Exact source-independent projection coordinates for relation reuse. */
   readonly frames: LayoutShape['frames'];
+  /** Authored fixed topology that keeps the relation valid without a frame table. */
+  readonly fixedBlueprint?: Blueprint;
   /** True when load protection can contribute default and initial-type incidences. */
   readonly hasLoadIncidences: boolean;
   /** Identity of the fixed protection shared by discovery layouts. */
@@ -44,7 +47,7 @@ export interface LayoutRelationOwner {
   /** Last candidate relation, released with the mounted or discarded owner. */
   current?: LayoutRelation;
   /** Successful register certificates from the last complete Solve. */
-  held?: Map<number, HeldComponent>;
+  held?: Map<number, HeldComponent | undefined>;
 }
 
 /** Previous boundaries required for local splitting and merging. */

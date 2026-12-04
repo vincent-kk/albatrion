@@ -1,7 +1,7 @@
 import { readExpressionIndex } from '../selection/readExpressionIndex';
 import type { ChargeIdentity, ChargeLedger } from '../../../types/budget';
 import type { SolveInput } from '../../../types/solve';
-import { StoreOverlay } from '../../../utils/sources/StoreOverlay';
+import { WorkingCertificates } from './settleLayout/registers/WorkingCertificates';
 import type { EquationFact } from '../../types/equationFact';
 import type { LayoutEquationResult } from '../../types/equationResult';
 import type { DerivedResult } from '../../types/derivedResult';
@@ -15,7 +15,6 @@ import { growRecursiveLayout } from './growRecursiveLayout';
 import { settleLayout } from './settleLayout';
 import { openLayoutRelation } from './settleLayout/relations/openLayoutRelation';
 import { LayoutRegisters } from './settleLayout/registers/LayoutRegisters';
-import type { HeldComponent } from './settleLayout/registers/heldComponent';
 import type { LayoutSchedule } from './settleLayout/registers/layoutSchedule';
 
 /** The blueprint proves these tables cannot receive any writes. */
@@ -54,26 +53,25 @@ export const settleEquations = (
   const layoutRelation = openLayoutRelation(
     hasEquations ? input.canonicalBindings?.owner : undefined,
   );
-  const installed = layoutRelation.held ?? new Map<number, HeldComponent>();
-  let held: ReadonlyMap<number, HeldComponent> = installed;
+  const working = hasDerive ? new WorkingCertificates(layoutRelation.held) : undefined;
   let previouslyHeld = new Set<number>();
   let previous: readonly CompletedLoop[] = [];
   /** Release graph evidence containing changes from an uncommitted diagnostic layout. */
   const abandon = (result: LayoutEquationResult): LayoutEquationResult => {
+    working?.undo();
     layoutRelation.current = undefined;
     layoutRelation.held = undefined;
     return result;
   };
   for (;;) {
     const completed: CompletedLoop[] = [];
-    const schedule: LayoutSchedule | undefined = hasDerive
+    const schedule: LayoutSchedule | undefined = working
       ? {
           previouslyHeld,
-          completed: new StoreOverlay(held),
+          completed: working,
           completedHeld: new Set(),
         }
       : undefined;
-    const startsFromInstalled = held === installed;
     const next = settleLayout(
       {
         input,
@@ -95,11 +93,7 @@ export const settleEquations = (
       { previous, completed },
     );
     previous = completed;
-    const heldHere = schedule?.completed;
-    if (schedule) {
-      held = schedule.completed;
-      previouslyHeld = schedule.completedHeld;
-    }
+    if (schedule) previouslyHeld = schedule.completedHeld;
     for (const fact of next.outcomes)
       outcomes.set(
         JSON.stringify([fact.pointer, fact.declaration, fact.target]),
@@ -137,19 +131,7 @@ export const settleEquations = (
     if (recursion.exhausted)
       return abandon({ ...result, lineageFailure: recursion.exhausted });
     if (!recursion.changed) {
-      if (!heldHere) return result;
-      let edits = heldHere.edits;
-      if (!startsFromInstalled) {
-        const finalEdits = new Map<number, HeldComponent | undefined>();
-        heldHere.flushThrough((key, certificate) => finalEdits.set(key, certificate));
-        edits = finalEdits;
-      }
-      for (const [key, certificate] of edits) {
-        if (installed.get(key) === certificate) continue;
-        if (certificate) installed.set(key, certificate);
-        else installed.delete(key);
-      }
-      layoutRelation.held = installed;
+      layoutRelation.held = working?.commit();
       return result;
     }
   }

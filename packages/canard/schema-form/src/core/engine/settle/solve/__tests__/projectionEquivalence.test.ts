@@ -118,15 +118,19 @@ function replay(
     readings: [],
     identities: new Map(),
     read: observation === 'early'
-      ? (label: string, root: ProjectedField) => {
-          recordProjection(label, root);
+      ? (
+          label: string,
+          root: ProjectedField,
+          computed?: import('../types/equationResult').EquationResult['computed'],
+        ) => {
+          recordProjection(label, root, computed);
           inspect?.(label, root);
         }
       : undefined,
   });
   if (observation === 'late')
-    projectionObservation.read = (label, root) => {
-      if (label === 'complete layout') recordProjection(label, root);
+    projectionObservation.read = (label, root, computed) => {
+      if (label === 'complete layout') recordProjection(label, root, computed);
     };
   try {
     const engine = createEngine(form);

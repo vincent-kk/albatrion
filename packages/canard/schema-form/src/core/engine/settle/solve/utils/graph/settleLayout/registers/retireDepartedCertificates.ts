@@ -1,6 +1,5 @@
-import type { StoreOverlay } from '../../../../../utils/sources/StoreOverlay';
 import { sameModelValue } from '../../../../../utils/readings/sameModelValue';
-import type { HeldComponent } from './heldComponent';
+import type { LayoutSchedule } from './layoutSchedule';
 import { readComponentTopology } from './readComponentTopology';
 import type { ComponentRelation } from './readComponentTopology';
 
@@ -13,7 +12,7 @@ import type { ComponentRelation } from './readComponentTopology';
 export function retireDepartedCertificates(
   previous: ComponentRelation,
   current: ComponentRelation,
-  completed: StoreOverlay<number, HeldComponent>,
+  completed: Pick<LayoutSchedule['completed'], 'has' | 'set'>,
 ): void {
   const live = new Map(current.components.map((component) =>
     [current.readerIds[component[0]], component],

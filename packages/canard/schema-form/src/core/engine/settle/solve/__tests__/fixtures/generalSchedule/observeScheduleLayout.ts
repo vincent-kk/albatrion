@@ -16,7 +16,7 @@ export function observeScheduleLayout(
   decisions: ReadonlyMap<string, boolean | undefined>,
   tupleEvaluations: ReadonlyMap<string, TupleEvaluation>,
 ): void {
-  recordProjection('complete layout', result.root);
+    recordProjection('complete layout', result.root, scheduleObservation.mode !== 'frozen' ? result.computed : undefined);
   scheduleObservation.layouts.push({
     keys: result.equations.map(({ rule }) => rule.key),
     edges: result.edges,

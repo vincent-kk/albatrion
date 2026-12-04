@@ -27,9 +27,9 @@ vi.mock('../../../utils/graph/settleLayout/resolveLayoutGraph', async (importOri
     typeof import('../../../utils/graph/settleLayout/resolveLayoutGraph')
   >();
   const resolveLayoutGraph: typeof actual.resolveLayoutGraph = (
-    state, layout, shape, owner
+    state, layout, shape, owner, usesFixedNamedGeometry
   ) => {
-    const received = actual.resolveLayoutGraph(state, layout, shape, owner);
+    const received = actual.resolveLayoutGraph(state, layout, shape, owner, usesFixedNamedGeometry);
     const { equations, edges, trimmed, components, reverseComponents } = received;
     graphObservation.layouts++;
     if (edges.some((row, reader) => row.includes(reader)))

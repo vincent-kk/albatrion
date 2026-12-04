@@ -1,9 +1,16 @@
 import type { RegisterTable } from '../../../../types/registerTable';
 
+/** The canonical supply prefix is carried by the projected root that observes it. */
+const supplyPrefix = Symbol('supply prefix');
+/** An internal projection root can pin one canonical position at allocation. */
+type SupplyRoot = object & { [supplyPrefix]?: number };
+
 /** One immutable result cell shared by completed layouts. */
 export interface RegisterCell<Value> {
   /** Last canonical value of the cell. */
   readonly value: Value;
+  /** Installation position when scalar supply is read from the register. */
+  readonly supplyRevision?: number;
 }
 
 /** A layout exposes only the registers already reached in its canonical schedule. */
@@ -17,6 +24,20 @@ export class LayoutRegisters<Value> implements RegisterTable<Value> {
   /** Occupied slots withdrawn during the current sweep. */
   private readonly __removed__ = new Set<string>();
 
+  /** Most recent deferred supply position of this layout. */
+  private __supplyRevision__ = 0;
+
+  /** Attach the current supply prefix when a new projection root becomes observable. */
+  pinSupply: ((root: SupplyRoot) => void) | undefined;
+
+  /** Enable root pinning when the layout first defers a scalar repair. */
+  private __openSupplyPin__(revision: number): void {
+    this.__supplyRevision__ = revision;
+    this.pinSupply ??= (root) => {
+      root[supplyPrefix] = this.__supplyRevision__;
+    };
+  }
+
   /** Number of currently visible registers. */
   get size(): number {
     return this.__cells__.size - this.__removed__.size;
@@ -25,6 +46,20 @@ export class LayoutRegisters<Value> implements RegisterTable<Value> {
   /** Read a register already installed in this layout. */
   get(key: string): Value | undefined {
     return this.__cells__.get(key)?.value;
+  }
+
+  /**
+   * Read a deferred supplier at a root's pinned canonical prefix.
+   * @param key - Stable slot of the selected declaration
+   * @param root - Projection root of the requesting prefix
+   * @returns The supplier already installed at that prefix
+   */
+  readDeferredSupply(key: string, root: SupplyRoot): Value | undefined {
+    const revision = root[supplyPrefix];
+    if (revision === undefined) return undefined;
+    const cell = this.__cells__.get(key);
+    return cell?.supplyRevision !== undefined && cell.supplyRevision <= revision
+      ? cell.value : undefined;
   }
 
   /** Test whether the current layout contains a register. */
@@ -44,9 +79,29 @@ export class LayoutRegisters<Value> implements RegisterTable<Value> {
     this.__cells__.set(key, { value });
   }
 
-  /** Connect an earlier immutable register without writing its value again. */
-  reuse(key: string, cell: RegisterCell<Value>): void {
-    this.__cells__.set(key, cell);
+  /**
+   * Install the first writer of an acyclic slot without changing its raw reading.
+   * @param key - Empty register slot in a layout with no open sweep
+   * @param value - Held scalar supplier matching the projected raw reading
+   * @param supplyRevision - Current nonzero canonical installation position
+   */
+  setWithSupply(key: string, value: Value, supplyRevision: number): void {
+    this.__openSupplyPin__(supplyRevision);
+    this.__cells__.set(key, { value, supplyRevision });
+  }
+
+  /**
+   * Connect an earlier immutable register without writing its value again.
+   * @param key - Slot of the successful earlier declaration
+   * @param cell - Previously completed immutable reading
+   * @param defersSupply - The cell remains eligible at its original install position
+   */
+  reuse(key: string, cell: RegisterCell<Value>, defersSupply = false): void {
+    const revision = cell.supplyRevision;
+    if (defersSupply && revision !== undefined) this.__openSupplyPin__(revision);
+    this.__cells__.set(key, !defersSupply && revision !== undefined
+      ? { value: cell.value }
+      : cell);
   }
 
   /** Remove a register when evaluation or rollback withdraws it. */

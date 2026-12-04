@@ -8,7 +8,7 @@ import { projectionObservation } from './projectionObservation';
  * @param label - Identify the consumer and Solve position
  * @param root - Projection at that boundary
  */
-export function recordProjection(label: string, root: ProjectedField): void {
+export function recordProjection(label: string, root: ProjectedField, computed?: import('../../../types/equationResult').EquationResult['computed']): void {
   const readings: unknown[] = [];
   const pending = [root];
   while (pending.length) {
@@ -21,6 +21,7 @@ export function recordProjection(label: string, root: ProjectedField): void {
         role,
         controlHost,
       ]);
+    const supplied = field.isLive && computed?.readDeferredSupply?.(field.source.slot, root);
     readings.push([
       field.pointer,
       field.isLive,
@@ -32,7 +33,7 @@ export function recordProjection(label: string, root: ProjectedField): void {
       field.isRequired,
       field.hasChildLayout,
       field.canEditArray,
-      field.isSuppliedByFormula,
+      field.isSuppliedByFormula || Boolean(supplied && supplied.strategy === field.strategy && supplied.key.declaration === field.derivedChoice?.schemaPath),
       field.hasSplitLayout,
       field.isDormantLayout,
       field.arrayTemplate,

@@ -46,7 +46,7 @@ vi.mock('../../../utils/graph/settleComponent', async (importOriginal) => {
     >();
   const settleComponent: typeof actual.settleComponent = (...args) =>
     projectionObservation.frozen
-      ? generalSettleComponent(...args)
+      ? generalSettleComponent(args[0], args[1], args[2], args[3])
       : actual.settleComponent(...args);
   return { ...actual, settleComponent };
 });
@@ -56,7 +56,7 @@ vi.mock('../../../utils/graph/settleLayout', async (importOriginal) => {
     await importOriginal<typeof import('../../../utils/graph/settleLayout')>();
   const settleLayout: typeof actual.settleLayout = (...args) => {
     const result = actual.settleLayout(...args);
-    projectionObservation.read?.('complete layout', result.root);
+    projectionObservation.read?.('complete layout', result.root, projectionObservation.frozen ? undefined : result.computed);
     projectionObservation.inspectLayout?.(result);
     return result;
   };
@@ -74,7 +74,7 @@ vi.mock('../../../utils/graph/readEquationInputs', async (importOriginal) => {
     root,
   ) => {
     if (projectionObservation.frozen) return readFrozenInputs(state, equation, root);
-    projectionObservation.read?.('loop: ' + equation.rule.key, root);
+    projectionObservation.read?.('loop: ' + equation.rule.key, root, state.computed);
     return actual.readEquationInputs(state, equation, root);
   };
   return { ...actual, readEquationInputs };
@@ -87,12 +87,24 @@ vi.mock('../../../utils/graph/applyEquation', async (importOriginal) => {
     state,
     equation,
     root,
+    supplyPosition,
   ) => {
     if (projectionObservation.frozen) return applyFrozenEquation(state, equation, root);
-    projectionObservation.read?.(equation.rule.key, root);
-    return actual.applyEquation(state, equation, root);
+    projectionObservation.read?.(equation.rule.key, root, state.computed);
+    return actual.applyEquation(state, equation, root, supplyPosition);
   };
   return { ...actual, applyEquation };
+});
+
+vi.mock('../../../utils/graph/settleLayout/registers/replayHeldComponent', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../../utils/graph/settleLayout/registers/replayHeldComponent')>();
+  const replayHeldComponent: typeof actual.replayHeldComponent = (
+    state, members, certificate, root, budget, carriesHeldSweep, unchangedReads, supplyPosition,
+  ) => actual.replayHeldComponent(
+    state, members, certificate, root, budget, carriesHeldSweep, unchangedReads,
+    projectionObservation.frozen ? 0 : supplyPosition,
+  );
+  return { ...actual, replayHeldComponent };
 });
 
 vi.mock('../../../utils/graph/growArrayLayout', async (importOriginal) => {

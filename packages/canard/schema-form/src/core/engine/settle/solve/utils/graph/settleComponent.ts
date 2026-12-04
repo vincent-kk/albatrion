@@ -17,6 +17,7 @@ import { readEquationInputs } from './readEquationInputs';
  * @param root - Projection supplied by completed predecessor components
  * @param members - Equations in declaration order
  * @param budget - Changed-input charges, present for a loop component
+ * @param supplyPosition - Installation prefix of a budget-free protected component, or zero
  * @returns Last complete sweep, attempt facts and the exhaustion flag
  */
 export const settleComponent = (
@@ -24,6 +25,7 @@ export const settleComponent = (
   root: ProjectedField,
   members: readonly Equation[],
   budget?: Map<string, LoopCharge>,
+  supplyPosition = 0,
 ): {
   root: ProjectedField;
   facts: ReadonlyMap<string, EquationFact>;
@@ -65,7 +67,7 @@ export const settleComponent = (
         state.computed.finishSweep(true);
         return { root: complete, facts, exhausted: true };
       }
-      const evaluation = applyEquation(state, member, projected);
+      const evaluation = applyEquation(state, member, projected, supplyPosition);
       if (evaluation.fact) facts.set(key, evaluation.fact);
       if (!evaluation.changed) continue;
       const renewed = evaluation.preservesProjection
