@@ -85,4 +85,3 @@ export const settleComponent = (
       return { root: projected, facts, exhausted: false };
   }
 };
-
