@@ -8,6 +8,7 @@ import { solve } from '../solve';
 import type { InstanceId } from '../types/address';
 import type { ChargeLedger } from '../types/budget';
 import type { CommitInput } from '../types/commit';
+import type { DerivedKey } from '../types/fieldMemory';
 import type {
   AutomaticWriteKind,
   SettlementInput,
@@ -247,16 +248,16 @@ export function operation(
         : undefined),
     };
 
-  const canonicalBindings = openCanonicalBindings(state, callerSources, callerMemory);
-  const { seed: canonicalSeed } = canonicalBindings;
+  const canonicalBindings = openCanonicalBindings(state, callerMemory);
+  let sourceEdits = callerSources.edits;
+  let keyEdits = canonicalBindings.keyEdits;
   const checkpointBaseline =
     canonicalBindings.hasInstalledCheckpoint && state.baseline === baselineAtEntry
       ? baseline
       : undefined;
-  /** Install a working source and record its binding change before the next Solve. */
-  const writeWorkingSource = (slot: string, source: FieldSource | undefined) => {
-    sources.set(slot, source);
-    canonicalSeed.edits.set(slot, source);
+  /** Record only a changed comparison key for a successor Solve. */
+  const recordKeyEdit = (instance: InstanceId, key: DerivedKey | undefined) => {
+    (keyEdits ??= new Map()).set(instance, key);
   };
   let first: FirstCheckpoint | undefined;
   let budget: BudgetFailure | undefined;
@@ -288,7 +289,9 @@ export function operation(
       context,
       sources,
       canonicalBindings: {
-        ...canonicalSeed,
+        owner: canonicalBindings.owner,
+        edits: sourceEdits,
+        keyEdits,
         previous: current ?? checkpointBaseline,
         isContextChanged: !sameModelValue(previous.context, context, true),
         isModeChanged: current === undefined && canonicalBindings.previousMode !== automaticOff,
@@ -318,8 +321,7 @@ export function operation(
       disableAutomaticWrites: automaticOff,
       predicate: state.predicate,
     });
-    canonicalSeed.edits.clear();
-    canonicalSeed.keyEdits.clear();
+    keyEdits = undefined;
     recordEvaluations(failures, result.evaluations);
     recordRefusals(result.evaluations);
     if (result.kind === 'budget') {
@@ -338,7 +340,7 @@ export function operation(
     const advances = new StoreOverlay(sources);
     for (const { instance, key } of result.derivedAdvance)
       if (!sameModelValue(memory.get(instance)?.derivedKey, key, true))
-        canonicalSeed.keyEdits.set(instance, key);
+        recordKeyEdit(instance, key);
     establishSolve(
       state,
       result,
@@ -351,7 +353,7 @@ export function operation(
     );
     const slots = result.view.instancesBySlot;
     advances.flush((slot, source) => {
-      writeWorkingSource(slot, source);
+      sources.set(slot, source);
       if (slots instanceof SlotBindings) slots.installSource(slot, source);
     });
     current = result.view;
@@ -397,6 +399,15 @@ export function operation(
       readProtectionTypes,
       refuseValue,
     } satisfies WriteStep;
+    /** Carry the installed advances and winning reaction writes into the next Solve. */
+    const installReactionSources = () => {
+      const journal = advances.edits.size === 0 ? step.sources : advances;
+      step.sources.flush((slot, source) => {
+        sources.set(slot, source);
+        if (journal === advances) advances.set(slot, source);
+      });
+      sourceEdits = journal.edits;
+    };
     const pending = selectDefault(current, baseline, marks, workingLoad);
     if (pending) {
       const { origin } = pending;
@@ -408,7 +419,7 @@ export function operation(
         const held = memory.get(origin.rule.instance);
         if (held?.derivedKey !== undefined) {
           memory.set(origin.rule.instance, { ...held, derivedKey: undefined });
-          canonicalSeed.keyEdits.set(origin.rule.instance, undefined);
+          recordKeyEdit(origin.rule.instance, undefined);
         }
         continue;
       }
@@ -424,7 +435,7 @@ export function operation(
           budgetPhase = 'default';
           break;
         }
-        step.sources.flush(writeWorkingSource);
+        installReactionSources();
         const charged = readCausalLineage(
           lineage,
           inheritedLineage,
@@ -513,7 +524,7 @@ export function operation(
     );
     recordEvaluations(failures, returned.evaluations, current.fields);
     if (writes.length === 0) break;
-    step.sources.flush(writeWorkingSource);
+    installReactionSources();
     if (inputInstance !== undefined)
       foreignReactionWrites = collectForeignReactionWrites(
         writes,

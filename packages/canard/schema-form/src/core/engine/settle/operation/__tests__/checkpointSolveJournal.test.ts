@@ -5,7 +5,9 @@ import { WriteOption } from '../../../types/value';
 import { operationInput } from '../../__tests__/fixtures/operationInput';
 import * as solving from '../../solve';
 import type { DerivedKey } from '../../types/fieldMemory';
+import { StoreOverlay } from '../../utils/sources/StoreOverlay';
 import { operation } from '../operation';
+import * as preparing from '../utils/inputs/prepareOperation';
 import { createSettlementState } from '../utils/state/createSettlementState';
 
 it('carries key changes to the next solve and records context and mode changes', () => {
@@ -65,5 +67,29 @@ it('carries key changes to the next solve and records context and mode changes',
     });
   } finally {
     observe.mockRestore();
+  }
+});
+
+it('hands the first Solve the caller overlay edits without copying them', () => {
+  const state = createSettlementState(blueprint({ type: 'number' }), {
+    disableAutomaticWrites: false,
+    unsetOnInactive: false,
+  });
+  const untouched = new StoreOverlay(new Map<string, number>());
+  const untouchedPeer = new StoreOverlay(new Map<string, number>());
+  expect(untouched.edits).toBe(untouchedPeer.edits);
+  untouched.set('slot', undefined);
+  expect(untouched.edits).not.toBe(untouchedPeer.edits);
+
+  const plan = vi.spyOn(preparing, 'prepareOperation');
+  const solve = vi.spyOn(solving, 'solve');
+  try {
+    operation(state, operationInput({ kind: 'load', value: 2 }));
+    const edits = plan.mock.results[0].value.sources.edits;
+    expect(edits.size).toBeGreaterThan(0);
+    expect(solve.mock.calls[0][0].canonicalBindings?.edits).toBe(edits);
+  } finally {
+    solve.mockRestore();
+    plan.mockRestore();
   }
 });
