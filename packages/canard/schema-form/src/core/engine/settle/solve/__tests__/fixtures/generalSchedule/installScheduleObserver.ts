@@ -98,6 +98,8 @@ vi.mock('../../../utils/graph/settleLayout', async (importOriginal) => {
   const settleLayout: typeof actual.settleLayout = (...args) => {
     const result = actual.settleLayout(...args);
     observeScheduleLayout(result, args[1], args[0].decisions);
+    const completed = args[0].layoutSchedule?.completed;
+    if (completed) scheduleObservation.certificateSizes.push(completed.size);
     return result;
   };
   return { ...actual, settleLayout };

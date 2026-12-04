@@ -15,13 +15,14 @@ const childRoutes = new WeakMap<
  * Select the children that may enclose a pointer without revisiting siblings.
  * @param parent - Known ancestor at the current projection boundary
  * @param pointer - Requested data pointer at or below the parent
+ * @param children - Public children when the lookup must exclude closing contributions
  * @returns Matching child candidates in their original projection order
  */
 export function selectProjectedChildren(
   parent: ProjectedField,
   pointer: string,
+  children = parent.isClosing ? (parent.equationChildren ?? []) : parent.children,
 ): readonly ProjectedField[] {
-  const children = parent.isClosing ? (parent.equationChildren ?? []) : parent.children;
   const depth = parsePointerSegments(parent.pointer).length;
   let routes = childRoutes.get(children);
   if (!routes) {

@@ -256,6 +256,35 @@ it('retires unpublished child source bindings before the next automatic write', 
   expect(scheduleObservation.retainedRetiredSlots).toEqual([]);
 });
 
+it('retires completed array certificates through repeated positional churn', () => {
+  const operations: ProbeOperation[] = [];
+  for (let cycle = 0; cycle < 24; cycle++)
+    operations.push(
+      { kind: 'insert', path: '/items', index: 0, value: 1 },
+      { kind: 'remove', path: '/items', index: 0 },
+    );
+  const form: ProbeForm = {
+    name: 'held array certificates',
+    schema: {
+      type: 'object',
+      properties: {
+        items: {
+          type: 'array',
+          items: { type: 'number', controls: { derived: '1' } },
+        },
+      },
+    },
+    data: { items: [1, 1, 1] },
+    operations,
+  };
+  const general = replaySchedule(form, 'frozen');
+  expect(replaySchedule(form, 'retained')).toEqual(general);
+  expect(scheduleObservation.certificateSizes).toEqual([
+    3,
+    ...Array.from({ length: 24 }, () => [4, 3]).flat(),
+  ]);
+});
+
 it('rebuilds from caller sources after a failed first Solve', () => {
   const form: ProbeForm = {
     ...blockedDownstream,

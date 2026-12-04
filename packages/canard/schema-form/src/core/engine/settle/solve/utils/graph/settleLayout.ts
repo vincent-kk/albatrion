@@ -44,7 +44,7 @@ export const settleLayout = (
   const graph = resolveLayoutGraph(state, layout, shape, owner);
   const { equations, trimmed, edges } = graph;
   const components = reverseIndependent ? graph.reverseComponents : graph.components;
-  const facts = new Map<string, EquationFact>();
+  const facts = new Map<number, EquationFact>();
   const blocked = new Set<number>();
   const exhausted = new Set<number>();
   const schedule = state.layoutSchedule;
@@ -114,7 +114,10 @@ export const settleLayout = (
     root = result.root;
     for (const ordinal of component)
       for (const reader of graph.readers[ordinal]) reached.add(reader);
-    for (const [key, fact] of result.facts) facts.set(key, fact);
+    for (const ordinal of component) {
+      const fact = result.facts.get(equations[ordinal].rule.key);
+      if (fact) facts.set(ordinal, fact);
+    }
     if (result.exhausted)
       for (const member of component) {
         blocked.add(member);
@@ -126,9 +129,9 @@ export const settleLayout = (
     }
   }
   projectHeld();
-  const exhaustedEquations = equations.filter((_, index) =>
-    exhausted.has(index),
-  );
+  const exhaustedEquations = [...exhausted]
+    .sort((left, right) => left - right)
+    .map((ordinal) => equations[ordinal]);
   if (exhaustedEquations.length > 0) {
     const exhaustedGateTargets = new Set(
       exhaustedEquations.flatMap((equation) =>
@@ -148,10 +151,7 @@ export const settleLayout = (
     equations,
     edges,
     trimmed,
-    outcomes: equations.flatMap(({ rule }) => {
-      const fact = facts.get(rule.key);
-      return fact ? [fact] : [];
-    }),
+    outcomes: [...facts].sort(([left], [right]) => left - right).map(([, fact]) => fact),
     exhausted: exhaustedEquations,
   };
 };

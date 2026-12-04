@@ -29,6 +29,7 @@ export function replaySchedule(form: ProbeForm, mode: typeof scheduleObservation
     memberEffects: [],
     loopRuns: 0,
     bindingSizes: [],
+    certificateSizes: [],
     retainedRetiredSlots: [],
   });
   Object.assign(scheduleObservation.work, {
@@ -93,6 +94,7 @@ export function replaySchedule(form: ProbeForm, mode: typeof scheduleObservation
       mode: _mode,
       loopRuns: _loopRuns,
       bindingSizes: _bindingSizes,
+      certificateSizes: _certificateSizes,
       retainedRetiredSlots: _retainedRetiredSlots,
       work: _work,
       ...trace

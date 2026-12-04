@@ -42,6 +42,8 @@ interface ScheduleObservation {
   loopRuns: number;
   /** Number of live scalar binding incidences seen in each completed layout. */
   bindingSizes: number[];
+  /** Number of successful completed certificates in each retained layout. */
+  certificateSizes: number[];
   /** Slots whose source reference survives after the installed instance retires. */
   retainedRetiredSlots: string[];
   /** Work observed for this arm. */
@@ -62,6 +64,7 @@ export const scheduleObservation: ScheduleObservation = {
   memberEffects: [],
   loopRuns: 0,
   bindingSizes: [],
+  certificateSizes: [],
   retainedRetiredSlots: [],
   work: {
     restarted: 0,
