@@ -2,6 +2,8 @@
 interface ScheduleWork {
   /** Components entering the evaluator. */
   restarted: number;
+  /** Bound sources obtained from the prior checkpoint or its source journal. */
+  sourceBindingsSubstituted: number;
   /** Successful component substitutions detected at a reuse seam. */
   substituted: number;
   /** Root entries and child visits during the current Solve. */
@@ -36,6 +38,8 @@ interface ScheduleObservation {
   loopRuns: number;
   /** Number of live scalar binding incidences seen in each completed layout. */
   bindingSizes: number[];
+  /** Slots whose source reference survives after the installed instance retires. */
+  retainedRetiredSlots: string[];
   /** Work observed for this arm. */
   work: ScheduleWork;
 }
@@ -53,8 +57,10 @@ export const scheduleObservation: ScheduleObservation = {
   memberEffects: [],
   loopRuns: 0,
   bindingSizes: [],
+  retainedRetiredSlots: [],
   work: {
     restarted: 0,
+    sourceBindingsSubstituted: 0,
     substituted: 0,
     projectedNodes: 0,
     maxProjectedNodes: 0,

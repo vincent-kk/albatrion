@@ -16,7 +16,7 @@ export interface WorkCounts {
   maxFieldsBoundPerSolve: number;
   /** Replaced certificates with identical canonical reads and topology. */
   unreachedRestarts: number;
-  /** Largest combined layout-loop and canonical scalar certificate collection. */
+  /** Largest completed layout-loop certificate collection. */
   liveCertificates: number;
   /** Occurrence visits by loop member binding scans. */
   loopBindingVisits: number;

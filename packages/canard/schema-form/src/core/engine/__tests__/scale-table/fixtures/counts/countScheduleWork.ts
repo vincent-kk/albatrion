@@ -11,8 +11,6 @@ interface ObservedLayout {
   decisions: Map<string, unknown>;
   /** Formula registers owned by the layout. */
   computed: Map<string, unknown>;
-  /** Current canonical scalar bindings of the mounted form. */
-  canonicalLeaves?: ReadonlyMap<string, unknown>;
 }
 
 /** Loop evidence the previous and current layouts handed to the scheduler. */
@@ -51,7 +49,7 @@ vi.mock(
       const result = actual.settleLayout(...args);
       counts.liveCertificates = Math.max(
         counts.liveCertificates,
-        (loops?.completed.length ?? 0) + (state.canonicalLeaves?.size ?? 0),
+        loops?.completed.length ?? 0,
       );
       return result;
     };

@@ -4,7 +4,7 @@ import { joinPointer } from '@/schema-form/helpers/jsonPointer';
 import { commit } from '../commit';
 import { closeSettlement } from '../commit';
 import { collectInjects, selectDefault } from '../react';
-import { reconcileCanonicalLeaves, solve } from '../solve';
+import { solve } from '../solve';
 import type { InstanceId } from '../types/address';
 import type { ChargeLedger } from '../types/budget';
 import type { CommitInput } from '../types/commit';
@@ -35,6 +35,7 @@ import { createWriteBirths } from '../utils/budget/createWriteBirths';
 import { createProtectionTypeReader } from '../utils/loadProtection/createProtectionTypeReader';
 import { isLoadScope } from '../utils/loadProtection/isLoadScope';
 import { sameModelValue } from '../utils/readings/sameModelValue';
+import { SlotBindings } from '../utils/sources/SlotBindings';
 import { StoreOverlay } from '../utils/sources/StoreOverlay';
 import { sourceSlot } from '../utils/sources/sourceSlot';
 import { CYCLIC_INPUT } from '../utils/writes/copyCallerInput';
@@ -246,11 +247,11 @@ export function operation(
     };
 
   const canonicalBindings = openCanonicalBindings(state, callerSources);
-  const canonicalSeed = canonicalBindings?.seed;
+  const { seed: canonicalSeed } = canonicalBindings;
   /** Install a working source and record its binding change before the next Solve. */
   const writeWorkingSource = (slot: string, source: FieldSource | undefined) => {
     sources.set(slot, source);
-    canonicalSeed?.edits.set(slot, source);
+    canonicalSeed.edits.set(slot, source);
   };
   let first: FirstCheckpoint | undefined;
   let budget: BudgetFailure | undefined;
@@ -281,7 +282,13 @@ export function operation(
       blueprint: state.blueprint,
       context,
       sources,
-      canonicalBindings: canonicalSeed,
+      canonicalBindings: {
+        ...canonicalSeed,
+        previous:
+          current || canonicalBindings.hasInstalledCheckpoint
+            ? previous
+            : undefined,
+      },
       callerSources,
       candidates,
       memory,
@@ -307,7 +314,7 @@ export function operation(
       disableAutomaticWrites: automaticOff,
       predicate: state.predicate,
     });
-    canonicalSeed?.edits.clear();
+    canonicalSeed.edits.clear();
     recordEvaluations(failures, result.evaluations);
     recordRefusals(result.evaluations);
     if (result.kind === 'budget') {
@@ -323,7 +330,7 @@ export function operation(
     );
     isCallerDepthRefused = !first && recursiveError !== undefined;
     const checkpointPaths = first ? reactionPaths : writtenPaths;
-    const advances = canonicalSeed ? new StoreOverlay(sources) : sources;
+    const advances = new StoreOverlay(sources);
     establishSolve(
       state,
       result,
@@ -334,7 +341,11 @@ export function operation(
       candidates,
       (path) => checkpointPaths.add(joinPointer(path.map(String))),
     );
-    if (advances !== sources) advances.flush(writeWorkingSource);
+    const slots = result.view.instancesBySlot;
+    advances.flush((slot, source) => {
+      writeWorkingSource(slot, source);
+      if (slots instanceof SlotBindings) slots.installSource(slot, source);
+    });
     current = result.view;
     for (const opening of current.strategyOpenings ?? [])
       strategyOpenings.set(opening.source.slot, opening);
@@ -585,16 +596,8 @@ export function operation(
             originalLayout,
             services,
           });
-          if (canonicalBindings && changes.kind === 'solved' && !budget) {
-            const { seed } = canonicalBindings;
-            changes.strategySources?.flush((slot, source) =>
-              seed.edits.set(slot, source),
-            );
-            for (const { source } of changes.sources)
-              seed.edits.set(source.slot, source);
-            reconcileCanonicalLeaves(seed);
+          if (changes.kind === 'solved' && !budget)
             canonicalBindings.keep();
-          }
         },
       )
     : commit(

@@ -11,6 +11,7 @@ import { readChildControlDeclarations } from '../selection/readChildControlDecla
 import { readVirtualMemberDeclarations } from '../selection/readVirtualMemberDeclarations';
 import { selectDeclarations } from '../selection/selectDeclarations';
 import { readFieldSource } from '../source/readFieldSource';
+import { readCheckpointSource } from './prepareFieldProjection/readCheckpointSource';
 import { bindOwnDeclaration } from './prepareFieldProjection/bindOwnDeclaration';
 
 /**
@@ -31,7 +32,12 @@ export function prepareFieldProjection(
   supplied?: ModelValue,
   entry?: BlueprintChildEntry,
 ) {
-  const bound = readFieldSource(
+  const checkpointSource =
+    state.isCollectingEquations &&
+    parent?.sources === state.input.sources
+      ? readCheckpointSource(state.input, path, template.id, parent.source.slot)
+      : undefined;
+  const bound = checkpointSource ?? readFieldSource(
     state.input,
     template,
     path,
@@ -81,6 +87,7 @@ export function prepareFieldProjection(
     template,
     entry,
     bound,
+    isSourceReused: checkpointSource !== undefined,
     name,
     pointer,
     gateFrame,

@@ -1,7 +1,6 @@
 import type { BlueprintExpression, BlueprintGate } from '../../../blueprint';
 import type { SolveInput } from '../../types/solve';
 import type { BoundGate } from './boundGate';
-import type { CanonicalLeafBinding } from './canonicalLeafBinding';
 import type { DerivedResult } from './derivedResult';
 import type { RecursiveDemand } from './recursiveDemand';
 import type { TupleEvaluation } from './tupleEvaluation';
@@ -14,8 +13,6 @@ export interface ProjectionState {
   readonly expressions: ReadonlyMap<string, BlueprintExpression>;
   /** Include latent equation bindings under a terminal that can open in this Solve. */
   readonly isCollectingEquations?: true;
-  /** Current evidence for root children whose canonical binding is stable. */
-  readonly canonicalLeaves?: Map<string, CanonicalLeafBinding>;
   /** Decided conditions, with missing or undefined decisions suppressing both branches. */
   readonly decisions: Map<string, boolean | undefined>;
   /** Pure bindings reused while decisions change within this layout. */

@@ -23,7 +23,7 @@ import { collectDefaultPlaces } from './collectDefaultPlaces';
 export function createDefaultPlacesReader(
   root: DefaultProjection | undefined,
   output: ModelValue,
-  instances: ReadonlyMap<string, InstanceId>,
+  instances: Pick<ReadonlyMap<string, InstanceId>, 'get'>,
   loadTypes: SolvedView['loadTypes'],
   loadStrategies: SolvedView['loadStrategies'],
   inputTemplate: BlueprintNode,

@@ -6,7 +6,6 @@ import type { ProjectionState } from '../../../types/projectionState';
 import type { projectField } from '../projectField';
 import { projectChild } from '../utils/projectChild';
 import { readChildSuppliedValue } from '../utils/readChildSuppliedValue';
-import { projectCanonicalChild } from './projectCanonicalChild';
 import type { ChildContribution, ChildRoute } from './projectionRecipe';
 
 /**
@@ -34,12 +33,9 @@ export function replayBranchProjection(
     const previous = 'field' in child ? child : undefined;
     const route = 'route' in child ? child.route : child;
     const supplied = readChildSuppliedValue(route.path.at(-1), object, array);
-    const bindings = state.isCollectingEquations && state.canonicalLeaves;
     const field =
       (previous && refresh?.(previous, supplied)) ??
-      (bindings && route.path.length === 1
-        ? projectCanonicalChild(state, route, supplied, load, project, bindings)
-        : projectChild(state, route, supplied, load, project));
+      projectChild(state, route, supplied, load, project);
     return previous?.field === field && Object.is(previous.supplied, supplied)
       ? previous
       : { route, supplied, field };

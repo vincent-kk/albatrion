@@ -8,6 +8,7 @@ import type {
   SettlementState,
 } from '../../../types/settlementState';
 import type { FieldSource } from '../../../types/sourceState';
+import { SlotBindings } from '../../../utils/sources/SlotBindings';
 import { StoreOverlay } from '../../../utils/sources/StoreOverlay';
 
 /**
@@ -31,10 +32,17 @@ export function closeSettlement(
   state.resolvers = checkpoint.services.resolvers;
   state.disableAutomaticWrites = checkpoint.services.disableAutomaticWrites;
   state.unsetOnInactive = checkpoint.services.unsetOnInactive;
-  checkpoint.sources.flushThrough((slot, source) => {
-    if (source === undefined) state.sources.delete(slot);
-    else state.sources.set(slot, source);
-  });
+  const slots =
+    changes.kind === 'solved' ? changes.baseline.instancesBySlot : undefined;
+  const bindings = slots instanceof SlotBindings ? slots : undefined;
+  /** Apply the installed source and drop shared evidence when the address is removed. */
+  const installSource = (slot: string, source: FieldSource | undefined) => {
+    if (source === undefined) {
+      state.sources.delete(slot);
+      bindings?.installSource(slot, undefined);
+    } else state.sources.set(slot, source);
+  };
+  checkpoint.sources.flushThrough(installSource);
   state.nextInstance = checkpoint.nextInstance;
   state.context = checkpoint.context;
   state.loadSnapshot = checkpoint.loadSnapshot;
@@ -43,10 +51,7 @@ export function closeSettlement(
     state.diagnostic = changes.diagnostic;
     return;
   }
-  changes.strategySources?.flush((slot, source) => {
-    if (source === undefined) state.sources.delete(slot);
-    else state.sources.set(slot, source);
-  });
+  changes.strategySources?.flush(installSource);
   for (const { source } of changes.sources)
     state.sources.set(source.slot, source);
   for (const [instance, reading] of state.baseline.fields)
@@ -59,7 +64,8 @@ export function closeSettlement(
     ) {
       state.retired.set(source.instance, source.path);
       state.sources.set(slot, { ...source, instance: undefined });
-    }
+      bindings?.installSource(slot, undefined);
+    } else bindings?.installSource(slot, source);
   }
   if (changes.memory instanceof StoreOverlay) {
     changes.memory.flushThrough(

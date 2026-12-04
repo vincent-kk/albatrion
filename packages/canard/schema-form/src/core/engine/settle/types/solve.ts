@@ -9,7 +9,7 @@ import type { CausalOrigin, LineageCounts } from './budget';
 import type { DerivedKey, MemoryByInstance } from './fieldMemory';
 import type { FormContext, ModelData, ModelValue } from './modelData';
 import type { BudgetFailure, DeclarationEvaluation } from './settlementFailure';
-import type { PublishedReadings, SolvedView } from './solvedState';
+import type { PublishedReadings, SolvedBaseline, SolvedView } from './solvedState';
 import type { FieldReading } from './solvedState';
 import type { SourceCandidates, SourceTransition } from './sourceCandidate';
 import type {
@@ -120,6 +120,8 @@ export interface SolveInput {
   readonly canonicalBindings?: {
     /** Live mount key, replaced when its working solution is abandoned. */
     readonly owner: object;
+    /** Completed readings of the preceding checkpoint. */
+    readonly previous?: SolvedBaseline;
     /** Latest source edit per changed slot since the previous binding pass. */
     readonly edits: ReadonlyMap<string, FieldSource | undefined>;
   };

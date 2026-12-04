@@ -2,12 +2,12 @@ import type { SettlementState } from '../../../types/settlementState';
 import type { FieldSource } from '../../../types/sourceState';
 import type { StoreOverlay } from '../../../utils/sources/StoreOverlay';
 
-/** Each mounted static root holds only its last completed binding owner. */
+/** A mounted form can keep scheduling evidence from its last successful operation. */
 const owners = new WeakMap<SettlementState, object>();
 
 /**
- * Open a source journal for static named slots at a mounted root.
- * @param state - Mount with immutable authored routes for the life of the store
+ * Open the source journal used to read the working checkpoint.
+ * @param state - Mount that owns the previous installed checkpoint
  * @param sources - Caller overlay with writes and tombstones already applied
  * @returns Working journal and a capability to keep its owner after a successful close
  */
@@ -15,17 +15,14 @@ export function openCanonicalBindings(
   state: SettlementState,
   sources: StoreOverlay<string, FieldSource>,
 ) {
-  if (
-    !state.blueprint.capabilities.isBranchless ||
-    state.blueprint.root.kind !== 'object'
-  )
-    return undefined;
-  const owner = owners.get(state) ?? {};
+  const previousOwner = owners.get(state);
+  const owner = previousOwner ?? {};
   owners.delete(state);
   const edits = new Map<string, FieldSource | undefined>();
-  sources.flush((slot, source) => edits.set(slot, source));
+  sources.flushThrough((slot, source) => edits.set(slot, source));
   return {
     seed: { owner, edits },
+    hasInstalledCheckpoint: previousOwner !== undefined,
     /** Keep the reconciled current owner after discarding the operation journal. */
     keep() {
       edits.clear();

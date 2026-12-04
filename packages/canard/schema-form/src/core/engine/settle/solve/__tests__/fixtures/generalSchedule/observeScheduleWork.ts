@@ -70,3 +70,18 @@ vi.mock(
     return { ...actual, readHeldRegister };
   },
 );
+
+vi.mock(
+  '../../../utils/projection/prepareFieldProjection/readCheckpointSource',
+  async (importOriginal) => {
+    const actual = await importOriginal<
+      typeof import('../../../utils/projection/prepareFieldProjection/readCheckpointSource')
+    >();
+    const readCheckpointSource: typeof actual.readCheckpointSource = (...args) => {
+      const source = actual.readCheckpointSource(...args);
+      if (source) scheduleObservation.work.sourceBindingsSubstituted++;
+      return source;
+    };
+    return { ...actual, readCheckpointSource };
+  },
+);

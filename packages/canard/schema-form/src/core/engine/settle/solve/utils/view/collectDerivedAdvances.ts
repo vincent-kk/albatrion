@@ -18,7 +18,7 @@ export const collectDerivedAdvances = (
   input: SolveInput,
   root: ProjectedField,
   computed: ReadonlyMap<string, DerivedResult>,
-  instances: ReadonlyMap<string, InstanceId>,
+  instances: Pick<ReadonlyMap<string, InstanceId>, 'get'>,
 ): DerivedAdvance[] => {
   const advances: DerivedAdvance[] = [];
   const visited = new Set<InstanceId>();

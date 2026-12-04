@@ -45,7 +45,9 @@ export const settleLayout = (
   const blocked = new Set<number>();
   const exhausted = new Set<number>();
   const rootPositions =
-    state.canonicalLeaves &&
+    state.input.canonicalBindings &&
+    state.input.blueprint.capabilities.isBranchless &&
+    state.input.blueprint.root.kind === 'object' &&
     !state.input.load &&
     equations.length > 0 &&
     state.input.invalidatedAncestors.every((path) => path.length > 0)

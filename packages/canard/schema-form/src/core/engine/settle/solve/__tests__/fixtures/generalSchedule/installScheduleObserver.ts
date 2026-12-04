@@ -4,6 +4,8 @@ import './observeScheduleWork';
 
 import { expect, vi } from 'vitest';
 
+import { SlotBindings } from '../../../../utils/sources/SlotBindings';
+
 import { projectionObservation } from '../generalProjection/projectionObservation';
 import { generalReadLoopBindings } from './generalReadLoopBindings';
 import { generalSettleEquations } from './generalSettleEquations';
@@ -71,9 +73,12 @@ vi.mock('../../../utils/graph/settleEquations', async (importOriginal) => {
     const work = scheduleObservation.work;
     work.projectedNodes = 0;
     try {
-      if (scheduleObservation.mode === 'frozen')
-        return generalSettleEquations(...args);
       const [input, reverseIndependent] = args;
+      if (scheduleObservation.mode === 'frozen')
+        return generalSettleEquations(
+          { ...input, canonicalBindings: undefined },
+          reverseIndependent,
+        );
       return actual.settleEquations(
         scheduleObservation.mode === 'full'
           ? { ...input, canonicalBindings: undefined }
@@ -92,7 +97,6 @@ vi.mock('../../../utils/graph/settleLayout', async (importOriginal) => {
     await importOriginal<typeof import('../../../utils/graph/settleLayout')>();
   const settleLayout: typeof actual.settleLayout = (...args) => {
     const result = actual.settleLayout(...args);
-    scheduleObservation.bindingSizes.push(args[0].canonicalLeaves?.size ?? 0);
     observeScheduleLayout(result, args[1], args[0].decisions);
     return result;
   };
@@ -169,7 +173,26 @@ vi.mock('../../../../commit', async (importOriginal) => {
     );
     return actual.commit(...args);
   };
-  return { ...actual, commit };
+  const closeSettlement: typeof actual.closeSettlement = (...args) => {
+    actual.closeSettlement(...args);
+    const slots = args[0].baseline.instancesBySlot;
+    if (!(slots instanceof SlotBindings)) return;
+    let count = 0;
+    for (const field of args[0].baseline.fields.values()) {
+      if (
+        field.path.length === 1 &&
+        field.strategy === 'terminal' &&
+        field.slot !== undefined &&
+        slots.readSource(field.slot)?.instance === field.instance
+      )
+        count++;
+    }
+    scheduleObservation.bindingSizes.push(count);
+    for (const [slot, source] of args[0].sources)
+      if (source.instance === undefined && slots.readSource(slot))
+        scheduleObservation.retainedRetiredSlots.push(slot);
+  };
+  return { ...actual, commit, closeSettlement };
 });
 
 vi.mock('../../../../operation', async (importOriginal) => {

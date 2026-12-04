@@ -7,10 +7,7 @@ import { equationDependencies } from '../equationDependencies';
 import { stronglyConnected } from '../stronglyConnected';
 
 /** Evidence of an empty relation, scoped to the current mounted binding owner. */
-const edgelessRelations = new WeakMap<
-  NonNullable<ProjectionState['canonicalLeaves']>,
-  string
->();
+const edgelessRelations = new WeakMap<object, string>();
 
 /**
  * Enumerate the singleton components of an empty relation in schedule order.
@@ -42,10 +39,14 @@ export function resolveLayoutGraph(
   readonly edges: readonly (readonly number[])[];
   readonly components: Iterable<readonly number[]>;
 } {
-  const { canonicalLeaves } = state;
+  const { blueprint, canonicalBindings } = state.input;
+  const owner =
+    blueprint.capabilities.isBranchless && blueprint.root.kind === 'object'
+      ? canonicalBindings?.owner
+      : undefined;
   // Load-only reader incidences enter the relation through gate writers.
   const signature =
-    canonicalLeaves &&
+    owner &&
     equations.length > 0 &&
     equations.every(({ kind }) => kind === 'derived')
       ? JSON.stringify([
@@ -54,9 +55,9 @@ export function resolveLayoutGraph(
         ])
       : undefined;
   if (
-    canonicalLeaves &&
+    owner &&
     signature !== undefined &&
-    edgelessRelations.get(canonicalLeaves) === signature
+    edgelessRelations.get(owner) === signature
   )
     return {
       edges: equations.map(() => EMPTY_ARRAY),
@@ -69,10 +70,10 @@ export function resolveLayoutGraph(
     trimmed,
     state.input.load,
   );
-  if (canonicalLeaves) {
+  if (owner) {
     if (signature !== undefined && edges.every((row) => row.length === 0))
-      edgelessRelations.set(canonicalLeaves, signature);
-    else edgelessRelations.delete(canonicalLeaves);
+      edgelessRelations.set(owner, signature);
+    else edgelessRelations.delete(owner);
   }
   return { edges, components: stronglyConnected(edges, reverse) };
 }

@@ -3,8 +3,10 @@ import './fixtures/generalSchedule/installScheduleObserver';
 
 import { expect, it } from 'vitest';
 
+import { containerForms } from '../../../__tests__/differential-probe/corpus/containerForms';
 import { generateCorpus } from '../../../__tests__/differential-probe/corpus/generateCorpus';
 import type { ProbeForm, ProbeOperation } from '../../../__tests__/differential-probe/types';
+import { blockedDownstream } from './fixtures/generalSchedule/blockedDownstream';
 import { changingReturnEdge } from './fixtures/generalSchedule/changingReturnEdge';
 import { createDiscoveryRing } from './fixtures/generalSchedule/createDiscoveryRing';
 import { heldLoopDiscovery } from './fixtures/generalSchedule/heldLoopDiscovery';
@@ -51,7 +53,7 @@ it('matches the frozen schedule at every discovered layout and commit', () => {
   ];
   const workByClass = new Map<
     string,
-    { substituted: number; restarted: number; maxProjectedNodes: number }
+    { substituted: number; restarted: number; sourceBindings: number; maxProjectedNodes: number }
   >();
   let solves = 0;
   let layouts = 0;
@@ -68,10 +70,12 @@ it('matches the frozen schedule at every discovered layout and commit', () => {
       const total = workByClass.get(shape) ?? {
         substituted: 0,
         restarted: 0,
+        sourceBindings: 0,
         maxProjectedNodes: 0,
       };
       total.substituted += work.substituted;
       total.restarted += work.restarted;
+      total.sourceBindings += work.sourceBindingsSubstituted;
       total.maxProjectedNodes = Math.max(total.maxProjectedNodes, work.maxProjectedNodes);
       workByClass.set(shape, total);
     }
@@ -234,4 +238,37 @@ it('retains exactly the live scalar incidences through repeated positional churn
   expect(scheduleObservation.bindingSizes).toEqual(
     Array.from({ length: operations.length + 1 }, () => 3),
   );
+});
+
+it('retires unpublished child source bindings before the next automatic write', () => {
+  const form = containerForms().find(({ name }) => name === 'automatic-write-under-null');
+  if (!form) throw new Error('Missing nullable-container history');
+  const frozen = replaySchedule(form, 'frozen');
+  expect(frozen.solutions[1]).toMatchObject({ nextInstance: 7 });
+  expect(replaySchedule(form, 'retained')).toEqual(frozen);
+  expect(scheduleObservation.retainedRetiredSlots).toEqual([]);
+});
+
+it('rebuilds from caller sources after a failed first Solve', () => {
+  const form: ProbeForm = {
+    ...blockedDownstream,
+    schema: {
+      ...blockedDownstream.schema,
+      properties: {
+        ...blockedDownstream.schema.properties,
+        independent: { type: 'number' },
+      },
+    },
+    data: { ...blockedDownstream.data, independent: 1 },
+    operations: [
+      { path: '', value: { ...blockedDownstream.data, t: true, independent: 2 } },
+      { path: '/t', value: false },
+    ],
+  };
+  const reference = replaySchedule(form, 'frozen');
+  expect(reference.boundaries.at(-1)?.output).toMatchObject({
+    t: false,
+    independent: 2,
+  });
+  expect(replaySchedule(form, 'retained')).toEqual(reference);
 });

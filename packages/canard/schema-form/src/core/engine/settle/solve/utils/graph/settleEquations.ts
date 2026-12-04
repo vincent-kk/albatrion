@@ -6,7 +6,6 @@ import type { CompletedLoop } from '../../types/layoutLoops';
 import type { LoopCharge } from '../../types/loopCharge';
 import type { RecursiveAdmission } from '../../types/recursiveDemand';
 import type { TupleEvaluation } from '../../types/tupleEvaluation';
-import { reconcileCanonicalLeaves } from '../projection/recipes/reconcileCanonicalLeaves';
 import { compareDeclarations } from '../selection/compareDeclarations';
 import { growArrayLayout } from './growArrayLayout';
 import { growRecursiveLayout } from './growRecursiveLayout';
@@ -43,8 +42,6 @@ export const settleEquations = (
   const expansions = new Map<string, number>();
   const budget = new Map<string, LoopCharge>();
   const tupleEvaluations = new Map<string, TupleEvaluation>();
-  const canonicalLeaves =
-    input.canonicalBindings && reconcileCanonicalLeaves(input.canonicalBindings);
   const outcomes = new Map<string, EquationFact>();
   let previous: readonly CompletedLoop[] = [];
   for (;;) {
@@ -58,7 +55,6 @@ export const settleEquations = (
         decisions: new Map(),
         computed: new Map(),
         tupleEvaluations,
-        canonicalLeaves,
       },
       budget,
       reverseIndependent,

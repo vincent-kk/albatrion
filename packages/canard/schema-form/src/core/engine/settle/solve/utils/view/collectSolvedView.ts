@@ -1,5 +1,6 @@
 import { isArray } from '@winglet/common-utils/filter';
 
+import { SlotBindings } from '../../../utils/sources/SlotBindings';
 import type { InstanceId } from '../../../types/address';
 import type { LineageCounts } from '../../../types/budget';
 import type { DeclarationEvaluation } from '../../../types/settlementFailure';
@@ -58,7 +59,7 @@ export const collectSolvedView = (
   lineageAdvances: readonly LineageAdvance[];
   nextInstance: InstanceId;
   instancesByPath: ReadonlyMap<string, InstanceId>;
-  instancesBySlot: ReadonlyMap<string, InstanceId>;
+  instancesBySlot: SlotBindings;
   flagEvaluations: readonly DeclarationEvaluation[];
 } => {
   const { load } = input;
@@ -81,7 +82,7 @@ export const collectSolvedView = (
   const resets: SolvedView['resetInteraction'][number][] = [];
   const lineageAdvances: LineageAdvance[] = [];
   const instancesByPath = new Map<string, InstanceId>();
-  const instancesBySlot = new Map<string, InstanceId>();
+  const instancesBySlot = new SlotBindings();
   const flagEvaluator = createFlagEvaluator(
     root,
     input.context,
@@ -131,7 +132,11 @@ export const collectSolvedView = (
       continue;
     }
     const instance = existing ?? nextInstance++;
-    instancesBySlot.set(source.slot, instance);
+    instancesBySlot.set(
+      source.slot,
+      instance,
+      input.canonicalBindings && field.isLive ? source : undefined,
+    );
     if (field.isLive || !instancesByPath.has(field.pointer))
       instancesByPath.set(field.pointer, instance);
     const demand = demands?.get(source.slot);

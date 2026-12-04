@@ -42,7 +42,7 @@ import { readProjectedRawSource } from './readProjectedRawSource';
 export const collectDefaultPlaces = (
   root: DefaultProjection | undefined,
   output: ModelValue,
-  instances: ReadonlyMap<string, InstanceId>,
+  instances: Pick<ReadonlyMap<string, InstanceId>, 'get'>,
   readTypes: ReadProtectionTypes,
   inputTemplate: BlueprintNode,
   inputState: InputCopyState,

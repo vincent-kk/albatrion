@@ -69,6 +69,7 @@ export const projectField = (
   const {
     template,
     bound,
+    isSourceReused,
     name,
     pointer,
     gateFrame,
@@ -82,13 +83,11 @@ export const projectField = (
     strategy,
   } = prepared;
   const { input } = state;
-  const { source, sources, transition } = bindSelectedSource(
-    input,
-    bound,
-    template,
-    admitsField,
-    parent?.sources ?? input.sources,
-  );
+  const layoutSources = parent?.sources ?? input.sources;
+  const { source, sources, transition } =
+    isSourceReused && admitsField && bound.nodeType === template.kind
+      ? { source: bound, sources: layoutSources }
+      : bindSelectedSource(input, bound, template, admitsField, layoutSources);
   const isLive =
     admitsField && !(transition && state.exhaustedGateTargets?.has(pointer));
   const sourceInput = sources === input.sources ? input : { ...input, sources };
