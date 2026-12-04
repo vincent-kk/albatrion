@@ -4,6 +4,7 @@ import './fixtures/generalProjection/observeProjection';
 import { expect, it } from 'vitest';
 
 import { generateCorpus } from '../../../__tests__/differential-probe/corpus/generateCorpus';
+import { settlementForms } from '../../../__tests__/differential-probe/corpus/settlementForms';
 import { createEngine } from '../../../__tests__/differential-probe/engine/createEngine';
 import { runBoundary } from '../../../__tests__/differential-probe/engine/runBoundary';
 import type {
@@ -102,19 +103,26 @@ const extentAndDeactivation: ProbeForm = {
  * @param form - Authored field shape and ordered writes
  * @param frozen - Whether to use the frozen whole-root algorithm
  * @param observation - Read during equations, at completion only, or only at public boundaries
+ * @param inspect - An optional observer at the same projection boundaries
  * @returns Intermediate projected metadata and final published outputs
  */
 function replay(
   form: ProbeForm,
   frozen: boolean,
   observation: 'early' | 'late' | 'public' = 'early',
+  inspect?: (label: string, root: ProjectedField) => void,
 ) {
   Object.assign(projectionObservation, {
     frozen,
     solves: 0,
     readings: [],
     identities: new Map(),
-    read: observation === 'early' ? recordProjection : undefined,
+    read: observation === 'early'
+      ? (label: string, root: ProjectedField) => {
+          recordProjection(label, root);
+          inspect?.(label, root);
+        }
+      : undefined,
   });
   if (observation === 'late')
     projectionObservation.read = (label, root) => {
@@ -199,6 +207,52 @@ it('matches changed extents and contributions after conditional deactivation', (
     list: [{ value: 3 }, { value: 3 }, { value: 3 }],
   });
   expect(general.boundaries[2][0]).toMatchObject({ list: [{}, {}, {}] });
+});
+
+it('preserves fresh trimmed sibling identities at each observed version', () => {
+  const form = settlementForms(1).find(({ name }) => name === 'trimmed-condition');
+  if (!form) throw new Error('Expected the trimmed projection witness');
+  const observe = (frozen: boolean) => {
+    const identities: (number | undefined)[] = [];
+    const result = replay(form, frozen, 'early', (_label, root) => {
+      const field = root.children.find(({ pointer }) => pointer === '/list');
+      if (Array.isArray(field?.output))
+        identities.push(projectionObservation.identities.get(field.output));
+    });
+    return { result, identities };
+  };
+  const frozen = observe(true);
+  expect(frozen.identities).toEqual([12, 20, 24]);
+  expect(observe(false)).toEqual(frozen);
+});
+
+it('gives an observer the root version after the preceding register write', () => {
+  const form: ProbeForm = {
+    name: 'an observed root follows two dependent formula writes',
+    schema: {
+      type: 'object',
+      properties: {
+        seed: { type: 'number' },
+        first: { type: 'number', controls: { derived: '../seed + 1' } },
+        last: { type: 'number', controls: { derived: '../first + 1' } },
+      },
+    },
+    data: { seed: 0, first: 1, last: 2 },
+    operations: [{ path: '/seed', value: 2 }],
+  };
+  const observe = (frozen: boolean) => {
+    const seen: unknown[] = [];
+    replay(form, frozen, 'early', (label, root) => {
+      if (!label.includes('/properties/last/controls/derived')) return;
+      const output = root.output;
+      expect(root.output).toBe(output);
+      seen.push(output);
+    });
+    return seen;
+  };
+  const frozen = observe(true);
+  expect(frozen.at(-1)).toEqual({ seed: 2, first: 3, last: 2 });
+  expect(observe(false)).toEqual(frozen);
 });
 
 it('gives the second handler private containers after the first mutates its readings', () => {

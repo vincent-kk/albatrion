@@ -30,6 +30,7 @@ export function measureScenario(
     projectionRepairs: 0,
     coldProjectionBindings: 0,
     projectionKeysCopied: 0,
+    observedRootVersions: 0,
     dependencyPairTests: 0,
     graphRowsVisited: 0,
     equationsEnumerated: 0,

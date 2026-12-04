@@ -122,6 +122,7 @@ it('counts the work of one changed record and one subscriber by hand', () => {
     projectionRepairs: 0,
     coldProjectionBindings: 1,
     projectionKeysCopied: 0,
+    observedRootVersions: 0,
     dependencyPairTests: 0,
     graphRowsVisited: 0,
     equationsEnumerated: 0,

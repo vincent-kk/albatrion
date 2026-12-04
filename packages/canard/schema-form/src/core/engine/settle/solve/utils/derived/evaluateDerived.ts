@@ -8,7 +8,6 @@ import {
 import { fillProtectedValue } from '../../../utils/loadProtection/fillProtectedValue';
 import { isLoadScope } from '../../../utils/loadProtection/isLoadScope';
 import { readProtectedValue } from '../../../utils/loadProtection/readProtectedValue';
-import { readOutput } from '../../../utils/readings/readOutput';
 import { sameModelValue } from '../../../utils/readings/sameModelValue';
 import {
   CYCLIC_INPUT,
@@ -20,6 +19,7 @@ import type { ProjectedField } from '../../types/projectedField';
 import type { ProjectionState } from '../../types/projectionState';
 import { findProjectedField } from '../projection/findProjectedField';
 import { readProjectedProtectionTypes } from '../projection/readProjectedProtectionTypes';
+import { readProjectionOutput } from '../projection/readProjectionOutput';
 import { isAtOrBelow } from '../selection/isAtOrBelow';
 import { evaluateTupleElement } from './evaluateTupleElement';
 
@@ -45,7 +45,7 @@ export const evaluateDerived = (
   const read = (path: string): unknown =>
     readPointerSegment(path, 0) === PointerOperator.Context
       ? input.context
-      : readOutput(root.output, path);
+      : readProjectionOutput(root, path);
   const key = {
     declaration: rule.expression.schemaPath,
     inputs: rule.reads.map(read),

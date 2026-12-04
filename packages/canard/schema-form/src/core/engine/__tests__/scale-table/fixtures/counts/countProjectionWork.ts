@@ -4,6 +4,38 @@ import { vi } from 'vitest';
 import { measurement } from './counts';
 
 vi.mock(
+  '../../../../settle/solve/utils/projection/assembleFieldProjection',
+  async (importOriginal) => {
+    const actual = await importOriginal<{
+      assembleFieldProjection: (
+        contributions: readonly unknown[],
+        settings: { isRoot: boolean; shape: { kind: string } },
+      ) => object;
+    }>();
+    const assembleFieldProjection: typeof actual.assembleFieldProjection = (
+      contributions,
+      settings,
+    ) => {
+      const version = actual.assembleFieldProjection(contributions, settings);
+      const counts = measurement.current;
+      if (!counts || !settings.isRoot || settings.shape.kind === 'value')
+        return version;
+      let observed = false;
+      return new Proxy(version, {
+        get(target, key, receiver) {
+          if (!observed && (key === 'value' || key === 'output')) {
+            observed = true;
+            counts.observedRootVersions++;
+          }
+          return Reflect.get(target, key, receiver);
+        },
+      });
+    };
+    return { ...actual, assembleFieldProjection };
+  },
+);
+
+vi.mock(
   '../../../../settle/solve/utils/graph/settleComponent',
   async (importOriginal) => {
     const actual = await importOriginal<{

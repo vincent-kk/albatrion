@@ -27,6 +27,7 @@ import { interpretValue } from './interpretValue';
 import { prepareFieldProjection } from './prepareFieldProjection';
 import type { ChildRoute } from './recipes/projectionRecipe';
 import { replayBranchProjection } from './recipes/replayBranchProjection';
+import { indexReplayChildren } from './recipes/indexReplayChildren';
 import { readProjectionGateKeys } from './projectField/readProjectionGateKeys';
 import { ensureProjectionRecipes } from './recipes/ensureProjectionRecipes';
 import { readProjectionStrategy } from './projectField/readProjectionStrategy';
@@ -382,10 +383,10 @@ export const projectField = (
     schemaPath: template.schemaPath,
     ...(assembly.loadChildren && { loadChildren: assembly.loadChildren }),
     children: assembly.publicChildren,
-    value: assembly.value,
-    output: assembly.output,
+    value: undefined,
+    output: undefined,
   };
-  const projected = bindProjectedSchema(facts);
+  const projected = bindProjectedSchema(facts, assembly);
   state.layoutShape?.record(projected);
   const { isBranchless, hasDerive } = input.blueprint.capabilities;
   if (isBranchless && !hasDerive) return projected;
@@ -414,6 +415,9 @@ export const projectField = (
         facts,
         contributions,
         entries: assembly.entries,
+        objectRoutes: assembly.object?.routes,
+        objectInput: object,
+        replayChildren: indexReplayChildren(contributions, recipes),
         choices,
         readHeld,
         kind: isObjectBranch ? 'object' : 'array',

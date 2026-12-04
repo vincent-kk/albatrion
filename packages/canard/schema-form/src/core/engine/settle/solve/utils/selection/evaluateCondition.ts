@@ -7,10 +7,10 @@ import {
 } from '@/schema-form/helpers/jsonPointer';
 
 import type { ModelData } from '../../../types/modelData';
-import { readOutput } from '../../../utils/readings/readOutput';
 import type { BoundGate } from '../../types/boundGate';
 import type { ProjectedField } from '../../types/projectedField';
 import type { ProjectionState } from '../../types/projectionState';
+import { readProjectionOutput } from '../projection/readProjectionOutput';
 import { isGateSelected } from './isGateSelected';
 import { readConditionInput } from './readConditionInput';
 
@@ -56,7 +56,7 @@ export const evaluateCondition = (
         value: state.input.predicate?.(
           condition,
           occurrence.ifNames?.length === undefined
-            ? readOutput(root.output, occurrence.host)
+            ? readProjectionOutput(root, occurrence.host)
             : Object.fromEntries(
                 occurrence.ifNames.flatMap((name, index) => {
                   const value = readConditionInput(

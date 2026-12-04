@@ -1,8 +1,8 @@
 import type { ModelValue } from '../../../types/modelData';
-import { readOutput } from '../../../utils/readings/readOutput';
 import type { BoundGate } from '../../types/boundGate';
 import type { ProjectedField } from '../../types/projectedField';
 import { findProjectedField } from '../projection/findProjectedField';
+import { readProjectionOutput } from '../projection/readProjectionOutput';
 
 /**
  * Read a condition dependency with the exact type-target exception.
@@ -18,7 +18,7 @@ export const readConditionInput = (
   occurrence: BoundGate,
   pointer: string,
 ): ModelValue => {
-  if (occurrence.rawTarget !== pointer) return readOutput(root.output, pointer);
+  if (occurrence.rawTarget !== pointer) return readProjectionOutput(root, pointer);
   const field = findProjectedField(root, pointer);
   if (!field?.isLive) return undefined;
   if (field.isSuppliedByFormula) return field.raw;

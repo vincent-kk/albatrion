@@ -9,6 +9,8 @@ import type {
 } from '../../../types/projectedField';
 import type { ProjectionParent } from '../../../types/projectionParent';
 import type { ProjectionState } from '../../../types/projectionState';
+import type { ObjectRoutes } from '../assembleFieldProjection/objectRoutes';
+import type { ModelObject } from '../../../types/modelObject';
 
 /** Authored routes at one typed child position of a selected branch. */
 export interface ChildRoute {
@@ -41,6 +43,12 @@ export interface BranchRecipe {
   readonly contributions: readonly ChildContribution[];
   /** Object assembly uses names even when their child is inactive or deferred. */
   readonly entries: readonly BlueprintChildEntry[];
+  /** Coordinates shared by successive named versions. */
+  readonly objectRoutes?: ObjectRoutes;
+  /** Accepted input supplying the same immutable named routes. */
+  readonly objectInput?: ModelObject;
+  /** Child positions requiring new identities on each branch replay. */
+  readonly replayChildren: ReadonlySet<number>;
   /** Selected output masks and key priority. */
   readonly choices: StaticChoices;
   /** Original source reader. Arrays reconstruct a fresh raw container on each read. */

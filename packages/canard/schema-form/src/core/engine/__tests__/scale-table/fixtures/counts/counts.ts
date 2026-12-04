@@ -32,6 +32,8 @@ export interface WorkCounts {
   coldProjectionBindings: number;
   /** Own keys and positions written to assembled branch values. */
   projectionKeysCopied: number;
+  /** Distinct compound root versions forced by value or output readers. */
+  observedRootVersions: number;
   /** Reader and writer pairs tested by the dependency construction. */
   dependencyPairTests: number;
   /** Current and prior adjacency rows inspected by relation installation. */

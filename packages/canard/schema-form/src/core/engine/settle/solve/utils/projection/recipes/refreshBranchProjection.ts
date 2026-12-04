@@ -11,16 +11,18 @@ import { interpretValue } from '../interpretValue';
 import type { projectField } from '../projectField';
 import { bindProjectedSchema } from '../utils/bindProjectedSchema';
 import { replayBranchProjection } from './replayBranchProjection';
+import { repairBranchContributions } from './repairBranchContributions';
 import type {
+  BranchRecipe,
   ProjectionChange,
-  ProjectionRecipe,
   ProjectionRecipes,
 } from './projectionRecipe';
 
 /**
  * Repair selected child contributions and produce a fresh branch reading.
  * @param state - Current fixed-layout registers
- * @param previous - Evidence including a branch from the preceding projection
+ * @param branch - Branch evidence from the preceding projection
+ * @param gateKeys - Decisions that can change this branch's own selection
  * @param change - Register requiring a new projection
  * @param recipes - Evidence belonging to the same layout
  * @param project - General field projector for dirty or uncertified child bindings
@@ -28,13 +30,12 @@ import type {
  */
 export function refreshBranchProjection(
   state: ProjectionState,
-  previous: ProjectionRecipe,
+  branch: BranchRecipe,
+  gateKeys: ReadonlySet<string> | undefined,
   change: ProjectionChange,
   recipes: ProjectionRecipes,
   project: typeof projectField,
 ): ProjectedField | undefined {
-  const { branch } = previous;
-  if (!branch) return undefined;
   const { facts, kind, load, choices } = branch;
   const held = branch.readHeld();
   const accepted = interpretValue(held, facts.types);
@@ -46,8 +47,7 @@ export function refreshBranchProjection(
   )
     return undefined;
 
-  const contributions = branch.contributions.map(
-    replayBranchProjection(state, object, array, load, project, (child, supplied) => {
+  const replay = replayBranchProjection(state, object, array, load, project, (child, supplied) => {
       const { field } = child;
       const sameSupply =
         field.source.storage !== undefined || Object.is(child.supplied, supplied);
@@ -59,36 +59,36 @@ export function refreshBranchProjection(
       if (isGateChanged || !evidence) return undefined;
       if (isTarget) return evidence.projectLeaf?.(state);
       return evidence.branch
-        ? refreshBranchProjection(state, evidence, change, recipes, project)
+        ? refreshBranchProjection(state, evidence.branch, evidence.gateKeys, change, recipes, project)
         : field;
-    }),
-  );
-  const { publicChildren, value, output, loadChildren } =
-    assembleFieldProjection(contributions, {
+    });
+  const { contributions, replayChildren } =
+    repairBranchContributions(branch, change, recipes, object, replay);
+  const assembly = assembleFieldProjection(contributions, {
       shape:
         kind === 'object'
           ? { kind, input: object, readEntries: () => branch.entries }
           : { kind, input: array, retainedCount: branch.retainedCount },
       choices,
+      objectRoutes: branch.objectRoutes,
       isLive: facts.isLive,
       isRoot: facts.pointer === '',
       isOpaque: false,
       indexesLoadChildren: facts.loadChildren !== undefined,
       composesClosure: false,
     });
+  const { publicChildren, loadChildren } = assembly;
   const nextFacts: UnboundProjectedField = {
     ...facts,
     held,
     raw: held,
-    value,
-    output,
     ...(loadChildren && { loadChildren }),
     children: publicChildren,
   };
-  const projection = bindProjectedSchema(nextFacts);
+  const projection = bindProjectedSchema(nextFacts, assembly);
   recipes.set(projection, {
-    gateKeys: previous.gateKeys,
-    branch: { ...branch, facts: nextFacts, contributions },
+    gateKeys,
+    branch: { ...branch, facts: nextFacts, contributions, objectInput: object, replayChildren },
   });
   return projection;
 }

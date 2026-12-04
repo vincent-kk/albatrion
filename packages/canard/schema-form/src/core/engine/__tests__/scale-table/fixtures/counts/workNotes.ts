@@ -25,6 +25,8 @@ export const workNotes = {
     'Counts bindings during initial layout projection, independently of register repairs.',
   projectionKeysCopied:
     'Counts own keys and positions written by branch assembly, including initial layouts. Split raw reconstruction is separate.',
+  observedRootVersions:
+    'Counts compound root versions that an observer materializes through either value channel.',
   dependencyPairTests:
     'Counts visits to the general dependency predicate for one reader and one writer.',
   graphRowsVisited:

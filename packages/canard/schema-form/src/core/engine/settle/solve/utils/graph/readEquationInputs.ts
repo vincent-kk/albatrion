@@ -3,11 +3,11 @@ import {
   readPointerSegment,
 } from '@/schema-form/helpers/jsonPointer';
 
-import { readOutput } from '../../../utils/readings/readOutput';
 import type { Equation } from '../../types/equation';
 import type { ProjectedField } from '../../types/projectedField';
 import type { ProjectionState } from '../../types/projectionState';
 import { findProjectedField } from '../projection/findProjectedField';
+import { readProjectionOutput } from '../projection/readProjectionOutput';
 import { readConditionInput } from '../selection/readConditionInput';
 
 /**
@@ -27,7 +27,7 @@ export const readEquationInputs = (
       ? state.input.context
       : equation.kind === 'gate'
         ? readConditionInput(root, equation.rule, path)
-        : readOutput(root.output, path),
+        : readProjectionOutput(root, path),
   );
   if (equation.kind === 'gate') return inputs;
   const { rule } = equation;

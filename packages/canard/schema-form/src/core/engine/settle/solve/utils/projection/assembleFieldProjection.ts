@@ -11,6 +11,9 @@ import { assembleArray } from './assembleArray';
 import { assembleObject } from './assembleObject';
 import { interpretValue } from './interpretValue';
 import { indexLoadChildren } from './assembleFieldProjection/indexLoadChildren';
+import { indexObjectRoutes } from './assembleFieldProjection/objectRoutes';
+import type { ObjectRoutes } from './assembleFieldProjection/objectRoutes';
+import type { ArrayReadings } from './assembleFieldProjection/readArrayContribution';
 import type { ChildContribution } from './recipes/projectionRecipe';
 import { projectValue } from './projectValue';
 import { readVirtualTuples } from './readVirtualTuples';
@@ -44,6 +47,8 @@ type AssemblyShape =
 interface AssemblySettings {
   /** Shape supplied by selection and accepted source. */
   readonly shape: AssemblyShape;
+  /** Coordinate index shared by compatible versions of a named branch. */
+  readonly objectRoutes?: ObjectRoutes;
   /** Selected masks and object property order. */
   readonly choices: StaticChoices;
   /** Whether the selected occurrence publishes into its parent. */
@@ -80,7 +85,7 @@ export function assembleFieldProjection(
   const children = contributions.map(({ field }) => field);
   const { shape, choices, composesClosure, terminal } = settings;
   const entries = shape.kind === 'object' ? shape.readEntries() : EMPTY_ARRAY;
-  const branchValue =
+  const buildBranchValue = () =>
     shape.kind === 'object'
       ? assembleObject(
           entries,
@@ -98,15 +103,17 @@ export function assembleFieldProjection(
           )
         : shape.value;
   const terminalSource = terminal
-    ? { value: terminal.kind === 'closing' ? branchValue : terminal.raw }
+    ? { value: terminal.kind === 'closing' ? buildBranchValue() : terminal.raw }
     : undefined;
-  const value =
-    terminalSource && terminal
-      ? interpretValue(terminalSource.value, terminal.types)
-      : branchValue;
-  const output = settings.isLive
-    ? projectValue(value, choices, settings.isRoot)
-    : undefined;
+  let projectedValue: { readonly value: ModelValue } | undefined;
+  let projectedOutput: { readonly value: ModelValue } | undefined;
+  const readValue = () => (
+    projectedValue ??= {
+      value: terminalSource && terminal
+        ? interpretValue(terminalSource.value, terminal.types)
+        : buildBranchValue(),
+    }
+  ).value;
   const loadChildren =
     settings.indexesLoadChildren && children.length
       ? indexLoadChildren(children)
@@ -116,13 +123,43 @@ export function assembleFieldProjection(
     : shape.kind === 'object'
       ? readVirtualTuples(children)
       : children;
+  let array: ArrayReadings | undefined;
+  if (shape.kind === 'array' && settings.isLive && !terminal && !choices.omitTrailingEmpty) {
+    const positions = new Map<number, (typeof children)[number]>();
+    for (const child of children) {
+      const name = child.source.path.at(-1);
+      if (typeof name === 'number') positions.set(name, child);
+    }
+    array = {
+      minimumLength: Math.max(shape.input?.length ?? 0, shape.retainedCount),
+      input: shape.input,
+      positions,
+    };
+  }
   return {
     children,
     publicChildren,
     entries,
     terminalSource,
-    value,
-    output,
+    array,
+    object: shape.kind === 'object' && settings.isLive && !terminal
+      ? {
+          children,
+          extras: shape.input,
+          routes: settings.objectRoutes ??
+            indexObjectRoutes(entries, children, choices.propertyOrder),
+        }
+      : undefined,
+    get value() {
+      return readValue();
+    },
+    get output() {
+      return (
+        projectedOutput ??= {
+          value: settings.isLive ? projectValue(readValue(), choices, settings.isRoot) : undefined,
+        }
+      ).value;
+    },
     loadChildren,
   };
 }

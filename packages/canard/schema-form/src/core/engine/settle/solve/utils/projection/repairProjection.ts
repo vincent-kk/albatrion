@@ -23,7 +23,7 @@ export function repairProjection(
     (recipe?.branch &&
     !change.targets.has(previous.pointer) &&
     !(change.decision !== undefined && recipe.gateKeys?.has(change.decision))
-      ? refreshBranchProjection(state, recipe, change, recipes, projectField)
+      ? refreshBranchProjection(state, recipe.branch, recipe.gateKeys, change, recipes, projectField)
       : undefined) ?? projectField(state, state.input.blueprint.root, [])
   );
 }
