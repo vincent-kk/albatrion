@@ -18,9 +18,7 @@ export const collectDerived = (
   const singleReads = new Map<string, readonly string[]>();
   for (const field of pending) {
     pending.push(...(field.equationChildren ?? field.children));
-    const contributions =
-      state.layoutShape?.readDerived(field, () => collectFieldDerived(state, field, singleReads)) ??
-      collectFieldDerived(state, field, singleReads);
+    const contributions = collectFieldDerived(state, field, singleReads);
     for (const contribution of contributions)
       if (!rules.has(contribution.key)) rules.set(contribution.key, contribution);
   }

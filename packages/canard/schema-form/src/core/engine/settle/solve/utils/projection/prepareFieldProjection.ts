@@ -23,6 +23,7 @@ import { bindOwnDeclaration } from './prepareFieldProjection/bindOwnDeclaration'
  * @param parent - Owning field and its declaration frame when present
  * @param supplied - Unsplit source carried by the parent
  * @param entry - Referring edge with occurrence-specific bindings
+ * @param sources - Sources of an installed route or the edge’s own source store
  * @returns The source binding, eligible contributions and the route's admission
  */
 export function prepareFieldProjection(
@@ -32,20 +33,24 @@ export function prepareFieldProjection(
   parent?: ProjectionParent,
   supplied?: ModelValue,
   entry?: BlueprintChildEntry,
+  sources = parent?.sources,
 ) {
+  const slot = state.input.resolveSourceSlot(path, template.id, parent?.source.slot);
   const checkpointSource =
-    state.isCollectingEquations &&
-    parent?.sources === state.input.sources
-      ? readCheckpointSource(state.input, path, template.id, parent.source.slot)
+    parent && sources === state.input.sources
+      ? readCheckpointSource(state.input, slot)
       : undefined;
-  const bound = checkpointSource ?? readFieldSource(
-    state.input,
-    template,
-    path,
-    parent?.source,
-    supplied,
-    parent?.sources,
-  );
+  const { source: bound, installed } = checkpointSource
+    ? { source: checkpointSource, installed: checkpointSource }
+    : readFieldSource(
+        state.input,
+        slot,
+        template,
+        path,
+        parent?.source,
+        supplied,
+        sources,
+      );
   const name = path.at(-1);
   const pointer =
     name === undefined ? '' : appendSegment(parent?.pointer ?? '', name);
@@ -68,7 +73,7 @@ export function prepareFieldProjection(
       : EMPTY_ARRAY;
   const declarations = own.map((authored) => {
     const declaration = bindOwnDeclaration(authored, gateFrame, typeAnchor);
-    if (state.layoutShape) Object.defineProperty(declaration, OWN_DECLARATION, {
+    if (state.candidate) Object.defineProperty(declaration, OWN_DECLARATION, {
       value: { authored, pointer, gateParent: gateFrame.parent, typeAnchor },
     });
     return declaration;
@@ -92,6 +97,7 @@ export function prepareFieldProjection(
     template,
     entry,
     bound,
+    installedSource: !sources || sources === state.input.sources ? installed : undefined,
     isSourceReused: checkpointSource !== undefined,
     name,
     pointer,

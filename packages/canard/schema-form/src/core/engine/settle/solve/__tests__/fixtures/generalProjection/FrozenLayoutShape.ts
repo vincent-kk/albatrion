@@ -1,14 +1,13 @@
+// Frozen projection geometry comparator from d57b9e2b0.
 import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
 import { isPlainObject } from '@winglet/common-utils/filter';
 
-import { sameModelValue } from '../../../../../utils/readings/sameModelValue';
-import { BoundFormula } from '../../../derived/collectDerived/BoundFormula';
-import type { BoundDerived } from '../../../../types/boundDerived';
-import { expandDeclarationBinding, readDeclarationBinding } from '../../../selection/declarationBinding';
-import type { DeclarationBinding } from '../../../selection/declarationBinding';
-import type { FieldGateTargets } from '../../collectGates/fieldGateTargets';
-import type { BoundDeclaration } from '../../../../types/boundDeclaration';
-import type { ProjectedField } from '../../../../types/projectedField';
+import { sameModelValue } from '../../../../utils/readings/sameModelValue';
+import { BoundFormula } from '../../../utils/derived/collectDerived/BoundFormula';
+import { expandDeclarationBinding, readDeclarationBinding } from '../../../utils/selection/declarationBinding';
+import type { DeclarationBinding } from '../../../utils/selection/declarationBinding';
+import type { BoundDeclaration } from '../../../types/boundDeclaration';
+import type { ProjectedField } from '../../../types/projectedField';
 
 /** The graph-visible coordinates of a projected occurrence, without its value. */
 interface LayoutFrame {
@@ -24,25 +23,19 @@ interface LayoutFrame {
   readonly alternates: readonly string[] | undefined;
   /** Authored sources and bound frames used by occurrence collectors. */
   readonly declarations: DeclarationBinding | readonly DeclarationBinding[];
-  /** Cached gates authored by this field only. */
-  gates?: readonly FieldGateTargets[];
-  /** Cached formulas authored by this field only. */
-  derived?: BoundDerived | readonly BoundDerived[];
 }
 
 /** A leaf whose existing formula already owns the same projection coordinates. */
 type Frame = LayoutFrame | BoundFormula;
 
 /** Writes exact canonical layout evidence while the projector binds the tree. */
-export class LayoutShape {
+export class FrozenLayoutShape {
   /** Number of canonical occurrences encountered in this candidate. */
   private __count__ = 0;
   /** A replacement starts only at the first coordinate that differs. */
   private __replacement__: Frame[] | undefined;
   /** Coordinates of the shape currently owned by the relation. */
   private readonly __previous__: readonly Frame[];
-  /** Candidate projection objects never escape the current layout collector. */
-  private readonly __byField__ = new WeakMap<ProjectedField, number>();
 
   /**
    * Start a candidate shape relative to the existing relation.
@@ -104,54 +97,8 @@ export class LayoutShape {
           : declarations.map(readDeclarationBinding),
       });
     } else this.__replacement__?.push(before);
-    this.__byField__.set(field, ordinal);
   }
 
-  /**
-   * Read the gate incidences authored by a current declaration target.
-   * @param field - Projected occurrence already recorded in order
-   * @param bind - Computes the canonical local incidence row when the binding changed
-   * @returns Current local gate contributions or absence if the field was unrecorded
-   */
-  readGates(
-    field: ProjectedField,
-    bind: () => readonly FieldGateTargets[],
-  ): readonly FieldGateTargets[] | undefined {
-    const ordinal = this.__byField__.get(field);
-    if (ordinal === undefined) return undefined;
-    const frame = this.frames[ordinal];
-    return frame instanceof BoundFormula ? EMPTY_ARRAY : (frame.gates ??= bind());
-  }
-
-  /**
-   * Read the formula occurrences authored by a current declaration target.
-   * @param field - Projected occurrence already recorded in order
-   * @param bind - Computes the canonical local formula row when the binding changed
-   * @returns Current local formula contributions or absence if the field was unrecorded
-   */
-  readDerived(
-    field: ProjectedField,
-    bind: () => readonly BoundDerived[],
-  ): Iterable<BoundDerived> | undefined {
-    const ordinal = this.__byField__.get(field);
-    if (ordinal === undefined) return undefined;
-    const frame = this.frames[ordinal];
-    if (frame instanceof BoundFormula) return [frame];
-    const before = frame.derived;
-    if (before) return 'key' in before ? [before] : before;
-    const contribution = bind();
-    const [only] = contribution;
-    if (
-      contribution.length === 1 &&
-      only instanceof BoundFormula &&
-      frame.gates?.length === 0 &&
-      frame.children.length === 0 &&
-      frame.alternates === undefined &&
-      ('id' in frame.declarations || 'authored' in frame.declarations)
-    ) (this.__replacement__ ??= this.frames.slice())[ordinal] = only;
-    else frame.derived = contribution.length === 1 ? only : contribution;
-    return contribution;
-  }
 }
 
 /** Compare ordered child addresses, including absence of the entire latent channel. */

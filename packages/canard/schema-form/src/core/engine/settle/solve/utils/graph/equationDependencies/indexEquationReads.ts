@@ -3,18 +3,21 @@ import type { Equation } from '../../../types/equation';
 import type { EquationReadIndex } from './equationReadIndex';
 import { ReaderBuckets } from './ReaderBuckets';
 import { visitEquationReads } from './indexEquationReads/visitEquationReads';
+import type { ReadVisitor } from './indexEquationReads/visitEquationReads';
 
 /**
  * Build an exact incidence index whose lifetime is one discovered layout.
  * @param equations - Bound readers with their original occurrence ordinals
  * @param trimmed - Hosts whose output may trim a suffix
  * @param load - Operation-local protection for initial values
+ * @param record - Connect each forward incidence to its occurrence during the same visit
  * @returns Buckets and ordered ranges for expanding concrete reader-to-writer edges
  */
 export function indexEquationReads(
   equations: Iterable<readonly [number, Equation]>,
   trimmed: readonly string[],
   load: LoadProtection | undefined,
+  record?: (reader: number, equation: Equation, facts: readonly Parameters<ReadVisitor>[]) => void,
 ): EquationReadIndex {
   const hosts = new Set(trimmed);
   const index: EquationReadIndex = {
@@ -32,8 +35,11 @@ export function indexEquationReads(
     initialPointers: [],
     strategyPointers: [],
   };
-  for (const [reader, equation] of equations)
-    visitEquationReads(equation, hosts, load, (...[channel, key, position]) => {
+  for (const [reader, equation] of equations) {
+    const facts: Parameters<ReadVisitor>[] | undefined = record ? [] : undefined;
+    visitEquationReads(equation, hosts, load, (...fact) => {
+      const [channel, key, position] = fact;
+      facts?.push(fact);
       if (channel !== 'suffixes') {
         index[channel].append(key, reader);
         return;
@@ -43,6 +49,8 @@ export function indexEquationReads(
       if (readers) readers.push(incidence);
       else index.suffixes.set(key, [incidence]);
     });
+    if (facts?.length) record?.(reader, equation, facts);
+  }
   for (const readers of index.suffixes.values())
     readers.sort((left, right) => left.position - right.position);
   const { published, raw, inherited, initial, strategy } = index;

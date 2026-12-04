@@ -75,6 +75,18 @@ export class BranchContributions {
     );
   }
 
+  /**
+   * Apply reached replacements in projector order.
+   * @param changes - New contributions at their existing ordinals
+   * @returns An index retaining every untouched segment
+   */
+  patching(changes: readonly (readonly [number, ChildContribution])[]): BranchContributions {
+    let contributions: BranchContributions = this;
+    for (const [ordinal, contribution] of changes)
+      contributions = contributions.replacing(ordinal, contribution);
+    return contributions;
+  }
+
   /** Replace the entire bound order while preserving its selected publication channel. */
   rebinding(children: readonly ChildContribution[]): BranchContributions {
     return BranchContributions.from(children, this.publishesTuples);

@@ -48,6 +48,8 @@ DOM 부품의 임의 키는 경로 연산자가 아니므로 `escapeSegment`가 
 
 `bindPointerTemplate`는 정확한 와일드카드 마디만 대응하는 발생 경로 마디로 바꿉니다. 기존 선형 문자열 스캔과 조각 결합을 경계 안으로 옮기며 split·map 배열을 추가하지 않습니다. 퍼센트 리터럴과 별표를 포함한 보통 이름은 바인딩하지 않습니다.
 
+정본 노드 주소의 조상 비교는 `readParentPointerEnd`로 앞 마디 경계의 오프셋만 읽습니다. 빈 루트의 앞 경계는 −1이며 비교 중 부모 문자열을 만들지 않습니다.
+
 ## Acceptance Criteria
 
 ### pointer-symbols — 이름과 연산자

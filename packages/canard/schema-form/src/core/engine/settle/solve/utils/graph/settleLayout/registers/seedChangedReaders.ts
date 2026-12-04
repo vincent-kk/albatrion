@@ -41,9 +41,18 @@ export function seedChangedReaders(
       }
     });
   };
+  for (const path of input.invalidatedAncestors) markPath(path);
+  // A saturated set cannot certify unchanged reads for any installed occurrence.
+  if (reached.size >= graph.readerIds.length && graph.readerIds.every((reader) => reached.has(reader)))
+    return reached;
+
   for (const [slot, source] of seed.edits) {
+    if (source) {
+      markPath(source.path);
+      continue;
+    }
     const instance = previous.instancesBySlot?.get(slot);
-    const path = source?.path ?? (instance === undefined ? undefined : previous.fields.get(instance)?.path);
+    const path = instance === undefined ? undefined : previous.fields.get(instance)?.path;
     if (!path) return undefined;
     markPath(path);
   }
@@ -52,6 +61,5 @@ export function seedChangedReaders(
     if (path) markPath(path);
     else return undefined;
   }
-  for (const path of input.invalidatedAncestors) markPath(path);
   return reached;
 }

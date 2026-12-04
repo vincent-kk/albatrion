@@ -4,8 +4,8 @@ import type { FieldPath } from '../../../../types/address';
 import type { SolveInput } from '../../../../types/solve';
 import type { SourceTransition } from '../../../../types/sourceCandidate';
 import type { FieldSource } from '../../../../types/sourceState';
-import { readSlotStrategy } from '../../../../utils/sources/readSlotStrategy';
 import type { ProjectionState } from '../../../types/projectionState';
+import { readSlotStrategy } from '../../../../utils/sources/readSlotStrategy';
 import { readSelectedSourceValue } from '../../source/readSelectedSourceValue';
 import { readTerminalReplacement } from '../../source/readTerminalReplacement';
 
@@ -29,8 +29,8 @@ interface StrategyProjectionInput {
   readonly transition: SourceTransition | undefined;
   /** Whether a closing ancestor consumes accepted child values. */
   readonly composesParentClosure: boolean;
-  /** Scope of source bindings for this layout. */
-  readonly registers: ProjectionState['computed'];
+  /** Selected source tree when this binding does not use the requesting layout's store. */
+  readonly alternateSources?: SolveInput['sources'];
 }
 
 /**
@@ -48,7 +48,7 @@ export function readProjectionStrategy({
   isLive,
   transition,
   composesParentClosure,
-  registers,
+  alternateSources,
 }: StrategyProjectionInput) {
   const isOpaque = strategy === 'terminal' && isLive;
   const priorOpening = input.strategyOpenings?.get(source.slot);
@@ -76,16 +76,16 @@ export function readProjectionStrategy({
       : undefined);
   const isClosing = isOpaque && keptStrategy === 'branch' && !terminalInput;
   const composesClosure = isClosing || composesParentClosure;
-  const readHeld = () =>
+  const readHeld = (current: ProjectionState) =>
     terminalInput
       ? terminalInput.value
       : readSelectedSourceValue(
-          input,
+          alternateSources ? { ...current.input, sources: alternateSources } : current.input,
           source,
           types,
           isLive && strategy === 'terminal' && !isClosing,
           templates,
-          registers,
+          current.computed,
         );
   return {
     isOpaque,

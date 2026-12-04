@@ -31,13 +31,13 @@ export function replayBranchProjection(
 ): (child: ChildRoute | ChildContribution) => ChildContribution {
   return (child) => {
     const previous = 'field' in child ? child : undefined;
+    const token = previous?.token ?? ('route' in child ? child.route : child).path.at(-1);
+    const supplied = readChildSuppliedValue(token, object, array);
+    const kept = previous && refresh?.(previous, supplied);
+    if (previous && kept && previous.field === kept && Object.is(previous.supplied, supplied))
+      return previous;
     const route = 'route' in child ? child.route : child;
-    const supplied = readChildSuppliedValue(route.path.at(-1), object, array);
-    const field =
-      (previous && refresh?.(previous, supplied)) ??
-      projectChild(state, route, supplied, load, project);
-    return previous?.field === field && Object.is(previous.supplied, supplied)
-      ? previous
-      : { route, supplied, field };
+    const field = kept ?? projectChild(state, route, supplied, load, project);
+    return { route, supplied, field };
   };
 }

@@ -6,9 +6,9 @@ import type { LoopCharge } from '../../types/loopCharge';
 import type { LayoutProjectionState } from '../../types/projectionState';
 import { projectField } from '../projection/projectField';
 import { repairProjection } from '../projection/repairProjection';
+import { CheckpointRows } from '../projection/candidate/CheckpointRows';
 import { settleComponent } from './settleComponent';
 import { captureEquationGraph } from './settleLayout/relations/captureEquationGraph';
-import { LayoutShape } from './settleLayout/relations/LayoutShape';
 import { orderedLayoutComponents } from './settleLayout/orderedLayoutComponents';
 import type { HeldComponent } from './settleLayout/registers/heldComponent';
 import { readComponentTopology } from './settleLayout/registers/readComponentTopology';
@@ -26,6 +26,7 @@ import { settleLoop } from './settleLayout/settleLoop';
  * @param budget - Invocation-local changed-evaluation charges
  * @param reverseIndependent - Reverse traversal only between independent components
  * @param loops - Registers supplied by this Solve's preceding layout and produced by this layout
+ * @param checkpoint - Occurrence directory reserved for the undecided candidate projection
  * @returns Complete readings or diagnostic sweeps of the exhausted components
  */
 export const settleLayout = (
@@ -33,20 +34,26 @@ export const settleLayout = (
   budget: Map<string, LoopCharge>,
   reverseIndependent: boolean,
   loops?: LayoutLoops,
+  checkpoint = new CheckpointRows(state.layoutRelation?.candidate?.pages),
 ): LayoutEquationResult => {
   const owner = state.layoutRelation ?? {};
-  const { isBranchless, hasDerive } = state.input.blueprint.capabilities;
-  const shape = isBranchless && !hasDerive
-    ? undefined
-    : new LayoutShape(owner.current?.frames);
+  const candidate = owner.candidate;
+  candidate?.openLayout();
   const layout = projectField(
-    { ...state, isCollectingEquations: true, layoutShape: shape },
+    {
+      ...state,
+      isCollectingEquations: true,
+      candidate,
+      candidateReach: candidate?.reach,
+      checkpoint,
+      checkpointPrefix: {},
+    },
     state.input.blueprint.root,
     [],
   );
   let root = layout;
   const before = owner.current;
-  const graph = resolveLayoutGraph(state, layout, shape, owner);
+  const graph = resolveLayoutGraph({ ...state, checkpoint }, layout, owner, candidate?.hasGeometryEdit);
   const { occurrences, trimmed, edges } = graph;
   const components = orderedLayoutComponents(graph, reverseIndependent);
   const facts = new Map<number, EquationFact>();
@@ -105,7 +112,10 @@ export const settleLayout = (
         schedule?.completedHeld.add(key);
         if (loops) recordHeldLoop(loops, state, members, topology, root, layout, trimmed);
       }
-      for (const member of derivedMembers) heldTargets.add(member.rule.pointer);
+      for (const [ordinal, member] of derivedMembers.entries()) {
+        heldTargets.add(member.rule.pointer);
+        checkpoint.useRegister(member.rule.source.slot, 'cells' in held ? held.cells[ordinal] : held);
+      }
       if (!substituted.batchable) projectHeld();
       continue;
     }
@@ -137,7 +147,12 @@ export const settleLayout = (
       }
       stageCertificate(key, undefined);
     } else if (schedule) {
-      stageCertificate(key, derivedMembers && saveHeldComponent(derivedMembers, state.computed, root));
+      const certificate = derivedMembers && saveHeldComponent(derivedMembers, state.computed, root);
+      stageCertificate(key, certificate);
+      if (derivedMembers)
+        for (const [ordinal, member] of derivedMembers.entries())
+          checkpoint.useRegister(member.rule.source.slot,
+            certificate && ('cells' in certificate ? certificate.cells[ordinal] : certificate));
     }
   }
   projectHeld();

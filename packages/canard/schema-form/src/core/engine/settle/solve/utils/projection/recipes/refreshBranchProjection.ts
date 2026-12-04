@@ -39,7 +39,7 @@ export function refreshBranchProjection(
   project: typeof projectField,
 ): ProjectedField | undefined {
   const { facts, kind, load, choices } = branch;
-  const held = branch.readHeld();
+  const held = branch.readHeld(state);
   const accepted = interpretValue(held, facts.types);
   const object = isPlainValueObject(accepted) ? accepted : undefined;
   const array = isArray(accepted) ? accepted : undefined;
@@ -50,6 +50,7 @@ export function refreshBranchProjection(
     return undefined;
 
   const replay = replayBranchProjection(state, object, array, load, project, (child, supplied) => {
+      if (child.pointer !== undefined && change.targets.has(child.pointer)) return undefined;
       const { field } = child;
       const sameSupply =
         field.source.storage !== undefined || Object.is(child.supplied, supplied);
@@ -58,8 +59,7 @@ export function refreshBranchProjection(
       const isGateChanged =
         change.decision !== undefined &&
         (isTarget || evidence?.gateKeys?.has(change.decision));
-      if (isGateChanged || !evidence) return undefined;
-      if (isTarget) return evidence.projectLeaf?.(state);
+      if (isTarget || isGateChanged || !evidence) return undefined;
       return evidence.branch
         ? refreshBranchProjection(state, evidence.branch, evidence.gateKeys, change, recipes, project)
         : field;
@@ -79,7 +79,8 @@ export function refreshBranchProjection(
       isLive: facts.isLive,
       pointer: facts.pointer,
       isOpaque: false,
-      indexesLoadChildren: facts.loadChildren !== undefined,
+      indexesLoadChildren:
+        state.input.load !== undefined && state.input.blueprint.capabilities.hasDerive,
       composesClosure: false,
     });
   const { loadChildren } = assembly;
@@ -87,7 +88,7 @@ export function refreshBranchProjection(
     ...facts,
     held,
     raw: held,
-    ...(loadChildren && { loadChildren }),
+    loadChildren,
     children: EMPTY_ARRAY,
   };
   const projection = bindProjectedSchema(nextFacts, assembly);
@@ -113,8 +114,9 @@ function openChildVersion(
 ): (field: ProjectedField) => ProjectedField {
   const versions = new WeakMap<ProjectedField, ProjectedField>();
   return (field) => {
+    if (refreshed.has(field)) return field;
     const recipe = recipes.get(field);
-    if (refreshed.has(field) || !recipe?.branch || requiresChildReplay(recipes, field))
+    if (!recipe?.branch || requiresChildReplay(recipes, field))
       return field;
     const existing = versions.get(field);
     if (existing) return existing;

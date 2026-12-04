@@ -17,15 +17,15 @@ export interface EquationReadIndex {
   /** Readers of a trimmed host's positions in ascending position order. */
   readonly suffixes: Map<string, PositionedReader[]>;
   /** Address order for the contiguous runs of published descendant reads. */
-  readonly publishedPointers: string[];
+  publishedPointers: string[];
   /** Address order for exact raw readers below a writer's target. */
-  readonly rawPointers: string[];
+  rawPointers: string[];
   /** Address order for derived readers that consume an ancestor's effect. */
-  readonly inheritedPointers: string[];
+  inheritedPointers: string[];
   /** Address order for derived readers protected by a loaded ancestor. */
-  readonly initialPointers: string[];
+  initialPointers: string[];
   /** Address order for contained gate readers of an ancestor strategy. */
-  readonly strategyPointers: string[];
+  strategyPointers: string[];
 }
 
 /** A published read masked by an array's trailing range. */

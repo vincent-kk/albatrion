@@ -1,7 +1,8 @@
 import type { LayoutRegisters } from '../utils/graph/settleLayout/registers/LayoutRegisters';
-import type { LayoutShape } from '../utils/graph/settleLayout/relations/LayoutShape';
 import type { LayoutRelationOwner } from '../utils/graph/settleLayout/relations/layoutRelation';
 import type { LayoutSchedule } from '../utils/graph/settleLayout/registers/layoutSchedule';
+import type { CandidateProjection, CandidateReach } from '../utils/projection/candidate/CandidateProjection';
+import type { CheckpointRows } from '../utils/projection/candidate/CheckpointRows';
 import type { BlueprintExpression, BlueprintGate } from '../../../blueprint';
 import type { SolveInput } from '../../types/solve';
 import type { BoundGate } from './boundGate';
@@ -18,8 +19,14 @@ export interface ProjectionState {
   readonly expressions: ReadonlyMap<string, BlueprintExpression>;
   /** Include latent equation bindings under a terminal that can open in this Solve. */
   readonly isCollectingEquations?: true;
-  /** Records the canonical coordinates as the projection visits each occurrence. */
-  readonly layoutShape?: LayoutShape;
+  /** The undecided source candidate while it is being advanced. */
+  readonly candidate?: CandidateProjection;
+  /** Draft occurrence pages addressed by projection and publication. */
+  readonly checkpoint?: CheckpointRows;
+  /** One private undecided prefix for every compatible branch in this layout. */
+  readonly checkpointPrefix?: { state?: ProjectionState };
+  /** Reached child routes under the address currently being projected. */
+  readonly candidateReach?: CandidateReach;
   /** Working graph owner shared with other discovery rounds. */
   readonly layoutRelation?: LayoutRelationOwner;
   /** Successful prior certificates and registrations for this calculated layout. */

@@ -14,6 +14,14 @@ export class LayoutRegisters<Value> implements RegisterTable<Value> {
   private __sweep__: Map<string, RegisterCell<Value> | undefined> | undefined;
   /** An open sweep allocates its journal when the first register changes. */
   private __isSweeping__ = false;
+  /** Revision of the visible sequence, including rewinds of incomplete sweeps. */
+  private __revision__ = 0;
+
+  /** Identify the exact register prefix consumed by a projection binding. */
+  get revision(): number {
+    return this.__revision__;
+  }
+
   /** Occupied slots withdrawn during the current sweep. */
   private readonly __removed__ = new Set<string>();
 
@@ -39,6 +47,7 @@ export class LayoutRegisters<Value> implements RegisterTable<Value> {
 
   /** Install a cell for a change made during canonical evaluation. */
   set(key: string, value: Value): void {
+    this.__revision__++;
     this.__remember__(key);
     this.__removed__.delete(key);
     this.__cells__.set(key, { value });
@@ -46,11 +55,13 @@ export class LayoutRegisters<Value> implements RegisterTable<Value> {
 
   /** Connect an earlier immutable register without writing its value again. */
   reuse(key: string, cell: RegisterCell<Value>): void {
+    this.__revision__++;
     this.__cells__.set(key, cell);
   }
 
   /** Remove a register when evaluation or rollback withdraws it. */
   delete(key: string): boolean {
+    this.__revision__++;
     if (this.__isSweeping__) {
       if (!this.has(key)) return false;
       this.__remember__(key);
@@ -63,6 +74,7 @@ export class LayoutRegisters<Value> implements RegisterTable<Value> {
 
   /** Discard all cells visible in the current layout. */
   clear(): void {
+    this.__revision__++;
     this.__cells__.clear();
     this.__removed__.clear();
   }
@@ -88,6 +100,7 @@ export class LayoutRegisters<Value> implements RegisterTable<Value> {
       }
     else
       for (const key of this.__removed__) this.__cells__.delete(key);
+    if (restored) this.__revision__++;
     this.__removed__.clear();
     this.__sweep__ = undefined;
     this.__isSweeping__ = false;

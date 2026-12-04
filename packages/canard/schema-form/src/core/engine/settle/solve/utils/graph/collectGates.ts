@@ -42,9 +42,7 @@ export const collectGates = (
   const pending = [root];
   for (const field of pending) {
     pending.push(...(field.equationChildren ?? field.children));
-    const contributions =
-      state.layoutShape?.readGates(field, () => collectFieldGateTargets(state, field)) ??
-      collectFieldGateTargets(state, field);
+    const contributions = collectFieldGateTargets(state, field);
     for (const contribution of contributions) {
       const { occurrence } = contribution;
       const aggregate = gates.get(occurrence.key);

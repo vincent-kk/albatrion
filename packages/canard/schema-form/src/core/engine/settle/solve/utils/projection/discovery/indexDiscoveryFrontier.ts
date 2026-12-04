@@ -1,5 +1,5 @@
 import type { ProjectedField } from '../../../types/projectedField';
-import type { BranchContributions } from '../recipes/BranchContributions';
+import type { OrderedContributions } from '../recipes/OrderedContributions';
 import { ChildFrontier } from './childFrontier';
 import { defaultCapturePaths } from './defaultCapturePaths';
 import { discoveryFrontiers } from './discoveryFrontiers';
@@ -14,7 +14,7 @@ import { indexDefaultCapture } from './indexDefaultCapture';
  */
 export function indexDiscoveryFrontier(
   field: ProjectedField,
-  contributions?: BranchContributions,
+  contributions?: OrderedContributions,
   readVersionChild?: (field: ProjectedField) => ProjectedField,
 ): void {
   if (contributions && !field.isClosing) {

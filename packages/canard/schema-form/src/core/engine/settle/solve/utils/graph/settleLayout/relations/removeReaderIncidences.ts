@@ -1,28 +1,34 @@
-import type { LoadProtection } from '../../../../../types/sourceState';
-import type { Equation } from '../../../../types/equation';
 import type { EquationReadIndex } from '../../equationDependencies/equationReadIndex';
-import { visitEquationReads } from '../../equationDependencies/indexEquationReads/visitEquationReads';
+import type { ReadVisitor } from '../../equationDependencies/indexEquationReads/visitEquationReads';
+import type { LayoutRelationJournal } from './LayoutRelationJournal';
 
 /**
  * Withdraw the registrations of a retired or rebound reader.
  * @param index - The current working registration index
  * @param reader - Stable graph identity leaving the buckets
- * @param equation - Previous bound occurrence whose buckets are withdrawn
- * @param trimmed - Mask hosts of the relation that owns this reader
- * @param load - Protection that contributed this reader’s incidences
+ * @param visit - Supplies the occurrence's forward registrations
+ * @param journal - May restore the candidate's selected predecessor
  */
 export function removeReaderIncidences(
   index: EquationReadIndex,
   reader: number,
-  equation: Equation,
-  trimmed: ReadonlySet<string>,
-  load: LoadProtection | undefined,
+  visit: (withdraw: ReadVisitor) => void,
+  journal?: LayoutRelationJournal,
 ): void {
-  visitEquationReads(equation, trimmed, load, (...[channel, pointer]) => {
+  visit((...[channel, pointer]) => {
     if (channel === 'suffixes') {
-      const next = index.suffixes.get(pointer)?.filter((entry) => entry.reader !== reader);
+      const previous = index.suffixes.get(pointer);
+      journal?.capture(index.suffixes, pointer, () => () => {
+        if (previous) index.suffixes.set(pointer, previous);
+        else index.suffixes.delete(pointer);
+      });
+      const next = previous?.filter((entry) => entry.reader !== reader);
       if (next?.length) index.suffixes.set(pointer, next);
       else index.suffixes.delete(pointer);
-    } else index[channel].withdraw(pointer, reader);
+    } else {
+      const bucket = index[channel];
+      journal?.capture(bucket, pointer, () => bucket.snapshot(pointer));
+      bucket.withdraw(pointer, reader);
+    }
   });
 }

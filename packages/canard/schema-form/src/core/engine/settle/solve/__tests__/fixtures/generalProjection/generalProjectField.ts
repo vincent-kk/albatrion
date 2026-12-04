@@ -18,6 +18,7 @@ import { readSplitContainerLayout } from '../../../../utils/sources/readSplitCon
 import type { ProjectedField } from '../../../types/projectedField';
 import type { ProjectionParent } from '../frozenSolve/types/projectionParent';
 import type { ProjectionState } from '../../../types/projectionState';
+import type { FrozenLayoutShape } from './FrozenLayoutShape';
 import { interpretValue } from '../frozenSolve/utils/projection/interpretValue';
 import { prepareFieldProjection } from '../frozenSolve/utils/projection/prepareFieldProjection';
 import { projectValue } from '../frozenSolve/utils/projection/projectValue';
@@ -50,7 +51,7 @@ import { generalSolveFieldProjection } from './generalSolveFieldProjection';
  * @returns The field's local and published readings
  */
 export const generalProjectField = (
-  state: ProjectionState,
+  state: ProjectionState & { readonly frozenShape?: FrozenLayoutShape },
   initialTemplate: BlueprintNode,
   path: FieldPath,
   parent?: ProjectionParent,
@@ -467,6 +468,6 @@ export const generalProjectField = (
     value,
     output,
   });
-  state.layoutShape?.record(projected);
+  state.frozenShape?.record(projected);
   return projected;
 };

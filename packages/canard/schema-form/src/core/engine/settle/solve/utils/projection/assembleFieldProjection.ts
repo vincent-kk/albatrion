@@ -12,7 +12,8 @@ import type { ProjectedField } from '../../types/projectedField';
 import { assembleArray } from './assembleArray';
 import { assembleObject } from './assembleObject';
 import { interpretValue } from './interpretValue';
-import { indexLoadChildren } from './assembleFieldProjection/indexLoadChildren';
+import type { LoadRoutes } from './assembleFieldProjection/indexLoadChildren';
+import { createLoadRoutes } from './assembleFieldProjection/createLoadRoutes';
 import { indexArrayRoutes } from './assembleFieldProjection/indexArrayRoutes';
 import type { ArrayRoutes } from './assembleFieldProjection/indexArrayRoutes';
 import { indexObjectRoutes } from './assembleFieldProjection/objectRoutes';
@@ -20,7 +21,7 @@ import type { ObjectRoutes } from './assembleFieldProjection/objectRoutes';
 import type { ArrayReadings } from './assembleFieldProjection/readArrayContribution';
 import { readPublicChild } from './assembleFieldProjection/readPublicChild';
 import { ChildFrontier } from './discovery/childFrontier';
-import type { BranchContributions } from './recipes/BranchContributions';
+import type { OrderedContributions } from './recipes/OrderedContributions';
 import { projectValue } from './projectValue';
 import { readVirtualTuples } from './readVirtualTuples';
 
@@ -58,7 +59,7 @@ interface AssemblySettings {
   /** Stable numeric routes when a retained positional layout is repaired. */
   readonly arrayRoutes?: ArrayRoutes;
   /** Stable protection addresses from the preceding version of this branch. */
-  readonly loadRoutes?: ReadonlyMap<FieldPath[number], number>;
+  readonly loadRoutes?: LoadRoutes;
   /** Supply a fresh reading of an otherwise unchanged child of this version. */
   readonly readVersionChild?: (field: ProjectedField) => ProjectedField;
   /** Selected masks and object property order. */
@@ -91,7 +92,7 @@ interface AssemblySettings {
  * @returns Child views, local value, published output and optional terminal payload
  */
 export function assembleFieldProjection(
-  contributions: BranchContributions,
+  contributions: OrderedContributions,
   settings: AssemblySettings,
 ) {
   const readChild = settings.readVersionChild ?? ((field: ProjectedField) => field);
@@ -136,7 +137,7 @@ export function assembleFieldProjection(
   };
   const loadRoutes =
     settings.indexesLoadChildren && contributions.length
-      ? settings.loadRoutes ?? indexLoadChildren(contributions.fields())
+      ? settings.loadRoutes ?? createLoadRoutes(contributions)
       : undefined;
   const loadChildren = loadRoutes && {
     keys: () => loadRoutes.keys(),

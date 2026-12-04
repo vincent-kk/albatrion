@@ -6,16 +6,19 @@ import {
 import type { BlueprintChildEntry } from '../../../../../blueprint';
 import type { ProjectedField } from '../../../types/projectedField';
 
+/** Keyed view of authored positions without requiring an enumerated index. */
+export type PointerPositions = Pick<ReadonlyMap<string | undefined, readonly number[]>, 'get' | 'has'>;
+
 /** Named coordinates shared by versions of the same ordered child bindings. */
 export interface ObjectRoutes {
   /** All authored keys are owned even if there is no active child at the key. */
-  readonly declared: ReadonlySet<string>;
+  readonly declared: Pick<ReadonlySet<string>, 'has'>;
   /** Supplemental keys that the explicit order allows to be emitted. */
   readonly priority: ReadonlySet<string>;
   /** Child candidates at each key in contribution order. */
-  readonly positions: ReadonlyMap<string, readonly number[]>;
+  readonly positions: Pick<ReadonlyMap<string, readonly number[]>, 'get'>;
   /** Pointer-token positions, including dormant and alternate positions. */
-  readonly pointerPositions: ReadonlyMap<string | undefined, readonly number[]>;
+  readonly pointerPositions: PointerPositions;
 }
 
 /**

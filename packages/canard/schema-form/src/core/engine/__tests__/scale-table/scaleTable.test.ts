@@ -140,7 +140,8 @@ it('counts the work of one changed record and one subscriber by hand', () => {
     publicationIndexVisits: 1,
     publicationFieldVisits: 1,
     publicationVisits: 2,
-    commitRecordVisits: 5,
+    // The selected slot directory supplies unchanged lifetimes without reading their commit rows.
+    commitRecordVisits: 3,
     deliveryQueueVisits: 1,
     deliveryPendingVisits: 1,
     deliverySiblingVisits: 0,

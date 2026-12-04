@@ -1,13 +1,14 @@
 // sort-imports-ignore
 import './fixtures/generalSchedule/installScheduleObserver';
 
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 
 import type { FieldNode } from '@/schema-form/core/surface';
 
 import type { ProbeForm } from '../../../__tests__/differential-probe/types';
 import { step } from '../../../__tests__/step-reference/step';
 import type { Settlement } from '../../../__tests__/step-reference/types';
+import { CandidateProjection } from '../utils/projection/candidate/CandidateProjection';
 import { replaySchedule } from './fixtures/generalSchedule/replaySchedule';
 
 it.each([true, false])(
@@ -70,8 +71,23 @@ it.each([true, false])(
     };
 
     const cold = replaySchedule(form, 'frozen');
-    const retried = replaySchedule(form, 'retained');
+    const reconciled: boolean[] = [];
+    const begin = CandidateProjection.prototype.begin;
+    const trace = vi.spyOn(CandidateProjection.prototype, 'begin').mockImplementation(function (this: CandidateProjection, input) {
+      begin.call(this, input);
+      const bindings = input.canonicalBindings;
+      if (!bindings?.previous && [...(bindings?.installedEdits?.values() ?? [])]
+        .some((source) => source?.path[0] === 'plain0'))
+        reconciled.push(this.reach.children?.has('plain0') ?? false);
+    });
+    let retried: ReturnType<typeof replaySchedule>;
+    try {
+      retried = replaySchedule(form, 'retained');
+    } finally {
+      trace.mockRestore();
+    }
     expect(retried).toEqual(cold);
+    if (!firstLoadFails) expect(reconciled).toEqual([true, true]);
     expect(root?.find('/plain0')?.value).toBe(firstLoadFails ? 0 : 90);
     expect(root?.find('/plain1')?.value).toBe(firstLoadFails ? 1 : 91);
 

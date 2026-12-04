@@ -1,17 +1,9 @@
-import type { BlueprintChildEntry } from '../../../../../blueprint';
 import type { LoadProtection } from '../../../../types/sourceState';
 import { readPathValue } from '../../../../utils/readings/readPathValue';
 import type { ProjectionParent } from '../../../types/projectionParent';
-import { readArrayBindings } from '../readArrayBindings';
-import type { solveFieldProjection } from '../solveFieldProjection';
-
-/** One route from the owner's templates to a single child address. */
-interface ChildProjection {
-  /** Concrete child edge with its authored gates. */
-  readonly entry: BlueprintChildEntry;
-  /** Parent frame and admission along this edge. */
-  readonly parent: ProjectionParent;
-}
+import { prepareChildProjectionBindings } from './prepareChildProjectionBindings';
+import type { ChildProjection } from './prepareChildProjectionBindings';
+import type { CandidateChildBindings } from '../candidate/candidateBranch';
 
 /**
  * Group every child edge by address before descending. Numeric positions and named properties have
@@ -22,66 +14,19 @@ interface ChildProjection {
  * @returns Named routes in authored order and item routes in position order
  */
 export function groupChildProjections(
-  layouts: ReturnType<typeof solveFieldProjection>['layouts'],
+  layouts: CandidateChildBindings['layouts'],
   owner: Omit<ProjectionParent, 'isLive' | 'declarations'>,
-  shape: {
-    readonly template: number;
-    readonly isObjectBranch: boolean;
-    readonly isArrayBranch: boolean;
-    readonly boundLength: number;
-    readonly requestedLength: number;
-    /** Accepted terminal contents when the owner opens into this layout. */
-    readonly opening?: {
-      readonly value: import('../../../../types/modelData').ModelValue;
-    };
-  },
+  shape: CandidateChildBindings['shape'],
 ) {
   const named = new Map<string, ChildProjection[]>();
   const items = new Map<number, ChildProjection[]>();
-  for (const { template, isLive, declarations } of layouts) {
-    if (template.kind === 'virtual') continue;
-    template.materializeChildren?.();
-    const groups = template.childEntries.filter(
-      ({ node }) => node.kind === 'virtual',
-    );
-    const isDormantLayout = !isLive && template.id !== shape.template;
-    for (const entry of template.childEntries) {
-      let routes = named.get(entry.name);
-      if (!routes) named.set(entry.name, (routes = []));
-      routes.push({
-        entry,
-        parent: {
-          ...owner,
-          isLive: isLive && shape.isObjectBranch,
-          isDormantLayout,
-          declarations,
-          host: template,
-          groups,
-        },
-      });
-    }
-    const prefixLength = template.prefixItems?.length ?? 0;
-    const admitted = Math.max(prefixLength, shape.requestedLength);
-    for (const { entries, position } of readArrayBindings(
-      template,
-      shape.boundLength,
-    )) {
-      if (!entries.length) continue;
-      let routes = items.get(position);
-      if (!routes) items.set(position, (routes = []));
-      for (const entry of entries)
-        routes.push({
-          entry,
-          parent: {
-            ...owner,
-            isLive: isLive && shape.isArrayBranch && position < admitted,
-            isDormantLayout,
-            declarations,
-            itemEdge: position < prefixLength ? 'prefix' : 'item',
-          },
-        });
-    }
-  }
+  const visitBindings = prepareChildProjectionBindings(layouts, owner, shape);
+  visitBindings((token, binding) => {
+    const routes = typeof token === 'string' ? named.get(token) : items.get(token);
+    if (routes) routes.push(binding);
+    else if (typeof token === 'string') named.set(token, [binding]);
+    else items.set(token, [binding]);
+  });
   const opening = shape.opening;
   const scopes =
     opening &&

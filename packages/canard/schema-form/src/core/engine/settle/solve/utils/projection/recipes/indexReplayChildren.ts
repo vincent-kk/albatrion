@@ -22,7 +22,7 @@ export function requiresChildReplay(
   field: ChildContribution['field'],
 ): boolean {
   const recipe = recipes.get(field);
-  if (recipe?.projectLeaf) return false;
+  if (recipe?.isStableLeaf) return false;
   const branch = recipe?.branch;
   const positions = (branch?.objectRoutes ?? branch?.arrayRoutes)?.pointerPositions;
   return !positions || positions.has(undefined) || branch?.replayChildren.size !== 0;

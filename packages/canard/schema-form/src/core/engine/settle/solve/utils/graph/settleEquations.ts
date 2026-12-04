@@ -17,6 +17,12 @@ import { openLayoutRelation } from './settleLayout/relations/openLayoutRelation'
 import { LayoutRegisters } from './settleLayout/registers/LayoutRegisters';
 import type { HeldComponent } from './settleLayout/registers/heldComponent';
 import type { LayoutSchedule } from './settleLayout/registers/layoutSchedule';
+import { CandidateProjection } from '../projection/candidate/CandidateProjection';
+import { ensureProjectionRecipes } from '../projection/recipes/ensureProjectionRecipes';
+import { LayoutRelationJournal } from './settleLayout/relations/LayoutRelationJournal';
+import { CheckpointReadings } from '../view/CheckpointReadings';
+import { layoutDrafts } from '../view/layoutDrafts';
+import { CheckpointRows } from '../projection/candidate/CheckpointRows';
 
 /** The blueprint proves these tables cannot receive any writes. */
 const NO_GATE_REGISTERS = new LayoutRegisters<boolean | undefined>();
@@ -51,17 +57,40 @@ export const settleEquations = (
   const outcomes = new Map<string, EquationFact>();
   const { hasDerive, isBranchless } = input.blueprint.capabilities;
   const hasEquations = hasDerive || !isBranchless;
-  const layoutRelation = openLayoutRelation(
-    hasEquations ? input.canonicalBindings?.owner : undefined,
-  );
+  const layoutRelation = openLayoutRelation(input.canonicalBindings?.owner);
+  const selectedReadings = layoutRelation.selectedReadings;
+  const unpublishedCheckpoint = layoutRelation.unpublishedCheckpoint;
+  const beforeFields = input.canonicalBindings?.previous?.fields;
+  const beforePages = beforeFields instanceof CheckpointReadings
+    ? beforeFields.checkpoint
+    : unpublishedCheckpoint?.() ?? selectedReadings?.checkpoint ?? layoutRelation.diagnosticCheckpoint;
+  const candidate = new CandidateProjection(beforePages);
+  layoutRelation.candidate = candidate;
+  const installedRelation = layoutRelation.current;
+  const hadCandidate = beforePages !== undefined;
+  const journal = hadCandidate ? new LayoutRelationJournal() : undefined;
+  layoutRelation.journal = journal;
+  candidate.begin(input);
   const installed = layoutRelation.held ?? new Map<number, HeldComponent>();
   let held: ReadonlyMap<number, HeldComponent> = installed;
   let previouslyHeld = new Set<number>();
   let previous: readonly CompletedLoop[] = [];
-  /** Release graph evidence containing changes from an uncommitted diagnostic layout. */
-  const abandon = (result: LayoutEquationResult): LayoutEquationResult => {
-    layoutRelation.current = undefined;
+  /** Restore the selected relation without retaining speculative derived certificates. */
+  const restoreRelation = () => {
+    journal?.undo();
+    layoutRelation.current = installedRelation;
     layoutRelation.held = undefined;
+    layoutRelation.selectedReadings = selectedReadings;
+    layoutRelation.unpublishedCheckpoint = unpublishedCheckpoint;
+  };
+  /** Keep the selected candidate, or the first diagnostic's source skeleton. */
+  const abandon = (result: LayoutEquationResult, checkpoint: CheckpointRows): LayoutEquationResult => {
+    if (hadCandidate) restoreRelation();
+    else layoutRelation.diagnosticCheckpoint = checkpoint.finish(false);
+    layoutRelation.held = undefined;
+    layoutRelation.journal = undefined;
+    layoutRelation.candidate = undefined;
+    layoutDrafts.set(result, { rows: checkpoint });
     return result;
   };
   for (;;) {
@@ -74,6 +103,12 @@ export const settleEquations = (
         }
       : undefined;
     const startsFromInstalled = held === installed;
+    const workingRegisters = hasEquations
+      ? new LayoutRegisters<DerivedResult>()
+      : NO_FORMULA_REGISTERS;
+    if (hasEquations)
+      ensureProjectionRecipes(workingRegisters, (field) => candidate.recipes.get(field));
+    const checkpoint = new CheckpointRows(candidate.pages);
     const next = settleLayout(
       {
         input,
@@ -83,9 +118,7 @@ export const settleEquations = (
         decisions: hasEquations
           ? new LayoutRegisters<boolean | undefined>()
           : NO_GATE_REGISTERS,
-        computed: hasEquations
-          ? new LayoutRegisters<DerivedResult>()
-          : NO_FORMULA_REGISTERS,
+        computed: workingRegisters,
         tupleEvaluations,
         layoutRelation,
         layoutSchedule: schedule,
@@ -93,6 +126,7 @@ export const settleEquations = (
       budget,
       reverseIndependent,
       { previous, completed },
+      checkpoint,
     );
     previous = completed;
     const heldHere = schedule?.completed;
@@ -123,20 +157,41 @@ export const settleEquations = (
       demands: recursivePositions,
       budgetLayer: recursiveLedger.layer,
     };
-    if (result.exhausted.length > 0) return abandon(result);
-    const growth = growArrayLayout(result.root, arrayPositions, expansions);
+    if (result.exhausted.length > 0) return abandon(result, checkpoint);
+    candidate.advanceLayout();
+    const growth = growArrayLayout(result.root, arrayPositions, expansions, candidate);
     if (growth.exhausted)
-      return abandon({ ...result, arrayFailure: growth.exhausted });
-    if (growth.changed) continue;
+      return abandon({ ...result, arrayFailure: growth.exhausted }, checkpoint);
+    if (growth.changed) {
+      candidate.useDiscoveredPages(checkpoint.finish(false));
+      continue;
+    }
     const recursion = growRecursiveLayout(
       input,
       result.root,
       recursivePositions,
       recursiveLedger,
+      candidate,
     );
     if (recursion.exhausted)
-      return abandon({ ...result, lineageFailure: recursion.exhausted });
+      return abandon({ ...result, lineageFailure: recursion.exhausted }, checkpoint);
+    if (recursion.changed) candidate.useDiscoveredPages(checkpoint.finish(false));
     if (!recursion.changed) {
+      input.canonicalBindings?.registerProjectionUndo?.(
+        restoreRelation,
+        journal?.hasEdits ? journal.undo.bind(journal) : undefined,
+      );
+      layoutRelation.journal = undefined;
+      layoutRelation.candidate = undefined;
+      layoutRelation.diagnosticCheckpoint = undefined;
+      layoutRelation.unpublishedCheckpoint = () => checkpoint.finish(false);
+      layoutDrafts.set(result, {
+        rows: checkpoint,
+        selectReadings(readings) {
+          layoutRelation.selectedReadings = readings;
+          layoutRelation.unpublishedCheckpoint = undefined;
+        },
+      });
       if (!heldHere) return result;
       let edits = heldHere.edits;
       if (!startsFromInstalled) {

@@ -93,7 +93,7 @@ vi.mock(
       typeof import('../../../utils/graph/settleLayout/resolveLayoutGraph')
     >();
     const resolveLayoutGraph: typeof actual.resolveLayoutGraph = (...args) => {
-      const previous = args[3].current;
+      const previous = args[2].current;
       const result = actual.resolveLayoutGraph(...args);
       if (result === previous) scheduleObservation.work.relationsSubstituted++;
       scheduleObservation.components.push([result.components, result.reverseComponents]);

@@ -22,12 +22,43 @@ class FormulaEquation implements DerivedEquation {
 /** One ordered rule table shared by the schedule and its graph observations. */
 export class EquationTable {
   private readonly __rules__: readonly Occurrence[];
+  /** Only stable identities whose scheduling positions differ from their numeric addresses. */
+  private readonly __moved__: ReadonlyMap<number, number> | undefined;
+  /** Concrete gate keys can have more than one typed host route. */
+  private readonly __gates__: ReadonlyMap<string, number> | undefined;
 
   /** Keep bound rules without retaining their temporary formula wrappers. */
-  constructor(equations: readonly Equation[]) {
-    this.__rules__ = equations.map((equation) =>
-      equation.kind === 'gate' ? equation : equation.rule,
-    );
+  constructor(equations: readonly Equation[], readerIds?: readonly number[]) {
+    let gates: Map<string, number> | undefined;
+    this.__rules__ = equations.map((equation, ordinal) => {
+      if (equation.kind === 'derived') return equation.rule;
+      (gates ??= new Map()).set(equation.rule.key, ordinal);
+      return equation;
+    });
+    this.__gates__ = gates;
+    let moved: Map<number, number> | undefined;
+    if (readerIds)
+      for (const [ordinal, id] of readerIds.entries())
+        if (id !== ordinal) (moved ??= new Map()).set(id, ordinal);
+    this.__moved__ = moved;
+  }
+
+  /** Number of bound occurrences in scheduling order. */
+  get size(): number {
+    return this.__rules__.length;
+  }
+
+  /**
+   * Read the ordinal of a reader known to be registered by an occurrence row.
+   * @param reader - Stable identity supplied by the preceding version
+   */
+  ordinal(reader: number): number {
+    return this.__moved__?.get(reader) ?? reader;
+  }
+
+  /** Match a gate invocation independently of the alternative supplying its host. */
+  gateOrdinal(key: string): number | undefined {
+    return this.__gates__?.get(key);
   }
 
   /** Read one ordered occurrence's canonical key and declaration. */

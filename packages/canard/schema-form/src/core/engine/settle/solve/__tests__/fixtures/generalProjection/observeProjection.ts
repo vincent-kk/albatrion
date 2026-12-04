@@ -11,6 +11,10 @@ import { generalCollectTrimmedArrays } from '../generalSchedule/generalCollectTr
 import { generalProjectField } from './generalProjectField';
 import { generalSettleComponent } from './generalSettleComponent';
 import { projectionObservation } from './projectionObservation';
+import { FrozenLayoutShape } from './FrozenLayoutShape';
+
+/** The frozen arm closes geometry independently of the checkpoint candidate. */
+const frozenShapes = new WeakMap<object, FrozenLayoutShape>();
 
 vi.mock('../../../solve', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../../solve')>();
@@ -32,11 +36,27 @@ vi.mock('../../../utils/projection/projectField', async (importOriginal) => {
     await importOriginal<
       typeof import('../../../utils/projection/projectField')
     >();
-  const projectField: typeof actual.projectField = (...args) =>
-    projectionObservation.frozen
-      ? generalProjectField(...args)
-      : actual.projectField(...args);
+  const projectField: typeof actual.projectField = (state, ...args) => {
+    if (!projectionObservation.frozen) return actual.projectField(state, ...args);
+    const [template, path, parent, supplied, entry, prepared] = args;
+    const { layoutRelation } = state;
+    if (!state.isCollectingEquations || !layoutRelation)
+      return generalProjectField(state, template, path, parent, supplied, entry, prepared);
+    const shape = new FrozenLayoutShape(frozenShapes.get(layoutRelation)?.frames);
+    frozenShapes.set(layoutRelation, shape);
+    return generalProjectField({ ...state, frozenShape: shape }, template, path, parent, supplied, entry, prepared);
+  };
   return { ...actual, projectField };
+});
+
+vi.mock('../../../utils/graph/settleLayout/resolveLayoutGraph', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../../utils/graph/settleLayout/resolveLayoutGraph')>();
+  const resolveLayoutGraph: typeof actual.resolveLayoutGraph = (state, root, owner, candidateChanged) =>
+    actual.resolveLayoutGraph(
+      state, root, owner,
+      projectionObservation.frozen ? !frozenShapes.get(owner)?.isUnchanged : candidateChanged,
+    );
+  return { ...actual, resolveLayoutGraph };
 });
 
 vi.mock('../../../utils/graph/settleComponent', async (importOriginal) => {
@@ -97,15 +117,19 @@ vi.mock('../../../utils/graph/applyEquation', async (importOriginal) => {
 
 vi.mock('../../../utils/graph/growArrayLayout', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../../utils/graph/growArrayLayout')>();
-  const growArrayLayout: typeof actual.growArrayLayout = (...args) =>
-    projectionObservation.frozen ? generalGrowArrayLayout(...args) : actual.growArrayLayout(...args);
+  const growArrayLayout: typeof actual.growArrayLayout = (root, positions, counts, candidate) =>
+    projectionObservation.frozen
+      ? generalGrowArrayLayout(root, positions, counts)
+      : actual.growArrayLayout(root, positions, counts, candidate);
   return { ...actual, growArrayLayout };
 });
 
 vi.mock('../../../utils/graph/growRecursiveLayout', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../../utils/graph/growRecursiveLayout')>();
-  const growRecursiveLayout: typeof actual.growRecursiveLayout = (...args) =>
-    projectionObservation.frozen ? generalGrowRecursiveLayout(...args) : actual.growRecursiveLayout(...args);
+  const growRecursiveLayout: typeof actual.growRecursiveLayout = (input, root, discovered, ledger, candidate) =>
+    projectionObservation.frozen
+      ? generalGrowRecursiveLayout(input, root, discovered, ledger)
+      : actual.growRecursiveLayout(input, root, discovered, ledger, candidate);
   return { ...actual, growRecursiveLayout };
 });
 

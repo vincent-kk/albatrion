@@ -2,13 +2,14 @@ import type { Equation } from '../../../../types/equation';
 import type { ComponentEntry } from './readComponentOrder';
 import type { EquationTable } from './EquationTable';
 import type { EquationReadIndex } from '../../equationDependencies/equationReadIndex';
-import type { LayoutShape } from './LayoutShape';
 import type { HeldComponent } from '../registers/heldComponent';
+import type { CandidateProjection } from '../../../projection/candidate/CandidateProjection';
+import type { CheckpointVersion } from '../../../projection/candidate/CheckpointRows';
+import type { CheckpointReadings } from '../../../view/CheckpointReadings';
+import type { LayoutRelationJournal } from './LayoutRelationJournal';
 
 /** Current graph and both adjacency directions in authored occurrence ordinals. */
 export interface LayoutRelation {
-  /** Exact source-independent projection coordinates for relation reuse. */
-  readonly frames: LayoutShape['frames'];
   /** True when load protection can contribute default and initial-type incidences. */
   readonly hasLoadIncidences: boolean;
   /** Identity of the fixed protection shared by discovery layouts. */
@@ -21,6 +22,8 @@ export interface LayoutRelation {
   readonly replacements: ReadonlySet<string>;
   /** Stable reader identities aligned with current scheduling ordinals. */
   readonly readerIds: readonly number[];
+  /** Occurrence page addresses aligned with the same scheduling ordinals. */
+  readonly readerRows: readonly number[];
   /** Ordered gate and formula bindings without persistent derived wrappers. */
   readonly occurrences: EquationTable;
   /** Canonical equation records on explicit whole-relation observation. */
@@ -41,6 +44,16 @@ export interface LayoutRelation {
 
 /** Private working ownership of the relation through discovery. */
 export interface LayoutRelationOwner {
+  /** Solve-local reach through the occurrence pages. */
+  candidate?: CandidateProjection;
+  /** Last selected comparison checkpoint, including after a diagnostic hides its live bindings. */
+  selectedReadings?: CheckpointReadings;
+  /** Geometry completed by a caller that has not requested a solved view. */
+  unpublishedCheckpoint?: () => CheckpointVersion | undefined;
+  /** Comparison geometry when the mount's first Solve supplied only a diagnostic. */
+  diagnosticCheckpoint?: CheckpointVersion;
+  /** Reader buckets touched by the current Solve. */
+  journal?: LayoutRelationJournal;
   /** Last candidate relation, released with the mounted or discarded owner. */
   current?: LayoutRelation;
   /** Successful register certificates from the last complete Solve. */

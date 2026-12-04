@@ -40,12 +40,14 @@ export class SlotBindings {
    * Update the source pointer while leaving the projected lifetime intact.
    * @param slot - Address the completed checkpoint is installing
    * @param source - Installed source, or absence when the slot was removed
+   * @returns Whether the operation needs to carry the edit into the next Solve
    */
-  installSource(slot: string, source: FieldSource | undefined): void {
+  installSource(slot: string, source: FieldSource | undefined): boolean {
     const binding = this.__bindings__.get(slot);
-    if (binding === source) return;
+    if (binding === source) return false;
     const instance = typeof binding === 'number' ? binding : binding?.instance;
     if (instance !== undefined) this.set(slot, instance, source);
+    return true;
   }
 
   /**
@@ -54,6 +56,8 @@ export class SlotBindings {
    * @param instance - Retired identity belonging to that coordinate
    */
   retire(slot: string, instance: InstanceId): void {
-    if (this.get(slot) === instance) this.__bindings__.delete(slot);
+    const binding = this.__bindings__.get(slot);
+    if ((typeof binding === 'number' ? binding : binding?.instance) === instance)
+      this.__bindings__.delete(slot);
   }
 }

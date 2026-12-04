@@ -4,6 +4,8 @@ import { LOOP_EVALUATION_LIMIT } from '../../constants/loopEvaluationLimit';
 import { collectEquationEvaluations } from '../view/collectEquationEvaluations';
 import { collectExhaustedMembers } from '../view/collectExhaustedMembers';
 import { collectSolvedView } from '../view/collectSolvedView';
+import { CheckpointReadings } from '../view/CheckpointReadings';
+import { layoutDrafts } from '../view/layoutDrafts';
 import { settleEquations } from './settleEquations';
 
 /**
@@ -92,6 +94,8 @@ export const calculateSolution = (
       },
     };
   }
+  if (view.fields instanceof CheckpointReadings)
+    layoutDrafts.get(solution)?.selectReadings?.(view.fields);
   return {
     kind: 'solved',
     view,

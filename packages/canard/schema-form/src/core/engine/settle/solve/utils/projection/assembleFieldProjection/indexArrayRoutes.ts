@@ -3,14 +3,15 @@ import {
   readFormattedPointerSegment,
 } from '@/schema-form/helpers/jsonPointer';
 
-import type { BranchContributions } from '../recipes/BranchContributions';
+import type { OrderedContributions } from '../recipes/OrderedContributions';
+import type { PointerPositions } from './objectRoutes';
 
 /** Stable numeric output and exact repair routes of a positional layout. */
 export interface ArrayRoutes {
   /** Last contribution at each numeric input position. */
-  readonly positions: ReadonlyMap<number, number>;
+  readonly positions: Pick<ReadonlyMap<number, number>, 'get'>;
   /** All candidates, including alternate named contributions at the same pointer. */
-  readonly pointerPositions: ReadonlyMap<string | undefined, readonly number[]>;
+  readonly pointerPositions: PointerPositions;
 }
 
 /**
@@ -20,7 +21,7 @@ export interface ArrayRoutes {
  * @returns The last contribution at each numeric position
  */
 export function indexArrayRoutes(
-  contributions: BranchContributions,
+  contributions: OrderedContributions,
   pointer: string,
 ): ArrayRoutes {
   const positions = new Map<number, number>();

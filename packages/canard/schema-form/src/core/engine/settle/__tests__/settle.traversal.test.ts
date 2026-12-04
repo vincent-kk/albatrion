@@ -43,7 +43,8 @@ describe('settlement traversal', () => {
       dispatchSetValue(leaf, 'changed', undefined, FieldNodeWriteKind.Input),
     );
     expect(root.__outputValue__).toEqual({ flag: false, field49: 'changed' });
-    expect(observed).toEqual({ sourceReads: 3, recordVisits: 52 });
+    // Gate repair shares the installed bindings and reads only the written source.
+    expect(observed).toEqual({ sourceReads: 1, recordVisits: 52 });
   });
 
   it('SETTLE-047 publishes the full shape for a whole write and keeps an untouched sibling revision', () => {

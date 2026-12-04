@@ -29,6 +29,20 @@ export class ReaderBuckets {
       yield typeof readers === 'number' ? [readers] : readers;
   }
 
+  /**
+   * Pin one reader bucket for a possible checkpoint rollback.
+   * @param key - Edited facts address
+   * @returns Restores the earlier registrations at that address
+   */
+  snapshot(key: string): () => void {
+    const readers = this.buckets.get(key);
+    const previous = Array.isArray(readers) ? readers.slice() : readers;
+    return () => {
+      if (previous === undefined) this.buckets.delete(key);
+      else this.buckets.set(key, previous);
+    };
+  }
+
   /** Add a reader, keeping multiple incidences in their original order. */
   append(key: string, reader: number): void {
     const readers = this.buckets.get(key);

@@ -2,6 +2,7 @@ import type { InstanceId } from '../../../types/address';
 import type { CommitInput, CommitSourceEdit } from '../../../types/commit';
 import type { ModelValue } from '../../../types/modelData';
 import type { DeclarationEvaluation } from '../../../types/settlementFailure';
+import type { FieldReading } from '../../../types/solvedState';
 import type { FieldSource } from '../../../types/sourceState';
 import { comparePosition } from '../../../utils/order/comparePosition';
 import { readPathValue } from '../../../utils/readings/readPathValue';
@@ -69,9 +70,13 @@ export function planSourceEdits(
   }
   if (input.disableAutomaticWrites || input.checkpoint === 'firstSolved')
     return [...edits.values()];
-  const departing = [...input.baseline.fields.values()]
-    .filter(({ instance }) => !input.solved.fields.has(instance))
-    .sort((left, right) => comparePosition(left.rank, right.rank));
+  const departing: FieldReading[] = [];
+  for (const instance of input.baseline.fields.keys()) {
+    if (input.solved.fields.has(instance)) continue;
+    const reading = input.baseline.fields.get(instance);
+    if (reading) departing.push(reading);
+  }
+  departing.sort((left, right) => comparePosition(left.rank, right.rank));
   const restored = new StoreOverlay(input.sources);
   for (const [slot, { source, reason }] of edits)
     if (reason === 'restoreCallerSource') restored.set(slot, source);

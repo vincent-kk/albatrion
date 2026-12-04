@@ -1,6 +1,9 @@
 import type { FieldPath } from '../../../../types/address';
 import type { ProjectedField } from '../../../types/projectedField';
 
+/** Typed lookup and traversal of positions admitted to load protection. */
+export type LoadRoutes = Pick<ReadonlyMap<FieldPath[number], number>, 'get' | 'keys'>;
+
 /**
  * Build the direct child index for load protection reads.
  * @param children - Child contributions in authored order

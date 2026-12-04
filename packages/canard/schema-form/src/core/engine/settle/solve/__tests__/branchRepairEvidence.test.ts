@@ -232,8 +232,8 @@ it('keeps unchanged contribution versions and walks only requested frontier path
     { first: 1, candidate: 2 },
   ));
   const version = branch.contributions;
-  expect(version.replacing(0, first)).toBe(version);
-  expect(version.replacing(-1, first)).toBe(version);
+  expect(version.patching([[0, first]])).toBe(version);
+  expect(version.patching([[-1, first]])).toBe(version);
   expect(BranchContributions.from([]).at(0)).toBeUndefined();
   expect(Array.from(version.fields(ChildFrontier.Default), ({ pointer }) => pointer))
     .toEqual(['/candidate']);

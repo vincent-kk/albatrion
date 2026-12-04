@@ -29,7 +29,6 @@ it('replaces an earlier edge when a retained reader changes its bound input', ()
   if (reader.kind !== 'derived') throw new Error('Expected a derived reader');
   const previous: LayoutRelation = {
     ...patchLayoutRelation(undefined, equations, root, [], undefined),
-    frames: [],
     hasGates: false,
     hasLoadIncidences: false,
     equations,
@@ -105,7 +104,6 @@ it('withdraws a deleted reader from the shared load index', () => {
   const load: LoadProtection = { scopes: [[]], anchors: [] };
   const previous: LayoutRelation = {
     ...patchLayoutRelation(undefined, equations, root, [], load),
-    frames: [],
     hasGates: true,
     hasLoadIncidences: true,
     loadScope: readLoadProtectionToken(load),

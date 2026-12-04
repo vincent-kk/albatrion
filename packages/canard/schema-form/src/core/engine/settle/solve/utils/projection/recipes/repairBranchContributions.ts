@@ -1,7 +1,7 @@
 import { parsePointerSegments, readFormattedPointerSegment } from '@/schema-form/helpers/jsonPointer';
 import type { ModelObject } from '../../../types/modelObject';
 import { isAtOrBelow } from '../../selection/isAtOrBelow';
-import type { BranchContributions } from './BranchContributions';
+import type { OrderedContributions } from './OrderedContributions';
 import { indexReplayChildren, requiresChildReplay } from './indexReplayChildren';
 import type {
   BranchRecipe,
@@ -26,7 +26,7 @@ export function repairBranchContributions(
   object: ModelObject | undefined,
   project: (child: ChildContribution) => ChildContribution,
 ): {
-  contributions: BranchContributions;
+  contributions: OrderedContributions;
   replayChildren: ReadonlySet<number>;
   refreshed: ReadonlySet<ChildContribution['field']>;
 } {
@@ -48,17 +48,26 @@ export function repairBranchContributions(
     const token = readFormattedPointerSegment(pointer, offset);
     for (const index of positions.get(token) ?? []) reach.add(index);
   }
-  let contributions = branch.contributions;
-  const replayChildren = new Set(branch.replayChildren);
+  const { contributions } = branch;
+  const edits: [number, ChildContribution][] = [];
+  let replayEdits: Set<number> | undefined;
   const refreshed = new Set<ChildContribution['field']>();
   for (const ordinal of [...reach].sort((left, right) => left - right)) {
     const before = branch.contributions.at(ordinal);
     if (!before) continue;
     const contribution = project(before);
-    contributions = contributions.replacing(ordinal, contribution);
+    if (contribution !== before) edits.push([ordinal, contribution]);
     refreshed.add(contribution.field);
-    if (!requiresChildReplay(recipes, contribution.field)) replayChildren.delete(ordinal);
-    else replayChildren.add(ordinal);
+    const requiresReplay = requiresChildReplay(recipes, contribution.field);
+    if (requiresReplay !== branch.replayChildren.has(ordinal)) {
+      const pending = replayEdits ??= new Set(branch.replayChildren);
+      if (requiresReplay) pending.add(ordinal);
+      else pending.delete(ordinal);
+    }
   }
-  return { contributions, replayChildren, refreshed };
+  return {
+    contributions: contributions.patching(edits),
+    replayChildren: replayEdits ?? branch.replayChildren,
+    refreshed,
+  };
 }

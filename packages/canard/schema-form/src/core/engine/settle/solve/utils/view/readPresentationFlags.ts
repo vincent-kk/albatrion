@@ -1,3 +1,7 @@
+import { isPlainObject } from '@winglet/common-utils/filter';
+import { hasOwnProperty } from '@winglet/common-utils/lib';
+
+import { appendSegment } from '@/schema-form/helpers/jsonPointer';
 import {
   RESERVED_SCHEMA_KEYS,
   STATE_CONTROL_KEYS,
@@ -5,7 +9,6 @@ import {
 
 import type { PresentationFlags } from '../../../types/solvedState';
 import type { ProjectedField } from '../../types/projectedField';
-import { readSelectedControl } from '../selection/readSelectedControl';
 import type { FlagEvaluator } from './createFlagEvaluator';
 
 /**
@@ -20,20 +23,23 @@ export const readPresentationFlags = (
 ): PresentationFlags => {
   const flags: Record<(typeof STATE_CONTROL_KEYS)[number], boolean> = {
     visible: RESERVED_SCHEMA_KEYS.controls.visible.stateInitial,
-    readOnly: field.facets.some(
-      ({ schema }) => typeof schema === 'object' && schema.readOnly === true,
-    ),
+    readOnly: RESERVED_SCHEMA_KEYS.controls.readOnly.stateInitial,
     disabled: RESERVED_SCHEMA_KEYS.controls.disabled.stateInitial,
   };
   for (const declaration of field.facets) {
+    const { schema, scope } = declaration;
+    if (typeof schema !== 'object') continue;
+    if (schema.readOnly === true) flags.readOnly = true;
+    if (scope !== 'node' || !isPlainObject(schema.controls)) continue;
     for (const key of STATE_CONTROL_KEYS) {
-      const control = readSelectedControl([declaration], key);
+      if (!hasOwnProperty(schema.controls, key)) continue;
+      const control = schema.controls[key];
       const value =
-        typeof control?.value === 'boolean'
-          ? control.value
-          : typeof control?.value === 'string'
+        typeof control === 'boolean'
+          ? control
+          : typeof control === 'string'
             ? evaluate(
-                control.schemaPath,
+                appendSegment(appendSegment(declaration.schemaPath, 'controls'), key),
                 declaration.controlHost ?? field.pointer,
                 declaration,
               )

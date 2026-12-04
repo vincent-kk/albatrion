@@ -291,6 +291,8 @@ export function operation(
       canonicalBindings: {
         owner: canonicalBindings.owner,
         edits: sourceEdits,
+        installedEdits: !current ? canonicalBindings.installedEdits : undefined,
+        registerProjectionUndo: canonicalBindings.registerProjectionUndo,
         keyEdits,
         previous: current ?? checkpointBaseline,
         isModeChanged: current === undefined && canonicalBindings.previousMode !== automaticOff,
@@ -355,6 +357,7 @@ export function operation(
       sources.set(slot, source);
       if (slots instanceof SlotBindings) slots.installSource(slot, source);
     });
+    sourceEdits = advances.edits;
     current = result.view;
     for (const opening of current.strategyOpenings ?? [])
       strategyOpenings.set(opening.source.slot, opening);
@@ -363,6 +366,7 @@ export function operation(
     previous = current;
     for (const instance of current.fields.keys()) completed.add(instance);
     if (!first) {
+      canonicalBindings.captureFirstProjection();
       callerProvenance = provenance;
       ({ first, sources, memory, completed } = captureFirstCheckpoint({
         sources,
@@ -557,6 +561,7 @@ export function operation(
         nextInstance,
         openings: strategyOpenings,
       };
+  if (budget && first) canonicalBindings.useFirstProjection();
   let originalLayout =
     input.kind === 'write' ||
     input.kind === 'update' ||
@@ -615,9 +620,10 @@ export function operation(
             loadSnapshot,
             originalLayout,
             services,
+            recordInstalledSource: canonicalBindings.recordInstalledSource,
           });
-          if (changes.kind === 'solved' && !budget)
-            canonicalBindings.keep(automaticOff);
+          if (changes.kind === 'solved')
+            canonicalBindings.keep(automaticOff, !budget);
         },
       )
     : commit(
@@ -638,7 +644,9 @@ export function operation(
             loadSnapshot,
             originalLayout,
             services,
+            recordInstalledSource: canonicalBindings.recordDiagnosticSource,
           });
+          canonicalBindings.keep(automaticOff, false, true);
         },
       );
   recordEvaluations(failures, result.evaluations);

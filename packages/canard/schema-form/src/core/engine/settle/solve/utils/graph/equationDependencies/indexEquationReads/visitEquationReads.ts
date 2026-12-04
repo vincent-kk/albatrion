@@ -15,7 +15,7 @@ export type ReadChannel =
   'published' | 'raw' | 'inherited' | 'defaults' | 'initial' | 'strategy' | 'admission';
 
 /** Receives every static or load-protected incidence of one occurrence. */
-type ReadVisitor = (
+export type ReadVisitor = (
   ...incidence: [channel: ReadChannel, key: string] |
     [channel: 'suffixes', key: string, position: number]
 ) => void;

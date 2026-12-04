@@ -128,6 +128,10 @@ export interface SolveInput {
     readonly isModeChanged?: boolean;
     /** Latest source edit per changed slot since the previous binding pass. */
     readonly edits: ReadonlyMap<string, FieldSource | undefined>;
+    /** Departures and source advances installed after the preceding Solve. */
+    readonly installedEdits?: ReadonlyMap<string, FieldSource | undefined>;
+    /** Keep the selectable relation and inverse index edits for checkpoint recovery. */
+    readonly registerProjectionUndo?: (restore: () => void, undoIndices?: () => void) => void;
   };
   /** Caller checkpoint, used to restore an occurrence that finishes inactive. */
   readonly callerSources?: ReadonlyMap<string, FieldSource>;
