@@ -10,7 +10,7 @@ import { operation } from '../operation';
 import * as preparing from '../utils/inputs/prepareOperation';
 import { createSettlementState } from '../utils/state/createSettlementState';
 
-it('carries key changes to the next solve and records context and mode changes', () => {
+it('carries key changes to the next solve and records mode changes', () => {
   const state = createSettlementState(
     blueprint({
       type: 'object',
@@ -24,7 +24,6 @@ it('carries key changes to the next solve and records context and mode changes',
   );
   const snapshots: {
     keys: [number, DerivedKey | undefined][];
-    isContextChanged?: boolean;
     isModeChanged?: boolean;
   }[] = [];
   const solve = solving.solve;
@@ -32,7 +31,6 @@ it('carries key changes to the next solve and records context and mode changes',
     const journal = input.canonicalBindings;
     snapshots.push({
       keys: [...(journal?.keyEdits ?? [])],
-      isContextChanged: journal?.isContextChanged,
       isModeChanged: journal?.isModeChanged,
     });
     return solve(input);
@@ -53,7 +51,6 @@ it('carries key changes to the next solve and records context and mode changes',
       option: WriteOption.DisableAutomaticWrites,
     });
     expect(snapshots.at(-1)).toMatchObject({
-      isContextChanged: true,
       isModeChanged: true,
     });
     operation(state, {
@@ -62,7 +59,6 @@ it('carries key changes to the next solve and records context and mode changes',
       option: WriteOption.DisableAutomaticWrites,
     });
     expect(snapshots.at(-1)).toMatchObject({
-      isContextChanged: true,
       isModeChanged: false,
     });
   } finally {

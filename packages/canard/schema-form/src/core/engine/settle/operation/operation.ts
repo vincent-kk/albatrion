@@ -293,7 +293,6 @@ export function operation(
         edits: sourceEdits,
         keyEdits,
         previous: current ?? checkpointBaseline,
-        isContextChanged: !sameModelValue(previous.context, context, true),
         isModeChanged: current === undefined && canonicalBindings.previousMode !== automaticOff,
       },
       callerSources,
