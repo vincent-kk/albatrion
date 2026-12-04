@@ -186,10 +186,12 @@ it('bounds cold bindings and source reads when only a deep leaf is reached', () 
   }
 });
 
-it('evaluates only the reached formula after an unrelated scalar binding is reused', () => {
+it('retains the edgeless relation and evaluates only the reached formula after a leaf write', () => {
   const counts = measureScenario(scenarios['leaf-write'](64));
   expect(counts).toMatchObject({
     componentsEvaluated: 1,
     equationEvaluations: 1,
+    dependencyRegistrations: 0,
+    dependencyWriterLookups: 0,
   });
 });

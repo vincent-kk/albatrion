@@ -7,11 +7,10 @@ import { projectField } from '../projection/projectField';
 import { repairProjection } from '../projection/repairProjection';
 import { collectEquations } from './collectEquations';
 import { collectTrimmedArrays } from './collectTrimmedArrays';
-import { equationDependencies } from './equationDependencies';
 import { settleComponent } from './settleComponent';
 import { readHeldRegister } from './settleLayout/readHeldRegister';
+import { resolveLayoutGraph } from './settleLayout/resolveLayoutGraph';
 import { settleLoop } from './settleLayout/settleLoop';
-import { stronglyConnected } from './stronglyConnected';
 
 /**
  * Run one fixed layout, solving each component after its predecessors.
@@ -35,11 +34,12 @@ export const settleLayout = (
   let root = layout;
   const equations = collectEquations(state, layout);
   const trimmed = collectTrimmedArrays(layout);
-  const edges = equationDependencies(
+  const { edges, components } = resolveLayoutGraph(
+    state,
     equations,
     layout,
     trimmed,
-    state.input.load,
+    reverseIndependent,
   );
   const facts = new Map<string, EquationFact>();
   const blocked = new Set<number>();
@@ -60,7 +60,7 @@ export const settleLayout = (
     root = repairProjection(state, root, { targets: heldTargets });
     heldTargets.clear();
   };
-  for (const component of stronglyConnected(edges, reverseIndependent)) {
+  for (const component of components) {
     if (
       component.some((member) =>
         edges[member].some((writer) => blocked.has(writer)),

@@ -128,6 +128,31 @@ it('rebinds the register table when a discovered position changes a return edge'
   expect(retained).toEqual(general);
 });
 
+it('invalidates an edgeless graph when an inserted item installs a writer', () => {
+  const form: ProbeForm = {
+    name: 'positional source installs a formula read by an existing field',
+    schema: {
+      type: 'object',
+      properties: {
+        total: { type: 'number', controls: { derived: '../items/0 ?? 1' } },
+        items: {
+          type: 'array',
+          items: { type: 'number', controls: { derived: '2' } },
+        },
+      },
+    },
+    data: { total: 1, items: [] },
+    operations: [
+      { kind: 'insert', path: '/items', index: 0, value: 0 },
+      { kind: 'remove', path: '/items', index: 0 },
+      { kind: 'insert', path: '/items', index: 0, value: 0 },
+    ],
+  };
+  const general = replaySchedule(form, 'frozen');
+  expect(general.boundaries.at(-1)?.output).toEqual({ total: 2, items: [2] });
+  expect(replaySchedule(form, 'retained')).toEqual(general);
+});
+
 it('retains exactly the live scalar incidences through repeated positional churn', () => {
   const operations: ProbeOperation[] = [];
   for (let cycle = 0; cycle < 24; cycle++) {
