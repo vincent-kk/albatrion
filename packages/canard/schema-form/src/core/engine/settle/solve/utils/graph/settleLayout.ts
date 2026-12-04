@@ -1,4 +1,3 @@
-import { sourceSlot } from '../../../utils/sources/sourceSlot';
 import type { DerivedEquation } from '../../types/equation';
 import type { EquationFact } from '../../types/equationFact';
 import type { LayoutEquationResult } from '../../types/equationResult';
@@ -37,10 +36,7 @@ export const settleLayout = (
 ): LayoutEquationResult => {
   const owner = state.layoutRelation ?? {};
   const { isBranchless, hasDerive } = state.input.blueprint.capabilities;
-  const usesFixedNamedGeometry =
-    owner.current?.fixedBlueprint === state.input.blueprint &&
-    state.input.resolveSourceSlot === sourceSlot;
-  const shape = usesFixedNamedGeometry || (isBranchless && !hasDerive)
+  const shape = isBranchless && !hasDerive
     ? undefined
     : new LayoutShape(owner.current?.frames);
   const layout = projectField(
@@ -50,7 +46,7 @@ export const settleLayout = (
   );
   let root = layout;
   const before = owner.current;
-  const graph = resolveLayoutGraph(state, layout, shape, owner, usesFixedNamedGeometry);
+  const graph = resolveLayoutGraph(state, layout, shape, owner);
   const { occurrences, trimmed, edges } = graph;
   const components = orderedLayoutComponents(graph, reverseIndependent);
   const facts = new Map<number, EquationFact>();
@@ -62,21 +58,18 @@ export const settleLayout = (
   const sourceSeeds = before === graph ? seedChangedReaders(state.input, graph) : undefined;
   const reached = new Set<number>();
   const heldTargets = new Set<string>();
-  let hasUnprojectedHolds = false;
   /** Stage only certificate edits needed by the next layout. */
   const stageCertificate = (key: number, certificate: HeldComponent | undefined) => {
-    schedule?.completed.set(key, certificate);
+    const journal = schedule?.completed;
+    if (journal && journal.get(key) !== certificate) journal.set(key, certificate);
   };
   /** Apply the pending scalar registers before an evaluator can read their projection. */
   const projectHeld = () => {
-    if (heldTargets.size === 0 && !hasUnprojectedHolds) return;
-    hasUnprojectedHolds = false;
+    if (heldTargets.size === 0) return;
     root = repairProjection(state, root, { targets: heldTargets });
     heldTargets.clear();
   };
-  let componentPosition = 0;
   for (const component of components) {
-    componentPosition++;
     const key = graph.readerIds[component[0]];
     if (
       component.some((member) =>
@@ -95,8 +88,6 @@ export const settleLayout = (
       member.kind === 'derived',
     ) ? members : undefined;
     const held = derivedMembers && schedule?.completed.get(key);
-    const unchangedReads = held && held.hasStableScalars && sourceSeeds !== undefined &&
-          !component.some((ordinal) => reached.has(ordinal) || sourceSeeds.has(graph.readerIds[ordinal]));
     const substituted = held && derivedMembers &&
       replayHeldComponent(
         state,
@@ -105,17 +96,16 @@ export const settleLayout = (
         root,
         isLoop ? budget : undefined,
         schedule?.previouslyHeld.has(key) ?? false,
-        unchangedReads === true,
-        unchangedReads === true && edges[component[0]].length === 0 ? componentPosition : 0,
+        held.hasStableScalars && sourceSeeds !== undefined &&
+          !component.some((ordinal) => reached.has(ordinal) || sourceSeeds.has(graph.readerIds[ordinal])),
       );
     if (substituted) {
+      stageCertificate(key, held);
       if (isLoop) {
         schedule?.completedHeld.add(key);
         if (loops) recordHeldLoop(loops, state, members, topology, root, layout, trimmed);
       }
-      if (substituted.defersSupply)
-        hasUnprojectedHolds = true;
-      else for (const member of derivedMembers) heldTargets.add(member.rule.pointer);
+      for (const member of derivedMembers) heldTargets.add(member.rule.pointer);
       if (!substituted.batchable) projectHeld();
       continue;
     }
@@ -132,8 +122,7 @@ export const settleLayout = (
             loops,
             budget,
           )
-        : settleComponent(state, root, members, isLoop ? budget : undefined,
-          state.input.load && edges[component[0]].length === 0 ? componentPosition : 0);
+        : settleComponent(state, root, members, isLoop ? budget : undefined);
     root = result.root;
     for (const ordinal of component)
       for (const reader of graph.readers[ordinal]) reached.add(reader);
@@ -148,8 +137,7 @@ export const settleLayout = (
       }
       stageCertificate(key, undefined);
     } else if (schedule) {
-      stageCertificate(key, derivedMembers && saveHeldComponent(derivedMembers, state.computed, root,
-        edges[component[0]].length === 0 ? componentPosition : 0));
+      stageCertificate(key, derivedMembers && saveHeldComponent(derivedMembers, state.computed, root));
     }
   }
   projectHeld();

@@ -15,7 +15,6 @@ import { readHeldCertificate } from './readHeldCertificate';
  * @param budget - Per-Solve charge ledger, present for a looping component
  * @param carriesHeldSweep - Every charge in the prior layout belonged to an entirely held sweep
  * @param unchangedReads - Journal proof for scalar reads outside the reached cone
- * @param supplyPosition - Current position of an eligible scalar singleton, or zero
  * @returns Whether it substituted the canonical result, and whether all targets can be repaired together
  */
 export function replayHeldComponent(
@@ -26,16 +25,15 @@ export function replayHeldComponent(
   budget: Map<string, LoopCharge> | undefined,
   carriesHeldSweep: boolean,
   unchangedReads: boolean,
-  supplyPosition = 0,
-): { batchable: boolean; defersSupply: boolean } | undefined {
-  const defersSupply = supplyPosition !== 0 && 'value' in certificate &&
-    certificate.supplyRevision === supplyPosition;
-  const charges: (readonly unknown[])[] | undefined = budget && [];
+): { batchable: boolean } | undefined {
+  const cells = 'value' in certificate ? [certificate] : certificate.cells;
+  const charges: (readonly unknown[])[] = [];
   let batchable = true;
-  for (let ordinal = 0; ordinal < members.length; ordinal++) {
-    const member = members[ordinal];
-    const cell = 'value' in certificate ? certificate : certificate.cells[ordinal];
-    const charge = unchangedReads || readHeldCertificate(state, member, root, cell);
+  for (const [ordinal, member] of members.entries()) {
+    const cell = cells[ordinal];
+    const charge = unchangedReads
+      ? [true, cell.value.value, cell.value.key.inputs, cell.value.strategy]
+      : readHeldCertificate(state, member, root, cell);
     if (!charge) return undefined;
     const charged = budget?.get(member.rule.key);
     if (charged && !carriesHeldSweep)
@@ -45,19 +43,15 @@ export function replayHeldComponent(
     const scalar = value === null || (typeof value !== 'object' && typeof value !== 'function');
     const canBatch = unchangedReads || (scalar && field?.strategy === 'terminal' && !field.isClosing);
     if (budget && !canBatch) return undefined;
-    batchable &&= unchangedReads || canBatch && cell.value.key.inputs.every(
+    batchable &&= canBatch && cell.value.key.inputs.every(
       (input) => input === null || (typeof input !== 'object' && typeof input !== 'function'),
     );
-    if (charges) charges.push(charge === true
-      ? [true, cell.value.value, cell.value.key.inputs, cell.value.strategy]
-      : charge);
+    charges.push(charge);
   }
-  for (let ordinal = 0; ordinal < members.length; ordinal++) {
-    const member = members[ordinal];
-    const cell = 'value' in certificate ? certificate : certificate.cells[ordinal];
-    state.computed.reuse(member.rule.source.slot, cell, defersSupply);
-    if (budget && charges && !budget.has(member.rule.key))
+  for (const [ordinal, member] of members.entries()) {
+    state.computed.reuse(member.rule.source.slot, cells[ordinal]);
+    if (budget && !budget.has(member.rule.key))
       budget.set(member.rule.key, { count: 1, inputs: charges[ordinal] });
   }
-  return { batchable, defersSupply };
+  return { batchable };
 }

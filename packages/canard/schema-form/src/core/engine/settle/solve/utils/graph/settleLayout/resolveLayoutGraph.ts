@@ -1,6 +1,5 @@
 import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
 
-import { sourceSlot } from '../../../../utils/sources/sourceSlot';
 import type { ProjectedField } from '../../../types/projectedField';
 import type { ProjectionState } from '../../../types/projectionState';
 import { collectEquations } from '../collectEquations';
@@ -40,7 +39,6 @@ const EMPTY_RELATION: LayoutRelation = {
  * @param layout - Candidate tree supplying potential raw replacements
  * @param shape - Exact structural facts captured during that projection
  * @param owner - Previous relation and the destination for this layout's graph
- * @param usesFixedNamedGeometry - The installed relation still owns this blueprint and slot resolver
  * @returns Bound occurrences with their ordered predecessor rows and components
  */
 export function resolveLayoutGraph(
@@ -48,11 +46,10 @@ export function resolveLayoutGraph(
   layout: ProjectedField,
   shape: LayoutShape | undefined,
   owner: LayoutRelationOwner,
-  usesFixedNamedGeometry = false,
 ): LayoutRelation {
   const { load } = state.input;
   const previous = owner.current;
-  if (previous && (usesFixedNamedGeometry || shape?.isUnchanged) &&
+  if (previous && shape?.isUnchanged &&
     hasSameLoadIncidences(previous, previous.hasGates ? load : undefined))
     return previous;
 
@@ -70,13 +67,8 @@ export function resolveLayoutGraph(
   const occurrences = new EquationTable(equations);
   const componentOrder = patchLayoutComponents(previous, equations, adjacency.edges)
     .components.map((members) => members.length === 1 ? members[0] : members);
-  const fixedBlueprint = !hasGates && state.input.blueprint.capabilities.isBranchless &&
-    state.input.resolveSourceSlot === sourceSlot && shape?.hasFixedNamedGeometry
-    ? state.input.blueprint
-    : undefined;
   const relation = {
-    frames: fixedBlueprint ? EMPTY_ARRAY : shape?.frames ?? EMPTY_ARRAY,
-    fixedBlueprint,
+    frames: shape?.frames ?? [],
     hasGates,
     hasLoadIncidences: relationLoad !== undefined,
     loadScope: relationLoad && readLoadProtectionToken(relationLoad),

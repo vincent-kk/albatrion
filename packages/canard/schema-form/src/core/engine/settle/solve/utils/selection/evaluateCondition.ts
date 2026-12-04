@@ -60,7 +60,6 @@ export const evaluateCondition = (
             : Object.fromEntries(
                 occurrence.ifNames.flatMap((name, index) => {
                   const value = readConditionInput(
-                    state.computed,
                     root,
                     occurrence,
                     occurrence.reads[index],
@@ -75,7 +74,7 @@ export const evaluateCondition = (
     const values = occurrence.reads.map((path) =>
       readPointerSegment(path, 0) === PointerOperator.Context
         ? state.input.context
-        : readConditionInput(state.computed, root, occurrence, path),
+        : readConditionInput(root, occurrence, path),
     );
     if (gate.kind === 'discriminator')
       return {

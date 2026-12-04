@@ -12,7 +12,7 @@ interface ProjectionObservation {
   /** Reference ordinals local to one form arm. */
   identities: Map<object, number>;
   /** Test-only capture hook. */
-  read?: (label: string, root: ProjectedField, computed?: EquationResult['computed']) => void;
+  read?: (label: string, root: ProjectedField) => void;
   /** Optional observer of a completed layout's live repair entries. */
   inspectLayout?: (solution: EquationResult) => void;
 }

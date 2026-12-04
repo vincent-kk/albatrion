@@ -35,9 +35,6 @@ type Frame = LayoutFrame | BoundFormula;
 
 /** Writes exact canonical layout evidence while the projector binds the tree. */
 export class LayoutShape {
-  /** The installed blueprint determines every visited named address without stored values. */
-  private __hasFixedNamedGeometry__ = true;
-
   /** Number of canonical occurrences encountered in this candidate. */
   private __count__ = 0;
   /** A replacement starts only at the first coordinate that differs. */
@@ -53,11 +50,6 @@ export class LayoutShape {
    */
   constructor(previous: readonly Frame[] = []) {
     this.__previous__ = previous;
-  }
-
-  /** Whether the candidate exposes only fixed named coordinates. */
-  get hasFixedNamedGeometry(): boolean {
-    return this.__hasFixedNamedGeometry__;
   }
 
   /** Whether every candidate coordinate agrees in the same order. */
@@ -79,16 +71,6 @@ export class LayoutShape {
    * @param field - Canonical projection with both public and alternate bindings
    */
   record(field: ProjectedField): void {
-    if (this.__hasFixedNamedGeometry__ && (
-      field.types.length !== 1 ||
-      field.types[0] === 'array' ||
-      field.template.materializeChildren !== undefined ||
-      field.template.strategyCapability.kind === 'switchable' ||
-      field.template.hasCandidateDescendants ||
-      field.equationChildren !== undefined ||
-      !field.isLive ||
-      (field.types[0] === 'object' && field.strategy !== 'branch')
-    )) this.__hasFixedNamedGeometry__ = false;
     const ordinal = this.__count__++;
     const before = this.__previous__[ordinal];
     const { pointer, source: { slot, path }, template: { kind }, types,

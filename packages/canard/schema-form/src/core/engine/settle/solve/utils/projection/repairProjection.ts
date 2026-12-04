@@ -19,13 +19,11 @@ export function repairProjection(
 ): ProjectedField {
   const recipes = ensureProjectionRecipes(state.computed);
   const recipe = recipes.get(previous);
-  const projected = (
+  return (
     (recipe?.branch &&
     !change.targets.has(previous.pointer) &&
     !(change.decision !== undefined && recipe.gateKeys?.has(change.decision))
       ? refreshBranchProjection(state, recipe.branch, recipe.gateKeys, change, recipes, projectField)
       : undefined) ?? projectField(state, state.input.blueprint.root, [])
   );
-  state.computed.pinSupply?.(projected);
-  return projected;
 }

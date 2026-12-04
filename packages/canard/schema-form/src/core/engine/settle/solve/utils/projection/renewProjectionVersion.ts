@@ -19,7 +19,7 @@ export function renewProjectionVersion(
 ): ProjectedField | undefined {
   const recipes = ensureProjectionRecipes(state.computed);
   const recipe = recipes.get(root);
-  const projected = (
+  return (
     recipe?.branch &&
     refreshBranchProjection(
       state,
@@ -30,6 +30,4 @@ export function renewProjectionVersion(
       projectField,
     )
   );
-  if (projected) state.computed.pinSupply?.(projected);
-  return projected;
 }
