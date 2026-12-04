@@ -27,6 +27,10 @@ export const workNotes = {
     'Counts own keys and positions written by branch assembly, including initial layouts. Split raw reconstruction is separate.',
   dependencyPairTests:
     'Counts visits to the general dependency predicate for one reader and one writer.',
+  graphRowsVisited:
+    'Counts each writer row installed and each old or new adjacency row read by installation and partition repair. Scheduling traversal is separate.',
+  equationsEnumerated:
+    'Counts the ordered occurrences returned by actual candidate collection. Reused occurrences are excluded.',
   dependencyRegistrations:
     'Counts bound occurrences inserted into an invocation-local dependency index.',
   dependencyWriterLookups:

@@ -363,6 +363,35 @@ it('returns to the same incidence count after repeated positional insertions and
   );
 });
 
+it('rebinds load-dependent readers when protection ends on the same shape', () => {
+  const data = { probe: 0, result: 1 };
+  const engine = createEngine({
+    name: 'stable gated default after load',
+    schema: {
+      type: 'object',
+      properties: {
+        probe: { type: 'number' },
+        result: {
+          type: 'number',
+          controls: { derived: '1' },
+          allOf: [{ controls: { active: '@.on' }, default: 2 }],
+        },
+      },
+    },
+    context: { on: false },
+    data,
+  });
+  const protectedReadings: boolean[] = [];
+  graphObservation.inspectIndex = (index) => {
+    protectedReadings.push(index.defaults.has('/result'));
+  };
+  runBoundary(engine, { kind: 'load', value: data }, true, undefined);
+  expect(protectedReadings).toContain(true);
+  runBoundary(engine, { path: '/probe', value: 1 }, false, undefined);
+  if (graphObservation.failure) throw graphObservation.failure;
+  expect(protectedReadings.at(-1)).toBe(false);
+});
+
 it('reads an exact raw target through an ancestor writer and excludes its descendant writer', () => {
   const schema = {
     type: 'object',

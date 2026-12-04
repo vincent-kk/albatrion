@@ -15,6 +15,7 @@ import type {
   RefusedRecursiveDemand,
 } from '../../types/recursiveDemand';
 import { inheritLineage } from '../source/inheritLineage';
+import { visitDiscoveryFrontier } from '../projection/discovery/visitDiscoveryFrontier';
 
 /** Enclosing binding and ancestry available to a new projected place. */
 interface BudgetOwner {
@@ -48,11 +49,7 @@ export function growRecursiveLayout(
       demand: RecursiveDemand;
     }
   >();
-  const pending = [root];
-  for (const field of pending) {
-    pending.push(
-      ...(field.isClosing ? (field.equationChildren ?? []) : field.children),
-    );
+  for (const field of visitDiscoveryFrontier(root, 'recursive')) {
     const { source } = field;
     const parent =
       source.parentSlot === undefined

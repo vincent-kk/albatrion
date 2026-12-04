@@ -1,5 +1,5 @@
 // Installed by Vitest before the schedule corpus loads the engine.
-import { vi } from 'vitest';
+import { expect, vi } from 'vitest';
 
 import { scheduleObservation } from './scheduleObservation';
 
@@ -83,5 +83,26 @@ vi.mock(
       return source;
     };
     return { ...actual, readCheckpointSource };
+  },
+);
+
+vi.mock(
+  '../../../utils/graph/settleLayout/resolveLayoutGraph',
+  async (importOriginal) => {
+    const actual = await importOriginal<
+      typeof import('../../../utils/graph/settleLayout/resolveLayoutGraph')
+    >();
+    const resolveLayoutGraph: typeof actual.resolveLayoutGraph = (...args) => {
+      const previous = args[3].current;
+      const result = actual.resolveLayoutGraph(...args);
+      if (result === previous) scheduleObservation.work.relationsSubstituted++;
+      scheduleObservation.components.push([result.components, result.reverseComponents]);
+      const readers: number[][] = result.edges.map(() => []);
+      for (const [reader, writers] of result.edges.entries())
+        for (const writer of writers) readers[writer].push(reader);
+      expect(result.readers).toEqual(readers);
+      return result;
+    };
+    return { ...actual, resolveLayoutGraph };
   },
 );

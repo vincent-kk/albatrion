@@ -178,6 +178,14 @@ export const shapeCoverage: readonly {
   },
   {
     classes: ['budget exhaustion'],
-    form: blockedDownstream,
+    form: {
+      ...blockedDownstream,
+      name: 'downstream gate recovers after loop-budget exhaustion',
+      operations: [
+        ...blockedDownstream.operations,
+        { path: '/t', value: false },
+        { kind: 'context', value: { changed: true } },
+      ],
+    },
   },
 ];

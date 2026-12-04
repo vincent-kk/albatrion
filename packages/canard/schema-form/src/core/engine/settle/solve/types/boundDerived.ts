@@ -10,7 +10,7 @@ export interface BoundDerived {
   /** Occurrence key shared by passes over the same current layout. */
   readonly key: string;
   /** Stable slot for the addressed field. */
-  readonly source: FieldSource;
+  readonly source: Pick<FieldSource, 'slot' | 'path'>;
   /** Current pointer used to resolve relative reads. */
   readonly pointer: string;
   /** Address a failure of this formula is reported at: the field, or the virtual group whose formula it is. */

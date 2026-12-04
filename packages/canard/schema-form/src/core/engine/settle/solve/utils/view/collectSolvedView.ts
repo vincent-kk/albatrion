@@ -1,3 +1,4 @@
+import { readExpressionIndex } from '../selection/readExpressionIndex';
 import { isArray } from '@winglet/common-utils/filter';
 
 import { SlotBindings } from '../../../utils/sources/SlotBindings';
@@ -72,12 +73,7 @@ export const collectSolvedView = (
   let terminalSources:
     | Map<string, NonNullable<FieldReading['terminalSource']>>
     | undefined;
-  const expressions = new Map(
-    input.blueprint.expressions.map((expression) => [
-      expression.schemaPath,
-      expression,
-    ]),
-  );
+  const expressions = readExpressionIndex(input.blueprint);
   const injects: InjectAttachment[] = [];
   const resets: SolvedView['resetInteraction'][number][] = [];
   const lineageAdvances: LineageAdvance[] = [];

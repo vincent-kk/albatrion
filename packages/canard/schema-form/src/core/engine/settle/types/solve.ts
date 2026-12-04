@@ -122,6 +122,12 @@ export interface SolveInput {
     readonly owner: object;
     /** Completed readings of the preceding checkpoint. */
     readonly previous?: SolvedBaseline;
+    /** New comparison keys or tombstones since the preceding Solve. */
+    readonly keyEdits?: ReadonlyMap<InstanceId, DerivedKey | undefined>;
+    /** Whether the current context differs from the preceding completed checkpoint. */
+    readonly isContextChanged?: boolean;
+    /** Whether the current effective mode differs from the preceding checkpoint. */
+    readonly isModeChanged?: boolean;
     /** Latest source edit per changed slot since the previous binding pass. */
     readonly edits: ReadonlyMap<string, FieldSource | undefined>;
   };

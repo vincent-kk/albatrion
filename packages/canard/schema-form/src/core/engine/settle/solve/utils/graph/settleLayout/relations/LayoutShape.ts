@@ -1,0 +1,120 @@
+import { isPlainObject } from '@winglet/common-utils/filter';
+
+import { sameModelValue } from '../../../../../utils/readings/sameModelValue';
+import type { BoundDerived } from '../../../../types/boundDerived';
+import type { FieldGateTargets } from '../../collectGates/fieldGateTargets';
+import type { BoundDeclaration } from '../../../../types/boundDeclaration';
+import type { ProjectedField } from '../../../../types/projectedField';
+
+/** The graph-visible coordinates of a projected occurrence, without its value. */
+interface LayoutFrame {
+  /** Typed binding and projection placement in authoring order. */
+  readonly coordinates: readonly unknown[];
+  /** Authored sources and bound frames used by occurrence collectors. */
+  readonly declarations: readonly BoundDeclaration[];
+  /** Cached gates authored by this field only. */
+  gates?: readonly FieldGateTargets[];
+  /** Cached formulas authored by this field only. */
+  derived?: readonly BoundDerived[];
+}
+
+/** Writes exact canonical layout evidence while the projector binds the tree. */
+export class LayoutShape {
+  /** Ordered coordinates written by the current canonical projection. */
+  readonly frames: LayoutFrame[] = [];
+  /** Only changed structure prevents relation substitution. */
+  private __isUnchanged__ = true;
+  /** Coordinates of the shape currently owned by the relation. */
+  private readonly __previous__: readonly LayoutFrame[];
+  /** Candidate projection objects never escape the current layout collector. */
+  private readonly __byField__ = new WeakMap<ProjectedField, LayoutFrame>();
+
+  /**
+   * Start a candidate shape relative to the existing relation.
+   * @param previous - Complete frames from that layout or an empty initial boundary
+   */
+  constructor(previous: readonly LayoutFrame[] = []) {
+    this.__previous__ = previous;
+  }
+
+  /** Whether every candidate coordinate agrees in the same order. */
+  get isUnchanged(): boolean {
+    return this.__isUnchanged__ && this.frames.length === this.__previous__.length;
+  }
+
+  /**
+   * Record the graph facts of one occurrence as the projector closes it.
+   * @param field - Canonical projection with both public and alternate bindings
+   */
+  record(field: ProjectedField): void {
+    const before = this.__previous__[this.frames.length];
+    const coordinates = [
+      field.pointer,
+      field.source.slot,
+      field.source.path,
+      field.template.kind,
+      field.types,
+      field.children.map(({ pointer }) => pointer),
+      field.equationChildren?.map(({ pointer }) => pointer),
+    ];
+    const declarations = field.declarations;
+    const agrees =
+      before !== undefined &&
+      sameModelValue(before.coordinates, coordinates, true) &&
+      before.declarations.length === declarations.length &&
+      declarations.every((declaration, index) =>
+        sameDeclaration(before.declarations[index], declaration),
+      );
+    this.__isUnchanged__ &&= agrees;
+    const frame = agrees ? before : { coordinates, declarations };
+    this.frames.push(frame);
+    this.__byField__.set(field, frame);
+  }
+
+  /**
+   * Read the gate incidences authored by a current declaration target.
+   * @param field - Projected occurrence already recorded in order
+   * @param bind - Computes the canonical local incidence row when the binding changed
+   * @returns Current local gate contributions or absence if the field was unrecorded
+   */
+  readGates(
+    field: ProjectedField,
+    bind: () => readonly FieldGateTargets[],
+  ): readonly FieldGateTargets[] | undefined {
+    const frame = this.__byField__.get(field);
+    if (frame) return (frame.gates ??= bind());
+    return undefined;
+  }
+
+  /**
+   * Read the formula occurrences authored by a current declaration target.
+   * @param field - Projected occurrence already recorded in order
+   * @param bind - Computes the canonical local formula row when the binding changed
+   * @returns Current local formula contributions or absence if the field was unrecorded
+   */
+  readDerived(
+    field: ProjectedField,
+    bind: () => readonly BoundDerived[],
+  ): readonly BoundDerived[] | undefined {
+    const frame = this.__byField__.get(field);
+    if (frame) return (frame.derived ??= bind());
+    return undefined;
+  }
+}
+
+/**
+ * Compare bound coordinates and immutable authored inputs without examining input values.
+ * @param before - Declaration from the existing layout
+ * @param current - Candidate declaration at the corresponding occurrence
+ * @returns Whether collectors bind the same declaration and relative reads
+ */
+function sameDeclaration(before: BoundDeclaration, current: BoundDeclaration) {
+  const { schema: oldSchema, gates: oldGates, ...oldFrame } = before;
+  const { schema, gates, ...frame } = current;
+  return sameModelValue(oldFrame, frame, true) &&
+    sameModelValue(oldGates, gates, true) &&
+    (oldSchema === schema ||
+      (oldFrame.controlHost !== undefined &&
+        isPlainObject(oldSchema) && isPlainObject(schema) &&
+        sameModelValue(oldSchema.controls, schema.controls, true)));
+}

@@ -123,6 +123,8 @@ it('counts the work of one changed record and one subscriber by hand', () => {
     coldProjectionBindings: 1,
     projectionKeysCopied: 0,
     dependencyPairTests: 0,
+    graphRowsVisited: 0,
+    equationsEnumerated: 0,
     dependencyRegistrations: 0,
     dependencyWriterLookups: 0,
     publicationIndexVisits: 1,
@@ -197,4 +199,18 @@ it('retains the edgeless relation and evaluates only the reached formula after a
     dependencyRegistrations: 0,
     dependencyWriterLookups: 0,
   });
+});
+
+it('retains the relation for a leaf write without visiting graph or occurrence rows', () => {
+  for (const size of sizes) {
+    const counts = measureScenario(scenarios['leaf-write'](size));
+    expect(counts).toMatchObject({
+      componentsEvaluated: 1,
+      equationEvaluations: 1,
+      dependencyRegistrations: 0,
+      dependencyWriterLookups: 0,
+      graphRowsVisited: 0,
+      equationsEnumerated: 0,
+    });
+  }
 });

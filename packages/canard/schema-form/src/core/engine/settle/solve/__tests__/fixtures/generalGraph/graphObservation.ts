@@ -10,7 +10,7 @@ export const graphObservation: {
   /** Optional inspection on a witness whose addresses correspond to reference declarations. */
   inspect?: (
     equations: readonly Equation[],
-    edges: readonly number[][],
+    edges: readonly (readonly number[])[],
   ) => void;
   /** Number of discovered layouts with compared edges. */
   layouts: number;

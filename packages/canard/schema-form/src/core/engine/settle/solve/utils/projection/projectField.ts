@@ -386,6 +386,7 @@ export const projectField = (
     output: assembly.output,
   };
   const projected = bindProjectedSchema(facts);
+  state.layoutShape?.record(projected);
   const { isBranchless, hasDerive } = input.blueprint.capabilities;
   if (isBranchless && !hasDerive) return projected;
   const recipes = ensureProjectionRecipes(state.computed);

@@ -1,0 +1,73 @@
+import { isPlainObject } from '@winglet/common-utils/filter';
+
+import {
+  appendSegment,
+  resolvePointer,
+} from '@/schema-form/helpers/jsonPointer';
+
+import type { PropertyDeclaration } from '../../../../../blueprint';
+import type { BoundDerived } from '../../../types/boundDerived';
+import type { ProjectedField } from '../../../types/projectedField';
+import type { ProjectionState } from '../../../types/projectionState';
+import { readAuthoredWatches } from '../readAuthoredWatches';
+
+/**
+ * Locate the formula a field declaration authors, whether or not selection later lets it decide.
+ * @param declaration - One bound declaration of the field; a fragment's own scope declares no formula of its own
+ * @returns The `controls/derived` schema path when the declaration authors an expression string
+ */
+const readAuthoredFormula = ({
+  schema,
+  scope,
+  schemaPath,
+}: PropertyDeclaration): string | undefined =>
+  scope === 'node' &&
+  typeof schema === 'object' &&
+  isPlainObject(schema.controls) &&
+  typeof schema.controls.derived === 'string'
+    ? appendSegment(appendSegment(schemaPath, 'controls'), 'derived')
+    : undefined;
+
+/**
+ * Bind the possible formulas authored for one candidate occurrence.
+ * @param state - Compiled expression index for the form
+ * @param field - Concrete address and hosted declaration contributions
+ * @returns Deduplicated formula bindings in order of declaration
+ */
+export function collectFieldDerived(
+  state: ProjectionState,
+  field: ProjectedField,
+): readonly BoundDerived[] {
+  const { declarations, pointer, source, template } = field;
+  if (template.kind === 'virtual') return [];
+  const rules = new Map<string, BoundDerived>();
+  const watches = readAuthoredWatches(declarations, pointer);
+  for (const declaration of declarations) {
+    const schemaPath = readAuthoredFormula(declaration);
+    if (schemaPath === undefined) continue;
+    const expression = state.expressions.get(schemaPath);
+    if (!expression) continue;
+    const key = JSON.stringify([source.slot, schemaPath]);
+    if (rules.has(key)) continue;
+    const args = expression.dependencies.map((read) =>
+      resolvePointer(declaration.controlHost ?? pointer, read),
+    );
+    const reads = new Map(
+      expression.dependencies.map((read, index) => [read, args[index]]),
+    );
+    for (const [text, path] of watches)
+      if (!reads.has(text)) reads.set(text, path);
+    rules.set(key, {
+      key,
+      source: { slot: source.slot, path: source.path },
+      pointer,
+      reportPointer: declaration.tupleElement?.groupPointer ?? pointer,
+      declaration,
+      expression,
+      element: declaration.tupleElement,
+      arguments: args,
+      reads: [...reads.values()],
+    });
+  }
+  return [...rules.values()];
+}

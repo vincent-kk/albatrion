@@ -34,6 +34,10 @@ export interface WorkCounts {
   projectionKeysCopied: number;
   /** Reader and writer pairs tested by the dependency construction. */
   dependencyPairTests: number;
+  /** Current and prior adjacency rows inspected by relation installation. */
+  graphRowsVisited: number;
+  /** Occurrences bound by candidate collection, including rejected duplicates only once. */
+  equationsEnumerated: number;
   /** Bound occurrences registered in the dependency index. */
   dependencyRegistrations: number;
   /** Indexed expansions of one writer's effect into the reader relation. */

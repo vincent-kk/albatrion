@@ -4,50 +4,6 @@ import { vi } from 'vitest';
 import { measurement } from './counts';
 
 vi.mock(
-  '../../../../settle/solve/utils/graph/equationDependencies',
-  async (importOriginal) => {
-    const actual = await importOriginal<{
-      equationDependencies: (
-        equations: readonly unknown[],
-        ...inputs: unknown[]
-      ) => unknown;
-    }>();
-    const equationDependencies: typeof actual.equationDependencies = (
-      equations,
-      ...inputs
-    ) => {
-      const counts = measurement.current;
-      if (!counts) return actual.equationDependencies(equations, ...inputs);
-      // The general constructor uses the outer flatMap only to collect raw targets.
-      let isTestingPairs = false;
-      const observed = new Proxy(equations, {
-        get(target, property, receiver) {
-          if (property === 'map')
-            return (visit: Parameters<typeof target.map>[0]) =>
-              target.map((equation, index, all) => {
-                isTestingPairs = true;
-                try {
-                  return visit(equation, index, all);
-                } finally {
-                  isTestingPairs = false;
-                }
-              });
-          if (property === 'flatMap' && isTestingPairs)
-            return (test: Parameters<typeof target.flatMap>[0]) =>
-              target.flatMap((writer, ordinal, all) => {
-                counts.dependencyPairTests++;
-                return test(writer, ordinal, all);
-              });
-          return Reflect.get(target, property, receiver);
-        },
-      });
-      return actual.equationDependencies(observed, ...inputs);
-    };
-    return { ...actual, equationDependencies };
-  },
-);
-
-vi.mock(
   '../../../../settle/solve/utils/graph/equationDependencies/indexEquationReads/registerEquationReads',
   async (importOriginal) => {
     const actual = await importOriginal<{
@@ -78,3 +34,87 @@ vi.mock(
     return { ...actual, collectWriterReaders };
   },
 );
+
+vi.mock(
+  '../../../../settle/solve/utils/graph/collectEquations',
+  async (importOriginal) => {
+    const actual = await importOriginal<{
+      collectEquations: (...args: unknown[]) => readonly unknown[];
+    }>();
+    const collectEquations: typeof actual.collectEquations = (...args) => {
+      const equations = actual.collectEquations(...args);
+      if (measurement.current)
+        measurement.current.equationsEnumerated += equations.length;
+      return equations;
+    };
+    return { ...actual, collectEquations };
+  },
+);
+
+vi.mock(
+  '../../../../settle/solve/utils/graph/settleLayout/relations/patchWriterRows',
+  async (importOriginal) => {
+    const actual = await importOriginal<
+      typeof import('../../../../settle/solve/utils/graph/settleLayout/relations/patchWriterRows')
+    >();
+    const patchWriterRows: typeof actual.patchWriterRows = (
+      previous,
+      equations,
+      ...args
+    ) => {
+      const counts = measurement.current;
+      if (!counts) return actual.patchWriterRows(previous, equations, ...args);
+      counts.graphRowsVisited += equations.length;
+      return actual.patchWriterRows(
+        previous && {
+          ...previous,
+          readers: observeRows(previous.readers),
+        },
+        equations,
+        ...args,
+      );
+    };
+    return { ...actual, patchWriterRows };
+  },
+);
+
+vi.mock(
+  '../../../../settle/solve/utils/graph/settleLayout/relations/patchLayoutComponents',
+  async (importOriginal) => {
+    const actual = await importOriginal<
+      typeof import('../../../../settle/solve/utils/graph/settleLayout/relations/patchLayoutComponents')
+    >();
+    const patchLayoutComponents: typeof actual.patchLayoutComponents = (
+      previous,
+      equations,
+      edges,
+    ) => {
+      if (!measurement.current)
+        return actual.patchLayoutComponents(previous, equations, edges);
+      return actual.patchLayoutComponents(
+        previous && {
+          ...previous,
+          edges: observeRows(previous.edges),
+        },
+        equations,
+        observeRows(edges),
+      );
+    };
+    return { ...actual, patchLayoutComponents };
+  },
+);
+
+/**
+ * Observe each adjacency row read during graph installation and partition repair.
+ * @param rows - Original graph rows, which remain unwrapped in the installed relation
+ * @returns An observation proxy for the current invocation only
+ */
+function observeRows(rows: readonly (readonly number[])[]) {
+  return new Proxy(rows, {
+    get(target, key, receiver) {
+      if (measurement.current && typeof key === 'string' && /^\d+$/.test(key))
+        measurement.current.graphRowsVisited++;
+      return Reflect.get(target, key, receiver);
+    },
+  });
+}

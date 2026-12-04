@@ -376,7 +376,7 @@ export const generalProjectField = (
       isLive &&
       (template.item !== undefined || template.prefixItems !== undefined),
   )?.template.id;
-  return bindProjectedSchema({
+  const projected = bindProjectedSchema({
     pointer,
     template,
     inactiveKind: layouts[0].template.kind,
@@ -467,4 +467,6 @@ export const generalProjectField = (
     value,
     output,
   });
+  state.layoutShape?.record(projected);
+  return projected;
 };

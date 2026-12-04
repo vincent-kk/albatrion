@@ -2,6 +2,7 @@ import type {
   ProjectedField,
   UnboundProjectedField,
 } from '../../../types/projectedField';
+import { indexDiscoveryFrontier } from '../discovery/indexDiscoveryFrontier';
 import { readHandlerSchema } from '../readHandlerSchema';
 
 /**
@@ -13,10 +14,12 @@ export function bindProjectedSchema(
   field: UnboundProjectedField,
 ): ProjectedField {
   const { effective } = field;
-  return {
+  const projected = {
     ...field,
     get schema() {
       return readHandlerSchema(effective);
     },
   };
+  indexDiscoveryFrontier(projected);
+  return projected;
 }

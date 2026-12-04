@@ -1,3 +1,4 @@
+import { readExpressionIndex } from '../selection/readExpressionIndex';
 import type { ChargeIdentity, ChargeLedger } from '../../../types/budget';
 import type { SolveInput } from '../../../types/solve';
 import type { EquationFact } from '../../types/equationFact';
@@ -10,6 +11,7 @@ import { compareDeclarations } from '../selection/compareDeclarations';
 import { growArrayLayout } from './growArrayLayout';
 import { growRecursiveLayout } from './growRecursiveLayout';
 import { settleLayout } from './settleLayout';
+import { openLayoutRelation } from './settleLayout/relations/openLayoutRelation';
 
 /**
  * Solve discovered layouts from fixed sources and invocation-local loop registers.
@@ -21,12 +23,7 @@ export const settleEquations = (
   input: SolveInput,
   reverseIndependent: boolean,
 ): EquationResult => {
-  const expressions = new Map(
-    input.blueprint.expressions.map((expression) => [
-      expression.schemaPath,
-      expression,
-    ]),
-  );
+  const expressions = readExpressionIndex(input.blueprint);
   const arrayPositions = new Map<string, number>();
   const recursivePositions = new Map<string, RecursiveAdmission>();
   const recursiveLedger: ChargeLedger<ChargeIdentity> = {
@@ -43,6 +40,7 @@ export const settleEquations = (
   const budget = new Map<string, LoopCharge>();
   const tupleEvaluations = new Map<string, TupleEvaluation>();
   const outcomes = new Map<string, EquationFact>();
+  const layoutRelation = openLayoutRelation(input.canonicalBindings?.owner);
   let previous: readonly CompletedLoop[] = [];
   for (;;) {
     const completed: CompletedLoop[] = [];
@@ -55,6 +53,7 @@ export const settleEquations = (
         decisions: new Map(),
         computed: new Map(),
         tupleEvaluations,
+        layoutRelation,
       },
       budget,
       reverseIndependent,

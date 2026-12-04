@@ -1,9 +1,9 @@
-import type { LoadProtection } from '../../../types/sourceState';
-import type { Equation } from '../../types/equation';
-import type { ProjectedField } from '../../types/projectedField';
-import { collectReplacementPointers } from './collectReplacementPointers';
-import { collectWriterReaders } from './equationDependencies/collectWriterReaders';
-import { indexEquationReads } from './equationDependencies/indexEquationReads';
+import type { LoadProtection } from '../../../../types/sourceState';
+import type { Equation } from '../../../types/equation';
+import type { ProjectedField } from '../../../types/projectedField';
+import { collectReplacementPointers } from '../../../utils/graph/collectReplacementPointers';
+import { collectWriterReaders } from '../../../utils/graph/equationDependencies/collectWriterReaders';
+import { indexEquationReads } from '../../../utils/graph/equationDependencies/indexEquationReads';
 
 /**
  * Find each predecessor that could change a read, declaration or inherited base.
@@ -13,7 +13,7 @@ import { indexEquationReads } from './equationDependencies/indexEquationReads';
  * @param load - Scope in which a default can defer a formula
  * @returns Reader-to-writer relation indexed by the same equation ordinals
  */
-export const equationDependencies = (
+export const indexFreshRelation = (
   equations: readonly Equation[],
   root: ProjectedField,
   trimmed: readonly string[],

@@ -5,9 +5,8 @@ import type { LoopCharge } from '../../types/loopCharge';
 import type { ProjectionState } from '../../types/projectionState';
 import { projectField } from '../projection/projectField';
 import { repairProjection } from '../projection/repairProjection';
-import { collectEquations } from './collectEquations';
-import { collectTrimmedArrays } from './collectTrimmedArrays';
 import { settleComponent } from './settleComponent';
+import { LayoutShape } from './settleLayout/relations/LayoutShape';
 import { readHeldRegister } from './settleLayout/readHeldRegister';
 import { resolveLayoutGraph } from './settleLayout/resolveLayoutGraph';
 import { settleLoop } from './settleLayout/settleLoop';
@@ -26,21 +25,20 @@ export const settleLayout = (
   reverseIndependent: boolean,
   loops?: LayoutLoops,
 ): EquationResult => {
+  const owner = state.layoutRelation ?? {};
+  const { isBranchless, hasDerive } = state.input.blueprint.capabilities;
+  const shape = isBranchless && !hasDerive
+    ? undefined
+    : new LayoutShape(owner.current?.frames);
   const layout = projectField(
-    { ...state, isCollectingEquations: true },
+    { ...state, isCollectingEquations: true, layoutShape: shape },
     state.input.blueprint.root,
     [],
   );
   let root = layout;
-  const equations = collectEquations(state, layout);
-  const trimmed = collectTrimmedArrays(layout);
-  const { edges, components } = resolveLayoutGraph(
-    state,
-    equations,
-    layout,
-    trimmed,
-    reverseIndependent,
-  );
+  const graph = resolveLayoutGraph(state, layout, shape, owner);
+  const { equations, trimmed, edges } = graph;
+  const components = reverseIndependent ? graph.reverseComponents : graph.components;
   const facts = new Map<string, EquationFact>();
   const blocked = new Set<number>();
   const exhausted = new Set<number>();
@@ -51,9 +49,7 @@ export const settleLayout = (
     !state.input.load &&
     equations.length > 0 &&
     state.input.invalidatedAncestors.every((path) => path.length > 0)
-      ? new Map(
-          layout.children.map(({ source }, position) => [source.slot, position]),
-        )
+      ? graph.rootPositions
       : undefined;
   const heldTargets = new Set<string>();
   /** Apply the pending scalar registers before an evaluator can read their projection. */

@@ -1,6 +1,7 @@
 import { SETTLEMENT_BUDGET } from '../../../utils/budget/settlementBudget';
 import { comparePosition } from '../../../utils/order/comparePosition';
 import type { ProjectedField } from '../../types/projectedField';
+import { visitDiscoveryFrontier } from '../projection/discovery/visitDiscoveryFrontier';
 
 /** Times one array occurrence may discover new positions in one solve. */
 const ARRAY_EXPANSION_LIMIT = SETTLEMENT_BUDGET;
@@ -19,11 +20,7 @@ export const growArrayLayout = (
 ): { changed: boolean; exhausted?: ProjectedField } => {
   let changed = false;
   let exhausted: ProjectedField | undefined;
-  const pending = [root];
-  for (const field of pending) {
-    pending.push(
-      ...(field.isClosing ? (field.equationChildren ?? []) : field.children),
-    );
+  for (const field of visitDiscoveryFrontier(root, 'arrays')) {
     const { array, source } = field;
     if (!array?.hasRepeatedItems || array.requestedLength <= array.boundLength)
       continue;

@@ -246,7 +246,7 @@ export function operation(
         : undefined),
     };
 
-  const canonicalBindings = openCanonicalBindings(state, callerSources);
+  const canonicalBindings = openCanonicalBindings(state, callerSources, callerMemory);
   const { seed: canonicalSeed } = canonicalBindings;
   /** Install a working source and record its binding change before the next Solve. */
   const writeWorkingSource = (slot: string, source: FieldSource | undefined) => {
@@ -288,6 +288,8 @@ export function operation(
           current || canonicalBindings.hasInstalledCheckpoint
             ? previous
             : undefined,
+        isContextChanged: !sameModelValue(previous.context, context, true),
+        isModeChanged: current === undefined && canonicalBindings.previousMode !== automaticOff,
       },
       callerSources,
       candidates,
@@ -315,6 +317,7 @@ export function operation(
       predicate: state.predicate,
     });
     canonicalSeed.edits.clear();
+    canonicalSeed.keyEdits.clear();
     recordEvaluations(failures, result.evaluations);
     recordRefusals(result.evaluations);
     if (result.kind === 'budget') {
@@ -331,6 +334,9 @@ export function operation(
     isCallerDepthRefused = !first && recursiveError !== undefined;
     const checkpointPaths = first ? reactionPaths : writtenPaths;
     const advances = new StoreOverlay(sources);
+    for (const { instance, key } of result.derivedAdvance)
+      if (!sameModelValue(memory.get(instance)?.derivedKey, key, true))
+        canonicalSeed.keyEdits.set(instance, key);
     establishSolve(
       state,
       result,
@@ -398,8 +404,10 @@ export function operation(
         marks.add(origin.rule.instance);
         keepDefaultMark(memory, origin.rule.instance);
         const held = memory.get(origin.rule.instance);
-        if (held?.derivedKey !== undefined)
+        if (held?.derivedKey !== undefined) {
           memory.set(origin.rule.instance, { ...held, derivedKey: undefined });
+          canonicalSeed.keyEdits.set(origin.rule.instance, undefined);
+        }
         continue;
       }
       applyStepWrite(step, pending, createLineage([]));
@@ -597,7 +605,7 @@ export function operation(
             services,
           });
           if (changes.kind === 'solved' && !budget)
-            canonicalBindings.keep();
+            canonicalBindings.keep(automaticOff);
         },
       )
     : commit(

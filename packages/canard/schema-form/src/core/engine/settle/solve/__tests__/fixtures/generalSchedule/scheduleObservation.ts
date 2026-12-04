@@ -4,6 +4,8 @@ interface ScheduleWork {
   restarted: number;
   /** Bound sources obtained from the prior checkpoint or its source journal. */
   sourceBindingsSubstituted: number;
+  /** Complete layouts that use the previous ordered relation. */
+  relationsSubstituted: number;
   /** Successful component substitutions detected at a reuse seam. */
   substituted: number;
   /** Root entries and child visits during the current Solve. */
@@ -22,6 +24,8 @@ interface ScheduleObservation {
   solves: number;
   /** Ordered trace of completed layouts, their registers and budget effects. */
   layouts: unknown[];
+  /** Both authored component orderings for every layout. */
+  components: unknown[];
   /** Complete and failed Solve results before later reactions can change their inputs. */
   solutions: unknown[];
   /** Current expansion allowances after each discovered layout. */
@@ -49,6 +53,7 @@ export const scheduleObservation: ScheduleObservation = {
   mode: 'retained',
   solves: 0,
   layouts: [],
+  components: [],
   solutions: [],
   expansions: [],
   checkpoints: [],
@@ -61,6 +66,7 @@ export const scheduleObservation: ScheduleObservation = {
   work: {
     restarted: 0,
     sourceBindingsSubstituted: 0,
+    relationsSubstituted: 0,
     substituted: 0,
     projectedNodes: 0,
     maxProjectedNodes: 0,

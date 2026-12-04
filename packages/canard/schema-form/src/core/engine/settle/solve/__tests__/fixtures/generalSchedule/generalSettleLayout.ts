@@ -5,11 +5,12 @@ import type { LoopCharge } from '../../../types/loopCharge';
 import type { ProjectionState } from '../../../types/projectionState';
 import { projectField } from '../../../utils/projection/projectField';
 import { collectEquations } from '../../../utils/graph/collectEquations';
-import { collectTrimmedArrays } from '../../../utils/graph/collectTrimmedArrays';
-import { equationDependencies } from '../../../utils/graph/equationDependencies';
+import { generalCollectTrimmedArrays } from './generalCollectTrimmedArrays';
+import { indexFreshRelation } from './indexFreshRelation';
 import { settleComponent } from '../../../utils/graph/settleComponent';
 import { generalSettleLoop } from './generalSettleLoop';
 import { stronglyConnected } from '../../../utils/graph/stronglyConnected';
+import { scheduleObservation } from './scheduleObservation';
 
 /**
  * Run one fixed layout, solving each component after its predecessors.
@@ -32,8 +33,8 @@ export const generalSettleLayout = (
   );
   let root = layout;
   const equations = collectEquations(state, layout);
-  const trimmed = collectTrimmedArrays(layout);
-  const edges = equationDependencies(
+  const trimmed = generalCollectTrimmedArrays(layout);
+  const edges = indexFreshRelation(
     equations,
     layout,
     trimmed,
@@ -42,7 +43,10 @@ export const generalSettleLayout = (
   const facts = new Map<string, EquationFact>();
   const blocked = new Set<number>();
   const exhausted = new Set<number>();
-  for (const component of stronglyConnected(edges, reverseIndependent)) {
+  const components = stronglyConnected(edges);
+  const reverse = stronglyConnected(edges, true);
+  scheduleObservation.components.push([components, reverse]);
+  for (const component of reverseIndependent ? reverse : components) {
     if (
       component.some((member) =>
         edges[member].some((writer) => blocked.has(writer)),

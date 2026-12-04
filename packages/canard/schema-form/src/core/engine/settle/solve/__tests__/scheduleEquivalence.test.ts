@@ -53,7 +53,7 @@ it('matches the frozen schedule at every discovered layout and commit', () => {
   ];
   const workByClass = new Map<
     string,
-    { substituted: number; restarted: number; sourceBindings: number; maxProjectedNodes: number }
+    { substituted: number; restarted: number; sourceBindings: number; relations: number; maxProjectedNodes: number }
   >();
   let solves = 0;
   let layouts = 0;
@@ -71,17 +71,23 @@ it('matches the frozen schedule at every discovered layout and commit', () => {
         substituted: 0,
         restarted: 0,
         sourceBindings: 0,
+        relations: 0,
         maxProjectedNodes: 0,
       };
       total.substituted += work.substituted;
       total.restarted += work.restarted;
       total.sourceBindings += work.sourceBindingsSubstituted;
+      total.relations += work.relationsSubstituted;
       total.maxProjectedNodes = Math.max(total.maxProjectedNodes, work.maxProjectedNodes);
       workByClass.set(shape, total);
     }
   }
   expect(solves).toBeGreaterThan(corpus.length);
   expect(layouts).toBeGreaterThan(solves);
+  for (const [shape, work] of workByClass) {
+    expect(work.sourceBindings, shape).toBeGreaterThan(0);
+    expect(work.relations, shape).toBeGreaterThan(0);
+  }
   console.info('Schedule corpus:', corpus.length, 'forms,', solves, 'Solves,', layouts, 'layouts');
   console.info('Schedule work by shape:', JSON.stringify([...workByClass]));
 });

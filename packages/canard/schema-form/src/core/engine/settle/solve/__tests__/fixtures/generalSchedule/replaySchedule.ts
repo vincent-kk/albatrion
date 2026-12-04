@@ -20,6 +20,7 @@ export function replaySchedule(form: ProbeForm, mode: typeof scheduleObservation
     mode,
     solves: 0,
     layouts: [],
+    components: [],
     solutions: [],
     expansions: [],
     checkpoints: [],
@@ -33,6 +34,7 @@ export function replaySchedule(form: ProbeForm, mode: typeof scheduleObservation
   Object.assign(scheduleObservation.work, {
     restarted: 0,
     sourceBindingsSubstituted: 0,
+    relationsSubstituted: 0,
     substituted: 0,
     projectedNodes: 0,
     maxProjectedNodes: 0,

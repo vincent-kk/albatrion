@@ -1,3 +1,5 @@
+import type { LayoutShape } from '../utils/graph/settleLayout/relations/LayoutShape';
+import type { LayoutRelationOwner } from '../utils/graph/settleLayout/relations/layoutRelation';
 import type { BlueprintExpression, BlueprintGate } from '../../../blueprint';
 import type { SolveInput } from '../../types/solve';
 import type { BoundGate } from './boundGate';
@@ -13,6 +15,10 @@ export interface ProjectionState {
   readonly expressions: ReadonlyMap<string, BlueprintExpression>;
   /** Include latent equation bindings under a terminal that can open in this Solve. */
   readonly isCollectingEquations?: true;
+  /** Records the canonical coordinates as the projection visits each occurrence. */
+  readonly layoutShape?: LayoutShape;
+  /** Working graph owner shared with other discovery rounds. */
+  readonly layoutRelation?: LayoutRelationOwner;
   /** Decided conditions, with missing or undefined decisions suppressing both branches. */
   readonly decisions: Map<string, boolean | undefined>;
   /** Pure bindings reused while decisions change within this layout. */
