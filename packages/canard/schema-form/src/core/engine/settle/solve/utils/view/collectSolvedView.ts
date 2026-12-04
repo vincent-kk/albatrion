@@ -5,7 +5,7 @@ import { SlotBindings } from '../../../utils/sources/SlotBindings';
 import type { InstanceId } from '../../../types/address';
 import type { LineageCounts } from '../../../types/budget';
 import type { DeclarationEvaluation } from '../../../types/settlementFailure';
-import type { SolveInput, SolveResult } from '../../../types/solve';
+import type { DerivedAdvance, SolveInput, SolveResult } from '../../../types/solve';
 import type {
   FieldReading,
   InjectAttachment,
@@ -28,6 +28,7 @@ import { createFlagEvaluator } from './createFlagEvaluator';
 import { createSolvedView } from './createSolvedView';
 import { readActiveGatedBranches } from './readActiveGatedBranches';
 import { readDepartureSettings } from './readDepartureSettings';
+import { readDerivedAdvance } from './readDerivedAdvance';
 import { readFieldSettings } from './readFieldSettings';
 import { readPresentationFlags } from './readPresentationFlags';
 
@@ -62,6 +63,7 @@ export const collectSolvedView = (
   instancesByPath: ReadonlyMap<string, InstanceId>;
   instancesBySlot: SlotBindings;
   flagEvaluations: readonly DeclarationEvaluation[];
+  derivedAdvance: readonly DerivedAdvance[];
 } => {
   const { load } = input;
   const { root, demands, equations, edges, trimmed } = solution;
@@ -79,6 +81,9 @@ export const collectSolvedView = (
   const lineageAdvances: LineageAdvance[] = [];
   const instancesByPath = new Map<string, InstanceId>();
   const instancesBySlot = new SlotBindings();
+  const advanceDepths: DerivedAdvance[][] = [];
+  const collectsAdvances = solution.exhausted.length === 0 &&
+    !solution.lineageFailure && !solution.arrayFailure;
   const flagEvaluator = createFlagEvaluator(
     root,
     input.context,
@@ -90,7 +95,8 @@ export const collectSolvedView = (
     parent?: Pick<FieldReading, 'instance' | 'output' | 'localOutput' | 'context'>;
     lineage?: LineageCounts;
     canAllocate: boolean;
-  }[] = [{ field: root, canAllocate: true }];
+    isOverwritten: boolean;
+  }[] = [{ field: root, canAllocate: true, isOverwritten: false }];
   const charged = new Set<string>();
   let nextInstance = input.nextInstance;
   while (pending.length > 0) {
@@ -200,6 +206,16 @@ export const collectSolvedView = (
               id === conflictDeclaration && controlHost === undefined,
           )?.schemaPath;
     let attachments: ReturnType<typeof collectAttachments>;
+    const computation = solution.computed.get(source.slot);
+    const heldKey = input.memory.get(instance)?.derivedKey;
+    let isOverwritten = current.isOverwritten;
+    if (collectsAdvances && field.isLive && !fields.has(instance)) {
+      const advance = readDerivedAdvance(field, instance, heldKey, computation, isOverwritten);
+      if (advance) {
+        (advanceDepths[source.path.length] ??= []).push(advance);
+        isOverwritten ||= 'value' in advance;
+      }
+    }
     const reading: Omit<FieldReading, 'strategy' | 'departure'> = {
       instance,
       slot: source.slot,
@@ -230,11 +246,7 @@ export const collectSolvedView = (
       rank: field.rank,
       selectedDeclarationIds: field.selected.map(({ id }) => id),
       ...(activeGatedBranches && { activeGatedBranches }),
-      settings: readFieldSettings(
-        field,
-        solution.computed.get(source.slot),
-        input.memory.get(instance)?.derivedKey,
-      ),
+      settings: readFieldSettings(field, computation, heldKey),
       value: field.value,
       localOutput:
         field.output === undefined &&
@@ -287,8 +299,14 @@ export const collectSolvedView = (
         parent: reading,
         lineage,
         canAllocate,
+        isOverwritten,
       });
   }
+  const derivedAdvance = advanceDepths.flat();
+  if (collectsAdvances)
+    for (const instance of input.previouslyLiveInstances)
+      if (!fields.has(instance) && input.memory.get(instance)?.derivedKey !== undefined)
+        derivedAdvance.push({ instance, key: undefined });
   const loadProtection = activeOpeningLoads
     ? {
         scopes: [...activeOpeningLoads]
@@ -351,5 +369,6 @@ export const collectSolvedView = (
     instancesByPath,
     instancesBySlot,
     flagEvaluations: flagEvaluator.evaluations,
+    derivedAdvance,
   };
 };

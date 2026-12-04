@@ -1,7 +1,6 @@
 import type { SolveInput, SolveResult } from '../../../types/solve';
 import { createLineage } from '../../../utils/budget/createLineage';
 import { LOOP_EVALUATION_LIMIT } from '../../constants/loopEvaluationLimit';
-import { collectDerivedAdvances } from '../view/collectDerivedAdvances';
 import { collectEquationEvaluations } from '../view/collectEquationEvaluations';
 import { collectExhaustedMembers } from '../view/collectExhaustedMembers';
 import { collectSolvedView } from '../view/collectSolvedView';
@@ -26,7 +25,7 @@ export const calculateSolution = (
         ),
       };
   const solution = settleEquations(input, reverseIndependent);
-  const { root, outcomes, computed, exhausted, arrayFailure, lineageFailure } =
+  const { root, outcomes, exhausted, arrayFailure, lineageFailure } =
     solution;
   const {
     view,
@@ -35,6 +34,7 @@ export const calculateSolution = (
     instancesByPath,
     instancesBySlot,
     flagEvaluations,
+    derivedAdvance,
   } = collectSolvedView(input, solution);
   const evaluations = [
     ...collectEquationEvaluations(outcomes, instancesByPath, root),
@@ -99,11 +99,6 @@ export const calculateSolution = (
     nextInstance,
     budgetLayer: solution.budgetLayer ?? input.budgetLayer ?? 0,
     evaluations,
-    derivedAdvance: collectDerivedAdvances(
-      input,
-      root,
-      computed,
-      instancesBySlot,
-    ),
+    derivedAdvance,
   };
 };
