@@ -53,6 +53,12 @@ export function readHeldRegister(
         : readOutput(root.output, path),
     ),
   };
+  if (
+    key.inputs.some(
+      (value) => value !== null && (typeof value === 'object' || typeof value === 'function'),
+    )
+  )
+    return undefined;
   if (sameModelValue(input.memory.get(instance)?.derivedKey, key))
     return { key, value: field.held, strategy: field.strategy, isFormula: false };
   return undefined;

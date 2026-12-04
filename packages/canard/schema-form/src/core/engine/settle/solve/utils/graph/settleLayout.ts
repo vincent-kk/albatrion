@@ -103,6 +103,7 @@ export const settleLayout = (
             trimmed,
             loops,
             budget,
+            rootPositions,
           )
         : settleComponent(state, root, members, isLoop ? budget : undefined);
     root = result.root;

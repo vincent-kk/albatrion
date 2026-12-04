@@ -16,6 +16,10 @@ interface ScheduleObservation {
   calls: unknown[];
   /** Member-level effects before delivery folds them across a batch. */
   memberEffects: unknown[];
+  /** Number of physical loop sweeps entered by this arm. */
+  loopRuns: number;
+  /** Number of live scalar binding incidences seen in each completed layout. */
+  bindingSizes: number[];
 }
 
 /** Test-owned trace populated separately for each isolated schedule invocation. */
@@ -28,4 +32,6 @@ export const scheduleObservation: ScheduleObservation = {
   attempts: [],
   calls: [],
   memberEffects: [],
+  loopRuns: 0,
+  bindingSizes: [],
 };

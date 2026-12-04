@@ -4,11 +4,13 @@ import './fixtures/generalSchedule/installScheduleObserver';
 import { expect, it } from 'vitest';
 
 import { generateCorpus } from '../../../__tests__/differential-probe/corpus/generateCorpus';
-import type { ProbeForm } from '../../../__tests__/differential-probe/types';
+import type { ProbeForm, ProbeOperation } from '../../../__tests__/differential-probe/types';
 import { terminalChildOpening } from '../../../__tests__/step-reference/engine-readings/fixtures/strategy/terminalChildOpening';
 import { changingReturnEdge } from './fixtures/generalSchedule/changingReturnEdge';
 import { createDiscoveryRing } from './fixtures/generalSchedule/createDiscoveryRing';
+import { heldLoopDiscovery } from './fixtures/generalSchedule/heldLoopDiscovery';
 import { replaySchedule } from './fixtures/generalSchedule/replaySchedule';
+import { scheduleObservation } from './fixtures/generalSchedule/scheduleObservation';
 
 /** Two solutions are stable, and each Solve must choose the canonical one. */
 const mutuallyGating: ProbeForm = {
@@ -41,6 +43,7 @@ it('matches the frozen schedule at every discovered layout and commit', () => {
     createDiscoveryRing(20),
     createDiscoveryRing(33),
     changingReturnEdge,
+    heldLoopDiscovery,
     terminalChildOpening,
   ];
   let solves = 0;
@@ -57,4 +60,48 @@ it('matches the frozen schedule at every discovered layout and commit', () => {
   expect(solves).toBeGreaterThan(forms.length);
   expect(layouts).toBeGreaterThan(solves);
   console.info('Schedule corpus:', forms.length, 'forms,', solves, 'Solves,', layouts, 'layouts');
+});
+
+it('keeps the canonical charges when an already held loop skips physical sweeps', () => {
+  const general = replaySchedule(heldLoopDiscovery, 'frozen');
+  const fullRuns = scheduleObservation.loopRuns;
+  const retained = replaySchedule(heldLoopDiscovery, 'retained');
+  expect(retained).toEqual(general);
+  expect(scheduleObservation.loopRuns).toBeLessThan(fullRuns);
+});
+
+it('rebinds the register table when a discovered position changes a return edge', () => {
+  const general = replaySchedule(changingReturnEdge, 'frozen');
+  const retained = replaySchedule(changingReturnEdge, 'retained');
+  expect(retained.layouts.length).toBeGreaterThan(retained.solves);
+  expect(retained).toEqual(general);
+});
+
+it('retains exactly the live scalar incidences through repeated positional churn', () => {
+  const operations: ProbeOperation[] = [];
+  for (let cycle = 0; cycle < 24; cycle++) {
+    operations.push(
+      { kind: 'insert', path: '/items', index: 0, value: cycle },
+      { kind: 'remove', path: '/items', index: 0 },
+    );
+  }
+  const form: ProbeForm = {
+    name: 'fixed scalar certificates beside changing array membership',
+    schema: {
+      type: 'object',
+      properties: {
+        seed: { type: 'number' },
+        scalar: { type: 'number', controls: { derived: '../seed + 1' } },
+        on: { type: 'boolean' },
+        items: { type: 'array', items: { type: 'number' } },
+      },
+    },
+    data: { seed: 1, scalar: 2, on: false, items: [0, 1] },
+    operations,
+  };
+  const general = replaySchedule(form, 'frozen');
+  expect(replaySchedule(form, 'retained')).toEqual(general);
+  expect(scheduleObservation.bindingSizes).toEqual(
+    Array.from({ length: operations.length + 1 }, () => 3),
+  );
 });

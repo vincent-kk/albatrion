@@ -7,6 +7,7 @@ import type { ProjectionState } from '../../../types/projectionState';
 import { projectField } from '../../projection/projectField';
 import { settleComponent } from '../settleComponent';
 import { readLoopFacts } from './settleLoop/readLoopFacts';
+import { replayHeldLoop } from './settleLoop/replayHeldLoop';
 
 /**
  * Complete one loop after its predecessors, using only evidence from the adjacent layout.
@@ -18,6 +19,7 @@ import { readLoopFacts } from './settleLoop/readLoopFacts';
  * @param trimmed - Potentially trimming arrays in this layout
  * @param loops - Completed loops of the preceding and current layouts
  * @param budget - Counts already spent in this Solve
+ * @param rootPositions - Admitted direct scalar binding coordinates for held replay
  * @returns The completed or diagnostic projection and new evaluation facts
  */
 export function settleLoop(
@@ -29,6 +31,7 @@ export function settleLoop(
   trimmed: readonly string[],
   loops: LayoutLoops,
   budget: Map<string, LoopCharge>,
+  rootPositions?: ReadonlyMap<string, number>,
 ): ReturnType<typeof settleComponent> {
   const inputs = members.map((member) =>
     readLoopFacts(state, member, root, layout, trimmed),
@@ -51,7 +54,9 @@ export function settleLoop(
       exhausted: false,
     };
   }
-  const result = settleComponent(state, root, members, budget);
+  const result =
+    (rootPositions && replayHeldLoop(state, root, members, rootPositions, budget)) ??
+    settleComponent(state, root, members, budget);
   if (!result.exhausted)
     loops.completed.push({
       topology,

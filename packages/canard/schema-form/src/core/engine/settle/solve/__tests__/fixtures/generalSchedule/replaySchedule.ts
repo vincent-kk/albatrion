@@ -25,6 +25,8 @@ export function replaySchedule(form: ProbeForm, mode: typeof scheduleObservation
     attempts: [],
     calls: [],
     memberEffects: [],
+    loopRuns: 0,
+    bindingSizes: [],
   });
   Object.assign(projectionObservation, {
     solves: 0,
@@ -75,7 +77,12 @@ export function replaySchedule(form: ProbeForm, mode: typeof scheduleObservation
         for (const { path, resolve } of form.inactiveResolvers ?? [])
           root.find(path)?.onInactive(resolve);
     }
-    const { mode: _mode, ...trace } = scheduleObservation;
+    const {
+      mode: _mode,
+      loopRuns: _loopRuns,
+      bindingSizes: _bindingSizes,
+      ...trace
+    } = scheduleObservation;
     return { ...trace, projection: projectionObservation.readings, boundaries };
   } finally {
     form.bindEngine?.(undefined);

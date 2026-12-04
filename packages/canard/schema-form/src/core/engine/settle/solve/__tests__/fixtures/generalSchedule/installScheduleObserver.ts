@@ -58,6 +58,7 @@ vi.mock('../../../utils/graph/settleLayout', async (importOriginal) => {
     await importOriginal<typeof import('../../../utils/graph/settleLayout')>();
   const settleLayout: typeof actual.settleLayout = (...args) => {
     const result = actual.settleLayout(...args);
+    scheduleObservation.bindingSizes.push(args[0].canonicalLeaves?.size ?? 0);
     observeScheduleLayout(result, args[1], args[0].decisions);
     return result;
   };
@@ -104,6 +105,18 @@ vi.mock('../../../utils/graph/applyEquation', async (importOriginal) => {
     return result;
   };
   return { ...actual, applyEquation };
+});
+
+vi.mock('../../../utils/graph/settleComponent', async (importOriginal) => {
+  const actual =
+    await importOriginal<
+      typeof import('../../../utils/graph/settleComponent')
+    >();
+  const settleComponent: typeof actual.settleComponent = (...args) => {
+    if (args[3]) scheduleObservation.loopRuns++;
+    return actual.settleComponent(...args);
+  };
+  return { ...actual, settleComponent };
 });
 
 vi.mock('../../../../commit', async (importOriginal) => {
