@@ -6,6 +6,7 @@ import './fixtures/counts/countSolverWork';
 import { measureScenario } from './fixtures/measureScenario';
 import { createFlatSchema } from './fixtures/scenarios/createFlatSchema';
 import { createFlatValue } from './fixtures/scenarios/createFlatValue';
+import { createLoopDiscovery } from './fixtures/scenarios/createLoopDiscovery';
 import { requireNode } from './fixtures/scenarios/requireNode';
 
 it.each([64, 256, 1_024])(
@@ -41,3 +42,9 @@ it.each([64, 256, 1_024])(
     expect(counts.sourceLookups).toBeLessThanOrEqual(5 * size);
   },
 );
+
+it('visits only the named loop bindings beside unreferenced siblings', () => {
+  const counts = measureScenario(createLoopDiscovery(256));
+  if (counts === 'over the time cap') throw new Error(counts);
+  expect(counts.loopBindingVisits).toBe(14);
+});
