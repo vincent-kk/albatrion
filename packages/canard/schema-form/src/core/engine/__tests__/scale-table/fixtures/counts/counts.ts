@@ -4,6 +4,12 @@ export interface WorkCounts {
   solves: number;
   /** Components entering evaluation, including discovery restarts. */
   componentsEvaluated: number;
+  /** Components substituted from completed evidence without entering evaluation. */
+  componentsSubstituted: number;
+  /** Largest number of node visits by the projector and replayer in one Solve. */
+  maxProjectedNodesVisitedPerSolve: number;
+  /** Root entries and child route visits across the measured operation. */
+  projectedNodesVisited: number;
   /** Actual register updates, including replay and rollback writes. */
   registersChanged: number;
   /** Largest count of initial field bindings in one Solve. */
@@ -55,6 +61,7 @@ export const measurement: {
   current?: WorkCounts;
   isSolving?: boolean;
   isSettlingComponent?: boolean;
+  isMeasuringLoop?: boolean;
   isBindingInitialProjection?: boolean;
   isReadingSource?: boolean;
 } = {};

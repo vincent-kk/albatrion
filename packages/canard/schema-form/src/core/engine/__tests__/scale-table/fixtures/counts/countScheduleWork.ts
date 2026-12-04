@@ -75,25 +75,49 @@ vi.mock(
       ) => { exhausted: boolean };
     }>();
     const settleLoop: typeof actual.settleLoop = (...args) => {
-      const result = actual.settleLoop(...args);
       const counts = measurement.current;
-      const loops = args[6];
-      const completed = loops.completed.at(-1);
-      if (
-        counts &&
-        !result.exhausted &&
-        completed &&
-        loops.previous.some(
-          (entry) =>
-            entry !== completed &&
-            isDeepStrictEqual(entry.topology, completed.topology) &&
-            isDeepStrictEqual(entry.inputs, completed.inputs),
+      if (!counts) return actual.settleLoop(...args);
+      const restarted = counts.componentsEvaluated;
+      measurement.isMeasuringLoop = true;
+      try {
+        const result = actual.settleLoop(...args);
+        if (!result.exhausted && counts.componentsEvaluated === restarted)
+          counts.componentsSubstituted++;
+        const loops = args[6];
+        const completed = loops.completed.at(-1);
+        if (
+          !result.exhausted &&
+          completed &&
+          loops.previous.some(
+            (entry) =>
+              entry !== completed &&
+              isDeepStrictEqual(entry.topology, completed.topology) &&
+              isDeepStrictEqual(entry.inputs, completed.inputs),
+          )
         )
-      )
-        counts.unreachedRestarts++;
-      return result;
+          counts.unreachedRestarts++;
+        return result;
+      } finally {
+        measurement.isMeasuringLoop = false;
+      }
     };
     return { ...actual, settleLoop };
+  },
+);
+
+vi.mock(
+  '../../../../settle/solve/utils/graph/settleLayout/readHeldRegister',
+  async (importOriginal) => {
+    const actual = await importOriginal<{
+      readHeldRegister: (...args: unknown[]) => unknown;
+    }>();
+    const readHeldRegister: typeof actual.readHeldRegister = (...args) => {
+      const result = actual.readHeldRegister(...args);
+      if (result && measurement.current && !measurement.isMeasuringLoop)
+        measurement.current.componentsSubstituted++;
+      return result;
+    };
+    return { ...actual, readHeldRegister };
   },
 );
 

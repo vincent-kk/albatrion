@@ -10,11 +10,11 @@ import type {
   Action,
   ProbeForm,
 } from '../../../__tests__/differential-probe/types';
-import { terminalChildOpening } from '../../../__tests__/step-reference/engine-readings/fixtures/strategy/terminalChildOpening';
 import type { ProjectedField } from '../types/projectedField';
 import { ensureProjectionRecipes } from '../utils/projection/recipes/ensureProjectionRecipes';
 import { projectionObservation } from './fixtures/generalProjection/projectionObservation';
 import { recordProjection } from './fixtures/generalProjection/recordProjection';
+import { shapeCoverage } from './fixtures/generalSchedule/shapeCoverage';
 
 /** Repeated positional holders and deferred children in a fixed layout. */
 const recursiveHolders: ProbeForm = {
@@ -156,7 +156,7 @@ it('matches general projection at every equation read in the generated and recur
   const forms = [
     ...generateCorpus(true),
     recursiveHolders,
-    terminalChildOpening,
+    ...shapeCoverage.map(({ form }) => form),
   ];
   let solves = 0;
   let reads = 0;

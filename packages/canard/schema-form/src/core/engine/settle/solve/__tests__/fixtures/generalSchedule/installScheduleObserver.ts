@@ -1,4 +1,7 @@
+// sort-imports-ignore
 // Installed by Vitest before the isolated mounts enter Solve or Commit.
+import './observeScheduleWork';
+
 import { expect, vi } from 'vitest';
 
 import { projectionObservation } from '../generalProjection/projectionObservation';
@@ -65,15 +68,21 @@ vi.mock('../../../utils/graph/settleEquations', async (importOriginal) => {
     >();
   const settleEquations: typeof actual.settleEquations = (...args) => {
     projectionObservation.solves = ++scheduleObservation.solves;
-    if (scheduleObservation.mode === 'frozen')
-      return generalSettleEquations(...args);
-    const [input, reverseIndependent] = args;
-    return actual.settleEquations(
-      scheduleObservation.mode === 'full'
-        ? { ...input, canonicalBindings: undefined }
-        : input,
-      reverseIndependent,
-    );
+    const work = scheduleObservation.work;
+    work.projectedNodes = 0;
+    try {
+      if (scheduleObservation.mode === 'frozen')
+        return generalSettleEquations(...args);
+      const [input, reverseIndependent] = args;
+      return actual.settleEquations(
+        scheduleObservation.mode === 'full'
+          ? { ...input, canonicalBindings: undefined }
+          : input,
+        reverseIndependent,
+      );
+    } finally {
+      work.maxProjectedNodes = Math.max(work.maxProjectedNodes, work.projectedNodes);
+    }
   };
   return { ...actual, settleEquations };
 });
@@ -138,6 +147,7 @@ vi.mock('../../../utils/graph/settleComponent', async (importOriginal) => {
       typeof import('../../../utils/graph/settleComponent')
     >();
   const settleComponent: typeof actual.settleComponent = (...args) => {
+    scheduleObservation.work.restarted++;
     if (args[3]) scheduleObservation.loopRuns++;
     return actual.settleComponent(...args);
   };

@@ -1,3 +1,17 @@
+/** Physical work excluded from semantic equality. */
+interface ScheduleWork {
+  /** Components entering the evaluator. */
+  restarted: number;
+  /** Successful component substitutions detected at a reuse seam. */
+  substituted: number;
+  /** Root entries and child visits during the current Solve. */
+  projectedNodes: number;
+  /** Peak node visits for an observed Solve in this history. */
+  maxProjectedNodes: number;
+  /** Whether a loop owns the current read of a held scalar. */
+  isMeasuringLoop: boolean;
+}
+
 /** Per-arm trace from the test harness's synchronous observation points. */
 interface ScheduleObservation {
   /** Select the frozen scheduler, production with all occurrences reached, or production with binding evidence. */
@@ -22,6 +36,8 @@ interface ScheduleObservation {
   loopRuns: number;
   /** Number of live scalar binding incidences seen in each completed layout. */
   bindingSizes: number[];
+  /** Work observed for this arm. */
+  work: ScheduleWork;
 }
 
 /** Test-owned trace populated separately for each isolated schedule invocation. */
@@ -37,4 +53,11 @@ export const scheduleObservation: ScheduleObservation = {
   memberEffects: [],
   loopRuns: 0,
   bindingSizes: [],
+  work: {
+    restarted: 0,
+    substituted: 0,
+    projectedNodes: 0,
+    maxProjectedNodes: 0,
+    isMeasuringLoop: false,
+  },
 };

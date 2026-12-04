@@ -2,6 +2,9 @@ import type { WorkCounts } from './counts';
 
 /** Boundaries of the observed work units, including allocations with no counter. */
 export const workNotes = {
+  componentsSubstituted: 'Counts completed components substituted without entering settleComponent. Blocked components are excluded.',
+  maxProjectedNodesVisitedPerSolve: 'Largest per-Solve total of root entries and child route visits.',
+  projectedNodesVisited: 'Counts root projector and repair entries and each child route inspected, including reused contributions. Plain keys and non-projector tree walks are separate.',
   componentsEvaluated: 'Components entering evaluation, including discovery restarts.',
   registersChanged: 'Actual register updates, including replay and rollback writes.',
   maxFieldsBoundPerSolve: 'Largest count of initial field bindings in one Solve.',

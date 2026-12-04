@@ -29,6 +29,13 @@ export function replaySchedule(form: ProbeForm, mode: typeof scheduleObservation
     loopRuns: 0,
     bindingSizes: [],
   });
+  Object.assign(scheduleObservation.work, {
+    restarted: 0,
+    substituted: 0,
+    projectedNodes: 0,
+    maxProjectedNodes: 0,
+    isMeasuringLoop: false,
+  });
   Object.assign(projectionObservation, {
     solves: 0,
     readings: [],
@@ -82,6 +89,7 @@ export function replaySchedule(form: ProbeForm, mode: typeof scheduleObservation
       mode: _mode,
       loopRuns: _loopRuns,
       bindingSizes: _bindingSizes,
+      work: _work,
       ...trace
     } = scheduleObservation;
     return { ...trace, projection: projectionObservation.readings, boundaries };

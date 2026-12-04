@@ -34,12 +34,11 @@ vi.mock(
       ) => unknown;
     }>();
     const projectField: typeof actual.projectField = (...args) => {
-      if (
-        measurement.current &&
-        measurement.isSettlingComponent &&
-        args[2].length === 0
-      )
-        measurement.current.wholeRootReprojections++;
+      if (measurement.current && args[2].length === 0) {
+        measurement.current.projectedNodesVisited++;
+        if (measurement.isSettlingComponent)
+          measurement.current.wholeRootReprojections++;
+      }
       const previous = measurement.isBindingInitialProjection;
       measurement.isBindingInitialProjection = args[0].isCollectingEquations;
       try {
@@ -91,9 +90,28 @@ vi.mock(
       repairProjection: (...args: unknown[]) => unknown;
     }>();
     const repairProjection: typeof actual.repairProjection = (...args) => {
-      if (measurement.current) measurement.current.projectionRepairs++;
+      if (measurement.current) {
+        measurement.current.projectionRepairs++;
+        measurement.current.projectedNodesVisited++;
+      }
       return actual.repairProjection(...args);
     };
     return { ...actual, repairProjection };
+  },
+);
+
+vi.mock(
+  '../../../../settle/solve/utils/projection/utils/readChildSuppliedValue',
+  async (importOriginal) => {
+    const actual = await importOriginal<{
+      readChildSuppliedValue: (...args: unknown[]) => unknown;
+    }>();
+    const readChildSuppliedValue: typeof actual.readChildSuppliedValue = (
+      ...args
+    ) => {
+      if (measurement.current) measurement.current.projectedNodesVisited++;
+      return actual.readChildSuppliedValue(...args);
+    };
+    return { ...actual, readChildSuppliedValue };
   },
 );

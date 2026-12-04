@@ -1,0 +1,72 @@
+// Installed by Vitest before the schedule corpus loads the engine.
+import { vi } from 'vitest';
+
+import { scheduleObservation } from './scheduleObservation';
+
+vi.mock('../../../utils/projection/projectField', async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import('../../../utils/projection/projectField')>();
+  const projectField: typeof actual.projectField = (...args) => {
+    if (args[2].length === 0) scheduleObservation.work.projectedNodes++;
+    return actual.projectField(...args);
+  };
+  return { ...actual, projectField };
+});
+
+vi.mock('../../../utils/projection/repairProjection', async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import('../../../utils/projection/repairProjection')>();
+  const repairProjection: typeof actual.repairProjection = (...args) => {
+    scheduleObservation.work.projectedNodes++;
+    return actual.repairProjection(...args);
+  };
+  return { ...actual, repairProjection };
+});
+
+vi.mock(
+  '../../../utils/projection/utils/readChildSuppliedValue',
+  async (importOriginal) => {
+    const actual = await importOriginal<
+      typeof import('../../../utils/projection/utils/readChildSuppliedValue')
+    >();
+    const readChildSuppliedValue: typeof actual.readChildSuppliedValue = (...args) => {
+      scheduleObservation.work.projectedNodes++;
+      return actual.readChildSuppliedValue(...args);
+    };
+    return { ...actual, readChildSuppliedValue };
+  },
+);
+
+vi.mock('../../../utils/graph/settleLayout/settleLoop', async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import('../../../utils/graph/settleLayout/settleLoop')>();
+  const settleLoop: typeof actual.settleLoop = (...args) => {
+    const work = scheduleObservation.work;
+    const restarted = work.restarted;
+    work.isMeasuringLoop = true;
+    try {
+      const result = actual.settleLoop(...args);
+      if (!result.exhausted && work.restarted === restarted) work.substituted++;
+      return result;
+    } finally {
+      work.isMeasuringLoop = false;
+    }
+  };
+  return { ...actual, settleLoop };
+});
+
+vi.mock(
+  '../../../utils/graph/settleLayout/readHeldRegister',
+  async (importOriginal) => {
+    const actual = await importOriginal<
+      typeof import('../../../utils/graph/settleLayout/readHeldRegister')
+    >();
+    const readHeldRegister: typeof actual.readHeldRegister = (...args) => {
+      const result = actual.readHeldRegister(...args);
+      const work = scheduleObservation.work;
+      if (result && !work.isMeasuringLoop) work.substituted++;
+      return result;
+    };
+    return { ...actual, readHeldRegister };
+  },
+);

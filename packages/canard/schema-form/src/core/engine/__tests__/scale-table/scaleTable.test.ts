@@ -108,6 +108,9 @@ it('counts the work of one changed record and one subscriber by hand', () => {
   expect(observed).toEqual({
     solves: 1,
     componentsEvaluated: 0,
+    componentsSubstituted: 0,
+    maxProjectedNodesVisitedPerSolve: 1,
+    projectedNodesVisited: 1,
     registersChanged: 0,
     maxFieldsBoundPerSolve: 1,
     unreachedRestarts: 0,

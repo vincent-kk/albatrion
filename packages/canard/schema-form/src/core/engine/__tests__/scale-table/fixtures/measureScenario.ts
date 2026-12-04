@@ -16,6 +16,9 @@ export function measureScenario(
   const counts: WorkCounts = {
     solves: 0,
     componentsEvaluated: 0,
+    componentsSubstituted: 0,
+    maxProjectedNodesVisitedPerSolve: 0,
+    projectedNodesVisited: 0,
     registersChanged: 0,
     maxFieldsBoundPerSolve: 0,
     unreachedRestarts: 0,
@@ -64,6 +67,7 @@ export function measureScenario(
     measurement.current = undefined;
     measurement.isSolving = false;
     measurement.isSettlingComponent = false;
+    measurement.isMeasuringLoop = false;
     measurement.isBindingInitialProjection = false;
     measurement.isReadingSource = false;
   }

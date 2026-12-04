@@ -5,12 +5,12 @@ import { expect, it } from 'vitest';
 
 import { generateCorpus } from '../../../__tests__/differential-probe/corpus/generateCorpus';
 import type { ProbeForm, ProbeOperation } from '../../../__tests__/differential-probe/types';
-import { terminalChildOpening } from '../../../__tests__/step-reference/engine-readings/fixtures/strategy/terminalChildOpening';
 import { changingReturnEdge } from './fixtures/generalSchedule/changingReturnEdge';
 import { createDiscoveryRing } from './fixtures/generalSchedule/createDiscoveryRing';
 import { heldLoopDiscovery } from './fixtures/generalSchedule/heldLoopDiscovery';
 import { heldLoopRestart } from './fixtures/generalSchedule/heldLoopRestart';
 import { replaySchedule } from './fixtures/generalSchedule/replaySchedule';
+import { shapeCoverage } from './fixtures/generalSchedule/shapeCoverage';
 import { scheduleObservation } from './fixtures/generalSchedule/scheduleObservation';
 
 /** Two solutions are stable, and each Solve must choose the canonical one. */
@@ -43,13 +43,19 @@ it('matches the frozen schedule at every discovered layout and commit', () => {
     mutuallyGating,
     createDiscoveryRing(20),
     createDiscoveryRing(33),
-    changingReturnEdge,
     heldLoopDiscovery,
-    terminalChildOpening,
   ];
+  const corpus = [
+    ...forms.map((form) => ({ classes: ['existing corpus'], form })),
+    ...shapeCoverage,
+  ];
+  const workByClass = new Map<
+    string,
+    { substituted: number; restarted: number; maxProjectedNodes: number }
+  >();
   let solves = 0;
   let layouts = 0;
-  for (const form of forms) {
+  for (const { classes, form } of corpus) {
     const general = replaySchedule(form, 'frozen');
     const full = replaySchedule(form, 'full');
     const current = replaySchedule(form, 'retained');
@@ -57,10 +63,23 @@ it('matches the frozen schedule at every discovered layout and commit', () => {
     expect(current, form.name).toEqual(general);
     solves += current.solves;
     layouts += current.layouts.length;
+    const work = scheduleObservation.work;
+    for (const shape of classes) {
+      const total = workByClass.get(shape) ?? {
+        substituted: 0,
+        restarted: 0,
+        maxProjectedNodes: 0,
+      };
+      total.substituted += work.substituted;
+      total.restarted += work.restarted;
+      total.maxProjectedNodes = Math.max(total.maxProjectedNodes, work.maxProjectedNodes);
+      workByClass.set(shape, total);
+    }
   }
-  expect(solves).toBeGreaterThan(forms.length);
+  expect(solves).toBeGreaterThan(corpus.length);
   expect(layouts).toBeGreaterThan(solves);
-  console.info('Schedule corpus:', forms.length, 'forms,', solves, 'Solves,', layouts, 'layouts');
+  console.info('Schedule corpus:', corpus.length, 'forms,', solves, 'Solves,', layouts, 'layouts');
+  console.info('Schedule work by shape:', JSON.stringify([...workByClass]));
 });
 
 it('keeps the canonical charges when an already held loop skips physical sweeps', () => {
