@@ -40,7 +40,6 @@ it.each([true, false])(
       schema: {
         type: 'object',
         properties: {
-          diverges: { type: 'boolean' },
           a: {
             type: 'number',
             controls: {
@@ -53,9 +52,11 @@ it.each([true, false])(
               derived: '../diverges && !@.recover ? (../a ?? 0) + 1 : ../a',
             },
           },
+          diverges: { type: 'boolean' },
           ...Object.fromEntries(
             Object.keys(start)
               .filter((name) => name.startsWith('plain'))
+              .sort()
               .map((name) => [name, { type: 'number' }]),
           ),
         },
@@ -100,6 +101,15 @@ it.each([true, false])(
       ],
     });
     expect(retried.boundaries[3]?.output).toEqual(retry.readings.get('')?.output);
+    expect(retried.boundaries[3]?.outputKeys).toEqual(
+      Object.keys(retry.readings.get('')?.output ?? {}),
+    );
+    expect(retried.checkpoints[3]).toEqual([
+      'firstSolveFailed',
+      [...retry.readings.values()]
+        .filter(({ isLive }) => isLive)
+        .map(({ instance }) => instance),
+    ]);
     expect(recovered.error).toBeUndefined();
     expect(retried.boundaries[4]?.output).toEqual(
       recovered.readings.get('')?.output,
