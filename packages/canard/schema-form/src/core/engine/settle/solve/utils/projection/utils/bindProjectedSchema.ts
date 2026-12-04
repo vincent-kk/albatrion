@@ -18,34 +18,35 @@ export function bindProjectedSchema(
   readings?: ProjectionReadings,
 ): ProjectedField {
   const { effective } = field;
+  if (!readings) {
+    const projected = {
+      ...field,
+      get schema() {
+        return readHandlerSchema(effective);
+      },
+    };
+    indexDiscoveryFrontier(projected);
+    return projected;
+  }
   const projected = {
     ...field,
     get schema() {
       return readHandlerSchema(effective);
     },
+    get value() {
+      return readings.value;
+    },
+    get output() {
+      return readings.output;
+    },
+    get children() {
+      return readings.publicChildren;
+    },
   };
-  if (readings) {
-    Object.defineProperties(projected, {
-      value: {
-        get: () => readings.value,
-        enumerable: true,
-        configurable: true,
-      },
-      output: {
-        get: () => readings.output,
-        enumerable: true,
-        configurable: true,
-      },
-      children: {
-        get: () => readings.publicChildren,
-        enumerable: true,
-        configurable: true,
-      },
-    });
-    if (readings.object) objectProjections.set(projected, readings.object);
-    if (readings.array) arrayProjections.set(projected, readings.array);
-    if (readings.directChildren) directProjectedChildren.set(projected, readings.directChildren);
-  }
-  indexDiscoveryFrontier(projected, readings?.frontier, readings?.readVersionChild);
+  if (readings.object) objectProjections.set(projected, readings.object);
+  if (readings.array) arrayProjections.set(projected, readings.array);
+  if (readings.directChildren)
+    directProjectedChildren.set(projected, readings.directChildren);
+  indexDiscoveryFrontier(projected, readings.frontier, readings.readVersionChild);
   return projected;
 }
