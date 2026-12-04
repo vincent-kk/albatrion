@@ -10,6 +10,8 @@ import type { PropertyDeclaration } from '../../../../../blueprint';
 import type { BoundDerived } from '../../../types/boundDerived';
 import type { ProjectedField } from '../../../types/projectedField';
 import type { ProjectionState } from '../../../types/projectionState';
+import { readDeclarationBinding } from '../../selection/declarationBinding';
+import { BoundFormula } from './BoundFormula';
 import { readAuthoredWatches } from '../readAuthoredWatches';
 
 /**
@@ -59,19 +61,18 @@ export function collectFieldDerived(
     for (const [text, path] of watches)
       if (!reads.has(text)) reads.set(text, path);
     const inputs = [...reads.values()];
-    rules.set(key, {
+    rules.set(key, new BoundFormula({
       key,
       source: { slot: source.slot, path: source.path },
       pointer,
       reportPointer: declaration.tupleElement?.groupPointer ?? pointer,
-      declaration,
       expression,
       element: declaration.tupleElement,
       arguments: args,
       reads: inputs.length === args.length && inputs.every((path, ordinal) => path === args[ordinal])
         ? args
         : inputs,
-    });
+    }, readDeclarationBinding(declaration)));
   }
   return rules.size ? [...rules.values()] : EMPTY_ARRAY;
 }

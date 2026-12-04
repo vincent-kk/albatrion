@@ -9,6 +9,7 @@ import type { ProjectionParent } from '../../types/projectionParent';
 import type { ProjectionState } from '../../types/projectionState';
 import { readChildControlDeclarations } from '../selection/readChildControlDeclarations';
 import { readVirtualMemberDeclarations } from '../selection/readVirtualMemberDeclarations';
+import { OWN_DECLARATION } from '../selection/declarationBinding';
 import { selectDeclarations } from '../selection/selectDeclarations';
 import { readFieldSource } from '../source/readFieldSource';
 import { readCheckpointSource } from './prepareFieldProjection/readCheckpointSource';
@@ -65,8 +66,12 @@ export function prepareFieldProjection(
           parent.itemEdge ?? 'property',
         )
       : EMPTY_ARRAY;
-  const declarations = own.map((declaration) =>
-    bindOwnDeclaration(declaration, gateFrame, typeAnchor),
+  const declarations = own.map((authored) =>
+    Object.defineProperty(
+      bindOwnDeclaration(authored, gateFrame, typeAnchor),
+      OWN_DECLARATION,
+      { value: { authored, gateFrame, typeAnchor } },
+    ),
   );
   for (const control of controls) declarations.push(control);
   if (parent?.groups?.length && typeof name === 'string')

@@ -1,4 +1,5 @@
 import type { BoundDerived } from '../../../../types/boundDerived';
+import { BoundFormula } from '../../../derived/collectDerived/BoundFormula';
 import type { DerivedEquation, Equation } from '../../../../types/equation';
 
 /** Bound gate or formula in the graph's canonical occurrence order. */
@@ -48,7 +49,7 @@ export class EquationTable {
         ? occurrence
         : {
             kind: 'derived',
-            rule: occurrence,
+            rule: occurrence instanceof BoundFormula ? occurrence.observe() : occurrence,
             targets: new Set([occurrence.pointer]),
           },
     );

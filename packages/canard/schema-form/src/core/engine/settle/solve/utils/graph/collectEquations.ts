@@ -1,6 +1,7 @@
 import type { Equation } from '../../types/equation';
 import type { ProjectedField } from '../../types/projectedField';
 import type { ProjectionState } from '../../types/projectionState';
+import { BoundFormula } from '../derived/collectDerived/BoundFormula';
 import { collectDerived } from '../derived/collectDerived';
 import { compareDeclarations } from '../selection/compareDeclarations';
 import { collectGates } from './collectGates';
@@ -26,6 +27,9 @@ export const collectEquations = (
   for (const rule of collectDerived(state, root))
     equations.push({ kind: 'derived', rule, targets: new Set([rule.pointer]) });
   return equations.sort((left, right) =>
-    compareDeclarations(left.rule.declaration, right.rule.declaration),
+    compareDeclarations(
+      left.rule instanceof BoundFormula ? left.rule.order : left.rule.declaration,
+      right.rule instanceof BoundFormula ? right.rule.order : right.rule.declaration,
+    ),
   );
 };

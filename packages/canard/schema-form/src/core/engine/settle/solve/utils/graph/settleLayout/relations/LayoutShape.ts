@@ -3,6 +3,8 @@ import { isPlainObject } from '@winglet/common-utils/filter';
 
 import { sameModelValue } from '../../../../../utils/readings/sameModelValue';
 import type { BoundDerived } from '../../../../types/boundDerived';
+import { expandDeclarationBinding, readDeclarationBinding } from '../../../selection/declarationBinding';
+import type { DeclarationBinding } from '../../../selection/declarationBinding';
 import type { FieldGateTargets } from '../../collectGates/fieldGateTargets';
 import type { BoundDeclaration } from '../../../../types/boundDeclaration';
 import type { ProjectedField } from '../../../../types/projectedField';
@@ -20,7 +22,7 @@ interface LayoutFrame {
   readonly children: readonly string[];
   readonly alternates: readonly string[] | undefined;
   /** Authored sources and bound frames used by occurrence collectors. */
-  readonly declarations: BoundDeclaration | readonly BoundDeclaration[];
+  readonly declarations: DeclarationBinding | readonly DeclarationBinding[];
   /** Cached gates authored by this field only. */
   gates?: readonly FieldGateTargets[];
   /** Cached formulas authored by this field only. */
@@ -73,7 +75,9 @@ export class LayoutShape {
       pointer, slot, path, kind, types: orderedTypes,
       children: children.length ? children.map(({ pointer }) => pointer) : EMPTY_ARRAY,
       alternates: equationChildren?.map(({ pointer }) => pointer),
-      declarations: declarations.length === 1 ? declarations[0] : declarations,
+      declarations: declarations.length === 1
+        ? readDeclarationBinding(declarations[0])
+        : declarations.map(readDeclarationBinding),
     };
     this.frames.push(frame);
     this.__byField__.set(field, frame);
@@ -125,7 +129,7 @@ function sameDeclarations(
   before: LayoutFrame['declarations'],
   declarations: readonly BoundDeclaration[],
 ): boolean {
-  if ('id' in before)
+  if ('id' in before || 'authored' in before)
     return declarations.length === 1 && sameDeclaration(before, declarations[0]);
   return declarations.length === before.length &&
     declarations.every((declaration, index) => sameDeclaration(before[index], declaration));
@@ -137,8 +141,12 @@ function sameDeclarations(
  * @param current - Candidate declaration at the corresponding occurrence
  * @returns Whether collectors bind the same declaration and relative reads
  */
-function sameDeclaration(before: BoundDeclaration, current: BoundDeclaration) {
-  const { schema: oldSchema, gates: oldGates, ...oldFrame } = before;
+function sameDeclaration(before: DeclarationBinding, current: BoundDeclaration) {
+  const next = readDeclarationBinding(current);
+  if ('authored' in before && 'authored' in next && before.authored === next.authored)
+    return sameModelValue(before.gateFrame, next.gateFrame, true) &&
+      sameModelValue(before.typeAnchor, next.typeAnchor, true);
+  const { schema: oldSchema, gates: oldGates, ...oldFrame } = expandDeclarationBinding(before);
   const { schema, gates, ...frame } = current;
   return sameModelValue(oldFrame, frame, true) &&
     sameModelValue(oldGates, gates, true) &&

@@ -1,8 +1,8 @@
 import type { Equation } from '../../../types/equation';
 import type { ProjectedField } from '../../../types/projectedField';
 import type { ProjectionState } from '../../../types/projectionState';
-import { collectDerived } from '../../../utils/derived/collectDerived';
-import { collectGates } from '../../../utils/graph/collectGates';
+import { collectDerived } from '../frozenSolve/utils/derived/collectDerived';
+import { collectGates } from '../frozenSolve/utils/graph/collectGates';
 import { generalCompareDeclarations } from './generalCompareDeclarations';
 
 /**
@@ -23,8 +23,12 @@ export const generalCollectEquations = (
       reportingDeclaration: reportingDeclaration ?? occurrence.declaration,
     }),
   );
-  for (const rule of collectDerived(state, root))
-    equations.push({ kind: 'derived', rule, targets: new Set([rule.pointer]) });
+  for (const { source: { slot, path }, ...rule } of collectDerived(state, root))
+    equations.push({
+      kind: 'derived',
+      rule: { ...rule, source: { slot, path } },
+      targets: new Set([rule.pointer]),
+    });
   return equations.sort((left, right) =>
     generalCompareDeclarations(left.rule.declaration, right.rule.declaration),
   );
