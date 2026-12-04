@@ -126,7 +126,8 @@ it('pins retained register reads when a later Solve replaces the same slot', () 
   );
   const source = seed.sources.get('root');
   const expression = seed.blueprint.expressions[0];
-  if (!source || !expression) throw new Error('Expected a bound formula');
+  if (!source || source.rawContainer !== undefined || !expression)
+    throw new Error('Expected a bound scalar formula');
   const installed = { ...source, instance: 0 };
   const sources = new Map([['root', installed]]);
   const input = {
