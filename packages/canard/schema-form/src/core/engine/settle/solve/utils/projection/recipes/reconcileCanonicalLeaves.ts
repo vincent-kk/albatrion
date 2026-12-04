@@ -37,13 +37,15 @@ export function reconcileCanonicalLeaves(
     }
     const { schema: _schema, ...facts } = field;
     bindings.set(slot, {
-      host: binding.host,
+      ...binding,
       field: bindProjectedSchema({ ...facts, source }),
-      prepared: {
-        ...prepared,
-        bound: source,
-        layouts: prepared.layouts.map((layout) => ({ ...layout, bound: source })),
-      },
+      ...(prepared && {
+        prepared: {
+          ...prepared,
+          bound: source,
+          layouts: prepared.layouts.map((layout) => ({ ...layout, bound: source })),
+        },
+      }),
     });
   }
   return bindings;

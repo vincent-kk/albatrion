@@ -12,10 +12,11 @@ import { readHandlerSchema } from '../readHandlerSchema';
 export function bindProjectedSchema(
   field: UnboundProjectedField,
 ): ProjectedField {
+  const { effective } = field;
   return {
     ...field,
     get schema() {
-      return readHandlerSchema(field.effective);
+      return readHandlerSchema(effective);
     },
   };
 }

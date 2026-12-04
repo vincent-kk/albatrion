@@ -52,14 +52,14 @@ export function projectCanonicalChild(
   if (
     binding &&
     binding.host === host &&
-    binding.prepared.entry === entry &&
+    binding.entry === entry &&
     binding.field.rank[0] === route.rank[0] &&
     binding.field.isRequired === (parent.requiredNames?.includes(name) === true) &&
     instance !== undefined &&
     state.input.previouslyLiveInstances.has(instance)
   ) {
     const { field, prepared } = binding;
-    if (state.input.blueprint.capabilities.hasDerive)
+    if (prepared)
       ensureProjectionRecipes(state.computed).set(field, {
         gateKeys: undefined,
         projectLeaf: (current) =>
@@ -90,7 +90,12 @@ export function projectCanonicalChild(
       source.lastStrategy !== 'branch' &&
       (held === null || (typeof held !== 'object' && typeof held !== 'function'))
     )
-      bindings.set(slot, { host, field, prepared });
+      bindings.set(slot, {
+        host,
+        entry,
+        field,
+        ...(state.input.blueprint.capabilities.hasDerive && { prepared }),
+      });
     return field;
   });
 }
