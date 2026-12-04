@@ -121,6 +121,41 @@ it('replays a gate and formula together after independent array discovery', () =
   expect(retained).toEqual(general);
 });
 
+it('restarts a loop when discovery changes an incoming value on the same edge', () => {
+  const form: ProbeForm = {
+    name: 'new array item interpretation changes a consumed value',
+    schema: {
+      type: 'object',
+      properties: {
+        a: {
+          type: 'number',
+          controls: {
+            derived: '../items/0 === null ? 2 : Math.min(../b ?? 1, 1)',
+          },
+        },
+        b: { type: 'number', controls: { derived: '../a ?? 1' } },
+        grow: { type: 'boolean' },
+        items: {
+          type: 'array',
+          items: { type: 'number' },
+          controls: { derived: '../grow ? ["bad"] : []' },
+        },
+      },
+    },
+    data: { a: 1, b: 1, grow: false, items: [] },
+    operations: [{ path: '/grow', value: true }],
+  };
+  const general = replaySchedule(form, 'frozen');
+  expect(general.layouts.length).toBeGreaterThan(general.solves);
+  expect(general.boundaries.at(-1)?.output).toEqual({
+    a: 2,
+    b: 2,
+    grow: true,
+    items: [null],
+  });
+  expect(replaySchedule(form, 'retained')).toEqual(general);
+});
+
 it('rebinds the register table when a discovered position changes a return edge', () => {
   const general = replaySchedule(changingReturnEdge, 'frozen');
   const retained = replaySchedule(changingReturnEdge, 'retained');

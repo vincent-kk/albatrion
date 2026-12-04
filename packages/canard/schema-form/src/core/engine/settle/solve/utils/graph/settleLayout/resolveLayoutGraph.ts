@@ -50,10 +50,7 @@ export function resolveLayoutGraph(
     equations.every(({ kind }) => kind === 'derived')
       ? JSON.stringify([
           trimmed,
-          equations.map(({ rule, targets }) => [
-            rule.reads,
-            [...targets],
-          ]),
+          equations.map(({ rule, targets }) => [rule.reads, [...targets]]),
         ])
       : undefined;
   if (
