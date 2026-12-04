@@ -164,3 +164,19 @@ it('counts the delivery scan of two matching watchers among four siblings by han
     deliveries: 2,
   });
 });
+
+it('bounds cold bindings and source reads when only a deep leaf is reached', () => {
+  const measured = [64, 256, 1_024].map((size) =>
+    measureScenario(scenarios['leaf-write'](size)),
+  );
+  const counts = measured.map((entry) => {
+    if (entry === 'over the time cap') throw new Error(entry);
+    return [entry.coldProjectionBindings, entry.sourceLookups];
+  });
+  expect(counts[1]).toEqual(counts[0]);
+  expect(counts[2]).toEqual(counts[0]);
+  for (const [bindings, reads] of counts) {
+    expect(bindings).toBeLessThanOrEqual(16);
+    expect(reads).toBeLessThanOrEqual(16);
+  }
+});

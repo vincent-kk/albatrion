@@ -39,9 +39,15 @@ vi.mock('../../../utils/graph/settleEquations', async (importOriginal) => {
     >();
   const settleEquations: typeof actual.settleEquations = (...args) => {
     projectionObservation.solves = ++scheduleObservation.solves;
-    return scheduleObservation.frozen
-      ? generalSettleEquations(...args)
-      : actual.settleEquations(...args);
+    if (scheduleObservation.mode === 'frozen')
+      return generalSettleEquations(...args);
+    const [input, reverseIndependent] = args;
+    return actual.settleEquations(
+      scheduleObservation.mode === 'full'
+        ? { ...input, canonicalBindings: undefined }
+        : input,
+      reverseIndependent,
+    );
   };
   return { ...actual, settleEquations };
 });
@@ -73,7 +79,8 @@ vi.mock('../../../utils/graph/applyEquation', async (importOriginal) => {
     await importOriginal<typeof import('../../../utils/graph/applyEquation')>();
   const applyEquation: typeof actual.applyEquation = (...args) => {
     const result = actual.applyEquation(...args);
-    scheduleObservation.attempts.push([args[1].rule.key, result.fact]);
+    if (result.fact)
+      scheduleObservation.attempts.push([args[1].rule.key, result.fact]);
     return result;
   };
   return { ...actual, applyEquation };

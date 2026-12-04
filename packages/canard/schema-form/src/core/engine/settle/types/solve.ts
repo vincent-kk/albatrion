@@ -116,6 +116,13 @@ export interface SolveInput {
    * can read frozen sources lazily over records. Solve uses keyed reads.
    */
   readonly sources: ReadonlyMap<string, FieldSource>;
+  /** Current source changes and the stable mount-local owner of reusable bindings. */
+  readonly canonicalBindings?: {
+    /** Live mount key, replaced when its working solution is abandoned. */
+    readonly owner: object;
+    /** Latest source edit per changed slot since the previous binding pass. */
+    readonly edits: ReadonlyMap<string, FieldSource | undefined>;
+  };
   /** Caller checkpoint, used to restore an occurrence that finishes inactive. */
   readonly callerSources?: ReadonlyMap<string, FieldSource>;
   /** Displaced working sources, scoped to the operation. */

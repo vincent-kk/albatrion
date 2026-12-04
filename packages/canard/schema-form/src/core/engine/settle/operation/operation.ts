@@ -4,7 +4,7 @@ import { joinPointer } from '@/schema-form/helpers/jsonPointer';
 import { commit } from '../commit';
 import { closeSettlement } from '../commit';
 import { collectInjects, selectDefault } from '../react';
-import { solve } from '../solve';
+import { reconcileCanonicalLeaves, solve } from '../solve';
 import type { InstanceId } from '../types/address';
 import type { ChargeLedger } from '../types/budget';
 import type { CommitInput } from '../types/commit';
@@ -51,6 +51,7 @@ import type { FailedEvaluation } from './utils/budget/recordEvaluations';
 import { runGuardedCallback } from './utils/budget/runGuardedCallback';
 import { establishSolve } from './utils/checkpoint/establishSolve';
 import { keepDefaultMark } from './utils/checkpoint/keepDefaultMark';
+import { openCanonicalBindings } from './utils/checkpoint/openCanonicalBindings';
 import { isAutomaticDisabled } from './utils/inputs/isAutomaticDisabled';
 import { prepareOperation } from './utils/inputs/prepareOperation';
 import { readDetachedOutcome } from './utils/inputs/readDetachedOutcome';
@@ -241,6 +242,12 @@ export function operation(
         : undefined),
     };
 
+  const canonicalBindings = openCanonicalBindings(state, callerSources);
+  /** Install a working source and record its binding change before the next Solve. */
+  const writeWorkingSource = (slot: string, source: FieldSource | undefined) => {
+    sources.set(slot, source);
+    canonicalBindings?.edits.set(slot, source);
+  };
   let first:
     | {
         readonly sources: StoreOverlay<string, FieldSource>;
@@ -279,6 +286,7 @@ export function operation(
       blueprint: state.blueprint,
       context,
       sources,
+      canonicalBindings,
       callerSources,
       candidates,
       memory,
@@ -304,6 +312,7 @@ export function operation(
       disableAutomaticWrites: automaticOff,
       predicate: state.predicate,
     });
+    canonicalBindings?.edits.clear();
     recordEvaluations(failures, result.evaluations);
     recordRefusals(result.evaluations);
     if (result.kind === 'budget') {
@@ -319,16 +328,18 @@ export function operation(
     );
     isCallerDepthRefused = !first && recursiveError !== undefined;
     const checkpointPaths = first ? reactionPaths : writtenPaths;
+    const advances = canonicalBindings ? new StoreOverlay(sources) : sources;
     establishSolve(
       state,
       result,
-      sources,
+      advances,
       memory,
       chargeLedger,
       inheritedLineage,
       candidates,
       (path) => checkpointPaths.add(joinPointer(path.map(String))),
     );
+    if (advances !== sources) advances.flush(writeWorkingSource);
     current = result.view;
     for (const opening of current.strategyOpenings ?? [])
       strategyOpenings.set(opening.source.slot, opening);
@@ -400,7 +411,7 @@ export function operation(
           budgetPhase = 'default';
           break;
         }
-        step.sources.flush((slot, source) => sources.set(slot, source));
+        step.sources.flush(writeWorkingSource);
         const charged = readCausalLineage(
           lineage,
           inheritedLineage,
@@ -489,7 +500,7 @@ export function operation(
     );
     recordEvaluations(failures, returned.evaluations, current.fields);
     if (writes.length === 0) break;
-    step.sources.flush((slot, source) => sources.set(slot, source));
+    step.sources.flush(writeWorkingSource);
     if (inputInstance !== undefined)
       foreignReactionWrites = collectForeignReactionWrites(
         writes,
@@ -582,6 +593,15 @@ export function operation(
             originalLayout,
             services,
           });
+          if (canonicalBindings && changes.kind === 'solved' && !budget) {
+            changes.strategySources?.flush((slot, source) =>
+              canonicalBindings.edits.set(slot, source),
+            );
+            for (const { source } of changes.sources)
+              canonicalBindings.edits.set(source.slot, source);
+            reconcileCanonicalLeaves(canonicalBindings);
+            canonicalBindings.keep();
+          }
         },
       )
     : commit(

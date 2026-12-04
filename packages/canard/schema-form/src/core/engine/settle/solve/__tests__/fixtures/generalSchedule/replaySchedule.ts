@@ -12,12 +12,12 @@ import { scheduleObservation } from './scheduleObservation';
 /**
  * Observe an isolated engine history through the selected scheduling implementation.
  * @param form - Schema, initial state and ordered public operations
- * @param frozen - Evaluate with the test-only general implementation
+ * @param mode - Scheduler and marking strategy for this isolated mount
  * @returns Per-layout and per-member observations in their original order
  */
-export function replaySchedule(form: ProbeForm, frozen: boolean) {
+export function replaySchedule(form: ProbeForm, mode: typeof scheduleObservation.mode) {
   Object.assign(scheduleObservation, {
-    frozen,
+    mode,
     solves: 0,
     layouts: [],
     expansions: [],
@@ -75,10 +75,10 @@ export function replaySchedule(form: ProbeForm, frozen: boolean) {
         for (const { path, resolve } of form.inactiveResolvers ?? [])
           root.find(path)?.onInactive(resolve);
     }
-    const { frozen: route, ...trace } = scheduleObservation;
+    const { mode: _mode, ...trace } = scheduleObservation;
     return { ...trace, projection: projectionObservation.readings, boundaries };
   } finally {
     form.bindEngine?.(undefined);
-    scheduleObservation.frozen = false;
+    scheduleObservation.mode = 'retained';
   }
 }

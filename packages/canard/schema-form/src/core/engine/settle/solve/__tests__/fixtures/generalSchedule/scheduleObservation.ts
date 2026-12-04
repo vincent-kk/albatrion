@@ -1,7 +1,7 @@
 /** Per-arm trace from the test harness's synchronous observation points. */
 interface ScheduleObservation {
-  /** Route the equation scheduler through the frozen implementation. */
-  frozen: boolean;
+  /** Select the frozen scheduler, production with all occurrences reached, or production with binding evidence. */
+  mode: 'frozen' | 'full' | 'retained';
   /** Solve invocation count, including each successful intermediate checkpoint. */
   solves: number;
   /** Ordered trace of completed layouts, their registers and budget effects. */
@@ -20,7 +20,7 @@ interface ScheduleObservation {
 
 /** Test-owned trace populated separately for each isolated schedule invocation. */
 export const scheduleObservation: ScheduleObservation = {
-  frozen: false,
+  mode: 'retained',
   solves: 0,
   layouts: [],
   expansions: [],

@@ -1,17 +1,55 @@
 // Installed by Vitest before the scale table loads the solver.
+import { isDeepStrictEqual } from 'node:util';
 import { vi } from 'vitest';
 
-import { sameModelValue } from '../../../../settle/utils/readings/sameModelValue';
 import { measurement } from './counts';
 import { observeRegisters } from './observeRegisters';
+
+/** The layout registers and current binding evidence consumed by these counters. */
+interface ObservedLayout {
+  /** Gate registers owned by the layout. */
+  decisions: Map<string, unknown>;
+  /** Formula registers owned by the layout. */
+  computed: Map<string, unknown>;
+  /** Current canonical scalar bindings of the mounted form. */
+  canonicalLeaves?: ReadonlyMap<string, unknown>;
+}
+
+/** Loop evidence the previous and current layouts handed to the scheduler. */
+interface ObservedLoops {
+  /** Certificates from the preceding layout. */
+  previous: readonly ObservedLoop[];
+  /** Certificates accumulated by this layout. */
+  completed: readonly ObservedLoop[];
+}
+
+/** Certificate coordinates compared on the fixed scale-table forms. */
+interface ObservedLoop {
+  /** Ordered member and dependency coordinates. */
+  topology: unknown;
+  /** Canonical inputs consumed by the component. */
+  inputs: unknown;
+}
+
+/** Projection topology traversed by a loop binding read. */
+interface ObservedField {
+  /** Public route list when no latent graph route list is present. */
+  children: readonly ObservedField[];
+  /** Candidate routes used by the bound graph. */
+  equationChildren?: readonly ObservedField[];
+}
 
 vi.mock(
   '../../../../settle/solve/utils/graph/settleLayout',
   async (importOriginal) => {
-    const actual =
-      await importOriginal<
-        typeof import('../../../../settle/solve/utils/graph/settleLayout')
-      >();
+    const actual = await importOriginal<{
+      settleLayout: (
+        state: ObservedLayout,
+        budget: unknown,
+        reverseIndependent: boolean,
+        loops?: ObservedLoops,
+      ) => unknown;
+    }>();
     const settleLayout: typeof actual.settleLayout = (...args) => {
       const counts = measurement.current;
       if (!counts) return actual.settleLayout(...args);
@@ -19,11 +57,10 @@ vi.mock(
       observeRegisters(state.decisions, counts);
       observeRegisters(state.computed, counts);
       const result = actual.settleLayout(...args);
-      if (loops)
-        counts.liveCertificates = Math.max(
-          counts.liveCertificates,
-          loops.completed.length,
-        );
+      counts.liveCertificates = Math.max(
+        counts.liveCertificates,
+        (loops?.completed.length ?? 0) + (state.canonicalLeaves?.size ?? 0),
+      );
       return result;
     };
     return { ...actual, settleLayout };
@@ -33,10 +70,18 @@ vi.mock(
 vi.mock(
   '../../../../settle/solve/utils/graph/settleLayout/settleLoop',
   async (importOriginal) => {
-    const actual =
-      await importOriginal<
-        typeof import('../../../../settle/solve/utils/graph/settleLayout/settleLoop')
-      >();
+    const actual = await importOriginal<{
+      settleLoop: (
+        state: unknown,
+        root: unknown,
+        members: unknown,
+        topology: unknown,
+        layout: unknown,
+        trimmed: unknown,
+        loops: ObservedLoops,
+        budget: unknown,
+      ) => { exhausted: boolean };
+    }>();
     const settleLoop: typeof actual.settleLoop = (...args) => {
       const result = actual.settleLoop(...args);
       const counts = measurement.current;
@@ -49,8 +94,8 @@ vi.mock(
         loops.previous.some(
           (entry) =>
             entry !== completed &&
-            sameModelValue(entry.topology, completed.topology, true) &&
-            sameModelValue(entry.inputs, completed.inputs, true),
+            isDeepStrictEqual(entry.topology, completed.topology) &&
+            isDeepStrictEqual(entry.inputs, completed.inputs),
         )
       )
         counts.unreachedRestarts++;
@@ -63,10 +108,9 @@ vi.mock(
 vi.mock(
   '../../../../settle/solve/utils/graph/settleLayout/settleLoop/readLoopFacts/readLoopBindings',
   async (importOriginal) => {
-    const actual =
-      await importOriginal<
-        typeof import('../../../../settle/solve/utils/graph/settleLayout/settleLoop/readLoopFacts/readLoopBindings')
-      >();
+    const actual = await importOriginal<{
+      readLoopBindings: (root: ObservedField, ...args: unknown[]) => unknown;
+    }>();
     const readLoopBindings: typeof actual.readLoopBindings = (...args) => {
       const counts = measurement.current;
       if (counts) {

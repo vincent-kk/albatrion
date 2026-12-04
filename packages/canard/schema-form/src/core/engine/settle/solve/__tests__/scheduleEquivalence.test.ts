@@ -46,8 +46,10 @@ it('matches the frozen schedule at every discovered layout and commit', () => {
   let solves = 0;
   let layouts = 0;
   for (const form of forms) {
-    const general = replaySchedule(form, true);
-    const current = replaySchedule(form, false);
+    const general = replaySchedule(form, 'frozen');
+    const full = replaySchedule(form, 'full');
+    const current = replaySchedule(form, 'retained');
+    expect(full, form.name + ' with full marking').toEqual(general);
     expect(current, form.name).toEqual(general);
     solves += current.solves;
     layouts += current.layouts.length;
