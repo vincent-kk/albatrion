@@ -8,28 +8,34 @@ import type { ProjectedField } from '../../../../../types/projectedField';
 import { isAtOrBelow } from '../../../../selection/isAtOrBelow';
 import { readSelectedOptions } from '../../../../selection/readSelectedOptions';
 import { hasTrailingReadInfluence } from '../../../hasTrailingReadInfluence';
+import { iterateLoopBindingFields } from './readLoopBindings/iterateLoopBindingFields';
+import { selectNamedBindingChildren } from './readLoopBindings/selectNamedBindingChildren';
 
 /**
- * Scan every occurrence and collect the bindings visible to this equation.
+ * Collect the bindings visible to this equation in layout order.
  * @param root - Candidate layout or canonical projection of that layout
  * @param member - Equation whose reads, targets and masks select consuming facts
  * @param trimmed - Array outputs that can hide trailing places
+ * @param isBranchless - Authored routes have no conditional candidate selection
  * @returns Facts in traversal order, including projected source and visibility where relevant
  */
 export function readLoopBindings(
   root: ProjectedField,
   member: Equation,
   trimmed: readonly string[],
+  isBranchless: boolean,
 ): readonly unknown[] {
   const targets = [...member.targets];
   const reads = member.rule.reads.filter(
     (path) => readPointerSegment(path, 0) !== PointerOperator.Context,
   );
   const raw = member.kind === 'gate' ? member.rule.rawTarget : undefined;
-  const pending = [root];
+  const children =
+    isBranchless && !trimmed.includes('')
+      ? selectNamedBindingChildren(root, [...targets, ...reads])
+      : (root.equationChildren ?? root.children);
   const facts: unknown[] = [];
-  for (const field of pending) {
-    pending.push(...(field.equationChildren ?? field.children));
+  for (const field of iterateLoopBindingFields(root, children)) {
     const { pointer, source } = field;
     const exposesSource = targets.some((target) =>
       isAtOrBelow(target, pointer),

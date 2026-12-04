@@ -69,6 +69,11 @@ for (const [name, createScenario] of Object.entries(scenarios)) {
       completed.push(cell);
       cells.push(cell);
     }
+    if (name === 'loop-discovery') {
+      const visits = completed.map(({ counts }) => counts.loopBindingVisits);
+      expect(visits).toHaveLength(sizes.length);
+      expect(visits).toEqual(visits.map(() => visits[0]));
+    }
     tables[name] = { description, cells, growth: buildGrowth(completed) };
   }, 600_000);
 }

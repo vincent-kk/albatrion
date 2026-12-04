@@ -1,7 +1,8 @@
 // Installed by Vitest before the isolated mounts enter Solve or Commit.
-import { vi } from 'vitest';
+import { expect, vi } from 'vitest';
 
 import { projectionObservation } from '../generalProjection/projectionObservation';
+import { generalReadLoopBindings } from './generalReadLoopBindings';
 import { generalSettleEquations } from './generalSettleEquations';
 import { observeScheduleLayout } from './observeScheduleLayout';
 import { scheduleObservation } from './scheduleObservation';
@@ -73,6 +74,25 @@ vi.mock('../../../utils/graph/growArrayLayout', async (importOriginal) => {
   };
   return { ...actual, growArrayLayout };
 });
+
+vi.mock(
+  '../../../utils/graph/settleLayout/settleLoop/readLoopFacts/readLoopBindings',
+  async (importOriginal) => {
+    const actual =
+      await importOriginal<
+        typeof import('../../../utils/graph/settleLayout/settleLoop/readLoopFacts/readLoopBindings')
+      >();
+    const readLoopBindings: typeof actual.readLoopBindings = (...args) => {
+      const result = actual.readLoopBindings(...args);
+      const [root, member, trimmed] = args;
+      expect(result, member.rule.key).toEqual(
+        generalReadLoopBindings(root, member, trimmed),
+      );
+      return result;
+    };
+    return { ...actual, readLoopBindings };
+  },
+);
 
 vi.mock('../../../utils/graph/applyEquation', async (importOriginal) => {
   const actual =

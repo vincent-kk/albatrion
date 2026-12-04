@@ -31,14 +31,6 @@ interface ObservedLoop {
   inputs: unknown;
 }
 
-/** Projection topology traversed by a loop binding read. */
-interface ObservedField {
-  /** Public route list when no latent graph route list is present. */
-  children: readonly ObservedField[];
-  /** Candidate routes used by the bound graph. */
-  equationChildren?: readonly ObservedField[];
-}
-
 vi.mock(
   '../../../../settle/solve/utils/graph/settleLayout',
   async (importOriginal) => {
@@ -106,21 +98,18 @@ vi.mock(
 );
 
 vi.mock(
-  '../../../../settle/solve/utils/graph/settleLayout/settleLoop/readLoopFacts/readLoopBindings',
+  '../../../../settle/solve/utils/graph/settleLayout/settleLoop/readLoopFacts/readLoopBindings/iterateLoopBindingFields',
   async (importOriginal) => {
     const actual = await importOriginal<{
-      readLoopBindings: (root: ObservedField, ...args: unknown[]) => unknown;
+      iterateLoopBindingFields: (...args: unknown[]) => IterableIterator<unknown>;
     }>();
-    const readLoopBindings: typeof actual.readLoopBindings = (...args) => {
+    const iterateLoopBindingFields: typeof actual.iterateLoopBindingFields = function* (...args) {
       const counts = measurement.current;
-      if (counts) {
-        const pending = [args[0]];
-        for (const field of pending)
-          pending.push(...(field.equationChildren ?? field.children));
-        counts.loopBindingVisits += pending.length;
+      for (const field of actual.iterateLoopBindingFields(...args)) {
+        if (counts) counts.loopBindingVisits++;
+        yield field;
       }
-      return actual.readLoopBindings(...args);
     };
-    return { ...actual, readLoopBindings };
+    return { ...actual, iterateLoopBindingFields };
   },
 );
