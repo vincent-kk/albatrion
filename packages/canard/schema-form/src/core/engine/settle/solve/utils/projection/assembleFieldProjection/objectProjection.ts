@@ -33,7 +33,10 @@ export function readObjectContribution(
     return { value: undefined };
   }
   return {
-    value: !routes.declared.has(name) && extras && hasOwnProperty(extras, name)
+    value: !routes.declared.has(name) && extras &&
+      (routes.priority.has(name)
+        ? hasOwnProperty(extras, name)
+        : Object.prototype.propertyIsEnumerable.call(extras, name))
       ? extras[name]
       : undefined,
   };
