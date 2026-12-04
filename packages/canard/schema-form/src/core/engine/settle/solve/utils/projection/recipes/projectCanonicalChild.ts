@@ -89,13 +89,22 @@ export function projectCanonicalChild(
       source.storage !== 'split' &&
       source.lastStrategy !== 'branch' &&
       (held === null || (typeof held !== 'object' && typeof held !== 'function'))
-    )
+    ) {
+      const { hasDerive } = state.input.blueprint.capabilities;
       bindings.set(slot, {
         host,
         entry,
-        field: { ...field },
-        ...(state.input.blueprint.capabilities.hasDerive && { prepared }),
+        field: {
+          ...field,
+          ...(!hasDerive && {
+            declarations: field.declarations.slice(),
+            selected: field.selected.slice(),
+            facets: field.facets.slice(),
+          }),
+        },
+        ...(hasDerive && { prepared }),
       });
+    }
     return field;
   });
 }
