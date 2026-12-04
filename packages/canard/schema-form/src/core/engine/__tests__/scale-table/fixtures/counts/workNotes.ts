@@ -9,7 +9,7 @@ export const workNotes = {
   registersChanged: 'Actual register updates, including replay and rollback writes.',
   maxFieldsBoundPerSolve: 'Largest count of initial field bindings in one Solve.',
   unreachedRestarts: 'Replaced certificates with identical canonical reads and topology.',
-  liveCertificates: 'Largest completed layout-loop certificate collection.',
+  liveCertificates: 'Peak size of either the completed-component table or the adjacent-layout loop evidence.',
   loopBindingVisits: 'Occurrence visits by loop member binding scans.',
   solves:
     'Counts Solve entries, including retries. Work within one Solve is separate.',
