@@ -9,6 +9,7 @@ import { terminalChildOpening } from '../../../__tests__/step-reference/engine-r
 import { changingReturnEdge } from './fixtures/generalSchedule/changingReturnEdge';
 import { createDiscoveryRing } from './fixtures/generalSchedule/createDiscoveryRing';
 import { heldLoopDiscovery } from './fixtures/generalSchedule/heldLoopDiscovery';
+import { heldLoopRestart } from './fixtures/generalSchedule/heldLoopRestart';
 import { replaySchedule } from './fixtures/generalSchedule/replaySchedule';
 import { scheduleObservation } from './fixtures/generalSchedule/scheduleObservation';
 
@@ -68,6 +69,25 @@ it('keeps the canonical charges when an already held loop skips physical sweeps'
   const retained = replaySchedule(heldLoopDiscovery, 'retained');
   expect(retained).toEqual(general);
   expect(scheduleObservation.loopRuns).toBeLessThan(fullRuns);
+});
+
+it('keeps carried charges when discovery restarts a held loop', () => {
+  const general = replaySchedule(heldLoopRestart, 'frozen');
+  const retained = replaySchedule(heldLoopRestart, 'retained');
+  expect(retained.layouts.length).toBeGreaterThan(retained.solves);
+  expect(general.boundaries.at(-1)?.output).toEqual({
+    grow: true,
+    a: 2,
+    b: 2,
+    items: [{ score: 1 }],
+  });
+  expect(general.layouts.at(-1)).toMatchObject({
+    charges: expect.arrayContaining([
+      [expect.any(String), expect.objectContaining({ count: 3 })],
+    ]),
+  });
+  expect(retained.layouts.at(-1)).toEqual(general.layouts.at(-1));
+  expect(retained).toEqual(general);
 });
 
 it('rebinds the register table when a discovered position changes a return edge', () => {
