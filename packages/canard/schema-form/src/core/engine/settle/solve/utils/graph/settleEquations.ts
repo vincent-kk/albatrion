@@ -3,6 +3,7 @@ import type { ChargeIdentity, ChargeLedger } from '../../../types/budget';
 import type { SolveInput } from '../../../types/solve';
 import type { EquationFact } from '../../types/equationFact';
 import type { EquationResult } from '../../types/equationResult';
+import type { DerivedResult } from '../../types/derivedResult';
 import type { CompletedLoop } from '../../types/layoutLoops';
 import type { LoopCharge } from '../../types/loopCharge';
 import type { RecursiveAdmission } from '../../types/recursiveDemand';
@@ -12,6 +13,8 @@ import { growArrayLayout } from './growArrayLayout';
 import { growRecursiveLayout } from './growRecursiveLayout';
 import { settleLayout } from './settleLayout';
 import { openLayoutRelation } from './settleLayout/relations/openLayoutRelation';
+import { LayoutRegisters } from './settleLayout/registers/LayoutRegisters';
+import type { HeldComponent } from './settleLayout/registers/heldComponent';
 
 /**
  * Solve discovered layouts from fixed sources and invocation-local loop registers.
@@ -41,25 +44,37 @@ export const settleEquations = (
   const tupleEvaluations = new Map<string, TupleEvaluation>();
   const outcomes = new Map<string, EquationFact>();
   const layoutRelation = openLayoutRelation(input.canonicalBindings?.owner);
+  let held = layoutRelation.held ?? new Map<string, HeldComponent>();
+  let previouslyHeld = new Set<string>();
   let previous: readonly CompletedLoop[] = [];
   for (;;) {
     const completed: CompletedLoop[] = [];
+    const heldHere = new Map<string, HeldComponent>();
+    const completedHeld = new Set<string>();
     const next = settleLayout(
       {
         input,
         expressions,
         arrayPositions,
         recursivePositions,
-        decisions: new Map(),
-        computed: new Map(),
+        decisions: new LayoutRegisters<boolean | undefined>(),
+        computed: new LayoutRegisters<DerivedResult>(),
         tupleEvaluations,
         layoutRelation,
+        layoutSchedule: {
+          previous: held,
+          previouslyHeld,
+          completed: heldHere,
+          completedHeld,
+        },
       },
       budget,
       reverseIndependent,
       { previous, completed },
     );
     previous = completed;
+    held = heldHere;
+    previouslyHeld = completedHeld;
     for (const fact of next.outcomes)
       outcomes.set(
         JSON.stringify([fact.pointer, fact.declaration, fact.target]),
@@ -88,6 +103,9 @@ export const settleEquations = (
     );
     if (recursion.exhausted)
       return { ...result, lineageFailure: recursion.exhausted };
-    if (!recursion.changed) return result;
+    if (!recursion.changed) {
+      layoutRelation.held = heldHere;
+      return result;
+    }
   }
 };

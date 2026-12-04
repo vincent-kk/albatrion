@@ -2,6 +2,7 @@ import type { Equation } from '../../../../types/equation';
 import type { EquationReadIndex } from '../../equationDependencies/equationReadIndex';
 import type { ReadIncidence } from './readIncidence';
 import type { LayoutShape } from './LayoutShape';
+import type { HeldComponent } from '../registers/heldComponent';
 
 /** Current graph and both adjacency directions in authored occurrence ordinals. */
 export interface LayoutRelation {
@@ -31,14 +32,14 @@ export interface LayoutRelation {
   readonly components: readonly (readonly number[])[];
   /** Component order with the independent authoring traversal reversed. */
   readonly reverseComponents: readonly (readonly number[])[];
-  /** Index of direct named roots for the held-register consumer. */
-  readonly rootPositions: ReadonlyMap<string, number>;
 }
 
 /** Private working ownership of the relation through discovery. */
 export interface LayoutRelationOwner {
   /** Last candidate relation, released with the mounted or discarded owner. */
   current?: LayoutRelation;
+  /** Successful register certificates from the last complete Solve. */
+  held?: ReadonlyMap<string, HeldComponent>;
 }
 
 /** Previous boundaries required for local splitting and merging. */

@@ -1,6 +1,7 @@
 import { isDescendantPath } from '@/schema-form/helpers/jsonPointer';
 
 import type { ProjectedField } from '../../types/projectedField';
+import { selectProjectedChildren } from './utils/selectProjectedChildren';
 
 /**
  * Locate the admitted occurrence at a data pointer.
@@ -18,9 +19,7 @@ export const findProjectedField = (
     if (!field?.isLive) continue;
     if (field.pointer === pointer) return field;
     if (isDescendantPath(pointer, field.pointer))
-      pending.push(
-        ...(field.isClosing ? (field.equationChildren ?? []) : field.children),
-      );
+      pending.push(...selectProjectedChildren(field, pointer));
   }
   return undefined;
 };

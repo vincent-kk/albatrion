@@ -3,6 +3,7 @@ import type { EquationFact } from '../../../types/equationFact';
 import type { LoopCharge } from '../../../types/loopCharge';
 import type { ProjectedField } from '../../../types/projectedField';
 import type { ProjectionState } from '../../../types/projectionState';
+import type { RegisterTable } from '../../../types/registerTable';
 import { applyEquation } from '../../../utils/graph/applyEquation';
 import { chargeLoopEvaluation } from '../../../utils/graph/chargeLoopEvaluation';
 import { readEquationInputs } from '../../../utils/graph/readEquationInputs';
@@ -77,7 +78,7 @@ export const generalSettleComponent = (
  * @param snapshot - Registers left by the previous complete sweep
  */
 function replaceRegisters<Value>(
-  target: Map<string, Value>,
+  target: RegisterTable<Value>,
   snapshot: ReadonlyMap<string, Value>,
 ): void {
   target.clear();

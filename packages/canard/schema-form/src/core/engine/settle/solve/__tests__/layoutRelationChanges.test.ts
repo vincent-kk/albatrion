@@ -32,7 +32,6 @@ it('replaces an earlier edge when a retained reader changes its bound input', ()
     trimmed: [],
     components: [[0], [1], [2]],
     reverseComponents: [[2], [0], [1]],
-    rootPositions: new Map(),
   };
   expect(previous.edges).toEqual([[], [0], []]);
   const moved: Equation = {

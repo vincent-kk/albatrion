@@ -42,9 +42,6 @@ export function resolveLayoutGraph(
     trimmed,
     ...adjacency,
     ...patchLayoutComponents(previous, equations, adjacency.edges),
-    rootPositions: equations.length === 0 ? new Map() : new Map(
-      layout.children.map(({ source }, position) => [source.slot, position]),
-    ),
   };
   owner.current = equations.length > 0 ? relation : undefined;
   return relation;

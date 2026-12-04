@@ -19,6 +19,7 @@ export const shapeCoverage: readonly {
         type: 'object',
         properties: {
           on: { type: 'boolean' },
+          unrelated: { type: 'number' },
           seed: { type: 'number' },
           left: { type: 'number', controls: { derived: '../seed + 2' } },
           right: { type: 'number' },
@@ -36,12 +37,13 @@ export const shapeCoverage: readonly {
         },
       },
       context: { pair: (seed: number) => [seed, seed + 1] },
-      data: { on: true, seed: 1, left: 1, right: 2 },
+      data: { on: true, unrelated: 0, seed: 1, left: 1, right: 2 },
       operations: [
         { path: '/seed', value: 5 },
         { path: '/on', value: false },
         { path: '/left', value: 20 },
         { path: '/on', value: true },
+        { path: '/unrelated', value: 1 },
       ],
     },
   },
@@ -88,6 +90,7 @@ export const shapeCoverage: readonly {
         type: 'object',
         properties: {
           on: { type: 'boolean' },
+          unrelated: { type: 'number' },
           seed: { type: 'number' },
           value: {
             type: ['number', 'string'],
@@ -106,12 +109,13 @@ export const shapeCoverage: readonly {
           },
         ],
       },
-      data: { on: false, seed: 1, value: 2 },
+      data: { on: false, unrelated: 0, seed: 1, value: 2 },
       operations: [
         { path: '/seed', value: 3 },
         { path: '/on', value: true },
         { path: '/seed', value: 5 },
         { path: '/on', value: false },
+        { path: '/unrelated', value: 1 },
       ],
     },
   },
@@ -156,6 +160,7 @@ export const shapeCoverage: readonly {
         { kind: 'insert', path: '', index: 0, value: 4 },
         { kind: 'remove', path: '', index: 0 },
         { path: '/2', value: 5 },
+        { kind: 'push', path: '', value: 6 },
       ],
     },
   },

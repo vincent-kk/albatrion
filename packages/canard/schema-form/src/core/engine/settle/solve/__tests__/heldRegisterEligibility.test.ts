@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 
 import { EMPTY_FIELD_MEMORY } from '../../utils/modelState/emptyFieldMemory';
 import { settleEquations } from '../utils/graph/settleEquations';
-import { readHeldRegister } from '../utils/graph/settleLayout/readHeldRegister';
+import { readHeldCertificate } from '../utils/graph/settleLayout/registers/readHeldCertificate';
 import { makeSolveInput } from './makeSolveInput';
 
 it.each([
@@ -96,7 +96,13 @@ it.each([
     decisions: new Map(),
     tupleEvaluations: new Map(),
   };
-  const positions = new Map([[projected.source.slot, 0]]);
-  const held = readHeldRegister(state, equation, root, positions);
-  expect(held?.value).toBe(check.eligible ? 0 : undefined);
+  const held = readHeldCertificate(state, equation, root, {
+    value: {
+      key: { declaration, inputs: check.inputs },
+      strategy: 'terminal',
+      value: 0,
+      isFormula: false,
+    },
+  });
+  expect(held?.[1]).toBe(check.eligible ? 0 : undefined);
 });

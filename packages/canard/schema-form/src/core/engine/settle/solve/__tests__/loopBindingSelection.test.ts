@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 
 import { settleEquations } from '../utils/graph/settleEquations';
-import { selectNamedBindingChildren } from '../utils/graph/settleLayout/settleLoop/readLoopFacts/readLoopBindings/selectNamedBindingChildren';
+import { selectBindingChildren } from '../utils/graph/settleLayout/settleLoop/readLoopFacts/readLoopBindings/selectBindingChildren';
 import { makeSolveInput } from './makeSolveInput';
 
 it.each(['', '/missing'])(
@@ -21,6 +21,6 @@ it.each(['', '/missing'])(
       false,
     );
     expect(root.children).toHaveLength(2);
-    expect(selectNamedBindingChildren(root, [read])).toBe(root.children);
+    expect(selectBindingChildren(root, [read])).toBe(root.children);
   },
 );

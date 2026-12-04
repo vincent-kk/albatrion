@@ -3,12 +3,14 @@ import type { EquationFact } from '../../types/equationFact';
 import type { LoopCharge } from '../../types/loopCharge';
 import type { ProjectedField } from '../../types/projectedField';
 import type { ProjectionState } from '../../types/projectionState';
+import type { RegisterTable } from '../../types/registerTable';
 import { hasOpaqueAncestor } from '../projection/hasOpaqueAncestor';
 import { discardProjectionRecipe } from '../projection/discardProjectionRecipe';
 import { repairProjection } from '../projection/repairProjection';
 import { applyEquation } from './applyEquation';
 import { chargeLoopEvaluation } from './chargeLoopEvaluation';
 import { readEquationInputs } from './readEquationInputs';
+import { LayoutRegisters } from './settleLayout/registers/LayoutRegisters';
 
 /**
  * Run an acyclic declaration once or sweep an authored loop to stability.
@@ -32,8 +34,8 @@ export const settleComponent = (
   const facts = new Map<string, EquationFact>();
   for (;;) {
     const complete = projected;
-    const gates = budget && new Map(state.decisions);
-    const formulas = budget && new Map(state.computed);
+    const rollbackGates = budget && openSweep(state.decisions);
+    const rollbackFormulas = budget && openSweep(state.computed);
     let changed = false;
     for (const member of members) {
       const { key } = member.rule;
@@ -58,8 +60,8 @@ export const settleComponent = (
           readEquationInputs(state, member, projected),
         )
       ) {
-        if (gates) replaceRegisters(state.decisions, gates);
-        if (formulas) replaceRegisters(state.computed, formulas);
+        if (rollbackGates) rollbackGates(true);
+        if (rollbackFormulas) rollbackFormulas(true);
         return { root: complete, facts, exhausted: true };
       }
       const evaluation = applyEquation(state, member, projected);
@@ -71,6 +73,8 @@ export const settleComponent = (
       });
       changed = true;
     }
+    if (rollbackGates) rollbackGates(false);
+    if (rollbackFormulas) rollbackFormulas(false);
     if (!budget || !changed)
       return { root: projected, facts, exhausted: false };
   }
@@ -81,10 +85,15 @@ export const settleComponent = (
  * @param target - Private calculation-local register map
  * @param snapshot - Registers left by the previous complete sweep
  */
-function replaceRegisters<Value>(
-  target: Map<string, Value>,
-  snapshot: ReadonlyMap<string, Value>,
-): void {
-  target.clear();
-  for (const [key, value] of snapshot) target.set(key, value);
+function openSweep<Value>(registers: RegisterTable<Value>) {
+  if (registers instanceof LayoutRegisters) {
+    registers.beginSweep();
+    return (rollback: boolean) => registers.finishSweep(rollback);
+  }
+  const snapshot = new Map(registers);
+  return (rollback: boolean) => {
+    if (!rollback) return;
+    registers.clear();
+    for (const [key, value] of snapshot) registers.set(key, value);
+  };
 }

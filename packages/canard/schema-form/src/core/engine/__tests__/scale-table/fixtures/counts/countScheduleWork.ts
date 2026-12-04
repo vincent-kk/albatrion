@@ -11,6 +11,8 @@ interface ObservedLayout {
   decisions: Map<string, unknown>;
   /** Formula registers owned by the layout. */
   computed: Map<string, unknown>;
+  /** Checkpoint certificates accumulated by this layout. */
+  layoutSchedule?: { completed: ReadonlyMap<string, unknown> };
 }
 
 /** Loop evidence the previous and current layouts handed to the scheduler. */
@@ -50,6 +52,7 @@ vi.mock(
       counts.liveCertificates = Math.max(
         counts.liveCertificates,
         loops?.completed.length ?? 0,
+        state.layoutSchedule?.completed.size ?? 0,
       );
       return result;
     };
@@ -104,18 +107,18 @@ vi.mock(
 );
 
 vi.mock(
-  '../../../../settle/solve/utils/graph/settleLayout/readHeldRegister',
+  '../../../../settle/solve/utils/graph/settleLayout/registers/replayHeldComponent',
   async (importOriginal) => {
     const actual = await importOriginal<{
-      readHeldRegister: (...args: unknown[]) => unknown;
+      replayHeldComponent: (...args: unknown[]) => unknown;
     }>();
-    const readHeldRegister: typeof actual.readHeldRegister = (...args) => {
-      const result = actual.readHeldRegister(...args);
-      if (result && measurement.current && !measurement.isMeasuringLoop)
+    const replayHeldComponent: typeof actual.replayHeldComponent = (...args) => {
+      const result = actual.replayHeldComponent(...args);
+      if (result && measurement.current)
         measurement.current.componentsSubstituted++;
       return result;
     };
-    return { ...actual, readHeldRegister };
+    return { ...actual, replayHeldComponent };
   },
 );
 

@@ -1,3 +1,4 @@
+import { sameModelValue } from '../../../utils/readings/sameModelValue';
 import type { EquationFact } from '../../types/equationFact';
 import type { EquationResult } from '../../types/equationResult';
 import type { LayoutLoops } from '../../types/layoutLoops';
@@ -7,7 +8,10 @@ import { projectField } from '../projection/projectField';
 import { repairProjection } from '../projection/repairProjection';
 import { settleComponent } from './settleComponent';
 import { LayoutShape } from './settleLayout/relations/LayoutShape';
-import { readHeldRegister } from './settleLayout/readHeldRegister';
+import { replayHeldComponent } from './settleLayout/registers/replayHeldComponent';
+import { recordHeldLoop } from './settleLayout/registers/recordHeldLoop';
+import { saveHeldComponent } from './settleLayout/registers/saveHeldComponent';
+import { seedChangedReaders } from './settleLayout/registers/seedChangedReaders';
 import { resolveLayoutGraph } from './settleLayout/resolveLayoutGraph';
 import { settleLoop } from './settleLayout/settleLoop';
 
@@ -36,21 +40,16 @@ export const settleLayout = (
     [],
   );
   let root = layout;
+  const before = owner.current;
   const graph = resolveLayoutGraph(state, layout, shape, owner);
   const { equations, trimmed, edges } = graph;
   const components = reverseIndependent ? graph.reverseComponents : graph.components;
   const facts = new Map<string, EquationFact>();
   const blocked = new Set<number>();
   const exhausted = new Set<number>();
-  const rootPositions =
-    state.input.canonicalBindings &&
-    state.input.blueprint.capabilities.isBranchless &&
-    state.input.blueprint.root.kind === 'object' &&
-    !state.input.load &&
-    equations.length > 0 &&
-    state.input.invalidatedAncestors.every((path) => path.length > 0)
-      ? graph.rootPositions
-      : undefined;
+  const schedule = state.layoutSchedule;
+  const sourceSeeds = before === graph ? seedChangedReaders(state.input, graph) : undefined;
+  const reached = new Set<number>();
   const heldTargets = new Set<string>();
   /** Apply the pending scalar registers before an evaluator can read their projection. */
   const projectHeld = () => {
@@ -68,49 +67,63 @@ export const settleLayout = (
       continue;
     }
     const members = component.map((ordinal) => equations[ordinal]);
-    if (
-      rootPositions &&
-      component.length === 1 &&
-      edges[component[0]].length === 0
-    ) {
-      const member = members[0];
-      const held = readHeldRegister(state, member, root, rootPositions);
-      if (held && member.kind === 'derived') {
-        state.computed.set(member.rule.source.slot, held);
-        for (const target of member.targets) heldTargets.add(target);
-        continue;
-      }
-    }
-    projectHeld();
     const isLoop =
       component.length > 1 || edges[component[0]].includes(component[0]);
+    const key = members[0].rule.key;
+    const topology = component.map((ordinal) => [
+      equations[ordinal].rule.key,
+      equations[ordinal].rule.declaration.id,
+      edges[ordinal].map((writer) => equations[writer].rule.key).sort(),
+    ]);
+    const held = schedule?.previous.get(key);
+    const substituted = held && sameModelValue(held.bindings, topology, true) &&
+      replayHeldComponent(
+        state,
+        members,
+        held,
+        root,
+        isLoop ? budget : undefined,
+        schedule?.previouslyHeld.has(key) ?? false,
+        held.hasStableScalars && sourceSeeds !== undefined &&
+          !component.some((ordinal) => reached.has(ordinal) || sourceSeeds.has(graph.readerIds[ordinal])),
+      );
+    if (substituted) {
+      schedule?.completed.set(key, held);
+      schedule?.completedHeld.add(key);
+      if (isLoop && loops)
+        recordHeldLoop(loops, state, members, topology, root, layout, trimmed);
+      for (const member of members)
+        for (const target of member.targets) heldTargets.add(target);
+      if (!substituted.batchable) projectHeld();
+      continue;
+    }
+    projectHeld();
     const result =
       isLoop && loops
         ? settleLoop(
             state,
             root,
             members,
-            component.map((ordinal) => [
-              equations[ordinal].rule.key,
-              equations[ordinal].rule.declaration.id,
-              edges[ordinal]
-                .map((writer) => equations[writer].rule.key)
-                .sort(),
-            ]),
+            topology,
             layout,
             trimmed,
             loops,
             budget,
-            rootPositions,
           )
         : settleComponent(state, root, members, isLoop ? budget : undefined);
     root = result.root;
+    for (const ordinal of component)
+      for (const reader of graph.readers[ordinal]) reached.add(reader);
     for (const [key, fact] of result.facts) facts.set(key, fact);
     if (result.exhausted)
       for (const member of component) {
         blocked.add(member);
         exhausted.add(member);
       }
+    else if (schedule) {
+      const certificate = saveHeldComponent(members, state.computed, topology, root);
+      if (certificate) schedule.completed.set(key, certificate);
+    }
   }
   projectHeld();
   const exhaustedEquations = equations.filter((_, index) =>

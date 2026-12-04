@@ -56,18 +56,18 @@ vi.mock('../../../utils/graph/settleLayout/settleLoop', async (importOriginal) =
 });
 
 vi.mock(
-  '../../../utils/graph/settleLayout/readHeldRegister',
+  '../../../utils/graph/settleLayout/registers/replayHeldComponent',
   async (importOriginal) => {
     const actual = await importOriginal<
-      typeof import('../../../utils/graph/settleLayout/readHeldRegister')
+      typeof import('../../../utils/graph/settleLayout/registers/replayHeldComponent')
     >();
-    const readHeldRegister: typeof actual.readHeldRegister = (...args) => {
-      const result = actual.readHeldRegister(...args);
+    const replayHeldComponent: typeof actual.replayHeldComponent = (...args) => {
+      const result = actual.replayHeldComponent(...args);
       const work = scheduleObservation.work;
-      if (result && !work.isMeasuringLoop) work.substituted++;
+      if (result) work.substituted++;
       return result;
     };
-    return { ...actual, readHeldRegister };
+    return { ...actual, replayHeldComponent };
   },
 );
 

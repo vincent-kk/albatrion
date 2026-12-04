@@ -7,6 +7,7 @@ export const changingReturnEdge: ProbeForm = {
     type: 'object',
     properties: {
       open: { type: 'boolean' },
+      held: { type: 'number', controls: { derived: '10' } },
       p: {
         type: 'number',
         controls: { derived: 'Math.min((../items/0 ?? 0) + 1, 3)' },
@@ -20,7 +21,7 @@ export const changingReturnEdge: ProbeForm = {
       },
     },
   },
-  data: { open: false, p: 0, q: 0, r: 0, items: [] },
+  data: { open: false, held: 10, p: 0, q: 0, r: 0, items: [] },
   operations: [
     { path: '/open', value: true },
     { path: '/open', value: false },

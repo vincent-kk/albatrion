@@ -1,10 +1,12 @@
 import type { LayoutShape } from '../utils/graph/settleLayout/relations/LayoutShape';
 import type { LayoutRelationOwner } from '../utils/graph/settleLayout/relations/layoutRelation';
+import type { LayoutSchedule } from '../utils/graph/settleLayout/registers/layoutSchedule';
 import type { BlueprintExpression, BlueprintGate } from '../../../blueprint';
 import type { SolveInput } from '../../types/solve';
 import type { BoundGate } from './boundGate';
 import type { DerivedResult } from './derivedResult';
 import type { RecursiveDemand } from './recursiveDemand';
+import type { RegisterTable } from './registerTable';
 import type { TupleEvaluation } from './tupleEvaluation';
 
 /** Registers and compiled expression index local to one solution. */
@@ -19,15 +21,17 @@ export interface ProjectionState {
   readonly layoutShape?: LayoutShape;
   /** Working graph owner shared with other discovery rounds. */
   readonly layoutRelation?: LayoutRelationOwner;
+  /** Successful prior certificates and registrations for this calculated layout. */
+  readonly layoutSchedule?: LayoutSchedule;
   /** Decided conditions, with missing or undefined decisions suppressing both branches. */
-  readonly decisions: Map<string, boolean | undefined>;
+  readonly decisions: RegisterTable<boolean | undefined>;
   /** Pure bindings reused while decisions change within this layout. */
   boundGates?: WeakMap<
     readonly BlueprintGate[],
     Map<string, readonly BoundGate[]>
   >;
   /** Held-formula registers for the selected declarations of this invocation. */
-  readonly computed: Map<string, DerivedResult>;
+  readonly computed: RegisterTable<DerivedResult>;
   /** The latest evaluation of each virtual group's `derived` in this Solve, keyed by declaration and bound reads. */
   readonly tupleEvaluations: Map<string, TupleEvaluation>;
   /** Capacities discovered from previous complete layouts of this calculation. */

@@ -87,6 +87,7 @@ it('matches the frozen schedule at every discovered layout and commit', () => {
   for (const [shape, work] of workByClass) {
     expect(work.sourceBindings, shape).toBeGreaterThan(0);
     expect(work.relations, shape).toBeGreaterThan(0);
+    expect(work.substituted, shape).toBeGreaterThan(0);
   }
   console.info('Schedule corpus:', corpus.length, 'forms,', solves, 'Solves,', layouts, 'layouts');
   console.info('Schedule work by shape:', JSON.stringify([...workByClass]));

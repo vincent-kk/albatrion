@@ -25,12 +25,11 @@ export function readLoopFacts(
   layout: ProjectedField,
   trimmed: readonly string[],
 ): readonly unknown[] {
-  const { isBranchless } = state.input.blueprint.capabilities;
-  const bindings = readLoopBindings(layout, member, trimmed, isBranchless);
+  const bindings = readLoopBindings(layout, member, trimmed);
   const projection =
     layout === root
       ? bindings
-      : readLoopBindings(root, member, trimmed, isBranchless);
+      : readLoopBindings(root, member, trimmed);
   const inputs = readEquationInputs(state, member, root);
   if (member.kind === 'gate') {
     const { rule } = member;
