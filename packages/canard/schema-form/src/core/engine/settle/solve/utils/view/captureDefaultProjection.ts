@@ -2,7 +2,7 @@ import type { LoadProtection } from '../../../types/sourceState';
 import { isLoadScope } from '../../../utils/loadProtection/isLoadScope';
 import type { DefaultProjection } from '../../types/defaultProjection';
 import type { ProjectedField } from '../../types/projectedField';
-import { readSelectedDefault } from '../selection/readSelectedDefault';
+import { defaultCapturePaths } from '../projection/discovery/defaultCapturePaths';
 import { captureDefaultRawSource } from './utils/captureDefaultRawSource';
 
 /**
@@ -15,26 +15,26 @@ export function captureDefaultProjection(
   root: ProjectedField,
   load: LoadProtection | undefined,
 ): DefaultProjection | undefined {
-  const pending = [root];
-  for (const field of pending)
-    for (const child of field.children) pending.push(child);
+  const paths = defaultCapturePaths.get(root);
+  if (!paths || (load === undefined && !paths.hasOrdinaryCandidate)) return undefined;
+  const pending = [{ field: root, paths }];
+  for (const { paths } of pending)
+    for (const child of (load === undefined ? paths.defaults : paths.load) ?? []) {
+      const childPaths = defaultCapturePaths.get(child);
+      if (childPaths) pending.push({ field: child, paths: childPaths });
+    }
   const captures = new Map<ProjectedField, DefaultProjection>();
   for (let index = pending.length - 1; index >= 0; index--) {
-    const field = pending[index];
+    const { field, paths } = pending[index];
     const { slot, path } = field.source;
     const isVirtual = field.template.kind === 'virtual';
     const isLoading =
       !isVirtual && load !== undefined && isLoadScope(load, path);
-    const hasPotentialDefault =
-      !isVirtual &&
-      field.declarations.some(
-        (declaration) =>
-          readSelectedDefault([declaration])?.value !== undefined,
-      );
+    const { hasPotentialDefault } = paths;
     const hasSelectedFormula =
       isLoading && field.derivedChoice?.value !== undefined;
     const children: DefaultProjection[] = [];
-    for (const child of field.children) {
+    for (const child of (load === undefined ? paths.defaults : paths.load) ?? []) {
       const captured = captures.get(child);
       if (captured) children.push(captured);
     }
