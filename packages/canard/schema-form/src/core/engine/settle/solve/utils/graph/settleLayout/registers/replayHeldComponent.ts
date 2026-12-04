@@ -29,11 +29,12 @@ export function replayHeldComponent(
   unchangedReads: boolean,
 ): { batchable: boolean } | undefined {
   if (!(state.computed instanceof LayoutRegisters)) return undefined;
+  const cells = 'value' in certificate.cells ? [certificate.cells] : certificate.cells;
   const charges: (readonly unknown[])[] = [];
   let batchable = true;
   for (const [ordinal, member] of members.entries()) {
     if (member.kind !== 'derived') return undefined;
-    const cell = certificate.cells[ordinal];
+    const cell = cells[ordinal];
     const charge = unchangedReads
       ? [true, cell.value.value, cell.value.key.inputs, cell.value.strategy]
       : readHeldCertificate(state, member, root, cell);
@@ -53,7 +54,7 @@ export function replayHeldComponent(
   }
   for (const [ordinal, member] of members.entries()) {
     if (member.kind === 'derived') {
-      state.computed.reuse(member.rule.source.slot, certificate.cells[ordinal]);
+      state.computed.reuse(member.rule.source.slot, cells[ordinal]);
       if (budget && !budget.has(member.rule.key))
         budget.set(member.rule.key, { count: 1, inputs: charges[ordinal] });
     }

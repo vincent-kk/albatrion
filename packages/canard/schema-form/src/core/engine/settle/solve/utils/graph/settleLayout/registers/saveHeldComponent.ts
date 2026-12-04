@@ -19,9 +19,9 @@ export function saveHeldComponent(
   table: RegisterTable<DerivedResult>,
   root: ProjectedField,
 ): HeldComponent | undefined {
-  const cells: RegisterCell<DerivedResult>[] = [];
+  const cells = new Array<RegisterCell<DerivedResult>>(members.length);
   let hasStableScalars = true;
-  for (const member of members) {
+  for (const [ordinal, member] of members.entries()) {
     if (member.kind !== 'derived') return undefined;
     const slot = member.rule.source.slot;
     const register = table.get(slot);
@@ -36,13 +36,12 @@ export function saveHeldComponent(
         field.source.slot === slot && Object.is(field.held, register.value) &&
         isScalar(register.value) && register.key.inputs.every(isScalar);
     }
-    cells.push(
+    cells[ordinal] =
       cell && !register.isFormula && !register.isInitialHold && !register.evaluation
         ? cell
-        : { value: { key: register.key, strategy: register.strategy, value: register.value, isFormula: false } },
-    );
+        : { value: { key: register.key, strategy: register.strategy, value: register.value, isFormula: false } };
   }
-  return { cells, hasStableScalars };
+  return { cells: cells.length === 1 ? cells[0] : cells, hasStableScalars };
 }
 
 /** Whether a read can be carried without retaining a compound projection. */
