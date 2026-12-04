@@ -25,9 +25,8 @@ import { wasSupplied } from '../source/wasSupplied';
 import { assembleFieldProjection } from './assembleFieldProjection';
 import { interpretValue } from './interpretValue';
 import { prepareFieldProjection } from './prepareFieldProjection';
-import { projectChild } from './utils/projectChild';
 import type { ChildRoute } from './recipes/projectionRecipe';
-import { readChildSuppliedValue } from './utils/readChildSuppliedValue';
+import { replayBranchProjection } from './recipes/replayBranchProjection';
 import { readProjectionGateKeys } from './projectField/readProjectionGateKeys';
 import { ensureProjectionRecipes } from './recipes/ensureProjectionRecipes';
 import { readProjectionStrategy } from './projectField/readProjectionStrategy';
@@ -279,11 +278,9 @@ export const projectField = (
       rank: appendArrayEntry(rank, named.size + position),
       bindings,
     });
-  const contributions = routes.map((route) => {
-    const supplied = readChildSuppliedValue(route.path.at(-1), object, array);
-    const field = projectChild(state, route, supplied, load, projectField);
-    return { route, supplied, field };
-  });
+  const contributions = routes.map(
+    replayBranchProjection(state, object, array, load, projectField),
+  );
   const assembly = assembleFieldProjection(contributions, {
     shape: isObjectBranch
       ? {

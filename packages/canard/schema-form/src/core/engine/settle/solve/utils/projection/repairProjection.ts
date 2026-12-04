@@ -3,7 +3,7 @@ import type { ProjectionState } from '../../types/projectionState';
 import { projectField } from './projectField';
 import type { ProjectionChange } from './recipes/projectionRecipe';
 import { ensureProjectionRecipes } from './recipes/ensureProjectionRecipes';
-import { replayBranchProjection } from './recipes/replayBranchProjection';
+import { refreshBranchProjection } from './recipes/refreshBranchProjection';
 
 /**
  * Reproject the addressed registers through the current layout.
@@ -23,7 +23,7 @@ export function repairProjection(
     (recipe?.branch &&
     !change.targets.has(previous.pointer) &&
     !(change.decision !== undefined && recipe.gateKeys?.has(change.decision))
-      ? replayBranchProjection(state, recipe, change, recipes, projectField)
+      ? refreshBranchProjection(state, recipe, change, recipes, projectField)
       : undefined) ?? projectField(state, state.input.blueprint.root, [])
   );
 }
