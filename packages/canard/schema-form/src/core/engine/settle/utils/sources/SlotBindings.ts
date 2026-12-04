@@ -42,7 +42,9 @@ export class SlotBindings {
    * @param source - Installed source, or absence when the slot was removed
    */
   installSource(slot: string, source: FieldSource | undefined): void {
-    const instance = this.get(slot);
+    const binding = this.__bindings__.get(slot);
+    if (binding === source) return;
+    const instance = typeof binding === 'number' ? binding : binding?.instance;
     if (instance !== undefined) this.set(slot, instance, source);
   }
 

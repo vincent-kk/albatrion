@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 
 import { blueprint } from '../../../blueprint';
 import { createSettlementState } from '../../operation';
@@ -56,4 +56,24 @@ it('does not release a replacement lifetime occupying the retired slot', () => {
   slots.set('/slot', 5);
   slots.retire('/slot', 2);
   expect(slots.get('/slot')).toBe(5);
+});
+
+it('keeps the installed source reference without rewriting its checkpoint entry', () => {
+  const slots = new SlotBindings();
+  const source: FieldSource = {
+    slot: '/slot',
+    path: ['slot'],
+    template: blueprint({ type: 'number' }).root.id,
+    instance: 5,
+    value: 1,
+  };
+  slots.set(source.slot, 5, source);
+  const write = vi.spyOn(slots, 'set');
+  slots.installSource(source.slot, source);
+  expect(write).not.toHaveBeenCalled();
+  expect(slots.readSource(source.slot)).toBe(source);
+  const replacement = { ...source, value: 2 };
+  slots.installSource(source.slot, replacement);
+  expect(write).toHaveBeenCalledOnce();
+  expect(slots.readSource(source.slot)).toBe(replacement);
 });
