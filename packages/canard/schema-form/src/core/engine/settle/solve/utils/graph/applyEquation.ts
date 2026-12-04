@@ -17,7 +17,11 @@ export const applyEquation = (
   state: ProjectionState,
   equation: Equation,
   root: ProjectedField,
-): { changed: boolean; fact?: EquationFact } => {
+): {
+  changed: boolean;
+  preservesProjection?: boolean;
+  fact?: EquationFact;
+} => {
   if (equation.kind === 'gate') {
     const { rule } = equation;
     const outcome = evaluateCondition(state, rule, root);
@@ -42,6 +46,14 @@ export const applyEquation = (
   state.computed.set(rule.source.slot, result);
   return {
     changed,
+    preservesProjection: changed &&
+      current !== undefined &&
+      current.strategy === result.strategy &&
+      current.isFormula === result.isFormula &&
+      current.isInitialHold === result.isInitialHold &&
+      current.key.declaration === result.key.declaration &&
+      (result.value === null || (typeof result.value !== 'object' && typeof result.value !== 'function')) &&
+      Object.is(current.value, result.value),
     fact: result.evaluation && {
       reportingDeclaration: rule.declaration,
       pointer: rule.reportPointer,

@@ -6,6 +6,7 @@ import type { LayoutProjectionState } from '../../types/projectionState';
 import { hasOpaqueAncestor } from '../projection/hasOpaqueAncestor';
 import { discardProjectionRecipe } from '../projection/discardProjectionRecipe';
 import { repairProjection } from '../projection/repairProjection';
+import { renewProjectionVersion } from '../projection/renewProjectionVersion';
 import { applyEquation } from './applyEquation';
 import { chargeLoopEvaluation } from './chargeLoopEvaluation';
 import { readEquationInputs } from './readEquationInputs';
@@ -67,7 +68,10 @@ export const settleComponent = (
       const evaluation = applyEquation(state, member, projected);
       if (evaluation.fact) facts.set(key, evaluation.fact);
       if (!evaluation.changed) continue;
-      projected = repairProjection(state, projected, {
+      const renewed = evaluation.preservesProjection
+        ? renewProjectionVersion(state, projected)
+        : undefined;
+      projected = renewed ?? repairProjection(state, projected, {
         targets: member.targets,
         decision: member.kind === 'gate' ? key : undefined,
       });

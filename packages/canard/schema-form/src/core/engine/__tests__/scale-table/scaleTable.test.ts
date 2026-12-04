@@ -73,6 +73,9 @@ for (const [name, createScenario] of Object.entries(scenarios)) {
       const visits = completed.map(({ counts }) => counts.loopBindingVisits);
       expect(visits).toHaveLength(sizes.length);
       expect(visits).toEqual(visits.map(() => visits[0]));
+      expect(completed.map(({ counts }) => counts.projectionRepairs)).toEqual(
+        sizes.map(() => 5),
+      );
     }
     tables[name] = { description, cells, growth: buildGrowth(completed) };
   }, 600_000);
