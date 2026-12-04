@@ -55,8 +55,10 @@ export function closeSettlement(
   for (const { source } of changes.sources)
     state.sources.set(source.slot, source);
   for (const [instance, reading] of state.baseline.fields)
-    if (!changes.baseline.fields.has(instance))
+    if (!changes.baseline.fields.has(instance)) {
       state.retired.set(instance, reading.path);
+      if (reading.slot !== undefined) bindings?.retire(reading.slot, instance);
+    }
   for (const [slot, source] of state.sources) {
     if (
       source.instance !== undefined &&
@@ -64,7 +66,7 @@ export function closeSettlement(
     ) {
       state.retired.set(source.instance, source.path);
       state.sources.set(slot, { ...source, instance: undefined });
-      bindings?.installSource(slot, undefined);
+      bindings?.retire(slot, source.instance);
     } else bindings?.installSource(slot, source);
   }
   if (changes.memory instanceof StoreOverlay) {

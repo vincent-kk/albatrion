@@ -45,4 +45,13 @@ export class SlotBindings {
     const instance = this.get(slot);
     if (instance !== undefined) this.set(slot, instance, source);
   }
+
+  /**
+   * Remove the retired lifetime's entry while preserving a replacement at the slot.
+   * @param slot - Last canonical coordinate of the retiring lifetime
+   * @param instance - Retired identity belonging to that coordinate
+   */
+  retire(slot: string, instance: InstanceId): void {
+    if (this.get(slot) === instance) this.__bindings__.delete(slot);
+  }
 }

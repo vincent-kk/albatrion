@@ -48,4 +48,12 @@ it('drops an installed source reference when its provisional lifetime retires', 
   expect(state.retired.get(2)).toEqual(path);
   expect(state.sources.get(source.slot)?.instance).toBeUndefined();
   expect(slots.readSource(source.slot)).toBeUndefined();
+  expect(slots.get(source.slot)).toBeUndefined();
+});
+
+it('does not release a replacement lifetime occupying the retired slot', () => {
+  const slots = new SlotBindings();
+  slots.set('/slot', 5);
+  slots.retire('/slot', 2);
+  expect(slots.get('/slot')).toBe(5);
 });
