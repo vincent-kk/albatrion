@@ -1,7 +1,8 @@
 import type { LoadProtection } from '../../../../types/sourceState';
 import type { Equation } from '../../../types/equation';
 import type { EquationReadIndex } from './equationReadIndex';
-import { registerEquationReads } from './indexEquationReads/registerEquationReads';
+import { appendReader } from './indexEquationReads/appendReader';
+import { visitEquationReads } from './indexEquationReads/visitEquationReads';
 
 /**
  * Build an exact incidence index whose lifetime is one discovered layout.
@@ -31,8 +32,17 @@ export function indexEquationReads(
     initialPointers: [],
     strategyPointers: [],
   };
-  for (const [ordinal, equation] of equations)
-    registerEquationReads(index, equation, ordinal, hosts, load);
+  for (const [reader, equation] of equations)
+    visitEquationReads(equation, hosts, load, (...[channel, key, position]) => {
+      if (channel !== 'suffixes') {
+        appendReader(index[channel], key, reader);
+        return;
+      }
+      const readers = index.suffixes.get(key);
+      const incidence = { position, reader };
+      if (readers) readers.push(incidence);
+      else index.suffixes.set(key, [incidence]);
+    });
   for (const readers of index.suffixes.values())
     readers.sort((left, right) => left.position - right.position);
   const { published, raw, inherited, initial, strategy } = index;

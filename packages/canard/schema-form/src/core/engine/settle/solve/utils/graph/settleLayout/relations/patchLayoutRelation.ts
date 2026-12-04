@@ -6,10 +6,8 @@ import type { EquationReadIndex } from '../../equationDependencies/equationReadI
 import { indexEquationReads } from '../../equationDependencies/indexEquationReads';
 import { alignRelationReaders } from './alignRelationReaders';
 import { appendReaderIndex } from './appendReaderIndex';
-import { collectReaderFootprints } from './collectReaderFootprints';
 import type { LayoutRelation } from './layoutRelation';
 import { patchWriterRows } from './patchWriterRows';
-import type { ReadIncidence } from './readIncidence';
 import { removeReaderIncidences } from './removeReaderIncidences';
 
 /** Empty relations own neither reader incidences nor recycled identities. */
@@ -34,39 +32,32 @@ export function patchLayoutRelation(
   if (equations.length === 0)
     return {
       edges: [], readers: [], readerIds: [], index: (emptyIndex ??= indexEquationReads([], [], undefined)),
-      footprints: new Map<number, ReadIncidence[]>(), replacements: new Set<string>(),
+      replacements: new Set<string>(),
     };
-  const index = previous?.index ?? indexEquationReads([], [], undefined);
-  const footprints: Map<number, ReadIncidence[]> = previous?.footprints ?? new Map();
   const reload =
     previous === undefined || previous.hasLoadIncidences || load !== undefined ||
     trimmed.length !== previous.trimmed.length ||
     trimmed.some((pointer, ordinal) => pointer !== previous.trimmed[ordinal]);
   const alignment = alignRelationReaders(previous, equations, reload);
-  const { changed, departed, ids, aligned } = alignment;
-  const removals = new Set(departed);
-  for (const ordinal of changed) {
-    const old = aligned[ordinal];
-    if (previous && old !== undefined) removals.add(previous.readerIds[old]);
-  }
-  for (const id of removals) {
-    removeReaderIncidences(index, id, footprints.get(id) ?? []);
-    footprints.delete(id);
-  }
+  const { changed, withdrawn, ids } = alignment;
   const additions = indexEquationReads(
     changed.map((ordinal): [number, Equation] => [ids[ordinal], equations[ordinal]]),
     trimmed,
     load,
   );
-  for (const [id, footprint] of collectReaderFootprints(additions))
-    footprints.set(id, footprint);
-  appendReaderIndex(index, additions);
+  const index = reload || !previous ? additions : previous.index;
+  if (index !== additions && previous) {
+    const masks = new Set(previous.trimmed);
+    for (const ordinal of withdrawn)
+      removeReaderIncidences(index, previous.readerIds[ordinal], previous.equations[ordinal], masks);
+    appendReaderIndex(index, additions);
+  }
   const replacements = collectReplacementPointers(layout, new Set(index.raw.keys()));
   const replaceAllWriters = previous !== undefined &&
     (replacements.size !== previous.replacements.size ||
       [...replacements].some((pointer) => !previous.replacements.has(pointer)));
   return {
     ...patchWriterRows(previous, equations, alignment, index, additions, replacements, replaceAllWriters),
-    index, footprints, replacements, readerIds: ids,
+    index, replacements, readerIds: ids,
   };
 }

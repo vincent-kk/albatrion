@@ -26,11 +26,16 @@ export function alignRelationReaders(
     return nextFree++;
   });
   const kept = new Set(aligned);
-  const departed = previous?.readerIds.filter((_, ordinal) => !kept.has(ordinal)) ?? [];
+  const withdrawn: number[] = [];
+  if (previous && !rebindAll)
+    for (const ordinal of previous.equations.keys())
+      if (!kept.has(ordinal)) withdrawn.push(ordinal);
   const changed: number[] = [];
   for (const [ordinal, old] of aligned.entries())
     if (rebindAll || previous === undefined || old === undefined ||
-      !sameRelationBinding(previous.equations[old], equations[ordinal]))
+      !sameRelationBinding(previous.equations[old], equations[ordinal])) {
       changed.push(ordinal);
-  return { aligned, changed, departed, ids };
+      if (old !== undefined && !rebindAll) withdrawn.push(old);
+    }
+  return { aligned, changed, withdrawn, ids };
 }

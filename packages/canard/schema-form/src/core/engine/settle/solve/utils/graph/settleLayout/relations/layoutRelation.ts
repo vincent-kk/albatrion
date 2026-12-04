@@ -1,6 +1,5 @@
 import type { Equation } from '../../../../types/equation';
 import type { EquationReadIndex } from '../../equationDependencies/equationReadIndex';
-import type { ReadIncidence } from './readIncidence';
 import type { LayoutShape } from './LayoutShape';
 import type { HeldComponent } from '../registers/heldComponent';
 
@@ -14,8 +13,6 @@ export interface LayoutRelation {
   readonly hasGates: boolean;
   /** Current registered readers indexed by the addresses and channels they consume. */
   readonly index: EquationReadIndex;
-  /** Bucket registrations owned by active reader identities. */
-  readonly footprints: Map<number, ReadIncidence[]>;
   /** Raw addresses where a type switch can replace the source supplier. */
   readonly replacements: ReadonlySet<string>;
   /** Stable reader identities aligned with current scheduling ordinals. */

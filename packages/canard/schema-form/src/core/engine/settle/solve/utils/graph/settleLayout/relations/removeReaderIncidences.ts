@@ -1,18 +1,21 @@
+import type { Equation } from '../../../../types/equation';
 import type { EquationReadIndex } from '../../equationDependencies/equationReadIndex';
-import type { ReadIncidence } from './readIncidence';
+import { visitEquationReads } from '../../equationDependencies/indexEquationReads/visitEquationReads';
 
 /**
  * Withdraw the registrations of a retired or rebound reader.
  * @param index - The current working registration index
  * @param reader - Stable graph identity leaving the buckets
- * @param footprint - Buckets containing the reader's previous incidences
+ * @param equation - Previous bound occurrence whose buckets are withdrawn
+ * @param trimmed - Mask hosts of the non-load relation that owns this reader
  */
 export function removeReaderIncidences(
   index: EquationReadIndex,
   reader: number,
-  footprint: readonly ReadIncidence[],
+  equation: Equation,
+  trimmed: ReadonlySet<string>,
 ): void {
-  for (const [channel, pointer] of footprint) {
+  visitEquationReads(equation, trimmed, undefined, (...[channel, pointer]) => {
     if (channel === 'suffixes') {
       const next = index.suffixes.get(pointer)?.filter((entry) => entry.reader !== reader);
       if (next?.length) index.suffixes.set(pointer, next);
@@ -23,5 +26,5 @@ export function removeReaderIncidences(
       if (next?.length) bucket.set(pointer, next);
       else bucket.delete(pointer);
     }
-  }
+  });
 }
