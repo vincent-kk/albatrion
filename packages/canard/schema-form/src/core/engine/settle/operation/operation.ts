@@ -8,7 +8,6 @@ import { reconcileCanonicalLeaves, solve } from '../solve';
 import type { InstanceId } from '../types/address';
 import type { ChargeLedger } from '../types/budget';
 import type { CommitInput } from '../types/commit';
-import type { FieldMemory } from '../types/fieldMemory';
 import type {
   AutomaticWriteKind,
   SettlementInput,
@@ -49,6 +48,10 @@ import { readRecursiveShapeError } from './utils/budget/readRecursiveShapeError'
 import { recordEvaluations } from './utils/budget/recordEvaluations';
 import type { FailedEvaluation } from './utils/budget/recordEvaluations';
 import { runGuardedCallback } from './utils/budget/runGuardedCallback';
+import {
+  type FirstCheckpoint,
+  captureFirstCheckpoint,
+} from './utils/checkpoint/captureFirstCheckpoint';
 import { establishSolve } from './utils/checkpoint/establishSolve';
 import { keepDefaultMark } from './utils/checkpoint/keepDefaultMark';
 import { openCanonicalBindings } from './utils/checkpoint/openCanonicalBindings';
@@ -243,21 +246,13 @@ export function operation(
     };
 
   const canonicalBindings = openCanonicalBindings(state, callerSources);
+  const canonicalSeed = canonicalBindings?.seed;
   /** Install a working source and record its binding change before the next Solve. */
   const writeWorkingSource = (slot: string, source: FieldSource | undefined) => {
     sources.set(slot, source);
-    canonicalBindings?.edits.set(slot, source);
+    canonicalSeed?.edits.set(slot, source);
   };
-  let first:
-    | {
-        readonly sources: StoreOverlay<string, FieldSource>;
-        readonly memory: StoreOverlay<InstanceId, FieldMemory>;
-        readonly completed: ReadonlySet<InstanceId>;
-        readonly view: SolvedView;
-        readonly nextInstance: InstanceId;
-        readonly openings?: ReadonlyMap<string, StrategyOpening>;
-      }
-    | undefined;
+  let first: FirstCheckpoint | undefined;
   let budget: BudgetFailure | undefined;
   let budgetPhase: 'solve' | 'default' | 'inject' | 'materialize' = 'solve';
   let diagnostic:
@@ -286,7 +281,7 @@ export function operation(
       blueprint: state.blueprint,
       context,
       sources,
-      canonicalBindings,
+      canonicalBindings: canonicalSeed,
       callerSources,
       candidates,
       memory,
@@ -312,7 +307,7 @@ export function operation(
       disableAutomaticWrites: automaticOff,
       predicate: state.predicate,
     });
-    canonicalBindings?.edits.clear();
+    canonicalSeed?.edits.clear();
     recordEvaluations(failures, result.evaluations);
     recordRefusals(result.evaluations);
     if (result.kind === 'budget') {
@@ -328,7 +323,7 @@ export function operation(
     );
     isCallerDepthRefused = !first && recursiveError !== undefined;
     const checkpointPaths = first ? reactionPaths : writtenPaths;
-    const advances = canonicalBindings ? new StoreOverlay(sources) : sources;
+    const advances = canonicalSeed ? new StoreOverlay(sources) : sources;
     establishSolve(
       state,
       result,
@@ -349,17 +344,14 @@ export function operation(
     for (const instance of current.fields.keys()) completed.add(instance);
     if (!first) {
       callerProvenance = provenance;
-      first = {
+      ({ first, sources, memory, completed } = captureFirstCheckpoint({
         sources,
         memory,
         completed,
         view: current,
         nextInstance,
-        ...(strategyOpenings.size && { openings: new Map(strategyOpenings) }),
-      };
-      sources = new StoreOverlay(sources);
-      memory = new StoreOverlay(memory);
-      completed = new Set(completed);
+        openings: strategyOpenings,
+      }));
     }
     if (recursiveError) break;
     if (automaticOff) {
@@ -594,12 +586,13 @@ export function operation(
             services,
           });
           if (canonicalBindings && changes.kind === 'solved' && !budget) {
+            const { seed } = canonicalBindings;
             changes.strategySources?.flush((slot, source) =>
-              canonicalBindings.edits.set(slot, source),
+              seed.edits.set(slot, source),
             );
             for (const { source } of changes.sources)
-              canonicalBindings.edits.set(source.slot, source);
-            reconcileCanonicalLeaves(canonicalBindings);
+              seed.edits.set(source.slot, source);
+            reconcileCanonicalLeaves(seed);
             canonicalBindings.keep();
           }
         },

@@ -25,8 +25,7 @@ export function openCanonicalBindings(
   const edits = new Map<string, FieldSource | undefined>();
   sources.flush((slot, source) => edits.set(slot, source));
   return {
-    owner,
-    edits,
+    seed: { owner, edits },
     /** Keep the reconciled current owner after discarding the operation journal. */
     keep() {
       edits.clear();
