@@ -18,6 +18,7 @@ it('compares ordered types even when the projected occurrence count agrees', () 
   const same = new LayoutShape(before.frames);
   same.record(root);
   expect(same.isUnchanged).toBe(true);
+  expect(same.frames).toBe(before.frames);
   const reordered = new LayoutShape(before.frames);
   reordered.record({ ...root, types: ['string', 'number'] });
   expect(reordered.isUnchanged).toBe(false);

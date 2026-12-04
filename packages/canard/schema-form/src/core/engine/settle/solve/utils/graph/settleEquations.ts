@@ -18,6 +18,10 @@ import { LayoutRegisters } from './settleLayout/registers/LayoutRegisters';
 import type { HeldComponent } from './settleLayout/registers/heldComponent';
 import type { LayoutSchedule } from './settleLayout/registers/layoutSchedule';
 
+/** The blueprint proves these tables cannot receive any writes. */
+const NO_GATE_REGISTERS = new LayoutRegisters<boolean | undefined>();
+const NO_FORMULA_REGISTERS = new LayoutRegisters<DerivedResult>();
+
 /**
  * Solve discovered layouts from fixed sources and invocation-local loop registers.
  * @param input - Fixed blueprint, source store and operation context
@@ -45,7 +49,11 @@ export const settleEquations = (
   const budget = new Map<string, LoopCharge>();
   const tupleEvaluations = new Map<string, TupleEvaluation>();
   const outcomes = new Map<string, EquationFact>();
-  const layoutRelation = openLayoutRelation(input.canonicalBindings?.owner);
+  const { hasDerive, isBranchless } = input.blueprint.capabilities;
+  const hasEquations = hasDerive || !isBranchless;
+  const layoutRelation = openLayoutRelation(
+    hasEquations ? input.canonicalBindings?.owner : undefined,
+  );
   const installed = layoutRelation.held ?? new Map<number, HeldComponent>();
   let held: ReadonlyMap<number, HeldComponent> = installed;
   let previouslyHeld = new Set<number>();
@@ -58,19 +66,26 @@ export const settleEquations = (
   };
   for (;;) {
     const completed: CompletedLoop[] = [];
-    const schedule: LayoutSchedule = {
-      previouslyHeld,
-      completed: new StoreOverlay(held),
-      completedHeld: new Set(),
-    };
+    const schedule: LayoutSchedule | undefined = hasDerive
+      ? {
+          previouslyHeld,
+          completed: new StoreOverlay(held),
+          completedHeld: new Set(),
+        }
+      : undefined;
+    const startsFromInstalled = held === installed;
     const next = settleLayout(
       {
         input,
         expressions,
         arrayPositions,
         recursivePositions,
-        decisions: new LayoutRegisters<boolean | undefined>(),
-        computed: new LayoutRegisters<DerivedResult>(),
+        decisions: hasEquations
+          ? new LayoutRegisters<boolean | undefined>()
+          : NO_GATE_REGISTERS,
+        computed: hasEquations
+          ? new LayoutRegisters<DerivedResult>()
+          : NO_FORMULA_REGISTERS,
         tupleEvaluations,
         layoutRelation,
         layoutSchedule: schedule,
@@ -80,9 +95,11 @@ export const settleEquations = (
       { previous, completed },
     );
     previous = completed;
-    const heldHere = schedule.completed;
-    held = heldHere;
-    previouslyHeld = schedule.completedHeld;
+    const heldHere = schedule?.completed;
+    if (schedule) {
+      held = schedule.completed;
+      previouslyHeld = schedule.completedHeld;
+    }
     for (const fact of next.outcomes)
       outcomes.set(
         JSON.stringify([fact.pointer, fact.declaration, fact.target]),
@@ -120,8 +137,13 @@ export const settleEquations = (
     if (recursion.exhausted)
       return abandon({ ...result, lineageFailure: recursion.exhausted });
     if (!recursion.changed) {
-      const edits = new Map<number, HeldComponent | undefined>();
-      heldHere.flushThrough((key, certificate) => edits.set(key, certificate));
+      if (!heldHere) return result;
+      let edits = heldHere.edits;
+      if (!startsFromInstalled) {
+        const finalEdits = new Map<number, HeldComponent | undefined>();
+        heldHere.flushThrough((key, certificate) => finalEdits.set(key, certificate));
+        edits = finalEdits;
+      }
       for (const [key, certificate] of edits) {
         if (installed.get(key) === certificate) continue;
         if (certificate) installed.set(key, certificate);

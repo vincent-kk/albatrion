@@ -35,10 +35,10 @@ type Frame = LayoutFrame | BoundFormula;
 
 /** Writes exact canonical layout evidence while the projector binds the tree. */
 export class LayoutShape {
-  /** Ordered coordinates written by the current canonical projection. */
-  readonly frames: Frame[] = [];
-  /** Only changed structure prevents relation substitution. */
-  private __isUnchanged__ = true;
+  /** Number of canonical occurrences encountered in this candidate. */
+  private __count__ = 0;
+  /** A replacement starts only at the first coordinate that differs. */
+  private __replacement__: Frame[] | undefined;
   /** Coordinates of the shape currently owned by the relation. */
   private readonly __previous__: readonly Frame[];
   /** Candidate projection objects never escape the current layout collector. */
@@ -54,7 +54,16 @@ export class LayoutShape {
 
   /** Whether every candidate coordinate agrees in the same order. */
   get isUnchanged(): boolean {
-    return this.__isUnchanged__ && this.frames.length === this.__previous__.length;
+    return this.__replacement__ === undefined && this.__count__ === this.__previous__.length;
+  }
+
+  /** Ordered coordinates with the original table shared by an unchanged layout. */
+  get frames(): readonly Frame[] {
+    return this.__replacement__ ?? (
+      this.__count__ === this.__previous__.length
+        ? this.__previous__
+        : (this.__replacement__ = this.__previous__.slice(0, this.__count__))
+    );
   }
 
   /**
@@ -62,11 +71,11 @@ export class LayoutShape {
    * @param field - Canonical projection with both public and alternate bindings
    */
   record(field: ProjectedField): void {
-    const ordinal = this.frames.length;
+    const ordinal = this.__count__++;
     const before = this.__previous__[ordinal];
     const { pointer, source: { slot, path }, template: { kind }, types,
       children, equationChildren, declarations } = field;
-    const orderedTypes = types.join(',');
+    const orderedTypes = types.length === 1 ? types[0] : types.join(',');
     const agrees =
       before instanceof BoundFormula
         ? before.pointer === pointer &&
@@ -85,16 +94,16 @@ export class LayoutShape {
       sameChildren(before.children, children) &&
       sameChildren(before.alternates, equationChildren) &&
       sameDeclarations(before.declarations, declarations);
-    this.__isUnchanged__ &&= agrees;
-    const frame = agrees ? before : {
-      pointer, slot, path, kind, types: orderedTypes,
-      children: children.length ? children.map(({ pointer }) => pointer) : EMPTY_ARRAY,
-      alternates: equationChildren?.map(({ pointer }) => pointer),
-      declarations: declarations.length === 1
-        ? readDeclarationBinding(declarations[0])
-        : declarations.map(readDeclarationBinding),
-    };
-    this.frames.push(frame);
+    if (!agrees) {
+      (this.__replacement__ ??= this.__previous__.slice(0, ordinal)).push({
+        pointer, slot, path, kind, types: orderedTypes,
+        children: children.length ? children.map(({ pointer }) => pointer) : EMPTY_ARRAY,
+        alternates: equationChildren?.map(({ pointer }) => pointer),
+        declarations: declarations.length === 1
+          ? readDeclarationBinding(declarations[0])
+          : declarations.map(readDeclarationBinding),
+      });
+    } else this.__replacement__?.push(before);
     this.__byField__.set(field, ordinal);
   }
 
@@ -139,7 +148,7 @@ export class LayoutShape {
       frame.children.length === 0 &&
       frame.alternates === undefined &&
       ('id' in frame.declarations || 'authored' in frame.declarations)
-    ) this.frames[ordinal] = only;
+    ) (this.__replacement__ ??= this.frames.slice())[ordinal] = only;
     else frame.derived = contribution.length === 1 ? only : contribution;
     return contribution;
   }

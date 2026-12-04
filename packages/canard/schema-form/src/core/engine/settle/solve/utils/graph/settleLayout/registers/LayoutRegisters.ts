@@ -12,6 +12,8 @@ export class LayoutRegisters<Value> implements RegisterTable<Value> {
   private readonly __cells__ = new Map<string, RegisterCell<Value> | undefined>();
   /** Earlier cells of the keys touched in the current sweep. */
   private __sweep__: Map<string, RegisterCell<Value> | undefined> | undefined;
+  /** An open sweep allocates its journal when the first register changes. */
+  private __isSweeping__ = false;
   /** Occupied slots withdrawn during the current sweep. */
   private readonly __removed__ = new Set<string>();
 
@@ -49,7 +51,7 @@ export class LayoutRegisters<Value> implements RegisterTable<Value> {
 
   /** Remove a register when evaluation or rollback withdraws it. */
   delete(key: string): boolean {
-    if (this.__sweep__) {
+    if (this.__isSweeping__) {
       if (!this.has(key)) return false;
       this.__remember__(key);
       this.__removed__.add(key);
@@ -67,7 +69,7 @@ export class LayoutRegisters<Value> implements RegisterTable<Value> {
 
   /** Open a journal for precisely the registers that this sweep may change. */
   beginSweep(): void {
-    this.__sweep__ = new Map();
+    this.__isSweeping__ = true;
   }
 
   /**
@@ -88,6 +90,7 @@ export class LayoutRegisters<Value> implements RegisterTable<Value> {
       for (const key of this.__removed__) this.__cells__.delete(key);
     this.__removed__.clear();
     this.__sweep__ = undefined;
+    this.__isSweeping__ = false;
     return restored;
   }
 
@@ -130,7 +133,7 @@ export class LayoutRegisters<Value> implements RegisterTable<Value> {
 
   /** Remember only the first write to a key in this sweep. */
   private __remember__(key: string): void {
-    if (this.__sweep__ && !this.__sweep__.has(key))
-      this.__sweep__.set(key, this.__cells__.get(key));
+    if (this.__isSweeping__ && !this.__sweep__?.has(key))
+      (this.__sweep__ ??= new Map()).set(key, this.__cells__.get(key));
   }
 }
