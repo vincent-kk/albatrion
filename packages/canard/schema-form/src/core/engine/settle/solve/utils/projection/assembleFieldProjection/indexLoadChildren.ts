@@ -7,14 +7,14 @@ import type { ProjectedField } from '../../../types/projectedField';
  * @returns Selected typed positions except virtual views
  */
 export function indexLoadChildren(
-  children: readonly ProjectedField[],
-): ReadonlyMap<FieldPath[number], ProjectedField> {
-  return new Map(
-    children.flatMap((child) => {
-      const token = child.source.path.at(-1);
-      return token === undefined || child.template.kind === 'virtual'
-        ? []
-        : [[token, child] as const];
-    }),
-  );
+  children: Iterable<ProjectedField>,
+): ReadonlyMap<FieldPath[number], number> {
+  const routes = new Map<FieldPath[number], number>();
+  let ordinal = 0;
+  for (const child of children) {
+    const token = child.source.path.at(-1);
+    if (token !== undefined && child.template.kind !== 'virtual') routes.set(token, ordinal);
+    ordinal++;
+  }
+  return routes;
 }

@@ -156,6 +156,37 @@ it('reaches a repaired named child before enumerating the branch or its frontier
   }
 });
 
+it('defers an unaffected compound sibling while preserving its version identity', () => {
+  const { branch, recipes, root, state } = bindBranch(makeSolveInput(
+    {
+      type: 'object',
+      properties: {
+        left: {
+          type: 'object',
+          properties: { value: { type: 'number', controls: { derived: '1' } } },
+        },
+        right: { type: 'array', items: { type: 'number' } },
+      },
+    },
+    { left: { value: 1 }, right: [2, 3] },
+  ));
+  const previous = findProjectedField(root, '/right');
+  const supply = vi.spyOn(childSupply, 'readChildSuppliedValue');
+  try {
+    const current = refreshBranchProjection(
+      state, branch, undefined, { targets: new Set(['/left/value']) }, recipes, projectField,
+    );
+    if (!current) throw new Error('Expected the repaired object');
+    expect(supply.mock.calls.map(([token]) => token)).toEqual(['left', 'value']);
+    const next = findProjectedField(current, '/right');
+    expect(next?.output).toEqual(previous?.output);
+    expect(next?.output).not.toBe(previous?.output);
+    expect(findProjectedField(current, '/right')).toBe(next);
+  } finally {
+    supply.mockRestore();
+  }
+});
+
 it('reuses typed positions and contribution ranges during positional repair', () => {
   const { branch, recipes, root, state } = bindArray();
   const fields = vi.spyOn(BranchContributions.prototype, 'fields');

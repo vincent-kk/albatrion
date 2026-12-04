@@ -22,6 +22,8 @@ export interface ProjectionReadings {
   readonly publicChildren: readonly ProjectedField[];
   /** Present when ordered contributions already index the discovery frontiers. */
   readonly frontier: BranchContributions | undefined;
+  /** Recreate an untouched contribution when the observer reads it. */
+  readonly readVersionChild?: (field: ProjectedField) => ProjectedField;
   /** A lookup that can be served without materializing the child list. */
   readonly directChildren: DirectChildren | undefined;
   /** Available when a published object can be read by its contributions. */

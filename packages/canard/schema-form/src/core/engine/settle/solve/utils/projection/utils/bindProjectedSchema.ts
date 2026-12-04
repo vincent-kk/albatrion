@@ -46,6 +46,6 @@ export function bindProjectedSchema(
     if (readings.array) arrayProjections.set(projected, readings.array);
     if (readings.directChildren) directProjectedChildren.set(projected, readings.directChildren);
   }
-  indexDiscoveryFrontier(projected, readings?.frontier);
+  indexDiscoveryFrontier(projected, readings?.frontier, readings?.readVersionChild);
   return projected;
 }

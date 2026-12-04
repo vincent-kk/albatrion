@@ -13,6 +13,7 @@ import type { projectField } from '../projectField';
 import { bindProjectedSchema } from '../utils/bindProjectedSchema';
 import { replayBranchProjection } from './replayBranchProjection';
 import { repairBranchContributions } from './repairBranchContributions';
+import { requiresChildReplay } from './indexReplayChildren';
 import type {
   BranchRecipe,
   ProjectionChange,
@@ -63,16 +64,18 @@ export function refreshBranchProjection(
         ? refreshBranchProjection(state, evidence.branch, evidence.gateKeys, change, recipes, project)
         : field;
     });
-  const { contributions, replayChildren } =
+  const { contributions, replayChildren, refreshed } =
     repairBranchContributions(branch, change, recipes, object, replay);
   const assembly = assembleFieldProjection(contributions, {
       shape:
         kind === 'object'
-          ? { kind, input: object, readEntries: () => branch.entries }
+          ? { kind, input: object, entries: branch.entries }
           : { kind, input: array, retainedCount: branch.retainedCount },
       choices,
       objectRoutes: branch.objectRoutes,
       arrayRoutes: branch.arrayRoutes,
+      loadRoutes: change.decision === undefined ? branch.loadRoutes : undefined,
+      readVersionChild: openChildVersion(state, recipes, project, refreshed),
       isLive: facts.isLive,
       pointer: facts.pointer,
       isOpaque: false,
@@ -90,7 +93,35 @@ export function refreshBranchProjection(
   const projection = bindProjectedSchema(nextFacts, assembly);
   recipes.set(projection, {
     gateKeys,
-    branch: { ...branch, facts: nextFacts, contributions, objectInput: object, replayChildren },
+    branch: {
+      ...branch, facts: nextFacts, contributions, objectInput: object, replayChildren,
+      loadRoutes: assembly.loadRoutes,
+    },
   });
   return projection;
+}
+
+/** A deferred child already has fixed bindings and sees no register edit. */
+const unchangedRoutes: ProjectionChange = { targets: new Set() };
+
+/** Read an unaffected branch once without retaining the preceding parent version. */
+function openChildVersion(
+  state: ProjectionState,
+  recipes: ProjectionRecipes,
+  project: typeof projectField,
+  refreshed: ReadonlySet<ProjectedField>,
+): (field: ProjectedField) => ProjectedField {
+  const versions = new WeakMap<ProjectedField, ProjectedField>();
+  return (field) => {
+    const recipe = recipes.get(field);
+    if (refreshed.has(field) || !recipe?.branch || requiresChildReplay(recipes, field))
+      return field;
+    const existing = versions.get(field);
+    if (existing) return existing;
+    const current = refreshBranchProjection(
+      state, recipe.branch, recipe.gateKeys, unchangedRoutes, recipes, project,
+    ) ?? field;
+    versions.set(field, current);
+    return current;
+  };
 }

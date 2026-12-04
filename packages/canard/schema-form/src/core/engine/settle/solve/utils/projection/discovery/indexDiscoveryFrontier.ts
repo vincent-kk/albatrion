@@ -10,15 +10,20 @@ import { indexDefaultCapture } from './indexDefaultCapture';
  * Record the paths a finished projection exposes to discovery and default capture.
  * @param field - Completed field whose direct children are already indexed
  * @param contributions - Ordered index when public and discovery routes coincide
+ * @param readVersionChild - Resolve indexed child references in the observed version
  */
 export function indexDiscoveryFrontier(
   field: ProjectedField,
   contributions?: BranchContributions,
+  readVersionChild?: (field: ProjectedField) => ProjectedField,
 ): void {
   if (contributions && !field.isClosing) {
     const paths = (channel: ChildFrontier): Iterable<ProjectedField> | undefined =>
       contributions.has(channel)
-        ? { [Symbol.iterator]: () => contributions.fields(channel) }
+        ? { [Symbol.iterator]: function* () {
+            for (const child of contributions.fields(channel))
+              yield readVersionChild?.(child) ?? child;
+          } }
         : undefined;
     installFrontier(field, paths(ChildFrontier.Array), paths(ChildFrontier.Recursive), paths(ChildFrontier.Trimmed));
     indexDefaultCapture(field, paths(ChildFrontier.Default), paths(ChildFrontier.Loaded));

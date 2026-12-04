@@ -12,6 +12,18 @@ export function indexReplayChildren(
 ): ReadonlySet<number> {
   const result = new Set<number>();
   for (const [index, child] of contributions.entries())
-    if (!recipes.get(child.field)?.projectLeaf) result.add(index);
+    if (requiresChildReplay(recipes, child.field)) result.add(index);
   return result;
+}
+
+/** Identify a child whose fresh version may require evaluating its binding again. */
+export function requiresChildReplay(
+  recipes: ProjectionRecipes,
+  field: ChildContribution['field'],
+): boolean {
+  const recipe = recipes.get(field);
+  if (recipe?.projectLeaf) return false;
+  const branch = recipe?.branch;
+  const positions = (branch?.objectRoutes ?? branch?.arrayRoutes)?.pointerPositions;
+  return !positions || positions.has(undefined) || branch?.replayChildren.size !== 0;
 }

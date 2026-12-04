@@ -2,7 +2,7 @@ import { parsePointerSegments, readFormattedPointerSegment } from '@/schema-form
 import type { ModelObject } from '../../../types/modelObject';
 import { isAtOrBelow } from '../../selection/isAtOrBelow';
 import type { BranchContributions } from './BranchContributions';
-import { indexReplayChildren } from './indexReplayChildren';
+import { indexReplayChildren, requiresChildReplay } from './indexReplayChildren';
 import type {
   BranchRecipe,
   ChildContribution,
@@ -28,6 +28,7 @@ export function repairBranchContributions(
 ): {
   contributions: BranchContributions;
   replayChildren: ReadonlySet<number>;
+  refreshed: ReadonlySet<ChildContribution['field']>;
 } {
   const positions = (branch.objectRoutes ?? branch.arrayRoutes)?.pointerPositions;
   if (!positions || positions.has(undefined) || change.decision !== undefined ||
@@ -36,6 +37,7 @@ export function repairBranchContributions(
     return {
       contributions: branch.contributions.rebinding(children),
       replayChildren: indexReplayChildren(children, recipes),
+      refreshed: new Set(children.map(({ field }) => field)),
     };
   }
   const reach = new Set(branch.replayChildren);
@@ -48,13 +50,15 @@ export function repairBranchContributions(
   }
   let contributions = branch.contributions;
   const replayChildren = new Set(branch.replayChildren);
+  const refreshed = new Set<ChildContribution['field']>();
   for (const ordinal of [...reach].sort((left, right) => left - right)) {
     const before = branch.contributions.at(ordinal);
     if (!before) continue;
     const contribution = project(before);
     contributions = contributions.replacing(ordinal, contribution);
-    if (recipes.get(contribution.field)?.projectLeaf) replayChildren.delete(ordinal);
+    refreshed.add(contribution.field);
+    if (!requiresChildReplay(recipes, contribution.field)) replayChildren.delete(ordinal);
     else replayChildren.add(ordinal);
   }
-  return { contributions, replayChildren };
+  return { contributions, replayChildren, refreshed };
 }

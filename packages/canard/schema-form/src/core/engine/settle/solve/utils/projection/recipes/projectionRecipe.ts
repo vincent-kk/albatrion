@@ -49,6 +49,8 @@ export interface BranchRecipe {
   readonly objectRoutes?: ObjectRoutes;
   /** Typed positional contribution order shared by compatible array versions. */
   readonly arrayRoutes?: ArrayRoutes;
+  /** Typed source paths indexed for load-protection reads. */
+  readonly loadRoutes?: ReadonlyMap<FieldPath[number], number>;
   /** Accepted input supplying the same immutable named routes. */
   readonly objectInput?: ModelObject;
   /** Child positions requiring new identities on each branch replay. */

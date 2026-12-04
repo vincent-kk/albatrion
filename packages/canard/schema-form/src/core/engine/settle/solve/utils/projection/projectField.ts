@@ -288,8 +288,7 @@ export const projectField = (
       ? {
           kind: 'object',
           input: object,
-          readEntries: () =>
-            layouts.flatMap(({ template }) => template.childEntries),
+          entries: layouts.flatMap(({ template }) => template.childEntries),
         }
       : isArrayBranch
         ? { kind: 'array', input: array, retainedCount }
@@ -419,6 +418,7 @@ export const projectField = (
         entries: assembly.entries,
         objectRoutes: assembly.object?.routes,
         arrayRoutes: assembly.arrayRoutes,
+        loadRoutes: assembly.loadRoutes,
         objectInput: object,
         replayChildren: indexReplayChildren(childrenAtRoutes, recipes),
         choices,
