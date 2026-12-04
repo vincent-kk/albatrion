@@ -84,6 +84,7 @@ export const collectSolvedView = (
   const advanceDepths: DerivedAdvance[][] = [];
   const collectsAdvances = solution.exhausted.length === 0 &&
     !solution.lineageFailure && !solution.arrayFailure;
+  let unmatchedLifetimes = input.previouslyLiveInstances.size;
   const flagEvaluator = createFlagEvaluator(
     root,
     input.context,
@@ -210,6 +211,7 @@ export const collectSolvedView = (
     const heldKey = input.memory.get(instance)?.derivedKey;
     let isOverwritten = current.isOverwritten;
     if (collectsAdvances && field.isLive && !fields.has(instance)) {
+      if (input.previouslyLiveInstances.has(instance)) unmatchedLifetimes--;
       const advance = readDerivedAdvance(field, instance, heldKey, computation, isOverwritten);
       if (advance) {
         (advanceDepths[source.path.length] ??= []).push(advance);
@@ -303,7 +305,7 @@ export const collectSolvedView = (
       });
   }
   const derivedAdvance = advanceDepths.flat();
-  if (collectsAdvances)
+  if (collectsAdvances && unmatchedLifetimes > 0)
     for (const instance of input.previouslyLiveInstances)
       if (!fields.has(instance) && input.memory.get(instance)?.derivedKey !== undefined)
         derivedAdvance.push({ instance, key: undefined });

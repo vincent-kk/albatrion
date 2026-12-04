@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 
 import { EMPTY_FIELD_MEMORY } from '../../utils/modelState/emptyFieldMemory';
 import { solve } from '../solve';
@@ -44,4 +44,22 @@ it('clears a retired lifetime after the live derived advances', () => {
   if (result.kind !== 'solved') throw new Error('Expected a complete layout');
   expect(result.derivedAdvance.map(({ instance, key }) => [instance, key?.declaration]))
     .toEqual([[9, '#/controls/derived'], [8, undefined]]);
+});
+
+it('skips enumerating the preceding lifetimes when all remain live', () => {
+  const input = makeSolveInput({ type: 'number' }, 1);
+  const source = input.sources.get('root');
+  if (!source) throw new Error('Expected an installed root');
+  const previouslyLiveInstances = new Set([0]);
+  const enumerate = vi.spyOn(previouslyLiveInstances, Symbol.iterator);
+  const result = solve({
+    ...input,
+    sources: new Map([['root', { ...source, instance: 0 }]]),
+    previouslyLiveInstances,
+    nextInstance: 1,
+  });
+  if (result.kind !== 'solved') throw new Error('Expected a complete layout');
+  expect([...result.view.fields.keys()]).toEqual([0]);
+  expect(result.derivedAdvance).toEqual([]);
+  expect(enumerate).not.toHaveBeenCalled();
 });
