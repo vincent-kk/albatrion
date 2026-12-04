@@ -96,6 +96,7 @@ export function operation(
   }
   const detached = readDetachedOutcome(state, input);
   if (detached) return detached;
+  const baselineAtEntry = state.baseline;
   const prepared = prepareOperation(state, input);
   const { baseline, context, loadSnapshot, option } = prepared;
   const automaticOff = isAutomaticDisabled(
@@ -248,6 +249,10 @@ export function operation(
 
   const canonicalBindings = openCanonicalBindings(state, callerSources, callerMemory);
   const { seed: canonicalSeed } = canonicalBindings;
+  const checkpointBaseline =
+    canonicalBindings.hasInstalledCheckpoint && state.baseline === baselineAtEntry
+      ? baseline
+      : undefined;
   /** Install a working source and record its binding change before the next Solve. */
   const writeWorkingSource = (slot: string, source: FieldSource | undefined) => {
     sources.set(slot, source);
@@ -284,10 +289,7 @@ export function operation(
       sources,
       canonicalBindings: {
         ...canonicalSeed,
-        previous:
-          current || canonicalBindings.hasInstalledCheckpoint
-            ? previous
-            : undefined,
+        previous: current ?? checkpointBaseline,
         isContextChanged: !sameModelValue(previous.context, context, true),
         isModeChanged: current === undefined && canonicalBindings.previousMode !== automaticOff,
       },
