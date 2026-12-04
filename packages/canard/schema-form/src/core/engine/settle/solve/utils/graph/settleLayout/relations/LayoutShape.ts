@@ -1,3 +1,4 @@
+import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
 import { isPlainObject } from '@winglet/common-utils/filter';
 
 import { sameModelValue } from '../../../../../utils/readings/sameModelValue';
@@ -8,14 +9,22 @@ import type { ProjectedField } from '../../../../types/projectedField';
 
 /** The graph-visible coordinates of a projected occurrence, without its value. */
 interface LayoutFrame {
-  /** Typed binding and projection placement in authoring order. */
-  readonly coordinates: readonly unknown[];
+  /** Current occurrence and original typed slot coordinates. */
+  readonly pointer: ProjectedField['pointer'];
+  readonly slot: ProjectedField['source']['slot'];
+  readonly path: ProjectedField['source']['path'];
+  /** Selected kind and allowed types affect candidate collection. */
+  readonly kind: ProjectedField['template']['kind'];
+  readonly types: ProjectedField['types'];
+  /** Public and latent projection placement in authoring order. */
+  readonly children: readonly string[];
+  readonly alternates: readonly string[] | undefined;
   /** Authored sources and bound frames used by occurrence collectors. */
   readonly declarations: readonly BoundDeclaration[];
   /** Cached gates authored by this field only. */
   gates?: readonly FieldGateTargets[];
   /** Cached formulas authored by this field only. */
-  derived?: readonly BoundDerived[];
+  derived?: BoundDerived | readonly BoundDerived[];
 }
 
 /** Writes exact canonical layout evidence while the projector binds the tree. */
@@ -48,25 +57,26 @@ export class LayoutShape {
    */
   record(field: ProjectedField): void {
     const before = this.__previous__[this.frames.length];
-    const coordinates = [
-      field.pointer,
-      field.source.slot,
-      field.source.path,
-      field.template.kind,
-      field.types,
-      field.children.map(({ pointer }) => pointer),
-      field.equationChildren?.map(({ pointer }) => pointer),
-    ];
-    const declarations = field.declarations;
+    const { pointer, source: { slot, path }, template: { kind }, types,
+      children, equationChildren, declarations } = field;
     const agrees =
       before !== undefined &&
-      sameModelValue(before.coordinates, coordinates, true) &&
+      before.pointer === pointer && before.slot === slot && before.kind === kind &&
+      sameModelValue(before.path, path, true) &&
+      sameModelValue(before.types, types, true) &&
+      sameChildren(before.children, children) &&
+      sameChildren(before.alternates, equationChildren) &&
       before.declarations.length === declarations.length &&
       declarations.every((declaration, index) =>
         sameDeclaration(before.declarations[index], declaration),
       );
     this.__isUnchanged__ &&= agrees;
-    const frame = agrees ? before : { coordinates, declarations };
+    const frame = agrees ? before : {
+      pointer, slot, path, kind, types,
+      children: children.length ? children.map(({ pointer }) => pointer) : EMPTY_ARRAY,
+      alternates: equationChildren?.map(({ pointer }) => pointer),
+      declarations,
+    };
     this.frames.push(frame);
     this.__byField__.set(field, frame);
   }
@@ -95,11 +105,21 @@ export class LayoutShape {
   readDerived(
     field: ProjectedField,
     bind: () => readonly BoundDerived[],
-  ): readonly BoundDerived[] | undefined {
+  ): Iterable<BoundDerived> | undefined {
     const frame = this.__byField__.get(field);
-    if (frame) return (frame.derived ??= bind());
-    return undefined;
+    if (!frame) return undefined;
+    const before = frame.derived;
+    if (before) return 'key' in before ? [before] : before;
+    const contribution = bind();
+    frame.derived = contribution.length === 1 ? contribution[0] : contribution;
+    return contribution;
   }
+}
+
+/** Compare ordered child addresses, including absence of the entire latent channel. */
+function sameChildren(before: readonly string[] | undefined, current: readonly ProjectedField[] | undefined): boolean {
+  if (before === undefined || current === undefined) return before === current;
+  return before.length === current.length && current.every((field, ordinal) => before[ordinal] === field.pointer);
 }
 
 /**

@@ -1,5 +1,7 @@
 import { JSONPointer, resolvePointer } from '@/schema-form/helpers/jsonPointer';
 
+import type { ReaderBuckets } from './ReaderBuckets';
+
 /**
  * Visit readers on the chain from a pointer toward the document root.
  * @param buckets - Readers keyed by exact canonical pointer
@@ -8,7 +10,7 @@ import { JSONPointer, resolvePointer } from '@/schema-form/helpers/jsonPointer';
  * @param listener - Receives every matching reader ordinal
  */
 export function visitAncestorReaders(
-  buckets: ReadonlyMap<string, readonly number[]>,
+  buckets: Pick<ReaderBuckets, 'get' | 'size'>,
   pointer: string,
   includeExact: boolean,
   listener: (reader: number) => void,

@@ -1,3 +1,4 @@
+import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
 import { isPlainObject } from '@winglet/common-utils/filter';
 
 import {
@@ -39,7 +40,7 @@ export function collectFieldDerived(
   field: ProjectedField,
 ): readonly BoundDerived[] {
   const { declarations, pointer, source, template } = field;
-  if (template.kind === 'virtual') return [];
+  if (template.kind === 'virtual') return EMPTY_ARRAY;
   const rules = new Map<string, BoundDerived>();
   const watches = readAuthoredWatches(declarations, pointer);
   for (const declaration of declarations) {
@@ -57,6 +58,7 @@ export function collectFieldDerived(
     );
     for (const [text, path] of watches)
       if (!reads.has(text)) reads.set(text, path);
+    const inputs = [...reads.values()];
     rules.set(key, {
       key,
       source: { slot: source.slot, path: source.path },
@@ -66,8 +68,10 @@ export function collectFieldDerived(
       expression,
       element: declaration.tupleElement,
       arguments: args,
-      reads: [...reads.values()],
+      reads: inputs.length === args.length && inputs.every((path, ordinal) => path === args[ordinal])
+        ? args
+        : inputs,
     });
   }
-  return [...rules.values()];
+  return rules.size ? [...rules.values()] : EMPTY_ARRAY;
 }

@@ -1,5 +1,7 @@
 import { appendFormattedSegment } from '@/schema-form/helpers/jsonPointer';
 
+import type { ReaderBuckets } from './ReaderBuckets';
+
 /**
  * Visit readers in the contiguous address interval of a writer's strict descendants.
  * @param buckets - Readers keyed by exact canonical pointer
@@ -8,7 +10,7 @@ import { appendFormattedSegment } from '@/schema-form/helpers/jsonPointer';
  * @param listener - Receives every matching reader ordinal
  */
 export function visitDescendantReaders(
-  buckets: ReadonlyMap<string, readonly number[]>,
+  buckets: Pick<ReaderBuckets, 'get'>,
   pointers: readonly string[],
   pointer: string,
   listener: (reader: number) => void,

@@ -20,11 +20,6 @@ export function removeReaderIncidences(
       const next = index.suffixes.get(pointer)?.filter((entry) => entry.reader !== reader);
       if (next?.length) index.suffixes.set(pointer, next);
       else index.suffixes.delete(pointer);
-    } else {
-      const bucket = index[channel];
-      const next = bucket.get(pointer)?.filter((entry) => entry !== reader);
-      if (next?.length) bucket.set(pointer, next);
-      else bucket.delete(pointer);
-    }
+    } else index[channel].withdraw(pointer, reader);
   });
 }

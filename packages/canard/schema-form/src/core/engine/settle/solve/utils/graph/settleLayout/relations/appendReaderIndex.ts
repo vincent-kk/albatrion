@@ -11,11 +11,9 @@ export function appendReaderIndex(
   additions: EquationReadIndex,
 ): void {
   for (const channel of readChannels)
-    for (const [pointer, delta] of additions[channel]) {
-      const records = index[channel].get(pointer) ?? [];
-      for (const reader of delta) records.push(reader);
-      index[channel].set(pointer, records);
-    }
+    for (const pointer of additions[channel].keys())
+      for (const reader of additions[channel].get(pointer) ?? [])
+        index[channel].append(pointer, reader);
   for (const [pointer, delta] of additions.suffixes) {
     const records = index.suffixes.get(pointer) ?? [];
     for (const reader of delta) records.push(reader);

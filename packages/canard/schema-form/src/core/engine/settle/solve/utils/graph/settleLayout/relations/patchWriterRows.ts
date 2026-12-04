@@ -1,3 +1,5 @@
+import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
+
 import type { Equation } from '../../../../types/equation';
 import { collectWriterReaders } from '../../equationDependencies/collectWriterReaders';
 import type { EquationReadIndex } from '../../equationDependencies/equationReadIndex';
@@ -29,7 +31,7 @@ export function patchWriterRows(
   const currentByOld = new Map(aligned.map((old, ordinal) => [old, ordinal]));
   const reached = new Set(changed);
   const edges: number[][] = equations.map(() => []);
-  const readers: number[][] = [];
+  const readers: (readonly number[])[] = [];
   for (const [writer, equation] of equations.entries()) {
     const old = aligned[writer];
     const row = new Set<number>();
@@ -47,9 +49,9 @@ export function patchWriterRows(
       if (reached.size > 0)
         collectWriterReaders(additions, equation, ids[writer], replacements, add);
     }
-    const ordered = [...row].sort((left, right) => left - right);
+    const ordered = row.size ? [...row].sort((left, right) => left - right) : EMPTY_ARRAY;
     readers.push(ordered);
     for (const reader of ordered) edges[reader].push(writer);
   }
-  return { edges, readers };
+  return { edges: edges.map((row) => row.length ? row.slice() : EMPTY_ARRAY), readers };
 }

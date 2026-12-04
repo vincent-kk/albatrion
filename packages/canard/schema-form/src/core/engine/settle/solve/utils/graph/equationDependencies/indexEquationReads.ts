@@ -1,7 +1,7 @@
 import type { LoadProtection } from '../../../../types/sourceState';
 import type { Equation } from '../../../types/equation';
 import type { EquationReadIndex } from './equationReadIndex';
-import { appendReader } from './indexEquationReads/appendReader';
+import { ReaderBuckets } from './ReaderBuckets';
 import { visitEquationReads } from './indexEquationReads/visitEquationReads';
 
 /**
@@ -18,13 +18,13 @@ export function indexEquationReads(
 ): EquationReadIndex {
   const hosts = new Set(trimmed);
   const index: EquationReadIndex = {
-    published: new Map(),
-    raw: new Map(),
-    inherited: new Map(),
-    defaults: new Map(),
-    initial: new Map(),
-    strategy: new Map(),
-    admission: new Map(),
+    published: new ReaderBuckets(),
+    raw: new ReaderBuckets(),
+    inherited: new ReaderBuckets(),
+    defaults: new ReaderBuckets(),
+    initial: new ReaderBuckets(),
+    strategy: new ReaderBuckets(),
+    admission: new ReaderBuckets(),
     suffixes: new Map(),
     publishedPointers: [],
     rawPointers: [],
@@ -35,7 +35,7 @@ export function indexEquationReads(
   for (const [reader, equation] of equations)
     visitEquationReads(equation, hosts, load, (...[channel, key, position]) => {
       if (channel !== 'suffixes') {
-        appendReader(index[channel], key, reader);
+        index[channel].append(key, reader);
         return;
       }
       const readers = index.suffixes.get(key);

@@ -1,19 +1,19 @@
 /** One layout's exact reader incidences, keyed by the fact they consume. */
 export interface EquationReadIndex {
   /** Published reads by canonical address. */
-  readonly published: Map<string, number[]>;
+  readonly published: ReaderBuckets;
   /** Exact raw readers by address, kept apart from published readers. */
-  readonly raw: Map<string, number[]>;
+  readonly raw: ReaderBuckets;
   /** Derived occurrences that consume an enclosing proposal or selection. */
-  readonly inherited: Map<string, number[]>;
+  readonly inherited: ReaderBuckets;
   /** Loaded formula readers that a different default can enable or defer. */
-  readonly defaults: Map<string, number[]>;
+  readonly defaults: ReaderBuckets;
   /** Formula readers whose initial value can be protected by type selection. */
-  readonly initial: Map<string, number[]>;
+  readonly initial: ReaderBuckets;
   /** Gate readers by the deepest strict common ancestor of their targets. */
-  readonly strategy: Map<string, number[]>;
+  readonly strategy: ReaderBuckets;
   /** Gate readers of an admission prerequisite, by the prerequisite's key. */
-  readonly admission: Map<string, number[]>;
+  readonly admission: ReaderBuckets;
   /** Readers of a trimmed host's positions in ascending position order. */
   readonly suffixes: Map<string, PositionedReader[]>;
   /** Address order for the contiguous runs of published descendant reads. */
@@ -35,3 +35,4 @@ interface PositionedReader {
   /** Ordinal of the bound read's occurrence. */
   readonly reader: number;
 }
+import type { ReaderBuckets } from './ReaderBuckets';
