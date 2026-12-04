@@ -12,7 +12,7 @@ export interface ObjectProjection {
   /** Canonical ordered binding indexes shared through repairs. */
   readonly routes: ObjectRoutes;
   /** Child contributions of this version before its object is observed. */
-  readonly children: readonly ProjectedField[];
+  readonly childAt: (ordinal: number) => ProjectedField | undefined;
 }
 
 /**
@@ -22,13 +22,13 @@ export interface ObjectProjection {
  * @returns The selected child for a further projection read, or the opaque value
  */
 export function readObjectContribution(
-  { children, extras, routes }: ObjectProjection,
+  { childAt, extras, routes }: ObjectProjection,
   name: string,
 ): { readonly child: ProjectedField } | { readonly value: ModelValue } {
   const positions = routes.positions.get(name) ?? [];
   for (let offset = positions.length - 1; offset >= 0; offset--) {
-    const child = children[positions[offset]];
-    if (!child.isLive) continue;
+    const child = childAt(positions[offset]);
+    if (!child?.isLive) continue;
     if (routes.declared.has(name) || routes.priority.has(name)) return { child };
     return { value: undefined };
   }

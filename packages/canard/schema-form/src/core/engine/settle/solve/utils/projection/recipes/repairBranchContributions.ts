@@ -1,7 +1,7 @@
-import { parsePointerSegments } from '@/schema-form/helpers/jsonPointer';
-
+import { parsePointerSegments, readFormattedPointerSegment } from '@/schema-form/helpers/jsonPointer';
 import type { ModelObject } from '../../../types/modelObject';
 import { isAtOrBelow } from '../../selection/isAtOrBelow';
+import { BranchContributions } from './BranchContributions';
 import { indexReplayChildren } from './indexReplayChildren';
 import type {
   BranchRecipe,
@@ -26,15 +26,16 @@ export function repairBranchContributions(
   object: ModelObject | undefined,
   project: (child: ChildContribution) => ChildContribution,
 ): {
-  contributions: readonly ChildContribution[];
+  contributions: BranchContributions;
   replayChildren: ReadonlySet<number>;
 } {
-  if (!branch.objectRoutes || !Object.is(branch.objectInput, object) ||
-      change.decision !== undefined) {
-    const contributions = branch.contributions.map(project);
+  const positions = (branch.objectRoutes ?? branch.arrayRoutes)?.pointerPositions;
+  if (!positions || positions.has(undefined) || change.decision !== undefined ||
+      (branch.kind === 'object' && !Object.is(branch.objectInput, object))) {
+    const children = Array.from(branch.contributions.entries(), project);
     return {
-      contributions,
-      replayChildren: indexReplayChildren(contributions, recipes),
+      contributions: BranchContributions.from(children),
+      replayChildren: indexReplayChildren(children, recipes),
     };
   }
   const reach = new Set(branch.replayChildren);
@@ -42,15 +43,16 @@ export function repairBranchContributions(
   const offset = parsePointerSegments(container).length;
   for (const pointer of change.targets) {
     if (!isAtOrBelow(container, pointer)) continue;
-    const name = parsePointerSegments(pointer)[offset];
-    if (typeof name !== 'string') continue;
-    for (const index of branch.objectRoutes.positions.get(name) ?? []) reach.add(index);
+    const token = readFormattedPointerSegment(pointer, offset);
+    for (const index of positions.get(token) ?? []) reach.add(index);
   }
-  const contributions = branch.contributions.slice();
+  let contributions = branch.contributions;
   const replayChildren = new Set(branch.replayChildren);
   for (const ordinal of [...reach].sort((left, right) => left - right)) {
-    const contribution = project(contributions[ordinal]);
-    contributions[ordinal] = contribution;
+    const before = branch.contributions.at(ordinal);
+    if (!before) continue;
+    const contribution = project(before);
+    contributions = contributions.replacing(ordinal, contribution);
     if (recipes.get(contribution.field)?.projectLeaf) replayChildren.delete(ordinal);
     else replayChildren.add(ordinal);
   }

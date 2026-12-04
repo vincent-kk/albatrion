@@ -4,6 +4,7 @@ import {
 } from '@/schema-form/helpers/jsonPointer';
 
 import type { ProjectedField } from '../../../types/projectedField';
+import { directProjectedChildren } from './projectionReadings';
 
 /** Lookup of actually projected routes, scoped to the lifetime of their child list. */
 const childRoutes = new WeakMap<
@@ -21,9 +22,20 @@ const childRoutes = new WeakMap<
 export function selectProjectedChildren(
   parent: ProjectedField,
   pointer: string,
-  children = parent.isClosing ? (parent.equationChildren ?? []) : parent.children,
+  children?: readonly ProjectedField[],
 ): readonly ProjectedField[] {
   const depth = parsePointerSegments(parent.pointer).length;
+  const token = readFormattedPointerSegment(pointer, depth);
+  const indexed = directProjectedChildren.get(parent);
+  if (!children && !parent.isClosing && indexed) {
+    const matches: ProjectedField[] = [];
+    for (const index of indexed.pointerPositions.get(token) ?? []) {
+      const field = indexed.childAt(index);
+      if (field) matches.push(field);
+    }
+    return matches;
+  }
+  children ??= parent.isClosing ? (parent.equationChildren ?? []) : parent.children;
   let routes = childRoutes.get(children);
   if (!routes) {
     const entries = new Map<string | undefined, ProjectedField[]>();
@@ -37,5 +49,5 @@ export function selectProjectedChildren(
     childRoutes.set(children, routes);
   }
   if (routes.has(undefined)) return children;
-  return routes.get(readFormattedPointerSegment(pointer, depth)) ?? [];
+  return routes.get(token) ?? [];
 }

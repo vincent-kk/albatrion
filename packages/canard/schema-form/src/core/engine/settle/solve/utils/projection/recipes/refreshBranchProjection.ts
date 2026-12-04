@@ -1,4 +1,5 @@
 import { isArray } from '@winglet/common-utils/filter';
+import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
 
 import { isPlainValueObject } from '../../../../utils/readings/isPlainValueObject';
 import type {
@@ -71,19 +72,20 @@ export function refreshBranchProjection(
           : { kind, input: array, retainedCount: branch.retainedCount },
       choices,
       objectRoutes: branch.objectRoutes,
+      arrayRoutes: branch.arrayRoutes,
       isLive: facts.isLive,
-      isRoot: facts.pointer === '',
+      pointer: facts.pointer,
       isOpaque: false,
       indexesLoadChildren: facts.loadChildren !== undefined,
       composesClosure: false,
     });
-  const { publicChildren, loadChildren } = assembly;
+  const { loadChildren } = assembly;
   const nextFacts: UnboundProjectedField = {
     ...facts,
     held,
     raw: held,
     ...(loadChildren && { loadChildren }),
-    children: publicChildren,
+    children: EMPTY_ARRAY,
   };
   const projection = bindProjectedSchema(nextFacts, assembly);
   recipes.set(projection, {

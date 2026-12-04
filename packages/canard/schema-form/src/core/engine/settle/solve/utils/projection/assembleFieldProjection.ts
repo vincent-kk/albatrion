@@ -7,14 +7,18 @@ import type {
 import type { StaticChoices } from '../../../../types/staticChoices';
 import type { ModelValue } from '../../../types/modelData';
 import type { ModelObject } from '../../types/modelObject';
+import type { ProjectedField } from '../../types/projectedField';
 import { assembleArray } from './assembleArray';
 import { assembleObject } from './assembleObject';
 import { interpretValue } from './interpretValue';
 import { indexLoadChildren } from './assembleFieldProjection/indexLoadChildren';
+import { indexArrayRoutes } from './assembleFieldProjection/indexArrayRoutes';
+import type { ArrayRoutes } from './assembleFieldProjection/indexArrayRoutes';
 import { indexObjectRoutes } from './assembleFieldProjection/objectRoutes';
 import type { ObjectRoutes } from './assembleFieldProjection/objectRoutes';
 import type { ArrayReadings } from './assembleFieldProjection/readArrayContribution';
-import type { ChildContribution } from './recipes/projectionRecipe';
+import { ChildFrontier } from './discovery/childFrontier';
+import type { BranchContributions } from './recipes/BranchContributions';
 import { projectValue } from './projectValue';
 import { readVirtualTuples } from './readVirtualTuples';
 
@@ -49,12 +53,14 @@ interface AssemblySettings {
   readonly shape: AssemblyShape;
   /** Coordinate index shared by compatible versions of a named branch. */
   readonly objectRoutes?: ObjectRoutes;
+  /** Stable numeric routes when a retained positional layout is repaired. */
+  readonly arrayRoutes?: ArrayRoutes;
   /** Selected masks and object property order. */
   readonly choices: StaticChoices;
   /** Whether the selected occurrence publishes into its parent. */
   readonly isLive: boolean;
-  /** Whether an empty root compound value survives omission. */
-  readonly isRoot: boolean;
+  /** Pointer of the assembled field, empty for the root. */
+  readonly pointer: string;
   /** Opaque occurrences hide public children while preserving latent ones. */
   readonly isOpaque: boolean;
   /** Whether to index direct children for load protection. */
@@ -79,17 +85,20 @@ interface AssemblySettings {
  * @returns Child views, local value, published output and optional terminal payload
  */
 export function assembleFieldProjection(
-  contributions: readonly ChildContribution[],
+  contributions: BranchContributions,
   settings: AssemblySettings,
 ) {
-  const children = contributions.map(({ field }) => field);
+  let children: readonly ProjectedField[] | undefined;
+  const readChildren = () => (children ??=
+    contributions.length ? Array.from(contributions.fields()) : EMPTY_ARRAY
+  );
   const { shape, choices, composesClosure, terminal } = settings;
   const entries = shape.kind === 'object' ? shape.readEntries() : EMPTY_ARRAY;
   const buildBranchValue = () =>
     shape.kind === 'object'
       ? assembleObject(
           entries,
-          children,
+          readChildren(),
           choices.propertyOrder,
           shape.input,
           composesClosure,
@@ -97,7 +106,7 @@ export function assembleFieldProjection(
       : shape.kind === 'array'
         ? assembleArray(
             shape.input,
-            children,
+            readChildren(),
             composesClosure,
             shape.retainedCount,
           )
@@ -115,40 +124,53 @@ export function assembleFieldProjection(
     }
   ).value;
   const loadChildren =
-    settings.indexesLoadChildren && children.length
-      ? indexLoadChildren(children)
+    settings.indexesLoadChildren && contributions.length
+      ? indexLoadChildren(readChildren())
       : undefined;
-  const publicChildren = settings.isOpaque
-    ? EMPTY_ARRAY
-    : shape.kind === 'object'
-      ? readVirtualTuples(children)
-      : children;
+  const hasVirtualTuple = shape.kind === 'object' && contributions.has(ChildFrontier.VirtualTuple);
+  let publicChildren: ReturnType<typeof readChildren> | undefined;
+  const arrayRoutes = shape.kind === 'array'
+    ? settings.arrayRoutes ?? indexArrayRoutes(contributions, settings.pointer)
+    : undefined;
+  const objectRoutes = shape.kind === 'object' && settings.isLive && !terminal
+    ? settings.objectRoutes ??
+      indexObjectRoutes(entries, contributions.fields(), choices.propertyOrder, settings.pointer)
+    : undefined;
+  const childAt = (ordinal: number) => contributions.at(ordinal)?.field;
+  const pointerPositions = (objectRoutes ?? arrayRoutes)?.pointerPositions;
   let array: ArrayReadings | undefined;
   if (shape.kind === 'array' && settings.isLive && !terminal && !choices.omitTrailingEmpty) {
-    const positions = new Map<number, (typeof children)[number]>();
-    for (const child of children) {
-      const name = child.source.path.at(-1);
-      if (typeof name === 'number') positions.set(name, child);
-    }
     array = {
       minimumLength: Math.max(shape.input?.length ?? 0, shape.retainedCount),
       input: shape.input,
-      positions,
+      projectedChild(position) {
+        const ordinal = arrayRoutes?.positions.get(position);
+        return ordinal === undefined ? undefined : contributions.at(ordinal)?.field;
+      },
     };
   }
   return {
-    children,
-    publicChildren,
+    get children() {
+      return readChildren();
+    },
+    get publicChildren() {
+      return publicChildren ??= settings.isOpaque
+        ? EMPTY_ARRAY
+        : hasVirtualTuple
+          ? readVirtualTuples(readChildren())
+          : readChildren();
+    },
+    frontier: settings.isOpaque || hasVirtualTuple ? undefined : contributions,
+    directChildren: !settings.isOpaque && !hasVirtualTuple && pointerPositions &&
+      !pointerPositions.has(undefined)
+      ? { childAt, pointerPositions }
+      : undefined,
     entries,
     terminalSource,
     array,
-    object: shape.kind === 'object' && settings.isLive && !terminal
-      ? {
-          children,
-          extras: shape.input,
-          routes: settings.objectRoutes ??
-            indexObjectRoutes(entries, children, choices.propertyOrder),
-        }
+    arrayRoutes,
+    object: shape.kind === 'object' && objectRoutes
+      ? { childAt, extras: shape.input, routes: objectRoutes }
       : undefined,
     get value() {
       return readValue();
@@ -156,7 +178,7 @@ export function assembleFieldProjection(
     get output() {
       return (
         projectedOutput ??= {
-          value: settings.isLive ? projectValue(readValue(), choices, settings.isRoot) : undefined,
+          value: settings.isLive ? projectValue(readValue(), choices, settings.pointer === '') : undefined,
         }
       ).value;
     },

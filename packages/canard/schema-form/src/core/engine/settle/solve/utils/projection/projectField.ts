@@ -26,6 +26,7 @@ import { assembleFieldProjection } from './assembleFieldProjection';
 import { interpretValue } from './interpretValue';
 import { prepareFieldProjection } from './prepareFieldProjection';
 import type { ChildRoute } from './recipes/projectionRecipe';
+import { BranchContributions } from './recipes/BranchContributions';
 import { replayBranchProjection } from './recipes/replayBranchProjection';
 import { indexReplayChildren } from './recipes/indexReplayChildren';
 import { readProjectionGateKeys } from './projectField/readProjectionGateKeys';
@@ -278,9 +279,10 @@ export const projectField = (
       rank: appendArrayEntry(rank, named.size + position),
       bindings,
     });
-  const contributions = routes.map(
+  const childrenAtRoutes = routes.map(
     replayBranchProjection(state, object, array, load, projectField),
   );
+  const contributions = BranchContributions.from(childrenAtRoutes);
   const assembly = assembleFieldProjection(contributions, {
     shape: isObjectBranch
       ? {
@@ -294,7 +296,7 @@ export const projectField = (
         : { kind: 'value', value: accepted },
     choices,
     isLive,
-    isRoot: path.length === 0,
+    pointer,
     isOpaque,
     indexesLoadChildren:
       input.load !== undefined &&
@@ -305,7 +307,7 @@ export const projectField = (
       terminal: { kind: isClosing ? 'closing' : 'retained', raw, types },
     }),
   });
-  const { children, terminalSource } = assembly;
+  const { terminalSource } = assembly;
   const arrayTemplate = layouts.find(
     ({ isLive, template }) =>
       isLive &&
@@ -319,8 +321,8 @@ export const projectField = (
       ? { isLive: true, strategy: prepared.strategy }
       : { isLive: false }),
     ...((hasLatentBranch || isClosing) &&
-      children.length > 0 && {
-        equationChildren: children,
+      contributions.length > 0 && {
+        equationChildren: assembly.children,
       }),
     ...(isClosing && { isClosing: true }),
     ...(terminalSource && { terminalSource }),
@@ -382,7 +384,7 @@ export const projectField = (
     held: terminalSource ? terminalSource.value : held,
     schemaPath: template.schemaPath,
     ...(assembly.loadChildren && { loadChildren: assembly.loadChildren }),
-    children: assembly.publicChildren,
+    children: EMPTY_ARRAY,
     value: undefined,
     output: undefined,
   };
@@ -416,8 +418,9 @@ export const projectField = (
         contributions,
         entries: assembly.entries,
         objectRoutes: assembly.object?.routes,
+        arrayRoutes: assembly.arrayRoutes,
         objectInput: object,
-        replayChildren: indexReplayChildren(contributions, recipes),
+        replayChildren: indexReplayChildren(childrenAtRoutes, recipes),
         choices,
         readHeld,
         kind: isObjectBranch ? 'object' : 'array',
@@ -427,7 +430,7 @@ export const projectField = (
       },
     });
   if (
-    children.length === 0 &&
+    contributions.length === 0 &&
     !hasLatentBranch &&
     !isObjectBranch &&
     !isArrayBranch &&

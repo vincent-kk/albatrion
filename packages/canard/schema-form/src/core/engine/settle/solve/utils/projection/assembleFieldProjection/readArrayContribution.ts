@@ -10,7 +10,7 @@ export interface ArrayReadings {
   /** Raw input used for extra positions. */
   readonly input: readonly ModelValue[] | undefined;
   /** Projected candidate at each named position. */
-  readonly positions: ReadonlyMap<number, ProjectedField>;
+  readonly projectedChild: (position: number) => ProjectedField | undefined;
 }
 
 /**
@@ -28,7 +28,7 @@ export function readArrayContribution(
   if (!isCanonicalArrayIndex(name)) return { value: undefined };
   const index = Number(name);
   if (index >= array.minimumLength) return undefined;
-  const child = array.positions.get(index);
+  const child = array.projectedChild(index);
   if (!child) return { value: array.input?.[index] };
   if (descends) return { child };
   const value = child.output;

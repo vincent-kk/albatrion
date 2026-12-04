@@ -7,10 +7,7 @@ vi.mock(
   '../../../../settle/solve/utils/projection/assembleFieldProjection',
   async (importOriginal) => {
     const actual = await importOriginal<{
-      assembleFieldProjection: (
-        contributions: readonly unknown[],
-        settings: { isRoot: boolean; shape: { kind: string } },
-      ) => object;
+      assembleFieldProjection: typeof import('../../../../settle/solve/utils/projection/assembleFieldProjection').assembleFieldProjection;
     }>();
     const assembleFieldProjection: typeof actual.assembleFieldProjection = (
       contributions,
@@ -18,7 +15,7 @@ vi.mock(
     ) => {
       const version = actual.assembleFieldProjection(contributions, settings);
       const counts = measurement.current;
-      if (!counts || !settings.isRoot || settings.shape.kind === 'value')
+      if (!counts || settings.pointer !== '' || settings.shape.kind === 'value')
         return version;
       let observed = false;
       return new Proxy(version, {

@@ -5,9 +5,9 @@ interface DefaultCapturePaths {
   /** An authored declaration at this address can select a default. */
   readonly hasPotentialDefault: boolean;
   /** Child branches with defaults, in their public projection order. */
-  readonly defaults?: readonly ProjectedField[];
+  readonly defaults?: Iterable<ProjectedField>;
   /** Child branches with defaults or load-protected formulas. */
-  readonly load?: readonly ProjectedField[];
+  readonly load?: Iterable<ProjectedField>;
   /** Whether the branch needs capture with no load scope. */
   readonly hasOrdinaryCandidate: boolean;
 }

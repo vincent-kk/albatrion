@@ -10,8 +10,8 @@ it('resolves an opaque own key only when assembly includes it', () => {
   const observe = (order: readonly string[], name: string) => {
     const result = readObjectContribution({
       extras,
-      routes: indexObjectRoutes([], [], order),
-      children: [],
+      routes: indexObjectRoutes([], [], order, ''),
+      childAt: () => undefined,
     }, name);
     expect(result).toEqual({ value: readOutput(assembleObject([], [], order, extras), '/' + name) });
   };

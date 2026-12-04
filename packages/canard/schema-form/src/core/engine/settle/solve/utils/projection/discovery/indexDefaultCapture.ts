@@ -10,8 +10,8 @@ import { defaultCapturePaths } from './defaultCapturePaths';
  */
 export function indexDefaultCapture(
   field: ProjectedField,
-  defaults: readonly ProjectedField[] | undefined,
-  load: readonly ProjectedField[] | undefined,
+  defaults: Iterable<ProjectedField> | undefined,
+  load: Iterable<ProjectedField> | undefined,
 ): void {
   const isPhysical = field.template.kind !== 'virtual';
   const hasPotentialDefault = isPhysical && field.declarations.some(

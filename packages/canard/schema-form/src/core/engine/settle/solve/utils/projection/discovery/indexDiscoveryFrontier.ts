@@ -1,4 +1,6 @@
 import type { ProjectedField } from '../../../types/projectedField';
+import type { BranchContributions } from '../recipes/BranchContributions';
+import { ChildFrontier } from './childFrontier';
 import { defaultCapturePaths } from './defaultCapturePaths';
 import { discoveryFrontiers } from './discoveryFrontiers';
 import { hasTrailingMask } from './hasTrailingMask';
@@ -7,8 +9,21 @@ import { indexDefaultCapture } from './indexDefaultCapture';
 /**
  * Record the paths a finished projection exposes to discovery and default capture.
  * @param field - Completed field whose direct children are already indexed
+ * @param contributions - Ordered index when public and discovery routes coincide
  */
-export function indexDiscoveryFrontier(field: ProjectedField): void {
+export function indexDiscoveryFrontier(
+  field: ProjectedField,
+  contributions?: BranchContributions,
+): void {
+  if (contributions && !field.isClosing) {
+    const paths = (channel: ChildFrontier): Iterable<ProjectedField> | undefined =>
+      contributions.has(channel)
+        ? { [Symbol.iterator]: () => contributions.fields(channel) }
+        : undefined;
+    installFrontier(field, paths(ChildFrontier.Array), paths(ChildFrontier.Recursive), paths(ChildFrontier.Trimmed));
+    indexDefaultCapture(field, paths(ChildFrontier.Default), paths(ChildFrontier.Loaded));
+    return;
+  }
   const children = field.isClosing ? field.equationChildren ?? [] : field.children;
   let arrays: ProjectedField[] | undefined;
   let recursive: ProjectedField[] | undefined;
@@ -29,6 +44,17 @@ export function indexDiscoveryFrontier(field: ProjectedField): void {
   }
   if (field.isClosing)
     for (const child of field.children) recordPublicPath(child);
+  installFrontier(field, arrays, recursive, trimmed);
+  indexDefaultCapture(field, defaultChildren, loadChildren);
+}
+
+/** Install the ordered descendant paths plus any requests authored by the field. */
+function installFrontier(
+  field: ProjectedField,
+  arrays?: Iterable<ProjectedField>,
+  recursive?: Iterable<ProjectedField>,
+  trimmed?: Iterable<ProjectedField>,
+): void {
   const { array, recursion } = field;
   const frontier = {
     ...((arrays ||
@@ -38,5 +64,4 @@ export function indexDiscoveryFrontier(field: ProjectedField): void {
   };
   if (frontier.arrays || frontier.recursive || frontier.trimmed)
     discoveryFrontiers.set(field, frontier);
-  indexDefaultCapture(field, defaultChildren, loadChildren);
 }

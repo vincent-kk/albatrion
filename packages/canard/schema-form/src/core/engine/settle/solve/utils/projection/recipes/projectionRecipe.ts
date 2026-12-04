@@ -10,7 +10,9 @@ import type {
 import type { ProjectionParent } from '../../../types/projectionParent';
 import type { ProjectionState } from '../../../types/projectionState';
 import type { ObjectRoutes } from '../assembleFieldProjection/objectRoutes';
+import type { ArrayRoutes } from '../assembleFieldProjection/indexArrayRoutes';
 import type { ModelObject } from '../../../types/modelObject';
+import type { BranchContributions } from './BranchContributions';
 
 /** Authored routes at one typed child position of a selected branch. */
 export interface ChildRoute {
@@ -40,11 +42,13 @@ export interface BranchRecipe {
   /** Metadata and source aliases from the same register projection as the children. */
   readonly facts: UnboundProjectedField;
   /** Ordered child contributions, including inactive or alternate bindings. */
-  readonly contributions: readonly ChildContribution[];
+  readonly contributions: BranchContributions;
   /** Object assembly uses names even when their child is inactive or deferred. */
   readonly entries: readonly BlueprintChildEntry[];
   /** Coordinates shared by successive named versions. */
   readonly objectRoutes?: ObjectRoutes;
+  /** Typed positional contribution order shared by compatible array versions. */
+  readonly arrayRoutes?: ArrayRoutes;
   /** Accepted input supplying the same immutable named routes. */
   readonly objectInput?: ModelObject;
   /** Child positions requiring new identities on each branch replay. */

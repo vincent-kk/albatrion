@@ -4,7 +4,7 @@ import type {
 } from '../../../types/projectedField';
 import { indexDiscoveryFrontier } from '../discovery/indexDiscoveryFrontier';
 import { readHandlerSchema } from '../readHandlerSchema';
-import { arrayProjections, objectProjections } from './projectionReadings';
+import { arrayProjections, directProjectedChildren, objectProjections } from './projectionReadings';
 import type { ProjectionReadings } from './projectionReadings';
 
 /**
@@ -36,10 +36,16 @@ export function bindProjectedSchema(
         enumerable: true,
         configurable: true,
       },
+      children: {
+        get: () => readings.publicChildren,
+        enumerable: true,
+        configurable: true,
+      },
     });
     if (readings.object) objectProjections.set(projected, readings.object);
     if (readings.array) arrayProjections.set(projected, readings.array);
+    if (readings.directChildren) directProjectedChildren.set(projected, readings.directChildren);
   }
-  indexDiscoveryFrontier(projected);
+  indexDiscoveryFrontier(projected, readings?.frontier);
   return projected;
 }
