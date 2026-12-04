@@ -43,7 +43,7 @@ describe('settlement traversal', () => {
       dispatchSetValue(leaf, 'changed', undefined, FieldNodeWriteKind.Input),
     );
     expect(root.__outputValue__).toEqual({ flag: false, field49: 'changed' });
-    expect(observed).toEqual({ sourceReads: 106, recordVisits: 52 });
+    expect(observed).toEqual({ sourceReads: 54, recordVisits: 52 });
   });
 
   it('SETTLE-047 publishes the full shape for a whole write and keeps an untouched sibling revision', () => {

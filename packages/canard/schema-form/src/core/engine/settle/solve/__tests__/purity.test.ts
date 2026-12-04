@@ -67,8 +67,25 @@ it('produces equal observations under two independent-component orders', () => {
 });
 
 it('gets the same solution when deterministic slot lookups are counted and replayed', () => {
-  const input = makeSolveInput(form, { seed: 5 });
+  const input = makeSolveInput(
+    {
+      ...form,
+      properties: {
+        ...form.properties,
+        rows: {
+          type: 'array',
+          items: { type: 'number' },
+          controls: { derived: '[../combined]' },
+        },
+      },
+    },
+    { seed: 5 },
+  );
   const expected = solve(input);
+  expect(expected.kind).toBe('solved');
+  if (expected.kind !== 'solved')
+    throw new Error('Expected the array layout to settle');
+  expect(expected.view.output).toMatchObject({ rows: [16] });
   const lookups = new Map<string, string>();
   let calls = 0;
   const resolveSourceSlot: SolveInput['resolveSourceSlot'] = (
