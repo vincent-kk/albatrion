@@ -1,5 +1,7 @@
 import { expect, it } from 'vitest';
 
+import type { AuthoredSchema } from '../../types/jsonSchema';
+import { getDefaultReplays } from './fixtures/defaultReplay/getDefaultReplays';
 import { JSON_VALUE_TYPES } from './fixtures/jsonValueTypes';
 import { step } from './step';
 import type { HandlerContext, Operation, Result, Schema } from './types';
@@ -517,12 +519,12 @@ it('preserves sources of previously hidden descendants when their parent leaves'
   }
 });
 
-it('a latent default dependency orders every sibling permutation', () => {
+it('a latent default dependency orders every sibling permutation', async () => {
   const baseProps = {
     c: { type: 'string', default: 'C0' },
     a: { type: 'string' },
     b: { type: 'string', default: 'ON' },
-  };
+  } satisfies Record<string, AuthoredSchema>;
   const allOf = [
     {
       controls: { active: './b === "ON"' },
@@ -551,5 +553,20 @@ it('a latent default dependency orders every sibling permutation', () => {
       b: 'ON',
       c: 'C1',
     });
+    const label = Object.keys(properties).join('');
+    const replay = await getDefaultReplays(
+      { schema: { type: 'object', properties, allOf }, value: {} },
+      `latent bridge · ${label}`,
+    );
+    expect(
+      replay.frames
+        .filter(({ stage }) => stage === 'fill')
+        .map(({ target }) => target),
+    ).toMatchObject(
+      ['b', 'a', 'c'].map((name) => ({ address: { path: [name] } })),
+    );
+    expect(
+      replay.frames.filter(({ stage }) => stage === 'choice').at(-1)?.target,
+    ).toBeUndefined();
   }
-});
+}, 30_000);
