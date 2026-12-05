@@ -1,20 +1,20 @@
 import { isArray, isPlainObject } from '@winglet/common-utils/filter';
-import { hasOwnProperty } from '@winglet/common-utils/lib';
 
 import { appendSegment } from '@/schema-form/helpers/jsonPointer';
 
 import type { ReferenceContext } from '../../../types/analysis';
 import type { BlueprintNode, StoredSourceAddress } from '../../../types/node';
+import { hasStoredDerivation } from '../../../utils/features/hasStoredDerivation';
+import { readStoredChildEdge } from '../../../utils/features/readStoredChildEdge';
+import type { StoredDerivation } from '../../../utils/features/storedDerivation';
+import { targetsStoredChild } from '../../../utils/features/targetsStoredChild';
+import { readOpaqueVirtualGroups } from './utils/readOpaqueVirtualGroups';
 import { createReferenceResolver } from '../references/createReferenceResolver';
 
 /** An authored object or a fragment at a fixed resource-relative location. */
-interface Location {
-  /** Raw schema record retained without interpreting validation constraints. */
-  readonly schema: Readonly<Record<string, unknown>>;
+interface Location extends StoredDerivation {
   /** Pointer within the original form document. */
   readonly path: string;
-  /** A fragment's derived control addresses the children it introduces. */
-  readonly fragment?: true;
 }
 
 /** Structural keywords whose declarations contribute at the same data address. */
@@ -42,7 +42,7 @@ export function createOpaqueSourceLayout(
               {
                 schema,
                 path: schemaPath,
-                ...(scope === 'fragment' && { fragment: true as const }),
+                isFragment: scope === 'fragment',
               },
             ]
           : [],
@@ -52,7 +52,7 @@ export function createOpaqueSourceLayout(
   /** Index one authored shape, sharing its fixed edges across concrete occurrences. */
   function build(locations: readonly Location[]): StoredSourceAddress {
     const key = JSON.stringify(
-      locations.map(({ path, fragment }) => [path, fragment]),
+      locations.map(({ path, isFragment }) => [path, isFragment]),
     );
     const cached = templates.get(key);
     if (cached) return cached;
@@ -65,26 +65,20 @@ export function createOpaqueSourceLayout(
       return Math.max(length, isArray(prefix) ? prefix.length : 0);
     }, 0);
     const children = new Map<string | number, StoredSourceAddress>();
+    const groups = readOpaqueVirtualGroups(declarations);
     const address: StoredSourceAddress = {
       isDerived: declarations.some(
-        ({ schema, fragment }) => !fragment && derives(schema.controls),
+        ({ schema, isFragment }) => !isFragment && hasStoredDerivation(schema.controls),
       ),
       child(token) {
         const part = typeof token === 'number' ? Math.min(token, fixed) : token;
         if (children.has(part)) return children.get(part);
         const inputs: Location[] = [];
-        let addressed = false;
         for (const declaration of declarations) {
           const location = readChild(declaration, part);
-          if (location) {
-            inputs.push(location);
-            addressed ||=
-              declaration.fragment === true &&
-              derives(declaration.schema.controls);
-          }
-          if (typeof part === 'string')
-            addressed ||= receivesDerived(declaration.schema, part);
+          if (location) inputs.push(location);
         }
+        const addressed = targetsStoredChild(declarations, part, groups);
         const shape = inputs.length ? build(inputs) : undefined;
         const child =
           shape && addressed ? { ...shape, isDerived: true } : shape;
@@ -102,8 +96,8 @@ export function createOpaqueSourceLayout(
     visited: Set<string>,
     declarations: Location[],
   ): void {
-    const { schema, path, fragment } = location;
-    const key = JSON.stringify([path, fragment]);
+    const { schema, path, isFragment } = location;
+    const key = JSON.stringify([path, isFragment]);
     if (visited.has(key)) return;
     visited.add(key);
     declarations.push(location);
@@ -112,7 +106,7 @@ export function createOpaqueSourceLayout(
       const target = resolve(schema.$ref, path);
       if (target && isPlainObject(target.schema))
         expand(
-          { schema: target.schema, path: target.schemaPath, fragment },
+          { schema: target.schema, path: target.schemaPath, isFragment },
           visited,
           declarations,
         );
@@ -126,7 +120,7 @@ export function createOpaqueSourceLayout(
               {
                 schema: branch,
                 path: appendSegment(appendSegment(path, keyword), position),
-                fragment: true,
+                isFragment: true,
               },
               visited,
               declarations,
@@ -139,7 +133,7 @@ export function createOpaqueSourceLayout(
           {
             schema: branch,
             path: appendSegment(path, keyword),
-            fragment: true,
+            isFragment: true,
           },
           visited,
           declarations,
@@ -148,77 +142,19 @@ export function createOpaqueSourceLayout(
   }
 }
 
-/** True when a controls object supplies a formula instead of clearing one. */
-function derives(controls: unknown): boolean {
-  return isPlainObject(controls) && controls.derived !== undefined;
-}
-
-/** Read a schema child according to the kind and position of its data address. */
-function readChild(
-  { schema, path }: Location,
-  part: string | number,
-): Location | undefined {
-  if (typeof part === 'string') {
-    const child =
-      isPlainObject(schema.properties) &&
-      hasOwnProperty(schema.properties, part)
-        ? schema.properties[part]
-        : undefined;
-    return isPlainObject(child)
-      ? {
-          schema: child,
-          path: appendSegment(appendSegment(path, 'properties'), part),
-        }
-      : undefined;
-  }
-  const legacy = schema.prefixItems === undefined && isArray(schema.items);
-  const prefix = legacy ? schema.items : schema.prefixItems;
-  if (isArray(prefix) && part < prefix.length) {
-    const child = prefix[part];
-    return isPlainObject(child)
-      ? {
-          schema: child,
-          path: appendSegment(
-            appendSegment(path, legacy ? 'items' : 'prefixItems'),
-            part,
-          ),
-        }
-      : undefined;
-  }
-  const keyword = legacy ? 'additionalItems' : 'items';
-  const item = schema[keyword];
-  return isPlainObject(item)
-    ? { schema: item, path: appendSegment(path, keyword) }
-    : undefined;
-}
-
-/** Bind named controls and virtual tuple controls to real property addresses. */
-function receivesDerived(schema: Location['schema'], part: string): boolean {
-  const { controls, options } = schema;
-  const groups =
-    isPlainObject(options) && isPlainObject(options.virtual)
-      ? Object.entries(options.virtual).filter(
-          ([, group]) =>
-            isPlainObject(group) &&
-            isArray(group.fields) &&
-            group.fields.includes(part),
-        )
-      : [];
-  if (
-    groups.some(([, group]) => isPlainObject(group) && derives(group.controls))
-  )
-    return true;
-  return (
-    isPlainObject(controls) &&
-    isArray(controls.fields) &&
-    controls.fields.some((entry) => {
-      if (!isPlainObject(entry) || !derives(entry.controls)) return false;
-      const { targets } = entry;
-      return (
-        isArray(targets) &&
-        (targets.includes(part) ||
-          groups.some(([name]) => targets.includes(name)))
-      );
-    })
-  );
+/**
+ * Read a schema child with its original reference location.
+ * @param owner - Authored declaration with its original JSON Pointer.
+ * @param part - Literal property or fixed/repeated array position.
+ * @returns Child contributor when the edge has authored schema data.
+ */
+function readChild(owner: Location, part: string | number): Location | undefined {
+  const edge = readStoredChildEdge(owner.schema, part);
+  if (!edge || !isPlainObject(edge.schema)) return;
+  const location = appendSegment(owner.path, edge.keyword);
+  return {
+    schema: edge.schema,
+    path: edge.key === undefined ? location : appendSegment(location, edge.key),
+    isFragment: false,
+  };
 }
