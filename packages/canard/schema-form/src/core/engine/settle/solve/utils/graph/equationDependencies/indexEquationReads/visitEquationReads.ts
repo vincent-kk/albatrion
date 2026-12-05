@@ -12,7 +12,7 @@ import { readSharedContainer } from './readSharedContainer';
 
 /** Exact buckets an occurrence can consume, including position masks. */
 export type ReadChannel =
-  'published' | 'raw' | 'inherited' | 'defaults' | 'initial' | 'strategy' | 'admission' | 'context';
+  'published' | 'raw' | 'subtreeRaw' | 'inherited' | 'defaults' | 'initial' | 'strategy' | 'admission' | 'context';
 
 /** Receives every static or load-protected incidence of one occurrence. */
 export type ReadVisitor = (
@@ -40,7 +40,7 @@ export function visitEquationReads(
       continue;
     }
     if (equation.kind === 'gate' && equation.rule.rawTarget === pointer) {
-      visit('raw', pointer);
+      visit(equation.rule.readsStoredHost ? 'subtreeRaw' : 'raw', pointer);
       continue;
     }
     visit('published', pointer);

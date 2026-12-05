@@ -29,7 +29,7 @@ export const readEquationInputs = (
     readPointerSegment(path, 0) === PointerOperator.Context
       ? state.input.context
       : equation.kind === 'gate'
-        ? readConditionInput(root, equation.rule, path)
+        ? readConditionInput(state.input, root, equation.rule, path)
         : readOutput(root.output, path),
   );
   if (equation.kind === 'gate') return inputs;

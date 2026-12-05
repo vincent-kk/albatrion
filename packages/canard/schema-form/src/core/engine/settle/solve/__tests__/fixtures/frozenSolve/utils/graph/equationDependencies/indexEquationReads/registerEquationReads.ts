@@ -31,7 +31,7 @@ export function registerEquationReads(
   for (const pointer of equation.rule.reads) {
     if (readPointerSegment(pointer, 0) === PointerOperator.Context) continue;
     if (equation.kind === 'gate' && equation.rule.rawTarget === pointer) {
-      appendReader(index.raw, pointer, reader);
+      appendReader(equation.rule.readsStoredHost ? index.stored : index.raw, pointer, reader);
       continue;
     }
     appendReader(index.published, pointer, reader);

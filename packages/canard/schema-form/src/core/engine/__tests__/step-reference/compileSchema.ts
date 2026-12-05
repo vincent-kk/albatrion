@@ -511,8 +511,6 @@ export function compileSchema(
       for (const { name, view } of virtualViews)
         template.properties.set(name, view);
       if (tuple.size) {
-        if (template.properties.size)
-          throw new OutsideReferenceError('prefixItems');
         template.prefixItems = [...tuple]
           .sort(([a], [b]) => a - b)
           .map(([index, inputs]) => {

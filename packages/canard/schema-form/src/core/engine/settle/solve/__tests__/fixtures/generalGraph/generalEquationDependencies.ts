@@ -8,7 +8,7 @@ import { isLoadScope } from '../../../../utils/loadProtection/isLoadScope';
 import { readInitialPortion } from '../../../../utils/loadProtection/readInitialPortion';
 import type { Equation } from '../../../types/equation';
 import type { ProjectedField } from '../../../types/projectedField';
-import { collectReplacementPointers } from '../../../utils/graph/collectReplacementPointers';
+import { collectReplacementPointers } from '../frozenSolve/utils/graph/collectReplacementPointers';
 import { hasTrailingReadInfluence } from '../../../utils/graph/hasTrailingReadInfluence';
 import { isAtOrBelow } from '../../../utils/selection/isAtOrBelow';
 
@@ -33,7 +33,12 @@ export const generalEquationDependencies = (
         : [],
     ),
   );
-  const replacements = collectReplacementPointers(root, rawReads);
+  const storedHosts = equations.flatMap((equation) =>
+    equation.kind === 'gate' && equation.rule.readsStoredHost
+      ? [equation.rule.host]
+      : [],
+  );
+  const replacements = collectReplacementPointers(root, rawReads, storedHosts);
   return equations.map((reader) => {
     const path =
       reader.kind === 'derived' ? reader.rule.source.path : undefined;
@@ -90,7 +95,15 @@ export const generalEquationDependencies = (
             (path) =>
               readPointerSegment(path, 0) !== PointerOperator.Context &&
               (reader.kind === 'gate' && reader.rule.rawTarget === path
-                ? isAtOrBelow(target, path) &&
+                ? reader.rule.readsStoredHost
+                  ? writer.kind === 'gate' && (
+                      (replacements.has(target) && isAtOrBelow(path, target)) ||
+                      (target === path ? writer.rawTargets.has(target) :
+                        isAtOrBelow(target, path) && (replacements.has(target) ||
+                          writer.rawTargets.has(target) || writer.typeTargets.has(target) ||
+                          writer.strategyTargets?.has(target)))
+                    )
+                  : isAtOrBelow(target, path) &&
                   (writer.kind === 'derived' ||
                     writer.rawTargets.has(target) ||
                     replacements.has(target) ||

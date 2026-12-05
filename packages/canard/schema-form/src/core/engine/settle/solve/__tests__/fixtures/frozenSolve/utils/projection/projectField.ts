@@ -371,6 +371,7 @@ export const projectField = (
         ? { rule: defaultRule, target: defaultTarget }
         : undefined,
     source,
+    ...(sourceInput.sources !== input.sources && { candidateSources: sourceInput.sources }),
     types,
     hasTypeConflict: prepared.hasTypeConflict,
     effective,

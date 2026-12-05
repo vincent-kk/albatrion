@@ -21,6 +21,7 @@ export function readsFreshGateValue(
   if (value === null || typeof value !== 'object' ||
     readPointerSegment(pointer, 0) === PointerOperator.Context)
     return false;
+  if (gate?.readsStoredHost) return true;
   const field = findProjectedField(root, pointer);
   if (gate?.rawTarget === pointer)
     return field?.source.rawContainer === 'array' && field.isSuppliedByFormula !== true;

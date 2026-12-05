@@ -23,6 +23,7 @@ export function indexEquationReads(
   const index: EquationReadIndex = {
     published: new ReaderBuckets(),
     raw: new ReaderBuckets(),
+    subtreeRaw: new ReaderBuckets(),
     inherited: new ReaderBuckets(),
     defaults: new ReaderBuckets(),
     initial: new ReaderBuckets(),
@@ -32,6 +33,7 @@ export function indexEquationReads(
     suffixes: new Map(),
     publishedPointers: [],
     rawPointers: [],
+    subtreeRawPointers: [],
     inheritedPointers: [],
     initialPointers: [],
     strategyPointers: [],
@@ -57,11 +59,13 @@ export function indexEquationReads(
   const { published, raw, inherited, initial, strategy } = index;
   for (const pointer of published.keys()) index.publishedPointers.push(pointer);
   for (const pointer of raw.keys()) index.rawPointers.push(pointer);
+  for (const pointer of index.subtreeRaw.keys()) index.subtreeRawPointers.push(pointer);
   for (const pointer of inherited.keys()) index.inheritedPointers.push(pointer);
   for (const pointer of initial.keys()) index.initialPointers.push(pointer);
   for (const pointer of strategy.keys()) index.strategyPointers.push(pointer);
   index.publishedPointers.sort();
   index.rawPointers.sort();
+  index.subtreeRawPointers.sort();
   index.inheritedPointers.sort();
   index.initialPointers.sort();
   index.strategyPointers.sort();

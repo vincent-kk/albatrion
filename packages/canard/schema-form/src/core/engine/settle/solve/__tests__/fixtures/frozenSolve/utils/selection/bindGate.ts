@@ -60,6 +60,7 @@ export const bindGate = (
   const prerequisites = clauses.map((clause) =>
     bindGate(state, clause, declaration, target, bound),
   );
+  const readsStoredHost: true | undefined = gate.kind === 'if' && ifNames === undefined && target === host && rawTarget !== undefined ? true : undefined;
   const occurrence = {
     key: JSON.stringify([gate.kind, gate.schemaPath, host, rawTarget]),
     gate,
@@ -67,6 +68,7 @@ export const bindGate = (
     expression,
     reads,
     rawTarget,
+    readsStoredHost,
     ifNames,
     declaration,
     prerequisites,

@@ -5,6 +5,8 @@ export interface EquationReadIndex {
   readonly published: Map<string, number[]>;
   /** Exact raw readers by address, kept apart from published readers. */
   readonly raw: Map<string, number[]>;
+  /** Hosts whose readings include the stored subtree. */
+  readonly stored: Map<string, number[]>;
   /** Derived occurrences that consume an enclosing proposal or selection. */
   readonly inherited: Map<string, number[]>;
   /** Loaded formula readers that a different default can enable or defer. */

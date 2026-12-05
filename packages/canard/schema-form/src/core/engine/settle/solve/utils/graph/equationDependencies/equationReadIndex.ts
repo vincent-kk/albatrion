@@ -4,6 +4,8 @@ export interface EquationReadIndex {
   readonly published: ReaderBuckets;
   /** Exact raw readers by address, kept apart from published readers. */
   readonly raw: ReaderBuckets;
+  /** Stored subtree readers by their host address. */
+  readonly subtreeRaw: ReaderBuckets;
   /** Derived occurrences that consume an enclosing proposal or selection. */
   readonly inherited: ReaderBuckets;
   /** Loaded formula readers that a different default can enable or defer. */
@@ -22,6 +24,8 @@ export interface EquationReadIndex {
   publishedPointers: string[];
   /** Address order for exact raw readers below a writer's target. */
   rawPointers: string[];
+  /** Address order for stored subtree readers below a changed scope. */
+  subtreeRawPointers: string[];
   /** Address order for derived readers that consume an ancestor's effect. */
   inheritedPointers: string[];
   /** Address order for derived readers protected by a loaded ancestor. */

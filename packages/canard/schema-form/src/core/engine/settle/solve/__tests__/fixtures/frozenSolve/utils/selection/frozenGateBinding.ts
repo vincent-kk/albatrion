@@ -40,9 +40,11 @@ export function frozenGateBinding(
       field?.source.nodeType,
       field?.strategy,
       field?.isLive,
-      field?.isSuppliedByFormula,
       field?.source.rawContainer,
-      field?.isSuppliedByFormula ? field.raw : field?.source.array?.rawExtras,
+      ...(occurrence.readsStoredHost ? [] : [
+        field?.isSuppliedByFormula,
+        field?.isSuppliedByFormula ? field.raw : field?.source.array?.rawExtras,
+      ]),
     );
   }
   const alternatives = occurrence.admission?.alternatives ?? [occurrence];

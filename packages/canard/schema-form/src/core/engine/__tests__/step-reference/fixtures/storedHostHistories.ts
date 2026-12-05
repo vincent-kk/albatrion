@@ -260,6 +260,64 @@ export const histories: Record<string, Journey[]> = {
       ],
     },
   ],
+  typedCollision: [
+    {
+      schema: form({
+        type: ['object', 'array'],
+        properties: { '0': string, '*': string },
+        prefixItems: [{ ...string, controls: { derived: '"d"' } }, string],
+        items: { ...string, controls: { derived: '"tail"' } },
+        if: { type: 'object', minProperties: 1 },
+        then: { type: 'object' },
+        else: { type: 'array' },
+      }),
+      operations: [
+        load({ p: { '0': 'key', '*': 'star' } }),
+        write('/p', ['a', 'b', 'c']),
+      ],
+    },
+  ],
+  replacement: [
+    {
+      schema: form({
+        type: 'object',
+        if: { minProperties: 1 },
+        then: { type: 'object', title: 'On' },
+        else: { type: 'object', title: 'Off' },
+        allOf: [
+          {
+            controls: { active: '../sw === false' },
+            properties: { c: string },
+          },
+          {
+            controls: { active: '../sw === true' },
+            properties: { c: { type: 'number' } },
+          },
+        ],
+      }),
+      operations: [load({ p: { c: 'held' }, sw: false }), write('/sw', true)],
+    },
+  ],
+  opaque: [
+    {
+      schema: form({
+        ...p,
+        options: { terminal: true },
+        properties: {
+          keep: string,
+          a: { ...string, controls: { derived: '"v"' } },
+          list: {
+            type: 'array',
+            prefixItems: [
+              { ...string, controls: { derived: '"v"' } },
+              { type: 'null' },
+            ],
+          },
+        },
+      }),
+      operations: [load({ p: { keep: 'x', a: 'k', list: ['k', null] } })],
+    },
+  ],
   ancestor: [
     {
       schema: {
@@ -349,6 +407,18 @@ export const expected: Record<string, Expected[]> = {
         { bag: { '0': 'object' }, list: [undefined, 'c'] },
       ],
     },
+  ],
+  typedCollision: [
+    {
+      types: [['object'], ['array']],
+      inputs: [{ '0': 'key', '*': 'star' }, [undefined, 'b', undefined]],
+    },
+  ],
+  replacement: [
+    { types: [['object'], ['object']], inputs: [{ c: 'held' }, {}] },
+  ],
+  opaque: [
+    { types: [['object']], inputs: [{ keep: 'x', list: [undefined, null] }] },
   ],
   ancestor: [
     {
