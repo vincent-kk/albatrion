@@ -68,6 +68,9 @@ export function observeOperationReplay(
     if (ts.isVariableStatement(node))
       for (const declaration of node.declarationList.declarations) {
         const initializer = declaration.initializer;
+        if (name(declaration.name, 'result') && initializer &&
+          ts.isCallExpression(initializer) && name(initializer.expression, 'solve'))
+          returns.push({ at: node.end, text: '\nobserveLateSolve(previous, result);\n' });
         if (
           name(declaration.name, 'pending') &&
           initializer &&

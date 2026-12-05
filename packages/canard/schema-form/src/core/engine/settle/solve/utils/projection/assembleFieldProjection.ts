@@ -9,6 +9,7 @@ import type { ModelValue } from '../../../types/modelData';
 import type { FieldPath } from '../../../types/address';
 import type { ModelObject } from '../../types/modelObject';
 import type { ProjectedField } from '../../types/projectedField';
+import { capturePublicationChildren } from './publication/capturePublicationChildren';
 import { assembleArray } from './assembleArray';
 import { assembleObject } from './assembleObject';
 import { interpretValue } from './interpretValue';
@@ -107,13 +108,13 @@ export function assembleFieldProjection(
   const entries = shape.kind === 'object' ? shape.entries : EMPTY_ARRAY;
   const buildBranchValue = () =>
     shape.kind === 'object'
-      ? assembleObject(
+      ? capturePublicationChildren(assembleObject(
           entries,
           readChildren(),
           choices.propertyOrder,
           shape.input,
           composesClosure,
-        )
+        ), readPublicChildren())
       : shape.kind === 'array'
         ? assembleArray(
             shape.input,
@@ -122,18 +123,6 @@ export function assembleFieldProjection(
             shape.retainedCount,
           )
         : shape.value;
-  const terminalSource = terminal
-    ? { value: terminal.kind === 'closing' ? buildBranchValue() : terminal.raw }
-    : undefined;
-  let projectedValue: { readonly value: ModelValue } | undefined;
-  let projectedOutput: { readonly value: ModelValue } | undefined;
-  const readValue = () => (
-    projectedValue ??= {
-      value: terminalSource && terminal
-        ? interpretValue(terminalSource.value, terminal.types)
-        : buildBranchValue(),
-    }
-  ).value;
   const childAt = (ordinal: number) => {
     const field = contributions.at(ordinal)?.field;
     return field && readChild(field);
@@ -174,6 +163,25 @@ export function assembleFieldProjection(
     ? (ordinal: number) =>
         (readTuple ??= readPublicChild(childAt, object.routes))(ordinal)
     : childAt;
+  const readPublicChildren = () => publicChildren ??= settings.isOpaque
+    ? EMPTY_ARRAY
+    : hasVirtualTuple
+      ? object
+        ? readChildren().map((child, ordinal) => publicChildAt(ordinal) ?? child)
+        : readVirtualTuples(readChildren())
+      : readChildren();
+  const terminalSource = terminal
+    ? { value: terminal.kind === 'closing' ? buildBranchValue() : terminal.raw }
+    : undefined;
+  let projectedValue: { readonly value: ModelValue } | undefined;
+  let projectedOutput: { readonly value: ModelValue } | undefined;
+  const readValue = () => (
+    projectedValue ??= {
+      value: terminalSource && terminal
+        ? interpretValue(terminalSource.value, terminal.types)
+        : buildBranchValue(),
+    }
+  ).value;
   let array: ArrayReadings | undefined;
   if (shape.kind === 'array' && settings.isLive && !terminal && !choices.omitTrailingEmpty) {
     array = {
@@ -208,13 +216,7 @@ export function assembleFieldProjection(
       return readChildren();
     },
     get publicChildren() {
-      return publicChildren ??= settings.isOpaque
-        ? EMPTY_ARRAY
-        : hasVirtualTuple
-          ? object
-            ? readChildren().map((child, ordinal) => publicChildAt(ordinal) ?? child)
-            : readVirtualTuples(readChildren())
-          : readChildren();
+      return readPublicChildren();
     },
     frontier: settings.isOpaque ? undefined : contributions,
     readVersionChild: settings.readVersionChild,

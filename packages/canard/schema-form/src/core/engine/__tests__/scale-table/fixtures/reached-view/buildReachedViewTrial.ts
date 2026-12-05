@@ -160,7 +160,7 @@ export async function buildReachedViewTrial(baseline?: string): Promise<typeof m
           replace('const activeGatedBranches = readActiveGatedBranches(field.selected);', `
             if (reachedViewTrialState.current) reachedViewTrialState.current.reboundReadings++;
             const activeGatedBranches = readActiveGatedBranches(field.selected);`);
-        } else if (file === 'solve/utils/view/CheckpointReadings.ts' && observed.includes('const rebound = ordinal === undefined')) {
+        } else if (file === 'solve/utils/view/CheckpointReadings.ts' && observed.includes('pending.read(reading, ordinal, this, local)')) {
           replace('const rebound = ordinal === undefined ? undefined : pending.read(reading, ordinal, this, local);', `
             const rebound = (() => {
               reachedViewTrialState.observationDepth++;
@@ -206,11 +206,10 @@ export async function buildReachedViewTrial(baseline?: string): Promise<typeof m
             const buildBranchValue = () => {
               reachedViewTrialState.nativeDepth++;
               try { return (\n`);
-          replace(': shape.value;\n  const terminalSource', `
+          replace(': shape.value;', `
               : shape.value);
               } finally { reachedViewTrialState.nativeDepth--; }
-            };
-          const terminalSource`);
+            };`);
           replace('const field = contributions.at(ordinal)?.field;', `
             const field = contributions.at(ordinal)?.field;
             if (field && reachedViewTrialState.current) {

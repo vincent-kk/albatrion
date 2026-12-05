@@ -1,3 +1,5 @@
+import type { BorrowedRunReading } from './BorrowedRunReading';
+import { publicationCapture } from '../projection/publication/publicationCapture';
 import { newlyLiveByFields } from '../../../utils/readings/newlyLiveByFields';
 import { readExpressionIndex } from '../selection/readExpressionIndex';
 import { isArray } from '@winglet/common-utils/filter';
@@ -25,7 +27,6 @@ import { PreorderContributors } from '../projection/candidate/rows/PreorderContr
 import type { PredecessorContributors } from '../../types/solvedContributors';
 import { AttachmentContexts } from './AttachmentContexts';
 import { BorrowedPaths } from './BorrowedPaths';
-import type { BorrowedRunReading } from './BorrowedRunReading';
 import { CheckpointReadings } from './CheckpointReadings';
 import { ViewRunSummaries } from './ViewRunSummaries';
 import type { FlagAttempt } from './FlagAttempt';
@@ -33,7 +34,7 @@ import type { FlagOccurrence } from './FlagOccurrence';
 import { ViewRunBuilder } from './utils/ViewRunBuilder';
 import { readReachedChildSegments } from './utils/readReachedChildSegments';
 import { readInvalidatedChildren } from './utils/readInvalidatedChildren';
-import { readRunOccurrence } from './utils/readRunOccurrence';
+import { bindRunOccurrence } from './utils/bindRunOccurrence';
 import { indexPublicationGateTargets } from './utils/indexPublicationGateTargets';
 import { borrowedCheckpointReadings } from '../projection/candidate/readings/borrowedCheckpointReadings';
 import { retainLocalReading } from './retainLocalReading';
@@ -50,7 +51,6 @@ import { createFlagEvaluator } from './createFlagEvaluator';
 import { createSolvedView } from './createSolvedView';
 import { createViewContributors } from './utils/createViewContributors';
 import { createBorrowedObservations } from './utils/createBorrowedObservations';
-import { bindRunOccurrence } from './utils/bindRunOccurrence';
 import { bindBorrowedLoadTypes } from './utils/bindBorrowedLoadTypes';
 import { bindBorrowedAttachmentContexts } from './utils/bindBorrowedAttachmentContexts';
 import { readActiveGatedBranches } from './readActiveGatedBranches';
@@ -115,6 +115,9 @@ export const collectSolvedView = (
   const { load } = input;
   const { root, demands, defaultGraph } = solution;
   const rootOutput = root.output;
+  const rootValue = root.value;
+  const captures = rootValue !== null && typeof rootValue === 'object'
+    ? publicationCapture.current?.get(rootValue) : undefined;
   const checkpoint = layoutDrafts.get(solution)?.rows ?? new CheckpointRows();
   const previousView = input.canonicalBindings?.previous;
   const previous = previousView && viewContributions.get(previousView);
@@ -504,7 +507,7 @@ export const collectSolvedView = (
                 liveEnd: occurrence.liveEnd + liveShift,
                 attempts: occurrence.attempts.map((attempt) => flagEvaluator.replay(attempt, () =>
                   attempt.facet === undefined ? attempt.declaration
-                    : readRunOccurrence(direct, segment, position, readPrevious, 'preorder')?.facets[attempt.facet]
+                    : bindRunOccurrence(direct, segment, readPrevious, 'preorder')(position)?.facets[attempt.facet]
                       ?? attempt.declaration)),
               });
             }
@@ -516,13 +519,11 @@ export const collectSolvedView = (
             if (liveEnd > live)
               borrowed.push({
                 from: startLive, until: liveEnd + liveShift,
-                read: bindRunOccurrence(direct, segment, readPrevious, 'live', -liveShift),
               });
             if (loadTypes)
               borrowedTypes.push({
                 from: startPreorder,
                 until: ordinal,
-                read: bindRunOccurrence(direct, segment, readPrevious, 'preorder', -preorderShift),
               });
             unmatchedLifetimes -= liveEnd - live;
             borrowedCount += liveEnd - live;
@@ -553,7 +554,7 @@ export const collectSolvedView = (
       });
   }
   for (const editor of editors) editor.finish();
-  if (loadTypes && borrowedTypes.length) bindBorrowedLoadTypes(loadTypes, borrowedTypes);
+  if (loadTypes && borrowedTypes.length) bindBorrowedLoadTypes(loadTypes, borrowedTypes, captures);
   if (contributors.strategies.size) loadStrategies = contributors.strategies;
   const derivedAdvance = advanceDepths.flat();
   const retire = (instance: InstanceId) => {
@@ -566,11 +567,11 @@ export const collectSolvedView = (
     rootValue: rootOutput,
     rootJSONSchema: root.schema,
   }, borrowedCount ? checkpoint.openBorrowedReadings() : undefined, borrowedCount
-    ? createBorrowedObservations(root, input.context, expressions, flagEvaluator.read, borrowed, borrowedCount)
+    ? createBorrowedObservations(captures, rootOutput, expressions, flagEvaluator.read, borrowed, borrowedCount)
     : undefined);
   contexts.bindFields(fields);
   if (borrowed.length && attachments.size)
-    bindBorrowedAttachmentContexts(root, fields, attachments, contexts);
+    bindBorrowedAttachmentContexts(captures, fields, attachments, contexts);
   runs.finish(fields);
   if (collectsAdvances) newlyLiveByFields.set(fields, newlyLive);
   if (!hasPriorOrder && collectsAdvances && unmatchedLifetimes > 0)

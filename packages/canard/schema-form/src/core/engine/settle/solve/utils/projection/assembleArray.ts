@@ -1,5 +1,6 @@
 import type { ModelValue } from '../../../types/modelData';
 import type { ProjectedField } from '../../types/projectedField';
+import { capturePublicationChildren } from './publication/capturePublicationChildren';
 import { emptyPosition } from './assembleArray/emptyPosition';
 
 /**
@@ -24,7 +25,7 @@ export function assembleArray(
     positions.set(index, child);
     if (child.output !== undefined) count = Math.max(count, index + 1);
   }
-  return Array.from({ length: count }, (_, index) => {
+  const value = Array.from({ length: count }, (_, index) => {
     const child = positions.get(index);
     if (!child) {
       const value = input?.[index];
@@ -37,4 +38,5 @@ export function assembleArray(
       : child.output;
     return value === undefined ? emptyPosition(child) : value;
   });
+  return capturePublicationChildren(value, children, value);
 }
