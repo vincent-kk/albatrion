@@ -1,16 +1,8 @@
-import { isArray, isPlainObject } from '@winglet/common-utils/filter';
-import { hasOwnProperty } from '@winglet/common-utils/lib';
-
-import { getItemEntries } from '../../../../../../../blueprint';
-import type {
-  BlueprintNode,
-  PropertyDeclaration,
-  StoredSourceAddress,
-} from '../../../../../../../blueprint';
 import type { ModelValue } from '../../../../../../types/modelData';
 import type { SolveInput } from '../../../../../../types/solve';
 import type { FieldSource } from '../../../../../../types/sourceState';
 import type { ProjectedField } from '../../../../../types/projectedField';
+import { filterAuthoredStoredView } from './filterAuthoredStoredView';
 
 /**
  * Independently reconstruct the stored view using all owned source rows.
@@ -22,15 +14,11 @@ export function readStoredView(
   input: SolveInput,
   host: ProjectedField,
 ): ModelValue {
-  let templates = [input.blueprint.root];
-  if (templates.some((node) => ownDerived(node.declarations))) return undefined;
-  for (const segment of host.source.path) {
-    const next = readEdge(templates, segment);
-    if (next.excluded) return undefined;
-    templates = next.templates;
-  }
-
-  return filter(assemble(host.source, host, input.sources), templates);
+  return filterAuthoredStoredView(
+    input.blueprint.schema,
+    host.source.path,
+    assemble(host.source, host, input.sources),
+  );
 
   /**
    * Collect the complete stored payload independently of how it is projected.
@@ -84,109 +72,3 @@ export function readStoredView(
   }
 }
 
-/** Read all authored candidates at one typed address and check their parent controls. */
-function readEdge(owners: readonly BlueprintNode[], part: string | number) {
-  let excluded = false;
-  const templates: BlueprintNode[] = [];
-  for (const owner of owners) {
-    owner.materializeChildren?.();
-    const entries =
-      typeof part === 'number'
-        ? getItemEntries(owner, part)
-        : owner.childEntries.filter(({ name }) => name === part);
-    for (const { node, declarations } of entries) {
-      if (node.kind === 'virtual') continue;
-      templates.push(node);
-      excluded ||= ownDerived(declarations);
-    }
-    const virtual =
-      typeof part === 'string'
-        ? owner.childEntries.filter(
-            ({ node }) =>
-              node.kind === 'virtual' && node.fields?.includes(part),
-          )
-        : [];
-    excluded ||= virtual.some(({ declarations }) => ownDerived(declarations));
-    for (const { scope, schema, isValidationOnly } of owner.declarations) {
-      if (
-        isValidationOnly ||
-        !isPlainObject(schema) ||
-        !isPlainObject(schema.controls)
-      )
-        continue;
-      if (scope === 'fragment' && schema.controls.derived !== undefined) {
-        if (typeof part === 'string')
-          excluded ||=
-            isPlainObject(schema.properties) &&
-            hasOwnProperty(schema.properties, part);
-        else {
-          const tuple =
-            schema.prefixItems ?? (isArray(schema.items) ? schema.items : []);
-          const tail =
-            schema.prefixItems === undefined && isArray(schema.items)
-              ? schema.additionalItems
-              : schema.items;
-          excluded ||= (isArray(tuple) && part in tuple) || isPlainObject(tail);
-        }
-      }
-      if (typeof part === 'string' && isArray(schema.controls.fields))
-        for (const group of schema.controls.fields) {
-          if (
-            !isPlainObject(group) ||
-            !isPlainObject(group.controls) ||
-            group.controls.derived === undefined ||
-            !isArray(group.targets)
-          )
-            continue;
-          excluded ||=
-            group.targets.includes(part) ||
-            virtual.some(({ name }) => group.targets.includes(name));
-        }
-    }
-  }
-  return { excluded, templates };
-}
-
-/** Determine whether the authored declarations derive their own value. */
-function ownDerived(declarations: readonly PropertyDeclaration[]): boolean {
-  return declarations.some(
-    ({ scope, schema, isValidationOnly }) =>
-      scope === 'node' &&
-      !isValidationOnly &&
-      isPlainObject(schema) &&
-      isPlainObject(schema.controls) &&
-      schema.controls.derived !== undefined,
-  );
-}
-
-/** Remove the excluded portions of an already reconstructed payload. */
-function filter(
-  value: ModelValue,
-  owners: readonly BlueprintNode[],
-  embedded: readonly StoredSourceAddress[] = [],
-): ModelValue {
-  const shapes = embedded.concat(
-    owners.flatMap((owner) =>
-      owner.readOpaqueSourceLayout ? [owner.readOpaqueSourceLayout()] : [],
-    ),
-  );
-  const part = (key: string | number, data: ModelValue) => {
-    const edge = readEdge(owners, key);
-    if (edge.excluded) return undefined;
-    const children = shapes.flatMap((shape) => {
-      const child = shape.child(key);
-      return child ? [child] : [];
-    });
-    return children.some(({ isDerived }) => isDerived)
-      ? undefined
-      : filter(data, edge.templates, children);
-  };
-  if (!owners.length && !shapes.length) return value;
-  if (isArray(value))
-    return Array.from(value, (data, index) => part(index, data));
-  if (!isPlainObject<Readonly<Record<string, ModelValue>>>(value)) return value;
-  const entries = Object.entries(value).map(
-    ([name, data]) => [name, part(name, data)] as const,
-  );
-  return Object.fromEntries(entries.filter(([, data]) => data !== undefined));
-}
