@@ -12,7 +12,15 @@ const channels = [
   'refusal',
   'report',
   'order',
-] as const satisfies readonly (keyof ReplayFrame)[];
+  'injects',
+  'resetInteraction',
+  'settings',
+  'effectiveSchema',
+  'selectedDeclarationIds',
+  'defaultPlaces',
+  'latentDefaultPlaces',
+  'defaultDependencies',
+] satisfies readonly (keyof ReplayFrame)[];
 
 /**
  * Compare frozen and current observations without normalizing away ordering or aliasing.
@@ -25,18 +33,25 @@ export function compareDefaultReplay(
   frozen: ReturnType<typeof runDefaultReplay>,
   scene: string,
 ): void {
-  expect(
+  expect.soft(
     current.frames.map(({ stage }) => stage),
     `${scene} · boundaries`,
-  ).toEqual(frozen.frames.map(({ stage }) => stage));
+  ).toStrictEqual(frozen.frames.map(({ stage }) => stage));
   for (const channel of channels)
-    expect(
+    expect.soft(
       current.frames.map((frame) => frame[channel]),
       `${scene} · ${channel}`,
-    ).toEqual(frozen.frames.map((frame) => frame[channel]));
-  expect(current.reports, `${scene} · delivered reports`).toEqual(
+    ).toStrictEqual(frozen.frames.map((frame) => frame[channel]));
+  expect.soft(current.reports, `${scene} · delivered reports`).toStrictEqual(
     frozen.reports,
   );
-  expect(current.thrown, `${scene} · thrown report`).toEqual(frozen.thrown);
-  expect(current.output, `${scene} · committed output`).toEqual(frozen.output);
+  expect.soft(current.thrown, `${scene} · thrown report`).toStrictEqual(
+    frozen.thrown,
+  );
+  expect.soft(current.output, `${scene} · committed output`).toStrictEqual(
+    frozen.output,
+  );
+  expect.soft(current.outputs, `${scene} · operation outputs`).toStrictEqual(
+    frozen.outputs,
+  );
 }

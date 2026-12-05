@@ -1,4 +1,8 @@
-import { buildFieldNodeTree, mountFieldNode } from '@/schema-form/core/surface';
+import {
+  buildFieldNodeTree,
+  mountFieldNode,
+  setContext,
+} from '@/schema-form/core/surface';
 import { FormErrorCode, SchemaFormError } from '@/schema-form/errors';
 
 import { ValidationMode } from '../../../../types/state';
@@ -7,14 +11,20 @@ import { encodeReplayData } from './encodeReplayData';
 import type { ReplayFrame, ReplayScene } from './types';
 
 /**
- * Load a fresh form and keep snapshots independent of later engine mutations.
- * @param scene - Authored schema and caller load value
- * @returns The operation trace, actual reporter deliveries, and the final public output
+ * Mount a fresh form and replay its operations against that same root.
+ * @param scene - Authored load inputs and subsequent public operations
+ * @returns The trace, reporter deliveries, and public output after each operation
  */
 export function runDefaultReplay(scene: ReplayScene) {
   const frames: ReplayFrame[] = [];
   const reports: unknown[] = [];
-  replayObserver.current = { frames, identities: new WeakMap(), next: 0 };
+  replayObserver.current = {
+    frames,
+    identities: new WeakMap(),
+    next: 0,
+    schemas: new Map(),
+    contexts: new Map(),
+  };
   try {
     const root = buildFieldNodeTree({
       jsonSchema: scene.schema,
@@ -39,7 +49,20 @@ export function runDefaultReplay(scene: ReplayScene) {
         throw error;
       thrown = encodeReplayData(error);
     }
-    return { frames, reports, thrown, output: root.outputValue };
+    const outputs = [root.outputValue];
+    for (const operation of scene.operations ?? []) {
+      if (operation.kind === 'context') setContext(root, operation.value);
+      else {
+        const target =
+          operation.path === '' ? root : root.find(operation.path);
+        if (!target)
+          throw new Error(`Missing replay target ${operation.path}`);
+        if (operation.kind === 'reset') target.resetSubtree();
+        else target.setValue(operation.value);
+      }
+      outputs.push(root.outputValue);
+    }
+    return { frames, reports, thrown, outputs, output: root.outputValue };
   } finally {
     replayObserver.current = undefined;
   }

@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -7,103 +7,136 @@ import { rolldown } from 'rolldown';
 import { observeOperationReplay } from './observeOperationReplay';
 import type { runDefaultReplay } from './runDefaultReplay';
 
-/** Keep resolution at the original module address while supplying frozen source. */
+/** The first product-free U4 base owns every frozen engine module. */
+const baseCommit = 'ab8f148e0';
+
+/** Resolves to the shared test runner without making it part of the frozen product. */
 const entry = '\0default-replay-entry';
 
+/** Selects the working product sources or the sealed product tree. */
+type Variant = 'current' | 'frozen';
+
 /**
- * Compile a mounted engine with replay taps. The source variant replaces all U4
- * producers and the operation interpreter with the checked-in baseline text.
- * @param variant - Current source, or the baseline snapshot for U4-owned modules
- * @returns The isolated mounted replay entry
+ * Turn a source import into a package path before querying the Git tree.
+ * @param id - Resolver request with any declared package alias still intact
+ * @param importer - Absolute path to the requesting source
+ * @param src - Absolute package source directory
+ * @returns The requested path, or undefined for a runtime dependency
+ */
+function sourceRequest(id: string, importer: string, src: string) {
+  if (id === '@/schema-form') return src;
+  if (id.startsWith('@/schema-form/'))
+    return join(src, id.slice('@/schema-form/'.length));
+  if (id.startsWith('.')) return resolve(dirname(importer), id);
+  return isAbsolute(id) ? id : undefined;
+}
+
+/**
+ * Compile a mounted replay. The frozen graph resolves package sources from a
+ * single Git tree. The test entry and its observations are shared by both arms.
+ * @param variant - Working product or complete baseline source graph
+ * @returns An isolated mounted replay entry
  */
 export async function buildDefaultReplay(
-  variant: 'current' | 'frozen',
+  variant: Variant,
 ): Promise<typeof runDefaultReplay> {
   const here = dirname(fileURLToPath(import.meta.url));
-  const settle = resolve(here, '../../../../settle');
   const packageRoot = resolve(here, '../../../../../../..');
-  const snapshots = new Map<string, string>();
-  if (variant === 'frozen')
-    for (const name of readdirSync(join(here, 'frozen'), {
-      recursive: true,
-      encoding: 'utf8',
-    }))
-      if (name.endsWith('.ts.source'))
-        snapshots.set(
-          resolve(settle, name.slice(0, -'.source'.length)),
-          join(here, 'frozen', name),
-        );
-  const reached = new Set<string>();
+  const src = join(packageRoot, 'src');
+  const worktree = resolve(packageRoot, '../../..');
+  const harness = here + sep;
+  const operation = join(src, 'core/engine/settle/operation/operation.ts');
+  const frozen = variant === 'frozen';
+  const paths = new Set<string>();
+  const missing = new Set<string>();
+  let tapped = false;
+  if (frozen) {
+    const tracked = execFileSync(
+      'git',
+      [
+        '-C', worktree, 'ls-tree', '-r', '-z', '--name-only', baseCommit,
+        '--', relative(worktree, src),
+      ],
+      { encoding: 'utf8' },
+    );
+    for (const file of tracked.split('\0'))
+      if (file) paths.add(resolve(worktree, file));
+  }
   const bundle = await rolldown({
     input: entry,
     platform: 'node',
     tsconfig: join(packageRoot, 'tsconfig.json'),
     external: (id) =>
-      id !== entry &&
-      !id.startsWith('@/') &&
-      !id.startsWith('.') &&
-      !isAbsolute(id),
+      id !== entry && !id.startsWith('@/') && !id.startsWith('.') && !isAbsolute(id),
     plugins: [
       {
         name: 'default-replay-source',
         resolveId(id, importer) {
           if (id === entry) return entry;
-          if (variant !== 'frozen' || !importer || !id.startsWith('.')) return;
-          const request = resolve(dirname(importer), id);
-          return [request, request + '.ts', join(request, 'index.ts')].find(
-            (candidate) => snapshots.has(candidate),
-          );
+          if (!frozen || !importer) return undefined;
+          const request = sourceRequest(id, importer, src);
+          if (
+            !request ||
+            (request !== src && !request.startsWith(src + sep)) ||
+            request.startsWith(harness)
+          )
+            return undefined;
+          return [
+            request,
+            request + '.ts',
+            request + '.tsx',
+            join(request, 'index.ts'),
+            join(request, 'index.tsx'),
+          ].find((candidate) => paths.has(candidate)) ?? request;
         },
         load(id) {
           if (id === entry)
             return `import { runDefaultReplay } from ${JSON.stringify(join(here, 'runDefaultReplay.ts'))};
-            register(runDefaultReplay);`;
-          const snapshot = snapshots.get(id);
-          if (snapshot) {
-            reached.add(relative(settle, id).split(sep).join('/'));
-            return readFileSync(snapshot, 'utf8');
-          }
-          return undefined;
+              register(runDefaultReplay);`;
+          if (!frozen || id.startsWith(harness) || !id.startsWith(src + sep))
+            return undefined;
+          const path = relative(worktree, id).split(sep).join('/');
+          if (paths.has(id))
+            return execFileSync(
+              'git',
+              ['-C', worktree, 'show', `${baseCommit}:${path}`],
+              { encoding: 'utf8', maxBuffer: 8_000_000 },
+            );
+          missing.add(path);
+          return 'export {};';
         },
         transform(code, id) {
-          if (id !== join(settle, 'operation/operation.ts')) return;
+          if (id !== operation) return undefined;
+          tapped = true;
           return `import { observeReplay } from ${JSON.stringify(join(here, 'defaultReplayObserver.ts'))};
-          ${observeOperationReplay(code, variant)}`;
+            ${observeOperationReplay(code, variant)}`;
         },
       },
     ],
   });
+  let output: Awaited<ReturnType<typeof bundle.generate>> | undefined;
   try {
-    const output = await bundle.generate({
-      format: 'cjs',
-      codeSplitting: false,
-    });
-    const [chunk] = output.output;
-    if (chunk?.type !== 'chunk') throw new Error('Missing replay engine chunk');
-    if (variant === 'frozen')
-      for (const mustFreeze of [
-        'operation/operation.ts',
-        'react/utils/defaults/selectDefault.ts',
-        'react/utils/defaults/chooseReadyDefault.ts',
-        'react/utils/defaults/buildDefaultWaits.ts',
-        'solve/utils/view/collectSolvedView.ts',
-        'solve/utils/view/collectDefaultPlaces.ts',
-        'solve/utils/view/collectDefaultDependencies.ts',
-        'solve/utils/view/captureDefaultProjection.ts',
-      ])
-        if (!reached.has(mustFreeze))
-          throw new Error(`Unloaded frozen module: ${mustFreeze}`);
-    let replay: typeof runDefaultReplay | undefined;
-    const register = (run: typeof runDefaultReplay) => {
-      replay = run;
-    };
-    new Function('require', 'register', chunk.code)(
-      createRequire(import.meta.url),
-      register,
-    );
-    if (!replay) throw new Error('Missing mounted replay entry');
-    return replay;
+    output = await bundle.generate({ format: 'cjs', codeSplitting: false });
+  } catch (error) {
+    if (!missing.size) throw error;
   } finally {
     await bundle.close();
   }
+  if (missing.size)
+    throw new Error(
+      `Unfrozen modules at ${baseCommit}:\n${[...missing].sort().join('\n')}`,
+    );
+  if (!tapped)
+    throw new Error(`Missing settlement observation entry in the ${variant} graph`);
+  const chunk = output?.output[0];
+  if (chunk?.type !== 'chunk') throw new Error('Missing replay engine chunk');
+  let replay: typeof runDefaultReplay | undefined;
+  new Function('require', 'register', chunk.code)(
+    createRequire(import.meta.url),
+    (run: typeof runDefaultReplay) => {
+      replay = run;
+    },
+  );
+  if (!replay) throw new Error('Missing mounted replay entry');
+  return replay;
 }

@@ -32,5 +32,7 @@ export function encodeReplayData(
   ]);
   if (value instanceof Error)
     return ['error', id, value.name, value.message, entries];
-  return [Array.isArray(value) ? 'array' : 'object', id, entries];
+  return Array.isArray(value)
+    ? ['array', id, value.length, entries]
+    : ['object', id, entries];
 }
