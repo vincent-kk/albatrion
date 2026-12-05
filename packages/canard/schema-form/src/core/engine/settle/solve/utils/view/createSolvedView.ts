@@ -28,6 +28,7 @@ export function createSolvedView(
   { attachments, openings: selectedOpenings }: Pick<SolvedContributors, 'attachments' | 'openings'>,
   contexts: AttachmentContexts,
 ): SolvedView {
+  const attachmentCount = attachments.size;
   let injects: SolvedView['injects'] | undefined;
   let resets: SolvedView['resetInteraction'] | undefined;
   let openings: SolvedView['strategyOpenings'];
@@ -50,6 +51,7 @@ export function createSolvedView(
     },
     /** @returns A fresh list of attached injectors in declaration order. */
     get injects() {
+      if (!attachmentCount) return [];
       if (!injects) {
         const ordered: SolvedView['injects'][number][] = [];
         for (const [occurrence, recipe] of attachments) {
@@ -73,6 +75,7 @@ export function createSolvedView(
     },
     /** @returns A fresh list of attached resets in declaration order. */
     get resetInteraction() {
+      if (!attachmentCount) return [];
       if (!resets) {
         const ordered: SolvedView['resetInteraction'][number][] = [];
         for (const [occurrence, recipe] of attachments)

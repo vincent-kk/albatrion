@@ -121,7 +121,7 @@ export const compileBlueprintExpressions = (
             key,
             dependencies,
             evaluate,
-            ...(key === 'active' && equality ? { equality } : {}),
+            ...(equality ? { equality } : {}),
           };
           Object.defineProperty(compiled, 'hasCompleteReads', {
             value:

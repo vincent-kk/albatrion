@@ -2,6 +2,7 @@ import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSO
 
 import type { AuthoredSchema } from '../../../../types/jsonSchema';
 import { ValidationMode } from '../../../../types/state';
+import { mountFlagRecordsEdit } from './mountFlagRecordsEdit';
 import type { ReachedViewScenario } from './ReachedViewScenario';
 
 /**
@@ -14,6 +15,7 @@ export function buildReachedViewEdit(
   scenario: Exclude<ReachedViewScenario, 'installed-records'>,
   width: number,
 ) {
+  if (scenario === 'flag-records') return mountFlagRecordsEdit(width);
   const properties: Record<string, AuthoredSchema> = {};
   const supplied: Record<string, unknown> = {};
   for (let index = 0; index < width; index++) {

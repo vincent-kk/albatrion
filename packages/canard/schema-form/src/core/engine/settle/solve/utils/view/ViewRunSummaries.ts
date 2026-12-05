@@ -3,6 +3,7 @@ import type { PreorderContributors } from '../projection/candidate/rows/Preorder
 import type { CheckpointReadings } from './CheckpointReadings';
 import type { FlagOccurrence } from './FlagOccurrence';
 import type { ViewRunSegment } from './ViewRunSegment';
+import type { FlagReaderIndex } from './FlagReaderIndex';
 import type { createViewContributors } from './utils/createViewContributors';
 
 /** A branch whose children contributed distinct live positions without transient effects. */
@@ -19,13 +20,15 @@ export class ViewRunSummaries {
 
   /**
    * Begin the next version with the selected predecessor's branch witnesses.
-   * @param attachments - Ordered attachment contributions of this version
+   * @param attachments - Ordered attachment contributions with selected per-prefix counts
+   * @param flagReaders - Reverse dependencies for this exact selected version
    * @param flags - Presentation attempts in occurrence order
    * @param loadAtEntry - Whether load type collection began at the first occurrence
    * @returns An editor over the predecessor's summaries
    */
   constructor(
     readonly attachments: ReturnType<typeof createViewContributors>['attachments'],
+    readonly flagReaders: FlagReaderIndex,
     readonly flags: PreorderContributors<FlagOccurrence>,
     readonly loadAtEntry: boolean,
   ) {}
