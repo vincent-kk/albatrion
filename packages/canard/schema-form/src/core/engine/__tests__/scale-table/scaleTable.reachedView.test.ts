@@ -11,5 +11,7 @@ it('counts traversal and native output separately for an installed extent', asyn
     expect(counts.unchangedSiblings, `width ${width}`).toBe(0);
     expect(counts.borrowedObservations, `width ${width}`).toBeGreaterThan(0);
     expect(counts.borrowedObservations, `width ${width}`).toBe(counts.borrowedReadingChecks);
+    expect(counts.localPublicationCaptures, `installed records, width ${width}`).toBe(0);
+    expect(run(width, 'flat-write').localPublicationCaptures, `flat, width ${width}`).toBe(0);
   }
 }, 120_000);

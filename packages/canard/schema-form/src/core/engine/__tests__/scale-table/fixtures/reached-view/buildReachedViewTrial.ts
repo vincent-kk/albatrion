@@ -171,7 +171,9 @@ export async function buildReachedViewTrial(baseline?: string): Promise<typeof m
         } else if (file === 'solve/utils/view/CheckpointReadings.ts') {
           const call = baseline && observed.includes('pending.read(')
             ? 'pending.read(reading, ordinal, this, local)'
-            : 'readBorrowedPublishedField(reading, pending, this, local)';
+            : baseline && !observed.includes('  readOccurrence(')
+              ? 'readBorrowedPublishedField(reading, pending, this, local)'
+              : 'readBorrowedPublishedField(reading, pending, this, local, row)';
           replace(call, `(() => {
             if (reachedViewTrialState.current) reachedViewTrialState.current.borrowedObservations++;
             reachedViewTrialState.observationDepth++;
@@ -227,6 +229,12 @@ export async function buildReachedViewTrial(baseline?: string): Promise<typeof m
               if (reachedViewTrialState.nativeDepth) reachedViewTrialState.current.nativeOutputOpens++;
               else if (reachedViewTrialState.observationDepth) reachedViewTrialState.current.observationChildOpens++;
             }`);
+        } else if (file === 'solve/utils/projection/publication/capturePublicationField.ts') {
+          const capture = baseline && observed.includes('kept: borrowedCheckpointReadings.get(field)')
+            ? 'return {\n    types: facts.types,'
+            : 'return { local: { value, localOutput }, children: nested, native };';
+          replace(capture, `if (reachedViewTrialState.current) reachedViewTrialState.current.localPublicationCaptures++;
+            ${capture}`);
         } else if (file === 'solve/utils/projection/recipes/PageContributions.ts') {
           replace('const contribution = edited ?? this.__read__(ordinal);', `
             const contribution = edited ?? this.__read__(ordinal);

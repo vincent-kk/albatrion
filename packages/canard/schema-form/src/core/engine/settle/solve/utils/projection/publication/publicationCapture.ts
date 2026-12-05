@@ -1,6 +1,12 @@
+// ownSolveInputs opens this synchronous scope and collectReachedSolution restores it in finally.
 import type { PublicationField } from './PublicationField';
+import type { ProjectedField } from '../../../types/projectedField';
 
 /** The synchronous native assembly capture of the innermost open Solve. */
 export const publicationCapture: {
-  current?: WeakMap<object, ReadonlyMap<string, PublicationField>>;
+  current?: {
+    readonly branches: WeakMap<object, Map<string, PublicationField>>;
+    readonly differsInTypes: (field: ProjectedField) => boolean;
+    hasNativeObservations: boolean;
+  };
 } = {};

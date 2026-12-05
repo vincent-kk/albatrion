@@ -28,6 +28,7 @@ export interface ReachedViewCounts {
   reboundReadings: number;
   borrowedObservations: number;
   observationChildOpens: number;
+  localPublicationCaptures: number;
 }
 
 /** Test-only taps shared by the installed fixture and the instrumented engine. */
