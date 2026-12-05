@@ -17,6 +17,7 @@ export async function buildReachedViewTrial(baseline?: string): Promise<typeof m
   const packageRoot = fileURLToPath(new URL('../../../../../../../', import.meta.url));
   const runner = fileURLToPath(new URL('./measureReachedView.ts', import.meta.url));
   const state = fileURLToPath(new URL('./reachedViewTrialState.ts', import.meta.url));
+  const priorObserver = fileURLToPath(new URL('../observePriorLiveIterations.ts', import.meta.url));
   const pageVersion = join(settle, 'solve/utils/checkpoint/PageVersion.ts');
   const virtual = '\0reached-view-trial';
   const bundle = await rolldown({
@@ -113,10 +114,26 @@ export async function buildReachedViewTrial(baseline?: string): Promise<typeof m
               if (reachedViewTrialState.current) reachedViewTrialState.current.flagReportEntries += evaluations.length;
               return evaluations;
             })(flagEvaluator.evaluations),`);
-          const scan = 'for (const instance of input.previouslyLiveInstances)';
-          replace(scan, `${scan}
-            if (reachedViewTrialState.current && ++reachedViewTrialState.current.priorLiveScan && false) {}
-            else`);
+          replace('borrowedCount += liveEnd - live;', `
+            if (reachedViewTrialState.current && field.pointer === '/rows')
+              reachedViewTrialState.current.borrowedRecords += until - first;
+            borrowedCount += liveEnd - live;`);
+          replace('(advanceDepths[source.path.length] ??= []).push(advance);', `
+            if (reachedViewTrialState.current) reachedViewTrialState.current.keyAdvances++;
+            (advanceDepths[source.path.length] ??= []).push(advance);`);
+          replace('derivedAdvance.push({ instance, key: undefined });', `{
+            if (reachedViewTrialState.current) reachedViewTrialState.current.keyAdvances++;
+            derivedAdvance.push({ instance, key: undefined });
+          }`);
+          replace('const { load } = input;', `
+            input = {
+              ...input,
+              previouslyLiveInstances: observePriorLiveIterations(input.previouslyLiveInstances, () => {
+                if (reachedViewTrialState.current) reachedViewTrialState.current.priorLiveScan++;
+              }),
+            };
+            const { load } = input;`);
+          observed = `import { observePriorLiveIterations } from ${JSON.stringify(priorObserver)};\n${observed}`;
         } else if (file === 'solve/utils/projection/candidate/rows/CheckpointRows.ts') {
           if (baseline && observed.includes('private __changesOrder__')) {
             replace('this.__changesOrder__ = true;', `
@@ -256,6 +273,13 @@ export async function buildReachedViewTrial(baseline?: string): Promise<typeof m
             try { return ${call}; }
             finally { reachedViewTrialState.observationDepth--; }
           })()`);
+        } else if (file === 'solve/utils/derived/evaluateDerived.ts') {
+          replace('  const field = findProjectedField(root, rule.pointer);', `
+            if (reachedViewTrialState.current) reachedViewTrialState.current.formulaVisits++;
+            const field = findProjectedField(root, rule.pointer);`);
+          replace('    const inputs = rule.arguments.map(read);', `
+            if (reachedViewTrialState.current) reachedViewTrialState.current.formulaEvaluations++;
+            const inputs = rule.arguments.map(read);`);
         } else if (file === 'solve/utils/graph/settleLayout.ts') {
           replace("queue.enqueue(ordinal, predecessor ? 'source or key journal' : 'no completed predecessor');", `{
             if (reachedViewTrialState.current) reachedViewTrialState.current.fullEnqueue++;

@@ -18,10 +18,14 @@ export class PublicationDraft {
   private readonly __born__ = new Set<InstanceId>();
   private __root__: PublicationNode | undefined;
   private __reached__: InstanceId[] = [];
+  /** Distinct prior lifetimes that the current publication has yet to claim. */
+  private __unmatchedLifetimes__: number;
   count = 0;
 
   /** @param __previous__ - Selected prior order to splice and subtract from. */
-  constructor(private __previous__ = new PublicationOrder()) {}
+  constructor(private __previous__ = new PublicationOrder()) {
+    this.__unmatchedLifetimes__ = __previous__.size;
+  }
 
   /**
    * Test membership in the selected prefix without searching a run.
@@ -77,6 +81,8 @@ export class PublicationDraft {
     if (this.__sameOrder__ && this.count === this.__previous__.size)
       return this.__seal__(this.__previous__, []);
     this.__flush__();
+    if (this.__unmatchedLifetimes__ === 0)
+      return this.__seal__(this.__previous__.replace(this.__root__, []), []);
     const departed: InstanceId[] = [];
     let cursor = 0;
     for (const [, { start, end }] of this.__claims__.entries()) {
@@ -109,6 +115,7 @@ export class PublicationDraft {
    * @returns Nothing. The interval becomes visible in the membership prefix.
    */
   private __claim__(start: number, end: number): void {
+    this.__unmatchedLifetimes__ -= end - start;
     const prior = start === 0 ? undefined : this.__claims__.through(rankKey(start - 1));
     const merged = prior?.end === start ? prior.start : start;
     this.__claims__ = this.__claims__.with(rankKey(merged), { start: merged, end });

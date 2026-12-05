@@ -129,8 +129,9 @@ export const collectSolvedView = (
   const previousView = input.canonicalBindings?.previous;
   const previous = previousView && viewContributions.get(previousView);
   const beforeReadings = previousView?.fields;
+  const beforeCheckpoint = beforeReadings instanceof CheckpointReadings ? beforeReadings.checkpoint : undefined;
   const previousRuns = beforeReadings instanceof CheckpointReadings &&
-    beforeReadings.checkpoint.live === checkpoint.predecessor?.live
+    beforeCheckpoint?.live === checkpoint.predecessor?.live
       ? ViewRunSummaries.get(beforeReadings) : undefined;
   const beforeTypes = previousView && 'loadTypes' in previousView ? previousView.loadTypes : undefined;
   const beforeStrategies = previousView && 'loadStrategies' in previousView ? previousView.loadStrategies : undefined;
@@ -157,10 +158,14 @@ export const collectSolvedView = (
   const advanceDepths: DerivedAdvance[][] = [];
   const collectsAdvances = solution.exhausted.length === 0 &&
     !solution.lineageFailure && !solution.arrayFailure;
-  const hasPriorOrder = beforeReadings instanceof CheckpointReadings &&
-    beforeReadings.checkpoint.order === checkpoint.predecessor?.order;
-  let unmatchedLifetimes = hasPriorOrder ? 0 : input.previouslyLiveInstances.size;
+  const suppliedPrior = beforeCheckpoint && beforeCheckpoint.order === checkpoint.predecessor?.order
+    ? undefined : input.previouslyLiveInstances;
+  let unclaimedInput = suppliedPrior?.size ?? 0;
   const newlyLive: InstanceId[] = [];
+  const claimLive = (instance: InstanceId) => {
+    if (!input.previouslyLiveInstances.has(instance)) newlyLive.push(instance);
+    else if (suppliedPrior) unclaimedInput--;
+  };
   let ordinal = 0;
   let flagOrdinal = -1;
   let ownedAttempts: FlagAttempt[] = [];
@@ -195,10 +200,13 @@ export const collectSolvedView = (
   const borrowedTypes: (BorrowedRunReading & { readonly live: number })[] = [];
   let borrowedCount = 0;
   const canBorrow = !!previousRuns && (!load || borrowsLoad) && collectsAdvances;
+  const changedFormulas = canBorrow
+    ? checkpoint.readChangedFormulas(solution.computed, beforeCheckpoint)
+    : [];
   const readPrevious = checkpoint.pinPreviousReadings();
   const invalidations = canBorrow ? checkpoint.readPublicationInvalidations(
     input.canonicalBindings?.keyEdits?.keys() ?? [],
-    demands?.keys() ?? [],
+    changedFormulas.length === 0 ? demands?.keys() ?? [] : [...demands?.keys() ?? [], ...changedFormulas],
   ) : [];
   const changedChildren = canBorrow ? checkpoint.readChangedPublicationChildren() : undefined;
   const priorGeometry = checkpoint.predecessor;
@@ -210,7 +218,7 @@ export const collectSolvedView = (
   const affectedFlagInstances = canBorrow && priorGeometry && previousRuns
     ? previousRuns.flagReaders.affected(readChangedFlagInputs(
         input, priorGeometry, previousView?.output, rootOutput,
-        invalidations, solution.computed.keys(), gateOutputs,
+        invalidations, changedFormulas, gateOutputs,
       ))
     : undefined;
   const affectedFlags = affectedFlagInstances && priorFlags
@@ -261,9 +269,7 @@ export const collectSolvedView = (
     if (current.isOverwritten ||
       (source.instance !== undefined && checkpoint.hasReading(source.instance)) ||
       field.transition || field.origin || field.recursion || openingLoad || field.opening ||
-      field.terminalSource || field.derivedChoice || demands?.has(source.slot) ||
-      solution.computed.has(source.slot) ||
-      (source.instance !== undefined && input.memory.get(source.instance)?.derivedKey !== undefined))
+      field.terminalSource || demands?.has(source.slot))
       unsafe++;
     const kept = borrowedCheckpointReadings.get(field);
     if (kept && !affectedFlagInstances?.has(kept.instance) &&
@@ -274,10 +280,7 @@ export const collectSolvedView = (
       (!parent || (!isArray(parent.localOutput) && Object.is(parent.output, parent.localOutput)) ||
         Object.is(kept.output, readOutput(rootOutput, field.pointer)))) {
       instancesByPath.set(field.pointer, kept.instance);
-      if (collectsAdvances && !checkpoint.hasReading(kept.instance)) {
-        if (input.previouslyLiveInstances.has(kept.instance)) unmatchedLifetimes--;
-        else newlyLive.push(kept.instance);
-      }
+      if (collectsAdvances && !checkpoint.hasReading(kept.instance)) claimLive(kept.instance);
       flagReaders.forget(kept.instance);
       checkpoint.publish(field, source, kept, true);
       continue;
@@ -366,8 +369,7 @@ export const collectSolvedView = (
     const heldKey = input.memory.get(instance)?.derivedKey;
     let isOverwritten = current.isOverwritten;
     if (collectsAdvances && field.isLive && !checkpoint.hasReading(instance)) {
-      if (input.previouslyLiveInstances.has(instance)) unmatchedLifetimes--;
-      else newlyLive.push(instance);
+      claimLive(instance);
       const advance = readDerivedAdvance(field, instance, heldKey, computation, isOverwritten);
       if (advance) {
         (advanceDepths[source.path.length] ??= []).push(advance);
@@ -560,7 +562,6 @@ export const collectSolvedView = (
                 until: ordinal,
                 live: startLive,
               });
-            unmatchedLifetimes -= liveEnd - live;
             borrowedCount += liveEnd - live;
             builder.add({ ...segment, preorder: startPreorder, live: startLive });
             return;
@@ -598,7 +599,8 @@ export const collectSolvedView = (
   };
   if (publicationCapture.current?.hasNativeObservations)
     bindPublicationInputs(captures, checkpoint, rootOutput, loadTypes !== undefined);
-  const coordinates = checkpoint.finishCoordinates(true, hasPriorOrder ? retire : undefined);
+  const coordinates = checkpoint.finishCoordinates(true, retire,
+    collectsAdvances && unclaimedInput > 0 ? suppliedPrior : undefined);
   const fields = new CheckpointReadings(coordinates, instancesBySlot, {
     context: input.context,
     rootValue: rootOutput,
@@ -612,9 +614,6 @@ export const collectSolvedView = (
     bindBorrowedAttachmentContexts(fields, attachments, contexts);
   runs.finish(fields);
   if (collectsAdvances) newlyLiveByFields.set(fields, newlyLive);
-  if (!hasPriorOrder && collectsAdvances && unmatchedLifetimes > 0)
-    for (const instance of input.previouslyLiveInstances)
-      if (!fields.has(instance)) retire(instance);
   const loadProtection = activeOpeningLoads.size
     ? {
         scopes: [...activeOpeningLoads.values()]

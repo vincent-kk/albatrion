@@ -10,6 +10,7 @@ export interface ReplayScene {
   context?: Readonly<Record<string, unknown>>;
   validator?: Validator;
   recordOperationErrors?: boolean;
+  observeFormulaCalls?: true;
   latePaths?: readonly string[];
   lateStage?: 'fill' | 'diagnostic' | 'published';
   mount?: false;

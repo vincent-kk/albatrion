@@ -8,12 +8,14 @@ import { readSelectedOptions } from '../selection/readSelectedOptions';
  * @param field - Field with its currently eligible authored declarations
  * @param computation - This solve's formula result for the field's slot
  * @param heldKey - Last successful key held for the field's current lifetime
+ * @param certified - Selected predecessor setting proved unchanged by the final register delta
  * @returns Selected defaults, formula identity and projection choices
  */
 export const readFieldSettings = (
   field: ProjectedField,
   computation: DerivedResult | undefined,
   heldKey: DerivedResult['key'] | undefined,
+  certified?: Pick<NonNullable<FieldReading['settings']>, 'derived'>,
 ): NonNullable<FieldReading['settings']> => {
   const defaultChoice = field.defaultChoice?.rule;
   const derivedChoice = field.derivedChoice;
@@ -22,7 +24,7 @@ export const readFieldSettings = (
       declaration: defaultChoice.schemaPath,
       value: defaultChoice.value,
     },
-    derived:
+    derived: certified ? certified.derived :
       typeof derivedChoice?.value === 'string' &&
       (computation?.key.declaration !== derivedChoice.schemaPath ||
         computation.evaluation?.error === undefined ||

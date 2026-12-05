@@ -23,6 +23,7 @@ export const replayObserver: {
     solves: ReplayProperties[];
     captured: WeakMap<object, ReplayProperties>;
     references: ReplayReferences;
+    formulaCalls?: string[];
     late?: {
       views: ReplayView[];
       outcomes: object[];

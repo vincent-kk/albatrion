@@ -37,6 +37,9 @@ export async function buildDefaultWorkEngine(): Promise<
   const slotObserver = fileURLToPath(
     new URL('./observeSlotCopy.ts', import.meta.url),
   );
+  const priorObserver = fileURLToPath(
+    new URL('../observePriorLiveIterations.ts', import.meta.url),
+  );
   const runner = fileURLToPath(
     new URL('./measureDefaultScenario.ts', import.meta.url),
   );
@@ -91,6 +94,7 @@ export async function buildDefaultWorkEngine(): Promise<
           return {
             code: `import { defaultMeasurement } from ${JSON.stringify(measurement)};
                  ${observesSlots ? `import { observeSlotCopy } from ${JSON.stringify(slotObserver)};` : ''}
+                 ${file === 'solve/utils/view/collectSolvedView.ts' ? `import { observePriorLiveIterations } from ${JSON.stringify(priorObserver)};` : ''}
                  ${observed}
                  ${writeSpy}`,
           };

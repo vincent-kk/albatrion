@@ -26,6 +26,7 @@ export function runDefaultReplay(scene: ReplayScene) {
   const reports: unknown[] = [];
   const outcomes: ReplayProperties[] = [];
   const solves: ReplayProperties[] = [];
+  const pendingFormulaCalls: string[] | undefined = scene.observeFormulaCalls ? [] : undefined;
   const references: ReplayReferences = {
     objects: new WeakMap(), slots: new Set(), lookups: [], nextCapture: 0,
   };
@@ -41,6 +42,7 @@ export function runDefaultReplay(scene: ReplayScene) {
     solves,
     captured: new WeakMap(),
     references,
+    formulaCalls: pendingFormulaCalls,
     ...(scene.latePaths && { late: {
       views: [], outcomes: [], edges: [], stages: [], borrowed: new Set<string>(), observedBorrowed: new Set<string>(),
     } }),
@@ -77,6 +79,7 @@ export function runDefaultReplay(scene: ReplayScene) {
       thrownCode = error instanceof SchemaFormError ? error.code : undefined;
     }
     const outputs = [root.outputValue];
+    const formulaCalls = pendingFormulaCalls && [pendingFormulaCalls.splice(0)];
     const operationErrors: unknown[] = [];
     for (const operation of scene.operations ?? []) {
       let failure: unknown;
@@ -117,11 +120,13 @@ export function runDefaultReplay(scene: ReplayScene) {
       }
       operationErrors.push(failure);
       outputs.push(root.outputValue);
+      if (formulaCalls && pendingFormulaCalls) formulaCalls.push(pendingFormulaCalls.splice(0));
     }
     const late = scene.latePaths && readLateReplay(replayObserver.current, scene.latePaths, scene.lateStage);
     return {
       frames, reports, thrown, thrownCode, outputs, outcomes, solves, references, operationErrors,
       late, lateBorrowed: [...(replayObserver.current.late?.borrowed ?? [])],
+      formulaCalls,
       observedBorrowed: [...(replayObserver.current.late?.observedBorrowed ?? [])],
       output: root.outputValue,
     };

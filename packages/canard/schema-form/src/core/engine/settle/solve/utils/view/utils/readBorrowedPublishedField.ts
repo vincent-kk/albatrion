@@ -60,7 +60,7 @@ export function readBorrowedPublishedField(
     (!parent || (!isArray(parentOutput) && Object.is(parent.output, parentOutput)) || Object.is(prior.output, output)))
     return prior;
   const field = readBorrowedFieldFacts(row, prior, value, captured ? captured.localOutput : localValue);
-  const settings = readFieldSettings(field, undefined, undefined);
+  const settings = readFieldSettings(field, row.formula?.value, undefined, prior.settings);
   const cells = observations.flags.get(String(prior.instance))?.attempts;
   const readFlag: typeof observations.readFlag = (schemaPath, host, declaration) =>
     observations.readFlag(schemaPath, host, declaration) ?? cells?.find(({ facet, control }) =>

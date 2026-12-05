@@ -7,6 +7,7 @@ import type { Equation } from '../../../../types/equation';
 import type { ProjectedField } from '../../../../types/projectedField';
 import type { ReadVisitor } from '../../../graph/equationDependencies/indexEquationReads/visitEquationReads';
 import type { FormulaCell, GateCell } from '../../../../types/checkpointRegister';
+import type { DerivedResult } from '../../../../types/derivedResult';
 import type { ChildContribution } from '../../recipes/projectionRecipe';
 import { readDeclarationBinding } from '../../../selection/declarationBinding';
 import { encodeOccurrenceTypes } from './encodeOccurrenceTypes';
@@ -34,6 +35,7 @@ import { CheckpointDemands } from './CheckpointDemands';
 import type { DemandCell } from './CheckpointDemands';
 import { PageContributions } from '../../recipes/PageContributions';
 import { indexChangedPublicationChildren } from './utils/indexChangedPublicationChildren';
+import { samePublishedFormula } from './utils/samePublishedFormula';
 
 /** A selected set of occurrence pages, with lookup and publication coordinates. */
 export interface CheckpointVersion {
@@ -61,6 +63,8 @@ export interface CheckpointVersion {
   readonly childGaps?: ReturnType<ChildRangeAllocator['seal']>['gaps'];
   /** First unused entry in the demand directory. */
   readonly demandCount: number;
+  /** Register keys reached in this Solve, present only between discovery layouts. */
+  readonly formulaChanges?: ReadonlySet<string>;
 }
 
 /** Child positions reserved before the projector descends in ordinal order. */
@@ -107,8 +111,8 @@ export class CheckpointRows {
     readonly range: GroupedCheckpointRange;
     readonly changed: readonly number[];
   }>();
-  /** Formula cells written by a reached supplier may invalidate a borrowed occurrence. */
-  private readonly __formulaChanges__ = new Set<string>();
+  /** Formula registers reached by this Solve, including intermediate discovery layouts. */
+  private readonly __formulaChanges__: Set<string>;
   /** Changed gate admissions indexed by their concrete occurrence address. */
   private readonly __gateChanges__ = new Set<number>();
   /** Decision keys changed by this draft's evaluated, refused, or withdrawn guards. */
@@ -134,6 +138,7 @@ export class CheckpointRows {
    */
   constructor(private readonly __previous__?: CheckpointVersion) {
     this.__rows__ = (__previous__?.rows ?? new PageVersion<CheckpointRow>()).edit();
+    this.__formulaChanges__ = new Set(__previous__?.formulaChanges);
     this.__children__ = (__previous__?.children ?? new PageVersion<number>()).edit();
     this.__demands__ = new CheckpointDemands(__previous__?.demand, __previous__?.demandCount ?? 0);
     this.__live__ = (__previous__?.live.pages ?? new PageVersion<number>()).edit();
@@ -317,12 +322,12 @@ export class CheckpointRows {
   /**
    * Read the predecessor coordinates of edited keys and reached suppliers.
    * @param instances - Lifetimes with changed held comparison keys
-   * @param demandSlots - Recursive admissions that must publish this Solve's charges
+   * @param reachedSlots - Recursive admissions and changed computation suppliers
    * @returns Sorted first-publication positions to split from otherwise unchanged runs.
    */
   readPublicationInvalidations(
     instances: Iterable<InstanceId>,
-    demandSlots: Iterable<string>,
+    reachedSlots: Iterable<string>,
   ): readonly number[] {
     const prior = this.__previous__;
     if (!prior) return [];
@@ -331,13 +336,12 @@ export class CheckpointRows {
       const position = prior.order.position(instance);
       if (position !== undefined) positions.add(position);
     }
-    for (const slots of [demandSlots, this.__formulaChanges__])
-      for (const slot of slots) {
-        const address = prior.slots.get(slot);
-        const instance = address === undefined ? undefined : prior.rows.read(address)?.reading?.instance;
-        const position = instance === undefined ? undefined : prior.order.position(instance);
-        if (position !== undefined) positions.add(position);
-      }
+    for (const slot of reachedSlots) {
+      const address = prior.slots.get(slot);
+      const instance = address === undefined ? undefined : prior.rows.read(address)?.reading?.instance;
+      const position = instance === undefined ? undefined : prior.order.position(instance);
+      if (position !== undefined) positions.add(position);
+    }
     for (const edits of [this.__gateChanges__, this.__publicationChanges__])
       for (const address of edits) {
         const instance = prior.rows.read(address)?.reading?.instance;
@@ -600,6 +604,33 @@ export class CheckpointRows {
     return this.__previous__?.rows.read(address)?.formula;
   }
 
+  /**
+   * Record a supplier reached by layout settlement even if its register remains absent.
+   * @param slot - Typed slot whose equation was reached
+   * @returns Nothing. The final prefix decides which facts changed.
+   */
+  noteFormulaCandidate(slot: string): void {
+    this.__formulaChanges__.add(slot);
+  }
+
+  /**
+   * Find final register changes without enumerating the inherited prefix.
+   * @param computed - Complete prefix, including suppression at the final layout
+   * @param selected - Checkpoint of the selected predecessor reading
+   * @returns The typed slots whose published formula facts differ.
+   */
+  readChangedFormulas(
+    computed: ReadonlyMap<string, DerivedResult>, selected: CheckpointVersion | undefined,
+  ): readonly string[] {
+    const changed: string[] = [];
+    for (const slot of this.__formulaChanges__) {
+      const address = selected?.slots.get(slot);
+      const before = address === undefined ? undefined : selected?.rows.read(address)?.formula?.value;
+      if (!samePublishedFormula(before, computed.get(slot))) changed.push(slot);
+    }
+    return changed;
+  }
+
   /** Write the result that supplies this typed slot in the working layout. */
   writeFormula(slot: string, cell: FormulaCell | undefined): void {
     const address = this.__slots__.get(slot);
@@ -656,10 +687,17 @@ export class CheckpointRows {
    * Close the addressing directories while the private rows receive installed source references.
    * @param publishesReadings - Whether the current layout collected its final live order
    * @param retire - Observe only lifetimes that departed, in predecessor order
+   * @param suppliedPrior - Entry liveness for a cold Solve with unclaimed input lifetimes
    * @returns Immutable coordinates for observation or a following discovery round
    */
-  finishCoordinates(publishesReadings = true, retire?: (instance: InstanceId) => void): Omit<CheckpointVersion, 'rows'> {
+  finishCoordinates(
+    publishesReadings = true,
+    retire?: (instance: InstanceId) => void,
+    suppliedPrior?: ReadonlySet<InstanceId>,
+  ): Omit<CheckpointVersion, 'rows'> {
     this.__replayed__ = new WeakMap();
+    const formulaChanges = !publishesReadings && this.__formulaChanges__.size
+      ? new Set(this.__formulaChanges__) : undefined;
     this.__formulaChanges__.clear();
     this.__gateChanges__.clear();
     this.changedPublicationGates.clear();
@@ -676,8 +714,11 @@ export class CheckpointRows {
         if (retired !== row) this.__rows__.write(address, retired);
       }
       this.__live__.write(instance, undefined);
-      retire?.(instance);
+      if (!suppliedPrior) retire?.(instance);
     }
+    if (suppliedPrior && retire)
+      for (const instance of suppliedPrior)
+        if (order.position(instance) === undefined) retire(instance);
     const { pages: demand, count: demandCount } = this.__demands__.finish((address, range) => {
       const row = this.__rows__.read(address);
       if (row) {
@@ -703,6 +744,7 @@ export class CheckpointRows {
       childCount: allocation.count,
       childGaps: allocation.gaps,
       demandCount,
+      ...(formulaChanges && { formulaChanges }),
     };
   }
 
@@ -854,6 +896,7 @@ export class CheckpointRows {
     if (this.__visitedSlots__?.get(slot) === address || this.__alternateVisits__?.has(address))
       return;
     this.__invalidatePublication__(address);
+    if (row.formula) this.noteFormulaCandidate(slot);
     this.__rows__.write(address, undefined);
     if (this.__slots__.get(slot) === address)
       this.__slots__.set(slot, row.alternate >= 0 ? row.alternate : undefined);
