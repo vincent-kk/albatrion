@@ -1,4 +1,5 @@
 import type { AuthoredSchema } from '../../../../types/jsonSchema';
+import type { ReplayProperties } from './captureReplayProperties';
 
 /** A mounted operation under replay, with optional suppressed automatic writes. */
 export interface ReplayScene {
@@ -85,6 +86,7 @@ export interface ReplayFrame {
   defaultPlaces: unknown;
   latentDefaultPlaces: unknown;
   defaultDependencies: unknown;
+  properties?: ReplayProperties;
 }
 
 /** Commit information only available after the interpreter chooses its checkpoint. */

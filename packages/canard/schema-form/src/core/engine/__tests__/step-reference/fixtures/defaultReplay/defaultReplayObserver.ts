@@ -1,3 +1,5 @@
+import { captureReplayProperties } from './captureReplayProperties';
+import type { ReplayProperties } from './captureReplayProperties';
 import { encodeReplayData } from './encodeReplayData';
 import type {
   ReplayChoice,
@@ -14,8 +16,39 @@ export const replayObserver: {
     next: number;
     schemas: Map<object, number>;
     contexts: Map<object, number>;
+    authored: WeakMap<object, number>;
+    compiled: Map<object, number>;
+    outcomes: ReplayProperties[];
+    solves: ReplayProperties[];
+    captured: WeakMap<object, ReplayProperties>;
   };
 } = {};
+
+/**
+ * Capture the view after its bindings are installed and before React consumes it.
+ * @param view - Completed Solve with installed source bindings
+ */
+export function observeSolvedReplay(view: ReplayView): void {
+  const observer = replayObserver.current;
+  if (!observer) throw new Error('Replay observer is not armed');
+  const captured = captureReplayProperties(view, observer.authored, observer.compiled);
+  observer.captured.set(view, captured);
+  observer.solves.push(captured);
+}
+
+/**
+ * Observe every operation return, including exits without a Solve.
+ * @param outcome - Exact returned object to pass through
+ * @returns The original outcome
+ */
+export function observeReplayOutcome<T extends object>(outcome: T): T {
+  const observer = replayObserver.current;
+  if (!observer) throw new Error('Replay observer is not armed');
+  observer.outcomes.push(
+    captureReplayProperties(outcome, observer.authored, observer.compiled),
+  );
+  return outcome;
+}
 
 /**
  * Record the interpreter and producer channels before settlement can advance.
@@ -148,5 +181,8 @@ export function observeReplay(
     defaultPlaces: encodeReplayData(chosen?.defaultPlaces),
     latentDefaultPlaces: encodeReplayData(chosen?.latentDefaultPlaces),
     defaultDependencies: encodeReplayData(chosen?.defaultDependencies),
+    properties: chosen &&
+      (observer.captured.get(chosen) ??
+        captureReplayProperties(chosen, observer.authored, observer.compiled)),
   });
 }

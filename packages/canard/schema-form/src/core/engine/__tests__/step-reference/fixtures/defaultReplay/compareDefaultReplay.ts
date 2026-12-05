@@ -1,26 +1,31 @@
 import { expect } from 'vitest';
 
+import type { ReplayProperties } from './captureReplayProperties';
 import type { runDefaultReplay } from './runDefaultReplay';
-import type { ReplayFrame } from './types';
 
-/** Trace channels checked at every interpreter boundary, including absent choices. */
-const channels = [
-  'target',
-  'mark',
-  'alias',
-  'charge',
-  'refusal',
-  'report',
-  'order',
-  'injects',
-  'resetInteraction',
-  'settings',
-  'effectiveSchema',
-  'selectedDeclarationIds',
-  'defaultPlaces',
-  'latentDefaultPlaces',
-  'defaultDependencies',
-] satisfies readonly (keyof ReplayFrame)[];
+/**
+ * Compare discovered channels independently so failures name the winning key.
+ * @param observed - Property snapshots in operation order
+ * @param expected - Corresponding frozen property snapshots
+ * @param label - Form and observation boundary kind
+ */
+function compareProperties(
+  observed: readonly (ReplayProperties | undefined)[],
+  expected: readonly (ReplayProperties | undefined)[],
+  label: string,
+): void {
+  const maps = (rows: typeof observed) => rows.map((row) => new Map(row));
+  const actual = maps(observed);
+  const baseline = maps(expected);
+  const keys = new Set([...actual, ...baseline].flatMap((row) => [...row.keys()]));
+  for (const key of keys) {
+    const read = (row: Map<string, unknown>) => [row.has(key), row.get(key)];
+    const name = key.startsWith('string:') ? key.slice('string:'.length) : key;
+    expect.soft(actual.map(read), `${label}.${name}`).toStrictEqual(
+      baseline.map(read),
+    );
+  }
+}
 
 /**
  * Compare frozen and current observations without normalizing away ordering or aliasing.
@@ -37,11 +42,29 @@ export function compareDefaultReplay(
     current.frames.map(({ stage }) => stage),
     `${scene} · boundaries`,
   ).toStrictEqual(frozen.frames.map(({ stage }) => stage));
-  for (const channel of channels)
+  const channels = new Set(
+    [...current.frames, ...frozen.frames].flatMap((frame) => Reflect.ownKeys(frame)),
+  );
+  for (const channel of channels) {
+    if (channel === 'stage' || channel === 'properties') continue;
     expect.soft(
-      current.frames.map((frame) => frame[channel]),
-      `${scene} · ${channel}`,
-    ).toStrictEqual(frozen.frames.map((frame) => frame[channel]));
+      current.frames.map((frame) => Reflect.get(frame, channel)),
+      `${scene} · ${String(channel)}`,
+    ).toStrictEqual(frozen.frames.map((frame) => Reflect.get(frame, channel)));
+  }
+  compareProperties(
+    current.frames.map(({ properties }) => properties),
+    frozen.frames.map(({ properties }) => properties),
+    `${scene} · view`,
+  );
+  expect.soft(current.solves.length, `${scene} · solve boundaries`).toBe(
+    frozen.solves.length,
+  );
+  compareProperties(current.solves, frozen.solves, `${scene} · solved`);
+  expect.soft(current.outcomes.length, `${scene} · outcome boundaries`).toBe(
+    frozen.outcomes.length,
+  );
+  compareProperties(current.outcomes, frozen.outcomes, `${scene} · outcome`);
   expect.soft(current.reports, `${scene} · delivered reports`).toStrictEqual(
     frozen.reports,
   );
