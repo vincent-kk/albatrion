@@ -96,6 +96,30 @@ const opening: ReplayScene = {
   ],
 };
 
+/** A strategy transition changes a remote flag's read without editing the flagged field. */
+const openingFlag: ReplayScene = {
+  schema: {
+    type: 'object',
+    properties: {
+      closed: { type: 'boolean' },
+      box: { type: 'object', properties: { child: { type: 'number', default: 1 } } },
+      separate: {
+        type: 'object',
+        properties: { witness: { type: 'string', controls: { visible: '../../box/child === 1' } } },
+      },
+    },
+    allOf: [{
+      controls: { active: './closed === true' },
+      properties: { box: { options: { terminal: true } } },
+    }],
+  },
+  value: { closed: true, box: {}, separate: { witness: 'kept' } },
+  operations: [
+    { kind: 'write', path: '/closed', value: false },
+    { kind: 'write', path: '/closed', value: true },
+  ],
+};
+
 /** Forms for the corrected contract, including both endpoint graphs of each edit. */
 export const contractDefaultReplays = {
   contextReader: [contextReader],
@@ -115,6 +139,7 @@ export const contractDefaultReplays = {
   refusedDepth: [refusedDepth],
   roundTrip: [roundTrip],
   opening: [opening],
+  openingFlag: [openingFlag],
   peelDirectedCycle: [
     createWaitReplay([['v', 'a'], ['b', 'c'], ['c', 'v'], ['a', 'b']]),
     createWaitReplay([['b', 'c'], ['c'], ['a', 'b']]),

@@ -9,6 +9,10 @@ it.each(replayCorpus.contract)('replays %s', async (...[shape, scenes, pins]) =>
   for (const [index, scene] of scenes.entries()) {
     const result = await getDefaultReplays(scene, `${shape} · ${index + 1}`);
     expect(result.outcomes).not.toHaveLength(0);
+    if (shape === 'terminal opening and closing change a remote flag read') {
+      expect(result.outputs[0]).not.toHaveProperty('box.child');
+      expect(result.outputs[1]).toHaveProperty('box.child', 1);
+    }
     expect(result.thrownCode).toBe(
       shape === 'refusal at depth 513'
         ? FormErrorCode.RecursiveShapeDiverged

@@ -11,6 +11,7 @@ export interface ReplayScene {
   validator?: Validator;
   recordOperationErrors?: boolean;
   latePaths?: readonly string[];
+  lateStage?: 'fill' | 'diagnostic' | 'published';
   mount?: false;
   operations?: readonly ReplayOperation[];
 }
