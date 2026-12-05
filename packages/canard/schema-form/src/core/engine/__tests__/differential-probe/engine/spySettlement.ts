@@ -20,9 +20,10 @@ export function spySettlement() {
   const invokeInject = injection.invokeInject;
   const condition = vi
     .spyOn(selection, 'evaluateCondition')
-    .mockImplementation((state, occurrence, root) => {
-      const result = evaluateCondition(state, occurrence, root);
-      if (result !== undefined) record(occurrence.gate.schemaPath);
+    .mockImplementation((...args) => {
+      const result = evaluateCondition(...args);
+      const [, occurrence, , , requireProof] = args;
+      if (result !== undefined && !requireProof) record(occurrence.gate.schemaPath);
       return result;
     });
   const derived = vi
