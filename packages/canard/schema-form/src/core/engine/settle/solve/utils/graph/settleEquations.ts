@@ -1,10 +1,8 @@
 import { readExpressionIndex } from '../selection/readExpressionIndex';
 import type { ChargeIdentity, ChargeLedger } from '../../../types/budget';
 import type { SolveInput } from '../../../types/solve';
-import { StoreOverlay } from '../../../utils/sources/StoreOverlay';
 import type { EquationFact } from '../../types/equationFact';
 import type { LayoutEquationResult } from '../../types/equationResult';
-import type { DerivedResult } from '../../types/derivedResult';
 import type { CompletedLoop } from '../../types/layoutLoops';
 import type { LoopCharge } from '../../types/loopCharge';
 import type { RecursiveAdmission } from '../../types/recursiveDemand';
@@ -14,19 +12,15 @@ import { growArrayLayout } from './growArrayLayout';
 import { growRecursiveLayout } from './growRecursiveLayout';
 import { settleLayout } from './settleLayout';
 import { openLayoutRelation } from './settleLayout/relations/openLayoutRelation';
-import { LayoutRegisters } from './settleLayout/registers/LayoutRegisters';
-import type { HeldComponent } from './settleLayout/registers/heldComponent';
-import type { LayoutSchedule } from './settleLayout/registers/layoutSchedule';
 import { CandidateProjection } from '../projection/candidate/CandidateProjection';
-import { ensureProjectionRecipes } from '../projection/recipes/ensureProjectionRecipes';
 import { LayoutRelationJournal } from './settleLayout/relations/LayoutRelationJournal';
 import { CheckpointReadings } from '../view/CheckpointReadings';
 import { layoutDrafts } from '../view/layoutDrafts';
 import { CheckpointRows } from '../projection/candidate/CheckpointRows';
 
-/** The blueprint proves these tables cannot receive any writes. */
-const NO_GATE_REGISTERS = new LayoutRegisters<boolean | undefined>();
-const NO_FORMULA_REGISTERS = new LayoutRegisters<DerivedResult>();
+/** At entry to any layout no writer has reached the canonical prefix. */
+const UNDECIDED = new Map<string, boolean | undefined>();
+const UNCOMPUTED = new Map<string, never>();
 
 /**
  * Solve discovered layouts from fixed sources and invocation-local loop registers.
@@ -55,8 +49,6 @@ export const settleEquations = (
   const budget = new Map<string, LoopCharge>();
   const tupleEvaluations = new Map<string, TupleEvaluation>();
   const outcomes = new Map<string, EquationFact>();
-  const { hasDerive, isBranchless } = input.blueprint.capabilities;
-  const hasEquations = hasDerive || !isBranchless;
   const layoutRelation = openLayoutRelation(input.canonicalBindings?.owner);
   const selectedReadings = layoutRelation.selectedReadings;
   const unpublishedCheckpoint = layoutRelation.unpublishedCheckpoint;
@@ -71,15 +63,16 @@ export const settleEquations = (
   const journal = hadCandidate ? new LayoutRelationJournal() : undefined;
   layoutRelation.journal = journal;
   candidate.begin(input);
-  const installed = layoutRelation.held ?? new Map<number, HeldComponent>();
-  let held: ReadonlyMap<number, HeldComponent> = installed;
+  const installedContext = layoutRelation.context;
+  let allowsHeld = layoutRelation.allowsHeld === true && hadCandidate;
   let previouslyHeld = new Set<number>();
   let previous: readonly CompletedLoop[] = [];
   /** Restore the selected relation without retaining speculative derived certificates. */
   const restoreRelation = () => {
     journal?.undo();
     layoutRelation.current = installedRelation;
-    layoutRelation.held = undefined;
+    layoutRelation.allowsHeld = false;
+    layoutRelation.context = installedContext;
     layoutRelation.selectedReadings = selectedReadings;
     layoutRelation.unpublishedCheckpoint = unpublishedCheckpoint;
   };
@@ -87,7 +80,7 @@ export const settleEquations = (
   const abandon = (result: LayoutEquationResult, checkpoint: CheckpointRows): LayoutEquationResult => {
     if (hadCandidate) restoreRelation();
     else layoutRelation.diagnosticCheckpoint = checkpoint.finish(false);
-    layoutRelation.held = undefined;
+    layoutRelation.allowsHeld = false;
     layoutRelation.journal = undefined;
     layoutRelation.candidate = undefined;
     layoutDrafts.set(result, { rows: checkpoint });
@@ -95,45 +88,33 @@ export const settleEquations = (
   };
   for (;;) {
     const completed: CompletedLoop[] = [];
-    const schedule: LayoutSchedule | undefined = hasDerive
-      ? {
-          previouslyHeld,
-          completed: new StoreOverlay(held),
-          completedHeld: new Set(),
-        }
-      : undefined;
-    const startsFromInstalled = held === installed;
-    const workingRegisters = hasEquations
-      ? new LayoutRegisters<DerivedResult>()
-      : NO_FORMULA_REGISTERS;
-    if (hasEquations)
-      ensureProjectionRecipes(workingRegisters, (field) => candidate.recipes.get(field));
     const checkpoint = new CheckpointRows(candidate.pages);
+    const completedHeld = new Set<number>();
     const next = settleLayout(
       {
         input,
         expressions,
         arrayPositions,
         recursivePositions,
-        decisions: hasEquations
-          ? new LayoutRegisters<boolean | undefined>()
-          : NO_GATE_REGISTERS,
-        computed: workingRegisters,
+        decisions: UNDECIDED,
+        computed: UNCOMPUTED,
         tupleEvaluations,
         layoutRelation,
-        layoutSchedule: schedule,
       },
       budget,
       reverseIndependent,
       { previous, completed },
       checkpoint,
+      {
+        allowsHeld,
+        previouslyHeld,
+        completedHeld,
+        isContextChanged: installedContext !== input.context,
+      },
     );
     previous = completed;
-    const heldHere = schedule?.completed;
-    if (schedule) {
-      held = schedule.completed;
-      previouslyHeld = schedule.completedHeld;
-    }
+    previouslyHeld = completedHeld;
+    allowsHeld = true;
     for (const fact of next.outcomes)
       outcomes.set(
         JSON.stringify([fact.pointer, fact.declaration, fact.target]),
@@ -184,6 +165,8 @@ export const settleEquations = (
       layoutRelation.journal = undefined;
       layoutRelation.candidate = undefined;
       layoutRelation.diagnosticCheckpoint = undefined;
+      layoutRelation.allowsHeld = true;
+      layoutRelation.context = input.context;
       layoutRelation.unpublishedCheckpoint = () => checkpoint.finish(false);
       layoutDrafts.set(result, {
         rows: checkpoint,
@@ -192,19 +175,6 @@ export const settleEquations = (
           layoutRelation.unpublishedCheckpoint = undefined;
         },
       });
-      if (!heldHere) return result;
-      let edits = heldHere.edits;
-      if (!startsFromInstalled) {
-        const finalEdits = new Map<number, HeldComponent | undefined>();
-        heldHere.flushThrough((key, certificate) => finalEdits.set(key, certificate));
-        edits = finalEdits;
-      }
-      for (const [key, certificate] of edits) {
-        if (installed.get(key) === certificate) continue;
-        if (certificate) installed.set(key, certificate);
-        else installed.delete(key);
-      }
-      layoutRelation.held = installed;
       return result;
     }
   }

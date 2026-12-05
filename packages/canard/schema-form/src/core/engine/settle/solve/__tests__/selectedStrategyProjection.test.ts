@@ -4,7 +4,6 @@ import { step } from '../../../__tests__/step-reference/step';
 import type { BlueprintSchema } from '../../../blueprint';
 import { solve } from '../solve';
 import { calculateSolution } from '../utils/graph/calculateSolution';
-import { LayoutRegisters } from '../utils/graph/settleLayout/registers/LayoutRegisters';
 import { settleLayout } from '../utils/graph/settleLayout';
 import { makeSolveInput } from './makeSolveInput';
 
@@ -75,8 +74,8 @@ it('opens an initially opaque row in both dependency-compatible orders', () => {
         expressions,
         arrayPositions: new Map(),
         recursivePositions: new Map(),
-        decisions: new LayoutRegisters(),
-        computed: new LayoutRegisters(),
+        decisions: new Map(),
+        computed: new Map(),
         tupleEvaluations: new Map(),
       },
       new Map(),

@@ -1,11 +1,12 @@
-import type { LayoutRegisters } from '../utils/graph/settleLayout/registers/LayoutRegisters';
+import type { RowRegisterAccess } from '../utils/graph/settleLayout/registers/RowRegisterAccess';
 import type { LayoutRelationOwner } from '../utils/graph/settleLayout/relations/layoutRelation';
-import type { LayoutSchedule } from '../utils/graph/settleLayout/registers/layoutSchedule';
 import type { CandidateProjection, CandidateReach } from '../utils/projection/candidate/CandidateProjection';
 import type { CheckpointRows } from '../utils/projection/candidate/CheckpointRows';
+import type { HeldSupplyPrefix } from '../utils/projection/recipes/HeldSupplyPrefix';
 import type { BlueprintExpression, BlueprintGate } from '../../../blueprint';
 import type { SolveInput } from '../../types/solve';
 import type { BoundGate } from './boundGate';
+import type { FormulaCell, RegisterCell } from './checkpointRegister';
 import type { DerivedResult } from './derivedResult';
 import type { RecursiveDemand } from './recursiveDemand';
 import type { RegisterTable } from './registerTable';
@@ -29,8 +30,6 @@ export interface ProjectionState {
   readonly candidateReach?: CandidateReach;
   /** Working graph owner shared with other discovery rounds. */
   readonly layoutRelation?: LayoutRelationOwner;
-  /** Successful prior certificates and registrations for this calculated layout. */
-  readonly layoutSchedule?: LayoutSchedule;
   /** Decided conditions, with missing or undefined decisions suppressing both branches. */
   readonly decisions: RegisterTable<boolean | undefined>;
   /** Pure bindings reused while decisions change within this layout. */
@@ -40,6 +39,8 @@ export interface ProjectionState {
   >;
   /** Held-formula registers for the selected declarations of this invocation. */
   readonly computed: RegisterTable<DerivedResult>;
+  /** Proven scalar supplies opened by the canonical prefix only on observation. */
+  readonly heldSupply?: HeldSupplyPrefix;
   /** The latest evaluation of each virtual group's `derived` in this Solve, keyed by declaration and bound reads. */
   readonly tupleEvaluations: Map<string, TupleEvaluation>;
   /** Capacities discovered from previous complete layouts of this calculation. */
@@ -53,7 +54,7 @@ export interface ProjectionState {
 /** Product layout state whose sweeps journal only modified register cells. */
 export interface LayoutProjectionState extends ProjectionState {
   /** Gate cells and their sweep-local rollback journal. */
-  readonly decisions: LayoutRegisters<boolean | undefined>;
+  readonly decisions: RowRegisterAccess<boolean | undefined, RegisterCell<boolean | undefined>>;
   /** Derived cells and their sweep-local rollback journal. */
-  readonly computed: LayoutRegisters<DerivedResult>;
+  readonly computed: RowRegisterAccess<DerivedResult, FormulaCell>;
 }

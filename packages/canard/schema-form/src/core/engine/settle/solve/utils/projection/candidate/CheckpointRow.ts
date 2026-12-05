@@ -1,6 +1,7 @@
 import type { BlueprintChildEntry, BlueprintNode } from '../../../../../blueprint';
 import type { FieldReading } from '../../../../types/solvedState';
 import type { FieldSource } from '../../../../types/sourceState';
+import type { FormulaCell, RegisterRange } from '../../../types/checkpointRegister';
 import type { DeclarationBinding } from '../../selection/declarationBinding';
 import type { CheckpointBranch } from './CheckpointBranch';
 
@@ -36,8 +37,39 @@ export type GroupedCheckpointRange = Extract<CheckpointChildRange, { branch: Che
 /** A bound edge's address when an occurrence has no installed source. */
 export type OccurrenceAddress = Pick<FieldSource, 'slot' | 'path' | 'parentSlot'>;
 
+/** Low bits cover every single-kind occurrence, including all selection flags. */
+const INLINE_FLAGS = 2 ** 12;
+
+/** Highest coordinate count that keeps the common encoding in a small integer. */
+const INLINE_ORDINALS = 2 ** 18;
+
+/** Wider coordinates used when an alternate or a longer type sequence is present. */
+type OccurrenceCoordinates = number | {
+  readonly ordinal: number;
+  readonly alternate: number;
+  readonly flags: number;
+};
+
+/**
+ * Keep common coordinates inline while preserving all addresses and flags.
+ * @param ordinal - Position in the owning branch, or minus one for a root
+ * @param alternate - Earlier occurrence of the same typed slot
+ * @param flags - Selection and encoded type order
+ * @returns Same coordinate information with an inline small-integer representation when it fits
+ */
+function encodeCoordinates(ordinal: number, alternate: number, flags: number): OccurrenceCoordinates {
+  return alternate === -1 && ordinal + 1 < INLINE_ORDINALS && flags < INLINE_FLAGS
+    ? (ordinal + 1) * INLINE_FLAGS + flags
+    : { ordinal, alternate, flags };
+}
+
 /** One occurrence row, writable only by its owner before the first seal. */
 export class CheckpointRow {
+  /** Private calculation state excluded from structural reading observations. */
+  declare private __registers__: FormulaCell | RegisterRange | undefined;
+  /** Coordinates owned by the row and replaced together when reading flags change. */
+  private __coordinates__: OccurrenceCoordinates;
+
   /**
    * Keep geometry and the solved reading at the same occurrence address.
    * @param binding - Installed source or typed address before installation
@@ -59,16 +91,19 @@ export class CheckpointRow {
     readonly template: BlueprintNode,
     readonly entry: BlueprintChildEntry | undefined,
     public reading: FieldReading | undefined,
-    readonly ordinal: number,
+    ordinal: number,
     readonly bindings: readonly DeclarationBinding[] | undefined,
     readonly publicChildren: CheckpointChildRange,
     readonly equationChildren: CheckpointChildRange,
-    public flags: number,
+    flags: number,
     public relation: CheckpointRange,
-    public registers: object | undefined,
-    readonly alternate: number,
+    registers: FormulaCell | RegisterRange | undefined,
+    alternate: number,
     private readonly __owner__: object,
-  ) {}
+  ) {
+    this.__coordinates__ = encodeCoordinates(ordinal, alternate, flags);
+    Object.defineProperty(this, '__registers__', { value: registers, writable: true });
+  }
 
   /** Typed position at the checkpoint, including an occurrence that was never installed. */
   get address(): OccurrenceAddress {
@@ -78,6 +113,41 @@ export class CheckpointRow {
   /** Existing source when it owns the row's typed address. */
   get source(): FieldSource | undefined {
     return 'template' in this.binding ? this.binding : undefined;
+  }
+
+  /** Register cells in the version selected by this occurrence. */
+  get registers(): FormulaCell | RegisterRange | undefined {
+    return this.__registers__;
+  }
+
+  /** Dense position under the owning branch. */
+  get ordinal(): number {
+    const coordinate = this.__coordinates__;
+    return typeof coordinate === 'number' ? Math.floor(coordinate / INLINE_FLAGS) - 1 : coordinate.ordinal;
+  }
+
+  /** Earlier occurrence at the same typed slot, if any. */
+  get alternate(): number {
+    const coordinate = this.__coordinates__;
+    return typeof coordinate === 'number' ? -1 : coordinate.alternate;
+  }
+
+  /** Selection flags followed by the occurrence's ordered types. */
+  get flags(): number {
+    const coordinate = this.__coordinates__;
+    return typeof coordinate === 'number' ? coordinate % INLINE_FLAGS : coordinate.flags;
+  }
+
+  /** Formula result in the row's singleton or range representation. */
+  get formula(): FormulaCell | undefined {
+    const { registers } = this;
+    return registers && ('formula' in registers ? registers.formula : registers);
+  }
+
+  /** Gate cells share the occurrence range with its formula when present. */
+  get decisions(): RegisterRange['decisions'] | undefined {
+    const { registers } = this;
+    return registers && 'decisions' in registers ? registers.decisions : undefined;
   }
 
   /** The authored span behind either the public or latent projection. */
@@ -115,7 +185,7 @@ export class CheckpointRow {
     if (owner === this.__owner__) {
       this.binding = binding;
       this.reading = reading;
-      this.flags = flags;
+      this.__coordinates__ = encodeCoordinates(this.ordinal, this.alternate, flags);
       return this;
     }
     return new CheckpointRow(binding, this.template, this.entry, reading, this.ordinal,
@@ -124,17 +194,21 @@ export class CheckpointRow {
   }
 
   /**
-   * Point to the current demand range and existing held cell.
+   * Point to the current demand and register ranges.
    * @param owner - Current write token from the occurrence directory
    * @param relation - Current range of addressed incidences
-   * @param registers - Cell or range still owned by the held table
+   * @param registers - Cells owned by this row
    * @returns Row with the same source, geometry and live reading
    */
-  completeRelation(owner: object, relation: CheckpointRange, registers: object | undefined): CheckpointRow {
+  completeRelation(
+    owner: object,
+    relation: CheckpointRange,
+    registers: FormulaCell | RegisterRange | undefined,
+  ): CheckpointRow {
     if (this.relation === relation && this.registers === registers) return this;
     if (owner === this.__owner__) {
       this.relation = relation;
-      this.registers = registers;
+      this.__registers__ = registers;
       return this;
     }
     return new CheckpointRow(this.binding, this.template, this.entry, this.reading, this.ordinal,

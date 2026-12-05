@@ -13,6 +13,7 @@ import { readLoopFacts } from '../settleLoop/readLoopFacts';
  * @param root - Canonical projection before applying this loop's registers
  * @param layout - Candidate layout before any component evaluation
  * @param trimmed - Current suffix masking routes
+ * @param rows - Address of each settled member's occurrence row
  */
 export function recordHeldLoop(
   loops: LayoutLoops,
@@ -22,16 +23,13 @@ export function recordHeldLoop(
   root: ProjectedField,
   layout: ProjectedField,
   trimmed: readonly string[],
+  rows: readonly number[],
 ): void {
   loops.completed.push({
     topology,
     get inputs() {
       return members.map((member) => readLoopFacts(state, member, root, layout, trimmed));
     },
-    registers: members.map((member) =>
-      member.kind === 'derived'
-        ? { computed: state.computed.get(member.rule.source.slot) }
-        : {},
-    ),
+    registers: rows.map((address) => -address - 1),
   });
 }

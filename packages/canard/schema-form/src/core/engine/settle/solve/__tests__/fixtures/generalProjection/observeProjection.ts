@@ -44,7 +44,9 @@ vi.mock('../../../utils/projection/projectField', async (importOriginal) => {
       return generalProjectField(state, template, path, parent, supplied, entry, prepared);
     const shape = new FrozenLayoutShape(frozenShapes.get(layoutRelation)?.frames);
     frozenShapes.set(layoutRelation, shape);
-    return generalProjectField({ ...state, frozenShape: shape }, template, path, parent, supplied, entry, prepared);
+    const projected = generalProjectField({ ...state, frozenShape: shape }, template, path, parent, supplied, entry, prepared);
+    state.checkpoint?.record(projected, undefined);
+    return projected;
   };
   return { ...actual, projectField };
 });

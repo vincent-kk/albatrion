@@ -22,8 +22,6 @@ export class CheckpointScalarProjection implements Extract<ProjectedField, { isL
   readonly hasChildLayout = false;
   /** This is the admitted row itself. */
   readonly isDormantLayout = false;
-  /** The certified value consumes the installed source. */
-  readonly isSuppliedByFormula = false;
   /** Terminal proof leaves no branches to open. */
   readonly children = EMPTY_ARRAY;
   private __facets__: ProjectedField['facets'] | undefined;
@@ -48,7 +46,14 @@ export class CheckpointScalarProjection implements Extract<ProjectedField, { isL
     readonly output: ModelValue,
     private readonly __chosen__: ProjectedField['selected'] | undefined,
     private __declarations__: ProjectedField['declarations'] | undefined,
+    readonly isSuppliedByFormula = false,
   ) {}
+
+  /** Reopen the same source and interpretation with a visible held formula. */
+  withFormulaSupply(): CheckpointScalarProjection {
+    return new CheckpointScalarProjection(this.__row__, this.__reading__, this.source,
+      this.effective, this.value, this.output, this.__chosen__, this.__declarations__, true);
+  }
 
   /** Authored occurrence that owns the reading. */
   get template() { return this.__row__.template; }

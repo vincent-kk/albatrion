@@ -28,6 +28,7 @@ export function indexEquationReads(
     initial: new ReaderBuckets(),
     strategy: new ReaderBuckets(),
     admission: new ReaderBuckets(),
+    context: new ReaderBuckets(),
     suffixes: new Map(),
     publishedPointers: [],
     rawPointers: [],

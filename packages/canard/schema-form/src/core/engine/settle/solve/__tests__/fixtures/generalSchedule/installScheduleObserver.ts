@@ -106,10 +106,19 @@ vi.mock('../../../utils/graph/settleLayout', async (importOriginal) => {
   const actual =
     await importOriginal<typeof import('../../../utils/graph/settleLayout')>();
   const settleLayout: typeof actual.settleLayout = (...args) => {
-    const result = actual.settleLayout(...args);
-    observeScheduleLayout(result, args[1], args[0].decisions, args[0].tupleEvaluations);
-    const completed = args[0].layoutSchedule?.completed;
-    if (completed) scheduleObservation.certificateSizes.push(completed.size);
+    const [state, budget, reverse, loops, rows, registers] = args;
+    let decisions: ReadonlyMap<string, boolean | undefined> = state.decisions;
+    const result = actual.settleLayout(state, budget, reverse, loops, rows, registers && {
+      ...registers,
+      observeDecisions(prefix) { decisions = prefix; },
+    });
+    observeScheduleLayout(result, budget, decisions, state.tupleEvaluations);
+    if (rows && state.input.blueprint.capabilities.hasDerive) {
+      let completed = 0;
+      for (let address = 0; address < rows.rowCount; address++)
+        if (rows.readRow(address)?.formula?.proof) completed++;
+      scheduleObservation.certificateSizes.push(completed);
+    }
     return result;
   };
   return { ...actual, settleLayout };

@@ -2,7 +2,6 @@ import type { Equation } from '../../../../types/equation';
 import type { ComponentEntry } from './readComponentOrder';
 import type { EquationTable } from './EquationTable';
 import type { EquationReadIndex } from '../../equationDependencies/equationReadIndex';
-import type { HeldComponent } from '../registers/heldComponent';
 import type { CandidateProjection } from '../../../projection/candidate/CandidateProjection';
 import type { CheckpointVersion } from '../../../projection/candidate/CheckpointRows';
 import type { CheckpointReadings } from '../../../view/CheckpointReadings';
@@ -56,8 +55,10 @@ export interface LayoutRelationOwner {
   journal?: LayoutRelationJournal;
   /** Last candidate relation, released with the mounted or discarded owner. */
   current?: LayoutRelation;
-  /** Successful register certificates from the last complete Solve. */
-  held?: Map<number, HeldComponent>;
+  /** Whether the current comparison rows may supply successful calculations. */
+  allowsHeld?: boolean;
+  /** Context used when the current comparison rows completed. */
+  context?: unknown;
 }
 
 /** Previous boundaries required for local splitting and merging. */

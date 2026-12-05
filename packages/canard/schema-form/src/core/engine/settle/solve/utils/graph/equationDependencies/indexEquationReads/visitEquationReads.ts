@@ -12,7 +12,7 @@ import { readSharedContainer } from './readSharedContainer';
 
 /** Exact buckets an occurrence can consume, including position masks. */
 export type ReadChannel =
-  'published' | 'raw' | 'inherited' | 'defaults' | 'initial' | 'strategy' | 'admission';
+  'published' | 'raw' | 'inherited' | 'defaults' | 'initial' | 'strategy' | 'admission' | 'context';
 
 /** Receives every static or load-protected incidence of one occurrence. */
 export type ReadVisitor = (
@@ -33,8 +33,12 @@ export function visitEquationReads(
   load: LoadProtection | undefined,
   visit: ReadVisitor,
 ): void {
+  let readsContext = false;
   for (const pointer of equation.rule.reads) {
-    if (readPointerSegment(pointer, 0) === PointerOperator.Context) continue;
+    if (readPointerSegment(pointer, 0) === PointerOperator.Context) {
+      readsContext = true;
+      continue;
+    }
     if (equation.kind === 'gate' && equation.rule.rawTarget === pointer) {
       visit('raw', pointer);
       continue;
@@ -44,6 +48,7 @@ export function visitEquationReads(
       visit('suffixes', host, position),
     );
   }
+  if (readsContext) visit('context', '');
   if (equation.kind === 'derived') {
     const {
       pointer,

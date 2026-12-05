@@ -7,7 +7,7 @@ export type DemandCell = number | string;
 
 /** Stable channel codes in the order of the index's typed buckets. */
 const CHANNELS: readonly Parameters<ReadVisitor>[0][] =
-  ['published', 'raw', 'inherited', 'defaults', 'initial', 'strategy', 'admission', 'suffixes'];
+  ['published', 'raw', 'inherited', 'defaults', 'initial', 'strategy', 'admission', 'suffixes', 'context'];
 
 /** Forward registrations are packed into the pages addressed by their occurrence rows. */
 export class CheckpointDemands {

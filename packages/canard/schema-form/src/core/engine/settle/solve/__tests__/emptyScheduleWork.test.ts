@@ -4,10 +4,10 @@ import { StoreOverlay } from '../../utils/sources/StoreOverlay';
 import { settleEquations } from '../utils/graph/settleEquations';
 import * as settling from '../utils/graph/settleLayout';
 import * as resolving from '../utils/graph/settleLayout/resolveLayoutGraph';
-import { LayoutRegisters } from '../utils/graph/settleLayout/registers/LayoutRegisters';
+import { openRegisterFixture } from './openRegisterFixture';
 import { makeSolveInput } from './makeSolveInput';
 
-it('shares the empty relation and register tables for equation-free layouts', () => {
+it('shares the empty relation and leaves equation-free occurrence rows empty', () => {
   const resolve = vi.spyOn(resolving, 'resolveLayoutGraph');
   const settle = vi.spyOn(settling, 'settleLayout');
   try {
@@ -15,9 +15,14 @@ it('shares the empty relation and register tables for equation-free layouts', ()
     const before = settleEquations(input, false);
     const after = settleEquations(input, false);
     expect.soft(resolve.mock.results[1].value).toBe(resolve.mock.results[0].value);
-    expect.soft(after.computed).toBe(before.computed);
-    expect.soft(settle.mock.calls[0][0].layoutSchedule).toBeUndefined();
+    expect(after.computed).toBe(before.computed);
     expect(settle.mock.calls[1][0].decisions).toBe(settle.mock.calls[0][0].decisions);
+    expect(Reflect.get(settle.mock.calls[0][0], 'layoutSchedule')).toBeUndefined();
+    expect(before.computed.size).toBe(0);
+    for (const [state, , , , rows] of settle.mock.calls) {
+      expect(state.decisions.size).toBe(0);
+      expect(rows?.readRow(0)?.registers).toBeUndefined();
+    }
     expect(after.computed.size).toBe(0);
   } finally {
     resolve.mockRestore();
@@ -40,7 +45,7 @@ it('installs a single layout certificate from its existing journal', () => {
 });
 
 it('journals only the first register change after beginning a sweep', () => {
-  const registers = new LayoutRegisters<number>();
+  const registers = openRegisterFixture((value: number, order) => ({ value, order }));
   registers.set('slot', 2);
   registers.beginSweep();
   expect(Reflect.get(registers, '__sweep__')).toBeUndefined();

@@ -1,3 +1,5 @@
+import { EMPTY_OBJECT } from '@winglet/common-utils/constant';
+
 import { FormErrorCode, SchemaFormError } from '@/schema-form/errors';
 import {
   PointerOperator,
@@ -113,9 +115,13 @@ export const evaluateDerived = (
             readTypes,
           ).value
         : proposal;
-    return value !== undefined
-      ? { key, value, isFormula: true, evaluation: {}, strategy }
-      : { ...held, evaluation: {} };
+    return {
+      key,
+      value: value === undefined ? held.value : value,
+      isFormula: value !== undefined,
+      strategy,
+      evaluation: EMPTY_OBJECT,
+    };
   } catch (cause) {
     return {
       ...held,

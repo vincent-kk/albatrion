@@ -5,14 +5,28 @@ import { vi } from 'vitest';
 import { measurement } from './counts';
 import { observeRegisters } from './observeRegisters';
 
-/** The layout registers and current binding evidence consumed by these counters. */
-interface ObservedLayout {
+/** The layout's active views over row registers. */
+interface ObservedPrefix {
   /** Gate registers owned by the layout. */
   decisions: Map<string, unknown>;
   /** Formula registers owned by the layout. */
   computed: Map<string, unknown>;
-  /** Checkpoint certificates accumulated by this layout. */
-  layoutSchedule?: { completed: ReadonlyMap<string, unknown> };
+}
+
+/** Relation coordinates consumed by the out-of-line scale observer. */
+interface ObservedLayout {
+  layoutRelation?: {
+    current?: {
+      componentOrder: readonly (number | readonly number[])[];
+      readerRows: readonly number[];
+      readerIds: readonly number[];
+    };
+  };
+}
+
+/** Row channel consumed when observing completed register certificates. */
+interface ObservedRows {
+  readRow(address: number): { formula?: { proof: number } } | undefined;
 }
 
 /** Loop evidence the previous and current layouts handed to the scheduler. */
@@ -32,28 +46,55 @@ interface ObservedLoop {
 }
 
 vi.mock(
+  '../../../../settle/solve/utils/graph/settleLayout/registers/openRegisterPrefix',
+  async (importOriginal) => {
+    const actual = await importOriginal<{
+      openRegisterPrefix: (...args: unknown[]) => ObservedPrefix;
+    }>();
+    const openRegisterPrefix: typeof actual.openRegisterPrefix = (...args) => {
+      const prefix = actual.openRegisterPrefix(...args);
+      const counts = measurement.current;
+      if (counts) {
+        observeRegisters(prefix.decisions, counts);
+        observeRegisters(prefix.computed, counts);
+      }
+      return prefix;
+    };
+    return { ...actual, openRegisterPrefix };
+  },
+);
+
+vi.mock(
   '../../../../settle/solve/utils/graph/settleLayout',
   async (importOriginal) => {
     const actual = await importOriginal<{
       settleLayout: (
         state: ObservedLayout,
         budget: unknown,
-        reverseIndependent: boolean,
+        reverse: boolean,
         loops?: ObservedLoops,
+        rows?: ObservedRows,
+        ...options: unknown[]
       ) => unknown;
     }>();
     const settleLayout: typeof actual.settleLayout = (...args) => {
       const counts = measurement.current;
       if (!counts) return actual.settleLayout(...args);
-      const [state, , , loops] = args;
+      const [state, , , loops, rows] = args;
       counts.discoveryLayouts++;
-      observeRegisters(state.decisions, counts);
-      observeRegisters(state.computed, counts);
       const result = actual.settleLayout(...args);
+      const graph = state.layoutRelation?.current;
+      let certificates = 0;
+      if (graph && rows)
+        for (const component of graph.componentOrder) {
+          const first = typeof component === 'number' ? component : component[0];
+          const proof = rows.readRow(graph.readerRows[first])?.formula?.proof;
+          if (proof && Math.abs(proof) === graph.readerIds[first] + 1) certificates++;
+        }
       counts.liveCertificates = Math.max(
         counts.liveCertificates,
         loops?.completed.length ?? 0,
-        state.layoutSchedule?.completed.size ?? 0,
+        certificates,
       );
       return result;
     };

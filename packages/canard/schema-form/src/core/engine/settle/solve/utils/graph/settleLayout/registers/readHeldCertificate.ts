@@ -9,7 +9,7 @@ import type { ProjectionState } from '../../../../types/projectionState';
 import { findProjectedField } from '../../../projection/findProjectedField';
 import { isAtOrBelow } from '../../../selection/isAtOrBelow';
 import { readEquationInputs } from '../../readEquationInputs';
-import type { RegisterCell } from './LayoutRegisters';
+import type { RegisterCell } from '../../../../types/checkpointRegister';
 
 /**
  * Verify that a cached held computation is the next canonical register.
@@ -23,7 +23,7 @@ export function readHeldCertificate(
   state: ProjectionState,
   equation: Equation,
   root: ProjectedField,
-  cell: RegisterCell<DerivedResult>,
+  cell: Pick<RegisterCell<DerivedResult>, 'value'>,
 ): readonly unknown[] | undefined {
   if (equation.kind !== 'derived') return undefined;
   const { input } = state;

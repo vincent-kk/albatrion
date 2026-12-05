@@ -6,7 +6,7 @@ import { sameModelValue } from '../../../../utils/readings/sameModelValue';
 import type { Equation } from '../../../types/equation';
 import type { ProjectedField } from '../../../types/projectedField';
 import type { ReadVisitor } from '../../graph/equationDependencies/indexEquationReads/visitEquationReads';
-import type { HeldComponent } from '../../graph/settleLayout/registers/heldComponent';
+import type { FormulaCell, RegisterCell } from '../../../types/checkpointRegister';
 import type { ChildContribution } from '../recipes/projectionRecipe';
 import { readDeclarationBinding } from '../../selection/declarationBinding';
 import { encodeOccurrenceTypes } from './encodeOccurrenceTypes';
@@ -229,12 +229,13 @@ export class CheckpointRows {
       previousRow.publicChildren === publicRange && previousRow.equationChildren === equationRange &&
       previousRow.flags === flags && previousRow.alternate === alternate && sameBinding &&
       previousRow.bindings === undefined) return address;
+    const working = this.__rows__.read(address);
     this.__rows__.write(address, new CheckpointRow(
       source ?? { slot, path: field.source.path, parentSlot }, field.template, field.entry, undefined, ordinal,
       sameBinding ? undefined : declarations.map(readDeclarationBinding),
       publicRange,
       equationRange,
-      flags, previousRow?.relation ?? 0, previousRow?.registers, alternate, this.__rows__.cellOwner,
+      flags, working?.relation ?? 0, working?.registers, alternate, this.__rows__.cellOwner,
     ));
     return address;
   }
@@ -247,6 +248,16 @@ export class CheckpointRows {
   /** Whether projection has supplied occurrence addresses for the current relation. */
   get hasOccurrences(): boolean {
     return this.__rowCount__ !== 0;
+  }
+
+  /** Number of assigned occurrence addresses, including withdrawn positions. */
+  get rowCount(): number {
+    return this.__rowCount__;
+  }
+
+  /** Read an addressed occurrence in the current working version. */
+  readRow(address: number): CheckpointRow | undefined {
+    return this.__rows__.read(address);
   }
 
   /**
@@ -408,17 +419,54 @@ export class CheckpointRows {
   }
 
   /**
-   * Address an existing held certificate from its source row.
-   * @param slot - Slot whose reader owns the cell
-   * @param cell - Immutable cell held by the completed component table
+   * Read the working formula result at its typed slot.
+   * @param slot - Current slot supplying the formula
    */
-  useRegister(slot: string, cell: HeldComponent | object | undefined): void {
+  readFormula(slot: string): FormulaCell | undefined {
     const address = this.__slots__.get(slot);
-    const row = address === undefined ? undefined : this.__rows__.read(address);
-    if (address !== undefined && row) {
-      const connected = row.completeRelation(this.__rows__.cellOwner, row.relation, cell);
-      if (connected !== row) this.__rows__.write(address, connected);
-    }
+    return address === undefined ? undefined : this.__rows__.read(address)?.formula;
+  }
+
+  /** Read the predecessor's formula at the same concrete occurrence. */
+  readPreviousFormula(address: number): FormulaCell | undefined {
+    return this.__previous__?.rows.read(address)?.formula;
+  }
+
+  /** Write the result that supplies this typed slot in the working layout. */
+  writeFormula(slot: string, cell: FormulaCell | undefined): void {
+    const address = this.__slots__.get(slot);
+    if (address === undefined && cell) throw new Error('Missing formula row for ' + slot);
+    if (address === undefined) return;
+    const row = this.__rows__.read(address);
+    if (!row || row.formula === cell) return;
+    const { registers } = row;
+    const connected = row.completeRelation(this.__rows__.cellOwner, row.relation,
+      registers && 'decisions' in registers ? { ...registers, formula: cell } : cell);
+    if (connected !== row) this.__rows__.write(address, connected);
+  }
+
+  /** Read one gate decision by its bound occurrence address and key. */
+  readDecision(address: number, key: string): RegisterCell<boolean | undefined> | undefined {
+    return this.readRow(address)?.decisions?.get(key);
+  }
+
+  /** Install or withdraw a decision without modifying the predecessor's range. */
+  writeDecision(address: number, key: string, cell: RegisterCell<boolean | undefined> | undefined): void {
+    const row = this.__rows__.read(address);
+    if (!row && cell) throw new Error('Missing gate host row for ' + key);
+    if (!row) return;
+    const previous = row.decisions?.get(key);
+    if (previous?.order === cell?.order && previous?.value === cell?.value) return;
+    const owner = this.__rows__.cellOwner;
+    const { registers } = row;
+    const privateRange = registers && 'decisions' in registers && registers.owner === owner
+      ? registers : undefined;
+    const decisions = privateRange?.decisions ?? new Map(row.decisions);
+    if (cell) decisions.set(key, cell);
+    else decisions.delete(key);
+    const range = decisions.size ? privateRange ?? { formula: row.formula, decisions, owner } : row.formula;
+    const connected = row.completeRelation(owner, row.relation, range);
+    if (connected !== row) this.__rows__.write(address, connected);
   }
 
   /**

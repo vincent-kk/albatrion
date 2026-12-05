@@ -11,11 +11,13 @@ import type { LayoutRelation } from '../relations/layoutRelation';
  * Resolve incoming checkpoint edits to the registered readers they may reach.
  * @param input - Source, key and layout provenance with the preceding checkpoint
  * @param graph - The still-installed bound relation
+ * @param isContextChanged - Whether the current context differs from the checkpoint token
  * @returns Reached stable reader ids, or absence when the incoming scope is ambiguous
  */
 export function seedChangedReaders(
   input: SolveInput,
   graph: LayoutRelation,
+  isContextChanged = false,
 ): ReadonlySet<number> | undefined {
   const { canonicalBindings: seed } = input;
   const previous = seed?.previous;
@@ -26,6 +28,8 @@ export function seedChangedReaders(
   const reached = new Set<number>();
   const { index } = graph;
   const visit = (reader: number) => reached.add(reader);
+  if (isContextChanged)
+    for (const reader of index.context.get('') ?? []) visit(reader);
   const markPath = (path: FieldPath) => {
     const pointer = joinPointer(path.map(String));
     visitAncestorReaders(index.published, pointer, true, visit);

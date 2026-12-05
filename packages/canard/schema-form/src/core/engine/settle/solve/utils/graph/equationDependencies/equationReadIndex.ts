@@ -14,6 +14,8 @@ export interface EquationReadIndex {
   readonly strategy: ReaderBuckets;
   /** Gate readers of an admission prerequisite, by the prerequisite's key. */
   readonly admission: ReaderBuckets;
+  /** Occurrences that consume the same installed context token. */
+  readonly context: ReaderBuckets;
   /** Readers of a trimmed host's positions in ascending position order. */
   readonly suffixes: Map<string, PositionedReader[]>;
   /** Address order for the contiguous runs of published descendant reads. */

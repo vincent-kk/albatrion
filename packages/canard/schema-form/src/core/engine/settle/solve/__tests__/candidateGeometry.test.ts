@@ -108,10 +108,31 @@ it('keeps a sealed row unchanged when the working layout connects its register',
   const checkpoint = new CheckpointRows();
   const address = checkpoint.record(root, root.source);
   const before = checkpoint.finish(false);
-  const register = { result: 2 };
+  const register = {
+    proof: 1,
+    order: 1,
+    value: { key: { declaration: '#', inputs: [] }, strategy: 'terminal', value: 2, isFormula: false },
+  } as const;
 
-  checkpoint.useRegister(root.source.slot, register);
+  checkpoint.writeFormula(root.source.slot, register);
 
   expect(before.rows.read(address)?.registers).toBeUndefined();
   expect(checkpoint.finish(false).rows.read(address)?.registers).toBe(register);
+});
+
+it('retains wider flags and coordinates at an alternate occurrence', () => {
+  const { root } = settleEquations(makeSolveInput({ type: 'number' }, 1), false);
+  const rows = new CheckpointRows();
+  const first = rows.record(root, root.source);
+  const alternate = rows.record({
+    ...root,
+    rank: [2 ** 18],
+    types: ['number', 'string', 'null'],
+  }, root.source);
+  const checkpoint = rows.finish(false);
+  expect(checkpoint.rows.read(first)?.alternate).toBe(-1);
+  const row = checkpoint.rows.read(alternate);
+  expect(row?.alternate).toBe(first);
+  expect(row?.ordinal).toBe(2 ** 18);
+  expect(row?.flags).toBeGreaterThanOrEqual(2 ** 12);
 });

@@ -4,6 +4,7 @@ import type { LayoutLoops } from '../../../types/layoutLoops';
 import type { LoopCharge } from '../../../types/loopCharge';
 import type { ProjectedField } from '../../../types/projectedField';
 import type { LayoutProjectionState } from '../../../types/projectionState';
+import type { CheckpointRows } from '../../projection/candidate/CheckpointRows';
 import { projectField } from '../../projection/projectField';
 import { repairProjection } from '../../projection/repairProjection';
 import { settleComponent } from '../settleComponent';
@@ -19,6 +20,8 @@ import { readLoopFacts } from './settleLoop/readLoopFacts';
  * @param trimmed - Potentially trimming arrays in this layout
  * @param loops - Completed loops of the preceding and current layouts
  * @param budget - Counts already spent in this Solve
+ * @param checkpoint - Draft and predecessor rows supplying the loop cells
+ * @param rows - Current row coordinates aligned with the loop members
  * @returns The completed or diagnostic projection and new evaluation facts
  */
 export function settleLoop(
@@ -30,6 +33,8 @@ export function settleLoop(
   trimmed: readonly string[],
   loops: LayoutLoops,
   budget: Map<string, LoopCharge>,
+  checkpoint: CheckpointRows,
+  rows: readonly number[],
 ): ReturnType<typeof settleComponent> {
   const inputs = members.map((member) =>
     readLoopFacts(state, member, root, layout, trimmed),
@@ -41,13 +46,17 @@ export function settleLoop(
     const targets = new Set<string>();
     let hasGateDecision = false;
     for (const [index, member] of members.entries()) {
-      const { decision, computed } = previous.registers[index];
-      if (member.kind === 'gate' && decision !== undefined) {
+      const coordinate = previous.registers[index];
+      if (coordinate === undefined) continue;
+      const before = checkpoint.predecessor?.rows.read(Math.abs(coordinate) - 1);
+      const decision = member.kind === 'gate' ? before?.decisions?.get(member.rule.key) : undefined;
+      if (member.kind === 'gate' && decision?.value !== undefined) {
         hasGateDecision = true;
-        state.decisions.set(member.rule.key, decision);
+        state.decisions.reuse(member.rule.key, decision, false);
       }
+      const computed = before?.formula;
       if (member.kind === 'derived' && computed) {
-        state.computed.set(member.rule.source.slot, computed);
+        state.computed.reuse(member.rule.source.slot, computed, coordinate < 0);
         for (const target of member.targets) targets.add(target);
       }
     }
@@ -65,13 +74,14 @@ export function settleLoop(
     loops.completed.push({
       topology,
       inputs,
-      registers: members.map((member) => {
+      registers: members.map((member, ordinal) => {
+        const coordinate = rows[ordinal] + 1;
         if (member.kind === 'gate')
-          return { decision: state.decisions.get(member.rule.key) };
-        const computed = state.computed.get(member.rule.source.slot);
-        return computed?.key.declaration === member.rule.expression.schemaPath
-          ? { computed }
-          : {};
+          return state.decisions.get(member.rule.key) === undefined ? undefined : coordinate;
+        const { slot } = member.rule.source;
+        if (state.computed.get(slot)?.key.declaration !== member.rule.expression.schemaPath)
+          return undefined;
+        return state.computed.isHeld(slot) ? -coordinate : coordinate;
       }),
     });
   return result;

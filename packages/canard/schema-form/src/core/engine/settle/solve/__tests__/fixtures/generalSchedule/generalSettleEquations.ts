@@ -5,7 +5,7 @@ import type { ChargeIdentity, ChargeLedger } from '../../../../types/budget';
 import type { SolveInput } from '../../../../types/solve';
 import type { EquationFact } from '../../../types/equationFact';
 import type { EquationResult } from '../../../types/equationResult';
-import type { CompletedLoop } from '../../../types/layoutLoops';
+import type { CompletedLoop } from './generalLayoutLoops';
 import type { LoopCharge } from '../../../types/loopCharge';
 import type { RecursiveAdmission } from '../../../types/recursiveDemand';
 import type { TupleEvaluation } from '../../../types/tupleEvaluation';

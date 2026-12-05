@@ -12,6 +12,7 @@ import { interpretValue } from '../interpretValue';
 import type { projectField } from '../projectField';
 import { bindProjectedSchema } from '../utils/bindProjectedSchema';
 import { replayBranchProjection } from './replayBranchProjection';
+import { markHeldScalar } from './markHeldScalar';
 import { repairBranchContributions } from './repairBranchContributions';
 import { requiresChildReplay } from './indexReplayChildren';
 import type {
@@ -28,6 +29,7 @@ import type {
  * @param change - Register requiring a new projection
  * @param recipes - Evidence belonging to the same layout
  * @param project - General field projector for dirty or uncertified child bindings
+ * @param heldRevision - Captured visibility for any child opened from this projection
  * @returns A fresh branch, or absence when the source changed its own shape
  */
 export function refreshBranchProjection(
@@ -37,6 +39,7 @@ export function refreshBranchProjection(
   change: ProjectionChange,
   recipes: ProjectionRecipes,
   project: typeof projectField,
+  heldRevision = state.heldSupply?.revision ?? 0,
 ): ProjectedField | undefined {
   const { facts, kind, load, choices } = branch;
   const held = branch.readHeld(state);
@@ -75,7 +78,7 @@ export function refreshBranchProjection(
       objectRoutes: branch.objectRoutes,
       arrayRoutes: branch.arrayRoutes,
       loadRoutes: change.decision === undefined ? branch.loadRoutes : undefined,
-      readVersionChild: openChildVersion(state, recipes, project, refreshed),
+      readVersionChild: openChildVersion(state, recipes, project, refreshed, heldRevision),
       isLive: facts.isLive,
       pointer: facts.pointer,
       isOpaque: false,
@@ -111,18 +114,21 @@ function openChildVersion(
   recipes: ProjectionRecipes,
   project: typeof projectField,
   refreshed: ReadonlySet<ProjectedField>,
+  revision: number,
 ): (field: ProjectedField) => ProjectedField {
   const versions = new WeakMap<ProjectedField, ProjectedField>();
+  const supplies = state.heldSupply;
   return (field) => {
-    if (refreshed.has(field)) return field;
-    const recipe = recipes.get(field);
-    if (!recipe?.branch || requiresChildReplay(recipes, field))
-      return field;
     const existing = versions.get(field);
     if (existing) return existing;
-    const current = refreshBranchProjection(
-      state, recipe.branch, recipe.gateKeys, unchangedRoutes, recipes, project,
-    ) ?? field;
+    const recipe = recipes.get(field);
+    const current = supplies?.hasSupply(field, revision)
+      ? markHeldScalar(field, recipes)
+      : recipe?.branch && (supplies?.hasDescendant(field.pointer, revision) ||
+        (!refreshed.has(field) && !requiresChildReplay(recipes, field)))
+        ? refreshBranchProjection(state, recipe.branch, recipe.gateKeys, unchangedRoutes, recipes, project, revision) ?? field
+        : field;
+    if (current === field) return field;
     versions.set(field, current);
     return current;
   };

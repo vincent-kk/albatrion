@@ -1,16 +1,16 @@
 import type { DerivedEquation } from '../../../../types/equation';
+import type { FormulaCell } from '../../../../types/checkpointRegister';
 import type { LoopCharge } from '../../../../types/loopCharge';
 import type { ProjectedField } from '../../../../types/projectedField';
 import type { LayoutProjectionState } from '../../../../types/projectionState';
 import { findProjectedField } from '../../../projection/findProjectedField';
-import type { HeldComponent } from './heldComponent';
 import { readHeldCertificate } from './readHeldCertificate';
 
 /**
  * Install an already successful component and its canonical held-loop charges.
  * @param state - Active register version and inputs
  * @param members - Current ordered occurrences
- * @param certificate - Current matching bindings from an earlier completed Solve
+ * @param cells - Current matching bindings from the earlier occurrence rows
  * @param root - Projection after completed predecessors
  * @param budget - Per-Solve charge ledger, present for a looping component
  * @param carriesHeldSweep - Every charge in the prior layout belonged to an entirely held sweep
@@ -20,15 +20,15 @@ import { readHeldCertificate } from './readHeldCertificate';
 export function replayHeldComponent(
   state: LayoutProjectionState,
   members: readonly DerivedEquation[],
-  certificate: HeldComponent,
+  cells: readonly FormulaCell[],
   root: ProjectedField,
   budget: Map<string, LoopCharge> | undefined,
   carriesHeldSweep: boolean,
   unchangedReads: boolean,
-): { batchable: boolean } | undefined {
-  const cells = 'value' in certificate ? [certificate] : certificate.cells;
+): { batchable: boolean; defersSupply: boolean } | undefined {
   const charges: (readonly unknown[])[] = [];
   let batchable = true;
+  let defersSupply = true;
   for (const [ordinal, member] of members.entries()) {
     const cell = cells[ordinal];
     const charge = unchangedReads
@@ -43,6 +43,10 @@ export function replayHeldComponent(
     const scalar = value === null || (typeof value !== 'object' && typeof value !== 'function');
     const canBatch = unchangedReads || (scalar && field?.strategy === 'terminal' && !field.isClosing);
     if (budget && !canBatch) return undefined;
+    defersSupply &&= unchangedReads || (scalar &&
+      field?.strategy === 'terminal' && !field.isClosing && !field.transition &&
+      !field.terminalSource && !field.equationChildren && !field.origin &&
+      field.source.storage === 'whole' && Object.is(field.raw, value));
     batchable &&= canBatch && cell.value.key.inputs.every(
       (input) => input === null || (typeof input !== 'object' && typeof input !== 'function'),
     );
@@ -53,5 +57,5 @@ export function replayHeldComponent(
     if (budget && !budget.has(member.rule.key))
       budget.set(member.rule.key, { count: 1, inputs: charges[ordinal] });
   }
-  return { batchable };
+  return { batchable, defersSupply };
 }
