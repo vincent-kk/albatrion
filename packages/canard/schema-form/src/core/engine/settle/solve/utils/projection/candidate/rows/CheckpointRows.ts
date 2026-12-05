@@ -19,6 +19,7 @@ import { matchesAuthoredCheckpointBindings } from './matchesAuthoredCheckpointBi
 import { sameCandidateDeclaration } from './sameCandidateDeclaration';
 import { CheckpointSlotBindings } from '../../../view/CheckpointSlotBindings';
 import { BorrowedReadingRows } from '../../../view/BorrowedReadingRows';
+import { ChildRangeAllocator } from './ChildRangeAllocator';
 import { CheckpointSlots } from './CheckpointSlots';
 import { CheckpointRadix } from './CheckpointRadix';
 import { PreorderContributors } from './PreorderContributors';
@@ -56,6 +57,8 @@ export interface CheckpointVersion {
   readonly rowCount: number;
   /** First unused child entry in the directory. */
   readonly childCount: number;
+  /** Vacant coordinates shared by selected child-directory versions. */
+  readonly childGaps?: ReturnType<ChildRangeAllocator['seal']>['gaps'];
   /** First unused entry in the demand directory. */
   readonly demandCount: number;
 }
@@ -120,8 +123,10 @@ export class CheckpointRows {
   private readonly __publication__: PublicationDraft;
   /** Next unassigned address in the occurrence directory. */
   private __rowCount__ = 0;
-  /** Next unassigned address in the child range directory. */
-  private __childCount__ = 0;
+  /** Unoccupied coordinates available to the next child range. */
+  private readonly __childAllocation__: ChildRangeAllocator;
+  /** Discarded child spans remain readable until this projection closes. */
+  private readonly __vacatedChildren__ = new Map<number, number>();
 
   /**
    * Open directories at the selected version or start them unoccupied on the first layout.
@@ -135,7 +140,9 @@ export class CheckpointRows {
     this.__publication__ = new PublicationDraft(__previous__?.order);
     this.__pointers__ = new PreorderContributors(__previous__?.pointers);
     this.__rowCount__ = __previous__?.rowCount ?? 0;
-    this.__childCount__ = __previous__?.childCount ?? 0;
+    this.__childAllocation__ = new ChildRangeAllocator(__previous__ && {
+      count: __previous__.childCount, gaps: __previous__.childGaps ?? [],
+    });
     this.__slots__ = new CheckpointSlots(__previous__?.slots);
     this.__visitedSlots__ = __previous__ && new Map();
     this.bindings = new CheckpointSlotBindings(this.__slots__, this.__rows__,
@@ -249,6 +256,11 @@ export class CheckpointRows {
       };
       this.__visitRange__(previousRow.publicChildren, selected.children, discard);
       this.__visitRange__(previousRow.equationChildren, selected.children, discard);
+    }
+    if (previousRow) {
+      const { publicChildren: beforePublic, equationChildren: beforeEquation } = previousRow;
+      this.__releaseChildRange__(beforePublic, publicRange, equationRange);
+      this.__releaseChildRange__(beforeEquation, publicRange, equationRange, beforePublic);
     }
     if (previousRow && previousRow.source === source && source !== undefined &&
       previousRow.template === field.template &&
@@ -672,6 +684,12 @@ export class CheckpointRows {
         if (connected !== row) this.__rows__.write(address, connected);
       }
     });
+    for (const [start, count] of this.__vacatedChildren__) {
+      for (let offset = 0; offset < count; offset++) this.__children__.write(start + offset, undefined);
+      this.__childAllocation__.release(start, count);
+    }
+    this.__vacatedChildren__.clear();
+    const allocation = this.__childAllocation__.seal();
     return {
       children: this.__children__.seal(),
       demand,
@@ -681,7 +699,8 @@ export class CheckpointRows {
       order,
       liveCount: order.size,
       rowCount: this.__rowCount__,
-      childCount: this.__childCount__,
+      childCount: allocation.count,
+      childGaps: allocation.gaps,
       demandCount,
     };
   }
@@ -697,9 +716,7 @@ export class CheckpointRows {
     const previousStart = typeof previous === 'number' ? Math.floor(previous / 64) : previous?.start;
     if (previousCount === count && previousStart !== undefined)
       return { start: previousStart, count };
-    const start = this.__childCount__;
-    this.__childCount__ += count;
-    return { start, count };
+    return { start: this.__childAllocation__.take(count), count };
   }
 
   /**
@@ -812,6 +829,19 @@ export class CheckpointRows {
   }
 
   /**
+   * Return a previous child range once neither current channel owns its coordinates.
+   * @param range - Previous public or latent child range
+   * @param kept - Current ranges and any already released alias
+   */
+  private __releaseChildRange__(range: CheckpointRange, ...kept: CheckpointRange[]): void {
+    const count = typeof range === 'number' ? range % 64 : range.count;
+    if (!count) return;
+    const start = typeof range === 'number' ? Math.floor(range / 64) : range.start;
+    if (kept.some((span) => span !== 0 && (typeof span === 'number' ? Math.floor(span / 64) : span.start) === start)) return;
+    this.__vacatedChildren__.set(start, count);
+  }
+
+  /**
    * Withdraw an earlier subtree until a reached replacement takes over.
    * @param address - Occurrence retired from the new layout
    * @param previous - Version providing the removed occurrence's descendants
@@ -829,5 +859,7 @@ export class CheckpointRows {
     const withdraw = (child: number) => this.__withdraw__(child, previous);
     this.__visitRange__(row.publicChildren, previous.children, withdraw);
     this.__visitRange__(row.equationChildren, previous.children, withdraw);
+    this.__releaseChildRange__(row.publicChildren);
+    this.__releaseChildRange__(row.equationChildren, row.publicChildren);
   }
 }

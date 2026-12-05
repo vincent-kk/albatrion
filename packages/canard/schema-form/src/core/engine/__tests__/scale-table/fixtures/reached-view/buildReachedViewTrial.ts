@@ -125,25 +125,42 @@ export async function buildReachedViewTrial(baseline?: string): Promise<typeof m
               if (reachedViewTrialState.current && ++reachedViewTrialState.current[newlyLive ? 'completedDelta' : 'completedKeyScan'] && false) {}
               else`);
         } else if (file === 'solve/utils/checkpoint/PageEditor.ts') {
-          replace('    const { block, leaf } = this.__cursor__;', `
-            const counts = reachedViewTrialState.current;
-            const before = counts?.numericPageCopies ?? 0;
-            const { block, leaf } = this.__cursor__;
-          `);
-          replace('this.__root__ = this.__write__(this.__root__, this.__stride__, address, value);', `
-            this.__root__ = this.__write__(this.__root__, this.__stride__, address, value);
-            if (counts) counts.maximumCopiesPerWrite = Math.max(counts.maximumCopiesPerWrite, counts.numericPageCopies - before);
-          `);
-          replace('      const values = page?.owner === this.__owner__ && previous', `
-            if (previous && page?.owner !== this.__owner__ && reachedViewTrialState.current)
-              reachedViewTrialState.current.numericPageCopies++;
-            const values = page?.owner === this.__owner__ && previous
-          `);
-          replace('    const children = page?.owner === this.__owner__ && previous', `
-            if (previous && page?.owner !== this.__owner__ && reachedViewTrialState.current)
-              reachedViewTrialState.current.numericPageCopies++;
-            const children = page?.owner === this.__owner__ && previous
-          `);
+          const priorWriter = baseline && observed.includes('private __stride__:');
+          if (priorWriter) {
+            replace('    const { block, leaf } = this.__cursor__;', `
+              const counts = reachedViewTrialState.current;
+              const before = counts?.numericPageCopies ?? 0;
+              const { block, leaf } = this.__cursor__;
+            `);
+            replace('this.__root__ = this.__write__(this.__root__, this.__stride__, address, value);', `
+              this.__root__ = this.__write__(this.__root__, this.__stride__, address, value);
+              if (counts) counts.maximumCopiesPerWrite = Math.max(counts.maximumCopiesPerWrite, counts.numericPageCopies - before);
+            `);
+            replace('      const values = page?.owner === this.__owner__ && previous', `
+              if (previous && page?.owner !== this.__owner__ && reachedViewTrialState.current)
+                reachedViewTrialState.current.numericPageCopies++;
+              const values = page?.owner === this.__owner__ && previous
+            `);
+            replace('    const children = page?.owner === this.__owner__ && previous', `
+              if (previous && page?.owner !== this.__owner__ && reachedViewTrialState.current)
+                reachedViewTrialState.current.numericPageCopies++;
+              const children = page?.owner === this.__owner__ && previous
+            `);
+          } else {
+            replace('    const { block, leaf } = this.__cursor__;', `
+              const counts = reachedViewTrialState.current;
+              const before = counts?.numericPageCopies ?? 0;
+              const { block, leaf } = this.__cursor__;
+            `);
+            const write = 'this.__root__ = writePage(this.__root__, this.__owner__, address, value, this.__cursor__);';
+            replace(write, `${write}
+              if (counts) counts.maximumCopiesPerWrite = Math.max(counts.maximumCopiesPerWrite, counts.numericPageCopies - before);
+            `);
+          }
+        } else if (file === 'solve/utils/checkpoint/utils/pageTree/utils/clonePageCells.ts') {
+          replace('return previous.slice();', `
+            if (reachedViewTrialState.current) reachedViewTrialState.current.numericPageCopies++;
+            return previous.slice();`);
         } else if (file === 'solve/utils/projection/candidate/rows/PublicationDraft.ts') {
           const claim = 'for (const [, { start, end }] of this.__claims__.entries()) {';
           replace(claim, `${claim}
