@@ -36,6 +36,7 @@ vi.mock('../../../utils/graph/settleLayout/registers/replayHeldComponent', async
   const actual = await importOriginal<
     typeof import('../../../utils/graph/settleLayout/registers/replayHeldComponent')
   >();
+  // Early projection executes every canonical cursor in both arms so it compares what each cursor actually reads.
   const replayHeldComponent: typeof actual.replayHeldComponent = (...args) =>
     projectionObservation.observesEveryCursor ? undefined : actual.replayHeldComponent(...args);
   return { ...actual, replayHeldComponent };
