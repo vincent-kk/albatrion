@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { rolldown } from 'rolldown';
 
 import { defaultWorkProbes } from './countDefaultWork';
+import { instrumentSlotCopies } from './instrumentSlotCopies';
 import type { measureDefaultScenario } from './measureDefaultScenario';
 
 /** Scope the write-path observer to the protection copy, forwarding the original tuple verbatim. */
@@ -32,6 +33,9 @@ export async function buildDefaultWorkEngine(): Promise<
   );
   const measurement = fileURLToPath(
     new URL('./defaultWork.ts', import.meta.url),
+  );
+  const slotObserver = fileURLToPath(
+    new URL('./observeSlotCopy.ts', import.meta.url),
   );
   const runner = fileURLToPath(
     new URL('./measureDefaultScenario.ts', import.meta.url),
@@ -77,12 +81,16 @@ export async function buildDefaultWorkEngine(): Promise<
             observed = observed.replace(anchor, () => replacement);
           }
           remaining.delete(file);
+          const observesSlots =
+            file === 'solve/utils/projection/candidate/rows/CheckpointSlots.ts';
+          if (observesSlots) observed = instrumentSlotCopies(observed);
           const writeSpy =
             file === 'operation/utils/load/recordDefaultProtection.ts'
               ? protectionWriteSpy
               : '';
           return {
             code: `import { defaultMeasurement } from ${JSON.stringify(measurement)};
+                 ${observesSlots ? `import { observeSlotCopy } from ${JSON.stringify(slotObserver)};` : ''}
                  ${observed}
                  ${writeSpy}`,
           };

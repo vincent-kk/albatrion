@@ -2,7 +2,10 @@ import { runInNewContext } from 'node:vm';
 import { beforeAll, expect, it } from 'vitest';
 
 import { buildDefaultWorkEngine } from './fixtures/counts/buildDefaultWorkEngine';
+import { createDefaultWork, defaultMeasurement } from './fixtures/counts/defaultWork';
+import { instrumentSlotCopies } from './fixtures/counts/instrumentSlotCopies';
 import { measureDefaultScenario } from './fixtures/counts/measureDefaultScenario';
+import { observeSlotCopy } from './fixtures/counts/observeSlotCopy';
 import { defaultScenarios } from './fixtures/scenarios/defaultScenarios';
 
 /** The same width sweep as the existing work table. */
@@ -40,7 +43,35 @@ it('calibrates the default visits on a flat form', () => {
     priorDefaultKeysCopied: 3,
     loadTypeEntries: 16,
     instancePathEntries: 16,
+    slotEntriesCloned: 0,
   });
+});
+
+it('counts a slot clone at publication without replacing its map', () => {
+  const source = `class CheckpointSlots {
+    finish() {
+      const clone = new Map([['one', 1], ['two', 2]]);
+      return clone;
+    }
+  }`;
+  const evaluate = new Function(
+    'observeSlotCopy',
+    `${instrumentSlotCopies(source)}\nreturn new CheckpointSlots().finish();`,
+  );
+  const counts = createDefaultWork();
+  let observed: Map<string, number> | undefined;
+  defaultMeasurement.current = counts;
+  try {
+    const result = evaluate((clone: Map<string, number>) => {
+      observed = clone;
+      return observeSlotCopy(clone);
+    });
+    expect(result).toBe(observed);
+    expect(result).toStrictEqual(new Map([['one', 1], ['two', 2]]));
+    expect(counts.slotEntriesCloned).toBe(2);
+  } finally {
+    defaultMeasurement.current = undefined;
+  }
 });
 
 it('preserves the outputs and error reports of the uninstrumented engine', () => {
