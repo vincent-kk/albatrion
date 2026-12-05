@@ -19,7 +19,9 @@ import { matchesAuthoredCheckpointBindings } from './matchesAuthoredCheckpointBi
 import { sameCandidateDeclaration } from './sameCandidateDeclaration';
 import { CheckpointSlotBindings } from '../../../view/CheckpointSlotBindings';
 import type { AttachmentRecipes } from '../../../view/collectAttachments';
-import { CheckpointSlots, PreorderContributors } from './CheckpointSlots';
+import { CheckpointSlots } from './CheckpointSlots';
+import { PreorderContributors } from './PreorderContributors';
+import { PublicationDirectory } from './PublicationDirectory';
 import { sameCheckpointSource } from '../sources/sameCheckpointSource';
 import { readChildFrontier } from '../../discovery/childFrontier';
 import type { CheckpointBranch } from '../children/CheckpointBranch';
@@ -82,38 +84,6 @@ interface ReservedOccurrence {
   readonly predecessor: CheckpointRow | undefined;
 }
 
-/** One encoded live address shares its existing page cell with its first position. */
-type PublishedAddress = number | readonly [address: number, ordinal: number];
-const ADDRESS_STRIDE = 0x4000000;
-
-/** 게시 멤버십 · packs common coordinates without narrowing larger safe ordinals. */
-function encodePublishedAddress(address: number, ordinal: number): PublishedAddress {
-  return address < ADDRESS_STRIDE && ordinal < ADDRESS_STRIDE
-    ? address * ADDRESS_STRIDE + ordinal
-    : [address, ordinal];
-}
-
-/** 게시 멤버십 · projects the row address through the legacy reader surface. */
-function readPublishedAddress(entry: PublishedAddress | undefined): number | undefined {
-  return typeof entry === 'number' ? Math.floor(entry / ADDRESS_STRIDE) : entry?.[0];
-}
-
-/** 게시 멤버십 · reads the first published position from the same cell. */
-function readPublishedPosition(entry: PublishedAddress | undefined): number | undefined {
-  return typeof entry === 'number' ? entry % ADDRESS_STRIDE : entry?.[1];
-}
-
-/** Sealed live addresses and their order positions in one page version. */
-class PublicationDirectory {
-  /** 게시 멤버십 · pins the same live pages for both coordinate readers. */
-  constructor(readonly pages: PageVersion<PublishedAddress>) {}
-
-  /** 게시 멤버십 · gives the last selected address for one live lifetime. */
-  read(instance: InstanceId): number | undefined {
-    return readPublishedAddress(this.pages.read(instance));
-  }
-}
-
 /** Current slot heads and the ordered child ranges of one checkpoint. */
 export class CheckpointRows {
   /** Membership and alignment share the candidate's slot lookup. */
@@ -155,7 +125,7 @@ export class CheckpointRows {
     this.__rows__ = (__previous__?.rows ?? new PageVersion<CheckpointRow>()).edit();
     this.__children__ = (__previous__?.children ?? new PageVersion<number>()).edit();
     this.__demands__ = new CheckpointDemands(__previous__?.demand, __previous__?.demandCount ?? 0);
-    this.__live__ = (__previous__?.live.pages ?? new PageVersion<PublishedAddress>()).edit();
+    this.__live__ = (__previous__?.live.pages ?? new PageVersion<ReturnType<typeof PublicationDirectory.encode>>()).edit();
     this.__order__ = (__previous__?.order ?? new PageVersion<InstanceId>()).edit();
     this.__pointers__ = new PreorderContributors(__previous__?.pointers);
     this.__rowCount__ = __previous__?.rowCount ?? 0;
@@ -347,8 +317,8 @@ export class CheckpointRows {
     const row = this.__rows__.read(address);
     if (!row) throw new Error('Missing checkpoint occurrence at publication');
     const cell = this.__live__.read(reading.instance);
-    const previous = this.hasReading(reading.instance) ? readPublishedAddress(cell) : undefined;
-    let ordinal = readPublishedPosition(cell);
+    const previous = this.hasReading(reading.instance) ? PublicationDirectory.address(cell) : undefined;
+    let ordinal = PublicationDirectory.position(cell);
     if (previous !== undefined && previous !== address) {
       const former = this.__rows__.read(previous);
       if (former) {
@@ -364,8 +334,8 @@ export class CheckpointRows {
       }
     }
     if (ordinal === undefined) throw new Error('Missing first publication position');
-    if (readPublishedAddress(cell) !== address || readPublishedPosition(cell) !== ordinal)
-      this.__live__.write(reading.instance, encodePublishedAddress(address, ordinal));
+    if (PublicationDirectory.address(cell) !== address || PublicationDirectory.position(cell) !== ordinal)
+      this.__live__.write(reading.instance, PublicationDirectory.encode(address, ordinal));
     const published = row.completeReading(
       this.__rows__.cellOwner, source, reading, hasLocalContext, sameCheckpointSource(row, source),
     );
@@ -379,7 +349,7 @@ export class CheckpointRows {
    * @returns Whether the view has selected this lifetime
    */
   hasReading(instance: InstanceId): boolean {
-    const ordinal = readPublishedPosition(this.__live__.read(instance));
+    const ordinal = PublicationDirectory.position(this.__live__.read(instance));
     return ordinal !== undefined && ordinal < this.__liveCount__ &&
       this.__order__.read(ordinal) === instance;
   }
@@ -548,7 +518,7 @@ export class CheckpointRows {
       for (let ordinal = 0; ordinal < previous.liveCount; ordinal++) {
         const instance = previous.order.read(ordinal);
         if (instance !== undefined && !this.hasReading(instance)) {
-          const address = readPublishedAddress(this.__live__.read(instance));
+          const address = PublicationDirectory.address(this.__live__.read(instance));
           const row = address === undefined ? undefined : this.__rows__.read(address);
           if (address !== undefined && row?.reading?.instance === instance) {
             const retired = row.completeReading(this.__rows__.cellOwner, row.source, undefined);
