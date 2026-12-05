@@ -6,6 +6,7 @@ import { rolldown } from 'rolldown';
 
 import { observeOperationReplay } from './observeOperationReplay';
 import type { runDefaultReplay } from './runDefaultReplay';
+import type { ReplayProbe } from './types/ReplayProbe';
 
 /** The first product-free U4 base owns every frozen engine module. */
 const baseCommit = 'ab8f148e0';
@@ -35,10 +36,12 @@ function sourceRequest(id: string, importer: string, src: string) {
  * Compile a mounted replay. The frozen graph resolves package sources from a
  * single Git tree. The test entry and its observations are shared by both arms.
  * @param variant - Working product or complete baseline source graph
+ * @param probe - Optional test instrumentation that traces the same mounted engine
  * @returns An isolated mounted replay entry
  */
 export async function buildDefaultReplay(
   variant: Variant,
+  probe?: ReplayProbe,
 ): Promise<typeof runDefaultReplay> {
   const here = dirname(fileURLToPath(import.meta.url));
   const packageRoot = resolve(here, '../../../../../../..');
@@ -109,6 +112,7 @@ export async function buildDefaultReplay(
           return 'export {};';
         },
         transform(code, id) {
+          if (probe) code = probe.transform(code, relative(src, id));
           if (!frozen && id === heldReplay) {
             const anchor = 'const { key } = register.member.rule;';
             if (code.split(anchor).length !== 2)
@@ -130,7 +134,7 @@ export async function buildDefaultReplay(
             return `import { observeBorrowedReplay } from ${JSON.stringify(join(here, 'observeBorrowedReplay.ts'))};
               ${code.replace(anchor, anchor + '\nobserveBorrowedReplay(pointer);')}`;
           }
-          if (id !== operation) return undefined;
+          if (id !== operation) return probe ? code : undefined;
           tapped = true;
           return `import { observeReplay, observeReplayOutcome, observeSolvedReplay, observeLateSolve } from ${JSON.stringify(join(here, 'defaultReplayObserver.ts'))};
             ${observeOperationReplay(code, variant)}`;
@@ -155,11 +159,12 @@ export async function buildDefaultReplay(
   const chunk = output?.output[0];
   if (chunk?.type !== 'chunk') throw new Error('Missing replay engine chunk');
   let replay: typeof runDefaultReplay | undefined;
-  new Function('require', 'register', chunk.code)(
+  new Function('require', 'register', 'replayProbe', chunk.code)(
     createRequire(import.meta.url),
     (run: typeof runDefaultReplay) => {
       replay = run;
     },
+    probe?.capture,
   );
   if (!replay) throw new Error('Missing mounted replay entry');
   return replay;

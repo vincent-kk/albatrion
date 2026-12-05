@@ -146,7 +146,7 @@ export class CheckpointRows {
     this.__pointers__ = new PreorderContributors(__previous__?.pointers);
     this.__rowCount__ = __previous__?.rowCount ?? 0;
     this.__childAllocation__ = new ChildRangeAllocator(__previous__ && {
-      count: __previous__.childCount, gaps: __previous__.childGaps ?? [],
+      count: __previous__.childCount, gaps: __previous__.childGaps,
     });
     this.__slots__ = new CheckpointSlots(__previous__?.slots);
     this.__visitedSlots__ = __previous__ && new Map();
