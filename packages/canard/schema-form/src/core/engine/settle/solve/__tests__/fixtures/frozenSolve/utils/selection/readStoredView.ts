@@ -71,4 +71,3 @@ export function readStoredView(
     return Object.fromEntries(raw);
   }
 }
-
