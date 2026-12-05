@@ -1,6 +1,7 @@
 import { captureReplayProperties } from './captureReplayProperties';
 import type { ReplayProperties } from './captureReplayProperties';
 import { encodeReplayData } from './encodeReplayData';
+import type { ReplayReferences } from './ReplayReferences';
 import type {
   ReplayChoice,
   ReplayDetails,
@@ -21,6 +22,7 @@ export const replayObserver: {
     outcomes: ReplayProperties[];
     solves: ReplayProperties[];
     captured: WeakMap<object, ReplayProperties>;
+    references: ReplayReferences;
   };
 } = {};
 
@@ -31,7 +33,9 @@ export const replayObserver: {
 export function observeSolvedReplay(view: ReplayView): void {
   const observer = replayObserver.current;
   if (!observer) throw new Error('Replay observer is not armed');
-  const captured = captureReplayProperties(view, observer.authored, observer.compiled);
+  const captured = captureReplayProperties(
+    view, observer.authored, observer.compiled, observer.references,
+  );
   observer.captured.set(view, captured);
   observer.solves.push(captured);
 }
@@ -45,7 +49,9 @@ export function observeReplayOutcome<T extends object>(outcome: T): T {
   const observer = replayObserver.current;
   if (!observer) throw new Error('Replay observer is not armed');
   observer.outcomes.push(
-    captureReplayProperties(outcome, observer.authored, observer.compiled),
+    captureReplayProperties(
+      outcome, observer.authored, observer.compiled, observer.references,
+    ),
   );
   return outcome;
 }
@@ -183,6 +189,8 @@ export function observeReplay(
     defaultDependencies: encodeReplayData(chosen?.defaultDependencies),
     properties: chosen &&
       (observer.captured.get(chosen) ??
-        captureReplayProperties(chosen, observer.authored, observer.compiled)),
+        captureReplayProperties(
+          chosen, observer.authored, observer.compiled, observer.references,
+        )),
   });
 }

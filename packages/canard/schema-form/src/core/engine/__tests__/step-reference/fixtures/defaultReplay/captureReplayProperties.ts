@@ -1,4 +1,5 @@
 import { readReplaySlots } from './readReplaySlots';
+import type { ReplayReferences } from './ReplayReferences';
 
 /** A property path and its strictly comparable value. */
 export type ReplayProperties = readonly (readonly [string, unknown])[];
@@ -8,15 +9,23 @@ export type ReplayProperties = readonly (readonly [string, unknown])[];
  * @param owner - Solved view, published reading set, or returned outcome
  * @param authored - Labels of shared functions reachable in the authored scene
  * @param compiled - Labels of functions allocated during this mounted replay
+ * @param references - Shared labels and slot queries for the mounted replay
  * @returns Every own key, including accessors and explicitly undefined entries
  */
 export function captureReplayProperties(
   owner: object,
   authored: WeakMap<object, number>,
   compiled: Map<object, number>,
+  references: ReplayReferences,
 ): ReplayProperties {
-  const seen = new Map<object, number>();
+  const capture = references.nextCapture++;
+  const seen = new Map<object, string>();
   const symbols = new Map<symbol, number>();
+  const labelObject = (value: object, candidate: string) => {
+    const label = references.objects.get(value) ?? candidate;
+    references.objects.set(value, label);
+    return label;
+  };
   const symbolLabel = (symbol: symbol) => {
     const label = symbols.get(symbol) ?? symbols.size;
     symbols.set(symbol, label);
@@ -24,7 +33,15 @@ export function captureReplayProperties(
   };
   const read = (target: object, key: PropertyKey) => {
     const value = Reflect.get(target, key);
-    return key === 'instancesBySlot' ? readReplaySlots(target, value) ?? value : value;
+    if (key === 'slot' && typeof value === 'string') references.slots.add(value);
+    if (key === 'instancesBySlot') {
+      const lookup = readReplaySlots(target, value, references.slots);
+      if (lookup && value && typeof value === 'object') {
+        const ordinal = references.lookups.push(lookup) - 1;
+        return `slot lookup ${ordinal} of ${labelObject(value, `${capture}.slot${ordinal}`)}`;
+      }
+    }
+    return value;
   };
   const keys = (target: object) =>
     Reflect.ownKeys(target).sort((left, right) => {
@@ -55,13 +72,17 @@ export function captureReplayProperties(
     if (typeof value !== 'object' || value === null) return value;
     const prior = seen.get(value);
     if (prior !== undefined) return ['ref', prior];
-    const id = seen.size;
+    const id = labelObject(value, `${capture}.${seen.size}`);
     seen.set(value, id);
     if (value instanceof Map || value instanceof Set) {
       const native = Object.getPrototypeOf(value) ===
         (value instanceof Map ? Map.prototype : Set.prototype);
       const entries = value instanceof Map
-        ? [...value].map(([key, item]) => [encode(key), encode(item)])
+        ? [...value].map(([key, item]) => [
+            encode(key),
+            encode(item),
+            encode(value.get(key)),
+          ])
         : [...value].map(encode);
       return [value instanceof Map ? 'map' : 'set', id, value.size, entries,
         native ? encodePairs(value) : []];

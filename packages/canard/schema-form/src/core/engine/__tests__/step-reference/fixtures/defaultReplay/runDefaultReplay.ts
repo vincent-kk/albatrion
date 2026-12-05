@@ -1,5 +1,6 @@
 import {
   buildFieldNodeTree,
+  isArrayNode,
   mountFieldNode,
   setContext,
 } from '@/schema-form/core/surface';
@@ -10,6 +11,7 @@ import type { ReplayProperties } from './captureReplayProperties';
 import { replayObserver } from './defaultReplayObserver';
 import { encodeReplayData } from './encodeReplayData';
 import { labelAuthoredFunctions } from './labelAuthoredFunctions';
+import type { ReplayReferences } from './ReplayReferences';
 import type { ReplayFrame, ReplayScene } from './types';
 
 /**
@@ -22,6 +24,9 @@ export function runDefaultReplay(scene: ReplayScene) {
   const reports: unknown[] = [];
   const outcomes: ReplayProperties[] = [];
   const solves: ReplayProperties[] = [];
+  const references: ReplayReferences = {
+    objects: new WeakMap(), slots: new Set(), lookups: [], nextCapture: 0,
+  };
   replayObserver.current = {
     frames,
     identities: new WeakMap(),
@@ -33,6 +38,7 @@ export function runDefaultReplay(scene: ReplayScene) {
     outcomes,
     solves,
     captured: new WeakMap(),
+    references,
   };
   try {
     const root = buildFieldNodeTree({
@@ -70,11 +76,24 @@ export function runDefaultReplay(scene: ReplayScene) {
         if (!target)
           throw new Error(`Missing replay target ${operation.path}`);
         if (operation.kind === 'reset') target.resetSubtree();
-        else target.setValue(operation.value);
+        else if (operation.kind === 'write') target.setValue(operation.value);
+        else {
+          if (!isArrayNode(target))
+            throw new Error(`Replay array operation needs an array at ${operation.path}`);
+          if (operation.kind === 'insert') target.insert(operation.index, operation.value);
+          else if (operation.kind === 'remove') target.remove(operation.index);
+          else {
+            const value = target.remove(operation.from);
+            target.insert(operation.to, value);
+          }
+        }
       }
       outputs.push(root.outputValue);
     }
-    return { frames, reports, thrown, thrownCode, outputs, outcomes, solves, output: root.outputValue };
+    return {
+      frames, reports, thrown, thrownCode, outputs, outcomes, solves, references,
+      output: root.outputValue,
+    };
   } finally {
     replayObserver.current = undefined;
   }

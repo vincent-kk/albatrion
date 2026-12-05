@@ -1,4 +1,5 @@
 import { contractDefaultReplays } from './contractDefaultReplays';
+import { editDefaultReplays } from './editDefaultReplays';
 import { producerReplays } from './extendedDefaultReplays';
 import type { ReplayScene } from './types';
 
@@ -39,6 +40,30 @@ export const replayCorpus = {
     ['alternating ring removal', contractDefaultReplays.alternateRing],
     ['three-leaf star split', contractDefaultReplays.splitStar],
   ],
+  edits: [
+    { name: 'records insert, remove and move', scene: editDefaultReplays.recordsReordered },
+    {
+      name: '4a reciprocal insertion within one load',
+      scene: editDefaultReplays.insertReciprocal,
+      initial: ['X:A', 'X:B', 'A:B'],
+      edited: ['X:A', 'X:B', 'A:B', 'B:A'],
+      first: 'A',
+    },
+    {
+      name: '4a latent reciprocal insertion within one load',
+      scene: editDefaultReplays.insertLatentReciprocal,
+      initial: ['X:B', 'A:B'],
+      edited: ['X:B', 'A:B', 'B:A'],
+      first: 'A',
+    },
+    {
+      name: '4a reciprocal deletion within one load',
+      scene: editDefaultReplays.deleteReciprocal,
+      initial: ['X:A', 'X:B', 'A:B', 'B:A'],
+      edited: ['X:A', 'X:B', 'A:B'],
+      first: 'B',
+    },
+  ],
   pinned: [
     ['latent bridge (six orderings)', 'settlementBaselines.test.ts'],
     ['gate withdrawal mid-load', 'defaultReplay.test.ts'],
@@ -50,5 +75,9 @@ export const replayCorpus = {
   scale: readonly [string, import('../../../scale-table/fixtures/scenarios/defaultScenarios').DefaultScenario, string, string][];
   producer: readonly [string, ReplayScene][];
   contract: readonly [string, ReplayScene[], (readonly [number, string?])[]?][];
+  edits: readonly ({
+    name: string; scene: ReplayScene;
+    initial?: readonly string[]; edited?: readonly string[]; first?: string;
+  })[];
   pinned: readonly [string, string][];
 };
