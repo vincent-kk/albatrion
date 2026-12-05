@@ -31,12 +31,12 @@ export class CheckpointReadings extends Map<InstanceId, FieldReading> {
   constructor(
     coordinates: Omit<CheckpointVersion, 'rows'>,
     private readonly __bindings__: CheckpointSlotBindings,
-    private readonly __anchor__: Pick<HandlerContext, 'context' | 'rootValue' | 'rootJSONSchema'>,
+    anchor: Pick<HandlerContext, 'context' | 'rootValue' | 'rootJSONSchema'>,
   ) {
     super();
     this.__bindings__.finishReadings();
     this.__coordinates__ = coordinates;
-    this.__contextHandler__ = createReadingContextHandler(__anchor__, (instance) => this.get(instance));
+    this.__contextHandler__ = createReadingContextHandler(anchor, (instance) => this.get(instance));
   }
 
   /** The sealed occurrences consumed by this view's keyed and ordered reads. */
@@ -60,11 +60,7 @@ export class CheckpointReadings extends Map<InstanceId, FieldReading> {
     const address = this.__coordinates__.live.read(instance);
     const row = address === undefined ? undefined : this.__bindings__.readRow(address);
     const reading = row?.reading;
-    if (!reading) return reading;
-    if (!(row.flags & OccurrenceFlag.LocalReading) &&
-      reading.context.rootValue === this.__anchor__.rootValue &&
-      reading.context.rootJSONSchema === this.__anchor__.rootJSONSchema &&
-      reading.context.context === this.__anchor__.context) return reading;
+    if (!reading || !(row.flags & OccurrenceFlag.LocalReading)) return reading;
     const observation = new Proxy(reading, this.__handler__);
     this.__observations__.write(instance, observation);
     return observation;
@@ -122,25 +118,16 @@ export class CheckpointReadings extends Map<InstanceId, FieldReading> {
   }
 
   /**
-   * Bind a reused payload to its own publication root and parent.
+   * Bind a compact payload to its own publication root and parent.
    * @param reading - Immutable payload shared with an earlier version
    * @returns Handler context pinned to the version that requests it
    */
   private __readContext__(reading: FieldReading): HandlerContext {
     const existing = this.__contexts__.read(reading.instance);
     if (existing) return existing;
-    const original = reading.context;
-    const context = original instanceof LocalReadingContext
-      ? new Proxy(original, this.__contextHandler__)
-      : {
-          ...original,
-          parentValue: reading.parent === undefined ? null : this.get(reading.parent)?.output,
-          parentJSONSchema: reading.parent === undefined
-            ? null : this.get(reading.parent)?.context.jsonSchema ?? null,
-          rootValue: this.__anchor__.rootValue,
-          rootJSONSchema: this.__anchor__.rootJSONSchema,
-          context: this.__anchor__.context,
-        };
+    if (!(reading.context instanceof LocalReadingContext))
+      throw new Error('Missing compact context for a local reading');
+    const context = new Proxy(reading.context, this.__contextHandler__);
     this.__contexts__.write(reading.instance, context);
     return context;
   }
