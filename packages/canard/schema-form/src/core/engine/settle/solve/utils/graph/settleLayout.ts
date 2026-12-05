@@ -1,4 +1,5 @@
 import type { DerivedEquation } from '../../types/equation';
+import type { CertifiedInstalledFormula } from '../../types/certifiedInstalledFormula';
 import type { EquationFact } from '../../types/equationFact';
 import type { LayoutEquationResult } from '../../types/equationResult';
 import type { LayoutLoops } from '../../types/layoutLoops';
@@ -21,6 +22,7 @@ import type { ComponentReach } from './settleLayout/ComponentQueue';
 import { certifyRegisterCells } from './settleLayout/registers/certifyRegisterCells';
 import { invalidateChangedCertificates } from './settleLayout/registers/invalidateChangedCertificates';
 import { inheritRegisterPrefix } from './settleLayout/registers/inheritRegisterPrefix';
+import { hasInstalledFormulaRetry } from './settleLayout/registers/hasInstalledFormulaRetry';
 import { openRegisterPrefix } from './settleLayout/registers/openRegisterPrefix';
 import { readCheckpointComponent } from './settleLayout/registers/readCheckpointComponent';
 import { readComponentTopology } from './settleLayout/registers/readComponentTopology';
@@ -102,19 +104,27 @@ export const settleLayout = (
   const predecessor = registers?.allowsHeld && before ? checkpoint.predecessor : undefined;
   const sourceSeeds = predecessor && occurrences.size > 0
     ? seedChangedReaders(state.input, graph, registers?.isContextChanged, predecessor) : undefined;
+  const installedFormulas = new Set<number>();
   const enqueueReader = (id: number, reason: ComponentReach) => {
     const ordinal = occurrences.ordinal(id);
     if (graph.readerIds[ordinal] === id) queue.enqueue(ordinal, reason);
   };
-  if (!sourceSeeds) {
+  if (!sourceSeeds || !predecessor) {
     for (let ordinal = 0; ordinal < occurrences.size; ordinal++)
       queue.enqueue(ordinal, predecessor ? 'source or key journal' : 'no completed predecessor');
   } else {
     const precedingRetries = before?.componentEntries === graph.componentEntries ? recorded :
       before && readComponentRetries(before);
     if (before && precedingRetries)
-      for (const [ordinal, { reason }] of precedingRetries)
-        enqueueReader(before.readerIds[ordinal], reason);
+      for (const [ordinal, { reason }] of precedingRetries) {
+        const reader = before.readerIds[ordinal];
+        const current = occurrences.ordinal(reader);
+        if (reason === 'uncertified sweep' && registers?.areHeld &&
+          !sourceSeeds.has(reader) && graph.readerIds[current] === reader && !invalidated?.has(current) &&
+          hasInstalledFormulaRetry(state.input, before, ordinal, predecessor))
+          installedFormulas.add(current);
+        enqueueReader(reader, reason);
+      }
     for (const reader of sourceSeeds) enqueueReader(reader, 'source or key journal');
     for (const ordinal of invalidated ?? []) queue.enqueue(ordinal, 'relation journal');
   }
@@ -184,7 +194,10 @@ export const settleLayout = (
     if (isBlocked) {
       for (const ordinal of component) {
         blocked.add(ordinal);
-        for (const reader of graph.readers[ordinal]) queue.enqueue(reader, 'blocked predecessor');
+        for (const reader of graph.readers[ordinal]) {
+          installedFormulas.delete(reader);
+          queue.enqueue(reader, 'blocked predecessor');
+        }
       }
       continue;
     }
@@ -208,6 +221,9 @@ export const settleLayout = (
       (pending ??= new Map()).set(leader, 'uncertified sweep');
       continue;
     }
+    const componentState: LayoutProjectionState & CertifiedInstalledFormula =
+      installedFormulas.has(leader) && derivedMembers[0]
+        ? { ...state, installedFormulaSlot: derivedMembers[0].rule.source.slot } : state;
     const result =
       isLoop && loops
         ? settleLoop(
@@ -222,7 +238,7 @@ export const settleLayout = (
             checkpoint,
             component.map((ordinal) => graph.readerRows[ordinal]),
           )
-        : settleComponent(state, root, members, isLoop ? budget : undefined);
+        : settleComponent(componentState, root, members, isLoop ? budget : undefined);
     root = result.root;
     for (const [index, member] of members.entries()) {
       if (member.kind === 'derived' && !state.computed.has(member.rule.source.slot)) {
@@ -253,8 +269,10 @@ export const settleLayout = (
         member.kind === 'gate' && state.decisions.readCandidate(member.rule.key)?.hasFreshInputs))
         nextAttempt = 'uncertified sweep';
       if (changed || result.exhausted)
-        for (const reader of graph.readers[ordinal])
+        for (const reader of graph.readers[ordinal]) {
+          installedFormulas.delete(reader);
           queue.enqueue(reader, result.exhausted ? 'blocked predecessor' : 'changed predecessor');
+        }
     }
     if (nextAttempt) (pending ??= new Map()).set(leader, nextAttempt);
     if (result.exhausted) {

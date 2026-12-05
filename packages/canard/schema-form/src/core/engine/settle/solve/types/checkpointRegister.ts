@@ -1,4 +1,6 @@
 import type { DerivedResult } from './derivedResult';
+import type { DerivedKey } from '../../types/fieldMemory';
+import type { HeldCompoundValueProof } from '../utils/projection/compoundValue/HeldCompoundValueProof';
 
 /** Result held by the occurrence that supplied it. */
 export interface RegisterCell<Value> {
@@ -12,6 +14,10 @@ export interface RegisterCell<Value> {
 export interface FormulaCell extends RegisterCell<DerivedResult> {
   /** Set once by the owning prefix. Zero is uncertified, and the sign controls edit-journal reuse. */
   proof: number;
+  /** The comparison key under which the compound inputs were certified, or a fresh proposal. */
+  compoundReadAuthority?: DerivedKey | true;
+  /** Sealed content pages or exact opaque reference of a completed held value. */
+  heldValueProof?: HeldCompoundValueProof;
 }
 
 /** Decision and argument evidence for a bound gate in an occurrence row. */

@@ -2,6 +2,7 @@ import type { ProjectedField } from '../../../../../types/projectedField';
 import type { ProjectionState } from '../../../../../types/projectionState';
 import { findProjectedField } from '../../../../projection/findProjectedField';
 import { hasOpaqueAncestor } from '../../../../projection/hasOpaqueAncestor';
+import { matchesHeldCompoundValue } from '../../../../projection/compoundValue/matchesHeldCompoundValue';
 import { evaluateCondition } from '../../../../selection/evaluateCondition';
 import { readEquationInputs } from '../../../readEquationInputs';
 import type { RegisterEvidence } from '../readCheckpointComponent';
@@ -28,7 +29,8 @@ export function readHeldMember(
   }
   const { member, cell } = register;
   const { value } = cell.value;
-  if (value !== null && (typeof value === 'object' || typeof value === 'function'))
+  if (value !== null && (typeof value === 'object' || typeof value === 'function') &&
+    (!cell.heldValueProof || !matchesHeldCompoundValue(value, cell.heldValueProof)))
     return undefined;
   const field = findProjectedField(root, member.rule.pointer);
   if (field?.strategy !== 'terminal' || field.isClosing) return undefined;

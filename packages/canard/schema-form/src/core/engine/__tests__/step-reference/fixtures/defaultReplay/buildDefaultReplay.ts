@@ -48,6 +48,7 @@ export async function buildDefaultReplay(
   const operation = join(src, 'core/engine/settle/operation/operation.ts');
   const borrowedReading = join(src, 'core/engine/settle/solve/utils/view/utils/readBorrowedPublishedField.ts');
   const evaluateDerived = join(src, 'core/engine/settle/solve/utils/derived/evaluateDerived.ts');
+  const heldReplay = join(src, 'core/engine/settle/solve/utils/graph/settleLayout/registers/replayHeldComponent.ts');
   const frozen = variant === 'frozen';
   const paths = new Set<string>();
   const missing = new Set<string>();
@@ -108,6 +109,13 @@ export async function buildDefaultReplay(
           return 'export {};';
         },
         transform(code, id) {
+          if (!frozen && id === heldReplay) {
+            const anchor = 'const { key } = register.member.rule;';
+            if (code.split(anchor).length !== 2)
+              throw new Error('Missing held replay observation anchor');
+            return `import { observeHeldFormula } from ${JSON.stringify(join(here, 'observeHeldFormula.ts'))};
+              ${code.replace(anchor, anchor + "\nif (register.kind === 'derived') observeHeldFormula(register.member.rule.pointer, register.cell.value.key.inputs, held.charges[ordinal][2]);")}`;
+          }
           if (id === evaluateDerived) {
             const anchor = 'const inputs = rule.arguments.map(read);';
             if (code.split(anchor).length !== 2)

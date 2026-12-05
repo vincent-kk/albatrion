@@ -10,6 +10,7 @@ import type { FieldPath } from '../../../types/address';
 import type { ModelObject } from '../../types/modelObject';
 import type { ProjectedField } from '../../types/projectedField';
 import { capturePublicationChildren } from './publication/capturePublicationChildren';
+import { rememberCompoundValue } from './compoundValue/rememberCompoundValue';
 import { assembleArray } from './assembleArray';
 import { assembleObject } from './assembleObject';
 import { interpretValue } from './interpretValue';
@@ -183,9 +184,9 @@ export function assembleFieldProjection(
   let projectedOutput: { readonly value: ModelValue } | undefined;
   const readValue = () => (
     projectedValue ??= {
-      value: terminalSource && terminal
+      value: rememberCompoundValue(terminalSource && terminal
         ? interpretValue(terminalSource.value, terminal.types)
-        : buildBranchValue(),
+        : buildBranchValue()),
     }
   ).value;
   let array: ArrayReadings | undefined;
@@ -238,7 +239,9 @@ export function assembleFieldProjection(
     get output() {
       return (
         projectedOutput ??= {
-          value: settings.isLive ? projectValue(readValue(), choices, settings.pointer === '') : undefined,
+          value: settings.isLive
+            ? rememberCompoundValue(projectValue(readValue(), choices, settings.pointer === ''))
+            : undefined,
         }
       ).value;
     },

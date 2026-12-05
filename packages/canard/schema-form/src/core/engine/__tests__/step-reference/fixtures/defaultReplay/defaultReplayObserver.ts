@@ -24,6 +24,8 @@ export const replayObserver: {
     captured: WeakMap<object, ReplayProperties>;
     references: ReplayReferences;
     formulaCalls?: string[];
+    heldFormulas?: string[];
+    heldFormulaArgumentChanges?: string[];
     late?: {
       views: ReplayView[];
       outcomes: object[];

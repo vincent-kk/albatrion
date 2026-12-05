@@ -48,6 +48,10 @@ export interface ReachedViewCounts {
   selectedLiveFields: number;
   formulaEvaluations: number;
   formulaVisits: number;
+  formulaComparisonPositions: number;
+  graphSortedElements: number;
+  graphWriterRows: number;
+  graphRegisterRows: number;
   keyAdvances: number;
   borrowedRecords: number;
 }
@@ -57,5 +61,6 @@ export const reachedViewTrialState: {
   current?: ReachedViewCounts;
   nativeDepth: number;
   observationDepth: number;
+  formulaComparisonDepth: number;
   reached: readonly (readonly (string | number)[])[];
-} = { nativeDepth: 0, observationDepth: 0, reached: [] };
+} = { nativeDepth: 0, observationDepth: 0, formulaComparisonDepth: 0, reached: [] };

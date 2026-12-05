@@ -7,6 +7,17 @@ import { rolldown } from 'rolldown';
 
 import type { measureReachedView } from './measureReachedView';
 
+/** Count only model comparisons invoked for formula keys. */
+const comparisonProbe = `function measureFormulaComparison(compare) {
+  reachedViewTrialState.formulaComparisonDepth++;
+  try { return compare(); }
+  finally { reachedViewTrialState.formulaComparisonDepth--; }
+};`;
+
+/** Count slots inspected by the model comparison, including holes checked for presence. */
+const countComparedPosition = `if (reachedViewTrialState.current && reachedViewTrialState.formulaComparisonDepth)
+  reachedViewTrialState.current.formulaComparisonPositions++;`;
+
 /**
  * Bundle measurement using test-only observation around the actual producers.
  * @param baseline - Optional selected 2a source archive for paired measurement
@@ -280,6 +291,54 @@ export async function buildReachedViewTrial(baseline?: string): Promise<typeof m
           replace('    const inputs = rule.arguments.map(read);', `
             if (reachedViewTrialState.current) reachedViewTrialState.current.formulaEvaluations++;
             const inputs = rule.arguments.map(read);`);
+          const comparison = observed.includes('sameDerivedReadKey(prior, key)')
+            ? 'sameDerivedReadKey(prior, key)' : 'sameModelValue(prior, key)';
+          replace(comparison, `measureFormulaComparison(() => ${comparison})`);
+          observed = comparisonProbe + '\n' + observed;
+        } else if (file === 'solve/utils/graph/settleLayout/registers/readHeldCertificate.ts') {
+          const comparator = observed.includes('sameDerivedReadKey(input.memory.get(instance)?.derivedKey, held.key)')
+            ? 'sameDerivedReadKey(input.memory.get(instance)?.derivedKey, held.key)'
+            : 'sameModelValue(input.memory.get(instance)?.derivedKey, held.key)';
+          replace(comparator, `measureFormulaComparison(() => ${comparator})`);
+          observed = comparisonProbe + '\n' + observed;
+        } else if (file === 'solve/utils/view/readDerivedAdvance.ts') {
+          const comparator = observed.includes('sameDerivedReadKey(previous, result.key)')
+            ? 'sameDerivedReadKey(previous, result.key)' : 'sameModelValue(previous, result.key)';
+          replace(comparator, `measureFormulaComparison(() => ${comparator})`);
+          observed = comparisonProbe + '\n' + observed;
+        } else if (file === 'solve/utils/graph/applyEquation/sameComputation.ts') {
+          for (const comparator of ['sameModelValue(previous.key, result.key)', 'sameModelValue(previous.value, result.value)'])
+            replace(comparator, `measureFormulaComparison(() => ${comparator})`);
+          observed = comparisonProbe + '\n' + observed;
+        } else if (file === 'utils/readings/sameModelValue.ts') {
+          const object = 'for (const key of keys) {';
+          replace(object, object + '\n' + countComparedPosition);
+          const array = 'for (let index = 0; index < before.length; index++) {';
+          replace(array, array + '\n' + countComparedPosition);
+        } else if (file === 'solve/utils/projection/compoundValue/utils/buildCompoundValuePages.ts' ||
+          file === 'solve/utils/projection/compoundValue/utils/hasSameCompoundKeys.ts') {
+          const loop = file.endsWith('/buildCompoundValuePages.ts')
+            ? 'for (let ordinal = 0; ordinal < width; ordinal++) {'
+            : 'for (let ordinal = 0; ordinal < before.width; ordinal++) {';
+          replace(loop, `${loop}
+            if (reachedViewTrialState.current) reachedViewTrialState.current.formulaComparisonPositions++;`);
+        } else if (file === 'solve/utils/graph/settleLayout/relations/appendReaderIndex.ts') {
+          const suffix = 'records.sort((left, right) => left.position - right.position);';
+          replace(suffix, `if (reachedViewTrialState.current) reachedViewTrialState.current.graphSortedElements += records.length;
+            ${suffix}`);
+          const ranges = 'index[key] = [...index[channel].keys()].sort();';
+          replace(ranges, `if (reachedViewTrialState.current) reachedViewTrialState.current.graphSortedElements += index[channel].size;
+            ${ranges}`);
+        } else if (file === 'solve/utils/graph/settleLayout/relations/patchWriterRows.ts') {
+          const row = 'for (const [writer, equation] of equations.entries()) {';
+          replace(row, `${row}
+            if (reachedViewTrialState.current) reachedViewTrialState.current.graphWriterRows++;`);
+        } else if (file === 'solve/utils/graph/settleLayout/registers/readChangedRegisterReaders.ts') {
+          const entry = 'const live = new Map(current.components.map((component) =>';
+          replace(entry, `if (reachedViewTrialState.current) reachedViewTrialState.current.graphRegisterRows += current.components.length;
+            ${entry}`);
+          const comparison = 'previous.readerRows[ordinal] === current.readerRows[next[member]]';
+          replace(comparison, `((reachedViewTrialState.current && reachedViewTrialState.current.graphRegisterRows++), ${comparison})`);
         } else if (file === 'solve/utils/graph/settleLayout.ts') {
           replace("queue.enqueue(ordinal, predecessor ? 'source or key journal' : 'no completed predecessor');", `{
             if (reachedViewTrialState.current) reachedViewTrialState.current.fullEnqueue++;

@@ -8,6 +8,7 @@ import { visitAncestorReaders } from '../../equationDependencies/visitAncestorRe
 import { visitArrayPositions } from '../../equationDependencies/visitArrayPositions';
 import { visitDescendantReaders } from '../../equationDependencies/visitDescendantReaders';
 import type { LayoutRelation } from '../relations/layoutRelation';
+import { hasInstalledFormulaRetry } from './hasInstalledFormulaRetry';
 
 /**
  * Resolve incoming checkpoint edits to the registered readers they may reach.
@@ -34,18 +35,24 @@ export function seedChangedReaders(
   const visit = (reader: number) => reached.add(reader);
   if (isContextChanged)
     for (const reader of index.context.get('') ?? []) visit(reader);
-  const markPath = (path: FieldPath) => {
+  const marked = new Set<string>();
+  const markPath = (path: FieldPath, installedReader?: number) => {
     const pointer = joinPointer(path.map(String));
-    visitAncestorReaders(index.published, pointer, true, visit);
-    visitDescendantReaders(index.published, index.publishedPointers, pointer, visit);
-    visitAncestorReaders(index.raw, pointer, true, visit);
-    visitDescendantReaders(index.raw, index.rawPointers, pointer, visit);
-    visitAncestorReaders(index.inherited, pointer, true, visit);
-    visitDescendantReaders(index.inherited, index.inheritedPointers, pointer, visit);
+    if (marked.has(pointer)) return;
+    if (installedReader === undefined) marked.add(pointer);
+    const reach = installedReader === undefined ? visit : (reader: number) => {
+      if (reader !== installedReader) visit(reader);
+    };
+    visitAncestorReaders(index.published, pointer, true, reach);
+    visitDescendantReaders(index.published, index.publishedPointers, pointer, reach);
+    visitAncestorReaders(index.raw, pointer, true, reach);
+    visitDescendantReaders(index.raw, index.rawPointers, pointer, reach);
+    visitAncestorReaders(index.inherited, pointer, true, reach);
+    visitDescendantReaders(index.inherited, index.inheritedPointers, pointer, reach);
     visitArrayPositions(pointer, index.suffixes, (host, position) => {
       for (const incidence of index.suffixes.get(host) ?? []) {
         if (incidence.position > position) break;
-        reached.add(incidence.reader);
+        reach(incidence.reader);
       }
     });
   };
@@ -74,7 +81,11 @@ export function seedChangedReaders(
       }
       if (previousPath && previousPath !== source?.path) markPath(previousPath);
       if (source) {
-        markPath(source.path);
+        const id = row?.formula?.compoundReadAuthority ? Math.abs(row.formula.proof) - 1 : undefined;
+        const installedReader = edits === seed.installedEdits && id !== undefined && checkpoint &&
+          source.path === previousPath && hasInstalledFormulaRetry(input, graph, graph.occurrences.ordinal(id), checkpoint)
+          ? id : undefined;
+        markPath(source.path, installedReader);
         continue;
       }
       if (previousPath) continue;
