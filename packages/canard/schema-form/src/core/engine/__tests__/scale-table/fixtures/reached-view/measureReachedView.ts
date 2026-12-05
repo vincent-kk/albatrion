@@ -55,6 +55,7 @@ export function measureReachedView(
     borrowedFlagReplays: 0, flagReportEntries: 0, storedFlagOccurrences: 0, storedFlagAttempts: 0,
     storedFlagReadProofs: 0, storedFlagAddressBuckets: 0, storedFlagEdges: 0,
     storedFlagOwnerBuckets: 0, storedFlagOwnerPaths: 0, selectedLiveFields: 0,
+    formulaEvaluations: 0, formulaVisits: 0, keyAdvances: 0, borrowedRecords: 0,
   };
   reachedViewTrialState.current = counts;
   reachedViewTrialState.reached = edit.reached;

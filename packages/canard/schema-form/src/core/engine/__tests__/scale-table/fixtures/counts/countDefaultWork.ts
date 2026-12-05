@@ -193,11 +193,14 @@ export const defaultWorkProbes: Readonly<
         if (recipes !== priorRecipes) ${count('changedAttachmentRecipes')};`,
     ],
     [
-      'for (const instance of input.previouslyLiveInstances)\n      if (!fields.has(instance)) retire(instance);',
-      `for (const instance of input.previouslyLiveInstances) {
-        ${count('previouslyLiveVisits')};
-        if (!fields.has(instance)) retire(instance);
-      }`,
+      'const { load } = input;',
+      `input = {
+        ...input,
+        previouslyLiveInstances: observePriorLiveIterations(input.previouslyLiveInstances, () => {
+          ${count('previouslyLiveVisits')};
+        }),
+      };
+      const { load } = input;`,
     ],
   ],
   'solve/utils/projection/candidate/rows/CheckpointSlots.ts': [

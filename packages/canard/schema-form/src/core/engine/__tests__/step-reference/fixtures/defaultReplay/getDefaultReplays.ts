@@ -1,3 +1,5 @@
+import { expect } from 'vitest';
+
 import { buildDefaultReplay } from './buildDefaultReplay';
 import { compareDefaultReplay } from './compareDefaultReplay';
 import type { ReplayScene } from './types';
@@ -21,6 +23,9 @@ function buildPair() {
 export async function getDefaultReplays(scene: ReplayScene, label: string) {
   const [current, frozen] = await (mounted ??= buildPair());
   const observed = current(scene);
-  compareDefaultReplay(observed, frozen(scene), label);
+  const expected = frozen(scene);
+  compareDefaultReplay(observed, expected, label);
+  if (scene.observeFormulaCalls)
+    expect(observed.formulaCalls, `${label}: evaluated formulas`).toEqual(expected.formulaCalls);
   return observed;
 }

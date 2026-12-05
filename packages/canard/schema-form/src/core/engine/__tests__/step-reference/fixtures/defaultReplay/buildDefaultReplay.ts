@@ -47,6 +47,7 @@ export async function buildDefaultReplay(
   const harness = here + sep;
   const operation = join(src, 'core/engine/settle/operation/operation.ts');
   const borrowedReading = join(src, 'core/engine/settle/solve/utils/view/utils/readBorrowedPublishedField.ts');
+  const evaluateDerived = join(src, 'core/engine/settle/solve/utils/derived/evaluateDerived.ts');
   const frozen = variant === 'frozen';
   const paths = new Set<string>();
   const missing = new Set<string>();
@@ -107,6 +108,13 @@ export async function buildDefaultReplay(
           return 'export {};';
         },
         transform(code, id) {
+          if (id === evaluateDerived) {
+            const anchor = 'const inputs = rule.arguments.map(read);';
+            if (code.split(anchor).length !== 2)
+              throw new Error('Missing formula evaluation observation anchor');
+            return `import { observeFormulaCall } from ${JSON.stringify(join(here, 'observeFormulaCall.ts'))};
+              ${code.replace(anchor, anchor + '\nobserveFormulaCall(rule.pointer);')}`;
+          }
           if (!frozen && id === borrowedReading) {
             const anchor = 'const pointer = prior.context.dataPath;';
             if (code.split(anchor).length !== 2)

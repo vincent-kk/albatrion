@@ -46,6 +46,10 @@ export interface ReachedViewCounts {
   storedFlagOwnerBuckets: number;
   storedFlagOwnerPaths: number;
   selectedLiveFields: number;
+  formulaEvaluations: number;
+  formulaVisits: number;
+  keyAdvances: number;
+  borrowedRecords: number;
 }
 
 /** Test-only taps shared by the installed fixture and the instrumented engine. */

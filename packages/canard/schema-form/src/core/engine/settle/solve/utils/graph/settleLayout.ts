@@ -150,6 +150,7 @@ export const settleLayout = (
     const topology = isLoop ? readComponentTopology(graph, component) : [];
     const isBlocked = component.some((ordinal) => edges[ordinal].some((writer) => blocked.has(writer)));
     const derivedMembers = members.filter((member): member is DerivedEquation => member.kind === 'derived');
+    for (const { rule } of derivedMembers) checkpoint.noteFormulaCandidate(rule.source.slot);
     const leader = component[0];
     const key = graph.readerIds[leader];
     const earlier = members.map((member) => member.kind === 'gate'

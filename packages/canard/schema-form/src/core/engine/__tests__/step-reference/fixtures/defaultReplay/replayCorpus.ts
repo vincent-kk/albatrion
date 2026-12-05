@@ -1,3 +1,4 @@
+import { borrowedFormulaReplays } from './borrowedFormulaReplays';
 import { contractDefaultReplays } from './contractDefaultReplays';
 import { editDefaultReplays } from './editDefaultReplays';
 import { producerReplays } from './extendedDefaultReplays';
@@ -79,6 +80,7 @@ export const replayCorpus = {
   ],
   reachedView: [...reachedViewReplays, ...publicationSpliceReplays, ...flagFailureReplays],
   lateStages: lateStageReplays,
+  borrowedFormulas: borrowedFormulaReplays,
 } satisfies {
   scale: readonly [string, import('../../../scale-table/fixtures/scenarios/defaultScenarios').DefaultScenario, string, string][];
   producer: readonly [string, ReplayScene][];
@@ -90,4 +92,5 @@ export const replayCorpus = {
   pinned: readonly [string, string][];
   reachedView: readonly (readonly [string, ReplayScene])[];
   lateStages: Readonly<Record<string, ReplayScene>>;
+  borrowedFormulas: Readonly<Record<string, ReplayScene>>;
 };
