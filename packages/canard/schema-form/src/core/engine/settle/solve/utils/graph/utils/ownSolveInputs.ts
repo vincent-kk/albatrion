@@ -12,8 +12,8 @@ const NO_PREDECESSOR_INSTANCES: ReadonlySet<InstanceId> = new Set();
  * @returns An invocation-local projection input and the release for its predecessor links.
  */
 export function ownSolveInputs(requested: SolveInput) {
-  const closePublication = openPublicationCapture();
   const { canonicalBindings } = requested;
+  const closePublication = openPublicationCapture(canonicalBindings?.previous);
   let previous = canonicalBindings?.previous;
   let previouslyLiveInstances = requested.previouslyLiveInstances;
   let registerProjectionUndo = canonicalBindings?.registerProjectionUndo;

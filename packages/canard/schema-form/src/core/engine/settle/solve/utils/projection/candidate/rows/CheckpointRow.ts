@@ -69,6 +69,8 @@ export class CheckpointRow {
   declare private __registers__: FormulaCell | RegisterRange | undefined;
   /** Coordinates owned by the row and replaced together when reading flags change. */
   private __coordinates__: OccurrenceCoordinates;
+  /** A native type reference not supplied by the row's retained reading. */
+  declare private __nativeTypes__?: FieldReading['types'];
 
   /**
    * Keep geometry and the solved reading at the same occurrence address.
@@ -85,6 +87,7 @@ export class CheckpointRow {
    * @param registers - Held register cell when its proof remains installed
    * @param alternate - Earlier occurrence at the same typed slot
    * @param __owner__ - Writer token valid until the directory seals
+   * @param nativeTypes - Current native array when the reading supplies a different reference
    */
   constructor(
     public binding: FieldSource | OccurrenceAddress,
@@ -100,9 +103,11 @@ export class CheckpointRow {
     registers: FormulaCell | RegisterRange | undefined,
     alternate: number,
     private readonly __owner__: object,
+    nativeTypes?: FieldReading['types'],
   ) {
     this.__coordinates__ = encodeCoordinates(ordinal, alternate, flags);
     Object.defineProperty(this, '__registers__', { value: registers, writable: true });
+    if (nativeTypes !== undefined) this.__nativeTypes__ = nativeTypes;
   }
 
   /** Typed position at the checkpoint, including an occurrence that was never installed. */
@@ -113,6 +118,30 @@ export class CheckpointRow {
   /** Existing source when it owns the row's typed address. */
   get source(): FieldSource | undefined {
     return 'template' in this.binding ? this.binding : undefined;
+  }
+
+  /** @returns The exact kind array supplied by the current native projection. */
+  get nativeTypes(): FieldReading['types'] | undefined {
+    return this.__nativeTypes__ ?? this.reading?.types;
+  }
+
+  /**
+   * Keep a differing native type reference on the current selected row.
+   * @param owner - Current page editor ownership token
+   * @param types - Types from the native projection of this occurrence
+   * @returns The prior row if the reference remains the same.
+   */
+  bindNativeTypes(owner: object, types: FieldReading['types']): CheckpointRow {
+    const nativeTypes = types === this.reading?.types ? undefined : types;
+    if (nativeTypes === this.__nativeTypes__) return this;
+    if (owner === this.__owner__) {
+      if (nativeTypes === undefined) delete this.__nativeTypes__;
+      else this.__nativeTypes__ = nativeTypes;
+      return this;
+    }
+    return new CheckpointRow(this.binding, this.template, this.entry, this.reading, this.ordinal,
+      this.bindings, this.publicChildren, this.equationChildren, this.flags,
+      this.relation, this.registers, this.alternate, owner, nativeTypes);
   }
 
   /** Register cells in the version selected by this occurrence. */
@@ -184,13 +213,15 @@ export class CheckpointRow {
     const binding = source ?? (this.source === undefined ? this.binding : { slot, path, parentSlot });
     if (owner === this.__owner__) {
       this.binding = binding;
+      if (this.reading !== reading || !reading) delete this.__nativeTypes__;
       this.reading = reading;
       this.__coordinates__ = encodeCoordinates(this.ordinal, this.alternate, flags);
       return this;
     }
     return new CheckpointRow(binding, this.template, this.entry, reading, this.ordinal,
       this.bindings, this.publicChildren, this.equationChildren, flags,
-      this.relation, this.registers, this.alternate, owner);
+      this.relation, this.registers, this.alternate, owner,
+      reading && reading === this.reading ? this.__nativeTypes__ : undefined);
   }
 
   /**
@@ -213,7 +244,7 @@ export class CheckpointRow {
     }
     return new CheckpointRow(this.binding, this.template, this.entry, this.reading, this.ordinal,
       this.bindings, this.publicChildren, this.equationChildren, this.flags,
-      relation, registers, this.alternate, owner);
+      relation, registers, this.alternate, owner, this.__nativeTypes__);
   }
 
 }

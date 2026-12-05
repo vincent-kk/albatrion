@@ -1,5 +1,10 @@
 import { isArray } from '@winglet/common-utils/filter';
 
+import { appendSegment } from '@/schema-form/helpers/jsonPointer';
+
+import { OccurrenceFlag } from '../../projection/candidate/rows/CheckpointRow';
+import type { CheckpointRow } from '../../projection/candidate/rows/CheckpointRow';
+import { readBorrowedFieldFacts } from './readBorrowedFieldFacts';
 import type { InstanceId } from '../../../../types/address';
 import type { FieldReading } from '../../../../types/solvedState';
 import { readOutput } from '../../../../utils/readings/readOutput';
@@ -21,6 +26,7 @@ import { ViewRunSummaries } from '../ViewRunSummaries';
  * @param observations - Data captured by native assembly of this version
  * @param fields - Current memoized readings used for the parent alias
  * @param local - Whether the preceding payload may be reused by the general path
+ * @param row - Current immutable occurrence supplying the observation metadata
  * @returns The same reading as collecting the occurrence in order.
  */
 export function readBorrowedPublishedField(
@@ -28,22 +34,33 @@ export function readBorrowedPublishedField(
   observations: ReturnType<typeof createBorrowedObservations>,
   fields: ReadonlyMap<InstanceId, FieldReading>,
   local: boolean,
+  row: CheckpointRow,
 ): FieldReading {
   const pointer = prior.context.dataPath;
-  const captured = readPublicationField(observations.captures, pointer)?.live;
-  if (!captured) throw new Error('Missing native observation in certified publication: ' + pointer);
-  const { facts: field } = captured;
+  const captured = readPublicationField(observations.captures, pointer)?.local;
   const { expressions, readFlag, rootValue } = observations;
   const parent = prior.parent === undefined ? undefined : fields.get(prior.parent);
   const parentOutput = parent?.localOutput;
-  const itemIndex = field.source.path.at(-1);
-  const output = field.template.kind === 'virtual' ? undefined : readOutput(rootValue, pointer);
+  const name = row.address.path.at(-1);
+  const output = row.template.kind === 'virtual' ? undefined : readOutput(rootValue, pointer);
+  const position = output === undefined && parent && name !== undefined ? appendSegment('', name) : undefined;
+  const positionalOutput = position === undefined ? output : readOutput(parentOutput, position);
+  const localValue = positionalOutput === undefined && position !== undefined
+    ? readOutput(parent?.value, position) : positionalOutput;
+  const value = captured ? captured.value : localValue;
+  const localOutput = captured
+    ? captured.localOutput === undefined && typeof name === 'number' && isArray(parentOutput)
+      ? parentOutput[name] : captured.localOutput
+    : localValue;
+  const reusesTypes = row.nativeTypes === prior.types;
+  if (local && reusesTypes && row.source?.instance === prior.instance &&
+    !!(row.flags & OccurrenceFlag.ScalarReading) && !(row.flags & OccurrenceFlag.RequiresProjection) &&
+    Object.is(value, prior.value) && Object.is(localOutput, prior.localOutput) &&
+    (!parent || (!isArray(parentOutput) && Object.is(parent.output, parentOutput)) || Object.is(prior.output, output)))
+    return prior;
+  const field = readBorrowedFieldFacts(row, prior, value, captured ? captured.localOutput : localValue);
   const settings = readFieldSettings(field, undefined, undefined);
-  if (local && (
-    (captured.kept === prior && field.source.instance === prior.instance &&
-      (!parent || (!isArray(parentOutput) && Object.is(parent.output, parentOutput)) || Object.is(prior.output, output))) ||
-    canKeepScalarReading(prior, field, parent?.instance, output, settings, readFlag)
-  )) return prior;
+  if (local && canKeepScalarReading(prior, field, parent?.instance, output, settings, readFlag)) return prior;
   const activeGatedBranches = readActiveGatedBranches(field.selected);
   const reading = {
     ...prior,
@@ -55,8 +72,7 @@ export function readBorrowedPublishedField(
     ...(activeGatedBranches && { activeGatedBranches }),
     settings,
     value: field.value,
-    localOutput: field.output === undefined && typeof itemIndex === 'number' && isArray(parentOutput)
-      ? parentOutput[itemIndex] : field.output,
+    localOutput,
     output,
     flags: readPresentationFlags(field, readFlag),
     departure: readDepartureSettings(field, expressions),

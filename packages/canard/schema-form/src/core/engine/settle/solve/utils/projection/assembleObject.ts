@@ -12,6 +12,7 @@ import type { ProjectedField } from '../../types/projectedField';
  * @param propertyOrder - Selected explicit key priority
  * @param input - The field's current compatible object source
  * @param composesClosure - Use accepted local child readings before output masks
+ * @param observe - Records local channels during the same native contribution walk
  * @returns An owned object including only published children and opaque keys
  */
 export const assembleObject = (
@@ -20,6 +21,7 @@ export const assembleObject = (
   propertyOrder: readonly string[],
   input: ModelObject | undefined,
   composesClosure = false,
+  observe?: (field: ProjectedField, localOutput: ModelValue) => void,
 ): ModelObject => {
   const childValues = new Map<string, ModelValue>();
   for (const entry of entries) childValues.set(entry.name, undefined);
@@ -34,6 +36,7 @@ export const assembleObject = (
         name,
         composesClosure ? field.closureValue : field.output,
       );
+    if (field.isLive) observe?.(field, field.output);
   }
   const result = assembleObjectValue(
     undefined,

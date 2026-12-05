@@ -89,7 +89,7 @@ export class CheckpointReadings extends Map<InstanceId, FieldReading> {
     if (pending && address !== undefined) {
       const ordinal = knownRank ?? this.__coordinates__.order.position(instance);
       const rebound = ordinal === undefined || !readPublicationInterval(pending.spans, ordinal)
-        ? undefined : readBorrowedPublishedField(reading, pending, this, local);
+        ? undefined : readBorrowedPublishedField(reading, pending, this, local, row);
       if (rebound) {
         if (rebound !== reading) this.__borrowedRows__?.write(address, rebound, local);
         reading = rebound;
@@ -99,6 +99,16 @@ export class CheckpointReadings extends Map<InstanceId, FieldReading> {
     const observation = new Proxy(reading, local ? this.__handler__ : this.__nonlocalHandler__);
     this.__observations__.write(instance, observation);
     return observation;
+  }
+
+  /**
+   * Read the occupied row without forcing its deferred observation.
+   * @param instance - Live lifetime in this version
+   * @returns The row selected by this publication, when present.
+   */
+  readOccurrence(instance: InstanceId) {
+    const address = this.__coordinates__.live.read(instance);
+    return address === undefined ? undefined : this.__bindings__.readRow(address);
   }
 
   /**

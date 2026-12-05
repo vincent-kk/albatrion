@@ -19,11 +19,14 @@ export function assembleArray(
 ): readonly ModelValue[] {
   let count = Math.max(input?.length ?? 0, retainedCount);
   const positions = new Map<number, ProjectedField>();
+  const observes = capturePublicationChildren();
   for (const child of children) {
     const index = child.source.path.at(-1);
     if (typeof index !== 'number') continue;
     positions.set(index, child);
-    if (child.output !== undefined) count = Math.max(count, index + 1);
+    const output = child.output;
+    if (output !== undefined) count = Math.max(count, index + 1);
+    observes.record(child, output);
   }
   const value = Array.from({ length: count }, (_, index) => {
     const child = positions.get(index);
@@ -38,5 +41,5 @@ export function assembleArray(
       : child.output;
     return value === undefined ? emptyPosition(child) : value;
   });
-  return capturePublicationChildren(value, children, value);
+  return observes.finish(value);
 }

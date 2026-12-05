@@ -106,15 +106,21 @@ export function assembleFieldProjection(
   );
   const { shape, choices, composesClosure, terminal } = settings;
   const entries = shape.kind === 'object' ? shape.entries : EMPTY_ARRAY;
+  const buildObjectValue = (input: ModelObject | undefined) => {
+    const observes = capturePublicationChildren();
+    const contributions = hasVirtualTuple && !settings.isOpaque ? readPublicChildren() : readChildren();
+    return observes.finish(assembleObject(
+      entries,
+      contributions,
+      choices.propertyOrder,
+      input,
+      composesClosure,
+      observes.record,
+    ));
+  };
   const buildBranchValue = () =>
     shape.kind === 'object'
-      ? capturePublicationChildren(assembleObject(
-          entries,
-          readChildren(),
-          choices.propertyOrder,
-          shape.input,
-          composesClosure,
-        ), readPublicChildren())
+      ? buildObjectValue(shape.input)
       : shape.kind === 'array'
         ? assembleArray(
             shape.input,

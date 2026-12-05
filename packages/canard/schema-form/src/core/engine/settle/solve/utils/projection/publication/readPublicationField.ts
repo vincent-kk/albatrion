@@ -20,6 +20,6 @@ export function readPublicationField(
   }
   let children: typeof root | undefined = root;
   for (let i = prefixes.length - 1; i >= 0 && children; i--)
-    children = children.get(prefixes[i])?.live?.children;
+    children = children.get(prefixes[i])?.children;
   return children?.get(pointer);
 }
