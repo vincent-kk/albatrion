@@ -121,29 +121,52 @@ describe('pure gate projection baseline', () => {
       const { p } = value;
       return isArray(p) && !(0 in p) && p[1] === 'on';
     });
-    const { root } = createTestTree({
-      type: 'object',
-      properties: {
-        p: { type: 'array', prefixItems: [{ type: 'number' }], items: false },
+    const { root } = createTestTree(
+      {
+        type: 'object',
+        properties: {
+          p: { type: 'array', prefixItems: [{ type: 'number' }], items: false },
+          s: { type: 'string' },
+        },
+        if: { properties: { p: { type: 'array' } } },
+        then: { properties: { p: { type: 'array', title: 'On' } } },
+        else: { properties: { p: { type: 'array', title: 'Off' } } },
       },
-      if: { properties: { p: { type: 'array' } } },
-      then: { properties: { p: { type: 'array', title: 'On' } } },
-      else: { properties: { p: { type: 'array', title: 'Off' } } },
-    }, {
-      compile: () => () => null,
-      compileGuard: () => guard,
-    });
-    loadFieldNodeAtMount(root, { p: [0, 'on'] }, WriteOption.Overwrite);
-    const array = root.__childrenByName__?.p;
-    if (!array) throw new Error('Expected the tuple field');
+      {
+        compile: () => () => null,
+        compileGuard: () => guard,
+      },
+    );
+    loadFieldNodeAtMount(root, { p: [0, 'on'], s: 'a' }, WriteOption.Overwrite);
+    const { p: array, s } = root.__childrenByName__ ?? {};
+    if (!array || !s) throw new Error('Expected the tuple and sibling fields');
     expect(array.children).toHaveLength(1);
     expect(array.__schema__.schema).toMatchObject({ title: 'On' });
+    expect(root.__outputValue__).toEqual({ p: [0, 'on'], s: 'a' });
     expect(guard).toHaveBeenCalled();
     guard.mockClear();
-    writeFieldNode(array, [0, 'off'], FieldNodeWriteKind.Input, WriteOption.Overwrite);
+    writeFieldNode(
+      array,
+      [0, 'off'],
+      FieldNodeWriteKind.Input,
+      WriteOption.Overwrite,
+    );
     expect(guard).toHaveBeenCalled();
     expect(array.__schema__.schema).toMatchObject({ title: 'Off' });
-    expect(array.__outputValue__).toEqual([0, 'off']);
+    expect(root.__outputValue__).toEqual({ p: [0, 'off'], s: 'a' });
+
+    writeFieldNode(s, 'b', FieldNodeWriteKind.Input, WriteOption.Overwrite);
+    expect(array.__schema__.schema).toMatchObject({ title: 'Off' });
+    expect(root.__outputValue__).toEqual({ p: [0, 'off'], s: 'b' });
+
+    writeFieldNode(
+      array,
+      [0, 'on'],
+      FieldNodeWriteKind.Input,
+      WriteOption.Overwrite,
+    );
+    expect(root.__outputValue__).toEqual({ p: [0, 'on'], s: 'b' });
+    expect(array.__schema__.schema).toMatchObject({ title: 'On' });
   });
 
   it('recovers the projected value after another gate throws', () => {
