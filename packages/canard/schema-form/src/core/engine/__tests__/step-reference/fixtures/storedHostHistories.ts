@@ -298,6 +298,16 @@ export const histories: Record<string, Journey[]> = {
       operations: [load({ p: { c: 'held' }, sw: false }), write('/sw', true)],
     },
   ],
+  terminalFragment: [
+    {
+      schema: form({
+        ...p,
+        options: { terminal: true },
+        allOf: [{ controls: { derived: '"fragment"' }, properties: { a: string } }],
+      }),
+      operations: [load({ p: { a: 'stored' } })],
+    },
+  ],
   opaque: [
     {
       schema: form({
@@ -417,6 +427,7 @@ export const expected: Record<string, Expected[]> = {
   replacement: [
     { types: [['object'], ['object']], inputs: [{ c: 'held' }, {}] },
   ],
+  terminalFragment: [{ types: [['null']], inputs: [{}] }],
   opaque: [
     { types: [['object']], inputs: [{ keep: 'x', list: [undefined, null] }] },
   ],
