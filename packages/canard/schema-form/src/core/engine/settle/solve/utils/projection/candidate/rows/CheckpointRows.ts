@@ -344,7 +344,7 @@ export class CheckpointRows {
   }
 
   /**
-   * 게시 멤버십 · read one published lifetime while the view is being collected.
+   * Read one published lifetime while the view is being collected.
    * @param instance - Allocated lifetime
    * @returns Whether the view has selected this lifetime
    */
@@ -376,7 +376,11 @@ export class CheckpointRows {
     return row && (row.flags & OccurrenceFlag.LocalReading) ? row.reading : undefined;
   }
 
-  /** 부착과 컨텍스트 · finds the previous version's reading without rebinding it. */
+  /**
+   * Read the prior selected payload in its owning version.
+   * @param instance - Lifetime that may be shared with the prior view
+   * @returns The reading used to compare a prior attachment recipe.
+   */
   readPreviousReading(instance: InstanceId): FieldReading | undefined {
     const address = this.__previous__?.live.read(instance);
     return address === undefined ? undefined : this.__previous__?.rows.read(address)?.reading;

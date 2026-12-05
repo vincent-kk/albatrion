@@ -122,7 +122,7 @@ export class CheckpointReadings extends Map<InstanceId, FieldReading> {
   }
 
   /**
-   * 부착과 컨텍스트 · bind a reused payload to its own publication root and parent.
+   * Bind a reused payload to its own publication root and parent.
    * @param reading - Immutable payload shared with an earlier version
    * @returns Handler context pinned to the version that requests it
    */

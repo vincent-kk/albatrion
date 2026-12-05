@@ -61,7 +61,11 @@ let openingId = 0;
 /** Solved view indexes expire independently of the attached published readings. */
 const viewContributions = new WeakMap<object, SolvedContributors>();
 
-/** 순서 기여 · keeps equal opening identities together without retaining dead openings. */
+/**
+ * Group opening loads by their exact shared identity.
+ * @param load - Load protection of an opening occurrence
+ * @returns A stable key while the load belongs to any reachable version.
+ */
 function readOpeningIdentity(load: LoadProtection): string {
   const known = openingIds.get(load);
   if (known !== undefined) return known;
@@ -70,7 +74,11 @@ function readOpeningIdentity(load: LoadProtection): string {
   return id;
 }
 
-/** 순서 기여 · opens a complete set of indexes over an empty visible prefix. */
+/**
+ * Open empty visible prefixes over previously selected directories.
+ * @param previous - Prior sealed contributor maps, when available
+ * @returns The editors that collect the current Solve in preorder.
+ */
 function createContributors(previous?: SolvedContributors): SolvedContributors {
   return {
     types: new PreorderContributors(previous?.types),

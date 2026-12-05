@@ -6,7 +6,7 @@ import type { createDefaultPlacesReader } from './createDefaultPlacesReader';
 import { readInjectHandler } from './readInjectHandler';
 
 /**
- * 부착과 컨텍스트 · publish ordered facts with the baseline's fresh rule lists.
+ * Publish ordered facts with fresh attachment lists for each observation.
  * @param facts - Ordered non-getter keys of the completed view
  * @param getDefaults - Lazy reader bound to this solution's eligible default facts
  * @param defaultGraph - Read prerequisites of the same solution
@@ -47,6 +47,7 @@ export function createSolvedView(
         heldLoadFormulaSlots,
       );
     },
+    /** @returns A fresh list of attached injectors in declaration order. */
     get injects() {
       if (!injects) {
         const ordered: SolvedView['injects'][number][] = [];
@@ -69,6 +70,7 @@ export function createSolvedView(
       }
       return [...injects];
     },
+    /** @returns A fresh list of attached resets in declaration order. */
     get resetInteraction() {
       if (!resets) {
         const ordered: SolvedView['resetInteraction'][number][] = [];
@@ -90,6 +92,7 @@ export function createSolvedView(
     Object.defineProperty(view, 'strategyOpenings', {
       configurable: true,
       enumerable: true,
+      /** @returns The selected opening sequence for this publication. */
       get() {
         return openings ??= [...recipes.openings.values()];
       },

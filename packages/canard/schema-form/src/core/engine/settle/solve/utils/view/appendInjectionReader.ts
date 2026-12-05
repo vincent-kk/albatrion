@@ -10,9 +10,10 @@ const EMPTY_INJECTION_READER = Object.getOwnPropertyDescriptors({
 });
 
 /**
- * 부착과 컨텍스트 · install the reading's own injection accessor from the ordered recipes.
+ * Install the reading's own injection accessor from the ordered recipes.
  * @param reading - Partially built reading without an injection field
  * @param recipes - Installed attachments, when the field declares handlers
+ * @returns Nothing. The reading presents declarations in attachment order.
  */
 export function appendInjectionReader(
   reading: object,
