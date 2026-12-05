@@ -14,6 +14,7 @@ import {
 import type { Blueprint } from '../../types/blueprint';
 import type { BlueprintNode } from '../../types/node';
 import { collectDerivedChildTargets } from './collectDerivedChildTargets';
+import { hasStoredDerivation } from './hasStoredDerivation';
 
 /** Local control groups whose declared values can differ from the default keys. */
 const hasStateKeys = (controls: Optional<ValidatedControls>): boolean => {
@@ -86,7 +87,7 @@ export const buildFeatureNodeIndex = (
       )
         stateKeyNodes.add(node.id);
       if (!controls) continue;
-      if (declaration.scope === 'node' && controls.derived !== undefined)
+      if (declaration.scope === 'node' && hasStoredDerivation(controls))
         derivedNodes.add(node.id);
       if (
         declaration.scope === 'node' &&
