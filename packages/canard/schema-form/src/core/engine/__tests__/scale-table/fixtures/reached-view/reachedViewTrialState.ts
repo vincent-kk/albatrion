@@ -26,6 +26,7 @@ export interface ReachedViewCounts {
   borrowedRows: number;
   borrowedReadingChecks: number;
   reboundReadings: number;
+  borrowedObservations: number;
   observationChildOpens: number;
 }
 
