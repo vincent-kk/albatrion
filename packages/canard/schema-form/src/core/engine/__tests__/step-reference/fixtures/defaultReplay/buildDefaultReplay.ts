@@ -46,6 +46,7 @@ export async function buildDefaultReplay(
   const worktree = resolve(packageRoot, '../../..');
   const harness = here + sep;
   const operation = join(src, 'core/engine/settle/operation/operation.ts');
+  const borrowedReading = join(src, 'core/engine/settle/solve/utils/view/utils/readBorrowedPublishedField.ts');
   const frozen = variant === 'frozen';
   const paths = new Set<string>();
   const missing = new Set<string>();
@@ -106,6 +107,13 @@ export async function buildDefaultReplay(
           return 'export {};';
         },
         transform(code, id) {
+          if (!frozen && id === borrowedReading) {
+            const anchor = 'const pointer = prior.context.dataPath;';
+            if (code.split(anchor).length !== 2)
+              throw new Error('Missing late replay borrowed-reading anchor');
+            return `import { observeBorrowedReplay } from ${JSON.stringify(join(here, 'observeBorrowedReplay.ts'))};
+              ${code.replace(anchor, anchor + '\nobserveBorrowedReplay(pointer);')}`;
+          }
           if (id !== operation) return undefined;
           tapped = true;
           return `import { observeReplay, observeReplayOutcome, observeSolvedReplay, observeLateSolve } from ${JSON.stringify(join(here, 'defaultReplayObserver.ts'))};

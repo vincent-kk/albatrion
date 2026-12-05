@@ -27,6 +27,10 @@ export const replayObserver: {
       views: ReplayView[];
       outcomes: object[];
       edges: { previous: ReplayView; result: ReplayView | undefined; kind: string }[];
+      stages: { stage: 'fill' | 'diagnostic'; view: ReplayView }[];
+      readingStage?: Set<string>;
+      borrowed: Set<string>;
+      observedBorrowed: Set<string>;
     };
   };
 } = {};
@@ -90,7 +94,11 @@ export function observeReplay(
 ): void {
   const observer = replayObserver.current;
   if (!observer) throw new Error('Replay observer is not armed');
-  if (observer.late) return;
+  if (observer.late) {
+    if (view && stage === 'fill') observer.late.stages.push({ stage, view });
+    if (view && stage === 'failed-solve') observer.late.stages.push({ stage: 'diagnostic', view });
+    return;
+  }
   const readings = view ? [...view.fields.values()] : [];
   const chosen = details.view ?? view;
   const producerReadings =

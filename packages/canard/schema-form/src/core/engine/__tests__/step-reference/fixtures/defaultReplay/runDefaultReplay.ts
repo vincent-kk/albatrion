@@ -41,7 +41,9 @@ export function runDefaultReplay(scene: ReplayScene) {
     solves,
     captured: new WeakMap(),
     references,
-    ...(scene.latePaths && { late: { views: [], outcomes: [], edges: [] } }),
+    ...(scene.latePaths && { late: {
+      views: [], outcomes: [], edges: [], stages: [], borrowed: new Set<string>(), observedBorrowed: new Set<string>(),
+    } }),
   };
   try {
     const root = buildFieldNodeTree({
@@ -116,9 +118,11 @@ export function runDefaultReplay(scene: ReplayScene) {
       operationErrors.push(failure);
       outputs.push(root.outputValue);
     }
+    const late = scene.latePaths && readLateReplay(replayObserver.current, scene.latePaths, scene.lateStage);
     return {
       frames, reports, thrown, thrownCode, outputs, outcomes, solves, references, operationErrors,
-      late: scene.latePaths && readLateReplay(replayObserver.current, scene.latePaths),
+      late, lateBorrowed: [...(replayObserver.current.late?.borrowed ?? [])],
+      observedBorrowed: [...(replayObserver.current.late?.observedBorrowed ?? [])],
       output: root.outputValue,
     };
   } finally {

@@ -2,6 +2,7 @@ import { contractDefaultReplays } from './contractDefaultReplays';
 import { editDefaultReplays } from './editDefaultReplays';
 import { producerReplays } from './extendedDefaultReplays';
 import { flagFailureReplays } from './flagFailureReplays';
+import { lateStageReplays } from './lateStageReplays';
 import { publicationSpliceReplays } from './publicationSpliceReplays';
 import { reachedViewReplays } from './reachedViewReplays';
 import type { ReplayScene } from './types';
@@ -39,6 +40,7 @@ export const replayCorpus = {
     ['refusal at depth 513', contractDefaultReplays.refusedDepth],
     ['alternative A to B to A', contractDefaultReplays.roundTrip],
     ['terminal source and strategy opening', contractDefaultReplays.opening],
+    ['terminal opening and closing change a remote flag read', contractDefaultReplays.openingFlag],
     ['directed four-cycle peeling', contractDefaultReplays.peelDirectedCycle],
     ['alternating ring removal', contractDefaultReplays.alternateRing],
     ['three-leaf star split', contractDefaultReplays.splitStar],
@@ -76,6 +78,7 @@ export const replayCorpus = {
     ['fixed reach beside unrelated gated siblings (page-row work)', 'gatedCheckpointRows.test.ts'],
   ],
   reachedView: [...reachedViewReplays, ...publicationSpliceReplays, ...flagFailureReplays],
+  lateStages: lateStageReplays,
 } satisfies {
   scale: readonly [string, import('../../../scale-table/fixtures/scenarios/defaultScenarios').DefaultScenario, string, string][];
   producer: readonly [string, ReplayScene][];
@@ -86,4 +89,5 @@ export const replayCorpus = {
   })[];
   pinned: readonly [string, string][];
   reachedView: readonly (readonly [string, ReplayScene])[];
+  lateStages: Readonly<Record<string, ReplayScene>>;
 };
