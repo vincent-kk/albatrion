@@ -42,7 +42,11 @@ export function certifyRegisterCells(
     cells.push(cell);
   }
   for (const [ordinal, cell] of cells.entries())
-    if (cell.proof === 0) cell.proof = (readers[ordinal] + 1) * (hasStableScalars ? 1 : -1);
+    if (cell.proof === 0)
+      state.computed.writeCandidate(members[ordinal].rule.source.slot, {
+        ...cell,
+        proof: (readers[ordinal] + 1) * (hasStableScalars ? 1 : -1),
+      });
 }
 
 /** A scalar input retains its identity without observing a compound version. */

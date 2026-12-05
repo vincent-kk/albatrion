@@ -11,7 +11,7 @@ export interface RegisterCell<Value> {
 /** Formula result and proof that it can be compared at another layout boundary. */
 export interface FormulaCell extends RegisterCell<DerivedResult> {
   /** Zero means no certificate. The sign encodes permission to use the edit journal. */
-  proof: number;
+  readonly proof: number;
 }
 
 /** Decision and argument evidence for a bound gate in an occurrence row. */

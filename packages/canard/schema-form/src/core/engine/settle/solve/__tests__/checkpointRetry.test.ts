@@ -9,6 +9,8 @@ import type { ProbeForm } from '../../../__tests__/differential-probe/types';
 import { step } from '../../../__tests__/step-reference/step';
 import type { Settlement } from '../../../__tests__/step-reference/types';
 import { CandidateProjection } from '../utils/projection/candidate/CandidateProjection';
+import { CheckpointRows } from '../utils/projection/candidate/CheckpointRows';
+import type { FormulaCell } from '../types/checkpointRegister';
 import { replaySchedule } from './fixtures/generalSchedule/replaySchedule';
 
 it.each([true, false])(
@@ -180,4 +182,67 @@ it('matches a cold retry for two mutually incrementing formulas beside plain fie
       .filter(({ isLive }) => isLive)
       .map(({ instance }) => instance),
   ]);
+});
+
+
+it('keeps sealed formula evidence across a successful sweep in an abandoned retry', () => {
+  const form: ProbeForm = {
+    name: 'held formula while its loop peer fails and another loop exhausts',
+    schema: {
+      type: 'object',
+      properties: {
+        a: { type: 'number', controls: { derived: '../b ?? 1' } },
+        b: { type: 'number', controls: { derived: '../refuse ? @.fail() : ../a ?? 1' } },
+        c: { type: 'number', controls: { derived: '../oscillate ? (./ === 1 ? 0 : 1) : ./' } },
+        refuse: { type: 'boolean' },
+        oscillate: { type: 'boolean' },
+        other: { type: 'number' },
+      },
+    },
+    data: { a: 1, b: 1, c: 1, refuse: true, oscillate: false, other: 0 },
+    context: {
+      fail() { throw new Error('refused during this sweep'); },
+    },
+    operations: [
+      { path: '/other', value: 1 },
+      {
+        path: '',
+        value: { a: 1, b: 1, c: 1, refuse: false, oscillate: true, other: 1 },
+      },
+      { path: '/other', value: 2 },
+      { path: '/oscillate', value: false },
+      { path: '/a', value: 7 },
+    ],
+  };
+  const frozen = replaySchedule(form, 'frozen');
+  const seen = new Map<FormulaCell, number>();
+  const predecessor = Object.getOwnPropertyDescriptor(CheckpointRows.prototype, 'predecessor')?.get;
+  if (!predecessor) throw new Error('Expected the sealed predecessor');
+  const observe = vi.spyOn(CheckpointRows.prototype, 'predecessor', 'get').mockImplementation(
+    function (this: CheckpointRows) {
+      const pages: CheckpointRows['predecessor'] = predecessor.call(this);
+      for (let address = 0; pages && address < pages.rowCount; address++) {
+        const cell = pages.rows.read(address)?.formula;
+        if (cell && !seen.has(cell)) seen.set(cell, cell.proof);
+      }
+      return pages;
+    },
+  );
+  let retained: ReturnType<typeof replaySchedule>;
+  try {
+    retained = replaySchedule(form, 'retained');
+  } finally {
+    observe.mockRestore();
+  }
+
+  expect(retained).toEqual(frozen);
+  expect(retained.memberEffects[2]).toMatchObject({
+    checkpoint: 'callerOnly',
+    budgets: [expect.objectContaining({ phase: 'solve' })],
+  });
+  expect(retained.boundaries.at(-1)?.output).toEqual({
+    a: 7, b: 7, c: 1, refuse: false, oscillate: false, other: 2,
+  });
+  expect([...seen.values()]).toContain(0);
+  for (const [cell, proof] of seen) expect(cell.proof).toBe(proof);
 });
