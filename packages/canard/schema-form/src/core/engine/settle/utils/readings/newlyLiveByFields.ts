@@ -1,3 +1,4 @@
+// collectSolvedView publishes by selected fields; operation consumes and removes the delta.
 import type { InstanceId } from '../../types/address';
 import type { FieldReading } from '../../types/solvedState';
 
