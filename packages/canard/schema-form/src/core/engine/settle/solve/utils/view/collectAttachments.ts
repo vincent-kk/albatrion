@@ -27,7 +27,12 @@ export interface AttachmentRecipes {
   readonly resets?: readonly ResetRecipe[];
 }
 
-/** 부착과 컨텍스트 · matches the authored and bound facts used by a recipe. */
+/**
+ * Compare the authored and bound facts used by an attachment recipe.
+ * @param before - Facet of the eligible predecessor
+ * @param next - Facet selected for the current version
+ * @returns Whether the second facet supplies identical ordered inputs.
+ */
 function sameFacet(
   before: ProjectedField['facets'][number],
   next: ProjectedField['facets'][number],
@@ -39,7 +44,7 @@ function sameFacet(
 }
 
 /**
- * 부착과 컨텍스트 · read ordered recipes using exactly the selected field facets.
+ * Read ordered recipes using exactly the selected field facets.
  * @param field - Field with selected declarations at a concrete position
  * @param instance - Current field lifetime
  * @param expressions - Compiled handlers from the current blueprint

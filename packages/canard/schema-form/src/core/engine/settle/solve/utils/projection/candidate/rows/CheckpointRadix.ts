@@ -16,14 +16,24 @@ interface RadixBranch<Value> {
 /** A compressed slot or contributor index without empty branches. */
 type RadixNode<Value> = RadixLeaf<Value> | RadixBranch<Value>;
 
-/** 슬롯 결속 · distinguishes the end of a key from an embedded NUL. */
+/**
+ * Distinguish a UTF-16 digit from the end marker.
+ * @param key - Exact typed slot or ordinal key
+ * @param bit - Zero-based bit in the 17-bit digit encoding
+ * @returns Whether the specified bit routes right.
+ */
 function rightBit(key: string, bit: number): boolean {
   const unit = Math.floor(bit / 17);
   const digit = unit < key.length ? key.charCodeAt(unit) + 1 : 0;
   return (digit & (1 << (16 - (bit % 17)))) !== 0;
 }
 
-/** 슬롯 결속 · returns the first distinguishing position of distinct keys. */
+/**
+ * Locate the first distinguishing bit of two UTF-16 keys.
+ * @param left - First exact key
+ * @param right - A different exact key
+ * @returns The bit where the routes diverge.
+ */
 function firstDifference(left: string, right: string): number {
   let unit = 0;
   while (unit < left.length && unit < right.length &&
@@ -33,23 +43,42 @@ function firstDifference(left: string, right: string): number {
   return unit * 17 + Math.clz32(leftDigit ^ rightDigit) - 15;
 }
 
-/** 슬롯 결속 · finds the routed leaf, whose complete suffix still needs verification. */
+/**
+ * Follow compressed pages to the potential owner.
+ * @param node - Nonempty radix subtree
+ * @param key - Exact slot or ordinal key being routed
+ * @returns The routed leaf for a subsequent exact-key comparison.
+ */
 function findLeaf<Value>(node: RadixNode<Value>, key: string): RadixLeaf<Value> {
   while ('bit' in node) node = rightBit(key, node.bit) ? node.right : node.left;
   return node;
 }
 
-/** 순서 기여 · gives the lower bound of a page's ordered keys. */
+/**
+ * Read the minimum UTF-16 key in a page.
+ * @param node - Nonempty radix subtree
+ * @returns The lower bound of all keys in the subtree.
+ */
 function firstKey<Value>(node: RadixNode<Value>): string {
   return 'first' in node ? node.first : node.key;
 }
 
-/** 순서 기여 · counts occupied keys in a complete page. */
+/**
+ * Read the exact occupancy of a compressed page.
+ * @param node - Nonempty radix subtree
+ * @returns The distinct-key count of the subtree.
+ */
 function countLeaves<Value>(node: RadixNode<Value>): number {
   return 'count' in node ? node.count : 1;
 }
 
-/** 슬롯 결속 · seals a compressed binary page and its ordered summary. */
+/**
+ * Combine two occupied child pages.
+ * @param bit - First distinguishing bit for the children
+ * @param left - Lower child subtree
+ * @param right - Upper child subtree
+ * @returns A branch with the combined count and least key.
+ */
 function branch<Value>(
   bit: number,
   left: RadixNode<Value>,
@@ -64,7 +93,13 @@ function branch<Value>(
   };
 }
 
-/** 슬롯 결속 · replaces or withdraws one verified leaf and collapses unary pages. */
+/**
+ * Apply a verified replacement or withdrawal.
+ * @param node - Subtree containing the verified key
+ * @param key - Exact key to edit
+ * @param leaf - Replacement leaf or undefined for removal
+ * @returns The edited subtree, which is absent if its last leaf was removed.
+ */
 function replaceLeaf<Value>(
   node: RadixNode<Value>,
   key: string,
@@ -79,7 +114,13 @@ function replaceLeaf<Value>(
   return left ? branch(node.bit, left, node.right) : node.right;
 }
 
-/** 슬롯 결속 · inserts the shortest distinguishing branch without copying other pages. */
+/**
+ * Insert an exact new key at its distinguishing bit.
+ * @param node - Nonempty subtree in the insertion route
+ * @param bit - First bit distinguishing the new leaf from its neighbor
+ * @param leaf - New key and installed value
+ * @returns The edited subtree sharing untouched pages.
+ */
 function insertLeaf<Value>(
   node: RadixNode<Value>,
   bit: number,
@@ -93,7 +134,11 @@ function insertLeaf<Value>(
     : branch(node.bit, insertLeaf(node.left, bit, leaf), node.right);
 }
 
-/** 슬롯 결속 · enumerates leaves without retaining any previous editor. */
+/**
+ * Traverse the complete radix in UTF-16 order.
+ * @param root - Root of the occupied directory
+ * @returns A lazy sequence of installed leaves.
+ */
 function* radixLeaves<Value>(root: RadixNode<Value>): Generator<RadixLeaf<Value>> {
   const pending = [root];
   while (pending.length) {
@@ -106,19 +151,33 @@ function* radixLeaves<Value>(root: RadixNode<Value>): Generator<RadixLeaf<Value>
 
 /** Immutable exact-key index shared by slot heads and ordered contributions. */
 export class CheckpointRadix<Value> {
-  /** 슬롯 결속 · owns one compressed root and its distinct-key count. */
+  /**
+   * Pin a sealed radix version.
+   * @param __root__ - Compressed page root or absence for an empty version
+   * @param size - Exact number of keys in the version
+   * @returns An exact-key directory sharing its immutable pages.
+   */
   constructor(
     private readonly __root__?: RadixNode<Value>,
     readonly size = 0,
   ) {}
 
-  /** 슬롯 결속 · verifies the routed leaf's complete key. */
+  /**
+   * Resolve a typed slot or ordinal by its complete key.
+   * @param key - Exact key to query
+   * @returns The installed value or absence on an exact miss.
+   */
   get(key: string): Value | undefined {
     const leaf = this.__root__ && findLeaf(this.__root__, key);
     return leaf?.key === key ? leaf.value : undefined;
   }
 
-  /** 슬롯 결속 · shares untouched pages and returns its own identity for equal edits. */
+  /**
+   * Apply one directory edit while sharing untouched pages.
+   * @param key - Exact key to edit
+   * @param value - Installed value or undefined to withdraw the key
+   * @returns The updated version or the same version for an equal edit.
+   */
   with(key: string, value: Value | undefined): CheckpointRadix<Value> {
     const root = this.__root__;
     if (!root)
@@ -138,20 +197,30 @@ export class CheckpointRadix<Value> {
     );
   }
 
-  /** 슬롯 결속 · enumerates ascending UTF-16 leaves when a consumer observes them. */
+  /**
+   * Enumerate ordered directory entries.
+   * @returns A lazy iterator in UTF-16 key order.
+   */
   *entries(): IterableIterator<readonly [string, Value]> {
     if (this.__root__)
       for (const { key, value } of radixLeaves(this.__root__)) yield [key, value];
   }
 
-  /** 순서 기여 · reads the least key, independent of the current prefix. */
+  /**
+   * Read the least key independently of the visible prefix.
+   * @returns The value at that key or absence for an empty directory.
+   */
   first(): Value | undefined {
     let node = this.__root__;
     while (node && 'bit' in node) node = node.left;
     return node?.value;
   }
 
-  /** 순서 기여 · reads exactly the last key visible at the supplied boundary. */
+  /**
+   * Resolve the last contribution visible in a preorder prefix.
+   * @param boundary - Inclusive upper key for the visible prefix
+   * @returns The latest visible value or absence when the prefix is empty.
+   */
   through(boundary: string): Value | undefined {
     let node = this.__root__;
     if (!node || boundary < firstKey(node)) return undefined;
@@ -160,7 +229,11 @@ export class CheckpointRadix<Value> {
     return node.value;
   }
 
-  /** 순서 기여 · counts the live keys without enumerating the prefix. */
+  /**
+   * Count occupied keys in a preorder prefix.
+   * @param boundary - Inclusive upper key for the visible prefix
+   * @returns The exact distinct-key count through the boundary.
+   */
   countThrough(boundary: string): number {
     let node = this.__root__;
     let count = 0;

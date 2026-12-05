@@ -6,23 +6,39 @@ export class CheckpointSlots {
   private __installed__: SlotDirectory;
   private readonly __edits__ = new Map<string, number | undefined>();
 
-  /** 슬롯 결속 · starts from the prior sealed version and shares every page. */
+  /**
+   * Open an editor over one immutable slot snapshot.
+   * @param installed - Previous snapshot or absence for a new checkpoint
+   * @returns An edit overlay sharing the sealed radix pages.
+   */
   constructor(installed?: SlotDirectory) {
     this.__installed__ = installed ?? new SlotDirectory(new CheckpointRadix(), 0);
   }
 
-  /** 슬롯 결속 · reads a head with the editor's current overlay. */
+  /**
+   * Read a head through the working overlay.
+   * @param slot - Exact typed slot selected by the candidate
+   * @returns The current selected address or absence after withdrawal.
+   */
   get(slot: string): number | undefined {
     return this.__edits__.has(slot) ? this.__edits__.get(slot) : this.__installed__.get(slot);
   }
 
-  /** 슬롯 결속 · records the net change relative to the sealed version. */
+  /**
+   * Record the net head change against the sealed version.
+   * @param slot - Exact typed slot being edited
+   * @param ordinal - New head address or undefined to withdraw it
+   * @returns Nothing. A change back to the installed address clears its edit.
+   */
   set(slot: string, ordinal: number | undefined): void {
     if (ordinal === this.__installed__.get(slot)) this.__edits__.delete(slot);
     else this.__edits__.set(slot, ordinal);
   }
 
-  /** 슬롯 결속 · installs changed heads without cloning the directory. */
+  /**
+   * Publish changed slot heads with their original insertion coordinates.
+   * @returns The sealed directory for the current version.
+   */
   finish(): SlotDirectory {
     if (this.__edits__.size === 0) return this.__installed__;
     let { index, nextOrder } = this.__installed__;

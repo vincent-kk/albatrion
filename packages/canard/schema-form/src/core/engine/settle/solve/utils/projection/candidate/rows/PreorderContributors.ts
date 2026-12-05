@@ -14,7 +14,11 @@ interface Contributors<Value> {
   readonly preferred: CheckpointRadix<Contribution<Value>>;
 }
 
-/** 순서 기여 · sorts safe numeric positions by their UTF-16 representation. */
+/**
+ * Order numeric positions by their exact UTF-16 keys.
+ * @param ordinal - Safe integer position in the traversal
+ * @returns The fixed-width key for the preorder position.
+ */
 function ordinalKey(ordinal: number): string {
   return String(ordinal).padStart(16, '0');
 }
@@ -29,7 +33,12 @@ export class PreorderContributors<Value> extends Map<string, Value> {
   private __boundary__ = '';
   private __pending__ = false;
 
-  /** 순서 기여 · opens an empty visible prefix over shared prior pages. */
+  /**
+   * Open a visible prefix over shared contributor pages.
+   * @param previous - Sealed predecessor whose pages may be reused
+   * @param visible - Whether to expose the predecessor boundary immediately
+   * @returns An editor or sealed prefix at the requested boundary.
+   */
   constructor(previous?: PreorderContributors<Value>, visible = false) {
     super();
     this.__keys__ = previous?.__keys__ ?? new CheckpointRadix();
@@ -42,14 +51,23 @@ export class PreorderContributors<Value> extends Map<string, Value> {
     }
   }
 
-  /** 순서 기여 · advances the frontier once for the next visited occurrence. */
+  /**
+   * Advance once for the next preorder occurrence.
+   * @returns Nothing. The previous unfilled position is withdrawn.
+   */
   enter(): void {
     if (this.__pending__) this.__record__(undefined);
     this.__ordinal__++;
     this.__pending__ = true;
   }
 
-  /** 순서 기여 · installs one contribution, retaining dormant alternates. */
+  /**
+   * Supply one ordered contribution while retaining its dormant alternatives.
+   * @param key - Exact grouped key for the contribution
+   * @param value - Value supplied by this occurrence
+   * @param preferred - Whether to select the occurrence ahead of dormant alternatives
+   * @returns This map, with the new occurrence visible.
+   */
   set(key: string, value: Value, preferred = true): this {
     this.__record__({
       key,
@@ -60,7 +78,10 @@ export class PreorderContributors<Value> extends Map<string, Value> {
     return this;
   }
 
-  /** 순서 기여 · discards contributions beyond the final visited prefix. */
+  /**
+   * Close the complete traversed prefix.
+   * @returns This map after withdrawing every position beyond the final visit.
+   */
   finish(): this {
     if (this.__pending__) this.__record__(undefined);
     for (let next = this.__ordinal__ + 1; next < this.__priorLength__; next++)
@@ -68,17 +89,27 @@ export class PreorderContributors<Value> extends Map<string, Value> {
     return this;
   }
 
-  /** 순서 기여 · pins a prefix before its editor resumes projection. */
+  /**
+   * Pin the currently visible prefix for another reader.
+   * @returns A separate map sharing immutable contributor pages.
+   */
   snapshot(): PreorderContributors<Value> {
     return new PreorderContributors(this, true);
   }
 
-  /** 순서 기여 · exposes the exact number of distinct keys in the current prefix. */
+  /**
+   * Count distinct visible keys in the prefix.
+   * @returns The exact number at the current preorder boundary.
+   */
   get size(): number {
     return this.__firsts__.countThrough(this.__boundary__);
   }
 
-  /** 순서 기여 · uses the latest live occurrence or the first dormant occurrence. */
+  /**
+   * Resolve the latest live value or first dormant value up to the boundary.
+   * @param key - Exact grouped key in the contributor map
+   * @returns The visible winner or absence.
+   */
   get(key: string): Value | undefined {
     const bucket = this.__keys__.get(key);
     if (!bucket) return undefined;
@@ -87,13 +118,20 @@ export class PreorderContributors<Value> extends Map<string, Value> {
     return (bucket.preferred.through(this.__boundary__) ?? first).value;
   }
 
-  /** 순서 기여 · tests occupancy even when the map's value can be undefined. */
+  /**
+   * Test whether the first occurrence is visible.
+   * @param key - Exact grouped key in the contributor map
+   * @returns Whether the map has the key even if its value is undefined.
+   */
   has(key: string): boolean {
     const first = this.__keys__.get(key)?.all.first();
     return first !== undefined && first.ordinal <= this.__boundary__;
   }
 
-  /** 순서 기여 · enumerates distinct keys at their first live position. */
+  /**
+   * Enumerate keys by their first visible positions.
+   * @returns An iterator in first-insertion order.
+   */
   *keys(): MapIterator<string> {
     for (const [ordinal, key] of this.__firsts__.entries()) {
       if (ordinal > this.__boundary__) return;
@@ -101,7 +139,10 @@ export class PreorderContributors<Value> extends Map<string, Value> {
     }
   }
 
-  /** 순서 기여 · enumerates winners in first-insertion order. */
+  /**
+   * Enumerate visible winners by their first positions.
+   * @returns An iterator over keys and winners in first-insertion order.
+   */
   *entries(): MapIterator<[string, Value]> {
     for (const key of this.keys()) {
       const bucket = this.__keys__.get(key);
@@ -111,30 +152,50 @@ export class PreorderContributors<Value> extends Map<string, Value> {
     }
   }
 
-  /** 순서 기여 · visits current values in the same order as their keys. */
+  /**
+   * Enumerate values in first-insertion order.
+   * @returns An iterator over the values of the visible winners.
+   */
   *values(): MapIterator<Value> {
     for (const [, value] of this.entries()) yield value;
   }
 
-  /** 순서 기여 · matches explicit entry enumeration. */
+  /**
+   * Expose the ordered map iterator.
+   * @returns The same iterator as entries.
+   */
   [Symbol.iterator](): MapIterator<[string, Value]> {
     return this.entries();
   }
 
-  /** 순서 기여 · supplies winners in map order with the bound receiver. */
+  /**
+   * Visit every visible winner with map callback semantics.
+   * @param callback - Visitor receiving the value, key, and this map
+   * @param receiver - Optional this value supplied to the visitor
+   * @returns Nothing. Callbacks run in first-insertion order.
+   */
   forEach(callback: (value: Value, key: string, map: Map<string, Value>) => void,
     receiver?: unknown): void {
     for (const [key, value] of this.entries()) callback.call(receiver, value, key, this);
   }
 
-  /** 순서 기여 · opens an occurrence in the visible map after installing its fact. */
+  /**
+   * Publish the occurrence at the current preorder boundary.
+   * @param next - Contribution at the current position or undefined for withdrawal
+   * @returns Nothing. The pending position advances with its recorded fact.
+   */
   private __record__(next: Contribution<Value> | undefined): void {
     this.__boundary__ = next?.ordinal ?? ordinalKey(this.__ordinal__);
     this.__replaceAt__(this.__boundary__, next);
     this.__pending__ = false;
   }
 
-  /** 순서 기여 · shares all pages when an occurrence supplies the same fact. */
+  /**
+   * Change a single occurrence and its key buckets.
+   * @param position - Exact preorder key to edit
+   * @param next - Replacement contribution or undefined for withdrawal
+   * @returns Nothing. Equal facts share all directory pages.
+   */
   private __replaceAt__(position: string, next: Contribution<Value> | undefined): void {
     const previous = this.__positions__.get(position);
     if (previous?.key === next?.key && previous?.preferred === next?.preferred &&
@@ -145,7 +206,13 @@ export class PreorderContributors<Value> extends Map<string, Value> {
     this.__positions__ = this.__positions__.with(position, next);
   }
 
-  /** 순서 기여 · changes the first occurrence index only when its owner changes. */
+  /**
+   * Update a key bucket and its first-position lookup.
+   * @param key - Exact key whose occurrences are grouped
+   * @param position - Preorder coordinate of the edited occurrence
+   * @param next - Replacement contribution or undefined for withdrawal
+   * @returns Nothing. The first-position index changes when its owner changes.
+   */
   private __replaceKey__(key: string, position: string, next: Contribution<Value> | undefined): void {
     const prior = this.__keys__.get(key);
     const oldAll = prior?.all ?? new CheckpointRadix<Contribution<Value>>();
