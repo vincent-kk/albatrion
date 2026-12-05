@@ -8,7 +8,6 @@ import {
 } from '@/schema-form/helpers/jsonPointer';
 
 import type { ModelData } from '../../../../../../types/modelData';
-import { readOutput } from '../../../../../../utils/readings/readOutput';
 import type { BoundGate } from '../../../../../types/boundGate';
 import type { ProjectedField } from '../../../../../types/projectedField';
 import type { ProjectionState } from '../../../../../types/projectionState';
@@ -80,14 +79,14 @@ export const evaluateCondition = (
       )
         return {};
       if (occurrence.ifNames === undefined) {
-        const host = readOutput(root.output, occurrence.host);
+        const host = readConditionInput(state.input, root, occurrence, occurrence.host);
         return compare([host], () => ({
           value: state.input.predicate?.(condition, host, gate),
         }));
       }
       const named = Object.fromEntries(
         occurrence.ifNames.flatMap((name, index) => {
-          const value = readConditionInput(root, occurrence, occurrence.reads[index]);
+          const value = readConditionInput(state.input, root, occurrence, occurrence.reads[index]);
           return value === undefined ? [] : [[name, value]];
         }),
       );
@@ -98,7 +97,7 @@ export const evaluateCondition = (
     const values = occurrence.reads.map((path) =>
       readPointerSegment(path, 0) === PointerOperator.Context
         ? state.input.context
-        : readConditionInput(root, occurrence, path),
+        : readConditionInput(state.input, root, occurrence, path),
     );
     if (gate.kind === 'discriminator')
       return compare(values, () => ({

@@ -24,6 +24,7 @@ export const indexFreshRelation = (
   const replacements = collectReplacementPointers(
     root,
     new Set(index.raw.keys()),
+    index.stored.keys(),
   );
   const edges: number[][] = equations.map(() => []);
   for (const [ordinal, writer] of equations.entries())

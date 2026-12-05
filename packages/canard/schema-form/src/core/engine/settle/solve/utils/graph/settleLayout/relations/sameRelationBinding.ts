@@ -17,6 +17,7 @@ export function sameRelationBinding(previous: Equation, next: Equation): boolean
       sameModelValue(previous.rule.source.path, next.rule.source.path);
   if (previous.kind !== 'gate' || next.kind !== 'gate') return false;
   return previous.rule.rawTarget === next.rule.rawTarget &&
+    previous.rule.readsStoredHost === next.rule.readsStoredHost &&
     sameModelValue(
       [
         [...(previous.rule.admission?.dependencyKeys ?? previous.rule.prerequisites.map(({ key }) => key))],

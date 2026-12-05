@@ -20,6 +20,7 @@ export function indexEquationReads(
   const index: EquationReadIndex = {
     published: new Map(),
     raw: new Map(),
+    stored: new Map(),
     inherited: new Map(),
     defaults: new Map(),
     initial: new Map(),

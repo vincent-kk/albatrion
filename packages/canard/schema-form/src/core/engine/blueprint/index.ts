@@ -22,6 +22,7 @@ export type {
   BlueprintGateEdge,
   PropertyDeclaration,
   SchemaFragment,
+  StoredSourceAddress,
 } from './types/node';
 export type {
   BlueprintSchema,

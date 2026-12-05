@@ -60,7 +60,7 @@ export const gateCallForms: readonly GateCallForm[] = [
     ],
   },
   {
-    name: 'a context-derived published child changes a whole-host type guard',
+    name: 'a whole-host type guard excludes a context-derived child',
     schema: {
       type: 'object',
       properties: {
@@ -68,6 +68,30 @@ export const gateCallForms: readonly GateCallForm[] = [
       },
       if: { $ref: '#/$defs/positive' },
       then: { type: 'object' },
+      $defs: {
+        positive: {
+          properties: { derived: { minimum: 1 } },
+          required: ['derived'],
+        },
+      },
+    },
+    data: { derived: 0 },
+    context: { value: 0 },
+    operations: [
+      { kind: 'context', value: { value: 2 } },
+      { kind: 'context', value: { value: 0 } },
+    ],
+  },
+  {
+    name: 'a whole-host guard without a type effect reads a context-derived child',
+    schema: {
+      type: 'object',
+      properties: {
+        derived: { type: 'number', controls: { derived: '@.value' } },
+      },
+      if: { $ref: '#/$defs/positive' },
+      then: { title: 'On' },
+      else: { title: 'Off' },
       $defs: {
         positive: {
           properties: { derived: { minimum: 1 } },

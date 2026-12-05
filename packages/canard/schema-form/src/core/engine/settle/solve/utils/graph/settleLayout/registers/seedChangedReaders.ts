@@ -40,6 +40,8 @@ export function seedChangedReaders(
     visitDescendantReaders(index.published, index.publishedPointers, pointer, visit);
     visitAncestorReaders(index.raw, pointer, true, visit);
     visitDescendantReaders(index.raw, index.rawPointers, pointer, visit);
+    visitAncestorReaders(index.subtreeRaw, pointer, true, visit);
+    visitDescendantReaders(index.subtreeRaw, index.subtreeRawPointers, pointer, visit);
     visitAncestorReaders(index.inherited, pointer, true, visit);
     visitDescendantReaders(index.inherited, index.inheritedPointers, pointer, visit);
     visitArrayPositions(pointer, index.suffixes, (host, position) => {

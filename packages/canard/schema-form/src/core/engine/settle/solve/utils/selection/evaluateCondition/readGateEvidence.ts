@@ -38,9 +38,11 @@ export function readGateEvidence(
       target?.template.id,
       target?.strategy,
       target?.isLive,
-      target?.isSuppliedByFormula,
       target?.source.rawContainer,
-      target?.isSuppliedByFormula ? target.raw : undefined,
+      ...(gate.readsStoredHost ? [] : [
+        target?.isSuppliedByFormula,
+        target?.isSuppliedByFormula ? target.raw : undefined,
+      ]),
     );
   }
   const alternatives = gate.admission?.alternatives;

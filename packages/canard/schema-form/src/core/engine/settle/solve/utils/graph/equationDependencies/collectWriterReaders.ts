@@ -49,6 +49,15 @@ export function collectWriterReaders(
         (writer.typeTargets.has(target) || writer.strategyTargets?.has(target)))
     )
       visitDescendantReaders(index.raw, index.rawPointers, target, listener);
+    if (writer.kind === 'gate') {
+      if (replacements.has(target))
+        visitAncestorReaders(index.subtreeRaw, target, true, listener);
+      else if (writer.rawTargets.has(target))
+        for (const reader of index.subtreeRaw.get(target) ?? []) listener(reader);
+      if (canChangeExactRaw || writer.typeTargets.has(target) ||
+        writer.strategyTargets?.has(target))
+        visitDescendantReaders(index.subtreeRaw, index.subtreeRawPointers, target, listener);
+    }
     visitArrayPositions(target, index.suffixes, (host, position) => {
       for (const incidence of index.suffixes.get(host) ?? []) {
         if (incidence.position > position) break;

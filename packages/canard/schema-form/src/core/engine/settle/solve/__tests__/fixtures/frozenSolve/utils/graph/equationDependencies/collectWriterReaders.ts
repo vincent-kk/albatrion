@@ -1,6 +1,7 @@
 // Frozen from 5d8267fd8 for the independent Solve oracle.
 import type { Equation } from '../../../../../../types/equation';
 import type { EquationReadIndex } from './equationReadIndex';
+import { isAtOrBelow } from '../../selection/isAtOrBelow';
 import { visitAncestorReaders } from './visitAncestorReaders';
 import { visitArrayPositions } from './visitArrayPositions';
 import { visitDescendantReaders } from './visitDescendantReaders';
@@ -50,6 +51,17 @@ export function collectWriterReaders(
         (writer.typeTargets.has(target) || writer.strategyTargets?.has(target)))
     )
       visitDescendantReaders(index.raw, index.rawPointers, target, listener);
+    if (writer.kind === 'gate')
+      for (const [host, readers] of index.stored) {
+        const changesSupplier = replacements.has(target);
+        const changesAdmission = writer.rawTargets.has(target) ||
+          writer.typeTargets.has(target) || writer.strategyTargets?.has(target);
+        if ((changesSupplier && isAtOrBelow(host, target)) ||
+          (host === target
+            ? writer.rawTargets.has(target)
+            : (changesSupplier || changesAdmission) && isAtOrBelow(target, host)))
+          for (const reader of readers) listener(reader);
+      }
     visitArrayPositions(target, index.suffixes, (host, position) => {
       for (const incidence of index.suffixes.get(host) ?? []) {
         if (incidence.position > position) break;

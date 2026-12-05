@@ -10,6 +10,7 @@ import type {
   SchemaInput,
 } from '../types/analysis';
 import type { PropertyDeclaration } from '../types/node';
+import { createOpaqueSourceLayout } from './utils/children/createOpaqueSourceLayout';
 import { deferNodeChildren } from './utils/children/deferNodeChildren';
 import { populateNodeChildren } from './utils/children/populateNodeChildren';
 import { collectDeclarations } from './utils/declarations/collectDeclarations';
@@ -20,6 +21,12 @@ import { recordStrategyVote } from './utils/nodeTypes/recordStrategyVote';
 import { resolveNodeTypes } from './utils/nodeTypes/resolveNodeTypes';
 import { validateIntrinsicTerminalOptions } from './utils/nodeTypes/validateIntrinsicTerminalOptions';
 import { getTemplateKey } from './utils/references/getTemplateKey';
+
+/** A terminal union can still store an opaque object or array. */
+function hasOpaqueUnion(node: MutableNode): boolean {
+  return node.kind === 'union' && isArray(node.schemaType) &&
+    (node.schemaType.includes('object') || node.schemaType.includes('array'));
+}
 
 /** Static construction has no active gated declaration IDs. */
 const NO_ACTIVE_DECLARATION_IDS: readonly number[] = [];
@@ -171,7 +178,13 @@ export const buildNodes = (
   const ancestry = recurring ? new Map(constructing) : constructing;
   if (!recurring) ancestry.set(shape, nodes);
   for (const node of nodes) {
-    if (node.strategyCapability.kind === 'terminal') continue;
+    if (node.strategyCapability.kind === 'terminal') {
+      if (node.kind === 'object' || node.kind === 'array' || hasOpaqueUnion(node))
+        Object.defineProperty(node, 'readOpaqueSourceLayout', {
+          value: createOpaqueSourceLayout(context, node),
+        });
+      continue;
+    }
     const populate = (draft: MutableNode) => {
       populateNodeChildren(context, draft, (owner, entries, location) =>
         buildNodes(owner, entries, location, ancestry),

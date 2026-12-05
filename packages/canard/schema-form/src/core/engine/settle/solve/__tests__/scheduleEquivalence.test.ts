@@ -72,6 +72,25 @@ it.each([false, true])(
   },
 );
 
+it('keeps the context-derived child out of the self-typing if and in a published if', () => {
+  const typing = replaySchedule(gateCallForms[2], 'retained');
+  const published = replaySchedule(gateCallForms[3], 'retained');
+  const storedCalls = typing.calls.filter((call) => Array.isArray(call) && call[0] === 'guard');
+  expect(storedCalls.length).toBeGreaterThan(0);
+  for (const call of storedCalls) expect(call).toEqual(['guard', '/if', {}]);
+  const decisions = typing.layouts.flatMap(({ decisions }) => Array.isArray(decisions) ? decisions : []);
+  expect(decisions.length).toBeGreaterThan(0);
+  for (const pair of decisions) expect(pair[1]).toBe(false);
+  for (const layout of typing.layouts) {
+    if (!Array.isArray(layout.keys) || !Array.isArray(layout.edges))
+      throw new Error('Expected the discovered relation');
+    for (const [ordinal, key] of layout.keys.entries())
+      if (typeof key === 'string' && key.includes('"if"'))
+        expect(layout.edges[ordinal]).not.toContain(ordinal);
+  }
+  expect(published.calls).toContainEqual(['guard', '/if', { derived: 2 }]);
+});
+
 it.each([false, true])('matches the frozen schedule at every discovered layout and commit in reverse order %s', (reverse) => {
   const forms = [
     ...generateCorpus(true),

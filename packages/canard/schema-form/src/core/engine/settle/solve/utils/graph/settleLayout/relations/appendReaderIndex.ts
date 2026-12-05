@@ -32,7 +32,7 @@ export function appendReaderIndex(
     records.sort((left, right) => left.position - right.position);
     index.suffixes.set(pointer, records);
   }
-  const replaceRanges = (channel: 'published' | 'raw' | 'inherited' | 'initial' | 'strategy') => {
+  const replaceRanges = (channel: 'published' | 'raw' | 'subtreeRaw' | 'inherited' | 'initial' | 'strategy') => {
     const key = `${channel}Pointers` as const;
     const previous = index[key];
     journal?.capture(index, key, () => () => { index[key] = previous; });
@@ -40,6 +40,7 @@ export function appendReaderIndex(
   };
   replaceRanges('published');
   replaceRanges('raw');
+  replaceRanges('subtreeRaw');
   replaceRanges('inherited');
   replaceRanges('initial');
   replaceRanges('strategy');

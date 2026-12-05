@@ -81,7 +81,7 @@ export function patchLayoutRelation(
     } : undefined,
   );
   const index = reload || !previous ? additions : appendReaderIndex(previous.index, additions, journal);
-  const replacements = collectReplacementPointers(layout, new Set(index.raw.keys()));
+  const replacements = collectReplacementPointers(layout, new Set(index.raw.keys()), index.subtreeRawPointers);
   const replaceAllWriters = previous !== undefined &&
     (replacements.size !== previous.replacements.size ||
       [...replacements].some((pointer) => !previous.replacements.has(pointer)));
