@@ -19,11 +19,12 @@ function compareProperties(
   const baseline = maps(expected);
   const keys = new Set([...actual, ...baseline].flatMap((row) => [...row.keys()]));
   for (const key of keys) {
-    const read = (row: Map<string, unknown>) => [row.has(key), row.get(key)];
     const name = key.startsWith('string:') ? key.slice('string:'.length) : key;
-    expect.soft(actual.map(read), `${label}.${name}`).toStrictEqual(
-      baseline.map(read),
+    const mismatch = actual.findIndex((row, index) =>
+      row.has(key) !== baseline[index]?.has(key) ||
+      !Object.is(row.get(key), baseline[index]?.get(key)),
     );
+    expect.soft(mismatch, `${label}.${name} at capture ${mismatch}`).toStrictEqual(-1);
   }
 }
 
@@ -65,6 +66,13 @@ export function compareDefaultReplay(
     frozen.outcomes.length,
   );
   compareProperties(current.outcomes, frozen.outcomes, `${scene} · outcome`);
+  const slots = [...new Set([
+    ...current.references.slots, ...frozen.references.slots,
+  ])].sort();
+  expect.soft(
+    current.references.lookups.map((lookup) => slots.map(lookup)),
+    `${scene} · slot lookups`,
+  ).toStrictEqual(frozen.references.lookups.map((lookup) => slots.map(lookup)));
   expect.soft(current.reports, `${scene} · delivered reports`).toStrictEqual(
     frozen.reports,
   );

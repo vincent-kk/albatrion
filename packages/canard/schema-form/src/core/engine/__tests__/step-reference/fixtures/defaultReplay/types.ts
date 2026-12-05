@@ -13,7 +13,10 @@ export interface ReplayScene {
 export type ReplayOperation =
   | { readonly kind: 'write'; readonly path: string; readonly value: unknown }
   | { readonly kind: 'context'; readonly value: Readonly<Record<string, unknown>> }
-  | { readonly kind: 'reset'; readonly path: string };
+  | { readonly kind: 'reset'; readonly path: string }
+  | { readonly kind: 'insert'; readonly path: string; readonly index: number; readonly value: unknown }
+  | { readonly kind: 'remove'; readonly path: string; readonly index: number }
+  | { readonly kind: 'move'; readonly path: string; readonly from: number; readonly to: number };
 
 /** Only the solved-reading fields actually consumed by the comparison. */
 export interface ReplayReading {
@@ -71,7 +74,12 @@ export interface ReplayChoice {
 /** Named trace channels matched independently, in emission order. */
 export interface ReplayFrame {
   stage: string;
-  target: unknown;
+  target: {
+    address: ReplayChoice['target'];
+    mode: string;
+    slot: string;
+    rule: unknown;
+  } | undefined;
   mark: unknown;
   alias: unknown;
   charge: unknown;
