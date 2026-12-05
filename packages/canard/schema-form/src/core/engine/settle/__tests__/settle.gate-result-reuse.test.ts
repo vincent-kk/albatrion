@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import { isArray } from '@winglet/common-utils/filter';
+
 import {
   FieldNodeWriteKind,
   WriteOption,
@@ -110,6 +112,38 @@ describe('pure gate projection baseline', () => {
       toggle: true,
       payload: 'P',
     });
+  });
+
+  it('selects the exact array target again when its untemplated tail changes', () => {
+    const guard = vi.fn((value: unknown) => {
+      if (typeof value !== 'object' || value === null || !('p' in value))
+        return false;
+      const { p } = value;
+      return isArray(p) && !(0 in p) && p[1] === 'on';
+    });
+    const { root } = createTestTree({
+      type: 'object',
+      properties: {
+        p: { type: 'array', prefixItems: [{ type: 'number' }], items: false },
+      },
+      if: { properties: { p: { type: 'array' } } },
+      then: { properties: { p: { type: 'array', title: 'On' } } },
+      else: { properties: { p: { type: 'array', title: 'Off' } } },
+    }, {
+      compile: () => () => null,
+      compileGuard: () => guard,
+    });
+    loadFieldNodeAtMount(root, { p: [0, 'on'] }, WriteOption.Overwrite);
+    const array = root.__childrenByName__?.p;
+    if (!array) throw new Error('Expected the tuple field');
+    expect(array.children).toHaveLength(1);
+    expect(array.__schema__.schema).toMatchObject({ title: 'On' });
+    expect(guard).toHaveBeenCalled();
+    guard.mockClear();
+    writeFieldNode(array, [0, 'off'], FieldNodeWriteKind.Input, WriteOption.Overwrite);
+    expect(guard).toHaveBeenCalled();
+    expect(array.__schema__.schema).toMatchObject({ title: 'Off' });
+    expect(array.__outputValue__).toEqual([0, 'off']);
   });
 
   it('recovers the projected value after another gate throws', () => {

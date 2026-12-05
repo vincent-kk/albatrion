@@ -40,7 +40,7 @@ export function readGateEvidence(
       target?.isLive,
       target?.isSuppliedByFormula,
       target?.source.rawContainer,
-      target?.isSuppliedByFormula ? target.raw : target?.source.array?.rawExtras,
+      target?.isSuppliedByFormula ? target.raw : undefined,
     );
   }
   const alternatives = gate.admission?.alternatives;
