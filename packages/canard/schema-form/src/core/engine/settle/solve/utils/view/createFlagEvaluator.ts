@@ -17,6 +17,7 @@ import { readOutput } from '../../../utils/readings/readOutput';
 import type { ProjectedField } from '../../types/projectedField';
 import { findProjectedField } from '../projection/findProjectedField';
 import type { FlagAttempt } from './FlagAttempt';
+import type { FlagInvocation } from './FlagInvocation';
 
 /** Evaluator of one solution's flag expressions and the outcomes it produced. */
 export interface FlagEvaluator {
@@ -33,7 +34,9 @@ export interface FlagEvaluator {
     declaration: PropertyDeclaration,
   ) => boolean | undefined;
   /** Replay a reached invocation using its prior proof and current query visibility. */
-  readonly replay: (attempt: FlagAttempt, readDeclaration: () => PropertyDeclaration) => FlagAttempt;
+  readonly replay: (attempt: Omit<FlagInvocation, 'first' | 'context' | 'reads'>) => FlagInvocation;
+  /** Append a proof range to ordered reports without reopening its invocations. */
+  readonly share: (read: () => Iterable<DeclarationEvaluation>) => void;
   /** Read a completed invocation without interacting with its report. */
   readonly read: FlagEvaluator['evaluate'];
   /** Outcomes in evaluation order, a success included so that it clears an earlier failure. */
@@ -54,17 +57,19 @@ export const createFlagEvaluator = (
   context: FormContext,
   expressions: ReadonlyMap<string, BlueprintExpression>,
   instances: ReadonlyMap<string, InstanceId>,
-  record: (attempt: FlagAttempt) => void = () => undefined,
+  record: (attempt: FlagInvocation) => void = () => undefined,
 ): FlagEvaluator => {
-  const results = new Map<string, { value: boolean | undefined; proof?: FlagAttempt['proof'] }>();
-  const evaluations: DeclarationEvaluation[] = [];
+  const results = new Map<string, { value: boolean | undefined }>();
+  const completed = new Map<string, Pick<FlagInvocation, 'context' | 'proof' | 'reads'> & {
+    value: boolean | undefined;
+  }>();
+  const evaluations: (DeclarationEvaluation | (() => Iterable<DeclarationEvaluation>))[] = [];
   /**
    * Evaluate or reuse one decision while publishing its first occurrence's report.
    * @param schemaPath - Authored address of the presentation invocation
    * @param host - Resolved input anchor
    * @param declaration - Actual reporting declaration at this occurrence
    * @param previous - Certified pure success on the selected predecessor
-   * @param readDeclaration - Current bound declaration when the attempt produces a report
    * @returns The result and proof for the version being solved.
    */
   const attempt = (
@@ -72,29 +77,32 @@ export const createFlagEvaluator = (
     host: string,
     declaration: PropertyDeclaration,
     previous?: FlagAttempt['proof'],
-    readDeclaration?: () => PropertyDeclaration,
   ) => {
     const key = JSON.stringify([host, schemaPath]);
-    const known = results.get(key);
-    if (known) return known;
+    const known = completed.get(key);
+    if (known) return { ...known, first: false };
     const expression = expressions.get(schemaPath);
     const instance = instances.get(host);
     let value: boolean | undefined;
     let error: SchemaFormError | undefined;
     let proof: FlagAttempt['proof'];
+    let readsContext = false;
+    const addresses: { path: string }[] = [];
     if (expression)
       try {
         const reads = expression.dependencies.map((dependency) => {
           const path = resolvePointer(host, dependency);
-          const readsContext = readPointerSegment(path, 0) === PointerOperator.Context;
-          return { path, readsContext, value: readsContext ? context : readOutput(root.output, path) };
+          const readsContextHere = readPointerSegment(path, 0) === PointerOperator.Context;
+          readsContext ||= readsContextHere;
+          addresses.push({ path });
+          return { path, value: readsContextHere ? context : readOutput(root.output, path) };
         });
         value = previous && previous.instance === instance && previous.expression === expression &&
           previous.reads.length === reads.length &&
           reads.every(({ path, value }, index) => path === previous.reads[index]?.path &&
             Object.is(value, previous.reads[index]?.value))
           ? previous.result : Boolean(expression.evaluate(reads.map(({ value }) => value)));
-        if (instance !== undefined && expression.equality && reads.every(({ readsContext }) => !readsContext))
+        if (instance !== undefined && expression.equality && !readsContext)
           proof = { expression, instance, reads, result: value };
       } catch (cause) {
         error = new SchemaFormError(
@@ -103,8 +111,9 @@ export const createFlagEvaluator = (
           { path: host, schemaPath, cause },
         );
       }
-    const observed = { value, proof };
-    results.set(key, observed);
+    const observed = { value, proof, context: readsContext, reads: addresses };
+    completed.set(key, observed);
+    results.set(key, { value });
     if (expression && instance !== undefined) {
       const evaluation = { declaration: schemaPath, instance };
       if (error) {
@@ -113,24 +122,32 @@ export const createFlagEvaluator = (
         evaluations.push({
           ...evaluation,
           error,
-          reportingDeclaration: readDeclaration?.() ?? declaration,
+          reportingDeclaration: declaration,
           occurrence: field.source.path,
         });
       } else evaluations.push({ ...evaluation, error });
     }
-    return observed;
+    return { ...observed, first: true };
   };
   return {
     evaluate(schemaPath, host, declaration) {
-      const { value, proof } = attempt(schemaPath, host, declaration);
-      record({ schemaPath, host, declaration, proof });
+      if (!expressions.has(schemaPath)) return undefined;
+      const { value, ...observed } = attempt(schemaPath, host, declaration);
+      record({ schemaPath, host, declaration, ...observed });
       return value;
     },
-    replay(prior, readDeclaration) {
-      const { schemaPath, host, declaration, proof } = prior;
-      return { ...prior, proof: attempt(schemaPath, host, declaration, proof, readDeclaration).proof };
+    replay({ schemaPath, host, declaration, proof }) {
+      const { proof: current, context, first, reads } = attempt(schemaPath, host, declaration, proof);
+      return { schemaPath, host, declaration, proof: current, context, first, reads };
     },
+    share(read) { evaluations.push(read); },
     read: bindCompletedFlags(results),
-    evaluations,
+    get evaluations() {
+      const ordered: DeclarationEvaluation[] = [];
+      for (const result of evaluations)
+        if (typeof result === 'function') for (const evaluation of result()) ordered.push(evaluation);
+        else ordered.push(result);
+      return ordered;
+    },
   };
 };

@@ -1,0 +1,42 @@
+import type { FieldPath } from '../../../../types/address';
+import type { ModelValue } from '../../../../types/modelData';
+import type { SolveInput } from '../../../../types/solve';
+import type { CheckpointVersion } from '../../projection/candidate/rows/CheckpointRows';
+import { markFlagInputChanges } from './readChangedFlagInputs/markFlagInputChanges';
+
+/**
+ * Route changed data and trimmed suffixes to the flag dependency index.
+ * @param input - Current authoritative edit and protection journal
+ * @param prior - Selected previous geometry, including removed source addresses
+ * @param before - Previous public root
+ * @param output - Current public root
+ * @param invalidated - Prior live ranks whose reached binding changed
+ * @param formulaSlots - Slots with current formula computations
+ * @returns Exact changed paths, and subtree ranges whose reach changed.
+ */
+export function readChangedFlagInputs(
+  input: SolveInput, prior: CheckpointVersion, before: ModelValue, output: ModelValue,
+  invalidated: readonly number[], formulaSlots: Iterable<string>,
+) {
+  const changes = new Map<string, boolean>();
+  const scanned = new Set<string>();
+  const add = (path: FieldPath | undefined, coversChildren: boolean) =>
+    markFlagInputChanges(before, output, changes, scanned, path, coversChildren);
+  const priorPath = (slot: string) => {
+    const row = prior.slots.get(slot);
+    return row === undefined ? undefined : prior.rows.read(row)?.address.path;
+  };
+  for (const [slot, source] of input.canonicalBindings?.edits ?? []) add(source?.path ?? priorPath(slot), !source);
+  for (const { path, suppliedPaths, mode } of input.provenance) {
+    if (mode === 'merge') for (const supplied of suppliedPaths) add(supplied, true);
+    else add(path, true);
+  }
+  for (const path of input.invalidatedAncestors) add(path, true);
+  for (const slot of formulaSlots) add(input.sources.get(slot)?.path ?? priorPath(slot), true);
+  for (const position of invalidated) {
+    const instance = prior.order.read(position);
+    const row = instance === undefined ? undefined : prior.live.read(instance);
+    add(row === undefined ? undefined : prior.rows.read(row)?.address.path, false);
+  }
+  return Array.from(changes, ([pointer, subtree]) => ({ pointer, subtree }));
+}

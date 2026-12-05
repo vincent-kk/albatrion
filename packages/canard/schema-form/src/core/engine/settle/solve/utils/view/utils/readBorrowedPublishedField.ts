@@ -1,6 +1,6 @@
 import { isArray } from '@winglet/common-utils/filter';
 
-import { appendSegment } from '@/schema-form/helpers/jsonPointer';
+import { appendSegment, readFormattedPointerSegment } from '@/schema-form/helpers/jsonPointer';
 
 import { OccurrenceFlag } from '../../projection/candidate/rows/CheckpointRow';
 import type { CheckpointRow } from '../../projection/candidate/rows/CheckpointRow';
@@ -38,7 +38,7 @@ export function readBorrowedPublishedField(
 ): FieldReading {
   const pointer = prior.context.dataPath;
   const captured = readPublicationField(observations.captures, pointer)?.local;
-  const { expressions, readFlag, rootValue } = observations;
+  const { expressions, rootValue } = observations;
   const parent = prior.parent === undefined ? undefined : fields.get(prior.parent);
   const parentOutput = parent?.localOutput;
   const name = row.address.path.at(-1);
@@ -60,6 +60,10 @@ export function readBorrowedPublishedField(
     return prior;
   const field = readBorrowedFieldFacts(row, prior, value, captured ? captured.localOutput : localValue);
   const settings = readFieldSettings(field, undefined, undefined);
+  const cells = observations.flags.get(String(prior.instance))?.attempts;
+  const readFlag: typeof observations.readFlag = (schemaPath, host, declaration) =>
+    observations.readFlag(schemaPath, host, declaration) ?? cells?.find(({ facet, control }) =>
+      field.facets[facet] === declaration && readFormattedPointerSegment(schemaPath, -1) === control)?.proof?.result;
   if (local && canKeepScalarReading(prior, field, parent?.instance, output, settings, readFlag)) return prior;
   const activeGatedBranches = readActiveGatedBranches(field.selected);
   const reading = {

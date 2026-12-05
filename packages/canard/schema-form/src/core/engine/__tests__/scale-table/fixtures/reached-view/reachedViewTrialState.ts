@@ -36,6 +36,16 @@ export interface ReachedViewCounts {
   borrowedObservations: number;
   observationChildOpens: number;
   localPublicationCaptures: number;
+  borrowedFlagReplays: number;
+  flagReportEntries: number;
+  storedFlagOccurrences: number;
+  storedFlagAttempts: number;
+  storedFlagReadProofs: number;
+  storedFlagAddressBuckets: number;
+  storedFlagEdges: number;
+  storedFlagOwnerBuckets: number;
+  storedFlagOwnerPaths: number;
+  selectedLiveFields: number;
 }
 
 /** Test-only taps shared by the installed fixture and the instrumented engine. */

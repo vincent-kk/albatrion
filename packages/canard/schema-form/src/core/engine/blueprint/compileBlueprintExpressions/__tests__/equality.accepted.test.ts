@@ -115,7 +115,7 @@ describe('non-executing equality recognition', () => {
     }
   });
 
-  it('attaches evidence only to active expressions with one dependency', () => {
+  it('attaches evidence to every expression with one dependency', () => {
     const analysis = blueprint({
       type: 'object',
       properties: { kind: { type: 'string' }, other: { type: 'string' } },
@@ -131,9 +131,19 @@ describe('non-executing equality recognition', () => {
       )?.equality,
     ).toEqual({ literals: ['a'] });
     expect(
-      analysis.expressions
-        .filter((expression) => expression.schemaPath !== '#/controls/active')
-        .every((expression) => expression.equality === undefined),
-    ).toBe(true);
+      analysis.expressions.find(
+        (expression) => expression.schemaPath === '#/controls/visible',
+      )?.equality,
+    ).toEqual({ literals: ['a'] });
+    const twoDependencies = analysis.expressions.find(
+      (expression) => expression.schemaPath === '#/oneOf/0/controls/active',
+    );
+    expect(twoDependencies).toBeDefined();
+    expect(twoDependencies?.equality).toBeUndefined();
+    const literalTrue = analysis.expressions.find(
+      (expression) => expression.schemaPath === '#/oneOf/1/controls/active',
+    );
+    expect(literalTrue).toBeDefined();
+    expect(literalTrue?.equality).toBeUndefined();
   });
 });

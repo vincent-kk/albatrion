@@ -1,12 +1,11 @@
-import type { BlueprintExpression, PropertyDeclaration } from '../../../../blueprint';
+import type { BlueprintExpression } from '../../../../blueprint';
 import type { InstanceId } from '../../../types/address';
 
-/** One presentation invocation in occurrence order and any complete success proof. */
+/** A real flag invocation at a selected facet and its completed pure proof. */
 export interface FlagAttempt {
-  readonly schemaPath: string;
-  readonly host: string;
-  readonly declaration: PropertyDeclaration;
-  readonly facet?: number;
+  readonly facet: number;
+  readonly control: string;
+  readonly reports: boolean;
   readonly proof?: {
     readonly expression: BlueprintExpression;
     readonly instance: InstanceId;

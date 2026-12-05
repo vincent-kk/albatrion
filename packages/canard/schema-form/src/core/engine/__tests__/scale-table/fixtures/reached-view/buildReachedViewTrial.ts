@@ -79,6 +79,40 @@ export async function buildReachedViewTrial(baseline?: string): Promise<typeof m
                   part === path[offset])))
                 reachedViewTrialState.current.unchangedSiblings++;
             }`);
+          const oldFlagReplay = 'for (const [position, occurrence] of previousRuns?.flags.readRange(preorder, preorderEnd) ?? []) {';
+          if (observed.includes('previousRuns?.flags.readRange(')) replace(oldFlagReplay, `${oldFlagReplay}
+            if (reachedViewTrialState.current) reachedViewTrialState.current.borrowedFlagReplays += occurrence.attempts.length;`);
+          else replace('const position = Number(key);', `
+            if (reachedViewTrialState.current) reachedViewTrialState.current.borrowedFlagReplays += occurrence.attempts.length;
+            const position = Number(key);`);
+          const indexedFlags = observed.includes('new FlagReaderIndex(');
+          const seal = indexedFlags
+            ? 'viewContributions.set(view, { terminal: terminalSources });'
+            : 'viewContributions.set(view, { attachments, terminal: terminalSources });';
+          replace(seal, `${seal}
+            const flagCounts = reachedViewTrialState.current;
+            if (flagCounts) {
+              flagCounts.selectedLiveFields = fields.size;
+              flagCounts.storedFlagOccurrences = flagFacts.size;
+              for (const [, { attempts }] of flagFacts.readRange(0, ordinal)) {
+                flagCounts.storedFlagAttempts += attempts.length;
+                for (const { proof } of attempts) flagCounts.storedFlagReadProofs += proof?.reads.length ?? 0;
+              }
+              ${indexedFlags ? `
+                const paths = Reflect.get(flagReaders, '__paths__');
+                const owners = Reflect.get(flagReaders, '__owners__');
+                flagCounts.storedFlagAddressBuckets = paths.size;
+                flagCounts.storedFlagOwnerBuckets = owners.size;
+                for (const [, cells] of paths.entries()) flagCounts.storedFlagEdges += cells.size;
+                for (const [, cells] of owners.entries()) flagCounts.storedFlagOwnerPaths += cells.length;
+              ` : ''}
+            }
+          `);
+          replace('flagEvaluations: flagEvaluator.evaluations,', `
+            flagEvaluations: ((evaluations) => {
+              if (reachedViewTrialState.current) reachedViewTrialState.current.flagReportEntries += evaluations.length;
+              return evaluations;
+            })(flagEvaluator.evaluations),`);
           const scan = 'for (const instance of input.previouslyLiveInstances)';
           replace(scan, `${scan}
             if (reachedViewTrialState.current && ++reachedViewTrialState.current.priorLiveScan && false) {}
