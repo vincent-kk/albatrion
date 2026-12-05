@@ -37,6 +37,7 @@ export interface ConditionOutcome {
  * @param occurrence - Bound condition invocation
  * @param root - Current projection and publication
  * @param previous - This occurrence's last installed result and evidence
+ * @param requireProof - Only compare evidence, leaving an unproven evaluation to its canonical sweep
  * @returns Latest result, or undefined if prerequisites suppress evaluation
  */
 export const evaluateCondition = (
@@ -44,6 +45,7 @@ export const evaluateCondition = (
   occurrence: BoundGate,
   root: ProjectedField,
   previous?: GateCell,
+  requireProof = false,
 ): ConditionOutcome | undefined => {
   const checked = occurrence.admission && new Map<BoundGate, boolean>();
   const isAdmitted = ({ prerequisites }: BoundGate) =>
@@ -59,7 +61,7 @@ export const evaluateCondition = (
     readings: readonly unknown[],
     evaluate: () => boolean | undefined,
     readsFreshInputs: boolean,
-  ): ConditionOutcome => {
+  ): ConditionOutcome | undefined => {
     const proof = readGateEvidence(state, occurrence, root, readings);
     const held = previous?.proof;
     const instance = held && (held[GateProofField.HostInstance] ?? readSelectedHostLifetime(
@@ -68,7 +70,8 @@ export const evaluateCondition = (
     return held && held.length === proof.length &&
       proof.every((fact, index) => Object.is(fact, index === GateProofField.HostInstance ? instance : held[index]))
       ? { value: previous.value, proof: held, hasFreshInputs: previous.hasFreshInputs }
-      : { value: evaluate(), proof, ...(readsFreshInputs && { hasFreshInputs: true }) };
+      : requireProof ? undefined
+        : { value: evaluate(), proof, ...(readsFreshInputs && { hasFreshInputs: true }) };
   };
   try {
     if (gate.kind === 'if') {

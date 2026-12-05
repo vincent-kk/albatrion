@@ -1,6 +1,13 @@
-import type { FormulaCell } from '../../../../types/checkpointRegister';
+import type { FormulaCell, GateCell } from '../../../../types/checkpointRegister';
+import type { DerivedEquation, Equation } from '../../../../types/equation';
+import { readDecisionCell } from '../../../projection/candidate/readDecisionCell';
 import type { CheckpointRows } from '../../../projection/candidate/CheckpointRows';
 import type { LayoutRelation } from '../relations/layoutRelation';
+
+/** The existing row cell and its aligned member own one canonical input proof. */
+export type RegisterEvidence =
+  | { readonly kind: 'derived'; readonly member: DerivedEquation; readonly cell: FormulaCell }
+  | { readonly kind: 'gate'; readonly member: Extract<Equation, { kind: 'gate' }>; readonly cell: GateCell };
 
 /**
  * Read the certificates that can account for a reached loop's first charge.
@@ -8,21 +15,29 @@ import type { LayoutRelation } from '../relations/layoutRelation';
  * @param graph - Layout relation aligned with the current occurrences
  * @param component - Reader positions in canonical member order
  * @param invalidated - Readers whose topology was replaced before this prefix
- * @returns One matching charged-formula cell per member, or absence when a fresh sweep is owed
+ * @returns One matching successful cell per member, or absence when a fresh sweep is owed
  */
 export function readCheckpointComponent(
   checkpoint: CheckpointRows,
   graph: LayoutRelation,
   component: readonly number[],
   invalidated: ReadonlySet<number> | undefined,
-): readonly FormulaCell[] | undefined {
-  const cells: FormulaCell[] = [];
+): readonly RegisterEvidence[] | undefined {
+  const evidence: RegisterEvidence[] = [];
   for (const ordinal of component) {
-    const reader = graph.readerIds[ordinal];
     if (invalidated?.has(ordinal)) return undefined;
-    const cell = checkpoint.readPreviousFormula(graph.readerRows[ordinal]);
-    if (!cell || Math.abs(cell.proof) !== reader + 1) return undefined;
-    cells.push(cell);
+    const member = graph.occurrences.read(ordinal);
+    const address = graph.readerRows[ordinal];
+    if (member.kind === 'gate') {
+      const cell = readDecisionCell(checkpoint.predecessor?.rows.read(address)?.decisions, member.rule.key);
+      if (!cell?.proof) return undefined;
+      evidence.push({ kind: 'gate', member, cell });
+    } else {
+      const cell = checkpoint.readPreviousFormula(address);
+      if (!cell || Math.abs(cell.proof) !== graph.readerIds[ordinal] + 1)
+        return undefined;
+      evidence.push({ kind: 'derived', member, cell });
+    }
   }
-  return cells;
+  return evidence;
 }

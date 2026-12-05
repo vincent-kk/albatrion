@@ -32,6 +32,15 @@ vi.mock('../../../utils/graph/settleLayout/registers/seedChangedReaders', async 
   return { ...actual, seedChangedReaders };
 });
 
+vi.mock('../../../utils/graph/settleLayout/registers/replayHeldComponent', async (importOriginal) => {
+  const actual = await importOriginal<
+    typeof import('../../../utils/graph/settleLayout/registers/replayHeldComponent')
+  >();
+  const replayHeldComponent: typeof actual.replayHeldComponent = (...args) =>
+    projectionObservation.observesEveryCursor ? undefined : actual.replayHeldComponent(...args);
+  return { ...actual, replayHeldComponent };
+});
+
 vi.mock('../../../solve', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../../solve')>();
   const solve: typeof actual.solve = (...args) => {

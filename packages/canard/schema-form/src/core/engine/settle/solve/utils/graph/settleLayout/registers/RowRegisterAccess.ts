@@ -32,7 +32,7 @@ interface InheritedCells<Cell> {
 /** Prefix and sweep state over a channel supplied by the occurrence rows. */
 export class RowRegisterAccess<Value, Cell extends RegisterCell<Value>>
   implements RegisterTable<Value> {
-  /** Visibility and exceptional order. Zero uses the row cell's installed order. */
+  /** Visibility and order. Zero identifies a cell created by this prefix. */
   private __positions__: Map<string, number> | undefined;
   /** Next installation position in this layout. */
   private __nextPosition__ = 1;
@@ -104,7 +104,13 @@ export class RowRegisterAccess<Value, Cell extends RegisterCell<Value>>
   /** Make a verified earlier cell visible without copying its value. */
   reuse(key: string, cell: Cell, isHeld = true): void {
     const order = this.__installationOrder__(key);
-    this.__install__(key, cell, isHeld ? -order : order === cell.order ? 0 : order);
+    const keepsOwnership = !isHeld && this.hasPrivateCell(key) && this.__channel__.read(key) === cell;
+    this.__install__(key, cell, isHeld ? -order : keepsOwnership ? 0 : order);
+  }
+
+  /** Test whether the visible cell was created by this prefix and has never been sealed. */
+  hasPrivateCell(key: string): boolean {
+    return this.__positions__?.get(key) === 0;
   }
 
   /** Read whether this prefix interprets the cell as a held result. */

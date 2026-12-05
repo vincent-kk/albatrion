@@ -41,12 +41,13 @@ export function certifyRegisterCells(
     }
     cells.push(cell);
   }
-  for (const [ordinal, cell] of cells.entries())
-    if (cell.proof === 0)
-      state.computed.writeCandidate(members[ordinal].rule.source.slot, {
-        ...cell,
-        proof: (readers[ordinal] + 1) * (hasStableScalars ? 1 : -1),
-      });
+  for (const [ordinal, cell] of cells.entries()) {
+    if (cell.proof !== 0) continue;
+    const { slot } = members[ordinal].rule.source;
+    const proof = (readers[ordinal] + 1) * (hasStableScalars ? 1 : -1);
+    if (state.computed.hasPrivateCell(slot)) cell.proof = proof;
+    else state.computed.writeCandidate(slot, { ...cell, proof });
+  }
 }
 
 /** A scalar input retains its identity without observing a compound version. */

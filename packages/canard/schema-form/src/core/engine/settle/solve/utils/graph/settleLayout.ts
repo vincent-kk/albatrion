@@ -29,6 +29,7 @@ import { recordHeldLoop } from './settleLayout/registers/recordHeldLoop';
 import { seedChangedReaders } from './settleLayout/registers/seedChangedReaders';
 import { resolveLayoutGraph } from './settleLayout/resolveLayoutGraph';
 import { settleLoop } from './settleLayout/settleLoop';
+import { readLoopFacts } from './settleLayout/settleLoop/readLoopFacts';
 
 /** Additional prefix authority held by the caller across discovery boundaries. */
 interface LayoutRegisterState {
@@ -151,19 +152,6 @@ export const settleLayout = (
     const derivedMembers = members.filter((member): member is DerivedEquation => member.kind === 'derived');
     const leader = component[0];
     const key = graph.readerIds[leader];
-    const heldLoop = predecessor && isLoop && !isBlocked
-      ? readCheckpointComponent(checkpoint, graph, component, invalidated) : undefined;
-    if (heldLoop && replayHeldComponent(
-      state, derivedMembers, heldLoop, root, budget, registers?.previouslyHeld.has(key) ?? false, false,
-    )) {
-      registers?.completedHeld.add(key);
-      if (!borrowsPrefix)
-        root = repairProjection(state, root, { targets: new Set(members.flatMap((member) => [...member.targets])) });
-      if (loops) recordHeldLoop(loops, state, members, topology, root, layout, trimmed,
-        component.map((ordinal) => graph.readerRows[ordinal]));
-      (pending ??= new Map()).set(leader, 'uncertified sweep');
-      continue;
-    }
     const earlier = members.map((member) => member.kind === 'gate'
       ? state.decisions.get(member.rule.key) : state.computed.get(member.rule.source.slot));
     if (before && !registers?.allowsHeld)
@@ -172,7 +160,7 @@ export const settleLayout = (
     if (isBlocked || (predecessor && sourceSeeds))
       for (const [index, member] of members.entries()) {
         const key = member.kind === 'gate' ? member.rule.key : member.rule.source.slot;
-        const currentField = member.kind === 'derived' && !isLoop && !isBlocked
+        const currentField = member.kind === 'derived' && !isBlocked
           ? findProjectedField(root, member.rule.pointer) : undefined;
         const unchangedRaw = currentField?.strategy === 'terminal' &&
           currentField.source.slot === key && !currentField.transition && !currentField.terminalSource &&
@@ -197,6 +185,26 @@ export const settleLayout = (
         blocked.add(ordinal);
         for (const reader of graph.readers[ordinal]) queue.enqueue(reader, 'blocked predecessor');
       }
+      continue;
+    }
+    const heldLoop = predecessor && isLoop
+      ? readCheckpointComponent(checkpoint, graph, component, invalidated) : undefined;
+    let startingInputs: readonly unknown[] | undefined;
+    const heldRoot = heldLoop && replayHeldComponent(
+      state, heldLoop, root, budget, registers?.previouslyHeld.has(key) ?? false, () => {
+        if (loops) startingInputs = members.map((member) =>
+          readLoopFacts(state, member, root, layout, trimmed));
+      },
+    );
+    if (heldRoot) {
+      registers?.completedHeld.add(key);
+      const heldStart = root;
+      root = heldRoot;
+      if (!borrowsPrefix)
+        root = repairProjection(state, root, { targets: new Set(members.flatMap((member) => [...member.targets])) });
+      if (loops) recordHeldLoop(loops, state, members, topology, heldStart, layout, trimmed,
+        startingInputs, component.map((ordinal) => graph.readerRows[ordinal]));
+      (pending ??= new Map()).set(leader, 'uncertified sweep');
       continue;
     }
     const result =

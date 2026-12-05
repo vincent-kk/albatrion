@@ -163,12 +163,11 @@ it('sweeps a compound held loop before charging a synthetic register replay', ()
   expect(
     replayHeldComponent(
       state,
-      [equation],
-      [{ ...cells, proof: -1, order: 1 }],
+      [{ kind: 'derived', member: equation, cell: { ...cells, proof: -1, order: 1 } }],
       root,
       budget,
       false,
-      false,
+      () => {},
     ),
   ).toBeUndefined();
   expect([...budget]).toEqual([]);
@@ -221,12 +220,11 @@ it('does not reuse a charged sweep from a previous physical restart', () => {
   expect(
     replayHeldComponent(
       state,
-      [equation],
-      [certificate],
+      [{ kind: 'derived', member: equation, cell: certificate }],
       root,
       budget,
       false,
-      false,
+      () => {},
     ),
   ).toBeUndefined();
   expect(budget.get(equation.rule.key)).toBe(prior);

@@ -10,8 +10,8 @@ export interface RegisterCell<Value> {
 
 /** Formula result and proof that it can be compared at another layout boundary. */
 export interface FormulaCell extends RegisterCell<DerivedResult> {
-  /** Zero means no certificate. The sign encodes permission to use the edit journal. */
-  readonly proof: number;
+  /** Set once by the owning prefix. Zero is uncertified, and the sign controls edit-journal reuse. */
+  proof: number;
 }
 
 /** Decision and argument evidence for a bound gate in an occurrence row. */
