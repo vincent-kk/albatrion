@@ -6,6 +6,12 @@ import { isArrayNode } from '@/schema-form/core/surface';
 
 import { readEngineCheckpoint } from '../../../__tests__/fixtures/readEngineCheckpoint';
 import * as solver from '../solve';
+import { settleEquations } from '../utils/graph/settleEquations';
+import {
+  CheckpointSlots,
+  PreorderContributors,
+} from '../utils/projection/candidate/rows/CheckpointSlots';
+import { collectSolvedView } from '../utils/view/collectSolvedView';
 import { makeSolveInput } from './makeSolveInput';
 
 /** Render the fixture's acyclic values with functions identified by their authored names. */
@@ -301,4 +307,185 @@ it('retains an own declaration getter for each field with attachments', () => {
     return descriptor.get;
   });
   expect(getters[0]).not.toBe(getters[1]);
+});
+
+it('keeps terminal slot keys in first occurrence order after a replacement', () => {
+  const input = makeSolveInput(
+    {
+      type: 'object',
+      properties: { z: { type: 'number' }, a: { type: 'number' } },
+    },
+    { z: 1, a: 2 },
+  );
+  const solution = settleEquations(input, false);
+  const [first, second] = solution.root.children;
+  if (!first || !second) throw new Error('Expected two projected fields');
+  const firstSource = { value: 1 };
+  const secondSource = { value: 2 };
+  const replacement = { value: 3 };
+  const { view } = collectSolvedView(input, {
+    ...solution,
+    root: {
+      ...solution.root,
+      children: [
+        { ...first, terminalSource: firstSource },
+        { ...second, terminalSource: secondSource },
+        { ...first, terminalSource: replacement },
+      ],
+    },
+  });
+  expect(view.terminalSources?.size).toBe(2);
+  expect([...view.terminalSources?.keys() ?? []]).toEqual([
+    first.source.slot,
+    second.source.slot,
+  ]);
+  expect(view.terminalSources?.get(first.source.slot)).toBe(replacement);
+  expect(view.terminalSources?.get(second.source.slot)).toBe(secondSource);
+});
+
+it('moves a shared opening to its next live occurrence after the first withdraws', () => {
+  const input = makeSolveInput(
+    {
+      type: 'object',
+      properties: {
+        a: { type: 'number' },
+        b: { type: 'number' },
+        c: { type: 'number' },
+      },
+    },
+    { a: 1, b: 2, c: 3 },
+  );
+  const solution = settleEquations(input, false);
+  const [first, second, third] = solution.root.children;
+  if (!first || !second || !third)
+    throw new Error('Expected three projected fields');
+  const shared = { scopes: [['shared']], anchors: [] };
+  const other = { scopes: [['other']], anchors: [] };
+  const firstOpening = { ...first, openingLoad: shared };
+  const secondOpening = { ...second, openingLoad: other };
+  const thirdOpening = { ...third, openingLoad: shared };
+  const before = collectSolvedView(input, {
+    ...solution,
+    root: {
+      ...solution.root,
+      children: [firstOpening, secondOpening, thirdOpening],
+    },
+  });
+  const after = collectSolvedView(input, {
+    ...solution,
+    root: { ...solution.root, children: [first, secondOpening, thirdOpening] },
+  });
+  expect(before.view.loadProtection?.scopes).toEqual([['shared'], ['other']]);
+  expect(after.view.loadProtection?.scopes).toEqual([['other'], ['shared']]);
+  expect(before.view.loadProtection?.scopes).toEqual([['shared'], ['other']]);
+});
+
+it('keeps current context identity and the reset declaration path', () => {
+  const schema = {
+    type: 'object',
+    properties: {
+      changed: { type: 'number' },
+      attached: {
+        type: 'number',
+        controls: {
+          injectTo: () => ({}),
+          resetInteraction: './changed === 2',
+        },
+      },
+    },
+  } as const;
+  const observed = vi.spyOn(solver, 'solve');
+  const [prior, next] = (() => {
+    try {
+      const root = nodeFromJSONSchema({
+        jsonSchema: schema,
+        defaultValue: { changed: 1, attached: 7 },
+      });
+      const prior = observed.mock.results.at(-1);
+      const changed = root.find('/changed');
+      if (!changed) throw new Error('Expected the unrelated field');
+      changed.setValue(2);
+      const next = observed.mock.results.at(-1);
+      if (prior?.type !== 'return' || next?.type !== 'return' ||
+        prior.value.kind !== 'solved' || next.value.kind !== 'solved')
+        throw new Error('Expected both solutions');
+      return [prior.value, next.value];
+    } finally {
+      observed.mockRestore();
+    }
+  })();
+  const priorInjection = prior.view.injects[0];
+  const priorReset = prior.view.resetInteraction[0];
+  const injection = next.view.injects[0];
+  const reset = next.view.resetInteraction[0];
+  if (!priorInjection || !priorReset || !injection || !reset)
+    throw new Error('Expected the injection and the reset');
+  const field = next.view.fields.get(injection.rule.instance);
+  const priorField = prior.view.fields.get(priorInjection.rule.instance);
+  if (!field || !priorField) throw new Error('Expected the attached fields');
+  expect(injection.context).toBe(field.context);
+  expect(injection.context).not.toBe(priorInjection.context);
+  expect(injection.context.rootValue).toBe(next.view.output);
+  expect(field.context.schemaPath).toBe('#/properties/attached');
+  expect(reset.context).not.toBe(field.context);
+  expect(reset.context.schemaPath).toBe(
+    '#/properties/attached/controls/resetInteraction',
+  );
+  expect(reset.context.rootValue).toBe(next.view.output);
+  expect(priorField.context).toBe(priorInjection.context);
+  expect(priorReset.context.rootValue).toBe(prior.view.output);
+  expect(next.view.fields.get(injection.rule.instance)?.context).toBe(field.context);
+  expect(next.view.injects[0]?.context).toBe(injection.context);
+  expect(next.view.resetInteraction[0]?.context).toBe(reset.context);
+  expect(field.context).not.toBe(priorField.context);
+  expect(reset.context).not.toBe(priorReset.context);
+});
+
+it('keeps exact slot spellings and insertion order across sealed versions', () => {
+  const first = new CheckpointSlots();
+  const keys = ['p', 'p\u0000', 'p\ud800', 'p\ud83d\ude00', ''];
+  keys.forEach((key, index) => first.set(key, index));
+  const before = first.finish();
+  const next = new CheckpointSlots(before);
+  next.set('p\u0000', undefined);
+  next.set('p\ud800', 9);
+  const after = next.finish();
+  expect([...before.keys()]).toEqual(keys);
+  expect([...after.entries()]).toEqual([
+    ['p', 0],
+    ['p\ud800', 9],
+    ['p\ud83d\ude00', 3],
+    ['', 4],
+  ]);
+  expect(after.get('p\u0000')).toBeUndefined();
+  expect(after.get('p\uffff')).toBeUndefined();
+  expect(next.finish()).toBe(after);
+});
+
+it('limits contributor winners and key order to the reached prefix', () => {
+  const first = new PreorderContributors<number>();
+  first.enter();
+  first.set('x', 1, false);
+  first.enter();
+  first.set('y', 2);
+  first.enter();
+  first.set('x', 3);
+  first.enter();
+  first.set('x', 4, false);
+  first.finish();
+  const next = new PreorderContributors(first);
+  expect([...next]).toEqual([]);
+  next.enter();
+  expect(next.has('x')).toBe(false);
+  next.set('x', 1, false);
+  expect(next.get('x')).toBe(1);
+  expect(next.size).toBe(1);
+  next.enter();
+  next.set('y', 2);
+  expect([...next]).toEqual([['x', 1], ['y', 2]]);
+  next.enter();
+  next.set('x', 3);
+  next.finish();
+  expect(next.get('x')).toBe(3);
+  expect([...first]).toEqual([['x', 3], ['y', 2]]);
 });

@@ -32,6 +32,8 @@ export function createDefaultWork() {
     previouslyLiveVisits: 0,
     liveOrderVisits: 0,
     slotEntriesCloned: 0,
+    changedSlotBindings: 0,
+    changedAttachmentRecipes: 0,
   };
 }
 

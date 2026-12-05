@@ -7,12 +7,10 @@ import type { DeclarationEvaluation } from '../../../types/settlementFailure';
 import type { DerivedAdvance, SolveInput, SolveResult } from '../../../types/solve';
 import type {
   FieldReading,
-  InjectAttachment,
   SolvedView,
 } from '../../../types/solvedState';
 import type {
   LoadProtection,
-  StrategyOpening,
 } from '../../../types/sourceState';
 import { readOutput } from '../../../utils/readings/readOutput';
 import { readSlotStrategy } from '../../../utils/sources/readSlotStrategy';
@@ -20,14 +18,16 @@ import type { LayoutEquationResult } from '../../types/equationResult';
 import type { ProjectedField } from '../../types/projectedField';
 import { inheritLineage } from '../source/inheritLineage';
 import { CheckpointRows } from '../projection/candidate/rows/CheckpointRows';
-import { CheckpointReadings } from './CheckpointReadings';
+import type { SolvedContributors } from '../projection/candidate/rows/CheckpointRows';
+import { PreorderContributors } from '../projection/candidate/rows/CheckpointSlots';
+import { AttachmentContexts, CheckpointReadings } from './CheckpointReadings';
 import { borrowedCheckpointReadings } from '../projection/candidate/readings/borrowedCheckpointReadings';
 import { retainLocalReading } from './retainLocalReading';
 import { canAllocateChildren } from './canAllocateChildren';
 import { takeProjectedReading } from './takeProjectedReading';
 import { captureDefaultProjection } from './captureDefaultProjection';
 import { collectAttachments } from './collectAttachments';
-import { appendInjectionReader } from './appendInjectionReader';
+import { appendInjectionReader, readFieldAttachmentRecipes } from './appendInjectionReader';
 import { canKeepScalarReading } from './canKeepScalarReading';
 import { layoutDrafts } from './layoutDrafts';
 import { createDefaultPlacesReader } from './createDefaultPlacesReader';
@@ -52,6 +52,35 @@ type LineageAdvance = Extract<
   { kind: 'solved' }
 >['lineageAdvances'][number];
 
+/** Opening identities are stable while any occurrence or pinned version owns them. */
+const openingIds = new WeakMap<LoadProtection, string>();
+let openingId = 0;
+
+/** Solved view indexes expire independently of the attached published readings. */
+const viewContributions = new WeakMap<object, SolvedContributors>();
+
+/** 순서 기여 · keeps equal opening identities together without retaining dead openings. */
+function readOpeningIdentity(load: LoadProtection): string {
+  const known = openingIds.get(load);
+  if (known !== undefined) return known;
+  const id = String(openingId++);
+  openingIds.set(load, id);
+  return id;
+}
+
+/** 순서 기여 · opens a complete set of indexes over an empty visible prefix. */
+function createContributors(previous?: SolvedContributors): SolvedContributors {
+  return {
+    types: new PreorderContributors(previous?.types),
+    strategies: new PreorderContributors(previous?.strategies),
+    terminal: new PreorderContributors(previous?.terminal),
+    loads: new PreorderContributors(previous?.loads),
+    openings: new PreorderContributors(previous?.openings),
+    paths: new PreorderContributors(previous?.paths),
+    attachments: new PreorderContributors(previous?.attachments),
+  };
+}
+
 /**
  * Attach canonical identities and metadata to the projected tree.
  * Captured facts reproduce the projection's ordered reads, with the same lazy
@@ -75,18 +104,17 @@ export const collectSolvedView = (
   const { load } = input;
   const { root, demands, defaultGraph } = solution;
   const checkpoint = layoutDrafts.get(solution)?.rows ?? new CheckpointRows();
-  let loadTypes = load && new Map<string, FieldReading['types']>();
-  let loadStrategies: Map<string, FieldReading['strategy']> | undefined;
-  let strategyOpenings: StrategyOpening[] | undefined;
-  let activeOpeningLoads: Set<LoadProtection> | undefined;
-  let terminalSources:
-    | Map<string, NonNullable<FieldReading['terminalSource']>>
-    | undefined;
+  const previousView = input.canonicalBindings?.previous;
+  const previous = previousView && viewContributions.get(previousView);
+  const contributors = createContributors(previous);
+  const editors = Object.values(contributors);
+  let loadTypes = load && contributors.types;
+  let loadStrategies: typeof contributors.strategies | undefined;
+  const { attachments, loads: activeOpeningLoads, openings, terminal: terminalSources } = contributors;
+  const contexts = new AttachmentContexts();
   const expressions = readExpressionIndex(input.blueprint);
-  const injects: InjectAttachment[] = [];
-  const resets: SolvedView['resetInteraction'][number][] = [];
   const lineageAdvances: LineageAdvance[] = [];
-  const instancesByPath = new Map<string, InstanceId>();
+  const instancesByPath = contributors.paths;
   const instancesBySlot = checkpoint.bindings;
   const advanceDepths: DerivedAdvance[][] = [];
   const collectsAdvances = solution.exhausted.length === 0 &&
@@ -107,25 +135,25 @@ export const collectSolvedView = (
   }[] = [{ field: root, canAllocate: true, isOverwritten: false }];
   const charged = new Set<string>();
   let nextInstance = input.nextInstance;
+  let ordinal = 0;
   while (pending.length > 0) {
     const current = takeProjectedReading(pending);
     if (!current) break;
     const { field, parent } = current;
     const { source } = field;
+    for (const editor of editors) editor.enter();
+    const occurrence = String(ordinal++);
     const openingLoad = field.isLive ? field.openingLoad : undefined;
-    if (field.opening || openingLoad) loadTypes ??= new Map();
-    if (openingLoad) (activeOpeningLoads ??= new Set()).add(openingLoad);
+    if (field.opening || openingLoad) loadTypes ??= contributors.types;
+    if (openingLoad) activeOpeningLoads.set(readOpeningIdentity(openingLoad), openingLoad);
     if (field.isLive && field.terminalSource)
-      (terminalSources ??= new Map()).set(source.slot, field.terminalSource);
-    if (
-      loadTypes &&
-      field.template.kind !== 'virtual' &&
-      (field.isLive || !loadTypes.has(field.pointer))
-    ) {
-      loadTypes.set(field.pointer, field.types);
-      const ownership = readSlotStrategy(source, field.strategy);
+      terminalSources.set(source.slot, field.terminalSource);
+    if (loadTypes && field.template.kind !== 'virtual') {
+      const canSetStrategy = field.isLive || !loadTypes.has(field.pointer);
+      loadTypes.set(field.pointer, field.types, field.isLive);
+      const ownership = canSetStrategy && readSlotStrategy(source, field.strategy);
       if (ownership)
-        (loadStrategies ??= new Map()).set(field.pointer, ownership);
+        (loadStrategies ??= contributors.strategies).set(field.pointer, ownership);
     }
     const kept = borrowedCheckpointReadings.get(field);
     if (kept && !current.isOverwritten && kept.parent === parent?.instance &&
@@ -157,8 +185,7 @@ export const collectSolvedView = (
     }
     const instance = existing ?? nextInstance++;
     if (!field.isLive) instancesBySlot.set(source.slot, instance);
-    if (field.isLive || !instancesByPath.has(field.pointer))
-      instancesByPath.set(field.pointer, instance);
+    instancesByPath.set(field.pointer, instance, field.isLive);
     const demand = demands?.get(source.slot);
     const lineage = inheritLineage(input, source, current.lineage, demand);
     if (demand && !charged.has(source.slot)) {
@@ -191,7 +218,7 @@ export const collectSolvedView = (
         }),
       } satisfies typeof source;
       if (field.opening)
-        (strategyOpenings ??= []).push({ ...field.opening, source: selectedSource });
+        openings.set(occurrence, { ...field.opening, source: selectedSource });
       if (field.transition)
         lineageAdvances.push({
           kind: 'transition',
@@ -294,15 +321,17 @@ export const collectSolvedView = (
     };
     let parentReading: typeof pending[number]['parent'];
     if (field.isLive) {
-      const attachments = collectAttachments(field, { instance, context }, expressions);
-      appendInjectionReader(reading, attachments?.injects);
+      const priorRecipes = previous?.attachments.get(occurrence) ??
+        readFieldAttachmentRecipes(checkpoint.readPreviousReading(instance));
+      const recipes = collectAttachments(field, instance, expressions, priorRecipes);
+      appendInjectionReader(reading, recipes);
       const published = Object.assign(reading, {
         context,
         strategy: field.strategy,
         departure: readDepartureSettings(field, expressions),
       });
       parentReading = published;
-      const hasLocalContext = !attachments && !field.hasChildLayout &&
+      const hasLocalContext = !recipes && !field.hasChildLayout &&
         (published.value === null || (typeof published.value !== 'object' && typeof published.value !== 'function')) &&
         !published.settings?.default &&
         !field.facets.some(({ schema }) => typeof schema === 'object' && schema.controls &&
@@ -313,10 +342,10 @@ export const collectSolvedView = (
           ? source : checkpoint.readInstalledSource(source.slot),
         hasLocalContext ? retainLocalReading(published) : published, hasLocalContext,
       );
-      if (attachments?.injects)
-        for (const attachment of attachments.injects) injects.push(attachment);
-      if (attachments?.resets)
-        for (const attachment of attachments.resets) resets.push(attachment);
+      if (recipes) {
+        attachments.set(occurrence, recipes);
+        contexts.set(occurrence, context, field.facets);
+      }
     }
     const canAllocate =
       current.canAllocate &&
@@ -334,6 +363,7 @@ export const collectSolvedView = (
         isOverwritten,
       });
   }
+  for (const editor of editors) editor.finish();
   const fields = new CheckpointReadings(checkpoint.finishCoordinates(), instancesBySlot, {
     context: input.context,
     rootValue: root.output,
@@ -344,20 +374,20 @@ export const collectSolvedView = (
     for (const instance of input.previouslyLiveInstances)
       if (!fields.has(instance) && input.memory.get(instance)?.derivedKey !== undefined)
         derivedAdvance.push({ instance, key: undefined });
-  const loadProtection = activeOpeningLoads
+  const loadProtection = activeOpeningLoads.size
     ? {
-        scopes: [...activeOpeningLoads]
+        scopes: [...activeOpeningLoads.values()]
           .flatMap(({ scopes }) => scopes)
           .concat(load?.scopes ?? []),
-        defaults: [...activeOpeningLoads]
+        defaults: [...activeOpeningLoads.values()]
           .flatMap(({ scopes, defaults }) =>
             scopes.map((_, index) => defaults?.[index]),
           )
           .concat(load?.defaults ?? []),
-        anchors: [...activeOpeningLoads]
+        anchors: [...activeOpeningLoads.values()]
           .flatMap(({ anchors }) => anchors)
           .concat(load?.anchors ?? []),
-        enclosures: [...activeOpeningLoads].flatMap(
+        enclosures: [...activeOpeningLoads.values()].flatMap(
           ({ enclosures }) => enclosures ?? [],
         ),
       }
@@ -383,8 +413,7 @@ export const collectSolvedView = (
     },
     defaultLoad,
   );
-  return {
-    view: createSolvedView(
+  const view = createSolvedView(
       {
         context: input.context,
         output: root.output,
@@ -392,15 +421,18 @@ export const collectSolvedView = (
         instancesBySlot,
         ...(loadTypes && { loadTypes }),
         ...(loadStrategies && { loadStrategies }),
-        ...(strategyOpenings && { strategyOpenings }),
-        ...(terminalSources && { terminalSources }),
+        ...(openings.size && { strategyOpenings: undefined }),
+        ...(terminalSources.size && { terminalSources }),
         ...(loadProtection && { loadProtection }),
       },
       getDefaults,
       defaultGraph,
-      injects,
-      resets,
-    ),
+      { attachments, openings },
+      contexts,
+    );
+  viewContributions.set(view, contributors);
+  return {
+    view,
     lineageAdvances,
     nextInstance,
     instancesByPath,

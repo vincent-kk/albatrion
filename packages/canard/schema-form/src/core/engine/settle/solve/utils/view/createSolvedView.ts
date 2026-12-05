@@ -1,14 +1,17 @@
 import type { SolvedView } from '../../../types/solvedState';
+import type { SolvedContributors } from '../projection/candidate/rows/CheckpointRows';
+import type { AttachmentContexts } from './CheckpointReadings';
 import { collectDefaultDependencies } from './collectDefaultDependencies';
 import type { createDefaultPlacesReader } from './createDefaultPlacesReader';
+import { readInjectHandler } from './readInjectHandler';
 
 /**
- * Publish the solved facts in order, with one memoized default collection and fresh rule lists.
+ * 부착과 컨텍스트 · publish ordered facts with the baseline's fresh rule lists.
  * @param facts - Ordered non-getter keys of the completed view
  * @param getDefaults - Lazy reader bound to this solution's eligible default facts
  * @param defaultGraph - Read prerequisites of the same solution
- * @param injects - Injection attachments in field and declaration order
- * @param resets - Interaction attachments in field and declaration order
+ * @param recipes - Immutable, ordered attachment and strategy-opening contributors
+ * @param contexts - Contexts pinned to this publication and its occurrences
  * @returns The completed view, whose getters do not close over Solve's working scope
  */
 export function createSolvedView(
@@ -22,10 +25,13 @@ export function createSolvedView(
   >,
   getDefaults: ReturnType<typeof createDefaultPlacesReader>,
   defaultGraph: Parameters<typeof collectDefaultDependencies>[0],
-  injects: SolvedView['injects'],
-  resets: SolvedView['resetInteraction'],
+  recipes: Pick<SolvedContributors, 'attachments' | 'openings'>,
+  contexts: AttachmentContexts,
 ): SolvedView {
-  return {
+  let injects: SolvedView['injects'] | undefined;
+  let resets: SolvedView['resetInteraction'] | undefined;
+  let openings: SolvedView['strategyOpenings'];
+  const view: SolvedView = {
     ...facts,
     get defaultPlaces() {
       return getDefaults().selected;
@@ -42,10 +48,51 @@ export function createSolvedView(
       );
     },
     get injects() {
+      if (!injects) {
+        const ordered: SolvedView['injects'][number][] = [];
+        for (const [occurrence, recipe] of recipes.attachments) {
+          const positions = recipe.injects?.[0]?.arrayPositions.slice();
+          for (const { authored, expression, rule, order, preorder } of recipe.injects ?? []) {
+            const handler = readInjectHandler(authored, expression);
+            if (!handler) throw new Error('Missing handler in a published injection recipe');
+            ordered.push({
+              rule: { ...rule },
+              order,
+              preorder,
+              arrayPositions: positions ?? [],
+              handler,
+              context: contexts.get(occurrence),
+            });
+          }
+        }
+        injects = ordered;
+      }
       return [...injects];
     },
     get resetInteraction() {
+      if (!resets) {
+        const ordered: SolvedView['resetInteraction'][number][] = [];
+        for (const [occurrence, recipe] of recipes.attachments)
+          for (const { facet, rule, predicate, host } of recipe.resets ?? [])
+            ordered.push({
+              rule: { ...rule },
+              predicate,
+              reportingDeclaration: contexts.readDeclaration(occurrence, facet),
+              context: contexts.get(occurrence, rule.schemaPath),
+              ...(host !== undefined && { host }),
+            });
+        resets = ordered;
+      }
       return [...resets];
     },
   };
+  if (recipes.openings.size)
+    Object.defineProperty(view, 'strategyOpenings', {
+      configurable: true,
+      enumerable: true,
+      get() {
+        return openings ??= [...recipes.openings.values()];
+      },
+    });
+  return view;
 }
