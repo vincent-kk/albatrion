@@ -12,6 +12,8 @@ import {
   readValidatedControls,
 } from '../../../utils/controls/readValidatedControls';
 import type { Blueprint } from '../../types/blueprint';
+import type { BlueprintNode } from '../../types/node';
+import { collectDerivedChildTargets } from './collectDerivedChildTargets';
 
 /** Local control groups whose declared values can differ from the default keys. */
 const hasStateKeys = (controls: Optional<ValidatedControls>): boolean => {
@@ -35,9 +37,11 @@ export const buildFeatureNodeIndex = (
     stateKeyNodes: new Set<number>(),
     stateKeyChildren: new Map<number, Set<string>>(),
     watchNodes: new Set<number>(),
+    derivedNodes: new Set<number>(),
+    getDerivedChildren: createDerivedChildrenIndex(),
   },
 ) => {
-  const { stateKeyNodes, stateKeyChildren, watchNodes } = index;
+  const { stateKeyNodes, stateKeyChildren, watchNodes, derivedNodes } = index;
   for (let position = start; position < blueprint.nodes.length; position++) {
     const node = blueprint.nodes[position];
     const targets = new Set<string>();
@@ -82,6 +86,8 @@ export const buildFeatureNodeIndex = (
       )
         stateKeyNodes.add(node.id);
       if (!controls) continue;
+      if (declaration.scope === 'node' && controls.derived !== undefined)
+        derivedNodes.add(node.id);
       if (
         declaration.scope === 'node' &&
         Reflect.get(controls, CONTROL_KEY.watch) !== undefined
@@ -117,3 +123,17 @@ export const buildFeatureNodeIndex = (
   }
   return index;
 };
+
+/** Index each finite template's child address flags when its data is first read. */
+function createDerivedChildrenIndex() {
+  const children = new WeakMap<BlueprintNode, ReadonlySet<string | number | null>>();
+  return (host: BlueprintNode) => {
+    let targets = children.get(host);
+    if (!targets) {
+      host.materializeChildren?.();
+      targets = collectDerivedChildTargets(host);
+      children.set(host, targets);
+    }
+    return targets;
+  };
+}

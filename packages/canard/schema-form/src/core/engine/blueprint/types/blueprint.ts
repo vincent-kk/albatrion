@@ -66,6 +66,10 @@ export interface Blueprint {
 
 /** Conservative static bounds shared by feature passes for one blueprint. */
 export interface BlueprintFeatureNodeIndex {
+  /** Templates whose own field declarations can supply a derived value. */
+  readonly derivedNodes: ReadonlySet<number>;
+  /** Static child exclusions, with null denoting the repeated array tail. */
+  readonly getDerivedChildren: (host: BlueprintNode) => ReadonlySet<string | number | null>;
   /** Templates whose own declarations can change local state keys. */
   readonly stateKeyNodes: ReadonlySet<number>;
   /** Parent templates and direct child names addressed by state control layers. */
