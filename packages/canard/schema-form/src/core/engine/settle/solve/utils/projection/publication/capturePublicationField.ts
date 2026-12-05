@@ -14,8 +14,7 @@ export function capturePublicationField(field: ProjectedField, localOutput: Mode
   const { value, output } = field;
   const capture = publicationCapture.current;
   const nested = value !== null && typeof value === 'object' ? capture?.branches.get(value) : undefined;
-  const native = capture?.differsInReading(field)
-    ? { slot: field.source.slot, types: field.types, rank: field.rank } : undefined;
+  const native = capture?.readNativeInputs(field);
   if (capture && native) capture.hasNativeObservations = true;
   if (output !== undefined && Object.is(value, output) && Object.is(localOutput, output))
     return nested || native ? { children: nested, native } : undefined;

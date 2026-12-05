@@ -11,6 +11,7 @@ export interface PublicationField {
     readonly slot: FieldSource['slot'];
     readonly types: FieldReading['types'];
     readonly rank: FieldReading['rank'];
+    readonly canKeepReading?: { readonly output: ModelValue };
   };
   /** Exceptions owned by this child's native assembly. */
   readonly children?: Map<string, PublicationField>;

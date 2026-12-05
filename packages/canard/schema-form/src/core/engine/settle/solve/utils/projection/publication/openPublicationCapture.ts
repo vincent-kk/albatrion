@@ -1,6 +1,7 @@
 import { publicationCapture } from './publicationCapture';
 import type { SolvedBaseline } from '../../../../types/solvedState';
 import { CheckpointReadings } from '../../view/CheckpointReadings';
+import { readNativePublicationInputs } from './utils/readNativePublicationInputs';
 
 /**
  * Own a native assembly capture for one Solve, including reentrant solves.
@@ -13,12 +14,11 @@ export function openPublicationCapture(predecessor: SolvedBaseline | undefined):
   publicationCapture.current = {
     branches: new WeakMap(),
     hasNativeObservations: false,
-    differsInReading(field) {
+    readNativeInputs(field) {
       const instance = field.source.instance;
-      if (instance === undefined || !(fields instanceof CheckpointReadings)) return false;
+      if (instance === undefined || !(fields instanceof CheckpointReadings)) return undefined;
       const row = fields.readOccurrence(instance);
-      return !!row?.reading && (row.reading.types !== field.types || row.nativeTypes !== field.types ||
-        row.reading.rank !== field.rank || row.nativeRank !== field.rank);
+      return row && readNativePublicationInputs(row, field);
     },
   };
   return () => { publicationCapture.current = previous; };
