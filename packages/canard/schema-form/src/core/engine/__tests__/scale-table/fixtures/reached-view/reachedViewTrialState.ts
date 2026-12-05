@@ -15,6 +15,13 @@ export interface ReachedViewCounts {
   maximumCopiesPerWrite: number;
   copyDepthAtMax: number;
   radixDigitReads: number;
+  radixRouteDigits: number;
+  radixLeafSearches: number;
+  radixLookupSteps: number;
+  radixRouteSteps: number;
+  radixSentinels: number;
+  radixKeyDigits: number;
+  publicationFinishVisits: number;
   packedLinkPageCopies: number;
   zeroWidthIntervals: number;
   fullEnqueue: number;

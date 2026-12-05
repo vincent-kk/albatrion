@@ -144,17 +144,42 @@ export async function buildReachedViewTrial(baseline?: string): Promise<typeof m
               reachedViewTrialState.current.numericPageCopies++;
             const children = page?.owner === this.__owner__ && previous
           `);
+        } else if (file === 'solve/utils/projection/candidate/rows/PublicationDraft.ts') {
+          const claim = 'for (const [, { start, end }] of this.__claims__.entries()) {';
+          replace(claim, `${claim}
+            if (reachedViewTrialState.current) reachedViewTrialState.current.publicationFinishVisits++;`);
+          for (const range of ['range(cursor, start)', 'range(cursor)']) {
+            const loop = `for (const instance of this.__previous__.${range}) departed.push(instance);`;
+            replace(loop, `for (const instance of this.__previous__.${range}) {
+              if (reachedViewTrialState.current) reachedViewTrialState.current.publicationFinishVisits++;
+              departed.push(instance);
+            }`);
+          }
         } else if (file === 'solve/utils/projection/candidate/rows/CheckpointRadix.ts') {
-          for (const [match, expected] of [
-            ['key.charCodeAt(unit)', 1],
-            ['left.charCodeAt(unit)', 2],
-            ['right.charCodeAt(unit)', 2],
+          const findLeaf = "  while ('bit' in node) node = rightBit(key, node.bit) ? node.right : node.left;";
+          replace(findLeaf, `
+            const counts = reachedViewTrialState.current;
+            if (counts) counts.radixLeafSearches++;
+            while ('bit' in node) {
+              if (counts) counts.radixLookupSteps++;
+              node = rightBit(key, node.bit) ? node.right : node.left;
+            }`);
+          const readDigit = 'const digit = unit < key.length ? key.charCodeAt(unit) + 1 : 0;';
+          replace(readDigit, `if (reachedViewTrialState.current) {
+            reachedViewTrialState.current.radixRouteSteps++;
+            if (unit >= key.length) reachedViewTrialState.current.radixSentinels++;
+          }
+          ${readDigit}`);
+          for (const [match, expected, source] of [
+            ['key.charCodeAt(unit)', 1, 'radixRouteDigits'],
+            ['left.charCodeAt(unit)', 2, 'radixKeyDigits'],
+            ['right.charCodeAt(unit)', 2, 'radixKeyDigits'],
           ] as const) {
             const parts = observed.split(match);
             if (parts.length !== expected + 1)
               throw new Error(`Expected ${expected} reached-view anchors in ${file}: ${match}`);
             observed = parts.join(
-              `((reachedViewTrialState.current && reachedViewTrialState.current.radixDigitReads++), ${match})`);
+              `((reachedViewTrialState.current && (++reachedViewTrialState.current.radixDigitReads, ++reachedViewTrialState.current.${source})), ${match})`);
           }
         } else if (file === 'solve/utils/projection/candidate/rows/utils/publication/PublicationLinks.ts') {
           replace('      page = { mask: previous?.mask ?? 0, parents: previous?.parents.slice() ?? [] };', `
