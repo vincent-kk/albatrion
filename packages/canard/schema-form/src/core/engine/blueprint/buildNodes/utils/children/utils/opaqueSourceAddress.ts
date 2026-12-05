@@ -12,7 +12,10 @@ export interface OpaqueLocation extends StoredDerivation {
 }
 
 /** Resolve a reference in its authored resource without expanding descendants. */
-export type ResolveOpaqueReference = ReturnType<typeof createReferenceResolver>;
+export type ResolveOpaqueReference = (
+  reference: string,
+  holder: string,
+) => ReturnType<ReturnType<typeof createReferenceResolver>>;
 
 /** Shared template memo and reference resolver for one opaque host. */
 export interface OpaqueSourceAnalysis {
