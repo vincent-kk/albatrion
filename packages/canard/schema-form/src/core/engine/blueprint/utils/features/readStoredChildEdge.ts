@@ -39,5 +39,5 @@ export function readStoredChildEdge(
       : undefined;
   const keyword = legacy ? 'additionalItems' : 'items';
   const tail = schema[keyword];
-  if (isPlainObject(tail)) return { schema: tail, keyword };
+  return isPlainObject(tail) ? { schema: tail, keyword } : undefined;
 }

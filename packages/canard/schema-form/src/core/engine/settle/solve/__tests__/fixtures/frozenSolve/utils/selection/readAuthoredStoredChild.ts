@@ -46,4 +46,5 @@ export function readAuthoredStoredChild(
   const child = schema[tail];
   if (isPlainObject(child))
     return { schema: child, path: append(path, tail), isFragment: false };
+  return undefined;
 }
