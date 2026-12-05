@@ -6,8 +6,12 @@ import type { FieldSource } from '../../../../types/sourceState';
 export interface PublicationField {
   /** Native value and position alias when the published output alone is insufficient. */
   readonly local?: { readonly value: ModelValue; readonly localOutput: ModelValue };
-  /** Native types that must replace the preceding row's reference at sealing. */
-  native?: { readonly slot: FieldSource['slot']; readonly types: FieldReading['types'] };
+  /** Native references that must replace the preceding row's references at sealing. */
+  native?: {
+    readonly slot: FieldSource['slot'];
+    readonly types: FieldReading['types'];
+    readonly rank: FieldReading['rank'];
+  };
   /** Exceptions owned by this child's native assembly. */
   readonly children?: Map<string, PublicationField>;
 }
