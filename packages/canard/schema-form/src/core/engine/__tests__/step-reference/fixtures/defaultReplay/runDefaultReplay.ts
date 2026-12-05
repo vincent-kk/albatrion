@@ -9,6 +9,7 @@ import { FormErrorCode, SchemaFormError } from '@/schema-form/errors';
 
 import { ValidationMode } from '../../../../types/state';
 import type { ReplayProperties } from './captureReplayProperties';
+import { readLateReplay } from './readLateReplay';
 import { replayObserver } from './defaultReplayObserver';
 import { encodeReplayData } from './encodeReplayData';
 import { labelAuthoredFunctions } from './labelAuthoredFunctions';
@@ -40,6 +41,7 @@ export function runDefaultReplay(scene: ReplayScene) {
     solves,
     captured: new WeakMap(),
     references,
+    ...(scene.latePaths && { late: { views: [], outcomes: [], edges: [] } }),
   };
   try {
     const root = buildFieldNodeTree({
@@ -116,6 +118,7 @@ export function runDefaultReplay(scene: ReplayScene) {
     }
     return {
       frames, reports, thrown, thrownCode, outputs, outcomes, solves, references, operationErrors,
+      late: scene.latePaths && readLateReplay(replayObserver.current, scene.latePaths),
       output: root.outputValue,
     };
   } finally {

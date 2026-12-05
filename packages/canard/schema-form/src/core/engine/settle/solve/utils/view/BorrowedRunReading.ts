@@ -1,8 +1,5 @@
-import type { ProjectedField } from '../../types/projectedField';
-
-/** Selected occurrence access pinned to one interval and one projected version. */
+/** Current rank bounds of a borrowed reading run. */
 export interface BorrowedRunReading {
   readonly from: number;
   readonly until: number;
-  readonly read: (position: number) => ProjectedField | undefined;
 }

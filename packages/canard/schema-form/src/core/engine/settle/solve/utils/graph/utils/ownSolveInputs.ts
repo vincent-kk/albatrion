@@ -1,3 +1,4 @@
+import { openPublicationCapture } from '../../projection/publication/openPublicationCapture';
 import type { InstanceId } from '../../../../types/address';
 import type { SolveInput } from '../../../../types/solve';
 import { createLineage } from '../../../../utils/budget/createLineage';
@@ -11,6 +12,7 @@ const NO_PREDECESSOR_INSTANCES: ReadonlySet<InstanceId> = new Set();
  * @returns An invocation-local projection input and the release for its predecessor links.
  */
 export function ownSolveInputs(requested: SolveInput) {
+  const closePublication = openPublicationCapture();
   const { canonicalBindings } = requested;
   let previous = canonicalBindings?.previous;
   let previouslyLiveInstances = requested.previouslyLiveInstances;
@@ -31,7 +33,8 @@ export function ownSolveInputs(requested: SolveInput) {
   };
   return {
     input,
-    release() {
+    close() {
+      closePublication();
       previous = undefined;
       previouslyLiveInstances = NO_PREDECESSOR_INSTANCES;
       registerProjectionUndo = undefined;

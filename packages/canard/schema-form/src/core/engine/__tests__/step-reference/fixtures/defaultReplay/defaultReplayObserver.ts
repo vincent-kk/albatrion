@@ -23,6 +23,11 @@ export const replayObserver: {
     solves: ReplayProperties[];
     captured: WeakMap<object, ReplayProperties>;
     references: ReplayReferences;
+    late?: {
+      views: ReplayView[];
+      outcomes: object[];
+      edges: { previous: ReplayView; result: ReplayView | undefined; kind: string }[];
+    };
   };
 } = {};
 
@@ -33,6 +38,7 @@ export const replayObserver: {
 export function observeSolvedReplay(view: ReplayView): void {
   const observer = replayObserver.current;
   if (!observer) throw new Error('Replay observer is not armed');
+  if (observer.late) { observer.late.views.push(view); return; }
   const captured = captureReplayProperties(
     view, observer.authored, observer.compiled, observer.references,
   );
@@ -48,6 +54,7 @@ export function observeSolvedReplay(view: ReplayView): void {
 export function observeReplayOutcome<T extends object>(outcome: T): T {
   const observer = replayObserver.current;
   if (!observer) throw new Error('Replay observer is not armed');
+  if (observer.late) { observer.late.outcomes.push(outcome); return outcome; }
   observer.outcomes.push(
     captureReplayProperties(
       outcome, observer.authored, observer.compiled, observer.references,
@@ -83,6 +90,7 @@ export function observeReplay(
 ): void {
   const observer = replayObserver.current;
   if (!observer) throw new Error('Replay observer is not armed');
+  if (observer.late) return;
   const readings = view ? [...view.fields.values()] : [];
   const chosen = details.view ?? view;
   const producerReadings =
@@ -192,5 +200,15 @@ export function observeReplay(
         captureReplayProperties(
           chosen, observer.authored, observer.compiled, observer.references,
         )),
+  });
+}
+
+/** Record only raw Solve identities until the late observer opens them. */
+export function observeLateSolve(
+  previous: ReplayView,
+  result: { kind: string; view?: ReplayView; diagnostic?: ReplayView },
+): void {
+  replayObserver.current?.late?.edges.push({
+    previous, kind: result.kind, result: result.view ?? result.diagnostic,
   });
 }

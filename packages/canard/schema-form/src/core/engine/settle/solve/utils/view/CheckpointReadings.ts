@@ -8,12 +8,9 @@ import type { BorrowedReadingRows } from './BorrowedReadingRows';
 import { LocalReadingContext } from './LocalReadingContext';
 import { createReadingContextHandler } from './createReadingContextHandler';
 
-/** Nonlocal payloads are rebound only until this version has observed them all. */
-interface BorrowedObservations {
-  readonly read: (reading: FieldReading, ordinal: number, fields: CheckpointReadings, local: boolean) => FieldReading | undefined;
-  readonly observed: WeakSet<FieldReading>;
-  remaining: number;
-}
+import type { createBorrowedObservations } from './utils/createBorrowedObservations';
+import { readBorrowedPublishedField } from './utils/readBorrowedPublishedField';
+import { readPublicationInterval } from './utils/readPublicationInterval';
 
 /** Published lookup over the occurrence directory of a completed view. */
 export class CheckpointReadings extends Map<InstanceId, FieldReading> {
@@ -47,7 +44,7 @@ export class CheckpointReadings extends Map<InstanceId, FieldReading> {
     private readonly __bindings__: CheckpointSlotBindings,
     private readonly __anchor__: Pick<HandlerContext, 'context' | 'rootValue' | 'rootJSONSchema'>,
     private readonly __borrowedRows__?: BorrowedReadingRows,
-    private __borrowed__?: BorrowedObservations,
+    private __borrowed__?: ReturnType<typeof createBorrowedObservations>,
   ) {
     super();
     this.__bindings__.finishReadings();
@@ -89,13 +86,13 @@ export class CheckpointReadings extends Map<InstanceId, FieldReading> {
     let reading = row.reading;
     const local = (row.flags & OccurrenceFlag.LocalReading) !== 0;
     const pending = this.__borrowed__;
-    if (pending && address !== undefined && !pending.observed.has(reading)) {
+    if (pending && address !== undefined) {
       const ordinal = knownRank ?? this.__coordinates__.order.position(instance);
-      const rebound = ordinal === undefined ? undefined : pending.read(reading, ordinal, this, local);
+      const rebound = ordinal === undefined || !readPublicationInterval(pending.spans, ordinal)
+        ? undefined : readBorrowedPublishedField(reading, pending, this, local);
       if (rebound) {
         if (rebound !== reading) this.__borrowedRows__?.write(address, rebound, local);
         reading = rebound;
-        pending.observed.add(rebound);
         if (--pending.remaining === 0) this.__borrowed__ = undefined;
       }
     }

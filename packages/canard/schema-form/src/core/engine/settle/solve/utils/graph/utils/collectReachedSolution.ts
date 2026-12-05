@@ -10,11 +10,11 @@ import { ownSolveInputs } from './ownSolveInputs';
  * @returns The equation result and published reads with predecessor links released.
  */
 export function collectReachedSolution(requested: SolveInput, reverseIndependent: boolean) {
-  const { input, release } = ownSolveInputs(requested);
+  const { input, close } = ownSolveInputs(requested);
   try {
     const solution = settleEquations(input, reverseIndependent);
     return { solution, collected: collectSolvedView(input, solution) };
   } finally {
-    release();
+    close();
   }
 }

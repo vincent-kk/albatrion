@@ -1,3 +1,4 @@
+import { bindCompletedFlags } from './utils/bindCompletedFlags';
 import { FormErrorCode, SchemaFormError } from '@/schema-form/errors';
 import {
   PointerOperator,
@@ -129,9 +130,7 @@ export const createFlagEvaluator = (
       const { schemaPath, host, declaration, proof } = prior;
       return { ...prior, proof: attempt(schemaPath, host, declaration, proof, readDeclaration).proof };
     },
-    read(schemaPath, host) {
-      return results.get(JSON.stringify([host, schemaPath]))?.value;
-    },
+    read: bindCompletedFlags(results),
     evaluations,
   };
 };

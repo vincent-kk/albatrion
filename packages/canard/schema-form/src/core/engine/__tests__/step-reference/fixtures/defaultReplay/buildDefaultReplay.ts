@@ -108,7 +108,7 @@ export async function buildDefaultReplay(
         transform(code, id) {
           if (id !== operation) return undefined;
           tapped = true;
-          return `import { observeReplay, observeReplayOutcome, observeSolvedReplay } from ${JSON.stringify(join(here, 'defaultReplayObserver.ts'))};
+          return `import { observeReplay, observeReplayOutcome, observeSolvedReplay, observeLateSolve } from ${JSON.stringify(join(here, 'defaultReplayObserver.ts'))};
             ${observeOperationReplay(code, variant)}`;
         },
       },

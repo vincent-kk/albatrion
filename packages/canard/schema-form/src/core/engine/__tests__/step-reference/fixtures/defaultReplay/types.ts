@@ -10,6 +10,7 @@ export interface ReplayScene {
   context?: Readonly<Record<string, unknown>>;
   validator?: Validator;
   recordOperationErrors?: boolean;
+  latePaths?: readonly string[];
   mount?: false;
   operations?: readonly ReplayOperation[];
 }
@@ -42,6 +43,7 @@ export interface ReplayReading {
   terminalSource?: { value: unknown };
   context: object;
   settings?: unknown;
+  departure?: unknown;
   effectiveSchema?: unknown;
   selectedDeclarationIds?: readonly number[];
 }
