@@ -1,6 +1,6 @@
 import type { SolvedView } from '../../../types/solvedState';
 import type { SolvedContributors } from '../projection/candidate/rows/CheckpointRows';
-import type { AttachmentContexts } from './CheckpointReadings';
+import type { AttachmentContexts } from './AttachmentContexts';
 import { collectDefaultDependencies } from './collectDefaultDependencies';
 import type { createDefaultPlacesReader } from './createDefaultPlacesReader';
 import { readInjectHandler } from './readInjectHandler';

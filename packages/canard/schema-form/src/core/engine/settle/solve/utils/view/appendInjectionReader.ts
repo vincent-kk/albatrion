@@ -1,13 +1,6 @@
 import type { FieldReading } from '../../../types/solvedState';
 import type { AttachmentRecipes } from './collectAttachments';
-
-/** Field-scoped recipes release with the row that owns their declarations. */
-const readingRecipes = new WeakMap<object, AttachmentRecipes>();
-
-/** 부착과 컨텍스트 · reads the prior row's recipe without retaining the solved view. */
-export function readFieldAttachmentRecipes(reading: FieldReading | undefined): AttachmentRecipes | undefined {
-  return reading ? readingRecipes.get(reading) : undefined;
-}
+import { fieldAttachmentRecipes } from './fieldAttachmentRecipes';
 
 /** The unattached reading's accessor shares its implementation with all other unattached readings. */
 const EMPTY_INJECTION_READER = Object.getOwnPropertyDescriptors({
@@ -25,7 +18,7 @@ export function appendInjectionReader(
   reading: object,
   recipes: AttachmentRecipes | undefined,
 ): asserts reading is Pick<FieldReading, 'injectDeclarations'> {
-  if (recipes) readingRecipes.set(reading, recipes);
+  if (recipes) fieldAttachmentRecipes.set(reading, recipes);
   const injections = recipes?.injects;
   Object.defineProperties(reading, injections?.length
     ? Object.getOwnPropertyDescriptors({

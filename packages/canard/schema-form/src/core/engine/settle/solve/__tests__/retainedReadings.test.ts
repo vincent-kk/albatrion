@@ -7,10 +7,8 @@ import { isArrayNode } from '@/schema-form/core/surface';
 import { readEngineCheckpoint } from '../../../__tests__/fixtures/readEngineCheckpoint';
 import * as solver from '../solve';
 import { settleEquations } from '../utils/graph/settleEquations';
-import {
-  CheckpointSlots,
-  PreorderContributors,
-} from '../utils/projection/candidate/rows/CheckpointSlots';
+import { CheckpointSlots } from '../utils/projection/candidate/rows/CheckpointSlots';
+import { PreorderContributors } from '../utils/projection/candidate/rows/PreorderContributors';
 import { collectSolvedView } from '../utils/view/collectSolvedView';
 import { makeSolveInput } from './makeSolveInput';
 
