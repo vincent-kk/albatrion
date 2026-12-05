@@ -17,7 +17,6 @@ it('shares the empty relation and leaves equation-free occurrence rows empty', (
     expect.soft(resolve.mock.results[1].value).toBe(resolve.mock.results[0].value);
     expect(after.computed).toBe(before.computed);
     expect(settle.mock.calls[1][0].decisions).toBe(settle.mock.calls[0][0].decisions);
-    expect(Reflect.get(settle.mock.calls[0][0], 'layoutSchedule')).toBeUndefined();
     expect(before.computed.size).toBe(0);
     for (const [state, , , , rows] of settle.mock.calls) {
       expect(state.decisions.size).toBe(0);

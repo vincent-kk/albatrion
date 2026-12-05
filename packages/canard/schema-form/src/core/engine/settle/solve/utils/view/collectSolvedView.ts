@@ -21,7 +21,7 @@ import type { ProjectedField } from '../../types/projectedField';
 import { inheritLineage } from '../source/inheritLineage';
 import { CheckpointRows } from '../projection/candidate/CheckpointRows';
 import { CheckpointReadings } from './CheckpointReadings';
-import { borrowedCheckpointReadings } from '../projection/candidate/readCheckpointScalar';
+import { borrowedCheckpointReadings } from '../projection/candidate/borrowedCheckpointReadings';
 import { retainLocalReading } from './retainLocalReading';
 import { canAllocateChildren } from './canAllocateChildren';
 import { takeProjectedReading } from './takeProjectedReading';

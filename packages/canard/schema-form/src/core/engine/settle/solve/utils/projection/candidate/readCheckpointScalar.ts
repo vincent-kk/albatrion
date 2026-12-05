@@ -1,4 +1,3 @@
-import type { FieldReading } from '../../../../types/solvedState';
 import type { ProjectedField } from '../../../types/projectedField';
 import type { ProjectionState } from '../../../types/projectionState';
 import { expandDeclarationBinding } from '../../selection/declarationBinding';
@@ -13,9 +12,7 @@ import { encodeOccurrenceTypes } from './encodeOccurrenceTypes';
 import { CheckpointScalarProjection } from './CheckpointScalarProjection';
 import { readCheckpointBindings } from './readCheckpointBindings';
 import { isCurrentCheckpointSource } from './isCurrentCheckpointSource';
-
-/** Existing reading payloads borrowed by the active projection's certified scalar channels. */
-export const borrowedCheckpointReadings = new WeakMap<ProjectedField, FieldReading>();
+import { borrowedCheckpointReadings } from './borrowedCheckpointReadings';
 
 /**
  * Borrow selected reading channels whose undecided geometry and source tokens agree.
