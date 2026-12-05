@@ -1,6 +1,7 @@
 import { atOrBelow } from '../atOrBelow';
 import type { Declaration } from '../declarations';
 import { keptSource } from '../keptSource';
+import { readStoredCondition } from '../readStoredCondition';
 import type { Projection } from '../project';
 import type { SolveContext } from '../solve';
 import type { Field, Value } from '../types';
@@ -84,8 +85,9 @@ export function consumedFacts(
           path,
           raw.slot.id,
           raw.slot.instance,
-          projection.raw.get(raw.slot.id),
-          projection.computed.get(raw.slot.id)?.key.declaration,
+          ...(rule.kind === 'gate' && rule.storedConditionInputs?.includes(index)
+            ? [readStoredCondition(raw, projection)]
+            : [projection.raw.get(raw.slot.id), projection.computed.get(raw.slot.id)?.key.declaration]),
         ]
       : [path, read(path, target)];
   });

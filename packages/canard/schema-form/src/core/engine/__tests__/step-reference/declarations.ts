@@ -39,6 +39,8 @@ export type Declaration =
       reads: string[];
       /** Condition input ordinals that read the live pre-interpretation value. */
       rawConditionInputs: ReadonlyMap<number, Field>;
+      /** Raw inputs that recursively read eligible stored data. */
+      storedConditionInputs?: readonly number[];
       /** Fields whose output this declaration may change. */
       changes: Field[];
     }
@@ -159,6 +161,9 @@ function targetDeclarations(
       branches: [[patch], []],
       reads,
       rawConditionInputs,
+      storedConditionInputs: condition.wholeHostInputs?.filter((index) =>
+        rawConditionInputs.has(index),
+      ),
       changes,
     },
   ];

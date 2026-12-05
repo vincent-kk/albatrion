@@ -59,6 +59,8 @@ export interface Expression {
   schemaPath?: string;
   /** Dependencies in compiler registration order. */
   paths: readonly string[];
+  /** Inputs supplied by whole-host JSON Schema predicates. */
+  wholeHostInputs?: readonly number[];
   /** Evaluate against the projected snapshot. */
   run: (
     inputs: Value[],
@@ -167,6 +169,8 @@ export interface Gate {
 
 /** Schema identity shared by every runtime occurrence of the same declaration. */
 export interface Template {
+  /** Whether any declaration targets this real address with a derived rule. */
+  hasDerivedTarget?: true;
   /** Authored kinds used for the row when selection supplies no kind. */
   staticNodeTypes?: readonly Kind[];
   /** Authored container keywords by layout route, retained even when unselected. */
