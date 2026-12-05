@@ -18,8 +18,7 @@ import type { LayoutEquationResult } from '../../types/equationResult';
 import type { ProjectedField } from '../../types/projectedField';
 import { inheritLineage } from '../source/inheritLineage';
 import { CheckpointRows } from '../projection/candidate/rows/CheckpointRows';
-import type { SolvedContributors } from '../projection/candidate/rows/CheckpointRows';
-import { PreorderContributors } from '../projection/candidate/rows/PreorderContributors';
+import type { PredecessorContributors } from '../../types/solvedContributors';
 import { AttachmentContexts } from './AttachmentContexts';
 import { CheckpointReadings } from './CheckpointReadings';
 import { borrowedCheckpointReadings } from '../projection/candidate/readings/borrowedCheckpointReadings';
@@ -35,6 +34,7 @@ import { layoutDrafts } from './layoutDrafts';
 import { createDefaultPlacesReader } from './createDefaultPlacesReader';
 import { createFlagEvaluator } from './createFlagEvaluator';
 import { createSolvedView } from './createSolvedView';
+import { createViewContributors } from './utils/createViewContributors';
 import { readActiveGatedBranches } from './readActiveGatedBranches';
 import { readDepartureSettings } from './readDepartureSettings';
 import { readDerivedAdvance } from './readDerivedAdvance';
@@ -58,8 +58,8 @@ type LineageAdvance = Extract<
 const openingIds = new WeakMap<LoadProtection, string>();
 let openingId = 0;
 
-/** Solved view indexes expire independently of the attached published readings. */
-const viewContributions = new WeakMap<object, SolvedContributors>();
+/** The successor can reuse terminal and attachment indexes of its live predecessor. */
+const viewContributions = new WeakMap<object, PredecessorContributors>();
 
 /**
  * Group opening loads by their exact shared identity.
@@ -72,23 +72,6 @@ function readOpeningIdentity(load: LoadProtection): string {
   const id = String(openingId++);
   openingIds.set(load, id);
   return id;
-}
-
-/**
- * Open empty visible prefixes over previously selected directories.
- * @param previous - Prior sealed contributor maps, when available
- * @returns The editors that collect the current Solve in preorder.
- */
-function createContributors(previous?: SolvedContributors): SolvedContributors {
-  return {
-    types: new PreorderContributors(previous?.types),
-    strategies: new PreorderContributors(previous?.strategies),
-    terminal: new PreorderContributors(previous?.terminal),
-    loads: new PreorderContributors(previous?.loads),
-    openings: new PreorderContributors(previous?.openings),
-    paths: new PreorderContributors(previous?.paths),
-    attachments: new PreorderContributors(previous?.attachments),
-  };
 }
 
 /**
@@ -116,7 +99,7 @@ export const collectSolvedView = (
   const checkpoint = layoutDrafts.get(solution)?.rows ?? new CheckpointRows();
   const previousView = input.canonicalBindings?.previous;
   const previous = previousView && viewContributions.get(previousView);
-  const contributors = createContributors(previous);
+  const contributors = createViewContributors(previous);
   const editors = Object.values(contributors);
   let loadTypes = load && contributors.types;
   let loadStrategies: typeof contributors.strategies | undefined;
@@ -440,7 +423,7 @@ export const collectSolvedView = (
       { attachments, openings },
       contexts,
     );
-  viewContributions.set(view, contributors);
+  viewContributions.set(view, { attachments, terminal: terminalSources });
   return {
     view,
     lineageAdvances,

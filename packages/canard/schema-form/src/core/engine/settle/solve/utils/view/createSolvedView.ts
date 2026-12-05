@@ -1,5 +1,5 @@
 import type { SolvedView } from '../../../types/solvedState';
-import type { SolvedContributors } from '../projection/candidate/rows/CheckpointRows';
+import type { SolvedContributors } from '../../types/solvedContributors';
 import type { AttachmentContexts } from './AttachmentContexts';
 import { collectDefaultDependencies } from './collectDefaultDependencies';
 import type { createDefaultPlacesReader } from './createDefaultPlacesReader';
@@ -25,12 +25,13 @@ export function createSolvedView(
   >,
   getDefaults: ReturnType<typeof createDefaultPlacesReader>,
   defaultGraph: Parameters<typeof collectDefaultDependencies>[0],
-  recipes: Pick<SolvedContributors, 'attachments' | 'openings'>,
+  { attachments, openings: selectedOpenings }: Pick<SolvedContributors, 'attachments' | 'openings'>,
   contexts: AttachmentContexts,
 ): SolvedView {
   let injects: SolvedView['injects'] | undefined;
   let resets: SolvedView['resetInteraction'] | undefined;
   let openings: SolvedView['strategyOpenings'];
+  let openingDirectory: SolvedContributors['openings'] | undefined = selectedOpenings;
   const view: SolvedView = {
     ...facts,
     get defaultPlaces() {
@@ -51,7 +52,7 @@ export function createSolvedView(
     get injects() {
       if (!injects) {
         const ordered: SolvedView['injects'][number][] = [];
-        for (const [occurrence, recipe] of recipes.attachments) {
+        for (const [occurrence, recipe] of attachments) {
           const positions = recipe.injects?.[0]?.arrayPositions.slice();
           for (const { authored, expression, rule, order, preorder } of recipe.injects ?? []) {
             const handler = readInjectHandler(authored, expression);
@@ -74,7 +75,7 @@ export function createSolvedView(
     get resetInteraction() {
       if (!resets) {
         const ordered: SolvedView['resetInteraction'][number][] = [];
-        for (const [occurrence, recipe] of recipes.attachments)
+        for (const [occurrence, recipe] of attachments)
           for (const { facet, rule, predicate, host } of recipe.resets ?? [])
             ordered.push({
               rule: { ...rule },
@@ -88,13 +89,17 @@ export function createSolvedView(
       return [...resets];
     },
   };
-  if (recipes.openings.size)
+  if (selectedOpenings.size)
     Object.defineProperty(view, 'strategyOpenings', {
       configurable: true,
       enumerable: true,
       /** @returns The selected opening sequence for this publication. */
       get() {
-        return openings ??= [...recipes.openings.values()];
+        if (openingDirectory) {
+          openings = [...openingDirectory.values()];
+          openingDirectory = undefined;
+        }
+        return openings;
       },
     });
   return view;
