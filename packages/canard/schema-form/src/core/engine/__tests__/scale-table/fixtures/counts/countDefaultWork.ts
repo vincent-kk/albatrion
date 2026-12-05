@@ -181,7 +181,12 @@ export const defaultWorkProbes: Readonly<
       'instancesByPath.set(field.pointer, kept.instance);',
       'instancePathEntries',
     ),
-    after('instancesByPath.set(field.pointer, instance, field.isLive);', 'instancePathEntries'),
+    [
+      'instancesByPath.set(field.pointer, instance, field.isLive);',
+      `if (field.isLive || !instancesByPath.has(field.pointer))
+        ${count('instancePathEntries')};
+      instancesByPath.set(field.pointer, instance, field.isLive);`,
+    ],
     [
       'const recipes = collectAttachments(field, instance, expressions, priorRecipes);',
       `const recipes = collectAttachments(field, instance, expressions, priorRecipes);
