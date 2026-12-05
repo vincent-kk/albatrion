@@ -98,7 +98,12 @@ vi.mock('../../../utils/graph/settleEquations', async (importOriginal) => {
     work.projectedNodes = 0;
     try {
       const [input, reverseIndependent] = args;
-      const result = actual.settleEquations(input, reverseIndependent || scheduleObservation.reverse);
+      const result = actual.settleEquations(
+        scheduleObservation.mode === 'cold'
+          ? { ...input, canonicalBindings: undefined }
+          : input,
+        reverseIndependent || scheduleObservation.reverse,
+      );
       scheduleObservation.demands.push([...result.demands ?? []]);
       return result;
     } finally {

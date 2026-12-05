@@ -35,8 +35,8 @@ interface ScheduleWork {
 
 /** Per-arm trace from the test harness's synchronous observation points. */
 interface ScheduleObservation {
-  /** Select the frozen scheduler, production with all occurrences reached, or production with binding evidence. */
-  mode: 'frozen' | 'oracle' | 'full' | 'retained';
+  /** Select the scheduler, checkpoint use and reach for this isolated history. */
+  mode: 'frozen' | 'oracle' | 'cold' | 'full' | 'retained';
   /** Whether the replay reverses independent authored occurrences. */
   reverse: boolean;
   /** Solve invocation count, including each successful intermediate checkpoint. */

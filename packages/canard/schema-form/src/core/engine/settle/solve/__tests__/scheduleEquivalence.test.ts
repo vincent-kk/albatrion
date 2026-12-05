@@ -95,9 +95,11 @@ it.each([false, true])('matches the frozen schedule at every discovered layout a
     const withValidator = !('withoutValidator' in form && form.withoutValidator);
     const general = replaySchedule(form, 'frozen', reverse, withValidator);
     const oracle = replaySchedule(form, 'oracle', reverse, withValidator);
+    const cold = replaySchedule(form, 'cold', reverse, withValidator);
     const full = replaySchedule(form, 'full', reverse, withValidator);
     const current = replaySchedule(form, 'retained', reverse, withValidator);
     expect(readSemanticTrace(current), form.name).toEqual(readSemanticTrace(general));
+    expect(readSemanticTrace(cold), form.name + ' without a checkpoint').toEqual(readSemanticTrace(general));
     expect(readSemanticTrace(full), form.name + ' with full marking').toEqual(readSemanticTrace(general));
     expect(full.calls, form.name + ' all-marked calls').toEqual(oracle.calls);
     expect(current.calls, form.name + ' actual calls').toEqual(oracle.calls);
