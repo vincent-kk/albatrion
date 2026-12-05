@@ -29,9 +29,10 @@ export interface EngineDelivery {
 /**
  * Build the Form binding with public observers before mount.
  * @param form - Authored form and initial context.
+ * @param withValidator - Whether the mount supplies a schema predicate
  * @returns The public root and its delivery log.
  */
-export function createEngine(form: ProbeForm) {
+export function createEngine(form: ProbeForm, withValidator = true) {
   const reports: FormErrorRecord[] = [];
   const changes: unknown[] = [];
   const deliveries: EngineDelivery[] = [];
@@ -48,7 +49,7 @@ export function createEngine(form: ProbeForm) {
         report: (record) => reports.push(record),
       },
     },
-    createTestValidator(),
+    withValidator ? createTestValidator() : undefined,
   );
   return {
     root,

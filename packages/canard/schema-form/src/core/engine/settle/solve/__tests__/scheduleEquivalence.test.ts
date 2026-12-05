@@ -13,6 +13,7 @@ import { gateCallForms } from './fixtures/generalSchedule/gateCallForms';
 import { heldLoopDiscovery } from './fixtures/generalSchedule/heldLoopDiscovery';
 import { heldLoopRestart } from './fixtures/generalSchedule/heldLoopRestart';
 import { replaySchedule } from './fixtures/generalSchedule/replaySchedule';
+import { readSemanticTrace } from './fixtures/generalSchedule/readSemanticTrace';
 import { shapeCoverage } from './fixtures/generalSchedule/shapeCoverage';
 import { scheduleObservation } from './fixtures/generalSchedule/scheduleObservation';
 
@@ -53,8 +54,9 @@ it.each([false, true])(
       ...gateCallForms,
     ];
     for (const form of forms) {
-      const { calls: previousCalls, ...general } = replaySchedule(form, 'frozen', reverse);
-      const { calls, ...oracle } = replaySchedule(form, 'oracle', reverse);
+      const withValidator = !('withoutValidator' in form && form.withoutValidator);
+      const { calls: previousCalls, ...general } = replaySchedule(form, 'frozen', reverse, withValidator);
+      const { calls, ...oracle } = replaySchedule(form, 'oracle', reverse, withValidator);
       expect(oracle, form.name).toEqual(general);
       expect(calls.length, form.name).toBeLessThanOrEqual(previousCalls.length);
     }
@@ -64,14 +66,13 @@ it.each([false, true])(
     const authored = reverse ? [b, a] : [a, b];
     expect(calls, JSON.stringify(calls)).toEqual([
       ...authored,
-      ...authored,
       ['guard', '/properties/a/if', { mode: 'off' }],
     ]);
     console.info('Gate call oracle corpus:', forms.length, 'forms; reverse:', reverse);
   },
 );
 
-it('matches the frozen schedule at every discovered layout and commit', () => {
+it.each([false, true])('matches the frozen schedule at every discovered layout and commit in reverse order %s', (reverse) => {
   const forms = [
     ...generateCorpus(true),
     mutuallyGating,
@@ -82,6 +83,7 @@ it('matches the frozen schedule at every discovered layout and commit', () => {
   const corpus = [
     ...forms.map((form) => ({ classes: ['existing corpus'], form })),
     ...shapeCoverage,
+    ...gateCallForms.map((form) => ({ classes: ['gate call evidence'], form })),
   ];
   const workByClass = new Map<
     string,
@@ -90,11 +92,15 @@ it('matches the frozen schedule at every discovered layout and commit', () => {
   let solves = 0;
   let layouts = 0;
   for (const { classes, form } of corpus) {
-    const general = replaySchedule(form, 'frozen');
-    const full = replaySchedule(form, 'full');
-    const current = replaySchedule(form, 'retained');
-    expect(full, form.name + ' with full marking').toEqual(general);
-    expect(current, form.name).toEqual(general);
+    const withValidator = !('withoutValidator' in form && form.withoutValidator);
+    const general = replaySchedule(form, 'frozen', reverse, withValidator);
+    const oracle = replaySchedule(form, 'oracle', reverse, withValidator);
+    const full = replaySchedule(form, 'full', reverse, withValidator);
+    const current = replaySchedule(form, 'retained', reverse, withValidator);
+    expect(readSemanticTrace(current), form.name).toEqual(readSemanticTrace(general));
+    expect(readSemanticTrace(full), form.name + ' with full marking').toEqual(readSemanticTrace(general));
+    expect(full.calls, form.name + ' all-marked calls').toEqual(oracle.calls);
+    expect(current.calls, form.name + ' actual calls').toEqual(oracle.calls);
     solves += current.solves;
     layouts += current.layouts.length;
     const work = scheduleObservation.work;
@@ -106,7 +112,7 @@ it('matches the frozen schedule at every discovered layout and commit', () => {
         relations: 0,
         maxProjectedNodes: 0,
       };
-      total.substituted += work.substituted;
+      total.substituted += work.substituted + work.omitted;
       total.restarted += work.restarted;
       total.sourceBindings += work.sourceBindingsSubstituted;
       total.relations += work.relationsSubstituted;

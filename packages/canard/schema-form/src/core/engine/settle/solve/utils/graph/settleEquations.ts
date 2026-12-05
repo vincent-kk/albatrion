@@ -65,6 +65,7 @@ export const settleEquations = (
   candidate.begin(input);
   const installedContext = layoutRelation.context;
   let allowsHeld = layoutRelation.allowsHeld === true && hadCandidate;
+  let areHeld = true;
   let previouslyHeld = new Set<number>();
   let previous: readonly CompletedLoop[] = [];
   /** Restore the selected relation without retaining speculative derived certificates. */
@@ -88,8 +89,8 @@ export const settleEquations = (
   };
   for (;;) {
     const completed: CompletedLoop[] = [];
-    const checkpoint = new CheckpointRows(candidate.pages);
     const completedHeld = new Set<number>();
+    const checkpoint = new CheckpointRows(candidate.pages);
     const next = settleLayout(
       {
         input,
@@ -107,6 +108,7 @@ export const settleEquations = (
       checkpoint,
       {
         allowsHeld,
+        areHeld,
         previouslyHeld,
         completedHeld,
         isContextChanged: installedContext !== input.context,
@@ -114,6 +116,7 @@ export const settleEquations = (
     );
     previous = completed;
     previouslyHeld = completedHeld;
+    areHeld = false;
     allowsHeld = true;
     for (const fact of next.outcomes)
       outcomes.set(

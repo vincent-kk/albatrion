@@ -1,12 +1,12 @@
 import type { RowRegisterAccess } from '../utils/graph/settleLayout/registers/RowRegisterAccess';
 import type { LayoutRelationOwner } from '../utils/graph/settleLayout/relations/layoutRelation';
+import type { ProjectedField } from './projectedField';
 import type { CandidateProjection, CandidateReach } from '../utils/projection/candidate/CandidateProjection';
-import type { CheckpointRows } from '../utils/projection/candidate/CheckpointRows';
-import type { HeldSupplyPrefix } from '../utils/projection/recipes/HeldSupplyPrefix';
+import type { CheckpointRows, CheckpointVersion } from '../utils/projection/candidate/CheckpointRows';
 import type { BlueprintExpression, BlueprintGate } from '../../../blueprint';
 import type { SolveInput } from '../../types/solve';
 import type { BoundGate } from './boundGate';
-import type { FormulaCell, RegisterCell } from './checkpointRegister';
+import type { FormulaCell, GateCell } from './checkpointRegister';
 import type { DerivedResult } from './derivedResult';
 import type { RecursiveDemand } from './recursiveDemand';
 import type { RegisterTable } from './registerTable';
@@ -24,6 +24,10 @@ export interface ProjectionState {
   readonly candidate?: CandidateProjection;
   /** Draft occurrence pages addressed by projection and publication. */
   readonly checkpoint?: CheckpointRows;
+  /** Immutable candidate geometry for a prefix that does not write occurrence rows. */
+  readonly projectionPages?: CheckpointVersion;
+  /** Already projected local source edits that can prove the same supply in this prefix. */
+  readonly collectedProjection?: ProjectedField;
   /** One private undecided prefix for every compatible branch in this layout. */
   readonly checkpointPrefix?: { state?: ProjectionState };
   /** Reached child routes under the address currently being projected. */
@@ -39,8 +43,6 @@ export interface ProjectionState {
   >;
   /** Held-formula registers for the selected declarations of this invocation. */
   readonly computed: RegisterTable<DerivedResult>;
-  /** Proven scalar supplies opened by the canonical prefix only on observation. */
-  readonly heldSupply?: HeldSupplyPrefix;
   /** The latest evaluation of each virtual group's `derived` in this Solve, keyed by declaration and bound reads. */
   readonly tupleEvaluations: Map<string, TupleEvaluation>;
   /** Capacities discovered from previous complete layouts of this calculation. */
@@ -54,7 +56,7 @@ export interface ProjectionState {
 /** Product layout state whose sweeps journal only modified register cells. */
 export interface LayoutProjectionState extends ProjectionState {
   /** Gate cells and their sweep-local rollback journal. */
-  readonly decisions: RowRegisterAccess<boolean | undefined, RegisterCell<boolean | undefined>>;
+  readonly decisions: RowRegisterAccess<boolean | undefined, GateCell>;
   /** Derived cells and their sweep-local rollback journal. */
   readonly computed: RowRegisterAccess<DerivedResult, FormulaCell>;
 }

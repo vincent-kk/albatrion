@@ -1,3 +1,16 @@
+import type { EquationFact } from '../../../types/equationFact';
+
+/** Per-attempt result fields observed by the canonical layout and report ledger. */
+export type LayoutFact = Omit<EquationFact, 'reportingDeclaration'>;
+
+/** Canonical layout observations that extend the published result. */
+export interface ObservedLayout {
+  /** Last attempt per occurrence, in authored order. */
+  readonly outcomes: readonly (readonly [number, LayoutFact])[];
+  /** Remaining topology, registers, charges and tuple observations. */
+  readonly [name: string]: unknown;
+}
+
 /** Physical work excluded from semantic equality. */
 interface ScheduleWork {
   /** Components entering the evaluator. */
@@ -8,6 +21,10 @@ interface ScheduleWork {
   relationsSubstituted: number;
   /** Successful component substitutions detected at a reuse seam. */
   substituted: number;
+  /** Components omitted by the sparse queue across the complete history. */
+  omitted: number;
+  /** Component entries since the preceding layout observation. */
+  entries: number;
   /** Root entries and child visits during the current Solve. */
   projectedNodes: number;
   /** Peak node visits for an observed Solve in this history. */
@@ -25,7 +42,7 @@ interface ScheduleObservation {
   /** Solve invocation count, including each successful intermediate checkpoint. */
   solves: number;
   /** Ordered trace of completed layouts, their registers and budget effects. */
-  layouts: unknown[];
+  layouts: ObservedLayout[];
   /** Both authored component orderings for every layout. */
   components: unknown[];
   /** Complete and failed Solve results before later reactions can change their inputs. */
@@ -37,7 +54,7 @@ interface ScheduleObservation {
   /** Completed checkpoints and their admitted live sets. */
   checkpoints: unknown[];
   /** Ordered entries to equation evaluation with each member's inputs. */
-  attempts: unknown[];
+  attempts: [string, EquationFact][];
   /** Actual compiled expression and validator guard invocations in evaluation order. */
   calls: unknown[];
   /** Member-level effects before delivery folds them across a batch. */
@@ -77,6 +94,8 @@ export const scheduleObservation: ScheduleObservation = {
     sourceBindingsSubstituted: 0,
     relationsSubstituted: 0,
     substituted: 0,
+    omitted: 0,
+    entries: 0,
     projectedNodes: 0,
     maxProjectedNodes: 0,
     isMeasuringLoop: false,

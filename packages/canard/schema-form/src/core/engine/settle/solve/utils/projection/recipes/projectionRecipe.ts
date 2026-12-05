@@ -112,4 +112,6 @@ export interface ProjectionChange {
   readonly targets: ReadonlySet<string>;
   /** Condition register whose changed decision invalidates selected facets. */
   readonly decision?: string;
+  /** All projections affected by a decision are included in the target addresses. */
+  readonly hasCompleteDecisionTargets?: true;
 }

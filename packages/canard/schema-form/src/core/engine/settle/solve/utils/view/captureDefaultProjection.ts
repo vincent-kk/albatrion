@@ -2,7 +2,7 @@ import type { LoadProtection } from '../../../types/sourceState';
 import { isLoadScope } from '../../../utils/loadProtection/isLoadScope';
 import type { DefaultProjection } from '../../types/defaultProjection';
 import type { ProjectedField } from '../../types/projectedField';
-import { defaultCapturePaths } from '../projection/discovery/defaultCapturePaths';
+import { readDefaultCapturePaths } from '../projection/discovery/defaultCapturePaths';
 import { captureDefaultRawSource } from './utils/captureDefaultRawSource';
 
 /**
@@ -15,12 +15,12 @@ export function captureDefaultProjection(
   root: ProjectedField,
   load: LoadProtection | undefined,
 ): DefaultProjection | undefined {
-  const paths = defaultCapturePaths.get(root);
+  const paths = readDefaultCapturePaths(root);
   if (!paths || (load === undefined && !paths.hasOrdinaryCandidate)) return undefined;
   const pending = [{ field: root, paths }];
   for (const { paths } of pending)
     for (const child of (load === undefined ? paths.defaults : paths.load) ?? []) {
-      const childPaths = defaultCapturePaths.get(child);
+      const childPaths = readDefaultCapturePaths(child);
       if (childPaths) pending.push({ field: child, paths: childPaths });
     }
   const captures = new Map<ProjectedField, DefaultProjection>();

@@ -33,6 +33,7 @@ export function patchWriterRows(
   const edges: number[][] = equations.map(() => []);
   const readers: (readonly number[])[] = [];
   let hasEdges = false;
+  let hasSameTopology = previous !== undefined && previous.edges.length === equations.length;
   for (const [writer, equation] of equations.entries()) {
     const old = aligned[writer];
     const row = new Set<number>();
@@ -51,10 +52,16 @@ export function patchWriterRows(
         collectWriterReaders(additions, equation, ids[writer], replacements, add);
     }
     const ordered = row.size ? [...row].sort((left, right) => left - right) : EMPTY_ARRAY;
+    if (hasSameTopology) {
+      const oldRow = previous?.readers[writer];
+      hasSameTopology = old === writer && oldRow?.length === ordered.length &&
+        ordered.every((reader, ordinal) => oldRow[ordinal] === reader);
+    }
     readers.push(ordered);
     hasEdges ||= ordered.length > 0;
     for (const reader of ordered) edges[reader].push(writer);
   }
+  if (hasSameTopology && previous) return { edges: previous.edges, readers: previous.readers };
   const predecessors = edges.map((row) => row.length ? row.slice() : EMPTY_ARRAY);
   return { edges: predecessors, readers: hasEdges ? readers : predecessors };
 }

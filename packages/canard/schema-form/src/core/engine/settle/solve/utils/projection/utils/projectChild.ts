@@ -35,7 +35,7 @@ export function projectChild(
     supplied,
     solved.entry,
     solved,
-    state.checkpoint ? { ordinal: route.ordinal ?? rank.at(-1), reach } : undefined,
+    state.checkpoint || state.projectionPages ? { ordinal: route.ordinal ?? rank.at(-1), reach } : undefined,
   );
 }
 

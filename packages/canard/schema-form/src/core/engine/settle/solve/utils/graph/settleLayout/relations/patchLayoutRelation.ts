@@ -50,7 +50,11 @@ export function patchLayoutRelation(
     previous === undefined || !hasSameLoadIncidences(previous, load) ||
     trimmed.length !== previous.trimmed.length ||
     trimmed.some((pointer, ordinal) => pointer !== previous.trimmed[ordinal]);
-  const readerRows = equations.map((equation) => checkpoint?.readerAddress(equation) ?? -1);
+  const readAddress = (equation: Equation) => {
+    const ordinal = equation.kind === 'gate' ? previous?.occurrences.gateOrdinal(equation.rule.key) : undefined;
+    return checkpoint?.readerAddress(equation, ordinal === undefined ? undefined : previous?.readerRows[ordinal]) ?? -1;
+  };
+  const readerRows = equations.map(readAddress);
   const alignment = alignRelationReaders(previous, equations, readerRows, reload, checkpoint);
   const { changed, withdrawn, ids } = alignment;
   if (previous) {
@@ -73,7 +77,7 @@ export function patchLayoutRelation(
     trimmed,
     load,
     checkpoint ? (reader, equation, facts) => {
-      checkpoint.recordDemands(checkpoint.readerAddress(equation), reader, facts);
+      checkpoint.recordDemands(readAddress(equation), reader, facts);
     } : undefined,
   );
   const index = reload || !previous ? additions : appendReaderIndex(previous.index, additions, journal);

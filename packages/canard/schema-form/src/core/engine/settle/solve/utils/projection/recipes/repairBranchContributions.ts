@@ -31,7 +31,8 @@ export function repairBranchContributions(
   refreshed: ReadonlySet<ChildContribution['field']>;
 } {
   const positions = (branch.objectRoutes ?? branch.arrayRoutes)?.pointerPositions;
-  if (!positions || positions.has(undefined) || change.decision !== undefined ||
+  if (!positions || positions.has(undefined) ||
+      (change.decision !== undefined && !change.hasCompleteDecisionTargets) ||
       (branch.kind === 'object' && !Object.is(branch.objectInput, object))) {
     const children = Array.from(branch.contributions.entries(), project);
     return {

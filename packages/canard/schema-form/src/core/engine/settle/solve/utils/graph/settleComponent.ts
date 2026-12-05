@@ -46,10 +46,12 @@ export const settleComponent = (
           hasOpaqueAncestor(projected, target),
         )
       ) {
-        if (member.kind === 'gate' && state.decisions.get(key) !== undefined) {
-          state.decisions.delete(key);
-          discardProjectionRecipe(state, projected);
-          changed = true;
+        if (member.kind === 'gate') {
+          if (state.decisions.get(key) !== undefined) {
+            state.decisions.delete(key);
+            discardProjectionRecipe(state, projected);
+            changed = true;
+          } else state.decisions.writeCandidate(key, undefined);
         }
         continue;
       }
@@ -74,6 +76,8 @@ export const settleComponent = (
       projected = renewed ?? repairProjection(state, projected, {
         targets: member.targets,
         decision: member.kind === 'gate' ? key : undefined,
+        ...(member.kind === 'gate' && !member.hasUnlistedProjectionTargets &&
+          { hasCompleteDecisionTargets: true }),
       });
       changed = true;
     }

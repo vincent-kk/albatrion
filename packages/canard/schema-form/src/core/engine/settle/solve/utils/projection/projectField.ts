@@ -283,9 +283,12 @@ export const projectField = (
     },
   } : undefined;
   const reach = position ? position.reach : state.candidateReach;
-  const previousPages = state.checkpoint?.predecessor;
-  const pageBranch = !reach?.all && previousPages && checkpointPosition?.predecessor && childBindings
-    ? readCheckpointBranch(state, previousPages, checkpointPosition.predecessor, childBindings, object, array, projectField)
+  const previousPages = state.projectionPages ?? state.checkpoint?.predecessor;
+  const previousAddress = state.projectionPages?.slots.get(source.slot);
+  const previousRow = checkpointPosition?.predecessor ??
+    (previousAddress === undefined ? undefined : previousPages?.rows.read(previousAddress));
+  const pageBranch = !reach?.all && previousPages && previousRow && childBindings
+    ? readCheckpointBranch(state, previousPages, previousRow, childBindings, object, array, projectField)
     : undefined;
   const predecessorBranch = pageBranch?.branch;
   const reused = childBindings && predecessorBranch

@@ -3,6 +3,18 @@ import { expect, vi } from 'vitest';
 
 import { scheduleObservation } from './scheduleObservation';
 
+vi.mock('../../../utils/graph/settleLayout/ComponentQueue', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../../utils/graph/settleLayout/ComponentQueue')>();
+  class ObservedComponentQueue extends actual.ComponentQueue {
+    override take(): ReturnType<typeof actual.ComponentQueue.prototype.take> {
+      const component = super.take();
+      if (component) scheduleObservation.work.entries++;
+      return component;
+    }
+  }
+  return { ...actual, ComponentQueue: ObservedComponentQueue };
+});
+
 vi.mock('../../../utils/projection/projectField', async (importOriginal) => {
   const actual =
     await importOriginal<typeof import('../../../utils/projection/projectField')>();

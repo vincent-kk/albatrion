@@ -7,6 +7,7 @@ import type { LayoutProjectionState } from '../../../types/projectionState';
 import type { CheckpointRows } from '../../projection/candidate/CheckpointRows';
 import { projectField } from '../../projection/projectField';
 import { repairProjection } from '../../projection/repairProjection';
+import { readDecisionCell } from '../../projection/candidate/readDecisionCell';
 import { settleComponent } from '../settleComponent';
 import { readLoopFacts } from './settleLoop/readLoopFacts';
 
@@ -49,7 +50,7 @@ export function settleLoop(
       const coordinate = previous.registers[index];
       if (coordinate === undefined) continue;
       const before = checkpoint.predecessor?.rows.read(Math.abs(coordinate) - 1);
-      const decision = member.kind === 'gate' ? before?.decisions?.get(member.rule.key) : undefined;
+      const decision = member.kind === 'gate' ? readDecisionCell(before?.decisions, member.rule.key) : undefined;
       if (member.kind === 'gate' && decision?.value !== undefined) {
         hasGateDecision = true;
         state.decisions.reuse(member.rule.key, decision, false);

@@ -17,7 +17,7 @@ interface ObservedPrefix {
 interface ObservedLayout {
   layoutRelation?: {
     current?: {
-      componentOrder: readonly (number | readonly number[])[];
+      components: readonly (readonly number[])[];
       readerRows: readonly number[];
       readerIds: readonly number[];
     };
@@ -86,8 +86,7 @@ vi.mock(
       const graph = state.layoutRelation?.current;
       let certificates = 0;
       if (graph && rows)
-        for (const component of graph.componentOrder) {
-          const first = typeof component === 'number' ? component : component[0];
+        for (const [first] of graph.components) {
           const proof = rows.readRow(graph.readerRows[first])?.formula?.proof;
           if (proof && Math.abs(proof) === graph.readerIds[first] + 1) certificates++;
         }
@@ -103,22 +102,22 @@ vi.mock(
 );
 
 vi.mock(
-  '../../../../settle/solve/utils/graph/settleLayout/orderedLayoutComponents',
+  '../../../../settle/solve/utils/graph/settleLayout/ComponentQueue',
   async (importOriginal) => {
     const actual = await importOriginal<{
-      orderedLayoutComponents: (
-        graph: unknown,
-        reverseIndependent: boolean,
-      ) => Iterable<readonly number[]>;
+      ComponentQueue: new (entries: readonly unknown[], width: number) => {
+        take(): { readonly members: readonly number[]; readonly reach: string } | undefined;
+      };
     }>();
-    const orderedLayoutComponents: typeof actual.orderedLayoutComponents = function* (...args) {
-      const counts = measurement.current;
-      for (const entry of actual.orderedLayoutComponents(...args)) {
-        if (counts) counts.componentEntriesVisited++;
-        yield entry;
+    class ObservedComponentQueue extends actual.ComponentQueue {
+      override take() {
+        const entry = super.take();
+        if (entry && measurement.current)
+          measurement.current.componentEntriesVisited++;
+        return entry;
       }
-    };
-    return { ...actual, orderedLayoutComponents };
+    }
+    return { ...actual, ComponentQueue: ObservedComponentQueue };
   },
 );
 

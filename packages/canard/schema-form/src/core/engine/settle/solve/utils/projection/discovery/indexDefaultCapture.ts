@@ -19,6 +19,6 @@ export function indexDefaultCapture(
   );
   const hasOrdinaryCandidate = defaults !== undefined || hasPotentialDefault ||
     field.defaultChoice?.rule.value !== undefined;
-  if (hasOrdinaryCandidate || load || (isPhysical && field.derivedChoice?.value !== undefined))
+  if (hasOrdinaryCandidate || load)
     defaultCapturePaths.set(field, { hasPotentialDefault, defaults, load, hasOrdinaryCandidate });
 }

@@ -59,9 +59,12 @@ export const evaluateCondition = (
     if (!results) return evaluate();
     const facts = [...frozenGateBinding(state, occurrence, root), ...inputs];
     const previous = results.get(key);
+    const holder = previous?.facts[0];
+    const lifetime = previous?.facts[1] ??
+      (typeof holder === 'string' ? gateCallOracle.births?.get(holder) : undefined);
     if (
       previous?.facts.length === facts.length &&
-      facts.every((fact, index) => Object.is(fact, previous.facts[index]))
+      facts.every((fact, index) => Object.is(fact, index === 1 ? lifetime : previous.facts[index]))
     )
       return previous.outcome;
     const outcome = evaluate();

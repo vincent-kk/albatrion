@@ -131,7 +131,9 @@ export const collectSolvedView = (
     if (kept && !current.isOverwritten && kept.parent === parent?.instance &&
       source.instance === kept.instance && checkpoint.canKeepReading(source.slot, kept) &&
       input.memory.get(kept.instance)?.derivedKey === undefined &&
-      !solution.computed.has(source.slot)) {
+      !solution.computed.has(source.slot) &&
+      (!parent || (!isArray(parent.localOutput) && Object.is(parent.output, parent.localOutput)) ||
+        Object.is(kept.output, readOutput(root.output, field.pointer)))) {
       instancesByPath.set(field.pointer, kept.instance);
       if (collectsAdvances && !checkpoint.hasReading(kept.instance) &&
         input.previouslyLiveInstances.has(kept.instance))

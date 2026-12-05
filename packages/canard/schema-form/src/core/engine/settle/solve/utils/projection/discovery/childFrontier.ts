@@ -1,5 +1,5 @@
 import type { ProjectedField } from '../../../types/projectedField';
-import { defaultCapturePaths } from './defaultCapturePaths';
+import { readDefaultCapturePaths } from './defaultCapturePaths';
 import { discoveryFrontiers } from './discoveryFrontiers';
 
 /** Channels indexed by each branch's ordered child contributions. */
@@ -23,10 +23,10 @@ export function readChildFrontier(
   field: ProjectedField,
   publishesTuples: boolean,
 ): ChildFrontier {
-  if (publishesTuples && field.isLive && field.template.fields !== undefined)
+  if (publishesTuples && field.template.fields !== undefined)
     return ChildFrontier.VirtualTuple;
   const frontier = discoveryFrontiers.get(field);
-  const paths = defaultCapturePaths.get(field);
+  const paths = readDefaultCapturePaths(field);
   return (
     (frontier?.arrays ? ChildFrontier.Array : 0) |
     (frontier?.recursive ? ChildFrontier.Recursive : 0) |

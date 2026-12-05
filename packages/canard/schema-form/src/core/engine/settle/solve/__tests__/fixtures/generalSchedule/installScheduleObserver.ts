@@ -11,6 +11,7 @@ import { readSolutionFields } from './readSolutionFields';
 import { projectionObservation } from '../generalProjection/projectionObservation';
 import { generalReadLoopBindings } from './generalReadLoopBindings';
 import { generalSettleEquations } from './generalSettleEquations';
+import { gateCallOracle } from './gateCallOracle';
 import { observeScheduleLayout } from './observeScheduleLayout';
 import { scheduleObservation } from './scheduleObservation';
 
@@ -29,6 +30,16 @@ vi.mock('../../../solve', async (importOriginal) => {
           },
         )
       : actual.solve(input);
+    if (scheduleObservation.mode === 'oracle' && result.kind === 'solved') {
+      const births = new Map<string, number>();
+      for (const [instance, field] of result.view.fields)
+        if (field.slot !== undefined) births.set(field.slot, instance);
+      gateCallOracle.births = births;
+    }
+    if (scheduleObservation.mode === 'oracle' && result.kind !== 'solved') {
+      gateCallOracle.results?.clear();
+      gateCallOracle.births = undefined;
+    }
     scheduleObservation.solutions.push(
       result.kind === 'solved'
         ? {
@@ -87,12 +98,7 @@ vi.mock('../../../utils/graph/settleEquations', async (importOriginal) => {
     work.projectedNodes = 0;
     try {
       const [input, reverseIndependent] = args;
-      const result = actual.settleEquations(
-        scheduleObservation.mode === 'full'
-          ? { ...input, canonicalBindings: undefined }
-          : input,
-        reverseIndependent || scheduleObservation.reverse,
-      );
+      const result = actual.settleEquations(input, reverseIndependent || scheduleObservation.reverse);
       scheduleObservation.demands.push([...result.demands ?? []]);
       return result;
     } finally {
@@ -100,6 +106,15 @@ vi.mock('../../../utils/graph/settleEquations', async (importOriginal) => {
     }
   };
   return { ...actual, settleEquations };
+});
+
+vi.mock('../../../utils/graph/settleLayout/registers/seedChangedReaders', async (importOriginal) => {
+  const actual = await importOriginal<
+    typeof import('../../../utils/graph/settleLayout/registers/seedChangedReaders')
+  >();
+  const seedChangedReaders: typeof actual.seedChangedReaders = (...args) =>
+    scheduleObservation.mode === 'full' ? undefined : actual.seedChangedReaders(...args);
+  return { ...actual, seedChangedReaders };
 });
 
 vi.mock('@/schema-form/core/__tests__/fixtures/createTestValidator', async (importOriginal) => {
@@ -132,6 +147,10 @@ vi.mock('../../../utils/graph/settleLayout', async (importOriginal) => {
       ...registers,
       observeDecisions(prefix) { decisions = prefix; },
     });
+    const partitions = scheduleObservation.components.at(-1);
+    if (Array.isArray(partitions) && Array.isArray(partitions[0]))
+      scheduleObservation.work.omitted += partitions[0].length - scheduleObservation.work.entries;
+    scheduleObservation.work.entries = 0;
     observeScheduleLayout(result, budget, decisions, state.tupleEvaluations);
     if (rows && state.input.blueprint.capabilities.hasDerive) {
       let completed = 0;

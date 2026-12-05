@@ -15,7 +15,11 @@ export function frozenGateBinding(
   occurrence: BoundGate,
   root: ProjectedField,
 ): unknown[] {
+  const host = findProjectedField(root, occurrence.host);
   const facts: unknown[] = [
+    host?.source.slot,
+    host?.source.instance,
+    host?.template.id,
     occurrence.declaration.id,
     occurrence.gate.kind,
     occurrence.gate.schemaPath,
@@ -27,20 +31,15 @@ export function frozenGateBinding(
     occurrence.gate.kind === 'if' ? state.input.predicate : undefined,
     occurrence.gate.kind === 'if' ? state.input.blueprint.schema : undefined,
   ];
-  for (const path of [occurrence.host, occurrence.rawTarget]) {
-    const field = path === undefined ? undefined : findProjectedField(root, path);
-    facts.push(
-      field?.source.slot,
-      field?.source.instance,
-      field?.source.nodeType,
-      field?.template.id,
-      field?.strategy,
-      field?.isLive,
-    );
-  }
   if (occurrence.rawTarget !== undefined) {
     const field = findProjectedField(root, occurrence.rawTarget);
     facts.push(
+      field?.source.slot,
+      field?.source.instance,
+      field?.template.id,
+      field?.source.nodeType,
+      field?.strategy,
+      field?.isLive,
       field?.isSuppliedByFormula,
       field?.source.rawContainer,
       field?.isSuppliedByFormula ? field.raw : field?.source.array?.rawExtras,

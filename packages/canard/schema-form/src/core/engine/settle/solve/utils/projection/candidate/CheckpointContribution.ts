@@ -31,7 +31,7 @@ export class CheckpointContribution implements ChildContribution {
     private readonly __row__: CheckpointRow,
     private readonly __channels__: ChildFrontier,
     private readonly __readRoute__: (ordinal: number) => ChildRoute | undefined,
-    private readonly __readField__: (row: CheckpointRow, contribution: ChildContribution, channels: ChildFrontier) => ProjectedField,
+    private readonly __readField__: (row: CheckpointRow, contribution: CheckpointContribution, channels: ChildFrontier) => ProjectedField,
   ) {}
 
   /** Concrete child address available without opening the binding. */

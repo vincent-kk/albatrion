@@ -161,6 +161,7 @@ export const shapeCoverage: readonly {
         { kind: 'remove', path: '', index: 0 },
         { path: '/2', value: 5 },
         { kind: 'push', path: '', value: 6 },
+        { path: '/3', value: 8 },
       ],
     },
   },

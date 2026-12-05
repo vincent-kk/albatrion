@@ -54,9 +54,15 @@ export function readCheckpointScalar(
   const output = projectValue(value, reading.settings.projection, pointer === '');
   if (!Object.is(value, reading.value) || !Object.is(output, reading.localOutput))
     return undefined;
+  const computed = state.computed.get(source.slot);
   const projected = new CheckpointScalarProjection(
     row, reading, source, reading.effectiveSchema, value, output, chosen, declarations,
   );
+  if (computed?.strategy === 'terminal' &&
+    computed.key.declaration === projected.derivedChoice?.schemaPath) {
+    if (!Object.is(source.value, computed.value) || computed.isFormula) return undefined;
+    return projected.withFormulaSupply();
+  }
   if (channels & (ChildFrontier.Default | ChildFrontier.Loaded))
     indexDefaultCapture(projected, undefined, undefined);
   borrowedCheckpointReadings.set(projected, reading);

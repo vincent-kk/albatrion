@@ -11,6 +11,7 @@ describe('readChangedRegisterReaders', () => {
   const relation: ComponentRelation = {
     occurrences: { rule: (ordinal) => rules[ordinal] },
     readerIds: [0, 1],
+    readerRows: [0, 1],
     edges: [[], []],
     components: [[0], [1]],
   };

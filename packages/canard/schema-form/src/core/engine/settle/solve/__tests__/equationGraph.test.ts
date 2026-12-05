@@ -12,6 +12,7 @@ import { createSlot } from '../../../__tests__/step-reference/createSlot';
 import { declarations } from '../../../__tests__/step-reference/declarations';
 import { listFields } from '../../../__tests__/step-reference/listFields';
 import { graphObservation } from './fixtures/generalGraph/graphObservation';
+import { gateCallForms } from './fixtures/generalSchedule/gateCallForms';
 
 /** Recursive and array holders bind the same authored formula at different positions. */
 const repeatedHolders: ProbeForm = {
@@ -128,6 +129,7 @@ it('matches ordered bindings, direct edges and condensation throughout Solve his
     repeatedHolders,
     growingLoop,
     equalPositionTrailingRead,
+    ...gateCallForms,
   ];
   for (const form of forms) replay(form);
   expect(graphObservation.solves).toBeGreaterThan(forms.length);

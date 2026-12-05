@@ -1,4 +1,4 @@
-import type { FormulaCell, RegisterCell } from '../../../../types/checkpointRegister';
+import type { FormulaCell, GateCell } from '../../../../types/checkpointRegister';
 import type { DerivedResult } from '../../../../types/derivedResult';
 import type { CheckpointRows } from '../../../projection/candidate/CheckpointRows';
 import type { LayoutRelation } from '../relations/layoutRelation';
@@ -15,7 +15,7 @@ export function openRegisterPrefix(rows: CheckpointRows) {
     const ordinal = relation?.occurrences.gateOrdinal(key);
     return ordinal === undefined ? undefined : relation?.readerRows[ordinal];
   };
-  const decisions = new RowRegisterAccess<boolean | undefined, RegisterCell<boolean | undefined>>({
+  const decisions = new RowRegisterAccess<boolean | undefined, GateCell>({
     read(key) {
       const address = gateAddress(key);
       return address === undefined ? undefined : rows.readDecision(address, key);

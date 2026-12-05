@@ -11,6 +11,8 @@ export function mergeFieldGateTargets(
   contribution: FieldGateTargets,
 ): void {
   aggregate.enclosingScopes.push(...contribution.enclosingScopes);
+  if (contribution.hasUnlistedProjectionTargets)
+    aggregate.hasUnlistedProjectionTargets = true;
   for (const facet of [
     'targets', 'rawTargets', 'typeTargets', 'readingTargets', 'defaultTargets',
   ] as const)

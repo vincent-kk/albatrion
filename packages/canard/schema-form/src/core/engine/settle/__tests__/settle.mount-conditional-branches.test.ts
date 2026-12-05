@@ -130,13 +130,16 @@ describe('conditional branches selected at the first mount', () => {
     );
   });
 
-  it('T4 preserves call-sensitive synchronous guards without a purity assumption', () => {
-    let calls = 0;
+  it('T4 selects the first mount branch and reuses unchanged narrow guard inputs', () => {
+    const guard = vi.fn((value: unknown) =>
+      typeof value === 'object' && value !== null &&
+      'kind' in value && value.kind === 'a');
     const root = mount(SCHEMA, {
       compile: () => () => null,
-      compileGuard: () => () => ++calls % 3 === 0,
+      compileGuard: () => guard,
     });
-    pinPresentReadings({ ...readBranches(root), calls });
+    expect(guard.mock.calls).toEqual([[{}], [{ kind: 'a' }]]);
+    pinPresentReadings({ ...readBranches(root), calls: guard.mock.calls.length });
   });
 
   it('T12 a reused root and listener-triggered input cannot reuse mount preparation', () => {

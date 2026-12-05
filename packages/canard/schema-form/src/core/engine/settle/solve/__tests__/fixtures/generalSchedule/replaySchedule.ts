@@ -15,12 +15,14 @@ import { scheduleObservation } from './scheduleObservation';
  * @param form - Schema, initial state and ordered public operations
  * @param mode - Scheduler and marking strategy for this isolated mount
  * @param reverse - Traverse independent occurrences in reverse authored order
+ * @param withValidator - Whether this mount provides an if predicate
  * @returns Per-layout and per-member observations in their original order
  */
 export function replaySchedule(
   form: ProbeForm,
   mode: typeof scheduleObservation.mode,
   reverse = false,
+  withValidator = true,
 ) {
   gateCallOracle.results = mode === 'oracle' ? new Map() : undefined;
   Object.assign(scheduleObservation, {
@@ -46,6 +48,8 @@ export function replaySchedule(
     sourceBindingsSubstituted: 0,
     relationsSubstituted: 0,
     substituted: 0,
+    omitted: 0,
+    entries: 0,
     projectedNodes: 0,
     maxProjectedNodes: 0,
     isMeasuringLoop: false,
@@ -55,7 +59,7 @@ export function replaySchedule(
     readings: [],
     identities: new Map(),
   });
-  const engine = createEngine(form);
+  const engine = createEngine(form, withValidator);
   const { root } = engine;
   const boundaries = [];
   let prior = new Map<FieldNode, string>();
@@ -116,5 +120,6 @@ export function replaySchedule(
     scheduleObservation.reverse = false;
     gateCallOracle.results = undefined;
     gateCallOracle.present = undefined;
+    gateCallOracle.births = undefined;
   }
 }

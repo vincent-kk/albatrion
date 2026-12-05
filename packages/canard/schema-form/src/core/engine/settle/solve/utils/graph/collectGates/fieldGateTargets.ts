@@ -9,6 +9,8 @@ export interface FieldGateTargets {
   enclosingScopes: BoundGate[];
   /** Addresses whose projected conditions can change. */
   targets: Set<string>;
+  /** A virtual or metadata facet can change outside the tracked value targets. */
+  hasUnlistedProjectionTargets?: true;
   /** Targets supplying a raw type-selecting input. */
   rawTargets: Set<string>;
   /** Targets whose effective type can change descendant admission. */

@@ -14,12 +14,41 @@ export interface FormulaCell extends RegisterCell<DerivedResult> {
   proof: number;
 }
 
+/** Decision and argument evidence for a bound gate in an occurrence row. */
+export interface GateCell extends RegisterCell<boolean | undefined> {
+  /** Ordered consumed facts of a successful evaluation, absent on failure or suppression. */
+  readonly proof?: GateProof;
+  /** The canonical cursor allocates a fresh identity for a consumed reading. */
+  readonly hasFreshInputs?: true;
+}
+
+/** Immutable binding header followed by the occurrence's ordered consumed facts. */
+export type GateProof = readonly unknown[];
+
+/** Holder coordinates shared with the source journal. */
+export const enum GateProofField {
+  HostSlot = 2,
+  HostInstance = 3,
+  HostTemplate = 4,
+}
+
+/** One decision can use its row directly without allocating a map. */
+interface SingleDecision {
+  /** Bound occurrence key. */
+  readonly key: string;
+  /** Decision for this concrete occurrence. */
+  readonly cell: GateCell;
+}
+
+/** Lookup by bound key stays direct for both a singleton and a shared host. */
+export type DecisionRange = SingleDecision | Map<string, GateCell>;
+
 /** Extra decision cells when this occurrence hosts at least one gate. */
 export interface RegisterRange {
   /** Formula that last supplied the typed slot. */
   readonly formula: FormulaCell | undefined;
   /** Decisions by bound key in this occurrence. */
-  readonly decisions: Map<string, RegisterCell<boolean | undefined>>;
+  readonly decisions: DecisionRange;
   /** Row editor token that may still update the decision range. */
   readonly owner: object;
 }

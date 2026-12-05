@@ -34,7 +34,8 @@ it('replaces an earlier edge when a retained reader changes its bound input', ()
     equations,
     occurrences: new EquationTable(equations),
     trimmed: [],
-    componentOrder: [0, 1, 2],
+    componentEntries: [0, 1, 2],
+    isReverseIndependent: false,
     components: [[0], [1], [2]],
     reverseComponents: [[2], [0], [1]],
   };
@@ -110,7 +111,8 @@ it('withdraws a deleted reader from the shared load index', () => {
     equations,
     occurrences: new EquationTable(equations),
     trimmed: [],
-    componentOrder: [0, 1],
+    componentEntries: [0, 1],
+    isReverseIndependent: false,
     components: [[0], [1]],
     reverseComponents: [[1], [0]],
   };

@@ -22,7 +22,7 @@ export function observeScheduleLayout(
     edges: result.edges,
     trimmed: result.trimmed,
     outcomes: result.outcomes.map(
-      ({ reportingDeclaration, ...facts }) => [reportingDeclaration.id, facts],
+      ({ reportingDeclaration, ...facts }) => [reportingDeclaration.id, facts] as const,
     ),
     exhausted: result.exhausted.map(({ rule }) => rule.key),
     decisions: [...decisions],

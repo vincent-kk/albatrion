@@ -44,7 +44,7 @@ describe('pure gate projection baseline', () => {
     expect(root.__outputValue__).toBe(outputValue);
   });
 
-  it('keeps user callbacks and repeated throws on the full evaluation path', () => {
+  it('reuses a successful context condition and retries each failed operation', () => {
     const callback = vi.fn(() => true);
     const { root } = createTestTree({
       type: 'object',
@@ -59,13 +59,12 @@ describe('pure gate projection baseline', () => {
     root.runtime.context = { gate: callback };
     loadFieldNodeAtMount(root, { kind: 'a' }, WriteOption.Overwrite);
     expect(root.__outputValue__).toEqual({ kind: 'a', payload: 'P' });
-    expect(callback.mock.calls.length).toBeGreaterThan(1);
+    expect(callback).toHaveBeenCalledTimes(1);
     const throwing = vi.fn(() => {
       throw new Error('gate');
     });
     expect(() => settleFieldNodeContext(root, { gate: throwing })).toThrow();
-    const contextCalls = throwing.mock.calls.length;
-    expect(contextCalls).toBeGreaterThan(0);
+    expect(throwing).toHaveBeenCalledTimes(1);
     expect(() =>
       writeFieldNode(
         root,
@@ -74,7 +73,7 @@ describe('pure gate projection baseline', () => {
         WriteOption.Overwrite,
       ),
     ).toThrow();
-    expect(throwing.mock.calls.length).toBeGreaterThan(contextCalls);
+    expect(throwing).toHaveBeenCalledTimes(2);
   });
 
   it('preserves another pure decision when an unrelated key changes', () => {

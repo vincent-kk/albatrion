@@ -60,7 +60,7 @@ vi.mock(
           previous: { readonly readers: readonly (readonly number[])[] } | undefined,
           equations: readonly unknown[],
           ...args: unknown[]
-        ) => unknown;
+        ) => { edges: readonly (readonly number[])[]; readers: readonly (readonly number[])[] };
       }
     >();
     const patchWriterRows: typeof actual.patchWriterRows = (
@@ -71,14 +71,15 @@ vi.mock(
       const counts = measurement.current;
       if (!counts) return actual.patchWriterRows(previous, equations, ...args);
       counts.graphRowsVisited += equations.length;
-      return actual.patchWriterRows(
-        previous && {
-          ...previous,
-          readers: observeRows(previous.readers),
+      if (!previous) return actual.patchWriterRows(previous, equations, ...args);
+      const readers = observeRows(previous.readers);
+      const observed = new Proxy(previous, {
+        get(target, key, receiver) {
+          return key === 'readers' ? readers : Reflect.get(target, key, receiver);
         },
-        equations,
-        ...args,
-      );
+      });
+      const result = actual.patchWriterRows(observed, equations, ...args);
+      return result.readers === readers ? { ...result, readers: previous.readers } : result;
     };
     return { ...actual, patchWriterRows };
   },

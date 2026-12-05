@@ -1,7 +1,13 @@
 import type { ProbeForm } from '../../../../../__tests__/differential-probe/types';
 
+/** A schedule fixture can exercise the absence of an installed validator. */
+interface GateCallForm extends ProbeForm {
+  /** Mount without a validator so the authored if has no callable guard. */
+  readonly withoutValidator?: true;
+}
+
 /** Histories that exercise distinct inputs to the frozen gate call rule. */
-export const gateCallForms: readonly ProbeForm[] = [
+export const gateCallForms: readonly GateCallForm[] = [
   {
     name: 'two independent narrow guards with an unrelated default',
     schema: {
@@ -29,7 +35,7 @@ export const gateCallForms: readonly ProbeForm[] = [
     ],
   },
   {
-    name: 'a failing gate retries on unrelated writes and after a successful input',
+    name: 'a gate retries on unrelated writes and recomputes after a throw with restored inputs',
     schema: {
       type: 'object',
       properties: {
@@ -50,6 +56,7 @@ export const gateCallForms: readonly ProbeForm[] = [
       { path: '/mode', value: 'on' },
       { path: '/other', value: 2 },
       { path: '/mode', value: 'fail' },
+      { path: '/mode', value: 'on' },
     ],
   },
   {
@@ -92,6 +99,66 @@ export const gateCallForms: readonly ProbeForm[] = [
       { kind: 'insert', path: '/items', index: 0, value: 1 },
       { kind: 'insert', path: '/items', index: 0, value: 2 },
       { kind: 'remove', path: '/items', index: 0 },
+    ],
+  },
+  {
+    name: 'an authored if has no guard in a mount without a validator',
+    withoutValidator: true,
+    schema: {
+      type: 'object',
+      properties: { on: { type: 'boolean' }, value: { type: 'number', default: 2 } },
+      if: { properties: { on: { const: true } } },
+      then: { properties: { value: { minimum: 1 } } },
+      else: { properties: { value: { maximum: 0 } } },
+    },
+    data: { on: false },
+    operations: [{ path: '/on', value: true }],
+  },
+  {
+    name: 'the live type target reads raw while another gate reads publication',
+    schema: {
+      type: 'object',
+      properties: {
+        enabled: { type: 'boolean' },
+        p: { type: ['string', 'number'], controls: { active: '../enabled' } },
+        published: { type: 'number', controls: { active: 'typeof ../p === "string"' } },
+      },
+      allOf: [{
+        controls: { active: 'typeof ./p === "string"' },
+        properties: { p: { type: 'number' } },
+      }],
+    },
+    data: { enabled: true, p: '', published: 3 },
+    operations: [
+      { path: '/p', value: '7' },
+      { path: '/enabled', value: false },
+      { path: '/enabled', value: true },
+      { path: '/p', value: 5 },
+    ],
+  },
+  {
+    name: 'an enclosing contribution suppresses and readmits a successful condition',
+    schema: {
+      type: 'object',
+      properties: { enabled: { type: 'boolean' }, mode: { type: 'string' } },
+      allOf: [{
+        controls: { active: './enabled' },
+        allOf: [{
+          controls: { active: '@.permit(./mode)' },
+          properties: { branch: { type: 'number', default: 3 } },
+        }],
+      }],
+    },
+    data: { enabled: true, mode: 'on' },
+    context: { permit: (value: unknown) => value === 'on' },
+    operations: [
+      { path: '/enabled', value: false },
+      { path: '/enabled', value: true },
+      { path: '/enabled', value: false },
+      { path: '/mode', value: 'off' },
+      { path: '/enabled', value: true },
+      { path: '/mode', value: 'on' },
+      { kind: 'context', value: { permit: (value: unknown) => value === 'off' } },
     ],
   },
 ];

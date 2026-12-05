@@ -1,5 +1,5 @@
 import type { Equation } from '../../../../types/equation';
-import type { ComponentEntry } from './readComponentOrder';
+import type { ComponentEntry } from './componentEntries';
 import type { EquationTable } from './EquationTable';
 import type { EquationReadIndex } from '../../equationDependencies/equationReadIndex';
 import type { CandidateProjection } from '../../../projection/candidate/CandidateProjection';
@@ -33,8 +33,12 @@ export interface LayoutRelation {
   readonly edges: readonly (readonly number[])[];
   /** Writer rows containing readers in reader order. */
   readonly readers: readonly (readonly number[])[];
-  /** Kept component sequence with inline singleton ordinals. */
-  readonly componentOrder: readonly ComponentEntry[];
+  /** Loop membership and exceptions to authored ordinal completion positions. */
+  readonly componentEntries: (ComponentEntry | undefined)[];
+  /** First uncertified component chained through the existing relation coordinates. */
+  retryOrdinal?: number;
+  /** The installed completion coordinates descend from reversed authored roots. */
+  readonly isReverseIndependent: boolean;
   /** Canonical order of sorted member ordinals when observed as rows. */
   readonly components: readonly (readonly number[])[];
   /** Component order with the independent authoring traversal reversed. */

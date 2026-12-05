@@ -16,6 +16,22 @@ import { FrozenLayoutShape } from './FrozenLayoutShape';
 /** The frozen arm closes geometry independently of the checkpoint candidate. */
 const frozenShapes = new WeakMap<object, FrozenLayoutShape>();
 
+vi.mock('../../../utils/graph/settleEquations', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../../utils/graph/settleEquations')>();
+  const settleEquations: typeof actual.settleEquations = (input, reverse) =>
+    actual.settleEquations(input, reverse || projectionObservation.reverse);
+  return { ...actual, settleEquations };
+});
+
+vi.mock('../../../utils/graph/settleLayout/registers/seedChangedReaders', async (importOriginal) => {
+  const actual = await importOriginal<
+    typeof import('../../../utils/graph/settleLayout/registers/seedChangedReaders')
+  >();
+  const seedChangedReaders: typeof actual.seedChangedReaders = (...args) =>
+    projectionObservation.observesEveryCursor ? undefined : actual.seedChangedReaders(...args);
+  return { ...actual, seedChangedReaders };
+});
+
 vi.mock('../../../solve', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../../solve')>();
   const solve: typeof actual.solve = (...args) => {
@@ -23,7 +39,7 @@ vi.mock('../../../solve', async (importOriginal) => {
     return projectionObservation.frozen
       ? calculateFrozenSolution(
           args[0],
-          false,
+          projectionObservation.reverse,
           settleEquations,
         )
       : actual.solve(...args);
@@ -53,10 +69,11 @@ vi.mock('../../../utils/projection/projectField', async (importOriginal) => {
 
 vi.mock('../../../utils/graph/settleLayout/resolveLayoutGraph', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../../utils/graph/settleLayout/resolveLayoutGraph')>();
-  const resolveLayoutGraph: typeof actual.resolveLayoutGraph = (state, root, owner, candidateChanged) =>
+  const resolveLayoutGraph: typeof actual.resolveLayoutGraph = (state, root, owner, candidateChanged, reverse) =>
     actual.resolveLayoutGraph(
       state, root, owner,
       projectionObservation.frozen ? !frozenShapes.get(owner)?.isUnchanged : candidateChanged,
+      reverse,
     );
   return { ...actual, resolveLayoutGraph };
 });

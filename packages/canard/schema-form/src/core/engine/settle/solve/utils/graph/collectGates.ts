@@ -16,6 +16,8 @@ export interface GateTargets {
   readonly reportingDeclaration?: PropertyDeclaration;
   /** Current addresses possibly affected by its decision. */
   readonly targets: ReadonlySet<string>;
+  /** Whether a virtual or metadata facet falls outside the known value target addresses. */
+  readonly hasUnlistedProjectionTargets?: true;
   /** Target admissions and formula choices affecting a raw read. */
   readonly rawTargets: ReadonlySet<string>;
   /** Fields whose type can change access to a descendant. */

@@ -1,7 +1,7 @@
 import type { Equation } from '../../types/equation';
 import type { EquationFact } from '../../types/equationFact';
 import type { ProjectedField } from '../../types/projectedField';
-import type { ProjectionState } from '../../types/projectionState';
+import type { LayoutProjectionState } from '../../types/projectionState';
 import { evaluateDerived } from '../derived/evaluateDerived';
 import { evaluateCondition } from '../selection/evaluateCondition';
 import { sameComputation } from './applyEquation/sameComputation';
@@ -14,7 +14,7 @@ import { sameComputation } from './applyEquation/sameComputation';
  * @returns Whether a register changed and this attempt's occurrence fact, when evaluated
  */
 export const applyEquation = (
-  state: ProjectionState,
+  state: LayoutProjectionState,
   equation: Equation,
   root: ProjectedField,
 ): {
@@ -24,9 +24,22 @@ export const applyEquation = (
 } => {
   if (equation.kind === 'gate') {
     const { rule } = equation;
-    const outcome = evaluateCondition(state, rule, root);
-    const changed = state.decisions.get(rule.key) !== outcome?.value;
-    if (changed) state.decisions.set(rule.key, outcome?.value);
+    const { decisions } = state;
+    const previous = decisions.readCandidate(rule.key);
+    const outcome = evaluateCondition(state, rule, root, previous);
+    const changed = decisions.get(rule.key) !== outcome?.value;
+    if (changed && previous?.proof && previous.proof === outcome?.proof)
+      decisions.reuse(rule.key, previous, false);
+    else if (changed)
+      decisions.replace(rule.key, (order) => ({
+        value: outcome?.value, order, proof: outcome?.proof,
+        ...(outcome?.hasFreshInputs && { hasFreshInputs: true }),
+      }));
+    else if (previous?.proof !== outcome?.proof)
+      decisions.writeCandidate(rule.key, outcome?.proof || decisions.has(rule.key)
+        ? { value: outcome?.value, order: previous?.order ?? 0, proof: outcome?.proof,
+            ...(outcome?.hasFreshInputs && { hasFreshInputs: true }) }
+        : undefined);
     return {
       changed,
       fact: outcome && {
@@ -40,10 +53,18 @@ export const applyEquation = (
   }
   const { rule } = equation;
   const result = evaluateDerived(state, rule, root);
-  if (!result) return { changed: false };
   const current = state.computed.get(rule.source.slot);
+  if (!result) {
+    const changed = current?.key.declaration === rule.expression.schemaPath &&
+      state.computed.delete(rule.source.slot);
+    return { changed };
+  }
   const changed = !sameComputation(current, result);
-  state.computed.set(rule.source.slot, result);
+  const preceding = state.computed.readCandidate(rule.source.slot);
+  if (preceding?.value.key === result.key && sameComputation(preceding.value, result) &&
+    Object.is(preceding.value.value, result.value) && preceding.value.evaluation === result.evaluation)
+    state.computed.reuse(rule.source.slot, preceding, false);
+  else state.computed.set(rule.source.slot, result);
   return {
     changed,
     preservesProjection: changed &&

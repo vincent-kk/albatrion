@@ -11,6 +11,8 @@ export type Equation =
       readonly rule: BoundGate;
       /** Addresses of the fields that can change when the register changes. */
       readonly targets: ReadonlySet<string>;
+      /** A projected facet outside the value addresses can consume this decision. */
+      readonly hasUnlistedProjectionTargets?: true;
       /** First affected target's authored contribution for occurrence reports. */
       readonly reportingDeclaration: PropertyDeclaration;
       /** Direct targets whose raw channel can change with the register. */

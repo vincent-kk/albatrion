@@ -1,7 +1,7 @@
 import type { ProjectedField } from '../../../types/projectedField';
 import type { OrderedContributions } from '../recipes/OrderedContributions';
 import { ChildFrontier } from './childFrontier';
-import { defaultCapturePaths } from './defaultCapturePaths';
+import { readDefaultCapturePaths } from './defaultCapturePaths';
 import { discoveryFrontiers } from './discoveryFrontiers';
 import { hasTrailingMask } from './hasTrailingMask';
 import { indexDefaultCapture } from './indexDefaultCapture';
@@ -37,7 +37,7 @@ export function indexDiscoveryFrontier(
   let loadChildren: ProjectedField[] | undefined;
   const recordPublicPath = (child: ProjectedField) => {
     if (discoveryFrontiers.get(child)?.trimmed) (trimmed ??= []).push(child);
-    const paths = defaultCapturePaths.get(child);
+    const paths = readDefaultCapturePaths(child);
     if (paths?.hasOrdinaryCandidate) (defaultChildren ??= []).push(child);
     if (paths) (loadChildren ??= []).push(child);
   };

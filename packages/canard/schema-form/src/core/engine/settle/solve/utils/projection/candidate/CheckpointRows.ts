@@ -6,13 +6,15 @@ import { sameModelValue } from '../../../../utils/readings/sameModelValue';
 import type { Equation } from '../../../types/equation';
 import type { ProjectedField } from '../../../types/projectedField';
 import type { ReadVisitor } from '../../graph/equationDependencies/indexEquationReads/visitEquationReads';
-import type { FormulaCell, RegisterCell } from '../../../types/checkpointRegister';
+import type { FormulaCell, GateCell } from '../../../types/checkpointRegister';
 import type { ChildContribution } from '../recipes/projectionRecipe';
 import { readDeclarationBinding } from '../../selection/declarationBinding';
 import { encodeOccurrenceTypes } from './encodeOccurrenceTypes';
 import { CheckpointRow, OCCURRENCE_TYPE_SHIFT, OccurrenceFlag } from './CheckpointRow';
 import type { CheckpointChildRange, CheckpointRange, GroupedCheckpointRange } from './CheckpointRow';
 import { readCheckpointBindings } from './readCheckpointBindings';
+import { readDecisionCell } from './readDecisionCell';
+import { writeDecisionRange } from './writeDecisionRange';
 import { matchesAuthoredCheckpointBindings } from './matchesAuthoredCheckpointBindings';
 import { sameCandidateDeclaration } from './sameCandidateDeclaration';
 import { CheckpointSlotBindings } from '../../view/CheckpointSlotBindings';
@@ -368,10 +370,10 @@ export class CheckpointRows {
    * @param equation - Bound reader in the current authored schedule
    * @returns Address in the same directory used by projection and publication
    */
-  readerAddress(equation: Equation): number {
+  readerAddress(equation: Equation, precedingGate?: number): number {
     return (equation.kind === 'derived'
       ? this.__slots__.get(equation.rule.source.slot)
-      : this.__pointers__.get(equation.rule.host)) ?? 0;
+      : this.__pointers__.get(equation.rule.host) ?? precedingGate) ?? 0;
   }
 
   /**
@@ -446,25 +448,26 @@ export class CheckpointRows {
   }
 
   /** Read one gate decision by its bound occurrence address and key. */
-  readDecision(address: number, key: string): RegisterCell<boolean | undefined> | undefined {
-    return this.readRow(address)?.decisions?.get(key);
+  readDecision(address: number, key: string): GateCell | undefined {
+    return readDecisionCell(this.readRow(address)?.decisions, key);
   }
 
   /** Install or withdraw a decision without modifying the predecessor's range. */
-  writeDecision(address: number, key: string, cell: RegisterCell<boolean | undefined> | undefined): void {
+  writeDecision(address: number, key: string, cell: GateCell | undefined): void {
     const row = this.__rows__.read(address);
     if (!row && cell) throw new Error('Missing gate host row for ' + key);
     if (!row) return;
-    const previous = row.decisions?.get(key);
-    if (previous?.order === cell?.order && previous?.value === cell?.value) return;
+    const previous = readDecisionCell(row.decisions, key);
+    if (previous?.order === cell?.order && previous?.value === cell?.value &&
+      previous?.proof === cell?.proof)
+      return;
     const owner = this.__rows__.cellOwner;
     const { registers } = row;
     const privateRange = registers && 'decisions' in registers && registers.owner === owner
       ? registers : undefined;
-    const decisions = privateRange?.decisions ?? new Map(row.decisions);
-    if (cell) decisions.set(key, cell);
-    else decisions.delete(key);
-    const range = decisions.size ? privateRange ?? { formula: row.formula, decisions, owner } : row.formula;
+    const decisions = writeDecisionRange(row.decisions, key, cell, privateRange !== undefined);
+    const range = decisions ? privateRange?.decisions === decisions
+      ? privateRange : { formula: row.formula, decisions, owner } : row.formula;
     const connected = row.completeRelation(owner, row.relation, range);
     if (connected !== row) this.__rows__.write(address, connected);
   }

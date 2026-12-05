@@ -4,9 +4,11 @@ import { sameModelValue } from '../../../../utils/readings/sameModelValue';
 import type { ModelValue } from '../../../../types/modelData';
 import type { FieldPath } from '../../../../types/address';
 import type { ModelObject } from '../../../types/modelObject';
+import type { ProjectedField } from '../../../types/projectedField';
 import type { ProjectionState } from '../../../types/projectionState';
 import { hasOwnProperty } from '@winglet/common-utils/lib';
 import type { projectField } from '../projectField';
+import { findProjectedField } from '../findProjectedField';
 import type { ChildFrontier } from '../discovery/childFrontier';
 import { PageContributions } from '../recipes/PageContributions';
 import type { ChildContribution, ChildRoute, ProjectionRecipe } from '../recipes/projectionRecipe';
@@ -143,7 +145,13 @@ export function readCheckpointBranch(
       usesInstalledSources: true,
     };
   };
-  const readField = (child: CheckpointRow, contribution: ChildContribution, channels: ChildFrontier) => {
+  const readField = (child: CheckpointRow, contribution: CheckpointContribution, channels: ChildFrontier) => {
+    const collected = replayState.collectedProjection;
+    if (collected && replayState.input.canonicalBindings?.edits.has(child.address.slot)) {
+      const current = findProjectedField(collected, contribution.pointer);
+      if (current?.source.slot === child.address.slot && isRegisterIndependent(current))
+        return current;
+    }
     const borrowed = readCheckpointScalar(child, replayState, channels);
     if (!borrowed) {
       const container = readCheckpointContainer(child, replayState, previous, project, readCheckpointBranch);
@@ -196,4 +204,12 @@ export function readCheckpointBranch(
       ordinals: { get: positionOf },
     },
   };
+}
+
+/** Reuse a reached source subtree only if none of its projected bindings reads a register. */
+function isRegisterIndependent(field: ProjectedField): boolean {
+  return !field.equationChildren && !field.derivedChoice && !field.openingLoad &&
+    !field.transition && !field.terminalSource && !field.isSuppliedByFormula &&
+    field.declarations.every((declaration) => declaration.gates.length === 0) &&
+    field.children.every(isRegisterIndependent);
 }

@@ -1,4 +1,5 @@
 import type { ConditionOutcome } from '../frozenSolve/utils/selection/evaluateCondition';
+import type { InstanceId } from '../../../../types/address';
 
 /** The latest successful evaluation of an occurrence at a canonical prefix. */
 interface GateSuccess {
@@ -14,4 +15,6 @@ export const gateCallOracle: {
   results?: Map<string, GateSuccess>;
   /** Occurrences encountered by this fresh layout. */
   present?: Set<string>;
+  /** Lifetimes selected by the immediately preceding frozen Solve. */
+  births?: ReadonlyMap<string, InstanceId>;
 } = {};

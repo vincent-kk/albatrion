@@ -17,12 +17,17 @@ export const collectEquations = (
   root: ProjectedField,
 ): Equation[] => {
   const equations: Equation[] = collectGates(state, root).map(
-    ({ occurrence, reportingDeclaration, ...targets }) => ({
-      kind: 'gate',
-      rule: occurrence,
-      ...targets,
-      reportingDeclaration: reportingDeclaration ?? occurrence.declaration,
-    }),
+    ({ occurrence, reportingDeclaration, hasUnlistedProjectionTargets, ...targets }) => {
+      const equation: Equation = {
+        kind: 'gate',
+        rule: occurrence,
+        ...targets,
+        reportingDeclaration: reportingDeclaration ?? occurrence.declaration,
+      };
+      if (hasUnlistedProjectionTargets)
+        Object.defineProperty(equation, 'hasUnlistedProjectionTargets', { value: true });
+      return equation;
+    },
   );
   for (const rule of collectDerived(state, root))
     equations.push({ kind: 'derived', rule, targets: new Set([rule.pointer]) });

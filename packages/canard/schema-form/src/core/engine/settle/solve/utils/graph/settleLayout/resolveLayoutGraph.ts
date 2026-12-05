@@ -10,7 +10,8 @@ import { hasSameLoadIncidences } from './relations/hasSameLoadIncidences';
 import { EquationTable } from './relations/EquationTable';
 import type { LayoutRelation, LayoutRelationOwner } from './relations/layoutRelation';
 import { orderLayoutComponents } from './relations/orderLayoutComponents';
-import { readComponentOrder } from './relations/readComponentOrder';
+import { indexComponents } from './relations/indexComponents';
+import { observeComponents } from './relations/observeComponents';
 import { patchLayoutComponents } from './relations/patchLayoutComponents';
 import { patchLayoutRelation } from './relations/patchLayoutRelation';
 
@@ -27,7 +28,8 @@ const EMPTY_RELATION: LayoutRelation = {
   readerRows: EMPTY_ARRAY,
   index: indexEquationReads(EMPTY_ARRAY, EMPTY_ARRAY, undefined),
   replacements: new Set(),
-  componentOrder: EMPTY_ARRAY,
+  componentEntries: [],
+  isReverseIndependent: false,
   components: EMPTY_ARRAY,
   reverseComponents: EMPTY_ARRAY,
 };
@@ -38,6 +40,7 @@ const EMPTY_RELATION: LayoutRelation = {
  * @param layout - Candidate tree supplying potential raw replacements
  * @param owner - Previous relation and the destination for this layout's graph
  * @param candidateChanged - Whether the candidate closed a different graph shape
+ * @param reverseIndependent - Reverse authored traversal over independent occurrences
  * @returns Bound occurrences with their ordered predecessor rows and components
  */
 export function resolveLayoutGraph(
@@ -45,14 +48,16 @@ export function resolveLayoutGraph(
   layout: ProjectedField,
   owner: LayoutRelationOwner,
   candidateChanged?: boolean,
+  reverseIndependent = false,
 ): LayoutRelation {
-  const { load } = state.input;
+  const { isBranchless, hasDerive } = state.input.blueprint.capabilities;
+  const load = hasDerive ? state.input.load : undefined;
   const previous = owner.current;
   const unchanged = candidateChanged === false ? previous : undefined;
-  if (unchanged && hasSameLoadIncidences(unchanged, unchanged.hasGates ? load : undefined))
+  if (unchanged && unchanged.isReverseIndependent === reverseIndependent &&
+    hasSameLoadIncidences(unchanged, unchanged.hasGates ? load : undefined))
     return unchanged;
 
-  const { isBranchless, hasDerive } = state.input.blueprint.capabilities;
   const equations = unchanged?.equations ?? (hasDerive || !isBranchless
     ? collectEquations(state, layout)
     : EMPTY_ARRAY);
@@ -66,8 +71,13 @@ export function resolveLayoutGraph(
   const adjacency = patchLayoutRelation(previous, equations, layout, trimmed, relationLoad,
     state.checkpoint?.hasOccurrences ? state.checkpoint : undefined, owner.journal);
   const occurrences = new EquationTable(equations, adjacency.readerIds);
-  const componentOrder = patchLayoutComponents(previous, equations, adjacency.edges)
-    .components.map((members) => members.length === 1 ? members[0] : members);
+  const previousPartition = previous?.edges === adjacency.edges &&
+    previous.isReverseIndependent === reverseIndependent ? previous : undefined;
+  let componentEntries = previousPartition?.componentEntries;
+  if (!componentEntries) {
+    const partition = patchLayoutComponents(previous, equations, adjacency.edges);
+    componentEntries = indexComponents(reverseIndependent ? partition.reverseComponents : partition.components);
+  }
   const relation = {
     hasGates,
     hasLoadIncidences: relationLoad !== undefined,
@@ -76,10 +86,16 @@ export function resolveLayoutGraph(
     get equations() { return occurrences.observe(); },
     trimmed,
     ...adjacency,
-    componentOrder,
-    get components() { return [...readComponentOrder(componentOrder)]; },
+    componentEntries,
+    retryOrdinal: previousPartition?.retryOrdinal,
+    isReverseIndependent: reverseIndependent,
+    get components() {
+      const installed = observeComponents(componentEntries, adjacency.readerIds.length);
+      return reverseIndependent ? orderLayoutComponents(adjacency.edges, installed, false) : installed;
+    },
     get reverseComponents(): readonly (readonly number[])[] {
-      return orderLayoutComponents(adjacency.edges, this.components, true);
+      const installed = observeComponents(componentEntries, adjacency.readerIds.length);
+      return reverseIndependent ? installed : orderLayoutComponents(adjacency.edges, installed, true);
     },
   };
   owner.current = relation;

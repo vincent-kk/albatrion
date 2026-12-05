@@ -16,6 +16,7 @@ import { ensureProjectionRecipes } from '../utils/projection/recipes/ensureProje
 import { projectionObservation } from './fixtures/generalProjection/projectionObservation';
 import { recordProjection } from './fixtures/generalProjection/recordProjection';
 import { shapeCoverage } from './fixtures/generalSchedule/shapeCoverage';
+import { gateCallForms } from './fixtures/generalSchedule/gateCallForms';
 
 /** Repeated positional holders and deferred children in a fixed layout. */
 const recursiveHolders: ProbeForm = {
@@ -104,6 +105,7 @@ const extentAndDeactivation: ProbeForm = {
  * @param frozen - Whether to use the frozen whole-root algorithm
  * @param observation - Read during equations, at completion only, or only at public boundaries
  * @param inspect - An optional observer at the same projection boundaries
+ * @param reverse - Reverse only the independent components
  * @returns Intermediate projected metadata and final published outputs
  */
 function replay(
@@ -111,9 +113,12 @@ function replay(
   frozen: boolean,
   observation: 'early' | 'late' | 'public' = 'early',
   inspect?: (label: string, root: ProjectedField) => void,
+  reverse = false,
 ) {
   Object.assign(projectionObservation, {
     frozen,
+    observesEveryCursor: observation === 'early',
+    reverse,
     solves: 0,
     readings: [],
     identities: new Map(),
@@ -129,7 +134,7 @@ function replay(
       if (label === 'complete layout') recordProjection(label, root);
     };
   try {
-    const engine = createEngine(form);
+    const engine = createEngine(form, !('withoutValidator' in form && form.withoutValidator));
     const root = engine.root;
     const boundaries = [];
     for (const operation of [
@@ -157,21 +162,27 @@ function replay(
     };
   } finally {
     projectionObservation.read = undefined;
+    projectionObservation.observesEveryCursor = false;
+    projectionObservation.reverse = false;
   }
 }
 
-it('matches general projection at every equation read in the generated and recursive corpus', () => {
+it.each([false, true])('matches general projection at every equation read in the generated and recursive corpus in reverse order %s', (reverse) => {
   const forms = [
     ...generateCorpus(true),
     recursiveHolders,
     ...shapeCoverage.map(({ form }) => form),
+    ...gateCallForms,
   ];
   let solves = 0;
   let reads = 0;
   for (const form of forms) {
-    const general = replay(form, true);
-    const actual = replay(form, false);
+    const general = replay(form, true, 'early', undefined, reverse);
+    const actual = replay(form, false, 'early', undefined, reverse);
     expect(actual, form.name).toEqual(general);
+    expect(replay(form, false, 'late', undefined, reverse), form.name + ' sparse completion').toEqual(
+      replay(form, true, 'late', undefined, reverse),
+    );
     solves += actual.solves;
     reads += actual.readings.length;
   }

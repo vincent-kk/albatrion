@@ -1,3 +1,5 @@
+import { readParentPointerEnd } from '@/schema-form/helpers/jsonPointer';
+
 import type { ProjectedField } from '../../types/projectedField';
 import { isAtOrBelow } from '../selection/isAtOrBelow';
 import { selectProjectedChildren } from './utils/selectProjectedChildren';
@@ -13,11 +15,13 @@ export function hasOpaqueAncestor(
   pointer: string,
 ): boolean {
   const pending = [root];
+  const parentEnd = readParentPointerEnd(pointer, pointer.length);
   for (const field of pending) {
     if (!field.isLive || field.pointer === pointer) continue;
     if (!isAtOrBelow(field.pointer, pointer)) continue;
     if (field.strategy === 'terminal' && !field.isClosing) return true;
-    pending.push(...selectProjectedChildren(field, pointer));
+    if (field.pointer.length < parentEnd)
+      pending.push(...selectProjectedChildren(field, pointer));
   }
   return false;
 }

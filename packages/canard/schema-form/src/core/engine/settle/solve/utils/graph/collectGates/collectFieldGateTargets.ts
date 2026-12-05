@@ -83,7 +83,7 @@ export function collectFieldGateTargets(
           if (changesRaw || changesValue || changesStrategy)
             entry.readingTargets.add(field.pointer);
           if (changesDefault) entry.defaultTargets.add(field.pointer);
-        }
+        } else if (!declaration.isValidationOnly) entry.hasUnlistedProjectionTargets = true;
       }
     }
   }
