@@ -168,25 +168,24 @@ export const defaultWorkProbes: Readonly<
     ],
   ],
   'solve/utils/view/collectSolvedView.ts': [
-    after('loadTypes.set(field.pointer, field.types);', 'loadTypeEntries'),
+    after('loadTypes.set(field.pointer, field.types, field.isLive);', 'loadTypeEntries'),
     [
-      'if (ownership)\n        (loadStrategies ??= new Map()).set(field.pointer, ownership);',
-      'if (ownership) {\n        (loadStrategies ??= new Map()).set(field.pointer, ownership);\n      }',
+      'if (ownership)\n        (loadStrategies ??= contributors.strategies).set(field.pointer, ownership);',
+      'if (ownership) {\n        (loadStrategies ??= contributors.strategies).set(field.pointer, ownership);\n      }',
     ],
     after(
-      '(loadStrategies ??= new Map()).set(field.pointer, ownership);',
+      '(loadStrategies ??= contributors.strategies).set(field.pointer, ownership);',
       'loadStrategyEntries',
     ),
     after(
       'instancesByPath.set(field.pointer, kept.instance);',
       'instancePathEntries',
     ),
+    after('instancesByPath.set(field.pointer, instance, field.isLive);', 'instancePathEntries'),
     [
-      'if (field.isLive || !instancesByPath.has(field.pointer))\n      instancesByPath.set(field.pointer, instance);',
-      `if (field.isLive || !instancesByPath.has(field.pointer)) {
-        instancesByPath.set(field.pointer, instance);
-        ${count('instancePathEntries')};
-      }`,
+      'const recipes = collectAttachments(field, instance, expressions, priorRecipes);',
+      `const recipes = collectAttachments(field, instance, expressions, priorRecipes);
+        if (recipes !== priorRecipes) ${count('changedAttachmentRecipes')};`,
     ],
     [
       'for (const instance of input.previouslyLiveInstances)\n      if (!fields.has(instance) && input.memory.get(instance)?.derivedKey !== undefined)\n        derivedAdvance.push({ instance, key: undefined });',
@@ -205,9 +204,8 @@ export const defaultWorkProbes: Readonly<
   ],
   'solve/utils/projection/candidate/rows/CheckpointSlots.ts': [
     after(
-      'const installed = new Map(this.__installed__);',
-      'slotEntriesCloned',
-      'installed.size',
+      'const prior = index.get(slot);',
+      'changedSlotBindings',
     ),
   ],
 };
