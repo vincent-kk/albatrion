@@ -26,7 +26,11 @@ export function* readReachedChildSegments(
         preorder: preorder + (start - first) * preorderWidth,
         live: live + (start - first) * liveWidth,
       };
-      yield { ...segment, first: changed, until: changed + 1, eligible: false };
+      yield {
+        ...segment, first: changed, until: changed + 1, eligible: false,
+        preorder: preorder + (changed - first) * preorderWidth,
+        live: live + (changed - first) * liveWidth,
+      };
       start = changed + 1;
     }
     if (start < until) yield {

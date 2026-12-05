@@ -17,6 +17,7 @@ export async function buildReachedViewTrial(baseline?: string): Promise<typeof m
   const packageRoot = fileURLToPath(new URL('../../../../../../../', import.meta.url));
   const runner = fileURLToPath(new URL('./measureReachedView.ts', import.meta.url));
   const state = fileURLToPath(new URL('./reachedViewTrialState.ts', import.meta.url));
+  const pageVersion = join(settle, 'solve/utils/checkpoint/PageVersion.ts');
   const virtual = '\0reached-view-trial';
   const bundle = await rolldown({
     input: virtual,
@@ -29,7 +30,17 @@ export async function buildReachedViewTrial(baseline?: string): Promise<typeof m
       resolveId: (id) => id === virtual ? virtual : undefined,
       load(id) {
         if (id === virtual)
-          return `import { measureReachedView } from ${JSON.stringify(runner)}; register(measureReachedView);`;
+          return `import { measureReachedView } from ${JSON.stringify(runner)};
+            import { reachedViewTrialState } from ${JSON.stringify(state)};
+            import { PageVersion } from ${JSON.stringify(pageVersion)};
+            register((width, scenario) => measureReachedView(width, scenario, (size) => {
+              const previous = reachedViewTrialState.current;
+              reachedViewTrialState.current = undefined;
+              const directory = new PageVersion().edit();
+              directory.write(size - 1, 1);
+              reachedViewTrialState.current = previous;
+              directory.seal().edit().write(size - 1, 2);
+            }));`;
         const path = relative(settle, id);
         return baseline && !path.startsWith('..') && !isAbsolute(path)
           ? readFileSync(join(baseline, path), 'utf8') : undefined;
@@ -59,7 +70,7 @@ export async function buildReachedViewTrial(baseline?: string): Promise<typeof m
               }
               return child;
             })(children[index]),`);
-          if (!baseline) replace('const child = direct.childAt(position);', `
+          if (observed.includes('const child = direct.childAt(position);')) replace('const child = direct.childAt(position);', `
             const child = direct.childAt(position);
             if (child && reachedViewTrialState.current) {
               reachedViewTrialState.current.traversalOpens++;
@@ -68,17 +79,80 @@ export async function buildReachedViewTrial(baseline?: string): Promise<typeof m
                   part === path[offset])))
                 reachedViewTrialState.current.unchangedSiblings++;
             }`);
+          const scan = 'for (const instance of input.previouslyLiveInstances)';
+          replace(scan, `${scan}
+            if (reachedViewTrialState.current && ++reachedViewTrialState.current.priorLiveScan && false) {}
+            else`);
         } else if (file === 'solve/utils/projection/candidate/rows/CheckpointRows.ts') {
-          replace('this.__changesOrder__ = true;', `
-            if (reachedViewTrialState.current && PublicationDirectory.position(cell) !== undefined)
-              reachedViewTrialState.current.shiftedRows++;
-            this.__changesOrder__ = true;`);
-          if (!baseline) replace('this.__liveCount__ = end;', `
-            if (reachedViewTrialState.current) {
-              reachedViewTrialState.current.borrowedRuns++;
-              reachedViewTrialState.current.borrowedRows += end - start;
+          if (observed.includes('this.__changesOrder__ = true;')) {
+            replace('this.__changesOrder__ = true;', `
+              if (reachedViewTrialState.current && PublicationDirectory.position(cell) !== undefined)
+                reachedViewTrialState.current.shiftedRows++;
+              this.__changesOrder__ = true;`);
+            const scan = 'for (let ordinal = 0; ordinal < previous.liveCount; ordinal++) {';
+            replace(scan, `${scan}
+              if (reachedViewTrialState.current) reachedViewTrialState.current.orderScan++;`);
+            if (observed.includes('this.__liveCount__ = end;')) replace('this.__liveCount__ = end;', `
+              if (reachedViewTrialState.current) {
+                reachedViewTrialState.current.borrowedRuns++;
+                reachedViewTrialState.current.borrowedRows += end - start;
+              }
+              this.__liveCount__ = end;`);
+          } else {
+            const retire = 'for (const instance of departed) {';
+            replace(retire, `${retire}
+              if (reachedViewTrialState.current) reachedViewTrialState.current.departedRows++;`);
+            const splice = 'return this.__publication__.borrow(start, end);';
+            replace(splice, `
+              const accepted = this.__publication__.borrow(start, end);
+              if (accepted && reachedViewTrialState.current) {
+                reachedViewTrialState.current.borrowedRuns++;
+                reachedViewTrialState.current.borrowedRows += end - start;
+                if (end === start) reachedViewTrialState.current.zeroWidthIntervals++;
+              }
+              return accepted;`);
+          }
+        } else if (file === 'operation/operation.ts') {
+          const previous = 'for (const instance of current.fields.keys()) completed.add(instance);';
+          if (observed.includes(previous)) replace(previous, `
+            for (const instance of current.fields.keys()) {
+              if (reachedViewTrialState.current) reachedViewTrialState.current.completedKeyScan++;
+              completed.add(instance);
             }
-            this.__liveCount__ = end;`);
+          `);
+          else replace('for (const instance of newlyLive ?? current.fields.keys())', `
+            for (const instance of newlyLive ?? current.fields.keys())
+              if (reachedViewTrialState.current && ++reachedViewTrialState.current[newlyLive ? 'completedDelta' : 'completedKeyScan'] && false) {}
+              else`);
+        } else if (file === 'solve/utils/checkpoint/PageEditor.ts') {
+          replace('    const { block, leaf } = this.__cursor__;', `
+            const counts = reachedViewTrialState.current;
+            const before = counts?.numericPageCopies ?? 0;
+            const { block, leaf } = this.__cursor__;
+          `);
+          replace('this.__root__ = this.__write__(this.__root__, this.__stride__, address, value);', `
+            this.__root__ = this.__write__(this.__root__, this.__stride__, address, value);
+            if (counts) counts.maximumCopiesPerWrite = Math.max(counts.maximumCopiesPerWrite, counts.numericPageCopies - before);
+          `);
+          replace('      const values = page?.owner === this.__owner__ && previous', `
+            if (previous && page?.owner !== this.__owner__ && reachedViewTrialState.current)
+              reachedViewTrialState.current.numericPageCopies++;
+            const values = page?.owner === this.__owner__ && previous
+          `);
+          replace('    const children = page?.owner === this.__owner__ && previous', `
+            if (previous && page?.owner !== this.__owner__ && reachedViewTrialState.current)
+              reachedViewTrialState.current.numericPageCopies++;
+            const children = page?.owner === this.__owner__ && previous
+          `);
+        } else if (file === 'solve/utils/projection/candidate/rows/CheckpointRadix.ts') {
+          for (const match of ['key.charCodeAt(unit)', 'left.charCodeAt(unit)', 'right.charCodeAt(unit)'])
+            observed = observed.split(match).join(
+              `((reachedViewTrialState.current && reachedViewTrialState.current.radixDigitReads++), ${match})`);
+        } else if (file === 'solve/utils/projection/candidate/rows/utils/publication/PublicationLinks.ts') {
+          replace('      page = { mask: previous?.mask ?? 0, parents: previous?.parents.slice() ?? [] };', `
+            if (previous && reachedViewTrialState.current) reachedViewTrialState.current.packedLinkPageCopies++;
+            page = { mask: previous?.mask ?? 0, parents: previous?.parents.slice() ?? [] };
+          `);
         } else if (file === 'solve/utils/view/utils/readBorrowedPublishedField.ts') {
           replace('const pointer = prior.context.dataPath;', `
             if (reachedViewTrialState.current) reachedViewTrialState.current.borrowedReadingChecks++;
@@ -86,7 +160,7 @@ export async function buildReachedViewTrial(baseline?: string): Promise<typeof m
           replace('const activeGatedBranches = readActiveGatedBranches(field.selected);', `
             if (reachedViewTrialState.current) reachedViewTrialState.current.reboundReadings++;
             const activeGatedBranches = readActiveGatedBranches(field.selected);`);
-        } else if (file === 'solve/utils/view/CheckpointReadings.ts' && !baseline) {
+        } else if (file === 'solve/utils/view/CheckpointReadings.ts' && observed.includes('const rebound = ordinal === undefined')) {
           replace('const rebound = ordinal === undefined ? undefined : pending.read(reading, ordinal, this, local);', `
             const rebound = (() => {
               reachedViewTrialState.observationDepth++;

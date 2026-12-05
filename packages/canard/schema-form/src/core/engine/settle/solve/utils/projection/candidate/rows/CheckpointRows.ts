@@ -23,6 +23,8 @@ import { CheckpointSlots } from './CheckpointSlots';
 import { CheckpointRadix } from './CheckpointRadix';
 import { PreorderContributors } from './PreorderContributors';
 import { PublicationDirectory } from './PublicationDirectory';
+import { PublicationDraft } from './PublicationDraft';
+import { PublicationOrder } from './PublicationOrder';
 import { sameCheckpointSource } from '../sources/sameCheckpointSource';
 import { readChildFrontier } from '../../discovery/childFrontier';
 import type { CheckpointBranch } from '../children/CheckpointBranch';
@@ -44,10 +46,10 @@ export interface CheckpointVersion {
   readonly slots: ReturnType<CheckpointSlots['finish']>;
   /** Pointer winners over the projected preorder prefix. */
   readonly pointers?: PreorderContributors<number>;
-  /** Selected row ordinal of each current lifetime. */
+  /** Stable occurrence address of each current lifetime. */
   readonly live: PublicationDirectory;
   /** Live lifetimes in their first publication order. */
-  readonly order: PageVersion<InstanceId>;
+  readonly order: PublicationOrder;
   /** Count of distinct live readings. */
   readonly liveCount: number;
   /** First unused occurrence address in the directory. */
@@ -110,16 +112,12 @@ export class CheckpointRows {
   readonly changedPublicationGates = new Set<string>();
   /** Candidate edits can replace a dormant or previously published address. */
   private readonly __publicationChanges__ = new Set<number>();
-  /** First-publication positions claimed out of order by the current prefix. */
-  private __movedPublication__ = new CheckpointRadix<number>();
+  /** Positions whose prior row no longer certifies a borrowed occurrence. */
+  private __invalidatedPublication__ = new CheckpointRadix<number>();
   /** Indexed slot address of the currently selected occurrence of a lifetime. */
   private readonly __live__;
-  /** First observation of each lifetime in publication order. */
-  private readonly __order__;
-  /** At least one publication position now differs from the earlier order. */
-  private __changesOrder__ = false;
-  /** Number of distinct live lifetimes in the current layout. */
-  private __liveCount__ = 0;
+  /** First-publication rope and selected intervals of the preceding order. */
+  private readonly __publication__: PublicationDraft;
   /** Next unassigned address in the occurrence directory. */
   private __rowCount__ = 0;
   /** Next unassigned address in the child range directory. */
@@ -133,8 +131,8 @@ export class CheckpointRows {
     this.__rows__ = (__previous__?.rows ?? new PageVersion<CheckpointRow>()).edit();
     this.__children__ = (__previous__?.children ?? new PageVersion<number>()).edit();
     this.__demands__ = new CheckpointDemands(__previous__?.demand, __previous__?.demandCount ?? 0);
-    this.__live__ = (__previous__?.live.pages ?? new PageVersion<ReturnType<typeof PublicationDirectory.encode>>()).edit();
-    this.__order__ = (__previous__?.order ?? new PageVersion<InstanceId>()).edit();
+    this.__live__ = (__previous__?.live.pages ?? new PageVersion<number>()).edit();
+    this.__publication__ = new PublicationDraft(__previous__?.order);
     this.__pointers__ = new PreorderContributors(__previous__?.pointers);
     this.__rowCount__ = __previous__?.rowCount ?? 0;
     this.__childCount__ = __previous__?.childCount ?? 0;
@@ -318,20 +316,20 @@ export class CheckpointRows {
     if (!prior) return [];
     const positions = new Set<number>();
     for (const instance of instances) {
-      const position = PublicationDirectory.position(prior.live.pages.read(instance));
+      const position = prior.order.position(instance);
       if (position !== undefined) positions.add(position);
     }
     for (const slots of [demandSlots, this.__formulaChanges__])
       for (const slot of slots) {
         const address = prior.slots.get(slot);
         const instance = address === undefined ? undefined : prior.rows.read(address)?.reading?.instance;
-        const position = instance === undefined ? undefined : PublicationDirectory.position(prior.live.pages.read(instance));
+        const position = instance === undefined ? undefined : prior.order.position(instance);
         if (position !== undefined) positions.add(position);
       }
     for (const edits of [this.__gateChanges__, this.__publicationChanges__])
       for (const address of edits) {
         const instance = prior.rows.read(address)?.reading?.instance;
-        const position = instance === undefined ? undefined : PublicationDirectory.position(prior.live.pages.read(instance));
+        const position = instance === undefined ? undefined : prior.order.position(instance);
         if (position !== undefined) positions.add(position);
       }
     return [...positions].sort((left, right) => left - right);
@@ -339,7 +337,7 @@ export class CheckpointRows {
 
   /** @returns Number of first live positions published by the current prefix. */
   get publicationCount(): number {
-    return this.__liveCount__;
+    return this.__publication__.count;
   }
 
   /**
@@ -349,13 +347,11 @@ export class CheckpointRows {
    * @returns Whether the interval aligned and could be published through existing pages.
    */
   borrowPublication(start: number, end: number): boolean {
-    if (this.__liveCount__ !== start) return false;
     if (start !== end) {
-      const occupied = this.__movedPublication__.through(String(end - 1).padStart(16, '0'));
+      const occupied = this.__invalidatedPublication__.through(String(end - 1).padStart(16, '0'));
       if (occupied !== undefined && occupied >= start) return false;
     }
-    this.__liveCount__ = end;
-    return true;
+    return this.__publication__.borrow(start, end);
   }
 
   /** @returns The writer for rebound payloads, detached from traversal state and prior versions. */
@@ -372,9 +368,9 @@ export class CheckpointRows {
     this.__publicationChanges__.add(address);
     const previous = this.__previous__;
     const instance = previous?.rows.read(address)?.reading?.instance;
-    const position = instance === undefined ? undefined : PublicationDirectory.position(previous?.live.pages.read(instance));
+    const position = instance === undefined ? undefined : previous?.order.position(instance);
     if (position !== undefined)
-      this.__movedPublication__ = this.__movedPublication__.with(String(position).padStart(16, '0'), position);
+      this.__invalidatedPublication__ = this.__invalidatedPublication__.with(String(position).padStart(16, '0'), position);
   }
 
   /** Whether projection has supplied occurrence addresses for the current relation. */
@@ -431,28 +427,16 @@ export class CheckpointRows {
     const row = this.__rows__.read(address);
     if (!row) throw new Error('Missing checkpoint occurrence at publication');
     const cell = this.__live__.read(reading.instance);
-    const previous = this.hasReading(reading.instance) ? PublicationDirectory.address(cell) : undefined;
-    let ordinal = PublicationDirectory.position(cell);
-    if (previous !== undefined && previous !== address) {
-      const former = this.__rows__.read(previous);
+    const wasPublished = this.hasReading(reading.instance);
+    if (wasPublished && cell !== undefined && cell !== address) {
+      const former = this.__rows__.read(cell);
       if (former) {
         const retired = former.completeReading(this.__rows__.cellOwner, former.source, undefined);
-        if (retired !== former) this.__rows__.write(previous, retired);
+        if (retired !== former) this.__rows__.write(cell, retired);
       }
     }
-    if (previous === undefined) {
-      ordinal = this.__liveCount__++;
-      if (this.__order__.read(ordinal) !== reading.instance) {
-        this.__changesOrder__ = true;
-        this.__order__.write(ordinal, reading.instance);
-      }
-    }
-    if (ordinal === undefined) throw new Error('Missing first publication position');
-    const priorOrdinal = PublicationDirectory.position(this.__previous__?.live.pages.read(reading.instance));
-    if (priorOrdinal !== undefined && priorOrdinal !== ordinal)
-      this.__movedPublication__ = this.__movedPublication__.with(String(priorOrdinal).padStart(16, '0'), priorOrdinal);
-    if (PublicationDirectory.address(cell) !== address || PublicationDirectory.position(cell) !== ordinal)
-      this.__live__.write(reading.instance, PublicationDirectory.encode(address, ordinal));
+    if (!wasPublished) this.__publication__.append(reading.instance);
+    if (cell !== address) this.__live__.write(reading.instance, address);
     const published = row.completeReading(
       this.__rows__.cellOwner, source, reading, hasLocalContext, sameCheckpointSource(row, source),
     );
@@ -466,9 +450,7 @@ export class CheckpointRows {
    * @returns Whether the view has selected this lifetime
    */
   hasReading(instance: InstanceId): boolean {
-    const ordinal = PublicationDirectory.position(this.__live__.read(instance));
-    return ordinal !== undefined && ordinal < this.__liveCount__ &&
-      this.__order__.read(ordinal) === instance;
+    return this.__publication__.has(instance);
   }
 
   /**
@@ -645,29 +627,29 @@ export class CheckpointRows {
   /**
    * Close the addressing directories while the private rows receive installed source references.
    * @param publishesReadings - Whether the current layout collected its final live order
+   * @param retire - Observe only lifetimes that departed, in predecessor order
    * @returns Immutable coordinates for observation or a following discovery round
    */
-  finishCoordinates(publishesReadings = true): Omit<CheckpointVersion, 'rows'> {
+  finishCoordinates(publishesReadings = true, retire?: (instance: InstanceId) => void): Omit<CheckpointVersion, 'rows'> {
     this.__replayed__ = new WeakMap();
     this.__formulaChanges__.clear();
     this.__gateChanges__.clear();
     this.changedPublicationGates.clear();
     this.__publicationChanges__.clear();
-    this.__movedPublication__ = new CheckpointRadix<number>();
-    const previous = this.__previous__;
-    if (publishesReadings && previous && (this.__changesOrder__ || this.__liveCount__ !== previous.liveCount))
-      for (let ordinal = 0; ordinal < previous.liveCount; ordinal++) {
-        const instance = previous.order.read(ordinal);
-        if (instance !== undefined && !this.hasReading(instance)) {
-          const address = PublicationDirectory.address(this.__live__.read(instance));
-          const row = address === undefined ? undefined : this.__rows__.read(address);
-          if (address !== undefined && row?.reading?.instance === instance) {
-            const retired = row.completeReading(this.__rows__.cellOwner, row.source, undefined);
-            if (retired !== row) this.__rows__.write(address, retired);
-          }
-          this.__live__.write(instance, undefined);
-        }
+    this.__invalidatedPublication__ = new CheckpointRadix<number>();
+    const { order, departed } = publishesReadings
+      ? this.__publication__.finish()
+      : { order: this.__previous__?.order ?? new PublicationOrder(), departed: [] };
+    for (const instance of departed) {
+      const address = this.__live__.read(instance);
+      const row = address === undefined ? undefined : this.__rows__.read(address);
+      if (address !== undefined && row?.reading?.instance === instance) {
+        const retired = row.completeReading(this.__rows__.cellOwner, row.source, undefined);
+        if (retired !== row) this.__rows__.write(address, retired);
       }
+      this.__live__.write(instance, undefined);
+      retire?.(instance);
+    }
     const { pages: demand, count: demandCount } = this.__demands__.finish((address, range) => {
       const row = this.__rows__.read(address);
       if (row) {
@@ -681,8 +663,8 @@ export class CheckpointRows {
       slots: this.__slots__.finish(),
       ...(!publishesReadings && { pointers: this.__pointers__.finish().snapshot() }),
       live: new PublicationDirectory(this.__live__.seal()),
-      order: this.__order__.seal(),
-      liveCount: publishesReadings ? this.__liveCount__ : previous?.liveCount ?? 0,
+      order,
+      liveCount: order.size,
       rowCount: this.__rowCount__,
       childCount: this.__childCount__,
       demandCount,

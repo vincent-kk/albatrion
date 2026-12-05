@@ -193,19 +193,12 @@ export const defaultWorkProbes: Readonly<
         if (recipes !== priorRecipes) ${count('changedAttachmentRecipes')};`,
     ],
     [
-      'for (const instance of input.previouslyLiveInstances)\n      if (!fields.has(instance) && input.memory.get(instance)?.derivedKey !== undefined)\n        derivedAdvance.push({ instance, key: undefined });',
+      'for (const instance of input.previouslyLiveInstances)\n      if (!fields.has(instance)) retire(instance);',
       `for (const instance of input.previouslyLiveInstances) {
         ${count('previouslyLiveVisits')};
-        if (!fields.has(instance) && input.memory.get(instance)?.derivedKey !== undefined)
-          derivedAdvance.push({ instance, key: undefined });
+        if (!fields.has(instance)) retire(instance);
       }`,
     ],
-  ],
-  'solve/utils/projection/candidate/rows/CheckpointRows.ts': [
-    after(
-      'for (let ordinal = 0; ordinal < previous.liveCount; ordinal++) {',
-      'liveOrderVisits',
-    ),
   ],
   'solve/utils/projection/candidate/rows/CheckpointSlots.ts': [
     after(

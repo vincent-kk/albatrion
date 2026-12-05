@@ -27,8 +27,8 @@ function ordinalKey(ordinal: number): string {
 export class PreorderContributors<Value> extends Map<string, Value> {
   private __keys__: CheckpointRadix<Contributors<Value>>;
   private __positions__: CheckpointRadix<Contribution<Value>>;
+  private __priorPositions__: CheckpointRadix<Contribution<Value>> | undefined;
   private __firsts__: CheckpointRadix<string>;
-  private readonly __priorLength__: number;
   private __ordinal__ = -1;
   private __boundary__ = '';
   private __pending__ = false;
@@ -43,9 +43,9 @@ export class PreorderContributors<Value> extends Map<string, Value> {
   constructor(previous?: PreorderContributors<Value>, visible = false) {
     super();
     this.__keys__ = previous?.__keys__ ?? new CheckpointRadix();
+    this.__priorPositions__ = visible ? undefined : previous?.__positions__;
     this.__positions__ = previous?.__positions__ ?? new CheckpointRadix();
     this.__firsts__ = previous?.__firsts__ ?? new CheckpointRadix();
-    this.__priorLength__ = (previous?.__ordinal__ ?? -1) + 1;
     if (visible && previous) {
       this.__ordinal__ = previous.__ordinal__;
       this.__boundary__ = previous.__boundary__;
@@ -71,6 +71,27 @@ export class PreorderContributors<Value> extends Map<string, Value> {
     if (this.__pending__) this.__record__(undefined);
     this.__ordinal__ += count;
     this.__boundary__ = ordinalKey(this.__ordinal__);
+  }
+
+  /**
+   * Append a prior interval at the current visible preorder boundary.
+   * @param from - First predecessor ordinal
+   * @param count - Number of ordered positions being forwarded
+   * @param occurrenceKey - Whether a contribution is keyed by its preorder ordinal
+   * @returns Nothing. Shifted occupied contributions keep their exact precedence.
+   */
+  advanceFrom(from: number, count: number, occurrenceKey = false): void {
+    if (from === this.__ordinal__ + 1) { this.advance(count); return; }
+    if (this.__pending__) this.__record__(undefined);
+    const start = this.__ordinal__ + 1;
+    for (const [position] of this.__positions__.entries(ordinalKey(start), ordinalKey(start + count)))
+      this.__replaceAt__(position, undefined);
+    for (const [, claim] of this.__priorPositions__?.entries(ordinalKey(from), ordinalKey(from + count)) ?? []) {
+      const position = Number(claim.ordinal) + start - from;
+      const ordinal = ordinalKey(position);
+      this.__replaceAt__(ordinal, { ...claim, ordinal, key: occurrenceKey ? String(position) : claim.key });
+    }
+    this.advance(count);
   }
 
   /**
@@ -118,8 +139,9 @@ export class PreorderContributors<Value> extends Map<string, Value> {
    */
   finish(): this {
     if (this.__pending__) this.__record__(undefined);
-    for (let next = this.__ordinal__ + 1; next < this.__priorLength__; next++)
-      this.__replaceAt__(ordinalKey(next), undefined);
+    for (const [position] of this.__positions__.entries(ordinalKey(this.__ordinal__ + 1)))
+      this.__replaceAt__(position, undefined);
+    this.__priorPositions__ = undefined;
     return this;
   }
 
