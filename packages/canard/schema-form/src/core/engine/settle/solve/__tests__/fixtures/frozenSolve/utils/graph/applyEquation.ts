@@ -59,7 +59,7 @@ const apply = (
 export const applyEquation: typeof apply = (state, equation, root) => {
   projectionObservation.read?.(equation.rule.key, root);
   const result = apply(state, equation, root);
-  if (scheduleObservation.mode === 'frozen' && result.fact)
+  if ((scheduleObservation.mode === 'frozen' || scheduleObservation.mode === 'oracle') && result.fact)
     scheduleObservation.attempts.push([equation.rule.key, result.fact]);
   return result;
 };

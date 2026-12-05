@@ -12,6 +12,8 @@ import { readOutput } from '../../../../../../utils/readings/readOutput';
 import type { BoundGate } from '../../../../../types/boundGate';
 import type { ProjectedField } from '../../../../../types/projectedField';
 import type { ProjectionState } from '../../../../../types/projectionState';
+import { gateCallOracle } from '../../../generalSchedule/gateCallOracle';
+import { frozenGateBinding } from './frozenGateBinding';
 import { isGateSelected } from './isGateSelected';
 import { readConditionInput } from './readConditionInput';
 
@@ -35,6 +37,9 @@ export const evaluateCondition = (
   occurrence: BoundGate,
   root: ProjectedField,
 ): ConditionOutcome | undefined => {
+  const { results, present } = gateCallOracle;
+  const { key } = occurrence;
+  present?.add(key);
   const checked = occurrence.admission && new Map<BoundGate, boolean>();
   const isAdmitted = ({ prerequisites }: BoundGate) =>
     prerequisites.every((gate) => isGateSelected(state, gate, checked));
@@ -42,9 +47,27 @@ export const evaluateCondition = (
     !(occurrence.admission
       ? occurrence.admission.alternatives.some(isAdmitted)
       : isAdmitted(occurrence))
-  )
+  ) {
+    results?.delete(key);
     return undefined;
+  }
   const { gate } = occurrence;
+  const compare = (
+    inputs: readonly unknown[],
+    evaluate: () => ConditionOutcome,
+  ): ConditionOutcome => {
+    if (!results) return evaluate();
+    const facts = [...frozenGateBinding(state, occurrence, root), ...inputs];
+    const previous = results.get(key);
+    if (
+      previous?.facts.length === facts.length &&
+      facts.every((fact, index) => Object.is(fact, previous.facts[index]))
+    )
+      return previous.outcome;
+    const outcome = evaluate();
+    results.set(key, { facts, outcome });
+    return outcome;
+  };
   try {
     if (gate.kind === 'if') {
       const { condition } = gate;
@@ -53,24 +76,21 @@ export const evaluateCondition = (
         !isPlainObject<Readonly<Record<string, ModelData>>>(condition)
       )
         return {};
-      return {
-        value: state.input.predicate?.(
-          condition,
-          occurrence.ifNames?.length === undefined
-            ? readOutput(root.output, occurrence.host)
-            : Object.fromEntries(
-                occurrence.ifNames.flatMap((name, index) => {
-                  const value = readConditionInput(
-                    root,
-                    occurrence,
-                    occurrence.reads[index],
-                  );
-                  return value === undefined ? [] : [[name, value]];
-                }),
-              ),
-          gate,
-        ),
-      };
+      if (occurrence.ifNames === undefined) {
+        const host = readOutput(root.output, occurrence.host);
+        return compare([host], () => ({
+          value: state.input.predicate?.(condition, host, gate),
+        }));
+      }
+      const named = Object.fromEntries(
+        occurrence.ifNames.flatMap((name, index) => {
+          const value = readConditionInput(root, occurrence, occurrence.reads[index]);
+          return value === undefined ? [] : [[name, value]];
+        }),
+      );
+      return compare(Object.entries(named).flat(), () => ({
+        value: state.input.predicate?.(condition, named, gate),
+      }));
     }
     const values = occurrence.reads.map((path) =>
       readPointerSegment(path, 0) === PointerOperator.Context
@@ -78,17 +98,18 @@ export const evaluateCondition = (
         : readConditionInput(root, occurrence, path),
     );
     if (gate.kind === 'discriminator')
-      return {
+      return compare(values, () => ({
         value:
           !gate.condition.isKindUnreachable &&
           gate.condition.values.includes(values[0]),
-      };
-    return {
+      }));
+    return compare(values, () => ({
       value: occurrence.expression
         ? Boolean(occurrence.expression.evaluate(values))
         : gate.condition === true,
-    };
+    }));
   } catch (cause) {
+    results?.delete(key);
     const code =
       gate.kind === 'if'
         ? FormErrorCode.GuardFailed

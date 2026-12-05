@@ -17,10 +17,10 @@ import { scheduleObservation } from './scheduleObservation';
 vi.mock('../../../solve', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../../solve')>();
   const solve: typeof actual.solve = (input) => {
-    const result = scheduleObservation.mode === 'frozen'
+    const result = scheduleObservation.mode === 'frozen' || scheduleObservation.mode === 'oracle'
       ? calculateFrozenSolution(
           { ...input, canonicalBindings: undefined },
-          false,
+          scheduleObservation.reverse,
           (frozen, reverse) => {
             projectionObservation.solves = ++scheduleObservation.solves;
             const result = generalSettleEquations(frozen, reverse);
@@ -91,7 +91,7 @@ vi.mock('../../../utils/graph/settleEquations', async (importOriginal) => {
         scheduleObservation.mode === 'full'
           ? { ...input, canonicalBindings: undefined }
           : input,
-        reverseIndependent,
+        reverseIndependent || scheduleObservation.reverse,
       );
       scheduleObservation.demands.push([...result.demands ?? []]);
       return result;
@@ -100,6 +100,26 @@ vi.mock('../../../utils/graph/settleEquations', async (importOriginal) => {
     }
   };
   return { ...actual, settleEquations };
+});
+
+vi.mock('@/schema-form/core/__tests__/fixtures/createTestValidator', async (importOriginal) => {
+  const actual = await importOriginal<
+    typeof import('@/schema-form/core/__tests__/fixtures/createTestValidator')
+  >();
+  const createTestValidator: typeof actual.createTestValidator = (...args) => {
+    const validator = actual.createTestValidator(...args);
+    return {
+      ...validator,
+      compileGuard(schema, pointer) {
+        const guard = validator.compileGuard(schema, pointer);
+        return guard && ((value) => {
+          scheduleObservation.calls.push(['guard', pointer, value]);
+          return guard(value);
+        });
+      },
+    };
+  };
+  return { ...actual, createTestValidator };
 });
 
 vi.mock('../../../utils/graph/settleLayout', async (importOriginal) => {

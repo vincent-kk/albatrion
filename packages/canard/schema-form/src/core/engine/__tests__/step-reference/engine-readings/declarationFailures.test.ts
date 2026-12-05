@@ -108,6 +108,53 @@ it('keeps a held formula value and discards a throwing handler while other rules
   });
 });
 
+it('retries a still-throwing gate on a write outside its reads', async () => {
+  const scene = {
+    schema: {
+      type: 'object',
+      properties: {
+        gate: { type: 'string' },
+        branch: { type: 'string', controls: { active: '@.permit(../gate)' } },
+        unrelated: { type: 'number' },
+      },
+    },
+    load: { gate: 'fail', branch: 'held', unrelated: 0 },
+    context: {
+      permit: (value: unknown) => {
+        if (value === 'fail') throw new Error('gate failure');
+        return true;
+      },
+    },
+    steps: [{ set: '/unrelated', value: 1 }],
+    probes: [
+      'find /branch',
+      'inactive /branch',
+      'value /unrelated',
+      'thrown',
+      'reports',
+      'status',
+    ],
+    modes: ['sequential'],
+    id: 'retry-failed-gate-on-unrelated-write',
+    origin: 'A surviving declaration failure is reported on every operation',
+  } satisfies Parameters<typeof runSceneSteps>[0];
+  const { observation } = await runSceneSteps(scene, false);
+  expect(observation).toMatchObject({
+    'find /branch': false,
+    'inactive /branch': ['held'],
+    'value /unrelated': 1,
+    thrown: [
+      `load ${FormErrorCode.ExpressionThrew}`,
+      `0 ${FormErrorCode.ExpressionThrew}`,
+    ],
+    reports: [
+      `error ${FormErrorCode.ExpressionThrew} load`,
+      `error ${FormErrorCode.ExpressionThrew} write`,
+    ],
+    status: 'degraded',
+  });
+});
+
 const throwingScenes = settlementScenes.filter(
   ({ id }) =>
     id.includes('root-gate-throws') ||

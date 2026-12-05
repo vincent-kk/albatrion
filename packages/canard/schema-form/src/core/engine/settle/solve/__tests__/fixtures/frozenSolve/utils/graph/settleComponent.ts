@@ -31,7 +31,7 @@ export const settleComponent = (
   facts: ReadonlyMap<string, EquationFact>;
   exhausted: boolean;
 } => {
-  if (scheduleObservation.mode === 'frozen' && budget)
+  if ((scheduleObservation.mode === 'frozen' || scheduleObservation.mode === 'oracle') && budget)
     scheduleObservation.loopRuns++;
   let projected = root;
   const facts = new Map<string, EquationFact>();

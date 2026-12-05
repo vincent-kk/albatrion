@@ -9,6 +9,7 @@ import type { ProbeForm, ProbeOperation } from '../../../__tests__/differential-
 import { blockedDownstream } from './fixtures/generalSchedule/blockedDownstream';
 import { changingReturnEdge } from './fixtures/generalSchedule/changingReturnEdge';
 import { createDiscoveryRing } from './fixtures/generalSchedule/createDiscoveryRing';
+import { gateCallForms } from './fixtures/generalSchedule/gateCallForms';
 import { heldLoopDiscovery } from './fixtures/generalSchedule/heldLoopDiscovery';
 import { heldLoopRestart } from './fixtures/generalSchedule/heldLoopRestart';
 import { replaySchedule } from './fixtures/generalSchedule/replaySchedule';
@@ -38,6 +39,37 @@ const mutuallyGating: ProbeForm = {
     },
   ],
 };
+
+it.each([false, true])(
+  'preserves the general calculation while reusing proven gate calls in reverse order %s',
+  (reverse) => {
+    const forms = [
+      ...generateCorpus(true),
+      mutuallyGating,
+      createDiscoveryRing(20),
+      createDiscoveryRing(33),
+      heldLoopDiscovery,
+      ...shapeCoverage.map(({ form }) => form),
+      ...gateCallForms,
+    ];
+    for (const form of forms) {
+      const { calls: previousCalls, ...general } = replaySchedule(form, 'frozen', reverse);
+      const { calls, ...oracle } = replaySchedule(form, 'oracle', reverse);
+      expect(oracle, form.name).toEqual(general);
+      expect(calls.length, form.name).toBeLessThanOrEqual(previousCalls.length);
+    }
+    const { calls } = replaySchedule(gateCallForms[0], 'oracle', reverse);
+    const a = ['guard', '/properties/a/if', { mode: 'on' }];
+    const b = ['guard', '/properties/b/if', { mode: 'on' }];
+    const authored = reverse ? [b, a] : [a, b];
+    expect(calls, JSON.stringify(calls)).toEqual([
+      ...authored,
+      ...authored,
+      ['guard', '/properties/a/if', { mode: 'off' }],
+    ]);
+    console.info('Gate call oracle corpus:', forms.length, 'forms; reverse:', reverse);
+  },
+);
 
 it('matches the frozen schedule at every discovered layout and commit', () => {
   const forms = [

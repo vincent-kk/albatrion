@@ -19,7 +19,9 @@ interface ScheduleWork {
 /** Per-arm trace from the test harness's synchronous observation points. */
 interface ScheduleObservation {
   /** Select the frozen scheduler, production with all occurrences reached, or production with binding evidence. */
-  mode: 'frozen' | 'full' | 'retained';
+  mode: 'frozen' | 'oracle' | 'full' | 'retained';
+  /** Whether the replay reverses independent authored occurrences. */
+  reverse: boolean;
   /** Solve invocation count, including each successful intermediate checkpoint. */
   solves: number;
   /** Ordered trace of completed layouts, their registers and budget effects. */
@@ -36,7 +38,7 @@ interface ScheduleObservation {
   checkpoints: unknown[];
   /** Ordered entries to equation evaluation with each member's inputs. */
   attempts: unknown[];
-  /** Actual compiled expression invocations in their evaluation order. */
+  /** Actual compiled expression and validator guard invocations in evaluation order. */
   calls: unknown[];
   /** Member-level effects before delivery folds them across a batch. */
   memberEffects: unknown[];
@@ -55,6 +57,7 @@ interface ScheduleObservation {
 /** Test-owned trace populated separately for each isolated schedule invocation. */
 export const scheduleObservation: ScheduleObservation = {
   mode: 'retained',
+  reverse: false,
   solves: 0,
   layouts: [],
   components: [],

@@ -11,6 +11,7 @@ import { settleComponent } from '../frozenSolve/utils/graph/settleComponent';
 import { generalSettleLoop } from './generalSettleLoop';
 import { stronglyConnected } from '../frozenSolve/utils/graph/stronglyConnected';
 import { scheduleObservation } from './scheduleObservation';
+import { gateCallOracle } from './gateCallOracle';
 
 /**
  * Run one fixed layout, solving each component after its predecessors.
@@ -33,6 +34,10 @@ export const generalSettleLayout = (
   );
   let root = layout;
   const equations = collectEquations(state, layout);
+  if (gateCallOracle.results)
+    gateCallOracle.present = new Set(
+      equations.flatMap((member) => member.kind === 'gate' ? [member.rule.key] : []),
+    );
   const trimmed = generalCollectTrimmedArrays(layout);
   const edges = indexFreshRelation(
     equations,
@@ -100,6 +105,11 @@ export const generalSettleLayout = (
         state.input.blueprint.root,
         [],
       );
+  }
+  if (gateCallOracle.results && gateCallOracle.present) {
+    for (const key of gateCallOracle.results.keys())
+      if (!gateCallOracle.present.has(key)) gateCallOracle.results.delete(key);
+    gateCallOracle.present = undefined;
   }
   return {
     root,

@@ -7,17 +7,25 @@ import { runBoundary } from '../../../../../__tests__/differential-probe/engine/
 import type { ProbeForm } from '../../../../../__tests__/differential-probe/types';
 import { readEngineStrategy } from '../../../../../__tests__/step-reference/engine-readings/fixtures/strategy/readEngineStrategy';
 import { projectionObservation } from '../generalProjection/projectionObservation';
+import { gateCallOracle } from './gateCallOracle';
 import { scheduleObservation } from './scheduleObservation';
 
 /**
  * Observe an isolated engine history through the selected scheduling implementation.
  * @param form - Schema, initial state and ordered public operations
  * @param mode - Scheduler and marking strategy for this isolated mount
+ * @param reverse - Traverse independent occurrences in reverse authored order
  * @returns Per-layout and per-member observations in their original order
  */
-export function replaySchedule(form: ProbeForm, mode: typeof scheduleObservation.mode) {
+export function replaySchedule(
+  form: ProbeForm,
+  mode: typeof scheduleObservation.mode,
+  reverse = false,
+) {
+  gateCallOracle.results = mode === 'oracle' ? new Map() : undefined;
   Object.assign(scheduleObservation, {
     mode,
+    reverse,
     solves: 0,
     layouts: [],
     components: [],
@@ -93,6 +101,7 @@ export function replaySchedule(form: ProbeForm, mode: typeof scheduleObservation
     }
     const {
       mode: _mode,
+      reverse: _reverse,
       loopRuns: _loopRuns,
       bindingSizes: _bindingSizes,
       certificateSizes: _certificateSizes,
@@ -104,5 +113,8 @@ export function replaySchedule(form: ProbeForm, mode: typeof scheduleObservation
   } finally {
     form.bindEngine?.(undefined);
     scheduleObservation.mode = 'retained';
+    scheduleObservation.reverse = false;
+    gateCallOracle.results = undefined;
+    gateCallOracle.present = undefined;
   }
 }
