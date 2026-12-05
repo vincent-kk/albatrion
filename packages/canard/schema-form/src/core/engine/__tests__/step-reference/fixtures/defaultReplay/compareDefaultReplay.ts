@@ -79,6 +79,9 @@ export function compareDefaultReplay(
   expect.soft(current.thrown, `${scene} · thrown report`).toStrictEqual(
     frozen.thrown,
   );
+  expect.soft(current.operationErrors, `${scene} · operation error surfaces`).toStrictEqual(
+    frozen.operationErrors,
+  );
   expect.soft(current.output, `${scene} · committed output`).toStrictEqual(
     frozen.output,
   );

@@ -7,6 +7,7 @@ import { isArrayNode } from '@/schema-form/core/surface';
 import { readEngineCheckpoint } from '../../../__tests__/fixtures/readEngineCheckpoint';
 import * as solver from '../solve';
 import { settleEquations } from '../utils/graph/settleEquations';
+import { CheckpointRows } from '../utils/projection/candidate/rows/CheckpointRows';
 import { CheckpointSlots } from '../utils/projection/candidate/rows/CheckpointSlots';
 import { PreorderContributors } from '../utils/projection/candidate/rows/PreorderContributors';
 import { collectSolvedView } from '../utils/view/collectSolvedView';
@@ -437,6 +438,72 @@ it('keeps current context identity and the reset declaration path', () => {
   expect(next.view.resetInteraction[0]?.context).toBe(reset.context);
   expect(field.context).not.toBe(priorField.context);
   expect(reset.context).not.toBe(priorReset.context);
+});
+
+it('pins attachment order and contexts in an unchanged subtree across an outside write', () => {
+  const calls: string[] = [];
+  const observe = (name: string) => () => {
+    calls.push(name);
+    return undefined;
+  };
+  const solve = vi.spyOn(solver, 'solve');
+  const borrow = vi.spyOn(CheckpointRows.prototype, 'borrowPublication');
+  try {
+    const root = nodeFromJSONSchema({
+      jsonSchema: {
+        type: 'object',
+        properties: {
+          outside: { type: 'number' },
+          stable: {
+            type: 'object',
+            properties: {
+              left: {
+                type: 'number',
+                controls: { injectTo: observe('left'), resetInteraction: '/outside === 2' },
+              },
+              right: {
+                type: 'number',
+                controls: { injectTo: observe('right'), resetInteraction: false },
+              },
+            },
+          },
+        },
+      },
+      defaultValue: { outside: 1, stable: { left: 7, right: 8 } },
+    });
+    const before = solve.mock.results.at(-1);
+    expect(calls).toStrictEqual(['left', 'right']);
+    const outside = root.find('/outside');
+    if (!outside) throw new Error('Missing outside write target');
+    borrow.mockClear();
+    outside.setValue(2);
+    expect(borrow.mock.results.some(({ type, value }) => type === 'return' && value === true)).toBe(true);
+    const after = solve.mock.results.at(-1);
+    if (before?.type !== 'return' || before.value.kind !== 'solved' ||
+        after?.type !== 'return' || after.value.kind !== 'solved')
+      throw new Error('Missing adjacent solved versions');
+    expect(calls).toStrictEqual(['left', 'right']);
+    const order = ['/stable/left', '/stable/right'];
+    expect(after.value.view.injects.map(({ context }) => context.dataPath)).toStrictEqual(order);
+    expect(after.value.view.resetInteraction.map(({ context }) => context.dataPath)).toStrictEqual(order);
+    for (const [index, injector] of after.value.view.injects.entries()) {
+      const field = after.value.view.fields.get(injector.rule.instance);
+      const reset = after.value.view.resetInteraction[index];
+      expect(injector.context).toBe(field?.context);
+      expect(injector.context).not.toBe(before.value.view.injects[index]?.context);
+      expect(injector.context.rootValue).toBe(after.value.view.output);
+      expect(reset?.context).not.toBe(field?.context);
+      expect(reset?.context).not.toBe(before.value.view.resetInteraction[index]?.context);
+      expect(reset?.context).toBe(after.value.view.resetInteraction[index]?.context);
+      expect(reset?.context.rootValue).toBe(after.value.view.output);
+      expect(reset?.context.schemaPath).toBe(
+        `#/properties/stable/properties/${index === 0 ? 'left' : 'right'}/controls/resetInteraction`,
+      );
+    }
+  } finally {
+    borrow.mockRestore();
+    solve.mockRestore();
+  }
 });
 
 it('keeps exact slot spellings and insertion order across sealed versions', () => {

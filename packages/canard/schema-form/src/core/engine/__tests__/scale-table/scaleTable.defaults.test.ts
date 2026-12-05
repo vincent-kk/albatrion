@@ -41,8 +41,8 @@ it('calibrates the default visits on a flat form', () => {
     protectionScopesExamined: 3,
     priorAnchorsCopied: 6,
     priorDefaultKeysCopied: 3,
-    loadTypeEntries: 16,
-    instancePathEntries: 16,
+    loadTypeEntries: 12,
+    instancePathEntries: 12,
     slotEntriesCloned: 0,
   });
 });

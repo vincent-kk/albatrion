@@ -18,7 +18,9 @@ import { writeDecisionRange } from '../registers/writeDecisionRange';
 import { matchesAuthoredCheckpointBindings } from './matchesAuthoredCheckpointBindings';
 import { sameCandidateDeclaration } from './sameCandidateDeclaration';
 import { CheckpointSlotBindings } from '../../../view/CheckpointSlotBindings';
+import { BorrowedReadingRows } from '../../../view/BorrowedReadingRows';
 import { CheckpointSlots } from './CheckpointSlots';
+import { CheckpointRadix } from './CheckpointRadix';
 import { PreorderContributors } from './PreorderContributors';
 import { PublicationDirectory } from './PublicationDirectory';
 import { sameCheckpointSource } from '../sources/sameCheckpointSource';
@@ -27,6 +29,8 @@ import type { CheckpointBranch } from '../children/CheckpointBranch';
 import type { OrderedContributions } from '../../recipes/OrderedContributions';
 import { CheckpointDemands } from './CheckpointDemands';
 import type { DemandCell } from './CheckpointDemands';
+import { PageContributions } from '../../recipes/PageContributions';
+import { indexChangedPublicationChildren } from './utils/indexChangedPublicationChildren';
 
 /** A selected set of occurrence pages, with lookup and publication coordinates. */
 export interface CheckpointVersion {
@@ -92,6 +96,22 @@ export class CheckpointRows {
   private __alternateVisits__: Set<number> | undefined;
   /** Projection-local addresses, without a strong edge to a projected field. */
   private readonly __projected__ = new WeakMap<ProjectedField, number>();
+  /** Changed ordinals in a branch whose child coordinates survived projection. */
+  private __replayed__ = new WeakMap<object, {
+    readonly address: number;
+    readonly range: GroupedCheckpointRange;
+    readonly changed: readonly number[];
+  }>();
+  /** Formula cells written by a reached supplier may invalidate a borrowed occurrence. */
+  private readonly __formulaChanges__ = new Set<string>();
+  /** Changed gate admissions indexed by their concrete occurrence address. */
+  private readonly __gateChanges__ = new Set<number>();
+  /** Decision keys changed by this draft's evaluated, refused, or withdrawn guards. */
+  readonly changedPublicationGates = new Set<string>();
+  /** Candidate edits can replace a dormant or previously published address. */
+  private readonly __publicationChanges__ = new Set<number>();
+  /** First-publication positions claimed out of order by the current prefix. */
+  private __movedPublication__ = new CheckpointRadix<number>();
   /** Indexed slot address of the currently selected occurrence of a lifetime. */
   private readonly __live__;
   /** First observation of each lifetime in publication order. */
@@ -206,6 +226,10 @@ export class CheckpointRows {
     const publicChildren = routes ? (routes.isOpaque ? undefined : routedChildren) : field.children;
     const equationChildren = routes ? (routes.hasLatent ? routedChildren : undefined) : field.equationChildren;
     const replayed = routes?.replayed;
+    if (replayed?.contributions instanceof PageContributions)
+      this.__replayed__.set(replayed.contributions.origin, {
+        address, range: replayed.range, changed: replayed.changed,
+      });
     const branch = routes?.branch;
     const publishesTuples = branch?.shape.isObjectBranch === true;
     const placed = routes?.placed && this.__closeRange__(routes.placed, branch);
@@ -236,6 +260,7 @@ export class CheckpointRows {
       previousRow.alternate === alternate && sameBinding &&
       previousRow.bindings === undefined) return address;
     const working = this.__rows__.read(address);
+    if (this.__previous__) this.__invalidatePublication__(address);
     this.__rows__.write(address, new CheckpointRow(
       source ?? { slot, path: field.source.path, parentSlot }, field.template, field.entry, undefined, ordinal,
       sameBinding ? undefined : declarations.map(readDeclarationBinding),
@@ -249,6 +274,107 @@ export class CheckpointRows {
   /** Read the sealed predecessor being edited by this layout. */
   get predecessor(): CheckpointVersion | undefined {
     return this.__previous__;
+  }
+
+  /**
+   * Read the selected child coordinates and local edits without opening children.
+   * @param field - Reached owner of the ordered branch
+   * @param origin - Exact paged contribution identity of that projected owner
+   * @returns The selected predecessor's range, if the grouping survived.
+   */
+  readReplayedGroup(field: ProjectedField, origin: object) {
+    const address = this.__projected__.get(field) ?? this.__slots__.get(field.source.slot);
+    if (address === undefined) return undefined;
+    const replayed = this.__replayed__.get(origin);
+    return replayed?.address === address && replayed.range === this.__previous__?.rows.read(address)?.group
+      ? replayed : undefined;
+  }
+
+  /**
+   * Resolve reached row edits into direct child ranges before view traversal.
+   * @returns Per-owner child ordinals that must be visited even when they publish no live row yet.
+   */
+  readChangedPublicationChildren(): ReadonlyMap<string, ReadonlySet<number>> {
+    const prior = this.__previous__;
+    return prior
+      ? indexChangedPublicationChildren(this.__publicationChanges__, [
+          { row: (address) => prior.rows.read(address), slot: (key) => prior.slots.get(key) },
+          { row: (address) => this.__rows__.read(address), slot: (key) => this.__slots__.get(key) },
+        ])
+      : new Map();
+  }
+
+  /**
+   * Read the predecessor coordinates of edited keys and reached suppliers.
+   * @param instances - Lifetimes with changed held comparison keys
+   * @param demandSlots - Recursive admissions that must publish this Solve's charges
+   * @returns Sorted first-publication positions to split from otherwise unchanged runs.
+   */
+  readPublicationInvalidations(
+    instances: Iterable<InstanceId>,
+    demandSlots: Iterable<string>,
+  ): readonly number[] {
+    const prior = this.__previous__;
+    if (!prior) return [];
+    const positions = new Set<number>();
+    for (const instance of instances) {
+      const position = PublicationDirectory.position(prior.live.pages.read(instance));
+      if (position !== undefined) positions.add(position);
+    }
+    for (const slots of [demandSlots, this.__formulaChanges__])
+      for (const slot of slots) {
+        const address = prior.slots.get(slot);
+        const instance = address === undefined ? undefined : prior.rows.read(address)?.reading?.instance;
+        const position = instance === undefined ? undefined : PublicationDirectory.position(prior.live.pages.read(instance));
+        if (position !== undefined) positions.add(position);
+      }
+    for (const edits of [this.__gateChanges__, this.__publicationChanges__])
+      for (const address of edits) {
+        const instance = prior.rows.read(address)?.reading?.instance;
+        const position = instance === undefined ? undefined : PublicationDirectory.position(prior.live.pages.read(instance));
+        if (position !== undefined) positions.add(position);
+      }
+    return [...positions].sort((left, right) => left - right);
+  }
+
+  /** @returns Number of first live positions published by the current prefix. */
+  get publicationCount(): number {
+    return this.__liveCount__;
+  }
+
+  /**
+   * Publish a certified live interval at its unchanged position.
+   * @param start - First coordinate of the predecessor's interval
+   * @param end - Exclusive end of the certified interval
+   * @returns Whether the interval aligned and could be published through existing pages.
+   */
+  borrowPublication(start: number, end: number): boolean {
+    if (this.__liveCount__ !== start) return false;
+    if (start !== end) {
+      const occupied = this.__movedPublication__.through(String(end - 1).padStart(16, '0'));
+      if (occupied !== undefined && occupied >= start) return false;
+    }
+    this.__liveCount__ = end;
+    return true;
+  }
+
+  /** @returns The writer for rebound payloads, detached from traversal state and prior versions. */
+  openBorrowedReadings(): BorrowedReadingRows {
+    return new BorrowedReadingRows(this.__rows__);
+  }
+
+  /**
+   * Invalidate a candidate address before replacing or withdrawing its retained reading.
+   * @param address - Concrete candidate row address in the selected coordinate space
+   * @returns Nothing. Later publication checks can split or revisit the affected interval.
+   */
+  private __invalidatePublication__(address: number): void {
+    this.__publicationChanges__.add(address);
+    const previous = this.__previous__;
+    const instance = previous?.rows.read(address)?.reading?.instance;
+    const position = instance === undefined ? undefined : PublicationDirectory.position(previous?.live.pages.read(instance));
+    if (position !== undefined)
+      this.__movedPublication__ = this.__movedPublication__.with(String(position).padStart(16, '0'), position);
   }
 
   /** Whether projection has supplied occurrence addresses for the current relation. */
@@ -322,6 +448,9 @@ export class CheckpointRows {
       }
     }
     if (ordinal === undefined) throw new Error('Missing first publication position');
+    const priorOrdinal = PublicationDirectory.position(this.__previous__?.live.pages.read(reading.instance));
+    if (priorOrdinal !== undefined && priorOrdinal !== ordinal)
+      this.__movedPublication__ = this.__movedPublication__.with(String(priorOrdinal).padStart(16, '0'), priorOrdinal);
     if (PublicationDirectory.address(cell) !== address || PublicationDirectory.position(cell) !== ordinal)
       this.__live__.write(reading.instance, PublicationDirectory.encode(address, ordinal));
     const published = row.completeReading(
@@ -372,6 +501,15 @@ export class CheckpointRows {
   readPreviousReading(instance: InstanceId): FieldReading | undefined {
     const address = this.__previous__?.live.read(instance);
     return address === undefined ? undefined : this.__previous__?.rows.read(address)?.reading;
+  }
+
+  /** @returns Lookup pinned to the selected predecessor's rows and publication cells alone. */
+  pinPreviousReadings(): (instance: InstanceId) => FieldReading | undefined {
+    const prior = this.__previous__;
+    return (instance) => {
+      const address = prior?.live.read(instance);
+      return address === undefined ? undefined : prior?.rows.read(address)?.reading;
+    };
   }
 
   /**
@@ -459,6 +597,7 @@ export class CheckpointRows {
     if (address === undefined) return;
     const row = this.__rows__.read(address);
     if (!row || row.formula === cell) return;
+    this.__formulaChanges__.add(slot);
     const { registers } = row;
     const connected = row.completeRelation(this.__rows__.cellOwner, row.relation,
       registers && 'decisions' in registers ? { ...registers, formula: cell } : cell);
@@ -479,6 +618,10 @@ export class CheckpointRows {
     if (previous?.order === cell?.order && previous?.value === cell?.value &&
       previous?.proof === cell?.proof)
       return;
+    if (previous?.value !== cell?.value) {
+      this.__gateChanges__.add(address);
+      this.changedPublicationGates.add(key);
+    }
     const owner = this.__rows__.cellOwner;
     const { registers } = row;
     const privateRange = registers && 'decisions' in registers && registers.owner === owner
@@ -505,6 +648,12 @@ export class CheckpointRows {
    * @returns Immutable coordinates for observation or a following discovery round
    */
   finishCoordinates(publishesReadings = true): Omit<CheckpointVersion, 'rows'> {
+    this.__replayed__ = new WeakMap();
+    this.__formulaChanges__.clear();
+    this.__gateChanges__.clear();
+    this.changedPublicationGates.clear();
+    this.__publicationChanges__.clear();
+    this.__movedPublication__ = new CheckpointRadix<number>();
     const previous = this.__previous__;
     if (publishesReadings && previous && (this.__changesOrder__ || this.__liveCount__ !== previous.liveCount))
       for (let ordinal = 0; ordinal < previous.liveCount; ordinal++) {
@@ -676,6 +825,7 @@ export class CheckpointRows {
     const { slot } = row.address;
     if (this.__visitedSlots__?.get(slot) === address || this.__alternateVisits__?.has(address))
       return;
+    this.__invalidatePublication__(address);
     this.__rows__.write(address, undefined);
     if (this.__slots__.get(slot) === address)
       this.__slots__.set(slot, row.alternate >= 0 ? row.alternate : undefined);

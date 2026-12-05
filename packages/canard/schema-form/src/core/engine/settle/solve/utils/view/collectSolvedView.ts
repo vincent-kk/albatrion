@@ -17,10 +17,23 @@ import { readSlotStrategy } from '../../../utils/sources/readSlotStrategy';
 import type { LayoutEquationResult } from '../../types/equationResult';
 import type { ProjectedField } from '../../types/projectedField';
 import { inheritLineage } from '../source/inheritLineage';
+import { directProjectedChildren } from '../projection/utils/projectionReadings';
+import { reachedChildOrdinals } from '../projection/recipes/reachedChildOrdinals';
 import { CheckpointRows } from '../projection/candidate/rows/CheckpointRows';
+import { PreorderContributors } from '../projection/candidate/rows/PreorderContributors';
 import type { PredecessorContributors } from '../../types/solvedContributors';
 import { AttachmentContexts } from './AttachmentContexts';
+import { BorrowedPaths } from './BorrowedPaths';
+import type { BorrowedRunReading } from './BorrowedRunReading';
 import { CheckpointReadings } from './CheckpointReadings';
+import { ViewRunSummaries } from './ViewRunSummaries';
+import type { FlagAttempt } from './FlagAttempt';
+import type { FlagOccurrence } from './FlagOccurrence';
+import { ViewRunBuilder } from './utils/ViewRunBuilder';
+import { readReachedChildSegments } from './utils/readReachedChildSegments';
+import { readInvalidatedChildren } from './utils/readInvalidatedChildren';
+import { readRunOccurrence } from './utils/readRunOccurrence';
+import { indexPublicationGateTargets } from './utils/indexPublicationGateTargets';
 import { borrowedCheckpointReadings } from '../projection/candidate/readings/borrowedCheckpointReadings';
 import { retainLocalReading } from './retainLocalReading';
 import { canAllocateChildren } from './canAllocateChildren';
@@ -35,6 +48,10 @@ import { createDefaultPlacesReader } from './createDefaultPlacesReader';
 import { createFlagEvaluator } from './createFlagEvaluator';
 import { createSolvedView } from './createSolvedView';
 import { createViewContributors } from './utils/createViewContributors';
+import { createBorrowedObservations } from './utils/createBorrowedObservations';
+import { bindRunOccurrence } from './utils/bindRunOccurrence';
+import { bindBorrowedLoadTypes } from './utils/bindBorrowedLoadTypes';
+import { bindBorrowedAttachmentContexts } from './utils/bindBorrowedAttachmentContexts';
 import { readActiveGatedBranches } from './readActiveGatedBranches';
 import { readDepartureSettings } from './readDepartureSettings';
 import { readDerivedAdvance } from './readDerivedAdvance';
@@ -96,43 +113,110 @@ export const collectSolvedView = (
 } => {
   const { load } = input;
   const { root, demands, defaultGraph } = solution;
+  const rootOutput = root.output;
   const checkpoint = layoutDrafts.get(solution)?.rows ?? new CheckpointRows();
   const previousView = input.canonicalBindings?.previous;
   const previous = previousView && viewContributions.get(previousView);
-  const contributors = createViewContributors(previous);
-  const editors = Object.values(contributors);
+  const beforeReadings = previousView?.fields;
+  const previousRuns = beforeReadings instanceof CheckpointReadings &&
+    beforeReadings.checkpoint.live === checkpoint.predecessor?.live
+      ? ViewRunSummaries.get(beforeReadings) : undefined;
+  const beforeTypes = previousView && 'loadTypes' in previousView ? previousView.loadTypes : undefined;
+  const beforeStrategies = previousView && 'loadStrategies' in previousView ? previousView.loadStrategies : undefined;
+  const borrowsLoad = !!load && previousRuns?.loadAtEntry && beforeTypes instanceof PreorderContributors;
+  const instancesByPath = new BorrowedPaths(checkpoint.predecessor, root);
+  const contributors = createViewContributors({
+    terminal: previous?.terminal,
+    attachments: previousRuns?.attachments ?? previous?.attachments,
+    types: borrowsLoad ? beforeTypes : undefined,
+    strategies: borrowsLoad && beforeStrategies instanceof PreorderContributors
+      ? beforeStrategies : undefined,
+  }, instancesByPath);
+  const flagFacts = new PreorderContributors<FlagOccurrence>(previousRuns?.flags);
+  const runs = new ViewRunSummaries(contributors.attachments, flagFacts, !!load);
+  const editors = [...Object.values(contributors), flagFacts];
   let loadTypes = load && contributors.types;
   let loadStrategies: typeof contributors.strategies | undefined;
   const { attachments, loads: activeOpeningLoads, openings, terminal: terminalSources } = contributors;
   const contexts = new AttachmentContexts();
   const expressions = readExpressionIndex(input.blueprint);
   const lineageAdvances: LineageAdvance[] = [];
-  const instancesByPath = contributors.paths;
   const instancesBySlot = checkpoint.bindings;
   const advanceDepths: DerivedAdvance[][] = [];
   const collectsAdvances = solution.exhausted.length === 0 &&
     !solution.lineageFailure && !solution.arrayFailure;
   let unmatchedLifetimes = input.previouslyLiveInstances.size;
+  let ordinal = 0;
+  let flagOrdinal = -1;
+  let ownedAttempts: FlagAttempt[] = [];
+  let flagField = root;
   const flagEvaluator = createFlagEvaluator(
     root,
     input.context,
     expressions,
     instancesByPath,
+    (attempt) => {
+      if (flagOrdinal !== ordinal - 1) {
+        flagOrdinal = ordinal - 1;
+        ownedAttempts = [];
+        flagFacts.set(String(flagOrdinal), {
+          attempts: ownedAttempts,
+          liveEnd: checkpoint.publicationCount + 1,
+        });
+      }
+      ownedAttempts.push({
+        ...attempt,
+        facet: flagField.facets.findIndex((facet) => facet === attempt.declaration),
+      });
+    },
   );
-  const pending: {
+  type FieldFrame = {
     field: ProjectedField;
     parent?: Pick<FieldReading, 'instance' | 'output' | 'localOutput' | 'context'>;
     lineage?: LineageCounts;
     canAllocate: boolean;
     isOverwritten: boolean;
-  }[] = [{ field: root, canAllocate: true, isOverwritten: false }];
+    owner?: { readonly builder: ViewRunBuilder; readonly index: number };
+  };
+  const pending: (FieldFrame | (() => void))[] = [{ field: root, canAllocate: true, isOverwritten: false }];
+  const borrowed: BorrowedRunReading[] = [];
+  const borrowedTypes: BorrowedRunReading[] = [];
+  let borrowedCount = 0;
+  const canBorrow = !!previousRuns && (!load || borrowsLoad) && collectsAdvances;
+  const readPrevious = checkpoint.pinPreviousReadings();
+  const invalidations = canBorrow ? checkpoint.readPublicationInvalidations(
+    input.canonicalBindings?.keyEdits?.keys() ?? [],
+    demands?.keys() ?? [],
+  ) : [];
+  const changedChildren = canBorrow ? checkpoint.readChangedPublicationChildren() : undefined;
+  const gateTargets = canBorrow && input.canonicalBindings
+    ? indexPublicationGateTargets(input.canonicalBindings.owner, checkpoint.changedPublicationGates, solution.outcomes)
+    : undefined;
+  let unsafe = 0;
   const charged = new Set<string>();
   let nextInstance = input.nextInstance;
-  let ordinal = 0;
   while (pending.length > 0) {
+    if (typeof pending.at(-1) === 'function') {
+      const complete = pending.pop();
+      if (typeof complete === 'function') complete();
+      continue;
+    }
     const current = takeProjectedReading(pending);
-    if (!current) break;
+    if (!current || typeof current === 'function') break;
     const { field, parent } = current;
+    flagField = field;
+    if (current.owner) {
+      const { builder, index } = current.owner;
+      const start = ordinal;
+      const live = checkpoint.publicationCount;
+      const blocked = unsafe;
+      pending.push(() => builder.add({
+        first: index, until: index + 1, preorder: start, live,
+        preorderWidth: ordinal - start,
+        liveWidth: checkpoint.publicationCount - live,
+        eligible: blocked === unsafe,
+      }));
+    }
     const { source } = field;
     for (const editor of editors) editor.enter();
     const occurrence = String(ordinal++);
@@ -148,13 +232,20 @@ export const collectSolvedView = (
       if (ownership)
         (loadStrategies ??= contributors.strategies).set(field.pointer, ownership);
     }
+    if (current.isOverwritten ||
+      (source.instance !== undefined && checkpoint.hasReading(source.instance)) ||
+      field.transition || field.origin || field.recursion || openingLoad || field.opening ||
+      field.terminalSource || field.derivedChoice || demands?.has(source.slot) ||
+      solution.computed.has(source.slot) ||
+      (source.instance !== undefined && input.memory.get(source.instance)?.derivedKey !== undefined))
+      unsafe++;
     const kept = borrowedCheckpointReadings.get(field);
     if (kept && !current.isOverwritten && kept.parent === parent?.instance &&
       source.instance === kept.instance && checkpoint.canKeepReading(source.slot, kept) &&
       input.memory.get(kept.instance)?.derivedKey === undefined &&
       !solution.computed.has(source.slot) &&
       (!parent || (!isArray(parent.localOutput) && Object.is(parent.output, parent.localOutput)) ||
-        Object.is(kept.output, readOutput(root.output, field.pointer)))) {
+        Object.is(kept.output, readOutput(rootOutput, field.pointer)))) {
       instancesByPath.set(field.pointer, kept.instance);
       if (collectsAdvances && !checkpoint.hasReading(kept.instance) &&
         input.previouslyLiveInstances.has(kept.instance))
@@ -176,6 +267,7 @@ export const collectSolvedView = (
         });
       continue;
     }
+    if (!field.isLive) unsafe++;
     const instance = existing ?? nextInstance++;
     if (!field.isLive) instancesBySlot.set(source.slot, instance);
     instancesByPath.set(field.pointer, instance, field.isLive);
@@ -251,7 +343,7 @@ export const collectSolvedView = (
       }
     }
     const settings = readFieldSettings(field, computation, heldKey);
-    const output = field.template.kind === 'virtual' ? undefined : readOutput(root.output, field.pointer);
+    const output = field.template.kind === 'virtual' ? undefined : readOutput(rootOutput, field.pointer);
     const priorReading = !current.isOverwritten &&
       checkpoint.readPreviousLocalReading(instance);
     if (priorReading && canKeepScalarReading(priorReading, field, parent?.instance, output,
@@ -308,11 +400,12 @@ export const collectSolvedView = (
       jsonSchema: field.schema,
       parentValue: parent ? parent.output : null,
       parentJSONSchema: parent?.context.jsonSchema ?? null,
-      rootValue: root.output,
+      rootValue: rootOutput,
       rootJSONSchema: root.schema,
       context: input.context,
     };
-    let parentReading: typeof pending[number]['parent'];
+    let parentReading: FieldFrame['parent'];
+    let publishedReading: FieldReading | undefined;
     if (field.isLive) {
       const priorRecipes = previous?.attachments.get(occurrence) ??
         readFieldAttachmentRecipes(checkpoint.readPreviousReading(instance));
@@ -324,6 +417,7 @@ export const collectSolvedView = (
         departure: readDepartureSettings(field, expressions),
       });
       parentReading = published;
+      publishedReading = published;
       const hasLocalContext = !recipes && !field.hasChildLayout &&
         (published.value === null || (typeof published.value !== 'object' && typeof published.value !== 'function')) &&
         !published.settings?.default &&
@@ -333,17 +427,94 @@ export const collectSolvedView = (
         field,
         input.canonicalBindings && source.instance === instance
           ? source : checkpoint.readInstalledSource(source.slot),
-        hasLocalContext ? retainLocalReading(published) : published, hasLocalContext,
+        retainLocalReading(published), hasLocalContext,
       );
       if (recipes) {
         attachments.set(occurrence, recipes);
-        contexts.set(occurrence, context, field.facets);
+        contexts.set(occurrence, instance, field.facets);
       }
     }
     const canAllocate =
       current.canAllocate &&
       !field.isDormantLayout &&
       canAllocateChildren(field);
+    const transparent = parentReading && Object.is(parentReading.localOutput, parentReading.output);
+    const arrayLength = isArray(parentReading?.output) ? parentReading.output.length : undefined;
+    const before = parentReading && canBorrow && transparent && !isOverwritten
+      ? ViewRunSummaries.before(checkpoint.readPreviousReading(parentReading.instance)) : undefined;
+    const direct = before && before.canAllocate === canAllocate && before.arrayLength === arrayLength
+      ? directProjectedChildren.get(field) : undefined;
+    const reached = direct && reachedChildOrdinals.get(direct);
+    const replayed = reached && checkpoint.readReplayedGroup(field, reached.origin);
+    const builder = parentReading && field.hasChildLayout && transparent && !isOverwritten
+      ? new ViewRunBuilder() : undefined;
+    const groupOwner = publishedReading;
+    if (groupOwner && builder)
+      pending.push(() => ViewRunSummaries.write(groupOwner, {
+        segments: builder.finish(), canAllocate, arrayLength,
+      }));
+    if (before && replayed && direct && reached && builder &&
+      before.segments.at(-1)?.until === replayed.range.count) {
+      const changed = [...new Set([
+        ...replayed.changed,
+        ...reached.ordinals,
+        ...(changedChildren?.get(field.source.slot) ?? []),
+        ...[...(gateTargets?.get(field.pointer) ?? [])].flatMap((token) =>
+          direct.pointerPositions?.get(token) ?? []),
+        ...readInvalidatedChildren(before.segments, invalidations),
+      ])].sort((left, right) => left - right);
+      const segments = Array.from(readReachedChildSegments(before.segments, changed));
+      for (let index = segments.length - 1; index >= 0; index--) {
+        const segment = segments[index];
+        pending.push(() => {
+          const { first, until, live, preorder, liveWidth, preorderWidth } = segment;
+          const liveEnd = live + (until - first) * liveWidth;
+          if ((!loadTypes || borrowsLoad) && segment.eligible && preorder === ordinal &&
+            checkpoint.borrowPublication(live, liveEnd)) {
+            const preorderEnd = preorder + (until - first) * preorderWidth;
+            let visibleLive = live;
+            for (const [position, occurrence] of previousRuns?.flags.readRange(ordinal, preorderEnd) ?? []) {
+              const nextLive = Math.min(occurrence.liveEnd, liveEnd);
+              instancesByPath.expose(visibleLive, nextLive, ordinal);
+              visibleLive = nextLive;
+              for (const editor of editors) editor.advance(position + 1 - ordinal);
+              ordinal = position + 1;
+              flagFacts.set(String(position), {
+                ...occurrence,
+                attempts: occurrence.attempts.map((attempt) => flagEvaluator.replay(attempt, () =>
+                  attempt.facet === undefined ? attempt.declaration
+                    : readRunOccurrence(direct, segment, position, readPrevious, 'preorder')?.facets[attempt.facet]
+                      ?? attempt.declaration)),
+              });
+            }
+            instancesByPath.expose(visibleLive, liveEnd, ordinal);
+            if (preorderEnd > ordinal)
+              for (const editor of editors) editor.advance(preorderEnd - ordinal);
+            ordinal = preorderEnd;
+            if (liveEnd > live)
+              borrowed.push({
+                from: live, until: liveEnd,
+                read: bindRunOccurrence(direct, segment, readPrevious, 'live'),
+              });
+            if (loadTypes)
+              borrowedTypes.push({
+                from: preorder,
+                until: preorderEnd,
+                read: bindRunOccurrence(direct, segment, readPrevious, 'preorder'),
+              });
+            borrowedCount += liveEnd - live;
+            builder.add(segment);
+            return;
+          }
+          for (let position = until - 1; position >= first; position--) {
+            const child = direct.childAt(position);
+            if (child) pending.push({ field: child, parent: parentReading, lineage, canAllocate, isOverwritten,
+              owner: { builder, index: position } });
+          }
+        });
+      }
+      continue;
+    }
     const children = field.children;
     if (children.length > 0 && !parentReading)
       parentReading = Object.assign(reading, { context });
@@ -354,14 +525,23 @@ export const collectSolvedView = (
         lineage,
         canAllocate,
         isOverwritten,
+        ...(builder && { owner: { builder, index } }),
       });
   }
   for (const editor of editors) editor.finish();
+  if (loadTypes && borrowedTypes.length) bindBorrowedLoadTypes(loadTypes, borrowedTypes);
+  if (contributors.strategies.size) loadStrategies = contributors.strategies;
   const fields = new CheckpointReadings(checkpoint.finishCoordinates(), instancesBySlot, {
     context: input.context,
-    rootValue: root.output,
+    rootValue: rootOutput,
     rootJSONSchema: root.schema,
-  });
+  }, borrowedCount ? checkpoint.openBorrowedReadings() : undefined, borrowedCount
+    ? createBorrowedObservations(root, input.context, expressions, flagEvaluator.read, borrowed, borrowedCount)
+    : undefined);
+  contexts.bindFields(fields);
+  if (borrowed.length && attachments.size)
+    bindBorrowedAttachmentContexts(root, fields, attachments, contexts);
+  runs.finish(fields);
   const derivedAdvance = advanceDepths.flat();
   if (collectsAdvances && unmatchedLifetimes > 0)
     for (const instance of input.previouslyLiveInstances)
@@ -390,7 +570,7 @@ export const collectSolvedView = (
   // tree; a shared closure scope would keep the previous solution alive.
   const getDefaults = createDefaultPlacesReader(
     captureDefaultProjection(root, defaultLoad),
-    root.output,
+    rootOutput,
     instancesBySlot,
     loadTypes,
     loadStrategies,
@@ -399,7 +579,7 @@ export const collectSolvedView = (
       sources: input.sources,
       baseline: {
         fields,
-        output: root.output,
+        output: rootOutput,
         context: input.context,
         instancesBySlot,
       },
@@ -409,7 +589,7 @@ export const collectSolvedView = (
   const view = createSolvedView(
       {
         context: input.context,
-        output: root.output,
+        output: rootOutput,
         fields,
         instancesBySlot,
         ...(loadTypes && { loadTypes }),

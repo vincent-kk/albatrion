@@ -16,7 +16,9 @@ export class PageContributions implements OrderedContributions {
    * @param __channels__ - Union of present channels before any local edit
    * @param __publishesTuples__ - Whether virtual members publish separate tuples
    * @param __findOrdinal__ - Address a typed token in the retained group
+   * @param origin - The sealed predecessor range opened by this contribution
    * @param __edits__ - Current layout's changed contributions
+   * @param changedOrdinals - Ordered union of edits relative to the sealed source range
    */
   constructor(
     readonly length: number,
@@ -25,7 +27,9 @@ export class PageContributions implements OrderedContributions {
     private readonly __channels__: ChildFrontier,
     private readonly __publishesTuples__: boolean,
     private readonly __findOrdinal__: (token: FieldPath[number]) => number | undefined,
+    readonly origin: object,
     private readonly __edits__ = new PageVersion<ChildContribution>(),
+    readonly changedOrdinals: readonly number[] = [],
   ) {}
 
   /**
@@ -63,13 +67,16 @@ export class PageContributions implements OrderedContributions {
   patching(changes: readonly (readonly [number, ChildContribution])[]): PageContributions {
     if (!changes.length) return this;
     const edits = this.__edits__.edit();
+    const reached = new Set(this.changedOrdinals);
     let channels = this.__channels__;
     for (const [ordinal, contribution] of changes) {
       edits.write(ordinal, contribution);
+      reached.add(ordinal);
       channels |= readChildFrontier(contribution.field, this.__publishesTuples__);
     }
     return new PageContributions(this.length, this.__read__, this.__frontierAt__,
-      channels, this.__publishesTuples__, this.__findOrdinal__, edits.seal());
+      channels, this.__publishesTuples__, this.__findOrdinal__, this.origin, edits.seal(),
+      [...reached].sort((left, right) => left - right));
   }
 
   /**

@@ -1,4 +1,5 @@
 import type { AuthoredSchema } from '../../../../types/jsonSchema';
+import type { Validator } from '../../../../validation';
 import type { ReplayProperties } from './captureReplayProperties';
 
 /** A mounted operation under replay, with optional suppressed automatic writes. */
@@ -6,12 +7,16 @@ export interface ReplayScene {
   schema: AuthoredSchema;
   value: unknown;
   disableAutomaticWrites?: boolean;
+  context?: Readonly<Record<string, unknown>>;
+  validator?: Validator;
+  recordOperationErrors?: boolean;
+  mount?: false;
   operations?: readonly ReplayOperation[];
 }
 
 /** One operation after mount, applied to both independently mounted forms. */
 export type ReplayOperation =
-  | { readonly kind: 'write'; readonly path: string; readonly value: unknown }
+  | { readonly kind: 'write'; readonly path: string; readonly value: unknown; readonly merge?: boolean }
   | { readonly kind: 'context'; readonly value: Readonly<Record<string, unknown>> }
   | { readonly kind: 'reset'; readonly path: string }
   | { readonly kind: 'insert'; readonly path: string; readonly index: number; readonly value: unknown }
