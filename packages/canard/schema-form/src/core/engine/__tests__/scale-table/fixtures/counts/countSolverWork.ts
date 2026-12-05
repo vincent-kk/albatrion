@@ -107,10 +107,11 @@ vi.mock(
       >();
     const evaluateCondition: typeof actual.evaluateCondition = (...args) => {
       const result = actual.evaluateCondition(...args);
-      const { expression, gate } = args[1];
+      const [, { expression, gate }, , , requireProof] = args;
       if (
         measurement.current &&
         result &&
+        !requireProof &&
         (!expression || gate.kind === 'if' || gate.kind === 'discriminator')
       )
         measurement.current.equationEvaluations++;
