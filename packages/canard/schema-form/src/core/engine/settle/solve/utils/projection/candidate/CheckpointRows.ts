@@ -226,10 +226,11 @@ export class CheckpointRows {
       this.__visitRange__(previousRow.equationChildren, selected.children, discard);
     }
     if (previousRow && previousRow.source === source && source !== undefined &&
-      previousRow.reading === undefined && previousRow.template === field.template &&
+      previousRow.template === field.template &&
       previousRow.entry === field.entry && previousRow.ordinal === ordinal &&
       previousRow.publicChildren === publicRange && previousRow.equationChildren === equationRange &&
-      previousRow.flags === flags && previousRow.alternate === alternate && sameBinding &&
+      (previousRow.flags & ~OccurrenceFlag.LocalReading) === flags &&
+      previousRow.alternate === alternate && sameBinding &&
       previousRow.bindings === undefined) return address;
     const working = this.__rows__.read(address);
     this.__rows__.write(address, new CheckpointRow(

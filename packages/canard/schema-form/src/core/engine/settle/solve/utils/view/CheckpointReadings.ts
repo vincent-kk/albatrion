@@ -4,6 +4,8 @@ import { PageVersion } from '../checkpoint/PageVersion';
 import type { CheckpointVersion } from '../projection/candidate/CheckpointRows';
 import { OccurrenceFlag } from '../projection/candidate/CheckpointRow';
 import type { CheckpointSlotBindings } from './CheckpointSlotBindings';
+import { LocalReadingContext } from './LocalReadingContext';
+import { createReadingContextHandler } from './createReadingContextHandler';
 
 /** Published lookup over the occurrence directory of a completed view. */
 export class CheckpointReadings extends Map<InstanceId, FieldReading> {
@@ -12,6 +14,8 @@ export class CheckpointReadings extends Map<InstanceId, FieldReading> {
   private readonly __observations__ = new PageVersion<FieldReading>().edit();
   /** Handler context is allocated only by a reading that actually asks for it. */
   private readonly __contexts__ = new PageVersion<HandlerContext>().edit();
+  /** Rebind all compact contexts through the same publication anchor. */
+  private readonly __contextHandler__: ProxyHandler<LocalReadingContext>;
   /** Bind the same lazy observation handler to every row of this version. */
   private readonly __handler__: ProxyHandler<FieldReading> = {
     get: (reading, property, receiver) =>
@@ -21,15 +25,18 @@ export class CheckpointReadings extends Map<InstanceId, FieldReading> {
   /**
    * Pin the view to its selected checkpoint version.
    * @param coordinates - Completed candidate and reading addresses
+   * @param __bindings__ - Pinned occurrence rows and their source bindings
+   * @param anchor - Root data shared by every local context in the view
    */
   constructor(
     coordinates: Omit<CheckpointVersion, 'rows'>,
     private readonly __bindings__: CheckpointSlotBindings,
-    private readonly __anchor__: Pick<HandlerContext, 'context' | 'rootValue' | 'rootJSONSchema'>,
+    anchor: Pick<HandlerContext, 'context' | 'rootValue' | 'rootJSONSchema'>,
   ) {
     super();
     this.__bindings__.finishReadings();
     this.__coordinates__ = coordinates;
+    this.__contextHandler__ = createReadingContextHandler(anchor, (instance) => this.get(instance));
   }
 
   /** The sealed occurrences consumed by this view's keyed and ordered reads. */
@@ -118,14 +125,9 @@ export class CheckpointReadings extends Map<InstanceId, FieldReading> {
   private __readContext__(reading: FieldReading): HandlerContext {
     const existing = this.__contexts__.read(reading.instance);
     if (existing) return existing;
-    const parent = reading.parent === undefined ? undefined : this.get(reading.parent);
-    const { dataPath, schemaPath, jsonSchema } = reading.context;
-    const context: HandlerContext = {
-      dataPath, schemaPath, jsonSchema,
-      parentValue: parent ? parent.output : null,
-      parentJSONSchema: parent?.context.jsonSchema ?? null,
-      ...this.__anchor__,
-    };
+    if (!(reading.context instanceof LocalReadingContext))
+      throw new Error('Missing compact context for a local reading');
+    const context = new Proxy(reading.context, this.__contextHandler__);
     this.__contexts__.write(reading.instance, context);
     return context;
   }

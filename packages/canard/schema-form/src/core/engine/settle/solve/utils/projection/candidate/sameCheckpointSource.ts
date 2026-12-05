@@ -13,15 +13,16 @@ export function sameCheckpointSource(row: CheckpointRow, source: FieldSource | u
   const before = row.source;
   if (before === source) return true;
   if (!before || !source || row.flags & OccurrenceFlag.Closing) return false;
-  const isLive = (row.flags & OccurrenceFlag.Live) !== 0;
+  const hasSelectedType = (row.flags & OccurrenceFlag.Live) !== 0 ||
+    row.reading?.template === row.template.id;
   return before.slot === source.slot && before.parentSlot === source.parentSlot &&
     before.itemMembership === source.itemMembership &&
     (before.path === source.path || sameModelValue(before.path, source.path, true)) &&
-    (before.template === source.template || (isLive && row.template.id === source.template)) &&
+    (before.template === source.template || (hasSelectedType && row.template.id === source.template)) &&
     (before.nodeType === source.nodeType ||
-      (before.nodeType === undefined && isLive && row.template.kind === source.nodeType)) &&
+      (before.nodeType === undefined && hasSelectedType && row.template.kind === source.nodeType)) &&
     (before.lastStrategy === source.lastStrategy ||
-      (before.lastStrategy === undefined && isLive && row.reading?.strategy === source.lastStrategy)) &&
+      (before.lastStrategy === undefined && hasSelectedType && row.reading?.strategy === source.lastStrategy)) &&
     before.storage === source.storage && before.rawContainer === source.rawContainer &&
     before.itemBindingCount === source.itemBindingCount &&
     before.retainedItemCount === source.retainedItemCount &&

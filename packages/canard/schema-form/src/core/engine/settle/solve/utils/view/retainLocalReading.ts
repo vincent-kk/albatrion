@@ -1,6 +1,5 @@
-import { EMPTY_OBJECT } from '@winglet/common-utils/constant';
-
-import type { FieldReading, HandlerContext } from '../../../types/solvedState';
+import type { FieldReading } from '../../../types/solvedState';
+import { LocalReadingContext } from './LocalReadingContext';
 
 /**
  * Keep a scalar reading's local schema and address without anchoring a root version.
@@ -9,11 +8,7 @@ import type { FieldReading, HandlerContext } from '../../../types/solvedState';
  */
 export function retainLocalReading(reading: FieldReading): FieldReading {
   const { dataPath, schemaPath, jsonSchema } = reading.context;
-  const local: HandlerContext = {
-    dataPath, schemaPath, jsonSchema,
-    parentValue: null, parentJSONSchema: null,
-    rootValue: undefined, rootJSONSchema: jsonSchema,
-    context: EMPTY_OBJECT,
-  };
-  return Object.assign(reading, { context: local });
+  return Object.assign(reading, {
+    context: new LocalReadingContext(dataPath, schemaPath, jsonSchema, reading.parent),
+  });
 }

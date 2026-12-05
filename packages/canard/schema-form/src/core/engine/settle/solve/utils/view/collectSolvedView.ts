@@ -306,7 +306,7 @@ export const collectSolvedView = (
         (published.value === null || (typeof published.value !== 'object' && typeof published.value !== 'function')) &&
         !published.settings?.default &&
         !field.facets.some(({ schema }) => typeof schema === 'object' && schema.controls &&
-          Object.keys(schema.controls).some((name) => name !== 'derived'));
+          Object.keys(schema.controls).some((name) => name !== 'derived' && name !== 'active'));
       checkpoint.publish(
         field,
         input.canonicalBindings && source.instance === instance
