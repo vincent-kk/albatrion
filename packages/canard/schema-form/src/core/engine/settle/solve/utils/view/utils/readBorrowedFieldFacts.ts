@@ -37,7 +37,7 @@ export function readBorrowedFieldFacts(
     canEditArray: reading.canEditArray === true,
     arrayTemplate: reading.arrayTemplate,
     isRequired: reading.isRequired === true,
-    rank: reading.rank,
+    rank: row.nativeRank ?? reading.rank,
     declarations,
     selected,
     facets,

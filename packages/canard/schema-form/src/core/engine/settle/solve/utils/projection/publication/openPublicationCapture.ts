@@ -13,11 +13,12 @@ export function openPublicationCapture(predecessor: SolvedBaseline | undefined):
   publicationCapture.current = {
     branches: new WeakMap(),
     hasNativeObservations: false,
-    differsInTypes(field) {
+    differsInReading(field) {
       const instance = field.source.instance;
       if (instance === undefined || !(fields instanceof CheckpointReadings)) return false;
       const row = fields.readOccurrence(instance);
-      return !!row?.reading && (row.reading.types !== field.types || row.nativeTypes !== field.types);
+      return !!row?.reading && (row.reading.types !== field.types || row.nativeTypes !== field.types ||
+        row.reading.rank !== field.rank || row.nativeRank !== field.rank);
     },
   };
   return () => { publicationCapture.current = previous; };

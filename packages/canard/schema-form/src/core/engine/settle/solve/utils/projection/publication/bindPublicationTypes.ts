@@ -2,10 +2,10 @@ import type { CheckpointRows } from '../candidate/rows/CheckpointRows';
 import type { PublicationField } from './PublicationField';
 
 /**
- * Install the exact native type arrays from the selected branch before sealing it.
+ * Install exact native kind and rank references before sealing the selected branch.
  * @param captures - Sparse notes produced in native assembly's child visits
  * @param checkpoint - Writable rows of the selected layout
- * @returns Nothing. The selected rows own their distinct type references.
+ * @returns Nothing. The selected rows own their distinct references.
  */
 export function bindPublicationTypes(
   captures: Map<string, PublicationField> | undefined,
@@ -15,7 +15,7 @@ export function bindPublicationTypes(
   for (const [pointer, field] of captures) {
     const { native, children } = field;
     if (native) {
-      checkpoint.bindPublishedNativeTypes(native.slot, native.types);
+      checkpoint.bindPublishedNativeInputs(native.slot, native.types, native.rank);
       delete field.native;
     }
     bindPublicationTypes(children, checkpoint);

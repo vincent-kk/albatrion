@@ -6,7 +6,7 @@ import type { ProjectedField } from '../../../types/projectedField';
 export const publicationCapture: {
   current?: {
     readonly branches: WeakMap<object, Map<string, PublicationField>>;
-    readonly differsInTypes: (field: ProjectedField) => boolean;
+    readonly differsInReading: (field: ProjectedField) => boolean;
     hasNativeObservations: boolean;
   };
 } = {};

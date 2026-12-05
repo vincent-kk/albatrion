@@ -451,23 +451,24 @@ export class CheckpointRows {
     if (cell !== address) this.__live__.write(reading.instance, address);
     const published = row.completeReading(
       this.__rows__.cellOwner, source, reading, hasLocalContext, sameCheckpointSource(row, source),
-    ).bindNativeTypes(this.__rows__.cellOwner, field.types);
+    ).bindNativeInputs(this.__rows__.cellOwner, field.types, field.rank);
     if (published !== row) this.__rows__.write(address, published);
     this.bindings.releaseProvisional(field.source.slot, reading.instance);
   }
 
   /**
-   * Bind one native type exception from the selected root's assembled occurrences.
+   * Bind native kind and rank exceptions from the selected root's assembled occurrences.
    * @param slot - Typed source slot of the original native child
    * @param types - Exact current native kinds array
+   * @param rank - Exact placement of the reopened occurrence
    * @returns Nothing. The closed row retains only a differing reference.
    */
-  bindPublishedNativeTypes(slot: FieldSource['slot'], types: FieldReading['types']): void {
+  bindPublishedNativeInputs(slot: FieldSource['slot'], types: FieldReading['types'], rank: FieldReading['rank']): void {
     const address = this.__slots__.get(slot);
     if (address === undefined) return;
     const row = this.__rows__.read(address);
     if (!row?.reading || row.flags >> OCCURRENCE_TYPE_SHIFT !== encodeOccurrenceTypes(types)) return;
-    const bound = row.bindNativeTypes(this.__rows__.cellOwner, types);
+    const bound = row.bindNativeInputs(this.__rows__.cellOwner, types, rank);
     if (bound !== row) this.__rows__.write(address, bound);
   }
 
