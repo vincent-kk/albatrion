@@ -58,7 +58,7 @@ import { createSolvedView } from './createSolvedView';
 import { createViewContributors } from './utils/createViewContributors';
 import { createBorrowedObservations } from './utils/createBorrowedObservations';
 import { bindBorrowedLoadTypes } from './utils/bindBorrowedLoadTypes';
-import { bindPublicationTypes } from '../projection/publication/bindPublicationTypes';
+import { bindPublicationInputs } from '../projection/publication/bindPublicationInputs';
 import { bindBorrowedAttachmentContexts } from './utils/bindBorrowedAttachmentContexts';
 import { readActiveGatedBranches } from './readActiveGatedBranches';
 import { readDepartureSettings } from './readDepartureSettings';
@@ -596,7 +596,8 @@ export const collectSolvedView = (
     if (collectsAdvances && input.memory.get(instance)?.derivedKey !== undefined)
       derivedAdvance.push({ instance, key: undefined });
   };
-  if (publicationCapture.current?.hasNativeObservations) bindPublicationTypes(captures, checkpoint);
+  if (publicationCapture.current?.hasNativeObservations)
+    bindPublicationInputs(captures, checkpoint, rootOutput, loadTypes !== undefined);
   const coordinates = checkpoint.finishCoordinates(true, hasPriorOrder ? retire : undefined);
   const fields = new CheckpointReadings(coordinates, instancesBySlot, {
     context: input.context,
