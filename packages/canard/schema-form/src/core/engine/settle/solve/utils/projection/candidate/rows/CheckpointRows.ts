@@ -1,6 +1,6 @@
 import type { InstanceId } from '../../../../../types/address';
 import type { FieldReading } from '../../../../../types/solvedState';
-import type { FieldSource, LoadProtection, StrategyOpening } from '../../../../../types/sourceState';
+import type { FieldSource } from '../../../../../types/sourceState';
 import { PageVersion } from '../../../checkpoint/PageVersion';
 import { sameModelValue } from '../../../../../utils/readings/sameModelValue';
 import type { Equation } from '../../../../types/equation';
@@ -18,7 +18,6 @@ import { writeDecisionRange } from '../registers/writeDecisionRange';
 import { matchesAuthoredCheckpointBindings } from './matchesAuthoredCheckpointBindings';
 import { sameCandidateDeclaration } from './sameCandidateDeclaration';
 import { CheckpointSlotBindings } from '../../../view/CheckpointSlotBindings';
-import type { AttachmentRecipes } from '../../../view/collectAttachments';
 import { CheckpointSlots } from './CheckpointSlots';
 import { PreorderContributors } from './PreorderContributors';
 import { PublicationDirectory } from './PublicationDirectory';
@@ -53,17 +52,6 @@ export interface CheckpointVersion {
   readonly childCount: number;
   /** First unused entry in the demand directory. */
   readonly demandCount: number;
-}
-
-/** Versioned inputs to the full solved view traversal. */
-export interface SolvedContributors {
-  readonly types: PreorderContributors<FieldReading['types']>;
-  readonly strategies: PreorderContributors<FieldReading['strategy']>;
-  readonly terminal: PreorderContributors<NonNullable<FieldReading['terminalSource']>>;
-  readonly loads: PreorderContributors<LoadProtection>;
-  readonly openings: PreorderContributors<StrategyOpening>;
-  readonly paths: PreorderContributors<InstanceId>;
-  readonly attachments: PreorderContributors<AttachmentRecipes>;
 }
 
 /** Child positions reserved before the projector descends in ordinal order. */
