@@ -41,6 +41,8 @@ import { StoreOverlay } from '../utils/sources/StoreOverlay';
 import { sourceSlot } from '../utils/sources/sourceSlot';
 import { CYCLIC_INPUT } from '../utils/writes/copyCallerInput';
 import { readArrayResult } from './utils/arrays/readArrayResult';
+import { newlyLiveByFields } from '../utils/readings/newlyLiveByFields';
+import { CompletedLifetimes } from './utils/checkpoint/CompletedLifetimes';
 import { MapKeys } from './utils/budget/MapKeys';
 import { chargeLineage } from './utils/budget/chargeLineage';
 import { compareDeclarationFailures } from './utils/budget/compareDeclarationFailures';
@@ -363,9 +365,13 @@ export function operation(
       strategyOpenings.set(opening.source.slot, opening);
     const workingLoad = current.loadProtection ?? load;
     nextInstance = result.nextInstance;
-    previous = current;
-    for (const instance of current.fields.keys()) completed.add(instance);
-    if (!first) {
+    const newlyLive = newlyLiveByFields.get(current.fields);
+    newlyLiveByFields.delete(current.fields);
+    if (first) {
+      for (const instance of newlyLive ?? current.fields.keys())
+        if (!first.completed.has(instance) && (newlyLive || !previous.fields.has(instance)))
+          completed.add(instance);
+    } else {
       canonicalBindings.captureFirstProjection();
       callerProvenance = provenance;
       ({ first, sources, memory, completed } = captureFirstCheckpoint({
@@ -376,7 +382,9 @@ export function operation(
         nextInstance,
         openings: strategyOpenings,
       }));
+      first = { ...first, completed: new MapKeys(current.fields) };
     }
+    previous = current;
     if (recursiveError) break;
     if (automaticOff) {
       for (;;) {
@@ -556,7 +564,7 @@ export function operation(
     : current && {
         sources,
         memory,
-        completed,
+        completed: new CompletedLifetimes(first?.completed ?? new Set(), completed),
         view: current,
         nextInstance,
         openings: strategyOpenings,

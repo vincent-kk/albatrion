@@ -1,3 +1,4 @@
+import { newlyLiveByFields } from '../../../utils/readings/newlyLiveByFields';
 import { readExpressionIndex } from '../selection/readExpressionIndex';
 import { isArray } from '@winglet/common-utils/filter';
 
@@ -7,20 +8,33 @@ import type { DeclarationEvaluation } from '../../../types/settlementFailure';
 import type { DerivedAdvance, SolveInput, SolveResult } from '../../../types/solve';
 import type {
   FieldReading,
-  InjectAttachment,
   SolvedView,
 } from '../../../types/solvedState';
 import type {
   LoadProtection,
-  StrategyOpening,
 } from '../../../types/sourceState';
 import { readOutput } from '../../../utils/readings/readOutput';
 import { readSlotStrategy } from '../../../utils/sources/readSlotStrategy';
 import type { LayoutEquationResult } from '../../types/equationResult';
 import type { ProjectedField } from '../../types/projectedField';
 import { inheritLineage } from '../source/inheritLineage';
+import { directProjectedChildren } from '../projection/utils/projectionReadings';
+import { reachedChildOrdinals } from '../projection/recipes/reachedChildOrdinals';
 import { CheckpointRows } from '../projection/candidate/rows/CheckpointRows';
+import { PreorderContributors } from '../projection/candidate/rows/PreorderContributors';
+import type { PredecessorContributors } from '../../types/solvedContributors';
+import { AttachmentContexts } from './AttachmentContexts';
+import { BorrowedPaths } from './BorrowedPaths';
+import type { BorrowedRunReading } from './BorrowedRunReading';
 import { CheckpointReadings } from './CheckpointReadings';
+import { ViewRunSummaries } from './ViewRunSummaries';
+import type { FlagAttempt } from './FlagAttempt';
+import type { FlagOccurrence } from './FlagOccurrence';
+import { ViewRunBuilder } from './utils/ViewRunBuilder';
+import { readReachedChildSegments } from './utils/readReachedChildSegments';
+import { readInvalidatedChildren } from './utils/readInvalidatedChildren';
+import { readRunOccurrence } from './utils/readRunOccurrence';
+import { indexPublicationGateTargets } from './utils/indexPublicationGateTargets';
 import { borrowedCheckpointReadings } from '../projection/candidate/readings/borrowedCheckpointReadings';
 import { retainLocalReading } from './retainLocalReading';
 import { canAllocateChildren } from './canAllocateChildren';
@@ -28,11 +42,17 @@ import { takeProjectedReading } from './takeProjectedReading';
 import { captureDefaultProjection } from './captureDefaultProjection';
 import { collectAttachments } from './collectAttachments';
 import { appendInjectionReader } from './appendInjectionReader';
+import { readFieldAttachmentRecipes } from './readFieldAttachmentRecipes';
 import { canKeepScalarReading } from './canKeepScalarReading';
 import { layoutDrafts } from './layoutDrafts';
 import { createDefaultPlacesReader } from './createDefaultPlacesReader';
 import { createFlagEvaluator } from './createFlagEvaluator';
 import { createSolvedView } from './createSolvedView';
+import { createViewContributors } from './utils/createViewContributors';
+import { createBorrowedObservations } from './utils/createBorrowedObservations';
+import { bindRunOccurrence } from './utils/bindRunOccurrence';
+import { bindBorrowedLoadTypes } from './utils/bindBorrowedLoadTypes';
+import { bindBorrowedAttachmentContexts } from './utils/bindBorrowedAttachmentContexts';
 import { readActiveGatedBranches } from './readActiveGatedBranches';
 import { readDepartureSettings } from './readDepartureSettings';
 import { readDerivedAdvance } from './readDerivedAdvance';
@@ -51,6 +71,26 @@ type LineageAdvance = Extract<
   SolveResult,
   { kind: 'solved' }
 >['lineageAdvances'][number];
+
+/** Opening identities are stable while any occurrence or pinned version owns them. */
+const openingIds = new WeakMap<LoadProtection, string>();
+let openingId = 0;
+
+/** The successor can reuse terminal and attachment indexes of its live predecessor. */
+const viewContributions = new WeakMap<object, PredecessorContributors>();
+
+/**
+ * Group opening loads by their exact shared identity.
+ * @param load - Load protection of an opening occurrence
+ * @returns A stable key while the load belongs to any reachable version.
+ */
+function readOpeningIdentity(load: LoadProtection): string {
+  const known = openingIds.get(load);
+  if (known !== undefined) return known;
+  const id = String(openingId++);
+  openingIds.set(load, id);
+  return id;
+}
 
 /**
  * Attach canonical identities and metadata to the projected tree.
@@ -74,70 +114,150 @@ export const collectSolvedView = (
 } => {
   const { load } = input;
   const { root, demands, defaultGraph } = solution;
+  const rootOutput = root.output;
   const checkpoint = layoutDrafts.get(solution)?.rows ?? new CheckpointRows();
-  let loadTypes = load && new Map<string, FieldReading['types']>();
-  let loadStrategies: Map<string, FieldReading['strategy']> | undefined;
-  let strategyOpenings: StrategyOpening[] | undefined;
-  let activeOpeningLoads: Set<LoadProtection> | undefined;
-  let terminalSources:
-    | Map<string, NonNullable<FieldReading['terminalSource']>>
-    | undefined;
+  const previousView = input.canonicalBindings?.previous;
+  const previous = previousView && viewContributions.get(previousView);
+  const beforeReadings = previousView?.fields;
+  const previousRuns = beforeReadings instanceof CheckpointReadings &&
+    beforeReadings.checkpoint.live === checkpoint.predecessor?.live
+      ? ViewRunSummaries.get(beforeReadings) : undefined;
+  const beforeTypes = previousView && 'loadTypes' in previousView ? previousView.loadTypes : undefined;
+  const beforeStrategies = previousView && 'loadStrategies' in previousView ? previousView.loadStrategies : undefined;
+  const borrowsLoad = !!load && previousRuns?.loadAtEntry && beforeTypes instanceof PreorderContributors;
+  const instancesByPath = new BorrowedPaths(checkpoint.predecessor, root);
+  const contributors = createViewContributors({
+    terminal: previous?.terminal,
+    attachments: previousRuns?.attachments ?? previous?.attachments,
+    types: borrowsLoad ? beforeTypes : undefined,
+    strategies: borrowsLoad && beforeStrategies instanceof PreorderContributors
+      ? beforeStrategies : undefined,
+  }, instancesByPath);
+  const flagFacts = new PreorderContributors<FlagOccurrence>(previousRuns?.flags);
+  const runs = new ViewRunSummaries(contributors.attachments, flagFacts, !!load);
+  const editors = [...Object.values(contributors), flagFacts];
+  let loadTypes = load && contributors.types;
+  let loadStrategies: typeof contributors.strategies | undefined;
+  const { attachments, loads: activeOpeningLoads, openings, terminal: terminalSources } = contributors;
+  const contexts = new AttachmentContexts();
   const expressions = readExpressionIndex(input.blueprint);
-  const injects: InjectAttachment[] = [];
-  const resets: SolvedView['resetInteraction'][number][] = [];
   const lineageAdvances: LineageAdvance[] = [];
-  const instancesByPath = new Map<string, InstanceId>();
   const instancesBySlot = checkpoint.bindings;
   const advanceDepths: DerivedAdvance[][] = [];
   const collectsAdvances = solution.exhausted.length === 0 &&
     !solution.lineageFailure && !solution.arrayFailure;
-  let unmatchedLifetimes = input.previouslyLiveInstances.size;
+  const hasPriorOrder = beforeReadings instanceof CheckpointReadings &&
+    beforeReadings.checkpoint.order === checkpoint.predecessor?.order;
+  let unmatchedLifetimes = hasPriorOrder ? 0 : input.previouslyLiveInstances.size;
+  const newlyLive: InstanceId[] = [];
+  let ordinal = 0;
+  let flagOrdinal = -1;
+  let ownedAttempts: FlagAttempt[] = [];
+  let flagField = root;
   const flagEvaluator = createFlagEvaluator(
     root,
     input.context,
     expressions,
     instancesByPath,
+    (attempt) => {
+      if (flagOrdinal !== ordinal - 1) {
+        flagOrdinal = ordinal - 1;
+        ownedAttempts = [];
+        flagFacts.set(String(flagOrdinal), {
+          attempts: ownedAttempts,
+          liveEnd: checkpoint.publicationCount + 1,
+        });
+      }
+      ownedAttempts.push({
+        ...attempt,
+        facet: flagField.facets.findIndex((facet) => facet === attempt.declaration),
+      });
+    },
   );
-  const pending: {
+  type FieldFrame = {
     field: ProjectedField;
     parent?: Pick<FieldReading, 'instance' | 'output' | 'localOutput' | 'context'>;
     lineage?: LineageCounts;
     canAllocate: boolean;
     isOverwritten: boolean;
-  }[] = [{ field: root, canAllocate: true, isOverwritten: false }];
+    priorPreorder?: number;
+    owner?: { readonly builder: ViewRunBuilder; readonly index: number };
+  };
+  const pending: (FieldFrame | (() => void))[] = [{ field: root, canAllocate: true, isOverwritten: false, priorPreorder: 0 }];
+  const borrowed: BorrowedRunReading[] = [];
+  const borrowedTypes: BorrowedRunReading[] = [];
+  let borrowedCount = 0;
+  const canBorrow = !!previousRuns && (!load || borrowsLoad) && collectsAdvances;
+  const readPrevious = checkpoint.pinPreviousReadings();
+  const invalidations = canBorrow ? checkpoint.readPublicationInvalidations(
+    input.canonicalBindings?.keyEdits?.keys() ?? [],
+    demands?.keys() ?? [],
+  ) : [];
+  const changedChildren = canBorrow ? checkpoint.readChangedPublicationChildren() : undefined;
+  const gateTargets = canBorrow && input.canonicalBindings
+    ? indexPublicationGateTargets(input.canonicalBindings.owner, checkpoint.changedPublicationGates, solution.outcomes)
+    : undefined;
+  let unsafe = 0;
   const charged = new Set<string>();
   let nextInstance = input.nextInstance;
   while (pending.length > 0) {
-    const current = takeProjectedReading(pending);
-    if (!current) break;
-    const { field, parent } = current;
-    const { source } = field;
-    const openingLoad = field.isLive ? field.openingLoad : undefined;
-    if (field.opening || openingLoad) loadTypes ??= new Map();
-    if (openingLoad) (activeOpeningLoads ??= new Set()).add(openingLoad);
-    if (field.isLive && field.terminalSource)
-      (terminalSources ??= new Map()).set(source.slot, field.terminalSource);
-    if (
-      loadTypes &&
-      field.template.kind !== 'virtual' &&
-      (field.isLive || !loadTypes.has(field.pointer))
-    ) {
-      loadTypes.set(field.pointer, field.types);
-      const ownership = readSlotStrategy(source, field.strategy);
-      if (ownership)
-        (loadStrategies ??= new Map()).set(field.pointer, ownership);
+    if (typeof pending.at(-1) === 'function') {
+      const complete = pending.pop();
+      if (typeof complete === 'function') complete();
+      continue;
     }
+    const current = takeProjectedReading(pending);
+    if (!current || typeof current === 'function') break;
+    const { field, parent } = current;
+    flagField = field;
+    const ownerPreorder = ordinal;
+    const ownerLive = checkpoint.publicationCount;
+    if (current.owner) {
+      const { builder, index } = current.owner;
+      const start = ordinal;
+      const live = checkpoint.publicationCount;
+      const blocked = unsafe;
+      pending.push(() => builder.add({
+        first: index, until: index + 1, preorder: start, live,
+        preorderWidth: ordinal - start,
+        liveWidth: checkpoint.publicationCount - live,
+        eligible: blocked === unsafe,
+      }));
+    }
+    const { source } = field;
+    for (const editor of editors) editor.enter();
+    const occurrence = String(ordinal++);
+    const openingLoad = field.isLive ? field.openingLoad : undefined;
+    if (field.opening || openingLoad) loadTypes ??= contributors.types;
+    if (openingLoad) activeOpeningLoads.set(readOpeningIdentity(openingLoad), openingLoad);
+    if (field.isLive && field.terminalSource)
+      terminalSources.set(source.slot, field.terminalSource);
+    if (loadTypes && field.template.kind !== 'virtual') {
+      const canSetStrategy = field.isLive || !loadTypes.has(field.pointer);
+      loadTypes.set(field.pointer, field.types, field.isLive);
+      const ownership = canSetStrategy && readSlotStrategy(source, field.strategy);
+      if (ownership)
+        (loadStrategies ??= contributors.strategies).set(field.pointer, ownership);
+    }
+    if (current.isOverwritten ||
+      (source.instance !== undefined && checkpoint.hasReading(source.instance)) ||
+      field.transition || field.origin || field.recursion || openingLoad || field.opening ||
+      field.terminalSource || field.derivedChoice || demands?.has(source.slot) ||
+      solution.computed.has(source.slot) ||
+      (source.instance !== undefined && input.memory.get(source.instance)?.derivedKey !== undefined))
+      unsafe++;
     const kept = borrowedCheckpointReadings.get(field);
     if (kept && !current.isOverwritten && kept.parent === parent?.instance &&
       source.instance === kept.instance && checkpoint.canKeepReading(source.slot, kept) &&
       input.memory.get(kept.instance)?.derivedKey === undefined &&
       !solution.computed.has(source.slot) &&
       (!parent || (!isArray(parent.localOutput) && Object.is(parent.output, parent.localOutput)) ||
-        Object.is(kept.output, readOutput(root.output, field.pointer)))) {
+        Object.is(kept.output, readOutput(rootOutput, field.pointer)))) {
       instancesByPath.set(field.pointer, kept.instance);
-      if (collectsAdvances && !checkpoint.hasReading(kept.instance) &&
-        input.previouslyLiveInstances.has(kept.instance))
-        unmatchedLifetimes--;
+      if (collectsAdvances && !checkpoint.hasReading(kept.instance)) {
+        if (input.previouslyLiveInstances.has(kept.instance)) unmatchedLifetimes--;
+        else newlyLive.push(kept.instance);
+      }
       checkpoint.publish(field, source, kept, true);
       continue;
     }
@@ -155,10 +275,10 @@ export const collectSolvedView = (
         });
       continue;
     }
+    if (!field.isLive) unsafe++;
     const instance = existing ?? nextInstance++;
     if (!field.isLive) instancesBySlot.set(source.slot, instance);
-    if (field.isLive || !instancesByPath.has(field.pointer))
-      instancesByPath.set(field.pointer, instance);
+    instancesByPath.set(field.pointer, instance, field.isLive);
     const demand = demands?.get(source.slot);
     const lineage = inheritLineage(input, source, current.lineage, demand);
     if (demand && !charged.has(source.slot)) {
@@ -191,7 +311,7 @@ export const collectSolvedView = (
         }),
       } satisfies typeof source;
       if (field.opening)
-        (strategyOpenings ??= []).push({ ...field.opening, source: selectedSource });
+        openings.set(occurrence, { ...field.opening, source: selectedSource });
       if (field.transition)
         lineageAdvances.push({
           kind: 'transition',
@@ -224,6 +344,7 @@ export const collectSolvedView = (
     let isOverwritten = current.isOverwritten;
     if (collectsAdvances && field.isLive && !checkpoint.hasReading(instance)) {
       if (input.previouslyLiveInstances.has(instance)) unmatchedLifetimes--;
+      else newlyLive.push(instance);
       const advance = readDerivedAdvance(field, instance, heldKey, computation, isOverwritten);
       if (advance) {
         (advanceDepths[source.path.length] ??= []).push(advance);
@@ -231,7 +352,7 @@ export const collectSolvedView = (
       }
     }
     const settings = readFieldSettings(field, computation, heldKey);
-    const output = field.template.kind === 'virtual' ? undefined : readOutput(root.output, field.pointer);
+    const output = field.template.kind === 'virtual' ? undefined : readOutput(rootOutput, field.pointer);
     const priorReading = !current.isOverwritten &&
       checkpoint.readPreviousLocalReading(instance);
     if (priorReading && canKeepScalarReading(priorReading, field, parent?.instance, output,
@@ -288,21 +409,25 @@ export const collectSolvedView = (
       jsonSchema: field.schema,
       parentValue: parent ? parent.output : null,
       parentJSONSchema: parent?.context.jsonSchema ?? null,
-      rootValue: root.output,
+      rootValue: rootOutput,
       rootJSONSchema: root.schema,
       context: input.context,
     };
-    let parentReading: typeof pending[number]['parent'];
+    let parentReading: FieldFrame['parent'];
+    let publishedReading: FieldReading | undefined;
     if (field.isLive) {
-      const attachments = collectAttachments(field, { instance, context }, expressions);
-      appendInjectionReader(reading, attachments?.injects);
+      const priorRecipes = previous?.attachments.get(occurrence) ??
+        readFieldAttachmentRecipes(checkpoint.readPreviousReading(instance));
+      const recipes = collectAttachments(field, instance, expressions, priorRecipes);
+      appendInjectionReader(reading, recipes);
       const published = Object.assign(reading, {
         context,
         strategy: field.strategy,
         departure: readDepartureSettings(field, expressions),
       });
       parentReading = published;
-      const hasLocalContext = !attachments && !field.hasChildLayout &&
+      publishedReading = published;
+      const hasLocalContext = !recipes && !field.hasChildLayout &&
         (published.value === null || (typeof published.value !== 'object' && typeof published.value !== 'function')) &&
         !published.settings?.default &&
         !field.facets.some(({ schema }) => typeof schema === 'object' && schema.controls &&
@@ -311,17 +436,109 @@ export const collectSolvedView = (
         field,
         input.canonicalBindings && source.instance === instance
           ? source : checkpoint.readInstalledSource(source.slot),
-        hasLocalContext ? retainLocalReading(published) : published, hasLocalContext,
+        retainLocalReading(published), hasLocalContext,
       );
-      if (attachments?.injects)
-        for (const attachment of attachments.injects) injects.push(attachment);
-      if (attachments?.resets)
-        for (const attachment of attachments.resets) resets.push(attachment);
+      if (recipes) {
+        attachments.set(occurrence, recipes);
+        contexts.set(occurrence, instance, field.facets);
+      }
     }
     const canAllocate =
       current.canAllocate &&
       !field.isDormantLayout &&
       canAllocateChildren(field);
+    const transparent = parentReading && Object.is(parentReading.localOutput, parentReading.output);
+    const arrayLength = isArray(parentReading?.output) ? parentReading.output.length : undefined;
+    const priorLive = parentReading && checkpoint.predecessor?.order.position(parentReading.instance);
+    const priorPreorder = current.priorPreorder;
+    const before = parentReading && priorPreorder !== undefined && priorLive !== undefined && canBorrow && transparent && !isOverwritten
+      ? ViewRunSummaries.before(checkpoint.readPreviousReading(parentReading.instance)) : undefined;
+    const direct = before && before.canAllocate === canAllocate && before.arrayLength === arrayLength
+      ? directProjectedChildren.get(field) : undefined;
+    const reached = direct && reachedChildOrdinals.get(direct);
+    const replayed = reached && checkpoint.readReplayedGroup(field, reached.origin);
+    const builder = parentReading && field.hasChildLayout && transparent && !isOverwritten
+      ? new ViewRunBuilder(ownerPreorder, ownerLive) : undefined;
+    const groupOwner = publishedReading;
+    if (groupOwner && builder)
+      pending.push(() => ViewRunSummaries.write(groupOwner, {
+        segments: builder.finish(), canAllocate, arrayLength,
+      }));
+    if (before && replayed && direct && reached && builder && priorPreorder !== undefined && priorLive !== undefined &&
+      before.segments.at(-1)?.until === replayed.range.count) {
+      const priorSegments = before.segments.map((segment) => ({
+        ...segment, preorder: segment.preorder + priorPreorder, live: segment.live + priorLive,
+      }));
+      const changed = [...new Set([
+        ...replayed.changed,
+        ...reached.ordinals,
+        ...(changedChildren?.get(field.source.slot) ?? []),
+        ...[...(gateTargets?.get(field.pointer) ?? [])].flatMap((token) =>
+          direct.pointerPositions?.get(token) ?? []),
+        ...readInvalidatedChildren(priorSegments, invalidations),
+      ])].sort((left, right) => left - right);
+      const segments = Array.from(readReachedChildSegments(priorSegments, changed));
+      for (let index = segments.length - 1; index >= 0; index--) {
+        const segment = segments[index];
+        pending.push(() => {
+          const { first, until, live, preorder, liveWidth, preorderWidth } = segment;
+          const liveEnd = live + (until - first) * liveWidth;
+          const startLive = checkpoint.publicationCount;
+          if ((!loadTypes || borrowsLoad) && segment.eligible && checkpoint.borrowPublication(live, liveEnd)) {
+            const preorderEnd = preorder + (until - first) * preorderWidth;
+            const startPreorder = ordinal;
+            const liveShift = startLive - live;
+            const preorderShift = startPreorder - preorder;
+            let visibleLive = live;
+            let priorPosition = preorder;
+            for (const [position, occurrence] of previousRuns?.flags.readRange(preorder, preorderEnd) ?? []) {
+              const nextLive = Math.min(occurrence.liveEnd, liveEnd);
+              instancesByPath.expose(visibleLive, nextLive, ordinal);
+              visibleLive = nextLive;
+              for (const editor of editors)
+                editor.advanceFrom(priorPosition, position + 1 - priorPosition, editor === attachments || editor === flagFacts);
+              priorPosition = position + 1;
+              ordinal = priorPosition + preorderShift;
+              flagFacts.set(String(ordinal - 1), {
+                ...occurrence,
+                liveEnd: occurrence.liveEnd + liveShift,
+                attempts: occurrence.attempts.map((attempt) => flagEvaluator.replay(attempt, () =>
+                  attempt.facet === undefined ? attempt.declaration
+                    : readRunOccurrence(direct, segment, position, readPrevious, 'preorder')?.facets[attempt.facet]
+                      ?? attempt.declaration)),
+              });
+            }
+            instancesByPath.expose(visibleLive, liveEnd, ordinal);
+            if (preorderEnd > priorPosition)
+              for (const editor of editors)
+                editor.advanceFrom(priorPosition, preorderEnd - priorPosition, editor === attachments || editor === flagFacts);
+            ordinal = preorderEnd + preorderShift;
+            if (liveEnd > live)
+              borrowed.push({
+                from: startLive, until: liveEnd + liveShift,
+                read: bindRunOccurrence(direct, segment, readPrevious, 'live', -liveShift),
+              });
+            if (loadTypes)
+              borrowedTypes.push({
+                from: startPreorder,
+                until: ordinal,
+                read: bindRunOccurrence(direct, segment, readPrevious, 'preorder', -preorderShift),
+              });
+            unmatchedLifetimes -= liveEnd - live;
+            borrowedCount += liveEnd - live;
+            builder.add({ ...segment, preorder: startPreorder, live: startLive });
+            return;
+          }
+          for (let position = until - 1; position >= first; position--) {
+            const child = direct.childAt(position);
+            if (child) pending.push({ field: child, parent: parentReading, lineage, canAllocate, isOverwritten,
+              priorPreorder: preorder + (position - first) * preorderWidth,
+              owner: { builder, index: position } });
+          }
+        });
+      }
+      continue;
+    }
     const children = field.children;
     if (children.length > 0 && !parentReading)
       parentReading = Object.assign(reading, { context });
@@ -332,32 +549,47 @@ export const collectSolvedView = (
         lineage,
         canAllocate,
         isOverwritten,
+        ...(builder && { owner: { builder, index } }),
       });
   }
-  const fields = new CheckpointReadings(checkpoint.finishCoordinates(), instancesBySlot, {
-    context: input.context,
-    rootValue: root.output,
-    rootJSONSchema: root.schema,
-  });
+  for (const editor of editors) editor.finish();
+  if (loadTypes && borrowedTypes.length) bindBorrowedLoadTypes(loadTypes, borrowedTypes);
+  if (contributors.strategies.size) loadStrategies = contributors.strategies;
   const derivedAdvance = advanceDepths.flat();
-  if (collectsAdvances && unmatchedLifetimes > 0)
+  const retire = (instance: InstanceId) => {
+    if (collectsAdvances && input.memory.get(instance)?.derivedKey !== undefined)
+      derivedAdvance.push({ instance, key: undefined });
+  };
+  const coordinates = checkpoint.finishCoordinates(true, hasPriorOrder ? retire : undefined);
+  const fields = new CheckpointReadings(coordinates, instancesBySlot, {
+    context: input.context,
+    rootValue: rootOutput,
+    rootJSONSchema: root.schema,
+  }, borrowedCount ? checkpoint.openBorrowedReadings() : undefined, borrowedCount
+    ? createBorrowedObservations(root, input.context, expressions, flagEvaluator.read, borrowed, borrowedCount)
+    : undefined);
+  contexts.bindFields(fields);
+  if (borrowed.length && attachments.size)
+    bindBorrowedAttachmentContexts(root, fields, attachments, contexts);
+  runs.finish(fields);
+  if (collectsAdvances) newlyLiveByFields.set(fields, newlyLive);
+  if (!hasPriorOrder && collectsAdvances && unmatchedLifetimes > 0)
     for (const instance of input.previouslyLiveInstances)
-      if (!fields.has(instance) && input.memory.get(instance)?.derivedKey !== undefined)
-        derivedAdvance.push({ instance, key: undefined });
-  const loadProtection = activeOpeningLoads
+      if (!fields.has(instance)) retire(instance);
+  const loadProtection = activeOpeningLoads.size
     ? {
-        scopes: [...activeOpeningLoads]
+        scopes: [...activeOpeningLoads.values()]
           .flatMap(({ scopes }) => scopes)
           .concat(load?.scopes ?? []),
-        defaults: [...activeOpeningLoads]
+        defaults: [...activeOpeningLoads.values()]
           .flatMap(({ scopes, defaults }) =>
             scopes.map((_, index) => defaults?.[index]),
           )
           .concat(load?.defaults ?? []),
-        anchors: [...activeOpeningLoads]
+        anchors: [...activeOpeningLoads.values()]
           .flatMap(({ anchors }) => anchors)
           .concat(load?.anchors ?? []),
-        enclosures: [...activeOpeningLoads].flatMap(
+        enclosures: [...activeOpeningLoads.values()].flatMap(
           ({ enclosures }) => enclosures ?? [],
         ),
       }
@@ -367,7 +599,7 @@ export const collectSolvedView = (
   // tree; a shared closure scope would keep the previous solution alive.
   const getDefaults = createDefaultPlacesReader(
     captureDefaultProjection(root, defaultLoad),
-    root.output,
+    rootOutput,
     instancesBySlot,
     loadTypes,
     loadStrategies,
@@ -376,31 +608,33 @@ export const collectSolvedView = (
       sources: input.sources,
       baseline: {
         fields,
-        output: root.output,
+        output: rootOutput,
         context: input.context,
         instancesBySlot,
       },
     },
     defaultLoad,
   );
-  return {
-    view: createSolvedView(
+  const view = createSolvedView(
       {
         context: input.context,
-        output: root.output,
+        output: rootOutput,
         fields,
         instancesBySlot,
         ...(loadTypes && { loadTypes }),
         ...(loadStrategies && { loadStrategies }),
-        ...(strategyOpenings && { strategyOpenings }),
-        ...(terminalSources && { terminalSources }),
+        ...(openings.size && { strategyOpenings: undefined }),
+        ...(terminalSources.size && { terminalSources }),
         ...(loadProtection && { loadProtection }),
       },
       getDefaults,
       defaultGraph,
-      injects,
-      resets,
-    ),
+      { attachments, openings },
+      contexts,
+    );
+  viewContributions.set(view, { attachments, terminal: terminalSources });
+  return {
+    view,
     lineageAdvances,
     nextInstance,
     instancesByPath,

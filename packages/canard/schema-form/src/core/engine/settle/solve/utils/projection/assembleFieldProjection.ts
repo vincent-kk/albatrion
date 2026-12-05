@@ -22,6 +22,9 @@ import type { ArrayReadings } from './assembleFieldProjection/readArrayContribut
 import { readPublicChild } from './assembleFieldProjection/readPublicChild';
 import { ChildFrontier } from './discovery/childFrontier';
 import type { OrderedContributions } from './recipes/OrderedContributions';
+import { PageContributions } from './recipes/PageContributions';
+import { readOccupiedChild } from './recipes/readOccupiedChild';
+import { reachedChildOrdinals } from './recipes/reachedChildOrdinals';
 import { projectValue } from './projectValue';
 import { readVirtualTuples } from './readVirtualTuples';
 
@@ -182,6 +185,24 @@ export function assembleFieldProjection(
       },
     };
   }
+  const directChildren = !settings.isOpaque && (!hasVirtualTuple || object) && (object || arrayRoutes)
+    ? {
+        childAt: publicChildAt,
+        get pointerPositions() {
+          return (object?.routes ?? arrayRoutes)?.pointerPositions;
+        },
+      }
+    : undefined;
+  if (directChildren && contributions instanceof PageContributions)
+    reachedChildOrdinals.set(directChildren, {
+      origin: contributions.origin,
+      ordinals: contributions.changedOrdinals,
+    });
+  if (directChildren)
+    readOccupiedChild.set(directChildren, (ordinal) => {
+      const observed = publicChildren ?? (!hasVirtualTuple ? children : undefined);
+      return observed?.length === contributions.length ? observed[ordinal] : publicChildAt(ordinal);
+    });
   return {
     get children() {
       return readChildren();
@@ -197,14 +218,7 @@ export function assembleFieldProjection(
     },
     frontier: settings.isOpaque ? undefined : contributions,
     readVersionChild: settings.readVersionChild,
-    directChildren: !settings.isOpaque && (!hasVirtualTuple || object) && (object || arrayRoutes)
-      ? {
-          childAt: publicChildAt,
-          get pointerPositions() {
-            return (object?.routes ?? arrayRoutes)?.pointerPositions;
-          },
-        }
-      : undefined,
+    directChildren,
     entries,
     terminalSource,
     array,

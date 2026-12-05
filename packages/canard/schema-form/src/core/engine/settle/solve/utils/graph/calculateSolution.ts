@@ -1,12 +1,10 @@
 import type { SolveInput, SolveResult } from '../../../types/solve';
-import { createLineage } from '../../../utils/budget/createLineage';
 import { LOOP_EVALUATION_LIMIT } from '../../constants/loopEvaluationLimit';
 import { collectEquationEvaluations } from '../view/collectEquationEvaluations';
 import { collectExhaustedMembers } from '../view/collectExhaustedMembers';
-import { collectSolvedView } from '../view/collectSolvedView';
 import { CheckpointReadings } from '../view/CheckpointReadings';
 import { layoutDrafts } from '../view/layoutDrafts';
-import { settleEquations } from './settleEquations';
+import { collectReachedSolution } from './utils/collectReachedSolution';
 
 /**
  * Calculate a solution from a blueprint and its current sources.
@@ -18,15 +16,7 @@ export const calculateSolution = (
   requested: SolveInput,
   reverseIndependent: boolean,
 ): SolveResult => {
-  const input = requested.stepLineage
-    ? requested
-    : {
-        ...requested,
-        stepLineage: createLineage(
-          requested.provenance.map(({ inheritedCounts }) => inheritedCounts),
-        ),
-      };
-  const solution = settleEquations(input, reverseIndependent);
+  const { solution, collected } = collectReachedSolution(requested, reverseIndependent);
   const { root, outcomes, exhausted, arrayFailure, lineageFailure } =
     solution;
   const {
@@ -37,7 +27,7 @@ export const calculateSolution = (
     instancesBySlot,
     flagEvaluations,
     derivedAdvance,
-  } = collectSolvedView(input, solution);
+  } = collected;
   const evaluations = [
     ...collectEquationEvaluations(outcomes, instancesByPath, root),
     ...flagEvaluations,
@@ -51,7 +41,7 @@ export const calculateSolution = (
         kind: 'lineage',
         members: lineageFailure.map(
           ({ path, ownerSlot, declaration, origin }) => ({
-            instance: instancesBySlot.get(ownerSlot) ?? input.nextInstance,
+            instance: instancesBySlot.get(ownerSlot) ?? requested.nextInstance,
             declaration,
             schemaPath: declaration,
             materializedPath: path,
@@ -74,7 +64,7 @@ export const calculateSolution = (
         formula: {
           instance:
             instancesByPath.get(origin?.pointer ?? arrayFailure.pointer) ??
-            input.nextInstance,
+            requested.nextInstance,
           declaration: schemaPath,
           schemaPath,
         },
@@ -101,7 +91,7 @@ export const calculateSolution = (
     view,
     lineageAdvances,
     nextInstance,
-    budgetLayer: solution.budgetLayer ?? input.budgetLayer ?? 0,
+    budgetLayer: solution.budgetLayer ?? requested.budgetLayer ?? 0,
     evaluations,
     derivedAdvance,
   };

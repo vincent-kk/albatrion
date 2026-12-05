@@ -1,48 +1,55 @@
+import { CheckpointRadix } from './CheckpointRadix';
+import { SlotDirectory } from './SlotDirectory';
+
 /** Slot lookup shared by the selected reading and candidate page versions. */
 export class CheckpointSlots {
-  /** Topology edits, including explicit withdrawals. */
-  private readonly __edits__ = new Map<string, number>();
-  /** Cold projection fills its only slot index during the existing visits. */
-  private __initial__: Map<string, number> | undefined;
-  private __installed__: ReadonlyMap<string, number>;
+  private __installed__: SlotDirectory;
+  private readonly __edits__ = new Map<string, number | undefined>();
 
   /**
-   * Share existing keys until topology changes.
-   * @param __installed__ - Prior immutable typed slot index
+   * Open an editor over one immutable slot snapshot.
+   * @param installed - Previous snapshot or absence for a new checkpoint
+   * @returns An edit overlay sharing the sealed radix pages.
    */
-  constructor(installed?: ReadonlyMap<string, number>) {
-    this.__initial__ = installed ? undefined : new Map();
-    this.__installed__ = installed ?? this.__initial__ ?? new Map();
+  constructor(installed?: SlotDirectory) {
+    this.__installed__ = installed ?? new SlotDirectory(new CheckpointRadix(), 0);
   }
 
-  /** Read a head occurrence by its stable slot. */
+  /**
+   * Read a head through the working overlay.
+   * @param slot - Exact typed slot selected by the candidate
+   * @returns The current selected address or absence after withdrawal.
+   */
   get(slot: string): number | undefined {
-    const edited = this.__edits__.size ? this.__edits__.get(slot) : undefined;
-    return edited === undefined ? this.__installed__.get(slot) : edited < 0 ? undefined : edited;
+    return this.__edits__.has(slot) ? this.__edits__.get(slot) : this.__installed__.get(slot);
   }
 
-  /** Change a typed slot's head occurrence or withdraw its binding. */
+  /**
+   * Record the net head change against the sealed version.
+   * @param slot - Exact typed slot being edited
+   * @param ordinal - New head address or undefined to withdraw it
+   * @returns Nothing. A change back to the installed address clears its edit.
+   */
   set(slot: string, ordinal: number | undefined): void {
-    if (this.__initial__) {
-      if (ordinal === undefined) this.__initial__.delete(slot);
-      else this.__initial__.set(slot, ordinal);
-      return;
-    }
-    if (ordinal === this.__installed__.get(slot)) {
-      if (this.__edits__.size) this.__edits__.delete(slot);
-    } else this.__edits__.set(slot, ordinal ?? -1);
+    if (ordinal === this.__installed__.get(slot)) this.__edits__.delete(slot);
+    else this.__edits__.set(slot, ordinal);
   }
 
-  /** Install topology edits, sharing the unchanged index by identity. */
-  finish(): ReadonlyMap<string, number> {
-    this.__initial__ = undefined;
+  /**
+   * Publish changed slot heads with their original insertion coordinates.
+   * @returns The sealed directory for the current version.
+   */
+  finish(): SlotDirectory {
     if (this.__edits__.size === 0) return this.__installed__;
-    const installed = new Map(this.__installed__);
-    for (const [slot, ordinal] of this.__edits__)
-      if (ordinal < 0) installed.delete(slot);
-      else installed.set(slot, ordinal);
-    this.__installed__ = installed;
+    let { index, nextOrder } = this.__installed__;
+    for (const [slot, address] of this.__edits__) {
+      const prior = index.get(slot);
+      index = index.with(slot, address === undefined ? undefined : {
+        address,
+        order: prior?.order ?? nextOrder++,
+      });
+    }
     this.__edits__.clear();
-    return installed;
+    return this.__installed__ = new SlotDirectory(index, nextOrder);
   }
 }

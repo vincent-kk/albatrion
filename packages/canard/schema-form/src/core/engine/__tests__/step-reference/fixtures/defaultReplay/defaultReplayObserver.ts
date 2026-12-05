@@ -1,0 +1,196 @@
+import { captureReplayProperties } from './captureReplayProperties';
+import type { ReplayProperties } from './captureReplayProperties';
+import { encodeReplayData } from './encodeReplayData';
+import type { ReplayReferences } from './ReplayReferences';
+import type {
+  ReplayChoice,
+  ReplayDetails,
+  ReplayFrame,
+  ReplayView,
+} from './types';
+
+/** Per-mounted-run state, armed only by the replay entry. */
+export const replayObserver: {
+  current?: {
+    frames: ReplayFrame[];
+    identities: WeakMap<object, number>;
+    next: number;
+    schemas: Map<object, number>;
+    contexts: Map<object, number>;
+    authored: WeakMap<object, number>;
+    compiled: Map<object, number>;
+    outcomes: ReplayProperties[];
+    solves: ReplayProperties[];
+    captured: WeakMap<object, ReplayProperties>;
+    references: ReplayReferences;
+  };
+} = {};
+
+/**
+ * Capture the view after its bindings are installed and before React consumes it.
+ * @param view - Completed Solve with installed source bindings
+ */
+export function observeSolvedReplay(view: ReplayView): void {
+  const observer = replayObserver.current;
+  if (!observer) throw new Error('Replay observer is not armed');
+  const captured = captureReplayProperties(
+    view, observer.authored, observer.compiled, observer.references,
+  );
+  observer.captured.set(view, captured);
+  observer.solves.push(captured);
+}
+
+/**
+ * Observe every operation return, including exits without a Solve.
+ * @param outcome - Exact returned object to pass through
+ * @returns The original outcome
+ */
+export function observeReplayOutcome<T extends object>(outcome: T): T {
+  const observer = replayObserver.current;
+  if (!observer) throw new Error('Replay observer is not armed');
+  observer.outcomes.push(
+    captureReplayProperties(
+      outcome, observer.authored, observer.compiled, observer.references,
+    ),
+  );
+  return outcome;
+}
+
+/**
+ * Record the interpreter and producer channels before settlement can advance.
+ * @param stage - Named choice, fill, failure, or publication boundary
+ * @param view - Reading visible to the interpreter at the boundary
+ * @param choice - Pending proposal, when the boundary selected one
+ * @param marks - Working default decisions already consumed by lifetime
+ * @param ledger - Charges accumulated through the boundary
+ * @param refusedDefaults - Lifetime keys refused by the operation
+ * @param refusedDeclarations - Declaration keys refused by the operation
+ * @param warnings - Warnings accumulated before publication
+ * @param failures - Failures accumulated before publication
+ * @param details - Optional checkpoint, load, and delivered report state
+ */
+export function observeReplay(
+  stage: string,
+  view: ReplayView | undefined,
+  choice: ReplayChoice | undefined,
+  marks: ReadonlySet<number>,
+  ledger: unknown,
+  refusedDefaults: ReadonlySet<number>,
+  refusedDeclarations: ReadonlySet<string>,
+  warnings: unknown,
+  failures: unknown,
+  details: ReplayDetails,
+): void {
+  const observer = replayObserver.current;
+  if (!observer) throw new Error('Replay observer is not armed');
+  const readings = view ? [...view.fields.values()] : [];
+  const chosen = details.view ?? view;
+  const producerReadings =
+    chosen && chosen !== view ? [...chosen.fields.values()] : readings;
+  const identity = (labels: Map<object, number>, object: object) => {
+    const found = labels.get(object);
+    if (found !== undefined) return found;
+    const next = labels.size;
+    labels.set(object, next);
+    return next;
+  };
+  const attachments = (rules: ReplayView['injects']) =>
+    rules && [
+      encodeReplayData(rules),
+      rules.map(({ context, rule }) => [
+        identity(observer.contexts, context),
+        context === chosen?.fields.get(rule.instance)?.context,
+      ]),
+    ];
+  const seen = new Map<object, number>();
+  const value = (item: unknown) =>
+    encodeReplayData(
+      item,
+      (reference) => {
+        const known = observer.identities.get(reference);
+        if (known !== undefined) return known;
+        const next = observer.next++;
+        observer.identities.set(reference, next);
+        return next;
+      },
+      seen,
+    );
+  observer.frames.push({
+    stage,
+    target: choice && {
+      address: { ...choice.target, path: choice.target.path?.slice() },
+      mode: choice.mode,
+      slot: choice.origin.slot,
+      rule: encodeReplayData(choice.origin.rule),
+    },
+    mark: [[...marks], details.installedMarks],
+    alias: [
+      value(view?.output),
+      value(choice?.value),
+      value(choice?.origin.initial),
+      readings.map((field) => [
+        value(field.value),
+        value(field.localOutput),
+        value(field.output),
+        value(field.layoutSource),
+        value(field.terminalSource?.value),
+      ]),
+    ],
+    charge: encodeReplayData(ledger),
+    refusal: [
+      [...refusedDefaults],
+      [...refusedDeclarations],
+      choice?.origin.recursiveInputRefusal?.slice(),
+    ],
+    report: encodeReplayData([
+      warnings,
+      failures,
+      details.budget,
+      details.reports,
+    ]),
+    order: {
+      checkpoint: details.checkpoint,
+      restoredFirst:
+        details.first === undefined
+          ? undefined
+          : details.view === details.first,
+      load: encodeReplayData(details.load),
+      readings: readings.map((field) => [
+        field.instance,
+        field.parent,
+        field.slot,
+        field.template,
+        field.path.slice(),
+        field.rank.slice(),
+        field.types.slice(),
+        field.strategy,
+        encodeReplayData(field.flags),
+        field.isMisfit,
+      ]),
+    },
+    injects: attachments(chosen?.injects),
+    resetInteraction: attachments(chosen?.resetInteraction),
+    settings: producerReadings.map((field) => [
+      Object.prototype.hasOwnProperty.call(field, 'settings'),
+      encodeReplayData(field.settings),
+    ]),
+    effectiveSchema: producerReadings.map((field) => [
+      Object.prototype.hasOwnProperty.call(field, 'effectiveSchema'),
+      encodeReplayData(field.effectiveSchema, (schema) =>
+        identity(observer.schemas, schema),
+      ),
+    ]),
+    selectedDeclarationIds: producerReadings.map((field) => [
+      Object.prototype.hasOwnProperty.call(field, 'selectedDeclarationIds'),
+      field.selectedDeclarationIds?.slice(),
+    ]),
+    defaultPlaces: encodeReplayData(chosen?.defaultPlaces),
+    latentDefaultPlaces: encodeReplayData(chosen?.latentDefaultPlaces),
+    defaultDependencies: encodeReplayData(chosen?.defaultDependencies),
+    properties: chosen &&
+      (observer.captured.get(chosen) ??
+        captureReplayProperties(
+          chosen, observer.authored, observer.compiled, observer.references,
+        )),
+  });
+}
