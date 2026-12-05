@@ -5,7 +5,14 @@ export interface ReplayScene {
   schema: AuthoredSchema;
   value: unknown;
   disableAutomaticWrites?: boolean;
+  operations?: readonly ReplayOperation[];
 }
+
+/** One operation after mount, applied to both independently mounted forms. */
+export type ReplayOperation =
+  | { readonly kind: 'write'; readonly path: string; readonly value: unknown }
+  | { readonly kind: 'context'; readonly value: Readonly<Record<string, unknown>> }
+  | { readonly kind: 'reset'; readonly path: string };
 
 /** Only the solved-reading fields actually consumed by the comparison. */
 export interface ReplayReading {
@@ -24,12 +31,27 @@ export interface ReplayReading {
   output: unknown;
   layoutSource?: unknown;
   terminalSource?: { value: unknown };
+  context: object;
+  settings?: unknown;
+  effectiveSchema?: unknown;
+  selectedDeclarationIds?: readonly number[];
+}
+
+/** Context and lifetime identity associated with an ordered attachment. */
+interface ReplayAttachment {
+  context: object;
+  rule: { instance: number };
 }
 
 /** An immutable view or an operation's diagnostic publication. */
 export interface ReplayView {
   output: unknown;
   fields: ReadonlyMap<number, ReplayReading>;
+  injects?: readonly ReplayAttachment[];
+  resetInteraction?: readonly ReplayAttachment[];
+  defaultPlaces?: readonly unknown[];
+  latentDefaultPlaces?: readonly unknown[];
+  defaultDependencies?: readonly unknown[];
 }
 
 /** An interpreter's chosen proposal at the moment it is returned. */
@@ -55,6 +77,14 @@ export interface ReplayFrame {
   refusal: unknown;
   report: unknown;
   order: unknown;
+  injects: unknown;
+  resetInteraction: unknown;
+  settings: unknown;
+  effectiveSchema: unknown;
+  selectedDeclarationIds: unknown;
+  defaultPlaces: unknown;
+  latentDefaultPlaces: unknown;
+  defaultDependencies: unknown;
 }
 
 /** Commit information only available after the interpreter chooses its checkpoint. */

@@ -12,10 +12,24 @@ export const replayObserver: {
     frames: ReplayFrame[];
     identities: WeakMap<object, number>;
     next: number;
+    schemas: Map<object, number>;
+    contexts: Map<object, number>;
   };
 } = {};
 
-/** Record one interpreter boundary while the producer's view is still available. */
+/**
+ * Record the interpreter and producer channels before settlement can advance.
+ * @param stage - Named choice, fill, failure, or publication boundary
+ * @param view - Reading visible to the interpreter at the boundary
+ * @param choice - Pending proposal, when the boundary selected one
+ * @param marks - Working default decisions already consumed by lifetime
+ * @param ledger - Charges accumulated through the boundary
+ * @param refusedDefaults - Lifetime keys refused by the operation
+ * @param refusedDeclarations - Declaration keys refused by the operation
+ * @param warnings - Warnings accumulated before publication
+ * @param failures - Failures accumulated before publication
+ * @param details - Optional checkpoint, load, and delivered report state
+ */
 export function observeReplay(
   stage: string,
   view: ReplayView | undefined,
@@ -31,6 +45,24 @@ export function observeReplay(
   const observer = replayObserver.current;
   if (!observer) throw new Error('Replay observer is not armed');
   const readings = view ? [...view.fields.values()] : [];
+  const chosen = details.view ?? view;
+  const producerReadings =
+    chosen && chosen !== view ? [...chosen.fields.values()] : readings;
+  const identity = (labels: Map<object, number>, object: object) => {
+    const found = labels.get(object);
+    if (found !== undefined) return found;
+    const next = labels.size;
+    labels.set(object, next);
+    return next;
+  };
+  const attachments = (rules: ReplayView['injects']) =>
+    rules && [
+      encodeReplayData(rules),
+      rules.map(({ context, rule }) => [
+        identity(observer.contexts, context),
+        context === chosen?.fields.get(rule.instance)?.context,
+      ]),
+    ];
   const seen = new Map<object, number>();
   const value = (item: unknown) =>
     encodeReplayData(
@@ -97,5 +129,24 @@ export function observeReplay(
         field.isMisfit,
       ]),
     },
+    injects: attachments(chosen?.injects),
+    resetInteraction: attachments(chosen?.resetInteraction),
+    settings: producerReadings.map((field) => [
+      Object.prototype.hasOwnProperty.call(field, 'settings'),
+      encodeReplayData(field.settings),
+    ]),
+    effectiveSchema: producerReadings.map((field) => [
+      Object.prototype.hasOwnProperty.call(field, 'effectiveSchema'),
+      encodeReplayData(field.effectiveSchema, (schema) =>
+        identity(observer.schemas, schema),
+      ),
+    ]),
+    selectedDeclarationIds: producerReadings.map((field) => [
+      Object.prototype.hasOwnProperty.call(field, 'selectedDeclarationIds'),
+      field.selectedDeclarationIds?.slice(),
+    ]),
+    defaultPlaces: encodeReplayData(chosen?.defaultPlaces),
+    latentDefaultPlaces: encodeReplayData(chosen?.latentDefaultPlaces),
+    defaultDependencies: encodeReplayData(chosen?.defaultDependencies),
   });
 }
