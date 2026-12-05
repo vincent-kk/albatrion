@@ -4,7 +4,7 @@ import { EMPTY_FIELD_MEMORY } from '../../utils/modelState/emptyFieldMemory';
 import { solve } from '../solve';
 import { settleEquations } from '../utils/graph/settleEquations';
 import { openRegisterPrefix } from '../utils/graph/settleLayout/registers/openRegisterPrefix';
-import { CheckpointRows } from '../utils/projection/candidate/CheckpointRows';
+import { CheckpointRows } from '../utils/projection/candidate/rows/CheckpointRows';
 import { openRegisterFixture } from './openRegisterFixture';
 import { openLayoutRelation } from '../utils/graph/settleLayout/relations/openLayoutRelation';
 import { makeSolveInput } from './makeSolveInput';

@@ -9,8 +9,8 @@ import { SettlementRecord } from '../../utils/modelState/SettlementRecord';
 import { settleEquations } from '../utils/graph/settleEquations';
 import { CheckpointReadings } from '../utils/view/CheckpointReadings';
 import { layoutDrafts } from '../utils/view/layoutDrafts';
-import { sameCheckpointSource } from '../utils/projection/candidate/sameCheckpointSource';
-import { readCheckpointBindings } from '../utils/projection/candidate/readCheckpointBindings';
+import { sameCheckpointSource } from '../utils/projection/candidate/sources/sameCheckpointSource';
+import { readCheckpointBindings } from '../utils/projection/candidate/rows/readCheckpointBindings';
 import { expandDeclarationBinding } from '../utils/selection/declarationBinding';
 import { makeSolveInput } from './makeSolveInput';
 

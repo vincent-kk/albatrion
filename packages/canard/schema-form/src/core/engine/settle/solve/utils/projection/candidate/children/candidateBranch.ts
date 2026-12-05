@@ -1,11 +1,11 @@
-import type { BlueprintChildEntry, BlueprintNode } from '../../../../../blueprint';
-import type { ModelValue } from '../../../../types/modelData';
-import type { ModelObject } from '../../../types/modelObject';
-import type { LoadProtection } from '../../../../types/sourceState';
-import type { BoundDeclaration } from '../../../types/boundDeclaration';
-import type { ProjectionParent } from '../../../types/projectionParent';
-import type { PageContributions } from '../recipes/PageContributions';
-import type { ChildRoute } from '../recipes/projectionRecipe';
+import type { BlueprintChildEntry, BlueprintNode } from '../../../../../../blueprint';
+import type { ModelValue } from '../../../../../types/modelData';
+import type { ModelObject } from '../../../../types/modelObject';
+import type { LoadProtection } from '../../../../../types/sourceState';
+import type { BoundDeclaration } from '../../../../types/boundDeclaration';
+import type { ProjectionParent } from '../../../../types/projectionParent';
+import type { PageContributions } from '../../recipes/PageContributions';
+import type { ChildRoute } from '../../recipes/projectionRecipe';
 
 /** Values from an owning occurrence that the grouping of its child routes consumes. */
 export interface CandidateChildBindings {

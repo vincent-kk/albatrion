@@ -4,10 +4,10 @@ import type { LayoutLoops } from '../../../types/layoutLoops';
 import type { LoopCharge } from '../../../types/loopCharge';
 import type { ProjectedField } from '../../../types/projectedField';
 import type { LayoutProjectionState } from '../../../types/projectionState';
-import type { CheckpointRows } from '../../projection/candidate/CheckpointRows';
+import type { CheckpointRows } from '../../projection/candidate/rows/CheckpointRows';
 import { projectField } from '../../projection/projectField';
 import { repairProjection } from '../../projection/repairProjection';
-import { readDecisionCell } from '../../projection/candidate/readDecisionCell';
+import { readDecisionCell } from '../../projection/candidate/registers/readDecisionCell';
 import { settleComponent } from '../settleComponent';
 import { readLoopFacts } from './settleLoop/readLoopFacts';
 

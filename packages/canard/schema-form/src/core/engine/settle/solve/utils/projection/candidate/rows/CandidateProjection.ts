@@ -1,6 +1,6 @@
-import type { FieldPath } from '../../../../types/address';
-import type { SolveInput } from '../../../../types/solve';
-import type { ProjectionRecipes } from '../recipes/projectionRecipe';
+import type { FieldPath } from '../../../../../types/address';
+import type { SolveInput } from '../../../../../types/solve';
+import type { ProjectionRecipes } from '../../recipes/projectionRecipe';
 import { OccurrenceFlag } from './CheckpointRow';
 import type { CheckpointVersion } from './CheckpointRows';
 

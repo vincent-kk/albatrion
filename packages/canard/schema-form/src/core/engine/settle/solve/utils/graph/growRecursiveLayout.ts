@@ -16,7 +16,7 @@ import type {
 } from '../../types/recursiveDemand';
 import { inheritLineage } from '../source/inheritLineage';
 import { visitDiscoveryFrontier } from '../projection/discovery/visitDiscoveryFrontier';
-import type { CandidateProjection } from '../projection/candidate/CandidateProjection';
+import type { CandidateProjection } from '../projection/candidate/rows/CandidateProjection';
 
 /** Enclosing binding and ancestry available to a new projected place. */
 interface BudgetOwner {

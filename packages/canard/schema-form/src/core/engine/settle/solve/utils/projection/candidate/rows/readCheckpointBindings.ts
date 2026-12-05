@@ -1,7 +1,7 @@
 import { appendSegment } from '@/schema-form/helpers/jsonPointer';
 
-import type { GateFrame } from '../../../types/boundDeclaration';
-import type { DeclarationBinding } from '../../selection/declarationBinding';
+import type { GateFrame } from '../../../../types/boundDeclaration';
+import type { DeclarationBinding } from '../../../selection/declarationBinding';
 import type { CheckpointRow } from './CheckpointRow';
 
 /**

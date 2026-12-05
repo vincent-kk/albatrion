@@ -1,7 +1,7 @@
 import { SETTLEMENT_BUDGET } from '../../../utils/budget/settlementBudget';
 import { comparePosition } from '../../../utils/order/comparePosition';
 import type { ProjectedField } from '../../types/projectedField';
-import type { CandidateProjection } from '../projection/candidate/CandidateProjection';
+import type { CandidateProjection } from '../projection/candidate/rows/CandidateProjection';
 import { visitDiscoveryFrontier } from '../projection/discovery/visitDiscoveryFrontier';
 
 /** Times one array occurrence may discover new positions in one solve. */

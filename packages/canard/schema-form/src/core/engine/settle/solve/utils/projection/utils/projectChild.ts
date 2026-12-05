@@ -2,7 +2,7 @@ import type { ModelValue } from '../../../../types/modelData';
 import type { LoadProtection } from '../../../../types/sourceState';
 import type { ProjectionState } from '../../../types/projectionState';
 import { prepareFieldProjection } from '../prepareFieldProjection';
-import type { CandidateReach } from '../candidate/CandidateProjection';
+import type { CandidateReach } from '../candidate/rows/CandidateProjection';
 import type { projectField } from '../projectField';
 import { solveFieldProjection } from '../solveFieldProjection';
 import type { ChildRoute } from '../recipes/projectionRecipe';

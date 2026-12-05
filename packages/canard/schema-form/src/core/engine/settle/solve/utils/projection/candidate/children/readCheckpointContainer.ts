@@ -1,30 +1,30 @@
 import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
 import { isArray } from '@winglet/common-utils/filter';
 
-import { selectFacetDeclarations } from '../../../../../blueprint';
-import { isPlainValueObject } from '../../../../utils/readings/isPlainValueObject';
-import type { GateFrame } from '../../../types/boundDeclaration';
-import type { ProjectedField, UnboundProjectedField } from '../../../types/projectedField';
-import type { ProjectionState } from '../../../types/projectionState';
-import { expandDeclarationBinding } from '../../selection/declarationBinding';
-import { readSelectedControl } from '../../selection/readSelectedControl';
-import { readSelectedDefault } from '../../selection/readSelectedDefault';
-import { selectDeclarations } from '../../selection/selectDeclarations';
-import { readSelectedSourceValue } from '../../source/readSelectedSourceValue';
-import { assembleFieldProjection } from '../assembleFieldProjection';
-import { interpretValue } from '../interpretValue';
-import type { projectField } from '../projectField';
-import { readProjectionGateKeys } from '../projectField/readProjectionGateKeys';
-import { ensureProjectionRecipes } from '../recipes/ensureProjectionRecipes';
-import { bindProjectedSchema } from '../utils/bindProjectedSchema';
-import type { CheckpointRow } from './CheckpointRow';
-import { OCCURRENCE_TYPE_SHIFT, OccurrenceFlag } from './CheckpointRow';
-import type { CheckpointVersion } from './CheckpointRows';
-import { encodeOccurrenceTypes } from './encodeOccurrenceTypes';
+import { selectFacetDeclarations } from '../../../../../../blueprint';
+import { isPlainValueObject } from '../../../../../utils/readings/isPlainValueObject';
+import type { GateFrame } from '../../../../types/boundDeclaration';
+import type { ProjectedField, UnboundProjectedField } from '../../../../types/projectedField';
+import type { ProjectionState } from '../../../../types/projectionState';
+import { expandDeclarationBinding } from '../../../selection/declarationBinding';
+import { readSelectedControl } from '../../../selection/readSelectedControl';
+import { readSelectedDefault } from '../../../selection/readSelectedDefault';
+import { selectDeclarations } from '../../../selection/selectDeclarations';
+import { readSelectedSourceValue } from '../../../source/readSelectedSourceValue';
+import { assembleFieldProjection } from '../../assembleFieldProjection';
+import { interpretValue } from '../../interpretValue';
+import type { projectField } from '../../projectField';
+import { readProjectionGateKeys } from '../../projectField/readProjectionGateKeys';
+import { ensureProjectionRecipes } from '../../recipes/ensureProjectionRecipes';
+import { bindProjectedSchema } from '../../utils/bindProjectedSchema';
+import type { CheckpointRow } from '../rows/CheckpointRow';
+import { OCCURRENCE_TYPE_SHIFT, OccurrenceFlag } from '../rows/CheckpointRow';
+import type { CheckpointVersion } from '../rows/CheckpointRows';
+import { encodeOccurrenceTypes } from '../rows/encodeOccurrenceTypes';
 import type { readCheckpointBranch } from './readCheckpointBranch';
-import { readCheckpointBindings } from './readCheckpointBindings';
+import { readCheckpointBindings } from '../rows/readCheckpointBindings';
 import { readCheckpointRoutes } from './readCheckpointRoutes';
-import { isCurrentCheckpointSource } from './isCurrentCheckpointSource';
+import { isCurrentCheckpointSource } from '../sources/isCurrentCheckpointSource';
 
 /**
  * Open an unchanged grouped occurrence while keeping child and native reads lazy.

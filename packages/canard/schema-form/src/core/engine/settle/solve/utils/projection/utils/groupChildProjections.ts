@@ -3,7 +3,7 @@ import { readPathValue } from '../../../../utils/readings/readPathValue';
 import type { ProjectionParent } from '../../../types/projectionParent';
 import { prepareChildProjectionBindings } from './prepareChildProjectionBindings';
 import type { ChildProjection } from './prepareChildProjectionBindings';
-import type { CandidateChildBindings } from '../candidate/candidateBranch';
+import type { CandidateChildBindings } from '../candidate/children/candidateBranch';
 
 /**
  * Group every child edge by address before descending. Numeric positions and named properties have

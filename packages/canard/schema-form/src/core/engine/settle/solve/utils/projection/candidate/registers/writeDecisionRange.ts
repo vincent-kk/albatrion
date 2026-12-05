@@ -1,4 +1,4 @@
-import type { DecisionRange, GateCell } from '../../../types/checkpointRegister';
+import type { DecisionRange, GateCell } from '../../../../types/checkpointRegister';
 
 /**
  * Install one decision while borrowing the range's unchanged cells.

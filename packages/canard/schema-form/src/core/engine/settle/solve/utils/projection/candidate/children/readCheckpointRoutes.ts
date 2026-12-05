@@ -1,7 +1,7 @@
 import { parsePointerSegment } from '@/schema-form/helpers/jsonPointer';
 
-import type { ArrayRoutes } from '../assembleFieldProjection/indexArrayRoutes';
-import type { ObjectRoutes, PointerPositions } from '../assembleFieldProjection/objectRoutes';
+import type { ArrayRoutes } from '../../assembleFieldProjection/indexArrayRoutes';
+import type { ObjectRoutes, PointerPositions } from '../../assembleFieldProjection/objectRoutes';
 import type { CandidateBranch } from './candidateBranch';
 
 /**

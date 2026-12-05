@@ -1,8 +1,8 @@
 import type { RowRegisterAccess } from '../utils/graph/settleLayout/registers/RowRegisterAccess';
 import type { LayoutRelationOwner } from '../utils/graph/settleLayout/relations/layoutRelation';
 import type { ProjectedField } from './projectedField';
-import type { CandidateProjection, CandidateReach } from '../utils/projection/candidate/CandidateProjection';
-import type { CheckpointRows, CheckpointVersion } from '../utils/projection/candidate/CheckpointRows';
+import type { CandidateProjection, CandidateReach } from '../utils/projection/candidate/rows/CandidateProjection';
+import type { CheckpointRows, CheckpointVersion } from '../utils/projection/candidate/rows/CheckpointRows';
 import type { BlueprintExpression, BlueprintGate } from '../../../blueprint';
 import type { SolveInput } from '../../types/solve';
 import type { BoundGate } from './boundGate';

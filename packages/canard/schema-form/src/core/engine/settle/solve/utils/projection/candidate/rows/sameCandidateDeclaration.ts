@@ -1,12 +1,12 @@
 import { isPlainObject } from '@winglet/common-utils/filter';
 
-import { sameModelValue } from '../../../../utils/readings/sameModelValue';
-import type { BoundDeclaration, GateFrame } from '../../../types/boundDeclaration';
+import { sameModelValue } from '../../../../../utils/readings/sameModelValue';
+import type { BoundDeclaration, GateFrame } from '../../../../types/boundDeclaration';
 import {
   expandDeclarationBinding,
   readDeclarationBinding,
-} from '../../selection/declarationBinding';
-import type { DeclarationBinding } from '../../selection/declarationBinding';
+} from '../../../selection/declarationBinding';
+import type { DeclarationBinding } from '../../../selection/declarationBinding';
 
 /**
  * Compare bound coordinates and immutable authored inputs without examining input values.

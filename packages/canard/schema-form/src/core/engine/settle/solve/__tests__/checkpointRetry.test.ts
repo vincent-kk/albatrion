@@ -8,8 +8,8 @@ import type { FieldNode } from '@/schema-form/core/surface';
 import type { ProbeForm } from '../../../__tests__/differential-probe/types';
 import { step } from '../../../__tests__/step-reference/step';
 import type { Settlement } from '../../../__tests__/step-reference/types';
-import { CandidateProjection } from '../utils/projection/candidate/CandidateProjection';
-import { CheckpointRows } from '../utils/projection/candidate/CheckpointRows';
+import { CandidateProjection } from '../utils/projection/candidate/rows/CandidateProjection';
+import { CheckpointRows } from '../utils/projection/candidate/rows/CheckpointRows';
 import type { FormulaCell } from '../types/checkpointRegister';
 import { replaySchedule } from './fixtures/generalSchedule/replaySchedule';
 

@@ -1,6 +1,6 @@
 import type { LoadProtection } from '../../../../../types/sourceState';
 import type { Equation } from '../../../../types/equation';
-import type { CheckpointRows } from '../../../projection/candidate/CheckpointRows';
+import type { CheckpointRows } from '../../../projection/candidate/rows/CheckpointRows';
 import type { ProjectedField } from '../../../../types/projectedField';
 import { collectReplacementPointers } from '../../collectReplacementPointers';
 import type { EquationReadIndex } from '../../equationDependencies/equationReadIndex';

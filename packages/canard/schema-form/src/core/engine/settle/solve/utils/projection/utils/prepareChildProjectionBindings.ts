@@ -2,7 +2,7 @@ import { getItemEntries } from '../../../../../blueprint';
 import type { BlueprintChildEntry, BlueprintNode } from '../../../../../blueprint';
 import type { FieldPath } from '../../../../types/address';
 import type { ProjectionParent } from '../../../types/projectionParent';
-import type { CandidateChildBindings } from '../candidate/candidateBranch';
+import type { CandidateChildBindings } from '../candidate/children/candidateBranch';
 import { readArrayBindings } from '../readArrayBindings';
 
 /** One route from the owner's templates to a single child address. */

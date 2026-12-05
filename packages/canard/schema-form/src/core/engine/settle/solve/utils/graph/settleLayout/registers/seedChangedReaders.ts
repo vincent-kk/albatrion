@@ -3,7 +3,7 @@ import { joinPointer } from '@/schema-form/helpers/jsonPointer';
 import type { FieldPath } from '../../../../../types/address';
 import type { SolveInput } from '../../../../../types/solve';
 import { GateProofField } from '../../../../types/checkpointRegister';
-import type { CheckpointVersion } from '../../../projection/candidate/CheckpointRows';
+import type { CheckpointVersion } from '../../../projection/candidate/rows/CheckpointRows';
 import { visitAncestorReaders } from '../../equationDependencies/visitAncestorReaders';
 import { visitArrayPositions } from '../../equationDependencies/visitArrayPositions';
 import { visitDescendantReaders } from '../../equationDependencies/visitDescendantReaders';

@@ -1,7 +1,7 @@
-import type { BlueprintNode } from '../../../../../blueprint';
-import type { ChildFrontier } from '../discovery/childFrontier';
+import type { BlueprintNode } from '../../../../../../blueprint';
+import type { ChildFrontier } from '../../discovery/childFrontier';
 import type { CandidateChildBindings } from './candidateBranch';
-import type { DeclarationBinding } from '../../selection/declarationBinding';
+import type { DeclarationBinding } from '../../../selection/declarationBinding';
 
 /** Branch coordinate choices that are discarded when their consumed binding facts change. */
 export interface CheckpointBranch {

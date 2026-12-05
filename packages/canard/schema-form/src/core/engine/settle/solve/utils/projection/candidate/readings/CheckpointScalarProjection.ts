@@ -1,16 +1,16 @@
 import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
 
-import { selectFacetDeclarations } from '../../../../../blueprint';
-import type { EffectiveSchema } from '../../../../../blueprint';
-import type { FieldReading } from '../../../../types/solvedState';
-import type { FieldSource } from '../../../../types/sourceState';
-import type { ModelValue } from '../../../../types/modelData';
-import type { ProjectedField } from '../../../types/projectedField';
-import { expandDeclarationBinding } from '../../selection/declarationBinding';
-import { readSelectedControl } from '../../selection/readSelectedControl';
-import { readSelectedDefault } from '../../selection/readSelectedDefault';
-import { readCheckpointBindings } from './readCheckpointBindings';
-import type { CheckpointRow } from './CheckpointRow';
+import { selectFacetDeclarations } from '../../../../../../blueprint';
+import type { EffectiveSchema } from '../../../../../../blueprint';
+import type { FieldReading } from '../../../../../types/solvedState';
+import type { FieldSource } from '../../../../../types/sourceState';
+import type { ModelValue } from '../../../../../types/modelData';
+import type { ProjectedField } from '../../../../types/projectedField';
+import { expandDeclarationBinding } from '../../../selection/declarationBinding';
+import { readSelectedControl } from '../../../selection/readSelectedControl';
+import { readSelectedDefault } from '../../../selection/readSelectedDefault';
+import { readCheckpointBindings } from '../rows/readCheckpointBindings';
+import type { CheckpointRow } from '../rows/CheckpointRow';
 
 /** Certified row-backed reading before an observer demands its declaration bindings. */
 export class CheckpointScalarProjection implements Extract<ProjectedField, { isLive: true }> {

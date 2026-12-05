@@ -1,6 +1,6 @@
 import type { FormulaCell, GateCell } from '../../../../types/checkpointRegister';
 import type { DerivedResult } from '../../../../types/derivedResult';
-import type { CheckpointRows } from '../../../projection/candidate/CheckpointRows';
+import type { CheckpointRows } from '../../../projection/candidate/rows/CheckpointRows';
 import type { LayoutRelation } from '../relations/layoutRelation';
 import { RowRegisterAccess } from './RowRegisterAccess';
 

@@ -1,17 +1,17 @@
-import type { ProjectedField } from '../../../types/projectedField';
-import type { ProjectionState } from '../../../types/projectionState';
-import { expandDeclarationBinding } from '../../selection/declarationBinding';
-import { selectDeclarations } from '../../selection/selectDeclarations';
-import { ChildFrontier } from '../discovery/childFrontier';
-import { indexDefaultCapture } from '../discovery/indexDefaultCapture';
-import { interpretValue } from '../interpretValue';
-import { projectValue } from '../projectValue';
-import type { CheckpointRow } from './CheckpointRow';
-import { OCCURRENCE_TYPE_SHIFT, OccurrenceFlag } from './CheckpointRow';
-import { encodeOccurrenceTypes } from './encodeOccurrenceTypes';
+import type { ProjectedField } from '../../../../types/projectedField';
+import type { ProjectionState } from '../../../../types/projectionState';
+import { expandDeclarationBinding } from '../../../selection/declarationBinding';
+import { selectDeclarations } from '../../../selection/selectDeclarations';
+import { ChildFrontier } from '../../discovery/childFrontier';
+import { indexDefaultCapture } from '../../discovery/indexDefaultCapture';
+import { interpretValue } from '../../interpretValue';
+import { projectValue } from '../../projectValue';
+import type { CheckpointRow } from '../rows/CheckpointRow';
+import { OCCURRENCE_TYPE_SHIFT, OccurrenceFlag } from '../rows/CheckpointRow';
+import { encodeOccurrenceTypes } from '../rows/encodeOccurrenceTypes';
 import { CheckpointScalarProjection } from './CheckpointScalarProjection';
-import { readCheckpointBindings } from './readCheckpointBindings';
-import { isCurrentCheckpointSource } from './isCurrentCheckpointSource';
+import { readCheckpointBindings } from '../rows/readCheckpointBindings';
+import { isCurrentCheckpointSource } from '../sources/isCurrentCheckpointSource';
 import { borrowedCheckpointReadings } from './borrowedCheckpointReadings';
 
 /**

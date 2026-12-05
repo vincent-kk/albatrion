@@ -1,13 +1,13 @@
 import { hasOwnProperty } from '@winglet/common-utils/lib';
 
-import type { ModelValue } from '../../../../types/modelData';
-import type { ProjectionState } from '../../../types/projectionState';
-import type { ModelObject } from '../../../types/modelObject';
-import type { projectField } from '../projectField';
-import { projectChild } from '../utils/projectChild';
-import { readChildSuppliedValue } from '../utils/readChildSuppliedValue';
-import type { ChildContribution } from '../recipes/projectionRecipe';
-import type { CandidateReach } from './CandidateProjection';
+import type { ModelValue } from '../../../../../types/modelData';
+import type { ProjectionState } from '../../../../types/projectionState';
+import type { ModelObject } from '../../../../types/modelObject';
+import type { projectField } from '../../projectField';
+import { projectChild } from '../../utils/projectChild';
+import { readChildSuppliedValue } from '../../utils/readChildSuppliedValue';
+import type { ChildContribution } from '../../recipes/projectionRecipe';
+import type { CandidateReach } from '../rows/CandidateProjection';
 import type { CandidateBranch, CandidateChildBindings } from './candidateBranch';
 
 /**

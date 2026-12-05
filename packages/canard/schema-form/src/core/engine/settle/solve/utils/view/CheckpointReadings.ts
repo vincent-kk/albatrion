@@ -1,8 +1,8 @@
 import type { InstanceId } from '../../../types/address';
 import type { FieldReading, HandlerContext } from '../../../types/solvedState';
 import { PageVersion } from '../checkpoint/PageVersion';
-import type { CheckpointVersion } from '../projection/candidate/CheckpointRows';
-import { OccurrenceFlag } from '../projection/candidate/CheckpointRow';
+import type { CheckpointVersion } from '../projection/candidate/rows/CheckpointRows';
+import { OccurrenceFlag } from '../projection/candidate/rows/CheckpointRow';
 import type { CheckpointSlotBindings } from './CheckpointSlotBindings';
 import { LocalReadingContext } from './LocalReadingContext';
 import { createReadingContextHandler } from './createReadingContextHandler';

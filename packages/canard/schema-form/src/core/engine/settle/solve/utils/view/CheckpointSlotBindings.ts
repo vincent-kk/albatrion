@@ -1,10 +1,11 @@
 import type { InstanceId } from '../../../types/address';
 import type { FieldSource } from '../../../types/sourceState';
-import type { PageEditor, PageVersion } from '../checkpoint/PageVersion';
+import type { PageEditor } from '../checkpoint/PageEditor';
+import type { PageVersion } from '../checkpoint/PageVersion';
 import { SlotBindings } from '../../../utils/sources/SlotBindings';
-import type { CheckpointRow } from '../projection/candidate/CheckpointRow';
-import { OccurrenceFlag } from '../projection/candidate/CheckpointRow';
-import { sameCheckpointSource } from '../projection/candidate/sameCheckpointSource';
+import type { CheckpointRow } from '../projection/candidate/rows/CheckpointRow';
+import { OccurrenceFlag } from '../projection/candidate/rows/CheckpointRow';
+import { sameCheckpointSource } from '../projection/candidate/sources/sameCheckpointSource';
 
 /** Resolve settled lifetimes through their row, with provisional allocations held until publication. */
 export class CheckpointSlotBindings extends SlotBindings {

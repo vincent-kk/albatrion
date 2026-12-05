@@ -1,5 +1,5 @@
 import type { InstanceId } from '../../../../types/address';
-import type { CheckpointVersion } from '../../projection/candidate/CheckpointRows';
+import type { CheckpointVersion } from '../../projection/candidate/rows/CheckpointRows';
 
 /**
  * Attach a provisional proof to the lifetime selected for its typed holder.

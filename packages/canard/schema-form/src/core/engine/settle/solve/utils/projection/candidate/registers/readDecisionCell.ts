@@ -1,4 +1,4 @@
-import type { DecisionRange, GateCell } from '../../../types/checkpointRegister';
+import type { DecisionRange, GateCell } from '../../../../types/checkpointRegister';
 
 /**
  * Read one decision from an occurrence's register range.

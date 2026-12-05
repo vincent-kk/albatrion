@@ -1,5 +1,5 @@
-import { PageVersion } from '../../checkpoint/PageVersion';
-import type { ReadVisitor } from '../../graph/equationDependencies/indexEquationReads/visitEquationReads';
+import { PageVersion } from '../../../checkpoint/PageVersion';
+import type { ReadVisitor } from '../../../graph/equationDependencies/indexEquationReads/visitEquationReads';
 import type { CheckpointRange } from './CheckpointRow';
 
 /** Each fact is a reader/channel header and its writer address, with a suffix position if needed. */

@@ -1,6 +1,6 @@
 import { readParentPointerEnd } from '@/schema-form/helpers/jsonPointer';
 
-import type { ProjectedField } from '../../../types/projectedField';
+import type { ProjectedField } from '../../../../types/projectedField';
 import type { CheckpointRow } from './CheckpointRow';
 
 /**

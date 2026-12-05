@@ -1,5 +1,5 @@
 import type { Equation } from '../../../../types/equation';
-import type { CheckpointRows } from '../../../projection/candidate/CheckpointRows';
+import type { CheckpointRows } from '../../../projection/candidate/rows/CheckpointRows';
 import type { LayoutRelation } from './layoutRelation';
 import { sameRelationBinding } from './sameRelationBinding';
 

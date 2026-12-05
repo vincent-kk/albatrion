@@ -2,8 +2,8 @@ import type { Equation } from '../../../../types/equation';
 import type { ComponentEntry } from './componentEntries';
 import type { EquationTable } from './EquationTable';
 import type { EquationReadIndex } from '../../equationDependencies/equationReadIndex';
-import type { CandidateProjection } from '../../../projection/candidate/CandidateProjection';
-import type { CheckpointVersion } from '../../../projection/candidate/CheckpointRows';
+import type { CandidateProjection } from '../../../projection/candidate/rows/CandidateProjection';
+import type { CheckpointVersion } from '../../../projection/candidate/rows/CheckpointRows';
 import type { CheckpointReadings } from '../../../view/CheckpointReadings';
 import type { LayoutRelationJournal } from './LayoutRelationJournal';
 

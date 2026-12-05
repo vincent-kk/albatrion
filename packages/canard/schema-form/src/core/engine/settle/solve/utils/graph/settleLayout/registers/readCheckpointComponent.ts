@@ -1,7 +1,7 @@
 import type { FormulaCell, GateCell } from '../../../../types/checkpointRegister';
 import type { DerivedEquation, Equation } from '../../../../types/equation';
-import { readDecisionCell } from '../../../projection/candidate/readDecisionCell';
-import type { CheckpointRows } from '../../../projection/candidate/CheckpointRows';
+import { readDecisionCell } from '../../../projection/candidate/registers/readDecisionCell';
+import type { CheckpointRows } from '../../../projection/candidate/rows/CheckpointRows';
 import type { LayoutRelation } from '../relations/layoutRelation';
 
 /** The existing row cell and its aligned member own one canonical input proof. */

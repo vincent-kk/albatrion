@@ -1,7 +1,7 @@
-import type { FieldSource } from '../../../../types/sourceState';
-import { sameModelValue } from '../../../../utils/readings/sameModelValue';
-import type { CheckpointRow } from './CheckpointRow';
-import { OccurrenceFlag } from './CheckpointRow';
+import type { FieldSource } from '../../../../../types/sourceState';
+import { sameModelValue } from '../../../../../utils/readings/sameModelValue';
+import type { CheckpointRow } from '../rows/CheckpointRow';
+import { OccurrenceFlag } from '../rows/CheckpointRow';
 
 /**
  * Check whether source installation changes a channel read by undecided projection.

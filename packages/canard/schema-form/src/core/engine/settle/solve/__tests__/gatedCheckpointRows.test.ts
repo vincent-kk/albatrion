@@ -6,8 +6,8 @@ import { createEngine } from '../../../__tests__/differential-probe/engine/creat
 import { runBoundary } from '../../../__tests__/differential-probe/engine/runBoundary';
 import type { ProbeForm } from '../../../__tests__/differential-probe/types';
 import { SettlementRecord } from '../../utils/modelState/SettlementRecord';
-import { PageEditor } from '../utils/checkpoint/PageVersion';
-import { CheckpointRow } from '../utils/projection/candidate/CheckpointRow';
+import { PageEditor } from '../utils/checkpoint/PageEditor';
+import { CheckpointRow } from '../utils/projection/candidate/rows/CheckpointRow';
 
 /**
  * Count row writes from a fixed set of operations after mounting a gated fixture.

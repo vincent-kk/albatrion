@@ -1,9 +1,9 @@
-import type { BlueprintChildEntry, BlueprintNode } from '../../../../../blueprint';
-import type { FieldReading } from '../../../../types/solvedState';
-import type { FieldSource } from '../../../../types/sourceState';
-import type { FormulaCell, RegisterRange } from '../../../types/checkpointRegister';
-import type { DeclarationBinding } from '../../selection/declarationBinding';
-import type { CheckpointBranch } from './CheckpointBranch';
+import type { BlueprintChildEntry, BlueprintNode } from '../../../../../../blueprint';
+import type { FieldReading } from '../../../../../types/solvedState';
+import type { FieldSource } from '../../../../../types/sourceState';
+import type { FormulaCell, RegisterRange } from '../../../../types/checkpointRegister';
+import type { DeclarationBinding } from '../../../selection/declarationBinding';
+import type { CheckpointBranch } from '../children/CheckpointBranch';
 
 /** Facts whose compound values are opened at the requesting layout. */
 export const enum OccurrenceFlag {

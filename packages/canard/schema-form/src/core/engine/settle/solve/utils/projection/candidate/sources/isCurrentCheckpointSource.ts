@@ -1,5 +1,5 @@
-import type { SolveInput } from '../../../../types/solve';
-import type { FieldSource } from '../../../../types/sourceState';
+import type { SolveInput } from '../../../../../types/solve';
+import type { FieldSource } from '../../../../../types/sourceState';
 
 /**
  * Check the selected source reference against the installed and invocation-local journals.

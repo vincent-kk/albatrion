@@ -1,4 +1,4 @@
-import type { CheckpointRows } from '../../../projection/candidate/CheckpointRows';
+import type { CheckpointRows } from '../../../projection/candidate/rows/CheckpointRows';
 import type { LayoutRelation } from '../relations/layoutRelation';
 import { readChangedRegisterReaders } from './readChangedRegisterReaders';
 

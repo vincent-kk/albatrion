@@ -1,11 +1,11 @@
 import { appendSegment } from '@/schema-form/helpers/jsonPointer';
 
-import type { FieldPath } from '../../../../types/address';
-import type { ModelValue } from '../../../../types/modelData';
-import type { ProjectedField } from '../../../types/projectedField';
-import type { ChildFrontier } from '../discovery/childFrontier';
-import type { ChildContribution, ChildRoute } from '../recipes/projectionRecipe';
-import type { CheckpointRow } from './CheckpointRow';
+import type { FieldPath } from '../../../../../types/address';
+import type { ModelValue } from '../../../../../types/modelData';
+import type { ProjectedField } from '../../../../types/projectedField';
+import type { ChildFrontier } from '../../discovery/childFrontier';
+import type { ChildContribution, ChildRoute } from '../../recipes/projectionRecipe';
+import type { CheckpointRow } from '../rows/CheckpointRow';
 
 /** Resolve one contribution's field and binding independently on first observation. */
 export class CheckpointContribution implements ChildContribution {

@@ -12,11 +12,11 @@ import { growArrayLayout } from './growArrayLayout';
 import { growRecursiveLayout } from './growRecursiveLayout';
 import { settleLayout } from './settleLayout';
 import { openLayoutRelation } from './settleLayout/relations/openLayoutRelation';
-import { CandidateProjection } from '../projection/candidate/CandidateProjection';
+import { CandidateProjection } from '../projection/candidate/rows/CandidateProjection';
 import { LayoutRelationJournal } from './settleLayout/relations/LayoutRelationJournal';
 import { CheckpointReadings } from '../view/CheckpointReadings';
 import { layoutDrafts } from '../view/layoutDrafts';
-import { CheckpointRows } from '../projection/candidate/CheckpointRows';
+import { CheckpointRows } from '../projection/candidate/rows/CheckpointRows';
 
 /** At entry to any layout no writer has reached the canonical prefix. */
 const UNDECIDED = new Map<string, boolean | undefined>();

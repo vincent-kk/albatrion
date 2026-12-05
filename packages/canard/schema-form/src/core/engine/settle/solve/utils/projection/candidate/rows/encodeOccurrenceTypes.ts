@@ -1,4 +1,4 @@
-import type { SchemaTypeName } from '../../../../../blueprint';
+import type { SchemaTypeName } from '../../../../../../blueprint';
 
 /** Each kind occupies three bits, with zero reserved for the end of the sequence. */
 const typeCodes: Record<SchemaTypeName, number> = {

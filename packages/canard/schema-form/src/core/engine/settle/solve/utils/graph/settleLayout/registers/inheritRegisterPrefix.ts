@@ -1,5 +1,5 @@
-import type { CheckpointVersion } from '../../../projection/candidate/CheckpointRows';
-import { readDecisionCell } from '../../../projection/candidate/readDecisionCell';
+import type { CheckpointVersion } from '../../../projection/candidate/rows/CheckpointRows';
+import { readDecisionCell } from '../../../projection/candidate/registers/readDecisionCell';
 import type { LayoutRelation } from '../relations/layoutRelation';
 import type { openRegisterPrefix } from './openRegisterPrefix';
 
