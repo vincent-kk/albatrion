@@ -53,7 +53,8 @@ export function readBorrowedPublishedField(
       ? parentOutput[name] : captured.localOutput
     : localValue;
   const reusesTypes = row.nativeTypes === prior.types;
-  if (local && reusesTypes && row.source?.instance === prior.instance &&
+  if (local && reusesTypes && !observations.affectedFlags?.has(prior.instance) &&
+    row.source?.instance === prior.instance &&
     !!(row.flags & OccurrenceFlag.ScalarReading) && !(row.flags & OccurrenceFlag.RequiresProjection) &&
     Object.is(value, prior.value) && Object.is(localOutput, prior.localOutput) &&
     (!parent || (!isArray(parentOutput) && Object.is(parent.output, parentOutput)) || Object.is(prior.output, output)))

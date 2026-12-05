@@ -1,3 +1,5 @@
+import { joinPointer } from '@/schema-form/helpers/jsonPointer';
+
 import type { FieldPath } from '../../../../types/address';
 import type { ModelValue } from '../../../../types/modelData';
 import type { SolveInput } from '../../../../types/solve';
@@ -12,16 +14,21 @@ import { markFlagInputChanges } from './readChangedFlagInputs/markFlagInputChang
  * @param output - Current public root
  * @param invalidated - Prior live ranks whose reached binding changed
  * @param formulaSlots - Slots with current formula computations
+ * @param gateOutputs - Exact projected output targets of changed decisions
  * @returns Exact changed paths, and subtree ranges whose reach changed.
  */
 export function readChangedFlagInputs(
   input: SolveInput, prior: CheckpointVersion, before: ModelValue, output: ModelValue,
   invalidated: readonly number[], formulaSlots: Iterable<string>,
+  gateOutputs: Iterable<string>,
 ) {
   const changes = new Map<string, boolean>();
   const scanned = new Set<string>();
-  const add = (path: FieldPath | undefined, coversChildren: boolean) =>
-    markFlagInputChanges(before, output, changes, scanned, path, coversChildren);
+  const add = (path: FieldPath | undefined, coversChildren: boolean) => {
+    if (path) markFlagInputChanges(before, output, changes, scanned, joinPointer(path.map(String)), coversChildren);
+  };
+  for (const address of gateOutputs)
+    markFlagInputChanges(before, output, changes, scanned, address, true);
   const priorPath = (slot: string) => {
     const row = prior.slots.get(slot);
     return row === undefined ? undefined : prior.rows.read(row)?.address.path;
