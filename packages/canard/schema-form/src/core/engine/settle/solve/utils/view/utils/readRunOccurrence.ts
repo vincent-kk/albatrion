@@ -32,8 +32,9 @@ export function readRunOccurrence(
   const before = instance === undefined ? undefined : readPrevious(instance);
   const children = directProjectedChildren.get(child);
   const witness = ViewRunSummaries.before(before);
-  const nested = witness?.segments.find((run) => position >= run[channel] &&
-    position < run[channel] + (run.until - run.first) *
+  const relative = position - first - childOffset * stride;
+  const nested = witness?.segments.find((run) => relative >= run[channel] &&
+    relative < run[channel] + (run.until - run.first) *
       (channel === 'preorder' ? run.preorderWidth : run.liveWidth));
-  return children && nested ? readRunOccurrence(children, nested, position, readPrevious, channel) : undefined;
+  return children && nested ? readRunOccurrence(children, nested, relative, readPrevious, channel) : undefined;
 }

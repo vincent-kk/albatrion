@@ -1,0 +1,109 @@
+import type { InstanceId } from '../../../../../types/address';
+import { PublicationLinks } from './utils/publication/PublicationLinks';
+import type { PublicationNode } from './utils/publication/PublicationNode';
+import { publicationSize } from './utils/publication/publicationSize';
+import { readPublicationRange } from './utils/publication/readPublicationRange';
+import { slicePublication } from './utils/publication/slicePublication';
+
+type Branch = Exclude<PublicationNode, number>;
+
+/** Sealed first-publication order with rank links addressed by stable lifetimes and gaps. */
+export class PublicationOrder {
+  /**
+   * Pin the occupied order and the parent pages of that same version.
+   * @param __root__ - Balanced order of live lifetimes
+   * @param __links__ - Parent links for existing leaves and branch separators
+   */
+  constructor(
+    private readonly __root__?: PublicationNode,
+    private readonly __links__ = new PublicationLinks(),
+  ) {}
+
+  /** @returns Number of live leaves in this order. */
+  get size(): number { return publicationSize(this.__root__); }
+
+  /**
+   * Read a contiguous interval using only the two boundary spines.
+   * @param start - Inclusive live rank
+   * @param end - Exclusive live rank
+   * @returns Shared subtree representing those selected leaves.
+   */
+  slice(start: number, end: number): PublicationNode | undefined {
+    return slicePublication(this.__root__, start, end);
+  }
+
+  /**
+   * Read all selected lifetimes within a rank interval.
+   * @param start - Inclusive live rank
+   * @param end - Exclusive live rank
+   * @returns The requested ordered members.
+   */
+  range(start = 0, end = this.size): Generator<InstanceId> {
+    return readPublicationRange(this.__root__, start, end);
+  }
+
+  /**
+   * Read the lifetime at one first-publication rank.
+   * @param rank - Position within this version's live order
+   * @returns Its lifetime or absence when outside this order.
+   */
+  read(rank: number): InstanceId | undefined {
+    return rank < 0 || rank >= this.size ? undefined : this.range(rank, rank + 1).next().value;
+  }
+
+  /**
+   * Resolve the current rank of a live lifetime through the selected parent links.
+   * @param instance - Lifetime identity whose row can survive a splice
+   * @returns Its rank or absence when it does not belong to this order.
+   */
+  position(instance: InstanceId): number | undefined {
+    if (this.__root__ === instance) return 0;
+    let node: PublicationNode = instance;
+    let parent = this.__links__.read(instance, false);
+    if (!parent) return undefined;
+    let rank = 0;
+    for (; parent; parent = this.__links__.read(parent.split, true)) {
+      if (parent.right === node) rank += publicationSize(parent.left);
+      node = parent;
+    }
+    return rank;
+  }
+
+  /**
+   * Select the newly ordered tree and retire links of the departed lifetimes.
+   * @param root - Current tree assembled from sealed intervals and reached batches
+   * @param departed - Exact complement of the selected prior intervals
+   * @returns A version sharing all untouched subtree interiors and link pages.
+   */
+  replace(root: PublicationNode | undefined, departed: readonly InstanceId[]): PublicationOrder {
+    if (this.__root__ === root) return this;
+    const links = this.__links__.edit();
+    for (const instance of departed) {
+      links.write(instance, false, undefined);
+      links.write(instance, true, undefined);
+    }
+    const first = typeof root === 'number' ? root : root?.first;
+    if (first !== undefined) links.write(first, true, undefined);
+    if (root !== undefined) this.__relink__(root, links);
+    return new PublicationOrder(root, links.seal());
+  }
+
+  /**
+   * Attach a changed branch and stop at the interior of a shared subtree.
+   * @param node - Root of the currently reached subtree
+   * @param links - Private writer to the current parent pages
+   * @param parent - Parent of this node in the completed order
+   * @returns Nothing. Differences from the selected predecessor are recorded.
+   */
+  private __relink__(node: PublicationNode, links: PublicationLinks, parent?: Branch): void {
+    if (typeof node === 'number') {
+      links.write(node, false, parent);
+      return;
+    }
+    const before = this.__links__.read(node.split, true);
+    links.write(node.split, true, parent);
+    if (before && (before.left === node || before.right === node) || this.__root__ === node) return;
+    this.__relink__(node.left, links, node);
+    this.__relink__(node.right, links, node);
+  }
+}

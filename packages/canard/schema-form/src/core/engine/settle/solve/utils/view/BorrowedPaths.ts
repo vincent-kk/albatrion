@@ -1,7 +1,6 @@
 import type { InstanceId } from '../../../types/address';
 import type { CheckpointVersion } from '../projection/candidate/rows/CheckpointRows';
 import { PreorderContributors } from '../projection/candidate/rows/PreorderContributors';
-import { PublicationDirectory } from '../projection/candidate/rows/PublicationDirectory';
 import type { ProjectedField } from '../../types/projectedField';
 import { readBorrowedPathOwners } from './utils/readBorrowedPathOwners';
 import { readPublicationInterval } from './utils/readPublicationInterval';
@@ -53,7 +52,7 @@ export class BorrowedPaths extends PreorderContributors<InstanceId> {
     let borrowed: InstanceId | undefined;
     let boundary = -1;
     for (const instance of readBorrowedPathOwners(this.__root__, key)) {
-      const position = PublicationDirectory.position(prior.live.pages.read(instance));
+      const position = prior.order.position(instance);
       if (position === undefined || position <= latest) continue;
       const range = readPublicationInterval(this.__ranges__, position);
       if (range) {

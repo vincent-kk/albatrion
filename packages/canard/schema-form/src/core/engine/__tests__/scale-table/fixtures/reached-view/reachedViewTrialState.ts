@@ -6,6 +6,17 @@ export interface ReachedViewCounts {
   nativeOutputOpens: number;
   nativePagedOpens: number;
   shiftedRows: number;
+  priorLiveScan: number;
+  orderScan: number;
+  completedKeyScan: number;
+  departedRows: number;
+  completedDelta: number;
+  numericPageCopies: number;
+  maximumCopiesPerWrite: number;
+  copyDepthAtMax: number;
+  radixDigitReads: number;
+  packedLinkPageCopies: number;
+  zeroWidthIntervals: number;
   fullEnqueue: number;
   openingSlotChecks: number;
   terminalSlotChecks: number;

@@ -3,7 +3,6 @@ import type { FieldReading, HandlerContext } from '../../../types/solvedState';
 import { PageVersion } from '../checkpoint/PageVersion';
 import type { CheckpointVersion } from '../projection/candidate/rows/CheckpointRows';
 import { OccurrenceFlag } from '../projection/candidate/rows/CheckpointRow';
-import { PublicationDirectory } from '../projection/candidate/rows/PublicationDirectory';
 import type { CheckpointSlotBindings } from './CheckpointSlotBindings';
 import type { BorrowedReadingRows } from './BorrowedReadingRows';
 import { LocalReadingContext } from './LocalReadingContext';
@@ -72,6 +71,16 @@ export class CheckpointReadings extends Map<InstanceId, FieldReading> {
    * @returns Its selected reading or absence when inactive
    */
   get(instance: InstanceId): FieldReading | undefined {
+    return this.__readAt__(instance);
+  }
+
+  /**
+   * Observe a lifetime with its rank already known during ordered iteration.
+   * @param instance - Selected lifetime
+   * @param knownRank - Position supplied by a sequential rope reader, if available
+   * @returns The same memoized reading as a keyed observation.
+   */
+  private __readAt__(instance: InstanceId, knownRank?: number): FieldReading | undefined {
     const observed = this.__observations__.read(instance);
     if (observed) return observed;
     const address = this.__coordinates__.live.read(instance);
@@ -81,7 +90,7 @@ export class CheckpointReadings extends Map<InstanceId, FieldReading> {
     const local = (row.flags & OccurrenceFlag.LocalReading) !== 0;
     const pending = this.__borrowed__;
     if (pending && address !== undefined && !pending.observed.has(reading)) {
-      const ordinal = PublicationDirectory.position(this.__coordinates__.live.pages.read(instance));
+      const ordinal = knownRank ?? this.__coordinates__.order.position(instance);
       const rebound = ordinal === undefined ? undefined : pending.read(reading, ordinal, this, local);
       if (rebound) {
         if (rebound !== reading) this.__borrowedRows__?.write(address, rebound, local);
@@ -106,12 +115,7 @@ export class CheckpointReadings extends Map<InstanceId, FieldReading> {
 
   /** Visit live instances in projector order. */
   *keys(): MapIterator<InstanceId> {
-    const { order, liveCount } = this.__coordinates__;
-    for (let ordinal = 0; ordinal < liveCount; ordinal++) {
-      const instance = order.read(ordinal);
-      if (instance === undefined) throw new Error('Checkpoint order has an empty position');
-      yield instance;
-    }
+    yield* this.__coordinates__.order.range();
   }
 
   /** Visit each live reading in projector order. */
@@ -121,8 +125,9 @@ export class CheckpointReadings extends Map<InstanceId, FieldReading> {
 
   /** Visit each selected lifetime with its sole live reading. */
   *entries(): MapIterator<[InstanceId, FieldReading]> {
+    let rank = 0;
     for (const instance of this.keys()) {
-      const reading = this.get(instance);
+      const reading = this.__readAt__(instance, rank++);
       if (reading === undefined) throw new Error('Checkpoint reading has no occurrence');
       yield [instance, reading];
     }
