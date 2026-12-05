@@ -32,6 +32,7 @@ export class PreorderContributors<Value> extends Map<string, Value> {
   private __ordinal__ = -1;
   private __boundary__ = '';
   private __pending__ = false;
+  private __bindValue__: ((claim: Contribution<Value>) => Value) | undefined;
 
   /**
    * Open a visible prefix over shared contributor pages.
@@ -59,6 +60,39 @@ export class PreorderContributors<Value> extends Map<string, Value> {
     if (this.__pending__) this.__record__(undefined);
     this.__ordinal__++;
     this.__pending__ = true;
+  }
+
+  /**
+   * Expose the next certified unchanged positions of the selected predecessor.
+   * @param count - Number of consecutive positions retaining their contributions
+   * @returns Nothing. The visible winners and order reach the interval's end.
+   */
+  advance(count: number): void {
+    if (this.__pending__) this.__record__(undefined);
+    this.__ordinal__ += count;
+    this.__boundary__ = ordinalKey(this.__ordinal__);
+  }
+
+  /**
+   * Observe the value at this version's occurrence without changing its ordered contribution.
+   * @param bind - Version-local binding applied to each visible winner
+   * @returns Nothing. Key identities, size and precedence remain fixed.
+   */
+  bindValues(bind: (claim: Contribution<Value>) => Value): void {
+    this.__bindValue__ = bind;
+  }
+
+  /**
+   * Enumerate the actual occurrences in a selected interval.
+   * @param from - First included preorder position
+   * @param until - First excluded preorder position
+   * @returns Contributions at occupied positions in the visible prefix.
+   */
+  *readRange(from: number, until: number): IterableIterator<readonly [number, Value]> {
+    for (const [position, { value }] of this.__positions__.entries(ordinalKey(from), ordinalKey(until))) {
+      if (position > this.__boundary__) return;
+      yield [Number(position), value];
+    }
   }
 
   /**
@@ -111,11 +145,29 @@ export class PreorderContributors<Value> extends Map<string, Value> {
    * @returns The visible winner or absence.
    */
   get(key: string): Value | undefined {
+    const winner = this.readWinner(key);
+    return winner && (this.__bindValue__ ? this.__bindValue__(winner) : winner.value);
+  }
+
+  /**
+   * Read the precise last visible live contribution or first dormant one.
+   * @param key - Exact grouped key in the contributor map
+   * @returns The winner including the position that made it visible.
+   */
+  readWinner(key: string): Contribution<Value> | undefined {
     const bucket = this.__keys__.get(key);
     if (!bucket) return undefined;
     const first = bucket.all.first();
     if (!first || first.ordinal > this.__boundary__) return undefined;
-    return (bucket.preferred.through(this.__boundary__) ?? first).value;
+    return bucket.preferred.through(this.__boundary__) ?? first;
+  }
+
+  /** @returns Every eligible occurrence in the current prefix, including alternate contributions. */
+  *claims(): IterableIterator<Contribution<Value>> {
+    for (const [position, claim] of this.__positions__.entries()) {
+      if (position > this.__boundary__) return;
+      yield claim;
+    }
   }
 
   /**
@@ -148,7 +200,7 @@ export class PreorderContributors<Value> extends Map<string, Value> {
       const bucket = this.__keys__.get(key);
       const winner = bucket?.preferred.through(this.__boundary__) ?? bucket?.all.first();
       if (!winner) throw new Error('Missing preorder contribution');
-      yield [key, winner.value];
+      yield [key, this.__bindValue__ ? this.__bindValue__(winner) : winner.value];
     }
   }
 

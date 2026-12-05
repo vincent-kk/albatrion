@@ -3,6 +3,7 @@ import {
   isArrayNode,
   mountFieldNode,
   setContext,
+  SetValueOption,
 } from '@/schema-form/core/surface';
 import { FormErrorCode, SchemaFormError } from '@/schema-form/errors';
 
@@ -46,52 +47,75 @@ export function runDefaultReplay(scene: ReplayScene) {
       defaultValue: scene.value,
       validationMode: ValidationMode.None,
       disableAutomaticWrites: scene.disableAutomaticWrites,
+      context: scene.context,
+      validator: scene.validator,
       errorReporter: {
-        hasConsumer: () => true,
+        hasConsumer: () => !scene.recordOperationErrors,
         report(record) {
           reports.push(encodeReplayData(record));
         },
       },
     });
     let thrown: unknown;
-    let thrownCode: FormErrorCode | undefined;
+    let thrownCode: string | undefined;
     try {
-      mountFieldNode(root, undefined, undefined, { deferValidation: false });
+      if (scene.mount !== false)
+        mountFieldNode(root, undefined, undefined, { deferValidation: false });
     } catch (error) {
       if (
-        !(error instanceof SchemaFormError) ||
-        (error.code !== FormErrorCode.BudgetExceeded &&
-          error.code !== FormErrorCode.RecursiveShapeDiverged)
+        !scene.recordOperationErrors &&
+        (!(error instanceof SchemaFormError) ||
+          (error.code !== FormErrorCode.BudgetExceeded &&
+            error.code !== FormErrorCode.RecursiveShapeDiverged))
       )
         throw error;
       thrown = encodeReplayData(error);
-      thrownCode = error.code;
+      thrownCode = error instanceof SchemaFormError ? error.code : undefined;
     }
     const outputs = [root.outputValue];
+    const operationErrors: unknown[] = [];
     for (const operation of scene.operations ?? []) {
-      if (operation.kind === 'context') setContext(root, operation.value);
-      else {
-        const target =
-          operation.path === '' ? root : root.find(operation.path);
-        if (!target)
-          throw new Error(`Missing replay target ${operation.path}`);
-        if (operation.kind === 'reset') target.resetSubtree();
-        else if (operation.kind === 'write') target.setValue(operation.value);
+      let failure: unknown;
+      try {
+        if (operation.kind === 'context') setContext(root, operation.value);
         else {
-          if (!isArrayNode(target))
-            throw new Error(`Replay array operation needs an array at ${operation.path}`);
-          if (operation.kind === 'insert') target.insert(operation.index, operation.value);
-          else if (operation.kind === 'remove') target.remove(operation.index);
+          const target =
+            operation.path === '' ? root : root.find(operation.path);
+          if (!target)
+            throw new Error(`Missing replay target ${operation.path}`);
+          if (operation.kind === 'reset') target.resetSubtree();
+          else if (operation.kind === 'write')
+            target.setValue(
+              operation.value,
+              operation.merge ? SetValueOption.Merge : undefined,
+            );
           else {
-            const value = target.remove(operation.from);
-            target.insert(operation.to, value);
+            if (!isArrayNode(target))
+              throw new Error(
+                `Replay array operation needs an array at ${operation.path}`,
+              );
+            if (operation.kind === 'insert')
+              target.insert(operation.index, operation.value);
+            else if (operation.kind === 'remove') target.remove(operation.index);
+            else {
+              const value = target.remove(operation.from);
+              target.insert(operation.to, value);
+            }
           }
         }
+      } catch (error) {
+        if (!scene.recordOperationErrors) throw error;
+        failure = [
+          error instanceof SchemaFormError,
+          error instanceof Error ? error.constructor.name : undefined,
+          encodeReplayData(error),
+        ];
       }
+      operationErrors.push(failure);
       outputs.push(root.outputValue);
     }
     return {
-      frames, reports, thrown, thrownCode, outputs, outcomes, solves, references,
+      frames, reports, thrown, thrownCode, outputs, outcomes, solves, references, operationErrors,
       output: root.outputValue,
     };
   } finally {

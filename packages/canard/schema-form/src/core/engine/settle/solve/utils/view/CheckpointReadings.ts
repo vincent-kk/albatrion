@@ -3,9 +3,18 @@ import type { FieldReading, HandlerContext } from '../../../types/solvedState';
 import { PageVersion } from '../checkpoint/PageVersion';
 import type { CheckpointVersion } from '../projection/candidate/rows/CheckpointRows';
 import { OccurrenceFlag } from '../projection/candidate/rows/CheckpointRow';
+import { PublicationDirectory } from '../projection/candidate/rows/PublicationDirectory';
 import type { CheckpointSlotBindings } from './CheckpointSlotBindings';
+import type { BorrowedReadingRows } from './BorrowedReadingRows';
 import { LocalReadingContext } from './LocalReadingContext';
 import { createReadingContextHandler } from './createReadingContextHandler';
+
+/** Nonlocal payloads are rebound only until this version has observed them all. */
+interface BorrowedObservations {
+  readonly read: (reading: FieldReading, ordinal: number, fields: CheckpointReadings, local: boolean) => FieldReading | undefined;
+  readonly observed: WeakSet<FieldReading>;
+  remaining: number;
+}
 
 /** Published lookup over the occurrence directory of a completed view. */
 export class CheckpointReadings extends Map<InstanceId, FieldReading> {
@@ -19,7 +28,11 @@ export class CheckpointReadings extends Map<InstanceId, FieldReading> {
   /** Bind the same lazy observation handler to every row of this version. */
   private readonly __handler__: ProxyHandler<FieldReading> = {
     get: (reading, property, receiver) =>
-      property === 'context' ? this.__readContext__(reading) : Reflect.get(reading, property, receiver),
+      property === 'context' ? this.__readContext__(reading, true) : Reflect.get(reading, property, receiver),
+  };
+  private readonly __nonlocalHandler__: ProxyHandler<FieldReading> = {
+    get: (reading, property, receiver) =>
+      property === 'context' ? this.__readContext__(reading, false) : Reflect.get(reading, property, receiver),
   };
 
   /**
@@ -27,21 +40,25 @@ export class CheckpointReadings extends Map<InstanceId, FieldReading> {
    * @param coordinates - Completed candidate and reading addresses
    * @param __bindings__ - Pinned occurrence rows and their source bindings
    * @param anchor - Root data shared by every local context in the view
+   * @param __borrowedRows__ - Update borrowed payloads through the existing row editor
+   * @param __borrowed__ - Rebind the unobserved nonlocal readings of this version
    */
   constructor(
     coordinates: Omit<CheckpointVersion, 'rows'>,
     private readonly __bindings__: CheckpointSlotBindings,
-    anchor: Pick<HandlerContext, 'context' | 'rootValue' | 'rootJSONSchema'>,
+    private readonly __anchor__: Pick<HandlerContext, 'context' | 'rootValue' | 'rootJSONSchema'>,
+    private readonly __borrowedRows__?: BorrowedReadingRows,
+    private __borrowed__?: BorrowedObservations,
   ) {
     super();
     this.__bindings__.finishReadings();
     this.__coordinates__ = coordinates;
-    this.__contextHandler__ = createReadingContextHandler(anchor, (instance) => this.get(instance));
+    this.__contextHandler__ = createReadingContextHandler(__anchor__, (instance) => this.get(instance));
   }
 
   /** The sealed occurrences consumed by this view's keyed and ordered reads. */
   get checkpoint(): CheckpointVersion {
-    return { ...this.__coordinates__, rows: this.__bindings__.selectedRows };
+    return { ...this.__coordinates__, rows: this.__borrowedRows__?.seal() ?? this.__bindings__.selectedRows };
   }
 
   /** Count selected lifetimes without opening any rows. */
@@ -59,9 +76,21 @@ export class CheckpointReadings extends Map<InstanceId, FieldReading> {
     if (observed) return observed;
     const address = this.__coordinates__.live.read(instance);
     const row = address === undefined ? undefined : this.__bindings__.readRow(address);
-    const reading = row?.reading;
-    if (!reading || !(row.flags & OccurrenceFlag.LocalReading)) return reading;
-    const observation = new Proxy(reading, this.__handler__);
+    if (!row?.reading) return undefined;
+    let reading = row.reading;
+    const local = (row.flags & OccurrenceFlag.LocalReading) !== 0;
+    const pending = this.__borrowed__;
+    if (pending && address !== undefined && !pending.observed.has(reading)) {
+      const ordinal = PublicationDirectory.position(this.__coordinates__.live.pages.read(instance));
+      const rebound = ordinal === undefined ? undefined : pending.read(reading, ordinal, this, local);
+      if (rebound) {
+        if (rebound !== reading) this.__borrowedRows__?.write(address, rebound, local);
+        reading = rebound;
+        pending.observed.add(rebound);
+        if (--pending.remaining === 0) this.__borrowed__ = undefined;
+      }
+    }
+    const observation = new Proxy(reading, local ? this.__handler__ : this.__nonlocalHandler__);
     this.__observations__.write(instance, observation);
     return observation;
   }
@@ -120,14 +149,24 @@ export class CheckpointReadings extends Map<InstanceId, FieldReading> {
   /**
    * Bind a compact payload to its own publication root and parent.
    * @param reading - Immutable payload shared with an earlier version
+   * @param local - Whether the observed context follows the compact scalar's reference contract
    * @returns Handler context pinned to the version that requests it
    */
-  private __readContext__(reading: FieldReading): HandlerContext {
+  private __readContext__(reading: FieldReading, local: boolean): HandlerContext {
     const existing = this.__contexts__.read(reading.instance);
     if (existing) return existing;
     if (!(reading.context instanceof LocalReadingContext))
       throw new Error('Missing compact context for a local reading');
-    const context = new Proxy(reading.context, this.__contextHandler__);
+    const { dataPath, schemaPath, jsonSchema } = reading.context;
+    const parent = local || reading.parent === undefined ? undefined : this.get(reading.parent);
+    const context = local ? new Proxy(reading.context, this.__contextHandler__) : {
+      dataPath, schemaPath, jsonSchema,
+      parentValue: parent ? parent.output : null,
+      parentJSONSchema: parent?.context.jsonSchema ?? null,
+      rootValue: this.__anchor__.rootValue,
+      rootJSONSchema: this.__anchor__.rootJSONSchema,
+      context: this.__anchor__.context,
+    };
     this.__contexts__.write(reading.instance, context);
     return context;
   }

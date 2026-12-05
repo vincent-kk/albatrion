@@ -1,6 +1,7 @@
 import { contractDefaultReplays } from './contractDefaultReplays';
 import { editDefaultReplays } from './editDefaultReplays';
 import { producerReplays } from './extendedDefaultReplays';
+import { reachedViewReplays } from './reachedViewReplays';
 import type { ReplayScene } from './types';
 
 /** Shape ledger and wiring to the replay cases, with previous independent pins retained. */
@@ -71,6 +72,7 @@ export const replayCorpus = {
     ['first checkpoint restored after a failed Solve', 'defaultReplay.test.ts'],
     ['refused default', 'defaultReplay.test.ts'],
   ],
+  reachedView: reachedViewReplays,
 } satisfies {
   scale: readonly [string, import('../../../scale-table/fixtures/scenarios/defaultScenarios').DefaultScenario, string, string][];
   producer: readonly [string, ReplayScene][];
@@ -80,4 +82,5 @@ export const replayCorpus = {
     initial?: readonly string[]; edited?: readonly string[]; first?: string;
   })[];
   pinned: readonly [string, string][];
+  reachedView: readonly (readonly [string, ReplayScene])[];
 };

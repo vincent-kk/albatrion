@@ -137,15 +137,22 @@ function insertLeaf<Value>(
 /**
  * Traverse the complete radix in UTF-16 order.
  * @param root - Root of the occupied directory
+ * @param from - Inclusive minimum key, when the caller reads an interval
+ * @param until - Exclusive maximum key, when the caller reads an interval
  * @returns A lazy sequence of installed leaves.
  */
-function* radixLeaves<Value>(root: RadixNode<Value>): Generator<RadixLeaf<Value>> {
+function* radixLeaves<Value>(
+  root: RadixNode<Value>, from?: string, until?: string,
+): Generator<RadixLeaf<Value>> {
   const pending = [root];
   while (pending.length) {
     const node = pending.pop();
     if (!node) return;
-    if ('bit' in node) pending.push(node.right, node.left);
-    else yield node;
+    if (until !== undefined && firstKey(node) >= until) continue;
+    if ('bit' in node) {
+      pending.push(node.right);
+      if (from === undefined || from < firstKey(node.right)) pending.push(node.left);
+    } else if (from === undefined || node.key >= from) yield node;
   }
 }
 
@@ -199,11 +206,13 @@ export class CheckpointRadix<Value> {
 
   /**
    * Enumerate ordered directory entries.
+   * @param from - Inclusive lower key of the requested interval
+   * @param until - Exclusive upper key of the requested interval
    * @returns A lazy iterator in UTF-16 key order.
    */
-  *entries(): IterableIterator<readonly [string, Value]> {
+  *entries(from?: string, until?: string): IterableIterator<readonly [string, Value]> {
     if (this.__root__)
-      for (const { key, value } of radixLeaves(this.__root__)) yield [key, value];
+      for (const { key, value } of radixLeaves(this.__root__, from, until)) yield [key, value];
   }
 
   /**

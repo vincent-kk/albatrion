@@ -1,24 +1,23 @@
-import type {
-  PredecessorContributors,
-  SolvedContributors,
-} from '../../../types/solvedContributors';
+import type { SolvedContributors } from '../../../types/solvedContributors';
 import { PreorderContributors } from '../../projection/candidate/rows/PreorderContributors';
 
 /**
  * Start the complete preorder traversal with empty visible prefixes.
- * @param previous - Terminal and attachment directories used by the successor Solve
+ * @param previous - Directories still available from the selected predecessor
+ * @param paths - Current prefix of visited and forwarded path claims
  * @returns Working directories for the selected layout and its publication
  */
 export function createViewContributors(
-  previous?: PredecessorContributors,
+  previous?: Partial<SolvedContributors>,
+  paths: SolvedContributors['paths'] = new PreorderContributors(),
 ): SolvedContributors {
   return {
-    types: new PreorderContributors(),
-    strategies: new PreorderContributors(),
+    types: new PreorderContributors(previous?.types),
+    strategies: new PreorderContributors(previous?.strategies),
     terminal: new PreorderContributors(previous?.terminal),
     loads: new PreorderContributors(),
     openings: new PreorderContributors(),
-    paths: new PreorderContributors(),
+    paths,
     attachments: new PreorderContributors(previous?.attachments),
   };
 }

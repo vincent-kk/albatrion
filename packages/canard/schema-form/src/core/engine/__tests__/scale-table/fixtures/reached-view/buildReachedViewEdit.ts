@@ -1,0 +1,52 @@
+import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
+
+import type { AuthoredSchema } from '../../../../types/jsonSchema';
+import { ValidationMode } from '../../../../types/state';
+import type { ReachedViewScenario } from './ReachedViewScenario';
+
+/**
+ * Mount the same supplied baseline and reach as the 2a count table.
+ * @param scenario - Flat edit, enabling link, or empty extent awaiting a birth
+ * @param width - Installed scalar count and birth size for the extent case
+ * @returns Mounted root, exact caller path and value used in both variants
+ */
+export function buildReachedViewEdit(
+  scenario: Exclude<ReachedViewScenario, 'installed-records'>,
+  width: number,
+) {
+  const properties: Record<string, AuthoredSchema> = {};
+  const supplied: Record<string, unknown> = {};
+  for (let index = 0; index < width; index++) {
+    const name = `v${index}`;
+    properties[name] = {
+      type: 'number',
+      controls: {
+        resetInteraction: false,
+        ...(scenario === 'chain-link' && index > 0
+          ? { active: `../v${index - 1} === 1` } : {}),
+      },
+    };
+    if (scenario !== 'chain-link' || index !== width - 2) supplied[name] = 1;
+  }
+  if (scenario === 'extent-birth' || scenario === 'extent-birth-four') {
+    properties.rows = {
+      type: 'array',
+      items: { type: 'number', controls: { resetInteraction: false } },
+      options: { omitEmpty: false },
+    };
+    supplied.rows = [];
+  }
+  const root = nodeFromJSONSchema({
+    jsonSchema: { type: 'object', properties },
+    defaultValue: supplied,
+    validationMode: ValidationMode.None,
+  });
+  const token = scenario === 'flat-write' ? 'v0'
+    : scenario === 'chain-link' ? `v${width - 2}` : 'rows';
+  const value = scenario === 'flat-write' ? 2 : scenario === 'chain-link' ? 1
+    : Array.from({ length: scenario === 'extent-birth-four' ? 4 : width }, () => 1);
+  const expected = Object.fromEntries(Object.keys(properties).map((name) =>
+    [name, name === token ? value : supplied[name]]));
+  const reached = scenario === 'chain-link' ? [[token], [`v${width - 1}`]] : [[token]];
+  return { root, path: [token], reached, value, expected };
+}
